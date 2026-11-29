@@ -227,6 +227,15 @@ private fun NewUserFlow(
         }
     }
 
+    fun advanceOnboarding(state: dev.qlutch.contract.OnboardingState) {
+        selected = ""
+        if (state.next_step != FlowLogic.NEXT_ONBOARDING || state.current_step_id == null) {
+            afterSession(state.next_step)
+            return
+        }
+        push(FlowLogic.placeForOnboarding(state.current_step_id))
+    }
+
     fun openWait(source: FlowRoute, job: dev.qlutch.contract.KnowledgeJob) {
         jobId = job.job_id
         packId = job.pack_id
@@ -552,10 +561,30 @@ private fun NewUserFlow(
                         runOnUi {
                             busy = false
                             when (outcome) {
-                                is ApiOutcome.Ok -> {
-                                    selected = ""
-                                    push(FlowPlace(FlowRoute.QUESTION, stepIndex = 2))
-                                }
+                                is ApiOutcome.Ok -> advanceOnboarding(outcome.value)
+                                is ApiOutcome.Err -> error = outcome.code
+                                is ApiOutcome.Transport -> error = outcome.reason
+                            }
+                        }
+                    }.start()
+                },
+            )
+            FlowRoute.AVATAR -> AvatarScreen(
+                selected = selected,
+                error = error,
+                busy = busy,
+                onBack = { back() },
+                onSelect = { label ->
+                    val slug = FlowLogic.avatarSlug(label) ?: return@AvatarScreen
+                    if (busy) return@AvatarScreen
+                    selected = label
+                    busy = true
+                    Thread {
+                        val outcome = api.writeOnboarding(bearer, "avatar", null, slug)
+                        runOnUi {
+                            busy = false
+                            when (outcome) {
+                                is ApiOutcome.Ok -> advanceOnboarding(outcome.value)
                                 is ApiOutcome.Err -> error = outcome.code
                                 is ApiOutcome.Transport -> error = outcome.reason
                             }
@@ -580,11 +609,7 @@ private fun NewUserFlow(
                                 runOnUi {
                                     busy = false
                                     when (outcome) {
-                                        is ApiOutcome.Ok -> {
-                                            selected = ""
-                                            val nextIndex = step.index + 1
-                                            if (nextIndex <= 7) push(FlowPlace(FlowRoute.QUESTION, stepIndex = nextIndex))
-                                        }
+                                        is ApiOutcome.Ok -> advanceOnboarding(outcome.value)
                                         is ApiOutcome.Err -> error = outcome.code
                                         is ApiOutcome.Transport -> error = outcome.reason
                                     }
@@ -600,7 +625,7 @@ private fun NewUserFlow(
                             runOnUi {
                                 busy = false
                                 when (outcome) {
-                                    is ApiOutcome.Ok -> afterSession(outcome.value.next_step)
+                                    is ApiOutcome.Ok -> advanceOnboarding(outcome.value)
                                     is ApiOutcome.Err -> error = outcome.code
                                     is ApiOutcome.Transport -> error = outcome.reason
                                 }
@@ -1034,6 +1059,35 @@ private fun NicknameScreen(
         ) {
             LineField(nickname, onNickname, "小辉")
             PrimaryButton("继续", enabled = FlowLogic.nicknameContinueEnabled(nickname) && !busy, onClick = onContinue)
+            if (error.isNotEmpty()) {
+                Text(error, style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AvatarScreen(
+    selected: String,
+    error: String,
+    busy: Boolean,
+    onBack: () -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        FlowTopBar(2, onBack)
+        PromptRow("先选一个头像")
+        Spacer(Modifier.height(24.dp))
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            FlowLogic.avatarChoices.forEach { choice ->
+                ChoiceRow(choice.label, selected = choice.label == selected, onClick = { if (!busy) onSelect(choice.label) })
+            }
             if (error.isNotEmpty()) {
                 Text(error, style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
             }

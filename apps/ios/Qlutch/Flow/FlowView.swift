@@ -96,6 +96,7 @@ struct FlowView: View {
         case .otp: otp
         case .noAccount: noAccount
         case .nickname: nicknameScreen
+        case .avatar: avatarScreen
         case .question(let index): question(FlowLogic.question(index))
         case .permissionsContacts: contactsScreen
         case .permissionsLocation: locationScreen
@@ -228,11 +229,32 @@ struct FlowView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
             PrimaryButton(label: "继续", enabled: FlowLogic.nicknameContinueEnabled(nickname) && !busy) {
-                Task { await write(stepId: "nickname", nickname: nickname.trimmingCharacters(in: .whitespacesAndNewlines), answer: nil) { push(.question(2)) } }
+                Task { await write(stepId: "nickname", nickname: nickname.trimmingCharacters(in: .whitespacesAndNewlines), answer: nil) }
             }
             .padding(.horizontal, 16).padding(.top, 16)
             if !error.isEmpty { Text(error).padding(.horizontal, 16).padding(.top, 8) }
             Spacer()
+        }
+    }
+
+    private var avatarScreen: some View {
+        VStack(spacing: 0) {
+            FlowTopBar(step: 2, onBack: back)
+            PromptRow(title: "先选一个头像")
+            ScrollView {
+                VStack(spacing: 12) {
+                    ForEach(FlowLogic.avatarChoices, id: \.slug) { choice in
+                        ChoiceRow(label: choice.label, selected: selected == choice.label) {
+                            guard let slug = FlowLogic.avatarSlug(choice.label), !busy else { return }
+                            selected = choice.label
+                            Task { await write(stepId: "avatar", nickname: nil, answer: slug) }
+                        }
+                    }
+                    if !error.isEmpty { Text(error).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.footer) }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 24)
+            }
         }
     }
 
@@ -246,10 +268,7 @@ struct FlowView: View {
                     ChoiceRow(label: label, selected: selected == label) {
                         selected = label
                         if step.finishLabel == nil && !busy {
-                            Task { await write(stepId: step.stepId, nickname: nil, answer: label) {
-                                selected = ""
-                                push(.question(step.index + 1))
-                            } }
+                            Task { await write(stepId: step.stepId, nickname: nil, answer: label) }
                         }
                     }
                 }
@@ -259,7 +278,7 @@ struct FlowView: View {
             Spacer()
             if let finish = step.finishLabel {
                 PrimaryButton(label: finish, enabled: !selected.isEmpty && !busy) {
-                    Task { await write(stepId: step.stepId, nickname: nil, answer: selected) {} }
+                    Task { await write(stepId: step.stepId, nickname: nil, answer: selected) }
                 }
                 .padding(.horizontal, 16).padding(.bottom, 34)
             }
@@ -734,14 +753,19 @@ struct FlowView: View {
         }
     }
 
-    private func write(stepId: String, nickname: String?, answer: String?, then: @escaping () -> Void) async {
+    private func write(stepId: String, nickname: String?, answer: String?) async {
         busy = true
         let outcome = await api.writeOnboarding(bearer: bearer, stepId: stepId, nickname: nickname, answer: answer)
         await MainActor.run {
             busy = false
             switch outcome {
             case .ok(let state):
-                if stepId == "daily_time" { follow(state.next_step) } else { then() }
+                selected = ""
+                if state.next_step != FlowLogic.nextOnboarding || state.current_step_id == nil {
+                    follow(state.next_step)
+                } else {
+                    push(FlowLogic.placeForOnboarding(state.current_step_id))
+                }
             case .err(_, let code): error = code
             case .transport(let reason): error = reason
             }

@@ -114,6 +114,30 @@ test('builds the merged identity contract without dropping operations', () => {
   assert.deepEqual(crystal.enumValues, ['unlearned', 'dusty', 'half_cleared', 'mastered'])
   const next = model.schemas.find((schema) => schema.name === 'NextStep')
   assert.deepEqual(next.enumValues, ['NEED_ONBOARDING', 'NEED_FIRST_PACK', 'READY_HOME'])
+  const steps = model.schemas.find((schema) => schema.name === 'StepId')
+  assert.deepEqual(steps.enumValues, [
+    'nickname',
+    'avatar',
+    'age',
+    'study_or_work',
+    'identity',
+    'how_to_address',
+    'exam_track',
+    'daily_time',
+  ])
+  const avatars = model.schemas.find((schema) => schema.name === 'AvatarPresetId')
+  assert.deepEqual(avatars.enumValues, [
+    'lion',
+    'tiger',
+    'panda',
+    'elephant',
+    'giraffe',
+    'zebra',
+    'penguin',
+    'monkey',
+    'hippo',
+    'flamingo',
+  ])
   const account = model.schemas.find((schema) => schema.name === 'AccountSummary')
   assert.deepEqual(
     account.fields.map((field) => field.jsonName),

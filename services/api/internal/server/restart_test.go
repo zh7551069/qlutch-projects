@@ -37,6 +37,7 @@ func TestIdentityStateSurvivesProcessBoundary(t *testing.T) {
 	cnAccess := cnSession.Body.Access_token
 	cnUser := cnSession.Body.Account.User_id
 	first.putOK(t, cnAccess, "nickname", "小明", "")
+	first.putOK(t, cnAccess, "avatar", "", "panda")
 	first.putOK(t, cnAccess, "age", "", "18-24")
 	cnProfile := first.putProfile(t, cnAccess, localePtr(qlutchapi.LocaleZhHant), regionPtr(qlutchapi.RegionCodeValue852))
 	if cnProfile.StatusCode != http.StatusOK || cnProfile.Body.Locale != qlutchapi.LocaleZhHant || cnProfile.Body.Region_code != "+852" {
@@ -80,18 +81,18 @@ func TestIdentityStateSurvivesProcessBoundary(t *testing.T) {
 	if resumed.Body.Account.User_id != cnUser || resumed.Body.Completed || resumed.Body.Next_step != qlutchapi.NextStepNEEDONBOARDING {
 		t.Fatalf("resume account = %+v", resumed.Body)
 	}
-	if resumed.Body.Current_step_id == nil || *resumed.Body.Current_step_id != "study_or_work" || resumed.Body.Current_index != 3 {
+	if resumed.Body.Current_step_id == nil || *resumed.Body.Current_step_id != "study_or_work" || resumed.Body.Current_index != 4 {
 		t.Fatalf("resume step = %+v index %d", resumed.Body.Current_step_id, resumed.Body.Current_index)
 	}
 	if resumed.Body.Nickname == nil || *resumed.Body.Nickname != "小明" {
 		t.Fatalf("nickname = %+v", resumed.Body.Nickname)
 	}
-	assertOnboardingSteps(t, resumed.Body.Steps, map[string]string{"nickname": "小明", "age": "18-24"})
+	assertOnboardingSteps(t, resumed.Body.Steps, map[string]string{"nickname": "小明", "avatar": "panda", "age": "18-24"})
 	if code := second.putStep(t, cnAccess, "daily_time", "", "half-hour"); code != "VALIDATION_STEP_OUT_OF_ORDER" {
 		t.Fatalf("skip after restart = %s", code)
 	}
 	rewritten := second.putOK(t, cnAccess, "nickname", "小红", "")
-	if rewritten.Body.Nickname == nil || *rewritten.Body.Nickname != "小红" || rewritten.Body.Current_step_id == nil || *rewritten.Body.Current_step_id != "study_or_work" {
+	if rewritten.Body.Nickname == nil || *rewritten.Body.Nickname != "小红" || rewritten.Body.Current_step_id == nil || *rewritten.Body.Current_step_id != "study_or_work" || rewritten.Body.Current_index != 4 {
 		t.Fatalf("rewrite = %+v", rewritten.Body)
 	}
 	profile := second.profile(t, cnAccess)
@@ -113,7 +114,7 @@ func TestIdentityStateSurvivesProcessBoundary(t *testing.T) {
 		t.Fatalf("rotated access = %s", code)
 	}
 	hkState := second.onboarding(t, rotated.Body.Access_token)
-	if hkState.Body.Current_step_id == nil || *hkState.Body.Current_step_id != "age" || hkState.Body.Current_index != 2 || hkState.Body.Next_step != qlutchapi.NextStepNEEDONBOARDING {
+	if hkState.Body.Current_step_id == nil || *hkState.Body.Current_step_id != "avatar" || hkState.Body.Current_index != 2 || hkState.Body.Next_step != qlutchapi.NextStepNEEDONBOARDING {
 		t.Fatalf("hk resume = %+v", hkState.Body)
 	}
 	assertOnboardingSteps(t, hkState.Body.Steps, map[string]string{"nickname": "阿明"})
@@ -140,7 +141,7 @@ func TestIdentityStateSurvivesProcessBoundary(t *testing.T) {
 		second.putOK(t, cnAccess, step.id, "", step.answer)
 	}
 	done := second.onboarding(t, cnAccess)
-	if !done.Body.Completed || done.Body.Current_step_id != nil || done.Body.Current_index != 7 || done.Body.Next_step != qlutchapi.NextStepNEEDFIRSTPACK {
+	if !done.Body.Completed || done.Body.Current_step_id != nil || done.Body.Current_index != 8 || done.Body.Next_step != qlutchapi.NextStepNEEDFIRSTPACK {
 		t.Fatalf("done = %+v", done.Body)
 	}
 
@@ -150,7 +151,7 @@ func TestIdentityStateSurvivesProcessBoundary(t *testing.T) {
 		t.Fatalf("third onboarding = %+v", finalState.Body)
 	}
 	assertOnboardingSteps(t, finalState.Body.Steps, map[string]string{
-		"nickname": "小红", "age": "18-24", "study_or_work": "student", "identity": "candidate",
+		"nickname": "小红", "avatar": "panda", "age": "18-24", "study_or_work": "student", "identity": "candidate",
 		"how_to_address": "friend", "exam_track": "language", "daily_time": "half-hour",
 	})
 	finalProfile := third.profile(t, cnAccess)
@@ -159,7 +160,7 @@ func TestIdentityStateSurvivesProcessBoundary(t *testing.T) {
 	}
 	assertAccountRow(t, pool, schema, cnUser, "+86", cn, "zh-Hant", "+86")
 	hkAgain := third.onboarding(t, rotated.Body.Access_token)
-	if hkAgain.Body.Current_step_id == nil || *hkAgain.Body.Current_step_id != "age" {
+	if hkAgain.Body.Current_step_id == nil || *hkAgain.Body.Current_step_id != "avatar" {
 		t.Fatalf("hk third = %+v", hkAgain.Body)
 	}
 }
@@ -212,6 +213,68 @@ func identityPostgres(t *testing.T) (*pgxpool.Pool, string) {
 	return pool, schema
 }
 
+func TestLegacyOnboardingCheckAcceptsAvatarWithoutClearingAnswers(t *testing.T) {
+	pool, schema := identityPostgres(t)
+	ident := pgx.Identifier{schema}.Sanitize()
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, "CREATE SCHEMA "+ident); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `CREATE TABLE `+ident+`.identity_accounts (
+		user_id TEXT PRIMARY KEY,
+		phone_region TEXT NOT NULL,
+		phone_national TEXT NOT NULL,
+		locale TEXT NOT NULL,
+		region_pref TEXT NOT NULL,
+		has_first_pack BOOLEAN NOT NULL DEFAULT FALSE,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+		UNIQUE (phone_region, phone_national),
+		CHECK (phone_region IN ('+86', '+852')),
+		CHECK (region_pref IN ('+86', '+852')),
+		CHECK (locale IN ('zh-Hans', 'zh-Hant'))
+	)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `CREATE TABLE `+ident+`.identity_onboarding_answers (
+		user_id TEXT NOT NULL REFERENCES `+ident+`.identity_accounts (user_id),
+		step_id TEXT NOT NULL,
+		answer TEXT NOT NULL,
+		updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+		PRIMARY KEY (user_id, step_id),
+		CHECK (step_id IN ('nickname', 'age', 'study_or_work', 'identity', 'how_to_address', 'exam_track', 'daily_time')),
+		CHECK (char_length(answer) > 0)
+	)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO `+ident+`.identity_accounts (user_id, phone_region, phone_national, locale, region_pref) VALUES ('usr_old', '+86', '13800030111', 'zh-Hans', '+86')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO `+ident+`.identity_onboarding_answers (user_id, step_id, answer) VALUES ('usr_old', 'nickname', '老周')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO `+ident+`.identity_onboarding_answers (user_id, step_id, answer) VALUES ('usr_old', 'avatar', 'panda')`); err == nil {
+		t.Fatal("legacy check accepted avatar")
+	}
+	if _, err := identity.OpenPostgres(ctx, pool, schema); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO `+ident+`.identity_onboarding_answers (user_id, step_id, answer) VALUES ('usr_old', 'avatar', 'panda')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO `+ident+`.identity_onboarding_answers (user_id, step_id, answer) VALUES ('usr_old', 'age', '')`); err == nil {
+		t.Fatal("empty answer accepted")
+	}
+	var nickname, avatar string
+	err := pool.QueryRow(ctx, `SELECT answer FROM `+ident+`.identity_onboarding_answers WHERE user_id = 'usr_old' AND step_id = 'nickname'`).Scan(&nickname)
+	if err != nil || nickname != "老周" {
+		t.Fatalf("nickname after widen = %q %v", nickname, err)
+	}
+	err = pool.QueryRow(ctx, `SELECT answer FROM `+ident+`.identity_onboarding_answers WHERE user_id = 'usr_old' AND step_id = 'avatar'`).Scan(&avatar)
+	if err != nil || avatar != "panda" {
+		t.Fatalf("avatar after widen = %q %v", avatar, err)
+	}
+}
+
 func assertAccountRow(t *testing.T, pool *pgxpool.Pool, schema, userID, region, national, locale, pref string) {
 	t.Helper()
 	var gotRegion, gotNational, gotLocale, gotPref string
@@ -244,10 +307,10 @@ func assertLoginPhone(t *testing.T, h *identityHarness, bound, other, national s
 
 func assertOnboardingSteps(t *testing.T, steps []qlutchapi.OnboardingStepState, answers map[string]string) {
 	t.Helper()
-	if len(steps) != 7 {
+	if len(steps) != 8 {
 		t.Fatalf("steps = %d", len(steps))
 	}
-	order := []string{"nickname", "age", "study_or_work", "identity", "how_to_address", "exam_track", "daily_time"}
+	order := []string{"nickname", "avatar", "age", "study_or_work", "identity", "how_to_address", "exam_track", "daily_time"}
 	for i, id := range order {
 		step := steps[i]
 		if string(step.Step_id) != id || step.Index != int64(i+1) {

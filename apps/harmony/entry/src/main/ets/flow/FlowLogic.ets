@@ -19,6 +19,11 @@ export class LanguageChoice {
   locale: string = ''
 }
 
+export class AvatarChoice {
+  label: string = ''
+  slug: string = ''
+}
+
 export class QuestionStep {
   stepId: string = ''
   index: number = 1
@@ -264,8 +269,38 @@ export class FlowLogic {
     return 'nickname'
   }
 
+  static avatarChoices(): AvatarChoice[] {
+    return [
+      FlowLogic.avatar('狮子', 'lion'),
+      FlowLogic.avatar('老虎', 'tiger'),
+      FlowLogic.avatar('熊猫', 'panda'),
+      FlowLogic.avatar('大象', 'elephant'),
+      FlowLogic.avatar('长颈鹿', 'giraffe'),
+      FlowLogic.avatar('斑马', 'zebra'),
+      FlowLogic.avatar('企鹅', 'penguin'),
+      FlowLogic.avatar('猴子', 'monkey'),
+      FlowLogic.avatar('河马', 'hippo'),
+      FlowLogic.avatar('火烈鸟', 'flamingo')
+    ]
+  }
+
+  static avatarSlug(label: string): string {
+    const all = FlowLogic.avatarChoices()
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].label === label) {
+        return all[i].slug
+      }
+    }
+    return ''
+  }
+
   static placeForOnboarding(stepId: string): FlowPlace {
     const place = new FlowPlace()
+    if (stepId === 'avatar') {
+      place.route = 'avatar'
+      place.step = 2
+      return place
+    }
     const all = FlowLogic.questions()
     for (let i = 0; i < all.length; i++) {
       if (all[i].stepId === stepId) {
@@ -282,6 +317,13 @@ export class FlowLogic {
   static sentToLine(hint: string, region: string, digits: string): string {
     const target = hint.length > 0 ? hint : `${region} ${FlowLogic.formatPhone(region, digits)}`
     return `验证码已发送至 ${target}`
+  }
+
+  private static avatar(label: string, slug: string): AvatarChoice {
+    const choice = new AvatarChoice()
+    choice.label = label
+    choice.slug = slug
+    return choice
   }
 
   private static step(stepId: string, index: number, title: string, choices: string[], finish: string): QuestionStep {

@@ -1,6 +1,7 @@
--- Identity tables for accounts, 7-step onboarding, locale / region preference,
+-- Identity tables for accounts, 8-step onboarding, locale / region preference,
 -- and session token hashes. Applied with search_path set to the target schema.
 -- OTP challenges, rate limits, and idempotency records are not stored here.
+-- Widening step_id does not delete or rewrite answers already stored.
 
 CREATE TABLE IF NOT EXISTS identity_accounts (
     user_id TEXT PRIMARY KEY,
@@ -22,9 +23,33 @@ CREATE TABLE IF NOT EXISTS identity_onboarding_answers (
     answer TEXT NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (user_id, step_id),
-    CHECK (step_id IN ('nickname', 'age', 'study_or_work', 'identity', 'how_to_address', 'exam_track', 'daily_time')),
+    CONSTRAINT identity_onboarding_answers_step_id_check CHECK (step_id IN ('nickname', 'avatar', 'age', 'study_or_work', 'identity', 'how_to_address', 'exam_track', 'daily_time')),
     CHECK (char_length(answer) > 0)
 );
+
+-- Databases created before avatar keep the old step_id check. Replace only that
+-- check. Existing answer rows stay; nothing here forces a step to be rewritten.
+DO $$
+DECLARE
+    constraint_name text;
+BEGIN
+    FOR constraint_name IN
+        SELECT con.conname
+        FROM pg_constraint con
+        JOIN pg_class rel ON rel.oid = con.conrelid
+        JOIN pg_namespace nsp ON nsp.oid = rel.relnamespace
+        WHERE nsp.nspname = current_schema()
+          AND rel.relname = 'identity_onboarding_answers'
+          AND con.contype = 'c'
+          AND pg_get_constraintdef(con.oid) ILIKE '%step_id%'
+    LOOP
+        EXECUTE format('ALTER TABLE identity_onboarding_answers DROP CONSTRAINT %I', constraint_name);
+    END LOOP;
+END $$;
+
+ALTER TABLE identity_onboarding_answers
+    ADD CONSTRAINT identity_onboarding_answers_step_id_check
+    CHECK (step_id IN ('nickname', 'avatar', 'age', 'study_or_work', 'identity', 'how_to_address', 'exam_track', 'daily_time'));
 
 CREATE TABLE IF NOT EXISTS identity_sessions (
     session_id TEXT PRIMARY KEY,

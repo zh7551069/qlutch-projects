@@ -1,6 +1,6 @@
 import { abilityAccessCtrl, common, Permissions } from '@kit.AbilityKit'
 import { fileIo, picker } from '@kit.CoreFileKit'
-import { FlowLogic, QuestionStep } from './FlowLogic'
+import { AvatarChoice, FlowLogic, QuestionStep } from './FlowLogic'
 import { IdentityApi, errorCode, jsonField, jsonObject, statusOf } from './IdentityApi'
 import { API_BASE_URL } from '../config/ApiConfig'
 import {
@@ -114,6 +114,8 @@ export struct FlowHost {
           this.noAccount()
         } else if (this.route === 'nickname') {
           this.nicknamePage()
+        } else if (this.route === 'avatar') {
+          this.avatarPage()
         } else if (this.route === 'question') {
           this.questionPage()
         } else if (this.route === 'permissionsContacts') {
@@ -362,6 +364,39 @@ export struct FlowHost {
         Text(this.errorText).fontSize(13).fontColor('#7C848F').margin({ top: 8, left: 16 })
       }
       Blank().layoutWeight(1)
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  @Builder
+  avatarPage() {
+    Column() {
+      this.top(2)
+      this.prompt('先选一个头像', '')
+      Scroll() {
+        Column({ space: 12 }) {
+          ForEach(FlowLogic.avatarChoices(), (choice: AvatarChoice) => {
+            ChoiceRow({
+              label: choice.label,
+              selected: this.selected === choice.label,
+              onTap: () => {
+                const slug = FlowLogic.avatarSlug(choice.label)
+                if (slug.length === 0 || this.busy) {
+                  return
+                }
+                this.selected = choice.label
+                this.writeStep('avatar', '', slug)
+              }
+            })
+          }, (choice: AvatarChoice) => choice.slug)
+        }
+        .padding({ left: 16, right: 16, top: 24 })
+      }
+      .layoutWeight(1)
+      if (this.errorText.length > 0) {
+        Text(this.errorText).fontSize(13).fontColor('#7C848F').margin({ top: 8, left: 16 })
+      }
     }
     .width('100%')
     .height('100%')
@@ -1126,14 +1161,14 @@ export struct FlowHost {
       this.busy = false
       const status = statusOf(raw)
       if (status >= 200 && status < 300) {
-        if (stepId === 'daily_time') {
-          this.follow(jsonField(raw, 'next_step'))
-        } else if (stepId === 'nickname') {
-          this.selected = ''
-          this.push('question', 2)
+        this.selected = ''
+        const next = jsonField(raw, 'next_step')
+        const stepIdNow = jsonField(raw, 'current_step_id')
+        if (next !== FlowLogic.nextOnboarding || stepIdNow.length === 0) {
+          this.follow(next)
         } else {
-          this.selected = ''
-          this.push('question', this.step + 1)
+          const place = FlowLogic.placeForOnboarding(stepIdNow)
+          this.push(place.route, place.step)
         }
         return
       }

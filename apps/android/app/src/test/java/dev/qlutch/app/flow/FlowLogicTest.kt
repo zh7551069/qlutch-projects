@@ -38,6 +38,18 @@ class FlowLogicTest {
         assertEquals(FlowRoute.HOME, FlowLogic.placeAfterSession(FlowLogic.NEXT_HOME, false).route)
         assertEquals(FlowRoute.QUESTION, FlowLogic.placeForOnboarding("exam_track").route)
         assertEquals(6, FlowLogic.placeForOnboarding("exam_track").stepIndex)
+        assertEquals(FlowRoute.AVATAR, FlowLogic.placeForOnboarding("avatar").route)
+        assertEquals(
+            listOf("lion", "tiger", "panda", "elephant", "giraffe", "zebra", "penguin", "monkey", "hippo", "flamingo"),
+            FlowLogic.avatarChoices.map { it.slug },
+        )
+        assertEquals("panda", FlowLogic.avatarSlug("熊猫"))
+        assertEquals(null, FlowLogic.avatarSlug("熊猫 "))
+        assertEquals(null, FlowLogic.avatarSlug("panda"))
+        FlowLogic.avatarChoices.forEach { choice ->
+            assertFalse(choice.slug == choice.label)
+            assertEquals(choice.slug, FlowLogic.avatarSlug(choice.label))
+        }
     }
 
     @Test

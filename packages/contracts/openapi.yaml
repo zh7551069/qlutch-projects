@@ -1,12 +1,13 @@
 openapi: 3.0.3
 info:
   title: Qlutch API
-  version: 0.1.3-C
+  version: 0.1.4-C
   description: |
     在脚手架探针之上扩展新用户流程 A1 身份域，并追加 A4 知识域（知识包、预签名上传、导入受理、作业查询与跳过首包）。
     平台约定见 I03；正文见《新用户流程 A1 身份契约》v0.1.0-C 与《新用户流程 A4 知识包与导入受理契约》v0.1.1-C。
     追加高保真首页包 2 的聚合读取 GET /v1/home（v0.1.0-C）。不改 A1 已锁路径与 next_step 枚举。
     不包含知识包列表 GET，不包含邀请应战写接口，不包含内部后管 API，不包含抖音 / B 站入口，不包含 S02 出题或 worker 内部接口。
+    本版本合并建档 8 步与选头像补丁 v0.1.4-C；不覆盖 A1 原文。
 servers:
   - url: http://127.0.0.1:4710
     description: 本地 API
@@ -196,7 +197,7 @@ paths:
     get:
       operationId: getIdentityOnboarding
       tags: [Identity]
-      summary: 读取建档 7 步进度
+      summary: 读取建档 8 步进度
       parameters:
         - $ref: "#/components/parameters/XRequestId"
       responses:
@@ -554,7 +555,33 @@ components:
       enum: [NEED_ONBOARDING, NEED_FIRST_PACK, READY_HOME]
     StepId:
       type: string
-      enum: [nickname, age, study_or_work, identity, how_to_address, exam_track, daily_time]
+      enum:
+        - nickname
+        - avatar
+        - age
+        - study_or_work
+        - identity
+        - how_to_address
+        - exam_track
+        - daily_time
+    AvatarPresetId:
+      type: string
+      description: |
+        建档选头像正式 slug，由 v0.1.4-C 锁定。与展示名一一对应：
+        lion=狮子，tiger=老虎，panda=熊猫，elephant=大象，giraffe=长颈鹿，
+        zebra=斑马，penguin=企鹅，monkey=猴子，hippo=河马，flamingo=火烈鸟。
+        无默认值。提交时大小写与拼写须完全一致。
+      enum:
+        - lion
+        - tiger
+        - panda
+        - elephant
+        - giraffe
+        - zebra
+        - penguin
+        - monkey
+        - hippo
+        - flamingo
     OtpSendRequest:
       type: object
       additionalProperties: false
@@ -675,7 +702,7 @@ components:
         index:
           type: integer
           minimum: 1
-          maximum: 7
+          maximum: 8
         status:
           type: string
           enum: [pending, completed]
@@ -690,20 +717,32 @@ components:
         current_step_id:
           type: string
           nullable: true
-          enum: [nickname, age, study_or_work, identity, how_to_address, exam_track, daily_time, null]
+          enum:
+            - nickname
+            - avatar
+            - age
+            - study_or_work
+            - identity
+            - how_to_address
+            - exam_track
+            - daily_time
+            - null
         current_index:
           type: integer
           minimum: 1
-          maximum: 7
+          maximum: 8
+          description: 未完成时为当前待填步序号；已完成（含已完成 7 步不回拉的账号）为 8。
         completed:
           type: boolean
+          description: |
+            新会话为 8 步都已写入；已按 A1 写完原 7 步的账号保持为 true，即使缺少 avatar。
         nickname:
           type: string
           nullable: true
         steps:
           type: array
-          minItems: 7
-          maxItems: 7
+          minItems: 8
+          maxItems: 8
           items:
             $ref: "#/components/schemas/OnboardingStepState"
         account:
@@ -720,9 +759,15 @@ components:
         nickname:
           type: string
           minLength: 1
+          description: 当 step_id=nickname 时必填。非法或超限为 VALIDATION_NICKNAME。
         answer:
           type: string
           minLength: 1
+          description: |
+            当 step_id 为 avatar 或原六题时必填。
+            step_id=avatar 时必须是 AvatarPresetId 十枚正式 slug 之一；
+            空值或非法为 VALIDATION_INVALID_STEP_ANSWER。
+            原六题选项 key 仍按 A1，本补丁不锁。
     MaterialSource:
       type: string
       enum: [camera, file, paste_note]

@@ -75,12 +75,28 @@ type StepId string
 
 const (
 	StepIdNickname     StepId = "nickname"
+	StepIdAvatar       StepId = "avatar"
 	StepIdAge          StepId = "age"
 	StepIdStudyOrWork  StepId = "study_or_work"
 	StepIdIdentity     StepId = "identity"
 	StepIdHowToAddress StepId = "how_to_address"
 	StepIdExamTrack    StepId = "exam_track"
 	StepIdDailyTime    StepId = "daily_time"
+)
+
+type AvatarPresetId string
+
+const (
+	AvatarPresetIdLion     AvatarPresetId = "lion"
+	AvatarPresetIdTiger    AvatarPresetId = "tiger"
+	AvatarPresetIdPanda    AvatarPresetId = "panda"
+	AvatarPresetIdElephant AvatarPresetId = "elephant"
+	AvatarPresetIdGiraffe  AvatarPresetId = "giraffe"
+	AvatarPresetIdZebra    AvatarPresetId = "zebra"
+	AvatarPresetIdPenguin  AvatarPresetId = "penguin"
+	AvatarPresetIdMonkey   AvatarPresetId = "monkey"
+	AvatarPresetIdHippo    AvatarPresetId = "hippo"
+	AvatarPresetIdFlamingo AvatarPresetId = "flamingo"
 )
 
 type OtpSendRequest struct {
@@ -161,6 +177,7 @@ type OnboardingState struct {
 
 const (
 	OnboardingStateCurrent_step_idNickname     = "nickname"
+	OnboardingStateCurrent_step_idAvatar       = "avatar"
 	OnboardingStateCurrent_step_idAge          = "age"
 	OnboardingStateCurrent_step_idStudyOrWork  = "study_or_work"
 	OnboardingStateCurrent_step_idIdentity     = "identity"

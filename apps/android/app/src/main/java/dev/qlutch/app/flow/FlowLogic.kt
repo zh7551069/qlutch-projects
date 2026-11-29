@@ -253,7 +253,25 @@ internal object FlowLogic {
         }
     }
 
+    val avatarChoices = listOf(
+        AvatarChoice("狮子", "lion"),
+        AvatarChoice("老虎", "tiger"),
+        AvatarChoice("熊猫", "panda"),
+        AvatarChoice("大象", "elephant"),
+        AvatarChoice("长颈鹿", "giraffe"),
+        AvatarChoice("斑马", "zebra"),
+        AvatarChoice("企鹅", "penguin"),
+        AvatarChoice("猴子", "monkey"),
+        AvatarChoice("河马", "hippo"),
+        AvatarChoice("火烈鸟", "flamingo"),
+    )
+
+    fun avatarSlug(label: String): String? = avatarChoices.firstOrNull { it.label == label }?.slug
+
     fun placeForOnboarding(stepId: String?): FlowPlace {
+        if (stepId == "avatar") {
+            return FlowPlace(FlowRoute.AVATAR, stepIndex = 2)
+        }
         val step = questions.firstOrNull { it.stepId == stepId } ?: questions.first()
         return if (step.index == 1) {
             FlowPlace(FlowRoute.NICKNAME, stepIndex = 1)
@@ -292,6 +310,8 @@ internal data class RegionChoice(val name: String, val code: String)
 
 internal data class LanguageChoice(val label: String, val locale: String)
 
+internal data class AvatarChoice(val label: String, val slug: String)
+
 internal data class QuestionStep(
     val stepId: String,
     val index: Int,
@@ -305,6 +325,7 @@ internal enum class FlowRoute {
     OTP,
     NO_ACCOUNT,
     NICKNAME,
+    AVATAR,
     QUESTION,
     PERMISSIONS_CONTACTS,
     PERMISSIONS_LOCATION,

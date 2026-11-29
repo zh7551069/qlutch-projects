@@ -25,12 +25,26 @@ export class NextStepValues {
 
 export class StepIdValues {
   static readonly StepIdNickname: string = "nickname"
+  static readonly StepIdAvatar: string = "avatar"
   static readonly StepIdAge: string = "age"
   static readonly StepIdStudyOrWork: string = "study_or_work"
   static readonly StepIdIdentity: string = "identity"
   static readonly StepIdHowToAddress: string = "how_to_address"
   static readonly StepIdExamTrack: string = "exam_track"
   static readonly StepIdDailyTime: string = "daily_time"
+}
+
+export class AvatarPresetIdValues {
+  static readonly AvatarPresetIdLion: string = "lion"
+  static readonly AvatarPresetIdTiger: string = "tiger"
+  static readonly AvatarPresetIdPanda: string = "panda"
+  static readonly AvatarPresetIdElephant: string = "elephant"
+  static readonly AvatarPresetIdGiraffe: string = "giraffe"
+  static readonly AvatarPresetIdZebra: string = "zebra"
+  static readonly AvatarPresetIdPenguin: string = "penguin"
+  static readonly AvatarPresetIdMonkey: string = "monkey"
+  static readonly AvatarPresetIdHippo: string = "hippo"
+  static readonly AvatarPresetIdFlamingo: string = "flamingo"
 }
 
 export class MaterialSourceValues {

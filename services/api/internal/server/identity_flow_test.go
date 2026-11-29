@@ -74,13 +74,16 @@ func TestIdentityRegisterLoginOnboardingAndProfile(t *testing.T) {
 	if code := h.putStep(t, access, "nickname", strings.Repeat("明", identity.DefaultNicknameMaxRunes+1), ""); code != "VALIDATION_NICKNAME" {
 		t.Fatalf("long nickname = %s", code)
 	}
-	h.putOK(t, access, "nickname", "小明", "")
+	named := h.putOK(t, access, "nickname", "小明", "")
+	if named.Body.Current_step_id == nil || *named.Body.Current_step_id != "avatar" || named.Body.Current_index != 2 || named.Body.Completed || named.Body.Next_step != qlutchapi.NextStepNEEDONBOARDING {
+		t.Fatalf("after nickname = %+v", named.Body)
+	}
 	if code := h.putStep(t, access, "nope", "", "x"); code != "VALIDATION_INVALID_STEP" {
 		t.Fatalf("unknown step = %s", code)
 	}
 	empty := ""
 	emptyAnswer, err := h.client.PutIdentityOnboarding(context.Background(), qlutchapi.OnboardingWriteRequest{
-		Step_id: qlutchapi.StepIdAge,
+		Step_id: qlutchapi.StepIdAvatar,
 		Answer:  &empty,
 	}, qlutchapi.CallMeta{Bearer: access})
 	if err != nil {
@@ -89,12 +92,41 @@ func TestIdentityRegisterLoginOnboardingAndProfile(t *testing.T) {
 	if code := mustCode(t, emptyAnswer.StatusCode, emptyAnswer.Raw, emptyAnswer.RequestID); code != "VALIDATION_INVALID_STEP_ANSWER" {
 		t.Fatalf("empty answer = %s", code)
 	}
+	displayName := "熊猫"
+	badAvatar, err := h.client.PutIdentityOnboarding(context.Background(), qlutchapi.OnboardingWriteRequest{
+		Step_id: qlutchapi.StepIdAvatar,
+		Answer:  &displayName,
+	}, qlutchapi.CallMeta{Bearer: access})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code := mustCode(t, badAvatar.StatusCode, badAvatar.Raw, badAvatar.RequestID); code != "VALIDATION_INVALID_STEP_ANSWER" {
+		t.Fatalf("display name = %s", code)
+	}
+	if code := h.putStep(t, access, "avatar", "", ""); code != "VALIDATION_INVALID_STEP_ANSWER" {
+		t.Fatalf("missing avatar answer = %s", code)
+	}
+	wrongCase := "Panda"
+	cased, err := h.client.PutIdentityOnboarding(context.Background(), qlutchapi.OnboardingWriteRequest{
+		Step_id: qlutchapi.StepIdAvatar,
+		Answer:  &wrongCase,
+	}, qlutchapi.CallMeta{Bearer: access})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code := mustCode(t, cased.StatusCode, cased.Raw, cased.RequestID); code != "VALIDATION_INVALID_STEP_ANSWER" {
+		t.Fatalf("avatar case = %s", code)
+	}
+	if code := h.putStep(t, access, "age", "", "18-24"); code != "VALIDATION_STEP_OUT_OF_ORDER" {
+		t.Fatalf("skip avatar = %s", code)
+	}
 	if code := h.putStep(t, access, "identity", "", "candidate"); code != "VALIDATION_STEP_OUT_OF_ORDER" {
 		t.Fatalf("skip after nickname = %s", code)
 	}
+	h.putOK(t, access, "avatar", "", "panda")
 	h.putOK(t, access, "age", "", "18-24")
 	resumed := h.onboarding(t, access)
-	if resumed.Body.Current_step_id == nil || *resumed.Body.Current_step_id != "study_or_work" || resumed.Body.Current_index != 3 {
+	if resumed.Body.Current_step_id == nil || *resumed.Body.Current_step_id != "study_or_work" || resumed.Body.Current_index != 4 || resumed.Body.Completed {
 		t.Fatalf("resume = %+v", resumed.Body)
 	}
 	rewritten := h.putOK(t, access, "nickname", "小红", "")
@@ -111,8 +143,11 @@ func TestIdentityRegisterLoginOnboardingAndProfile(t *testing.T) {
 		h.putOK(t, access, step.id, "", step.answer)
 	}
 	done := h.onboarding(t, access)
-	if !done.Body.Completed || done.Body.Current_step_id != nil || done.Body.Next_step != qlutchapi.NextStepNEEDFIRSTPACK || !done.Body.Account.Onboarding_completed {
+	if !done.Body.Completed || done.Body.Current_step_id != nil || done.Body.Current_index != 8 || len(done.Body.Steps) != 8 || done.Body.Next_step != qlutchapi.NextStepNEEDFIRSTPACK || !done.Body.Account.Onboarding_completed {
 		t.Fatalf("done = %+v", done.Body)
+	}
+	if done.Body.Steps[1].Step_id != qlutchapi.StepIdAvatar || done.Body.Steps[1].Answer == nil || *done.Body.Steps[1].Answer != "panda" {
+		t.Fatalf("avatar = %+v", done.Body.Steps[1])
 	}
 	if done.Body.Account.Is_new_user {
 		t.Fatal("onboarding account must not reuse is_new_user")
@@ -149,6 +184,92 @@ func TestIdentityRegisterLoginOnboardingAndProfile(t *testing.T) {
 	home := h.refresh(t, logged.Body.Refresh_token, "")
 	if home.Body.Next_step != qlutchapi.NextStepREADYHOME || home.Body.Account.Has_first_pack != true || home.Body.Account.Is_new_user {
 		t.Fatalf("home = %+v", home.Body)
+	}
+}
+
+func TestOnboardingKeepsFinishedSevenAndResumesAtAvatar(t *testing.T) {
+	h := newIdentity(t)
+	if h.send(t, "gf-reg", "+86", "13800010021", "register", nil).StatusCode != http.StatusOK {
+		t.Fatal("grandfather send")
+	}
+	grandfather := h.verify(t, "+86", "13800010021", "register", testCode, nil)
+	if grandfather.StatusCode != http.StatusOK {
+		t.Fatalf("grandfather verify = %d %s", grandfather.StatusCode, grandfather.Raw)
+	}
+	access := grandfather.Body.Access_token
+	userID := grandfather.Body.Account.User_id
+	legacy := []struct{ id, answer string }{
+		{"nickname", "老周"},
+		{"age", "18-24"},
+		{"study_or_work", "student"},
+		{"identity", "candidate"},
+		{"how_to_address", "friend"},
+		{"exam_track", "language"},
+		{"daily_time", "half-hour"},
+	}
+	for _, step := range legacy {
+		if !h.svc.TestingSaveAnswer(context.Background(), userID, step.id, step.answer) {
+			t.Fatalf("seed %s", step.id)
+		}
+	}
+	state := h.onboarding(t, access)
+	if !state.Body.Completed || state.Body.Current_step_id != nil || state.Body.Current_index != 8 || state.Body.Next_step != qlutchapi.NextStepNEEDFIRSTPACK || !state.Body.Account.Onboarding_completed {
+		t.Fatalf("grandfather = %+v", state.Body)
+	}
+	if len(state.Body.Steps) != 8 || state.Body.Steps[1].Step_id != qlutchapi.StepIdAvatar || state.Body.Steps[1].Status != qlutchapi.OnboardingStepStateStatusPending || state.Body.Steps[1].Answer != nil {
+		t.Fatalf("grandfather avatar = %+v", state.Body.Steps)
+	}
+	if code := h.putStep(t, access, "avatar", "", "panda"); code != "VALIDATION_STEP_OUT_OF_ORDER" {
+		t.Fatalf("grandfather avatar write = %s", code)
+	}
+	kept := h.putOK(t, access, "nickname", "老周改", "")
+	if !kept.Body.Completed || kept.Body.Next_step != qlutchapi.NextStepNEEDFIRSTPACK || kept.Body.Current_step_id != nil || kept.Body.Steps[1].Answer != nil {
+		t.Fatalf("rewrite pulled grandfather back = %+v", kept.Body)
+	}
+	if !h.svc.TestingSetFirstPack(context.Background(), userID, true) {
+		t.Fatal("missing grandfather")
+	}
+	home := h.onboarding(t, access)
+	if !home.Body.Completed || home.Body.Next_step != qlutchapi.NextStepREADYHOME || home.Body.Current_step_id != nil {
+		t.Fatalf("grandfather home = %+v", home.Body)
+	}
+
+	if h.send(t, "partial-reg", "+86", "13800010022", "register", nil).StatusCode != http.StatusOK {
+		t.Fatal("partial send")
+	}
+	partial := h.verify(t, "+86", "13800010022", "register", testCode, nil)
+	if partial.StatusCode != http.StatusOK {
+		t.Fatalf("partial verify = %d %s", partial.StatusCode, partial.Raw)
+	}
+	partialAccess := partial.Body.Access_token
+	partialID := partial.Body.Account.User_id
+	for _, step := range []struct{ id, answer string }{
+		{"nickname", "小周"},
+		{"age", "18-24"},
+	} {
+		if !h.svc.TestingSaveAnswer(context.Background(), partialID, step.id, step.answer) {
+			t.Fatalf("seed partial %s", step.id)
+		}
+	}
+	if !h.svc.TestingSetFirstPack(context.Background(), partialID, true) {
+		t.Fatal("missing partial")
+	}
+	mid := h.onboarding(t, partialAccess)
+	if mid.Body.Completed || mid.Body.Next_step != qlutchapi.NextStepNEEDONBOARDING || mid.Body.Account.Onboarding_completed || mid.Body.Current_step_id == nil || *mid.Body.Current_step_id != "avatar" || mid.Body.Current_index != 2 {
+		t.Fatalf("partial = %+v", mid.Body)
+	}
+	if mid.Body.Steps[2].Answer == nil || *mid.Body.Steps[2].Answer != "18-24" || mid.Body.Steps[1].Answer != nil {
+		t.Fatalf("partial answers = %+v", mid.Body.Steps)
+	}
+	if code := h.putStep(t, partialAccess, "study_or_work", "", "student"); code != "VALIDATION_STEP_OUT_OF_ORDER" {
+		t.Fatalf("skip pending avatar = %s", code)
+	}
+	after := h.putOK(t, partialAccess, "avatar", "", "lion")
+	if after.Body.Completed || after.Body.Next_step != qlutchapi.NextStepNEEDONBOARDING || after.Body.Current_step_id == nil || *after.Body.Current_step_id != "study_or_work" || after.Body.Current_index != 4 {
+		t.Fatalf("after avatar = %+v", after.Body)
+	}
+	if after.Body.Steps[2].Answer == nil || *after.Body.Steps[2].Answer != "18-24" || after.Body.Steps[1].Answer == nil || *after.Body.Steps[1].Answer != "lion" {
+		t.Fatalf("kept six = %+v", after.Body.Steps)
 	}
 }
 
