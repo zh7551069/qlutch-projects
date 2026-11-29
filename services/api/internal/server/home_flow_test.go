@@ -74,7 +74,9 @@ func TestHomeAggregateRead(t *testing.T) {
 		t.Fatalf("counts = %d %d %d", body.Wallet.Coins, body.Practice.Remaining_today, body.Social.Friend_count)
 	}
 	raw := string(got.Raw)
-	if strings.Contains(raw, "1280") || strings.Contains(raw, "还可练 3") || strings.Contains(raw, access) {
+	// 1280 is the Bridge coin sample only when it is a JSON number. User ids
+	// and timestamps are opaque strings, and those digits show up there by chance.
+	if strings.Contains(raw, "还可练 3") || strings.Contains(raw, access) || jsonHasInt(t, got.Raw, 1280) {
 		t.Fatal("snapshot used bridge sample numbers or echoed the access token")
 	}
 	if strings.Count(raw, `"items":[]`) != 6 {
@@ -93,6 +95,17 @@ func TestHomeAggregateRead(t *testing.T) {
 	}
 	if keys := objectKeys(t, got.Raw, "friend_pk"); len(keys) != 1 || keys[0] != "items" {
 		t.Fatalf("friend_pk keys = %v", keys)
+	}
+}
+
+func TestHomeBridgeSampleIgnoresOpaqueDigits(t *testing.T) {
+	opaque := []byte(`{"server_time":"2026-11-25T12:00:00.1280456Z","wallet":{"coins":0},"social":{"friend_count":12800},"account":{"user_id":"usr_9d001c4a4647942683c6f1a390d61280"},"online_challenges":{"items":[]}}`)
+	if jsonHasInt(t, opaque, 1280) {
+		t.Fatal("digits inside a user id or timestamp are not the bridge coin sample")
+	}
+	sample := []byte(`{"wallet":{"coins":1280},"online_challenges":{"items":[{"remaining_seconds":0}]}}`)
+	if !jsonHasInt(t, sample, 1280) {
+		t.Fatal("numeric bridge sample was not detected")
 	}
 }
 
@@ -258,6 +271,34 @@ func sectionRaw(t *testing.T, raw []byte, section string) json.RawMessage {
 		t.Fatalf("missing %s", section)
 	}
 	return payload
+}
+
+func jsonHasInt(t *testing.T, raw []byte, want int64) bool {
+	t.Helper()
+	var node any
+	if err := json.Unmarshal(raw, &node); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	var walk func(any)
+	walk = func(v any) {
+		switch n := v.(type) {
+		case float64:
+			if n == float64(want) {
+				found = true
+			}
+		case map[string]any:
+			for _, child := range n {
+				walk(child)
+			}
+		case []any:
+			for _, child := range n {
+				walk(child)
+			}
+		}
+	}
+	walk(node)
+	return found
 }
 
 func objectKeys(t *testing.T, raw []byte, section string) []string {
