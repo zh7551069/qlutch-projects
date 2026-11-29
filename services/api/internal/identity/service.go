@@ -570,7 +570,8 @@ func (s *Service) WriteOnboarding(ctx context.Context, accessToken string, raw [
 	if orderErr := s.order(account, body.StepID); orderErr != nil {
 		return Result{Err: orderErr}
 	}
-	if body.StepID == "nickname" {
+	switch body.StepID {
+	case "nickname":
 		if body.Nickname == nil {
 			return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 		}
@@ -581,14 +582,14 @@ func (s *Service) WriteOnboarding(ctx context.Context, accessToken string, raw [
 		if saveErr := s.saveAnswer(ctx, account, "nickname", trimmed); saveErr != nil {
 			return Result{Err: saveErr}
 		}
-	} else if body.StepID == "avatar" {
+	case "avatar":
 		if body.Answer == nil || !validAvatar(strings.TrimSpace(*body.Answer)) {
 			return Result{Err: codeErr("VALIDATION_INVALID_STEP_ANSWER")}
 		}
 		if saveErr := s.saveAnswer(ctx, account, "avatar", strings.TrimSpace(*body.Answer)); saveErr != nil {
 			return Result{Err: saveErr}
 		}
-	} else {
+	default:
 		if body.Answer == nil {
 			return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 		}
