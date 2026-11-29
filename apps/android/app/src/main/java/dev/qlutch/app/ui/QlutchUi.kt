@@ -1,6 +1,7 @@
 package dev.qlutch.app.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,13 +36,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextRange
@@ -52,6 +57,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.qlutch.app.R
@@ -743,20 +749,43 @@ internal fun HairlineLabel(label: String) {
 }
 
 @Composable
-internal fun ImportChip(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun ImportChip(
+    label: String,
+    icon: Int,
+    modifier: Modifier = Modifier,
+    shadowOffsetY: Dp = 4.dp,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(25.dp)
     Row(
         modifier = modifier
             .height(50.dp)
-            .clip(RoundedCornerShape(25.dp))
+            .dropShadow(
+                shape,
+                Shadow(
+                    radius = 16.dp,
+                    color = QlutchTone.ink,
+                    offset = DpOffset(0.dp, shadowOffsetY),
+                    alpha = 0.08f,
+                ),
+            )
+            .clip(shape)
             .background(QlutchTone.white)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick,
-            ),
+            )
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
+        Image(
+            painter = painterResource(icon),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            contentScale = ContentScale.Fit,
+        )
         Text(label, style = qlutchText(16, QlutchTone.ink, semi, FontWeight.SemiBold))
     }
 }
@@ -785,7 +814,7 @@ internal fun FooterNote(text: String, width: Dp = 358.dp) {
     Text(
         text,
         modifier = Modifier.widthIn(max = width).fillMaxWidth(),
-        style = qlutchText(13, QlutchTone.footer, regular, FontWeight.Normal),
+        style = qlutchText(13, QlutchTone.footer, regular, FontWeight.Normal, lineSp = 18),
     )
 }
 

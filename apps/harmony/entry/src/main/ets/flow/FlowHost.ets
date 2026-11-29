@@ -471,14 +471,22 @@ export struct FlowHost {
       this.prompt('创建第一个知识包', '先把一份教材或课件交进来')
       Blank().layoutWeight(1)
       Column({ space: 16 }) {
-        Text('拍').width(64).height(64).textAlign(TextAlign.Center).backgroundColor('#F1F4F9').borderRadius(32)
-        Text('拍摄教材或课件').fontSize(16).fontFamily('NotoSansSC-SemiBold')
+        Column() {
+          Image($rawfile('flow_icon_camera.png')).width(28).height(28).objectFit(ImageFit.Contain)
+        }
+        .width(64)
+        .height(64)
+        .justifyContent(FlexAlign.Center)
+        .alignItems(HorizontalAlign.Center)
+        .backgroundColor('#F1F4F9')
+        .borderRadius(32)
+        Text('拍摄教材或课件').fontSize(16).lineHeight(22).fontFamily('NotoSansSC-SemiBold').fontColor('#0F172A')
       }
       .width(358)
       .height(190)
       .justifyContent(FlexAlign.Center)
       Blank().layoutWeight(1)
-      Text('教材不用于训练模型').fontSize(13).fontColor('#7C848F')
+      Text('教材不用于训练模型').fontSize(13).lineHeight(18).fontFamily('NotoSansSC-Regular').fontColor('#7C848F')
       Column({ space: 16 }) {
         PrimaryButton({ label: '拍照', onTap: () => { this.askCamera() } })
         SecondaryButton({ label: '更多导入方式', onTap: () => { this.push('more', 7) } })
@@ -496,34 +504,72 @@ export struct FlowHost {
       this.top(7)
       this.prompt('用其他方式导入', '把教材或课件交进来')
       Column({ space: 16 }) {
-        Column({ space: 8 }) {
-          Text('传').width(64).height(64).textAlign(TextAlign.Center).backgroundColor('#F1F4F9').borderRadius(32)
-          Text('上传文件').fontSize(16).fontFamily('NotoSansSC-SemiBold')
-          Text('PDF、PPT、Word、图片或音频').fontSize(13).fontColor('#7C848F')
+        Column({ space: 16 }) {
+          Column() {
+            Image($rawfile('flow_icon_upload.png')).width(28).height(28).objectFit(ImageFit.Contain)
+          }
+          .width(64)
+          .height(64)
+          .justifyContent(FlexAlign.Center)
+          .alignItems(HorizontalAlign.Center)
+          .backgroundColor('#F1F4F9')
+          .borderRadius(32)
+          Column({ space: 4 }) {
+            Text('上传文件').fontSize(16).fontFamily('NotoSansSC-SemiBold').fontColor('#0F172A')
+            Text('PDF、PPT、Word、图片或音频').fontSize(13).fontFamily('NotoSansSC-Regular').fontColor('#7C848F')
+          }
+          .alignItems(HorizontalAlign.Center)
         }
         .width(358)
         .height(190)
         .justifyContent(FlexAlign.Center)
         .onClick(() => { this.pickFile() })
-        Text('或').fontSize(13).fontColor('#7C848F')
         Row({ space: 12 }) {
-          Text('抖音').layoutWeight(1).height(50).textAlign(TextAlign.Center).fontSize(16)
-            .fontFamily('NotoSansSC-SemiBold').backgroundColor('#FFFFFF').borderRadius(25)
-            .onClick(() => { this.showToast() })
-          Text('B站').layoutWeight(1).height(50).textAlign(TextAlign.Center).fontSize(16)
-            .fontFamily('NotoSansSC-SemiBold').backgroundColor('#FFFFFF').borderRadius(25)
-            .onClick(() => { this.showToast() })
+          Column().layoutWeight(1).height(1).backgroundColor('#E1E8F0')
+          Text('或').fontSize(13).fontFamily('NotoSansSC-Regular').fontColor('#7C848F')
+          Column().layoutWeight(1).height(1).backgroundColor('#E1E8F0')
         }
         .width(358)
-        Text('粘贴笔记')
-          .width(358)
+        .alignItems(VerticalAlign.Center)
+        Row({ space: 12 }) {
+          Row({ space: 8 }) {
+            Image($rawfile('flow_icon_douyin.png')).width(20).height(20).objectFit(ImageFit.Contain)
+            Text('抖音').fontSize(16).fontFamily('NotoSansSC-SemiBold').fontColor('#0F172A')
+          }
+          .layoutWeight(1)
           .height(50)
-          .textAlign(TextAlign.Center)
-          .fontSize(16)
-          .fontFamily('NotoSansSC-SemiBold')
+          .justifyContent(FlexAlign.Center)
+          .alignItems(VerticalAlign.Center)
           .backgroundColor('#FFFFFF')
           .borderRadius(25)
-          .onClick(() => { this.push('paste', 7) })
+          .shadow({ radius: 16, color: '#140F172A', offsetX: 0, offsetY: 0 })
+          .onClick(() => { this.showToast() })
+          Row({ space: 8 }) {
+            Image($rawfile('flow_icon_bilibili.png')).width(20).height(20).objectFit(ImageFit.Contain)
+            Text('B站').fontSize(16).fontFamily('NotoSansSC-SemiBold').fontColor('#0F172A')
+          }
+          .layoutWeight(1)
+          .height(50)
+          .justifyContent(FlexAlign.Center)
+          .alignItems(VerticalAlign.Center)
+          .backgroundColor('#FFFFFF')
+          .borderRadius(25)
+          .shadow({ radius: 16, color: '#140F172A', offsetX: 0, offsetY: 4 })
+          .onClick(() => { this.showToast() })
+        }
+        .width(358)
+        Row({ space: 8 }) {
+          Image($rawfile('flow_icon_paste.png')).width(20).height(20).objectFit(ImageFit.Contain)
+          Text('粘贴笔记').fontSize(16).fontFamily('NotoSansSC-SemiBold').fontColor('#0F172A')
+        }
+        .width(358)
+        .height(50)
+        .justifyContent(FlexAlign.Center)
+        .alignItems(VerticalAlign.Center)
+        .backgroundColor('#FFFFFF')
+        .borderRadius(25)
+        .shadow({ radius: 16, color: '#140F172A', offsetX: 0, offsetY: 4 })
+        .onClick(() => { this.push('paste', 7) })
       }
       .margin({ top: 24 })
       Blank().layoutWeight(1)
