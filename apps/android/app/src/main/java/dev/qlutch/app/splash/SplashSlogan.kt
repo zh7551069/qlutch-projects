@@ -11,6 +11,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
+import dev.qlutch.app.BuildConfig
 import dev.qlutch.app.R
 import java.io.File
 import java.util.Locale
@@ -76,6 +77,29 @@ internal fun createSloganView(context: Context): TextView {
         setPadding(0, 0, 0, 0)
         setBackgroundColor(android.graphics.Color.TRANSPARENT)
         textLocale = Locale.SIMPLIFIED_CHINESE
+        isClickable = false
+        isFocusable = false
+        isFocusableInTouchMode = false
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+    }
+}
+
+/** Quieter line directly under the slogan. Same moment, same slot, no motion of its own. */
+internal fun createVersionView(context: Context): TextView {
+    return PassThroughTextView(context).apply {
+        text = splashVersionLabel(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toLong())
+        setTextColor(context.getColor(R.color.splash_version))
+        typeface = context.resources.getFont(R.font.noto_sans_sc_regular)
+        @Suppress("DEPRECATION")
+        isElegantTextHeight = false
+        includeFontPadding = false
+        gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
+        maxLines = 1
+        ellipsize = null
+        letterSpacing = 0f
+        setPadding(0, 0, 0, 0)
+        setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        textLocale = Locale.US
         isClickable = false
         isFocusable = false
         isFocusableInTouchMode = false
@@ -152,21 +176,65 @@ internal fun layoutSplashSlogan(view: TextView, frameWidth: Int, frameHeight: In
     view.layout(left, top, left + slotWidth, top + view.measuredHeight.coerceAtLeast(0))
 }
 
-/** Reduced-motion host. Fills the 9:16 frame and draws only the slogan line. */
+/** Centers [version] in the slogan slot, directly under it. */
+internal fun layoutSplashVersion(version: TextView, slogan: TextView, frameWidth: Int, frameHeight: Int) {
+    if (frameWidth <= 0 || frameHeight <= 0 || slogan.width <= 0 || slogan.height <= 0) {
+        version.layout(0, 0, 0, 0)
+        return
+    }
+    val text = version.text?.toString().orEmpty()
+    val anchor = SloganDrawPlacement(
+        slotLeft = slogan.left.toFloat(),
+        slotTop = slogan.top.toFloat(),
+        slotWidth = slogan.width.toFloat(),
+        fontSizePx = slogan.textSize,
+        insetPx = 0f,
+        viewTop = slogan.top.toFloat(),
+    )
+    val placement = versionDrawPlacement(
+        anchor,
+        sloganLineHeightPx = slogan.height.toFloat(),
+        frameHeight = frameHeight.toFloat(),
+        measuredLineHeight = { fontSizePx ->
+            version.setTextSize(TypedValue.COMPLEX_UNIT_PX, fontSizePx)
+            val metrics = version.paint.fontMetrics
+            -metrics.ascent + metrics.descent
+        },
+    )
+    version.setTextSize(TypedValue.COMPLEX_UNIT_PX, placement.fontSizePx)
+    val measured = version.paint.measureText(text)
+    val fitted = fittedSloganFontSize(placement.fontSizePx, measured, placement.slotWidth)
+    version.setTextSize(TypedValue.COMPLEX_UNIT_PX, fitted)
+    val slotWidth = placement.slotWidth.roundToInt().coerceAtLeast(0)
+    val left = placement.slotLeft.roundToInt()
+    val top = placement.viewTop.roundToInt().coerceAtLeast(0)
+    version.measure(
+        View.MeasureSpec.makeMeasureSpec(slotWidth, View.MeasureSpec.EXACTLY),
+        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+    )
+    version.layout(left, top, left + slotWidth, top + version.measuredHeight.coerceAtLeast(0))
+}
+
+/** Reduced-motion host. Fills the 9:16 frame and draws the slogan and the version under it. */
 internal class SplashSloganHost(
     context: Context,
     private val onLaidOut: (width: Int, height: Int) -> Unit = { _, _ -> },
 ) : FrameLayout(context) {
     private val slogan = createSloganView(context)
+    private val version = createVersionView(context)
 
     init {
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         isClickable = false
         addView(slogan, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        addView(version, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-        layoutSplashSlogan(slogan, right - left, bottom - top)
+        val frameWidth = right - left
+        val frameHeight = bottom - top
+        layoutSplashSlogan(slogan, frameWidth, frameHeight)
+        layoutSplashVersion(version, slogan, frameWidth, frameHeight)
         onLaidOut(slogan.width, slogan.height)
     }
 

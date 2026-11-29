@@ -21,9 +21,14 @@ struct SplashView: View {
                     }
                     .frame(width: 260, height: 260)
                     wordmark
-                    Text("让记知识，变得轻松有趣")
-                        .font(qlutchFont("NotoSansSC-Regular", 15))
-                        .foregroundStyle(QlutchTone.brand)
+                    VStack(spacing: 4) {
+                        Text("让记知识，变得轻松有趣")
+                            .font(qlutchFont("NotoSansSC-Regular", 15))
+                            .foregroundStyle(QlutchTone.brand)
+                        Text(SplashVersion.installedLabel())
+                            .font(qlutchFont("NotoSansSC-Regular", 12))
+                            .foregroundStyle(QlutchTone.footer)
+                    }
                 }
                 Spacer()
                 if holding {

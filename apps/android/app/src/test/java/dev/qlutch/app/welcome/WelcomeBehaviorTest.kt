@@ -405,8 +405,8 @@ class WelcomeBehaviorTest {
         assertFalse(shell.contains("WelcomeActivity"))
 
         val gradle = moduleFile("build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionName = \"0.0.0\""))
-        assertTrue(gradle.contains("versionCode = 8"))
+        assertTrue(gradle.contains("versionName = \"0.1.0\""))
+        assertTrue(gradle.contains("versionCode = 100"))
     }
 
     @Test
