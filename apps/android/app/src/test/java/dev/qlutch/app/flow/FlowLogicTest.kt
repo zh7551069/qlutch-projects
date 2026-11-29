@@ -319,6 +319,81 @@ class FlowLogicTest {
         assertFalse(column.contains("OptionSheet("))
     }
 
+    @Test
+    fun packAndMoreImportUseBridgeIcons() {
+        val names = listOf(
+            "flow_icon_camera.png",
+            "flow_icon_upload.png",
+            "flow_icon_douyin.png",
+            "flow_icon_bilibili.png",
+            "flow_icon_paste.png",
+        )
+        names.forEach { name ->
+            val android = repoFile("apps/android/app/src/main/res/drawable-nodpi/$name").readBytes()
+            val ios = repoFile("apps/ios/Qlutch/Resources/$name").readBytes()
+            val harmony = repoFile("apps/harmony/entry/src/main/resources/rawfile/$name").readBytes()
+            assertEquals(md5(android), md5(ios))
+            assertEquals(md5(android), md5(harmony))
+            val wide = if (name == "flow_icon_camera.png" || name == "flow_icon_upload.png") 112 else 80
+            assertEquals(wide, pngSize(android).first)
+            assertEquals(wide, pngSize(android).second)
+        }
+
+        val activity = repoFile("apps/android/app/src/main/java/dev/qlutch/app/flow/FlowActivity.kt").readText()
+        val pack = activity.substringAfter("private fun PackScreen(").substringBefore("private fun MoreScreen(")
+        val more = activity.substringAfter("private fun MoreScreen(").substringBefore("private fun PasteScreen(")
+        assertTrue(pack.contains("R.drawable.flow_icon_camera"))
+        assertTrue(pack.contains("spacedBy(16.dp)"))
+        assertFalse(pack.contains("\"拍\""))
+        assertTrue(more.contains("R.drawable.flow_icon_upload"))
+        assertTrue(more.contains("R.drawable.flow_icon_douyin"))
+        assertTrue(more.contains("R.drawable.flow_icon_bilibili"))
+        assertTrue(more.contains("R.drawable.flow_icon_paste"))
+        assertTrue(more.contains("shadowOffsetY = 0.dp"))
+        assertTrue(more.contains("spacedBy(4.dp)"))
+        assertFalse(more.contains("\"传\""))
+
+        val ios = repoFile("apps/ios/Qlutch/Flow/FlowView.swift").readText()
+        val iosPack = ios.substringAfter("private var pack:").substringBefore("private var more:")
+        val iosMore = ios.substringAfter("private var more:").substringBefore("private var paste:")
+        assertTrue(iosPack.contains("flow_icon_camera"))
+        assertFalse(iosPack.contains("\"拍\""))
+        assertTrue(iosMore.contains("flow_icon_upload"))
+        assertTrue(iosMore.contains("flow_icon_douyin"))
+        assertTrue(iosMore.contains("flow_icon_bilibili"))
+        assertTrue(iosMore.contains("flow_icon_paste"))
+        assertTrue(iosMore.contains("offsetY: 0"))
+        assertFalse(iosMore.contains("\"传\""))
+
+        val harmony = repoFile("apps/harmony/entry/src/main/ets/flow/FlowHost.ets").readText()
+        val harmonyPack = harmony.substringAfter("packPage() {").substringBefore("morePage() {")
+        val harmonyMore = harmony.substringAfter("morePage() {").substringBefore("pastePage() {")
+        assertTrue(harmonyPack.contains("flow_icon_camera.png"))
+        assertTrue(harmonyPack.contains("lineHeight(22)"))
+        assertTrue(harmonyPack.contains("lineHeight(18)"))
+        assertFalse(harmonyPack.contains("'拍'"))
+        assertTrue(harmonyMore.contains("flow_icon_upload.png"))
+        assertTrue(harmonyMore.contains("flow_icon_douyin.png"))
+        assertTrue(harmonyMore.contains("flow_icon_bilibili.png"))
+        assertTrue(harmonyMore.contains("flow_icon_paste.png"))
+        assertTrue(harmonyMore.contains("offsetY: 0"))
+        assertTrue(harmonyMore.contains("space: 4"))
+        assertFalse(harmonyMore.contains("'传'"))
+    }
+
+    private fun pngSize(bytes: ByteArray): Pair<Int, Int> {
+        assertEquals("PNG", bytes.copyOfRange(1, 4).toString(Charsets.US_ASCII))
+        val width = ((bytes[16].toInt() and 0xFF) shl 24) or
+            ((bytes[17].toInt() and 0xFF) shl 16) or
+            ((bytes[18].toInt() and 0xFF) shl 8) or
+            (bytes[19].toInt() and 0xFF)
+        val height = ((bytes[20].toInt() and 0xFF) shl 24) or
+            ((bytes[21].toInt() and 0xFF) shl 16) or
+            ((bytes[22].toInt() and 0xFF) shl 8) or
+            (bytes[23].toInt() and 0xFF)
+        return width to height
+    }
+
     private fun md5(bytes: ByteArray): String {
         return MessageDigest.getInstance("MD5").digest(bytes).joinToString("") { "%02x".format(it) }
     }

@@ -347,8 +347,17 @@ struct FlowView: View {
             PromptRow(title: "创建第一个知识包", subtitle: "先把一份教材或课件交进来")
             Spacer()
             VStack(spacing: 16) {
-                Text("拍").frame(width: 64, height: 64).background(QlutchTone.slot).clipShape(Circle())
-                Text("拍摄教材或课件").font(qlutchFont("NotoSansSC-SemiBold", 16))
+                ZStack {
+                    if let image = bundled("flow_icon_camera", "png") {
+                        Image(uiImage: image).resizable().scaledToFit().frame(width: 28, height: 28)
+                    }
+                }
+                .frame(width: 64, height: 64)
+                .background(QlutchTone.slot)
+                .clipShape(Circle())
+                Text("拍摄教材或课件")
+                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .foregroundStyle(QlutchTone.ink)
             }
             .frame(width: 358, height: 190)
             Spacer()
@@ -371,20 +380,35 @@ struct FlowView: View {
                 PromptRow(title: "用其他方式导入", subtitle: "把教材或课件交进来")
                 VStack(spacing: 16) {
                     Button { showImporter = true } label: {
-                        VStack(spacing: 8) {
-                            Text("传").frame(width: 64, height: 64).background(QlutchTone.slot).clipShape(Circle())
-                            Text("上传文件").font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(QlutchTone.ink)
-                            Text("PDF、PPT、Word、图片或音频").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.footer)
+                        VStack(spacing: 16) {
+                            ZStack {
+                                if let image = bundled("flow_icon_upload", "png") {
+                                    Image(uiImage: image).resizable().scaledToFit().frame(width: 28, height: 28)
+                                }
+                            }
+                            .frame(width: 64, height: 64)
+                            .background(QlutchTone.slot)
+                            .clipShape(Circle())
+                            VStack(spacing: 4) {
+                                Text("上传文件").font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(QlutchTone.ink)
+                                Text("PDF、PPT、Word、图片或音频").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.footer)
+                            }
                         }
                         .frame(width: 358, height: 190)
                     }
                     .buttonStyle(.plain)
-                    Text("或").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.footer)
                     HStack(spacing: 12) {
-                        chip("抖音") { showToast() }
-                        chip("B站") { showToast() }
+                        Rectangle().fill(QlutchTone.line).frame(height: 1).frame(maxWidth: .infinity)
+                        Text("或").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.footer)
+                        Rectangle().fill(QlutchTone.line).frame(height: 1).frame(maxWidth: .infinity)
                     }
-                    chip("粘贴笔记") { push(.paste) }.frame(width: 358)
+                    .frame(width: 358)
+                    HStack(spacing: 12) {
+                        chip("抖音", icon: "flow_icon_douyin", offsetY: 0) { showToast() }
+                        chip("B站", icon: "flow_icon_bilibili", offsetY: 4) { showToast() }
+                    }
+                    .frame(width: 358)
+                    chip("粘贴笔记", icon: "flow_icon_paste", offsetY: 4) { push(.paste) }.frame(width: 358)
                 }
                 .padding(.top, 24)
                 Spacer()
@@ -575,16 +599,21 @@ struct FlowView: View {
         .buttonStyle(.plain)
     }
 
-    private func chip(_ label: String, _ action: @escaping () -> Void) -> some View {
+    private func chip(_ label: String, icon: String, offsetY: CGFloat, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(label)
-                .font(qlutchFont("NotoSansSC-SemiBold", 16))
-                .foregroundStyle(QlutchTone.ink)
-                .frame(maxWidth: .infinity)
-                .frame(height: 50)
-                .background(QlutchTone.white)
-                .clipShape(Capsule())
-                .shadow(color: QlutchTone.ink.opacity(0.08), radius: 8, y: 4)
+            HStack(spacing: 8) {
+                if let image = bundled(icon, "png") {
+                    Image(uiImage: image).resizable().scaledToFit().frame(width: 20, height: 20)
+                }
+                Text(label)
+                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .foregroundStyle(QlutchTone.ink)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 50)
+            .background(QlutchTone.white)
+            .clipShape(Capsule())
+            .shadow(color: QlutchTone.ink.opacity(0.08), radius: 8, y: offsetY)
         }
         .buttonStyle(.plain)
     }

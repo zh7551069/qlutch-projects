@@ -1233,7 +1233,12 @@ private fun PackScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         ) {
             Box(Modifier.size(64.dp).clip(CircleShape).background(QlutchTone.slot), contentAlignment = Alignment.Center) {
-                Text("拍", style = qlutchText(16, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold))
+                Image(
+                    painter = painterResource(R.drawable.flow_icon_camera),
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    contentScale = ContentScale.Fit,
+                )
             }
             Text("拍摄教材或课件", style = qlutchText(16, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold, lineSp = 22))
         }
@@ -1248,11 +1253,13 @@ private fun PackScreen(
             if (packError.isNotEmpty()) {
                 Text(packError, style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
             }
-            PrimaryButton("拍照", enabled = !busy) {
-                val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-                if (granted) capture.launch(null) else launcher.launch(Manifest.permission.CAMERA)
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                PrimaryButton("拍照", enabled = !busy) {
+                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                    if (granted) capture.launch(null) else launcher.launch(Manifest.permission.CAMERA)
+                }
+                SecondaryButton("更多导入方式", enabled = !busy, onClick = onMore)
             }
-            SecondaryButton("更多导入方式", enabled = !busy, onClick = onMore)
         }
     }
 }
@@ -1293,17 +1300,27 @@ private fun MoreScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
                 ) {
                     Box(Modifier.size(64.dp).clip(CircleShape).background(QlutchTone.slot), contentAlignment = Alignment.Center) {
-                        Text("传", style = qlutchText(16, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold))
+                        Image(
+                            painter = painterResource(R.drawable.flow_icon_upload),
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                            contentScale = ContentScale.Fit,
+                        )
                     }
-                    Text("上传文件", style = qlutchText(16, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold))
-                    Text("PDF、PPT、Word、图片或音频", style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text("上传文件", style = qlutchText(16, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold))
+                        Text("PDF、PPT、Word、图片或音频", style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
+                    }
                 }
                 HairlineLabel("或")
                 Row(Modifier.width(358.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ImportChip("抖音", Modifier.weight(1f), onClosed)
-                    ImportChip("B站", Modifier.weight(1f), onClosed)
+                    ImportChip("抖音", R.drawable.flow_icon_douyin, Modifier.weight(1f), shadowOffsetY = 0.dp, onClick = onClosed)
+                    ImportChip("B站", R.drawable.flow_icon_bilibili, Modifier.weight(1f), onClick = onClosed)
                 }
-                ImportChip("粘贴笔记", Modifier.width(358.dp), onPaste)
+                ImportChip("粘贴笔记", R.drawable.flow_icon_paste, Modifier.width(358.dp), onClick = onPaste)
             }
             Column(
                 Modifier.padding(start = 16.dp, end = 16.dp, bottom = 34.dp),
