@@ -277,6 +277,31 @@ class FlowLogicTest {
     }
 
     @Test
+    fun otpScreenShowsNumericKeyboardOnEnterAndTap() {
+        val activity = repoFile("apps/android/app/src/main/java/dev/qlutch/app/flow/FlowActivity.kt").readText()
+        val routes = activity.substringAfter("when (place.route)").substringBefore("private fun runOnUi")
+        // Register, login, and the no-account create path all open this one screen.
+        assertEquals(1, routes.split("OtpScreen(").size - 1)
+        assertEquals(2, routes.split("FlowPlace(FlowRoute.OTP)").size - 1)
+
+        val otp = activity.substringAfter("private fun OtpScreen(").substringBefore("private fun NoAccountScreen(")
+        val cells = otp.substringAfter("查看你的短信").substringBefore("请查看短信")
+        assertTrue(cells.contains("OtpCells(code)"))
+        assertTrue(cells.indexOf("OtpCells(code)") < cells.indexOf("OtpCaptureField("))
+        assertTrue(cells.contains("matchParentSize()"))
+        assertFalse(otp.contains("size(1.dp)"))
+        assertTrue(otp.contains("FocusRequester()"))
+        assertTrue(otp.contains("requestFocus()"))
+        assertTrue(otp.contains("LaunchedEffect(laidOut)"))
+        assertTrue(otp.contains("onGloballyPositioned"))
+        assertTrue(otp.contains("KeyboardType.Number"))
+        assertTrue(otp.contains("keyboard?.show()"))
+        assertTrue(otp.contains("showSoftInput(view, 0)"))
+        assertTrue(otp.contains("FlowLogic.otpContinueEnabled(code)"))
+        assertTrue(otp.contains("BasicTextField("))
+    }
+
+    @Test
     fun authSheetsOverlayThePageAndOnlyTouchLocalChoice() {
         val source = repoFile("apps/android/app/src/main/java/dev/qlutch/app/flow/FlowActivity.kt").readText()
         val overlay = source.substringAfter("overlay = {").substringBefore("when (place.route)")

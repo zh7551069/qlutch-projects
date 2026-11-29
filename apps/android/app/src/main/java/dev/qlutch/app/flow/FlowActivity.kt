@@ -8,6 +8,7 @@ import android.graphics.drawable.Animatable
 import android.graphics.drawable.AnimatedImageDrawable
 import android.os.Build
 import android.os.Bundle
+import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -17,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,16 +43,26 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
@@ -869,13 +881,12 @@ private fun OtpScreen(
                 Text("✈", style = qlutchText(36, QlutchTone.brand, WelcomeType.notoRegular, FontWeight.Normal))
             }
             ScreenTitle("查看你的短信")
-            OtpCells(code)
-            androidx.compose.foundation.text.BasicTextField(
-                value = code,
-                onValueChange = onCode,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.size(1.dp),
-            )
+            // The cells are paint only. The editor covers them so a tap lands on a
+            // real numeric field, and entering the page focuses that field.
+            Box(Modifier.size(width = 328.dp, height = 56.dp)) {
+                OtpCells(code)
+                OtpCaptureField(code, onCode, Modifier.matchParentSize())
+            }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(line, style = qlutchText(14, QlutchTone.slate, WelcomeType.notoRegular, FontWeight.Normal))
                 Text("请查看短信", style = qlutchText(14, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold))
@@ -893,6 +904,68 @@ private fun OtpScreen(
             PrimaryButton("继续", enabled = FlowLogic.otpContinueEnabled(code) && !busy, onClick = onContinue)
             SecondaryButton("没有收到验证码", enabled = !busy, onClick = onResend)
         }
+    }
+}
+
+/**
+ * Transparent numeric field laid over the six cells. Register and login share
+ * [OtpScreen]. The field is the top child, so a tap on a cell hits it and
+ * [BasicTextField] shows the IME. Entering the page focuses it once it has a
+ * real rect: a 1dp field under the cells never took the tap, and this IME
+ * ignores an editor whose visible rect is empty.
+ */
+@Composable
+private fun OtpCaptureField(
+    code: String,
+    onCode: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val view = LocalView.current
+    val alive = remember { booleanArrayOf(true) }
+    var laidOut by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        onDispose { alive[0] = false }
+    }
+    fun focusAndShow() {
+        runCatching { focusRequester.requestFocus() }
+        keyboard?.show()
+        // 0, not SHOW_IMPLICIT: after the keyboard is dismissed, implicit shows are dropped.
+        showOtpIme(view) { alive[0] }
+    }
+    LaunchedEffect(laidOut) {
+        if (!laidOut) return@LaunchedEffect
+        withFrameNanos { }
+        focusAndShow()
+    }
+    BasicTextField(
+        value = code,
+        onValueChange = onCode,
+        singleLine = true,
+        textStyle = TextStyle(color = Color.Transparent),
+        cursorBrush = SolidColor(Color.Transparent),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = modifier
+            .focusRequester(focusRequester)
+            .onGloballyPositioned { coordinates ->
+                if (coordinates.size.width > 0 && coordinates.size.height > 0) laidOut = true
+            }
+            .onFocusChanged { state ->
+                if (state.isFocused) {
+                    keyboard?.show()
+                    showOtpIme(view) { alive[0] }
+                }
+            },
+    )
+}
+
+private fun showOtpIme(view: android.view.View, stillThere: () -> Boolean) {
+    val imm = view.context.getSystemService(InputMethodManager::class.java) ?: return
+    view.post {
+        // The Compose view outlives this page. Drop a show posted after the user left.
+        if (!stillThere() || !view.isAttachedToWindow) return@post
+        imm.showSoftInput(view, 0)
     }
 }
 
