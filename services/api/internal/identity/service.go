@@ -53,24 +53,30 @@ type Options struct {
 	// route. Production and every other environment leave it false. The code
 	// is still not written to logs or to the learner send response.
 	RetainCode bool
+	// AcceptStagingFixture, when true, treats the agreed internal-test code as a
+	// match for a live challenge. The process sets it only when the environment
+	// name is staging. It does not skip expiry or the attempt limit, and it does
+	// not replace the issued code. The value is not written to logs or responses.
+	AcceptStagingFixture bool
 }
 
 // Service is the learner identity API.
 type Service struct {
-	mu          sync.Mutex
-	pepper      []byte
-	sender      Sender
-	clock       Clock
-	code        func() (string, error)
-	cfg         limits
-	accounts    Store
-	otps        map[string]*otpRecord
-	idem        map[string]*idemRecord
-	sendPhone   *bucket
-	sendIP      *bucket
-	verifyPhone *bucket
-	verifyIP    *bucket
-	retainCode  bool
+	mu                   sync.Mutex
+	pepper               []byte
+	sender               Sender
+	clock                Clock
+	code                 func() (string, error)
+	cfg                  limits
+	accounts             Store
+	otps                 map[string]*otpRecord
+	idem                 map[string]*idemRecord
+	sendPhone            *bucket
+	sendIP               *bucket
+	verifyPhone          *bucket
+	verifyIP             *bucket
+	retainCode           bool
+	acceptStagingFixture bool
 }
 
 type limits struct {
@@ -196,19 +202,20 @@ func New(opts Options) (*Service, error) {
 		accounts = newMemoryStore()
 	}
 	return &Service{
-		pepper:      pepper,
-		sender:      sender,
-		clock:       clock,
-		code:        code,
-		cfg:         limitsFrom(opts),
-		accounts:    accounts,
-		otps:        map[string]*otpRecord{},
-		idem:        map[string]*idemRecord{},
-		sendPhone:   newBucket(),
-		sendIP:      newBucket(),
-		verifyPhone: newBucket(),
-		verifyIP:    newBucket(),
-		retainCode:  opts.RetainCode,
+		pepper:               pepper,
+		sender:               sender,
+		clock:                clock,
+		code:                 code,
+		cfg:                  limitsFrom(opts),
+		accounts:             accounts,
+		otps:                 map[string]*otpRecord{},
+		idem:                 map[string]*idemRecord{},
+		sendPhone:            newBucket(),
+		sendIP:               newBucket(),
+		verifyPhone:          newBucket(),
+		verifyIP:             newBucket(),
+		retainCode:           opts.RetainCode,
+		acceptStagingFixture: opts.AcceptStagingFixture,
 	}, nil
 }
 
@@ -347,6 +354,11 @@ func (s *Service) Verify(ctx context.Context, raw []byte, remote string) Result 
 		return Result{Err: codeErr("AUTH_OTP_MAX_ATTEMPTS")}
 	}
 	if !hmac.Equal(record.Hash, s.hashCode(phoneKey, body.Purpose, body.Code)) {
+		// The fixture is checked only after the expiry and attempt gates above.
+		// A mismatch that is not the fixture still uses the existing invalid code.
+		if s.acceptStagingFixture && stagingFixtureEqual(body.Code) {
+			return s.commitVerify(ctx, body, phoneKey)
+		}
 		record.Attempts++
 		if record.Attempts >= s.cfg.otpMaxAttempts {
 			return Result{Err: codeErr("AUTH_OTP_MAX_ATTEMPTS")}

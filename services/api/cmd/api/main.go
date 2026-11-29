@@ -82,8 +82,13 @@ func run(log *slog.Logger) error {
 
 	rt := airuntime.New()
 	log.Info("ai runtime", "status", rt.Status())
+	staging := identity.StagingEnv(cfg.EnvName)
 	reveal := identity.NewStagingReveal(cfg.EnvName, os.Getenv("QLUTCH_STAGING_OTP_TOKEN"))
-	learner, err := identity.New(identity.Options{Store: store, RetainCode: reveal != nil})
+	learner, err := identity.New(identity.Options{
+		Store:                store,
+		RetainCode:           reveal != nil,
+		AcceptStagingFixture: staging,
+	})
 	if err != nil {
 		return err
 	}
@@ -104,6 +109,7 @@ func run(log *slog.Logger) error {
 	}
 	log.Info("identity", "learner", "otp-session", "sms", "mock", "store", "postgres", "internal", string(auth.DomainInternal))
 	log.Info("staging otp reveal", "enabled", reveal != nil)
+	log.Info("staging otp fixture", "enabled", staging)
 	log.Info("knowledge", "store", "postgres", "blobs", "s3", "queue", cfg.WorkerQueue)
 
 	public := server.NewWithKnowledge(checks, learner, know)

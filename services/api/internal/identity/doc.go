@@ -5,6 +5,10 @@
 // A staging reveal route may be mounted only when the process environment is
 // staging and a reveal token is configured. It is not a learner route.
 // Other environments do not retain or return the code, and no environment logs it.
+// When the environment is staging, verify also accepts one agreed internal-test
+// code after the existing expiry and attempt gates. The issued code still
+// verifies. Other environments do not accept that code, and it is not returned
+// or logged.
 // The identity HTTP API does not write has_first_pack. The knowledge domain does,
 // through CompleteFirstPack. See docs/contracts/identity-a2.md and docs/contracts/identity-a3.md.
 package identity

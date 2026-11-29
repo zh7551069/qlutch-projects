@@ -10,6 +10,27 @@ import (
 
 const stagingRevealPath = "POST /internal/staging/otp/reveal"
 
+// stagingFixtureCode is accepted only for a live challenge when the process
+// was started with AcceptStagingFixture. It is not written to responses or logs.
+const stagingFixtureCode = "123456"
+
+// StagingEnv reports whether the process environment is the internal test env.
+// The comparison trims space and is case-sensitive, the same rule as the reveal gate.
+func StagingEnv(envName string) bool {
+	return strings.TrimSpace(envName) == "staging"
+}
+
+// StagingFixtureCode is the agreed internal-test code. Tests and the staging
+// verify path are the only callers. Do not log the result or put it in a response.
+func StagingFixtureCode() string { return stagingFixtureCode }
+
+func stagingFixtureEqual(code string) bool {
+	if len(code) != len(stagingFixtureCode) {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(code), []byte(stagingFixtureCode)) == 1
+}
+
 // StagingReveal is the in-process gate for the staging OTP lookup.
 // It is not part of the learner contract. A nil value mounts nothing.
 type StagingReveal struct {
@@ -20,7 +41,7 @@ type StagingReveal struct {
 // exactly "staging" and token is non-empty. Every other name, including
 // production and local, returns nil. The token is not logged.
 func NewStagingReveal(envName, token string) *StagingReveal {
-	if strings.TrimSpace(envName) != "staging" {
+	if !StagingEnv(envName) {
 		return nil
 	}
 	token = strings.TrimSpace(token)
