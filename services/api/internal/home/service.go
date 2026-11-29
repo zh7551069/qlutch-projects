@@ -2,6 +2,7 @@ package home
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	qlutchapi "github.com/zh7551069/qlutch-projects/packages/contracts/gen/go"
@@ -9,14 +10,21 @@ import (
 	"github.com/zh7551069/qlutch-projects/services/api/internal/identity"
 )
 
-// Service reads the home aggregate. Wallet, practice quota, friends, invites,
-// continue-cards, and conversations have no ledger in this package, so a ready
-// learner gets zeros and empty lists. Those zeros are server values, not the
-// Bridge sample 1280 / 还可练 3. Invite timeout relay is package 4 and is not
-// implemented here. Knowledge-pack list GET is package 5 and is not added.
+// Service reads the home aggregate. Wallet, practice quota, friends,
+// continue-cards, and conversations have no product ledger here, so a ready
+// learner gets zeros and empty lists for those sections. Those zeros are
+// server values, not the Bridge sample 1280 / 还可练 3.
+//
+// Online challenges use an in-process invite ledger. A card's 10 second window
+// starts the first time a successful read includes it. A later read returns
+// remaining_seconds from this server clock and, once that value is zero, drops
+// the card and records a timeout relay. The ledger stays empty until a test
+// seeds an offer: there is still no production write that creates cards.
+// Knowledge-pack list GET is package 5 and is not added.
 type Service struct {
-	ident *identity.Service
-	now   func() time.Time
+	ident  *identity.Service
+	now    func() time.Time
+	ledger *ledger
 }
 
 // New builds the home reader. now may be nil.
@@ -24,7 +32,31 @@ func New(ident *identity.Service, now func() time.Time) *Service {
 	if now == nil {
 		now = time.Now
 	}
-	return &Service{ident: ident, now: now}
+	return &Service{ident: ident, now: now, ledger: newLedger()}
+}
+
+// SetClock replaces the clock used for server_time and invite windows.
+func (s *Service) SetClock(now func() time.Time) {
+	if s == nil || now == nil {
+		return
+	}
+	s.now = now
+}
+
+// TestingSeedInvite adds one fixture offer. It is not an HTTP endpoint.
+func (s *Service) TestingSeedInvite(offer InviteOffer) error {
+	if s == nil || s.ledger == nil {
+		return errors.New("invite offer incomplete")
+	}
+	return s.ledger.seed(offer)
+}
+
+// TestingRelays returns timeout handoffs the server has already recorded.
+func (s *Service) TestingRelays() []InviteRelay {
+	if s == nil || s.ledger == nil {
+		return nil
+	}
+	return s.ledger.snapshotRelays()
 }
 
 // Read returns one home snapshot for a learner access token.
@@ -55,8 +87,13 @@ func (s *Service) Read(ctx context.Context, accessToken string) (qlutchapi.HomeS
 	if clock == nil {
 		clock = time.Now
 	}
+	now := clock().UTC()
+	challenges := []qlutchapi.OnlineChallengeItem{}
+	if s.ledger != nil {
+		challenges = s.ledger.present(account.UserID, now)
+	}
 	return qlutchapi.HomeSnapshot{
-		Server_time: clock().UTC().Format(time.RFC3339),
+		Server_time: now.Format(time.RFC3339Nano),
 		Wallet:      qlutchapi.WalletSummary{Coins: 0},
 		Practice:    qlutchapi.PracticeSummary{Remaining_today: 0},
 		Social:      qlutchapi.SocialSummary{Friend_count: 0},
@@ -64,7 +101,7 @@ func (s *Service) Read(ctx context.Context, accessToken string) (qlutchapi.HomeS
 			Items: []qlutchapi.StudyContinueItem{},
 		},
 		Online_challenges: qlutchapi.ItemListOnlineChallenges{
-			Items: []qlutchapi.OnlineChallengeItem{},
+			Items: challenges,
 		},
 		Friend_pk: qlutchapi.ItemListFriendPk{
 			Items: []qlutchapi.FriendPkItem{},

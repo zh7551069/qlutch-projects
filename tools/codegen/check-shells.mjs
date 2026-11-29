@@ -152,6 +152,9 @@ for (const rel of homeRules) {
     assert.equal(source.includes(phrase), true, `${rel} missing ${phrase}`)
   }
   assert.equal(source.includes('inviteWindow') || source.includes('INVITE_WINDOW_SECONDS') || source.includes('/ 10'), true, `${rel} missing the 10 second window`)
+  assert.equal(source.includes('inviteVisible'), true, `${rel} missing inviteVisible`)
+  assert.equal(source.includes('remainingSeconds <= 0'), true, `${rel} missing the zero-remaining hide`)
+  assert.equal(source.includes('currentTimeMillis') || source.includes('Date()') || source.includes('time.Now'), false, `${rel} uses the device clock for invites`)
 }
 for (const rel of homeUi) {
   const source = text(rel)
@@ -182,5 +185,39 @@ for (const rel of [
   assert.match(writeLine, /["']PUT["']/, `${rel} writeOnboarding must PUT`)
   assert.doesNotMatch(writeLine, /["']POST["']|\bpost\s*\(/i, `${rel} writeOnboarding must not POST`)
 }
+
+function inviteFill(remainingSeconds) {
+  const left = remainingSeconds < 0 ? 0 : remainingSeconds
+  const ratio = 1 - left / 10
+  if (ratio < 0) return 0
+  if (ratio > 1) return 1
+  return ratio
+}
+
+function inviteVisible(remainingSeconds, expiresAt, serverTime) {
+  if (remainingSeconds <= 0) return false
+  const expires = Date.parse(expiresAt)
+  const server = Date.parse(serverTime)
+  if (Number.isNaN(expires) || Number.isNaN(server)) return true
+  return expires > server
+}
+
+assert.equal(inviteFill(5), 179 / 358)
+assert.equal(inviteFill(0), 1)
+assert.equal(inviteFill(10), 0)
+assert.equal(inviteVisible(5, '2030-01-01T00:00:10Z', '2030-01-01T00:00:05Z'), true)
+assert.equal(inviteVisible(5, '2020-01-01T00:00:10Z', '2020-01-01T00:00:05Z'), true)
+assert.equal(inviteVisible(5, 'not-a-time', 'also-not'), true)
+assert.equal(inviteVisible(0, '2030-01-01T00:00:10Z', '2030-01-01T00:00:05Z'), false)
+assert.equal(inviteVisible(4, '2030-01-01T00:00:10Z', '2030-01-01T00:00:10Z'), false)
+const shown = [
+  { remaining_seconds: 0, expires_at: '2030-01-01T00:00:10Z' },
+  { remaining_seconds: 6, expires_at: '2030-01-01T00:00:16Z' },
+].filter((item) => inviteVisible(item.remaining_seconds, item.expires_at, '2030-01-01T00:00:10Z'))
+assert.equal(shown.length, 1)
+assert.equal(inviteFill(shown[0].remaining_seconds), 0.4)
+const hidden = [{ remaining_seconds: 0, expires_at: '2030-01-01T00:00:10Z' }]
+  .filter((item) => inviteVisible(item.remaining_seconds, item.expires_at, '2030-01-01T00:00:10Z'))
+assert.equal(hidden.length, 0)
 
 console.log('client shell checks passed')
