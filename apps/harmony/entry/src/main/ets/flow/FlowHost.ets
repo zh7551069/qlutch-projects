@@ -470,21 +470,26 @@ export struct FlowHost {
       this.top(7)
       this.prompt('创建第一个知识包', '先把一份教材或课件交进来')
       Blank().layoutWeight(1)
-      Column({ space: 16 }) {
-        Column() {
-          Image($rawfile('flow_icon_camera.png')).width(28).height(28).objectFit(ImageFit.Contain)
+      Stack() {
+        Column({ space: 16 }) {
+          Column() {
+            Image($rawfile('flow_icon_camera.png')).width(28).height(28).objectFit(ImageFit.Contain)
+          }
+          .width(64)
+          .height(64)
+          .justifyContent(FlexAlign.Center)
+          .alignItems(HorizontalAlign.Center)
+          .backgroundColor('#F1F4F9')
+          .borderRadius(32)
+          Text('拍摄教材或课件').fontSize(16).lineHeight(22).fontFamily('NotoSansSC-SemiBold').fontColor('#0F172A')
         }
-        .width(64)
-        .height(64)
+        .width(358)
+        .height(190)
         .justifyContent(FlexAlign.Center)
-        .alignItems(HorizontalAlign.Center)
-        .backgroundColor('#F1F4F9')
-        .borderRadius(32)
-        Text('拍摄教材或课件').fontSize(16).lineHeight(22).fontFamily('NotoSansSC-SemiBold').fontColor('#0F172A')
+        DropZoneDash().hitTestBehavior(HitTestMode.None)
       }
       .width(358)
       .height(190)
-      .justifyContent(FlexAlign.Center)
       Blank().layoutWeight(1)
       Text('教材不用于训练模型').fontSize(13).lineHeight(18).fontFamily('NotoSansSC-Regular').fontColor('#7C848F')
       Column({ space: 16 }) {
@@ -504,26 +509,31 @@ export struct FlowHost {
       this.top(7)
       this.prompt('用其他方式导入', '把教材或课件交进来')
       Column({ space: 16 }) {
-        Column({ space: 16 }) {
-          Column() {
-            Image($rawfile('flow_icon_upload.png')).width(28).height(28).objectFit(ImageFit.Contain)
+        Stack() {
+          Column({ space: 16 }) {
+            Column() {
+              Image($rawfile('flow_icon_upload.png')).width(28).height(28).objectFit(ImageFit.Contain)
+            }
+            .width(64)
+            .height(64)
+            .justifyContent(FlexAlign.Center)
+            .alignItems(HorizontalAlign.Center)
+            .backgroundColor('#F1F4F9')
+            .borderRadius(32)
+            Column({ space: 4 }) {
+              Text('上传文件').fontSize(16).fontFamily('NotoSansSC-SemiBold').fontColor('#0F172A')
+              Text('PDF、PPT、Word、图片或音频').fontSize(13).fontFamily('NotoSansSC-Regular').fontColor('#7C848F')
+            }
+            .alignItems(HorizontalAlign.Center)
           }
-          .width(64)
-          .height(64)
+          .width(358)
+          .height(190)
           .justifyContent(FlexAlign.Center)
-          .alignItems(HorizontalAlign.Center)
-          .backgroundColor('#F1F4F9')
-          .borderRadius(32)
-          Column({ space: 4 }) {
-            Text('上传文件').fontSize(16).fontFamily('NotoSansSC-SemiBold').fontColor('#0F172A')
-            Text('PDF、PPT、Word、图片或音频').fontSize(13).fontFamily('NotoSansSC-Regular').fontColor('#7C848F')
-          }
-          .alignItems(HorizontalAlign.Center)
+          .onClick(() => { this.pickFile() })
+          DropZoneDash().hitTestBehavior(HitTestMode.None)
         }
         .width(358)
         .height(190)
-        .justifyContent(FlexAlign.Center)
-        .onClick(() => { this.pickFile() })
         Row({ space: 12 }) {
           Column().layoutWeight(1).height(1).backgroundColor('#E1E8F0')
           Text('或').fontSize(13).fontFamily('NotoSansSC-Regular').fontColor('#7C848F')
@@ -1238,5 +1248,33 @@ export struct FlowHost {
     if (next === 'nickname') {
       this.step = 1
     }
+  }
+}
+
+@Component
+struct DropZoneDash {
+  private settings: RenderingContextSettings = new RenderingContextSettings(true)
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
+
+  build() {
+    Canvas(this.context)
+      .width(358)
+      .height(190)
+      .hitTestBehavior(HitTestMode.None)
+      .onReady(() => {
+        this.paint()
+      })
+  }
+
+  private paint(): void {
+    const stroke = 1.5
+    const inset = stroke / 2
+    const ctx = this.context
+    ctx.lineWidth = stroke
+    ctx.strokeStyle = '#E1E8F0'
+    ctx.setLineDash([6, 6])
+    ctx.beginPath()
+    ctx.roundRect(inset, inset, 358 - stroke, 190 - stroke, 24 - inset)
+    ctx.stroke()
   }
 }

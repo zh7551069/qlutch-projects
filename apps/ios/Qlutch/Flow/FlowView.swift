@@ -360,6 +360,7 @@ struct FlowView: View {
                     .foregroundStyle(QlutchTone.ink)
             }
             .frame(width: 358, height: 190)
+            .overlay(DropZoneDash())
             Spacer()
             Text("教材不用于训练模型").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.footer)
             VStack(spacing: 16) {
@@ -395,6 +396,7 @@ struct FlowView: View {
                             }
                         }
                         .frame(width: 358, height: 190)
+                        .overlay(DropZoneDash())
                     }
                     .buttonStyle(.plain)
                     HStack(spacing: 12) {
@@ -896,6 +898,17 @@ struct FlowView: View {
             }
             await MainActor.run { push(.permissionsLocation) }
         }
+    }
+}
+
+private struct DropZoneDash: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 24, style: .circular)
+            .strokeBorder(
+                QlutchTone.line,
+                style: StrokeStyle(lineWidth: 1.5, lineCap: .butt, dash: [6, 6])
+            )
+            .allowsHitTesting(false)
     }
 }
 
