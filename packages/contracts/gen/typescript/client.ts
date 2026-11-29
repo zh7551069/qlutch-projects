@@ -14,6 +14,8 @@ export type MaterialSource = "camera" | "file" | "paste_note"
 
 export type JobStatus = "accepted" | "running" | "map_ready" | "failed_retryable" | "failed_terminal"
 
+export type CrystalState = "unlearned" | "dusty" | "half_cleared" | "mastered"
+
 export interface HealthStatus {
   status: string
 }
@@ -159,6 +161,109 @@ export interface FirstPackSkipResponse {
   next_step: NextStep
 }
 
+export interface PersonSummary {
+  user_id: string
+  display_name: string
+  avatar_url?: string
+}
+
+export interface KnowledgePackSummary {
+  pack_id: string
+  title: string
+  exam_point_count: number
+  map_ready: boolean
+}
+
+export interface WalletSummary {
+  coins: number
+}
+
+export interface PracticeSummary {
+  remaining_today: number
+}
+
+export interface SocialSummary {
+  friend_count: number
+}
+
+export interface StudyContinueItem {
+  pack_id: string
+  title: string
+  activity_label?: string
+  progress_percent: number
+  crystal_state?: CrystalState
+  resume_id?: string
+}
+
+export interface OnlineChallengeItem {
+  challenge_id: string
+  initiator: PersonSummary
+  pack_id: string
+  title: string
+  remaining_seconds: number
+  presented_at: string
+  expires_at: string
+}
+
+export interface FriendPkItem {
+  card_id: string
+  peer: PersonSummary
+  pack_id: string
+  title: string
+}
+
+export interface FriendsRecentItem {
+  pack_id: string
+  title: string
+  peer: PersonSummary
+  progress_percent?: number
+}
+
+export interface ConversationItem {
+  conversation_id: string
+  title: string
+  last_activity_at: string
+}
+
+export interface ItemListStudyContinue {
+  items: StudyContinueItem[]
+}
+
+export interface ItemListOnlineChallenges {
+  items: OnlineChallengeItem[]
+}
+
+export interface ItemListFriendPk {
+  items: FriendPkItem[]
+}
+
+export interface ItemListFriendsRecent {
+  items: FriendsRecentItem[]
+}
+
+export interface ItemListConversations {
+  items: ConversationItem[]
+}
+
+export interface ItemListKnowledgePacks {
+  items: KnowledgePackSummary[]
+}
+
+export interface HomeSnapshot {
+  server_time: string
+  wallet: WalletSummary
+  practice: PracticeSummary
+  social: SocialSummary
+  study_continue: ItemListStudyContinue
+  online_challenges: ItemListOnlineChallenges
+  friend_pk: ItemListFriendPk
+  friends_recent: ItemListFriendsRecent
+  conversations: ItemListConversations
+  knowledge_packs: ItemListKnowledgePacks
+  account: AccountSummary
+  next_step: NextStep
+}
+
 export interface ErrorBody {
   error: ErrorBodyError
   request_id: string
@@ -249,6 +354,10 @@ export class QlutchClient {
 
   skipKnowledgeFirstPack(idempotencyKey: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string; body?: FirstPackSkipRequest }): Promise<ApiResponse<FirstPackSkipResponse>> {
     return this.request<FirstPackSkipResponse>('POST', '/v1/knowledge/first-pack/skip', { ...init, idempotencyKey })
+  }
+
+  getHome(init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<HomeSnapshot>> {
+    return this.request<HomeSnapshot>('GET', '/v1/home', { ...init })
   }
 
   private async request<T>(method: string, path: string, init?: CallInit & { body?: unknown; idempotencyKey?: string }): Promise<ApiResponse<T>> {

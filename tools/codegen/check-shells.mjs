@@ -125,6 +125,41 @@ assert.equal(text('apps/harmony/entry/src/main/ets/config/ApiConfig.ets').includ
 const harmonyNet = JSON.parse(text('apps/harmony/entry/src/main/resources/base/profile/network_config.json'))
 assert.equal(harmonyNet['network-security-config']['base-config'].cleartextTrafficPermitted, true)
 
+const homeRules = [
+  'apps/android/app/src/main/java/dev/qlutch/app/home/HomeRules.kt',
+  'apps/ios/Qlutch/Home/HomeRules.swift',
+  'apps/harmony/entry/src/main/ets/home/HomeRules.ets',
+]
+const homeUi = [
+  'apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt',
+  'apps/ios/Qlutch/Home/HomeScreen.swift',
+  'apps/harmony/entry/src/main/ets/home/HomeScreen.ets',
+]
+const sharedCopy = [
+  '还没有进行中的练习',
+  '还没有好友，邀请后就可以一起 PK',
+  '好友还没有最近练习',
+  '还没有知识包，先导入一份教材',
+  '还没有对话',
+  '线上挑战',
+  '向好友发起 PK',
+  '不是账户结算',
+  '占位',
+]
+for (const rel of homeRules) {
+  const source = text(rel)
+  for (const phrase of sharedCopy) {
+    assert.equal(source.includes(phrase), true, `${rel} missing ${phrase}`)
+  }
+  assert.equal(source.includes('inviteWindow') || source.includes('INVITE_WINDOW_SECONDS') || source.includes('/ 10'), true, `${rel} missing the 10 second window`)
+}
+for (const rel of homeUi) {
+  const source = text(rel)
+  for (const phrase of ['我想学', '搜索知识包', '接着练', '我的知识包', '最近对话', '好友最近在练', '邀请好友', '接受邀约', '文件', '照片', '更多']) {
+    assert.equal(source.includes(phrase), true, `${rel} missing ${phrase}`)
+  }
+}
+
 for (const rel of [
   'apps/android/app/src/main/java/dev/qlutch/app/flow/IdentityApi.kt',
   'apps/ios/Qlutch/Flow/IdentityClient.swift',

@@ -1,0 +1,302 @@
+package dev.qlutch.app.home
+
+import dev.qlutch.contract.ConversationItem
+import dev.qlutch.contract.FriendPkItem
+import dev.qlutch.contract.FriendsRecentItem
+import dev.qlutch.contract.HomeSnapshot
+import dev.qlutch.contract.KnowledgePackSummary
+import dev.qlutch.contract.OnlineChallengeItem
+import dev.qlutch.contract.StudyContinueItem
+import java.time.Instant
+import java.time.format.DateTimeParseException
+import kotlin.math.cos
+
+/**
+ * Home shell rules shared by the three apps. Hide 「线上挑战」 only when that
+ * list is empty. 「向好友发起 PK」 keeps its title and empty copy. Countdown
+ * fill comes from server remaining_seconds over a 10 second window. Local
+ * time never decides that a card should disappear.
+ *
+ * Bridge sample numbers are only used by [bridgeFrames], and those frames
+ * carry a banner that they are not an account settlement.
+ */
+object HomeRules {
+    const val ORIGIN_SERVER = "server"
+    const val ORIGIN_UNAVAILABLE = "unavailable"
+    const val ORIGIN_BRIDGE = "bridge"
+    const val INVITE_WINDOW_SECONDS = 10
+    const val FLOAT_PERIOD_MS = 4000
+    const val FLOAT_AMPLITUDE_PX = 20
+    const val CONTINUE_SHIFT_PX = 198
+    const val TRACK_PX = 358f
+    const val FILL_DEFAULT = 232.7f / TRACK_PX
+    const val FILL_MID = 179f / TRACK_PX
+    const val PLACEHOLDER = "占位"
+    const val BANNER_UNAVAILABLE = "占位：首页接口不可用，这些数字不是账户结算"
+    const val BANNER_BRIDGE = "稿面对照，不是账户结算"
+    const val EMPTY_CONTINUE = "还没有进行中的练习"
+    const val EMPTY_PK = "还没有好友，邀请后就可以一起 PK"
+    const val EMPTY_RECENT = "好友还没有最近练习"
+    const val EMPTY_PACKS = "还没有知识包，先导入一份教材"
+    const val EMPTY_TALKS = "还没有对话"
+    const val TITLE_ONLINE = "线上挑战"
+    const val TITLE_PK = "向好友发起 PK"
+    const val CTA_PREVIEW = "接受邀约"
+
+    fun inviteFill(remainingSeconds: Int): Float {
+        val left = remainingSeconds.coerceAtLeast(0)
+        return (1f - left.toFloat() / INVITE_WINDOW_SECONDS).coerceIn(0f, 1f)
+    }
+
+    fun floatOffsetPx(elapsedMs: Long): Float {
+        val period = FLOAT_PERIOD_MS.toDouble()
+        val t = (elapsedMs.mod(FLOAT_PERIOD_MS).toDouble()) / period
+        return (-FLOAT_AMPLITUDE_PX * (0.5 - 0.5 * cos(2.0 * Math.PI * t))).toFloat()
+    }
+
+    fun crystalArcColor(state: String?, percent: Int): String? {
+        val resolved = when (state) {
+            "unlearned", "dusty", "half_cleared", "mastered" -> state
+            else -> when {
+                percent <= 0 -> "unlearned"
+                percent < 40 -> "dusty"
+                percent < 100 -> "half_cleared"
+                else -> "mastered"
+            }
+        }
+        return when (resolved) {
+            "dusty" -> "#8E84B8"
+            "half_cleared" -> "#6C5CE7"
+            "mastered" -> "#00BFA6"
+            else -> null
+        }
+    }
+
+    fun relativeLabel(lastIso: String, nowIso: String): String {
+        val last = parseInstant(lastIso) ?: return "时间待定"
+        val now = parseInstant(nowIso) ?: return "时间待定"
+        val seconds = (now.epochSecond - last.epochSecond).coerceAtLeast(0)
+        return when {
+            seconds < 60 -> "刚刚"
+            seconds < 3600 -> "${seconds / 60}分钟前"
+            seconds < 86400 -> "${seconds / 3600}小时前"
+            else -> "${seconds / 86400}天前"
+        }
+    }
+
+    fun unavailable(): HomePresentation = HomePresentation(
+        origin = ORIGIN_UNAVAILABLE,
+        banner = BANNER_UNAVAILABLE,
+        coins = PLACEHOLDER,
+        practice = PLACEHOLDER,
+        friends = PLACEHOLDER,
+        showOnline = false,
+        continueEmpty = EMPTY_CONTINUE,
+        pkEmpty = EMPTY_PK,
+        recentEmpty = EMPTY_RECENT,
+        recentSeeAll = true,
+        packsEmpty = EMPTY_PACKS,
+        talksEmpty = EMPTY_TALKS,
+        talksSeeAll = true,
+        userLabel = "当前用户",
+        frameId = "unavailable",
+    )
+
+    fun fromSnapshot(snapshot: HomeSnapshot): HomePresentation {
+        val invites = snapshot.online_challenges.items.map { it.toCard() }
+        val continues = snapshot.study_continue.items.map { it.toCard() }
+        val pk = snapshot.friend_pk.items.map { it.toCard() }
+        val recent = snapshot.friends_recent.items.map { it.toCard() }
+        val packs = snapshot.knowledge_packs.items.map { it.toCard() }
+        val talks = snapshot.conversations.items.map { it.toCard(snapshot.server_time) }
+        return HomePresentation(
+            origin = ORIGIN_SERVER,
+            banner = "",
+            coins = snapshot.wallet.coins.toString(),
+            practice = "还可练 ${snapshot.practice.remaining_today}",
+            friends = "${snapshot.social.friend_count} 好友",
+            continues = continues,
+            continueEmpty = if (continues.isEmpty()) EMPTY_CONTINUE else null,
+            showOnline = invites.isNotEmpty(),
+            invites = invites,
+            pk = pk,
+            pkEmpty = if (pk.isEmpty()) EMPTY_PK else null,
+            recent = recent,
+            recentEmpty = if (recent.isEmpty()) EMPTY_RECENT else null,
+            recentSeeAll = recent.isEmpty(),
+            packs = packs,
+            packsEmpty = if (packs.isEmpty()) EMPTY_PACKS else null,
+            talks = talks,
+            talksEmpty = if (talks.isEmpty()) EMPTY_TALKS else null,
+            talksSeeAll = talks.isEmpty(),
+            userLabel = "当前用户",
+            frameId = "server",
+        )
+    }
+
+    fun bridgeFrames(): List<HomePresentation> {
+        val populated = populatedBridge(FILL_DEFAULT, showOnline = true, shift = 0, id = "default")
+        val empty = unavailable().copy(
+            origin = ORIGIN_BRIDGE,
+            banner = BANNER_BRIDGE,
+            coins = "1280",
+            practice = "还可练 3",
+            friends = "0 好友",
+            frameId = "empty",
+        )
+        val sidebar = populated.copy(drawer = true, frameId = "sidebar", userLabel = "小树")
+        val mid = populated.copy(
+            frameId = "invite-50",
+            invites = listOf(sampleInvite(FILL_MID)),
+        )
+        val full = populated.copy(
+            frameId = "invite-100",
+            invites = listOf(sampleInvite(1f)),
+        )
+        val gone = populated.copy(frameId = "invite-gone", showOnline = false, invites = emptyList())
+        val shifted = populated.copy(frameId = "continue-second", continueOffset = CONTINUE_SHIFT_PX)
+        return listOf(populated, empty, sidebar, mid, full, gone, shifted)
+    }
+
+    private fun populatedBridge(fill: Float, showOnline: Boolean, shift: Int, id: String): HomePresentation {
+        return HomePresentation(
+            origin = ORIGIN_BRIDGE,
+            banner = BANNER_BRIDGE,
+            coins = "1280",
+            practice = "还可练 3",
+            friends = "1 好友",
+            continues = listOf(
+                ContinueCard("量子力学入门", "练习 · 力学", 55, "half_cleared", HomeArt.crystalQuantum),
+                ContinueCard("英语词汇", "练习 · 词汇", 20, "dusty", HomeArt.crystalVocab),
+            ),
+            showOnline = showOnline,
+            invites = if (showOnline) listOf(sampleInvite(fill)) else emptyList(),
+            pk = listOf(
+                PkCard("小林", "英语词汇", HomeArt.avatarLin),
+                PkCard("小周", "量子力学入门", HomeArt.avatarZhou),
+            ),
+            recent = listOf(RecentCard("碳水化合物与脂质", "小周", 55, HomeArt.avatarZhou)),
+            packs = listOf(PackCard("量子力学入门", "18 考点", true, HomeArt.pack)),
+            talks = listOf(TalkCard("讲解「量子力学入门」", "2天前", HomeArt.chat)),
+            continueOffset = shift,
+            userLabel = "小树",
+            frameId = id,
+        )
+    }
+
+    private fun sampleInvite(fill: Float) = InviteCard("阿南", "金字塔原理", fill, HomeArt.avatarAnan)
+
+    private fun parseInstant(value: String): Instant? {
+        return try {
+            Instant.parse(value)
+        } catch (_: DateTimeParseException) {
+            null
+        }
+    }
+}
+
+data class HomePresentation(
+    val origin: String,
+    val banner: String,
+    val coins: String,
+    val practice: String,
+    val friends: String,
+    val continues: List<ContinueCard> = emptyList(),
+    val continueEmpty: String? = null,
+    val showOnline: Boolean = false,
+    val invites: List<InviteCard> = emptyList(),
+    val pk: List<PkCard> = emptyList(),
+    val pkEmpty: String? = null,
+    val recent: List<RecentCard> = emptyList(),
+    val recentEmpty: String? = null,
+    val recentSeeAll: Boolean = false,
+    val packs: List<PackCard> = emptyList(),
+    val packsEmpty: String? = null,
+    val talks: List<TalkCard> = emptyList(),
+    val talksEmpty: String? = null,
+    val talksSeeAll: Boolean = false,
+    val continueOffset: Int = 0,
+    val drawer: Boolean = false,
+    val userLabel: String = "当前用户",
+    val frameId: String = "",
+)
+
+data class ContinueCard(
+    val title: String,
+    val activity: String,
+    val percent: Int,
+    val state: String?,
+    val image: String,
+)
+
+data class InviteCard(
+    val name: String,
+    val title: String,
+    val fill: Float,
+    val avatar: String,
+)
+
+data class PkCard(val name: String, val title: String, val avatar: String)
+
+data class RecentCard(val title: String, val name: String, val percent: Int, val avatar: String)
+
+data class PackCard(val title: String, val points: String, val mapReady: Boolean, val image: String)
+
+data class TalkCard(val title: String, val whenLabel: String, val image: String)
+
+private fun StudyContinueItem.toCard() = ContinueCard(
+    title,
+    activity_label ?: "",
+    progress_percent.toInt().coerceIn(0, 100),
+    crystal_state,
+    HomeArt.crystalQuantum,
+)
+
+private fun OnlineChallengeItem.toCard() = InviteCard(
+    initiator.display_name,
+    title,
+    HomeRules.inviteFill(remaining_seconds.toInt()),
+    HomeArt.avatarAnan,
+)
+
+private fun FriendPkItem.toCard() = PkCard(peer.display_name, title, HomeArt.avatarLin)
+
+private fun FriendsRecentItem.toCard() = RecentCard(
+    title,
+    peer.display_name,
+    (progress_percent ?: 0L).toInt().coerceIn(0, 100),
+    HomeArt.avatarZhou,
+)
+
+private fun KnowledgePackSummary.toCard() = PackCard(
+    title.ifBlank { "未命名知识包" },
+    "$exam_point_count 考点",
+    map_ready,
+    HomeArt.pack,
+)
+
+private fun ConversationItem.toCard(nowIso: String) = TalkCard(
+    title,
+    HomeRules.relativeLabel(last_activity_at, nowIso),
+    HomeArt.chat,
+)
+
+object HomeArt {
+    const val coin = "82df80522c20b06fd7988e3da2e4c2ec4d78f139"
+    const val character = "fee2c25673144a8c1bc2932d290a132de415697c"
+    const val lettering = "f11531856037986e6a614d743e06c457965813d9"
+    const val crystalQuantum = "97641af6a8dd95a41dd81cdee52837f8d46b1225"
+    const val crystalVocab = "f1eed52a46d70ccba7077bea639c23d90cbaf277"
+    const val avatarAnan = "f6e3537bc60f2c3496ebba88a5c7294ee1bdc27a"
+    const val joystick = "7dd9771bb137758099adc74ad2c5accc148c7ce8"
+    const val avatarLin = "462e1707b824012d5a551e5295da2c21475360a9"
+    const val avatarZhou = "8ba9bd54ced9c250776c8d22fedc215cf13d8231"
+    const val pack = "eb337d8e347cf13157181645938a8b3f4affba08"
+    const val chat = "81e5b41a6107990cdf25f88f3132f891cb630b8f"
+    const val tabHome = "1cbe315c9ad18d4b4b48eb45ebabb3f41d01b90a"
+    const val tabPractice = "014eb2025aafe9adf122ce75b292de0fe966130e"
+    const val tabPk = "6a573e2bfae477d986b3cb18a5c54b29fa96cbdc"
+    const val tabFriends = "81e5b41a6107990cdf25f88f3132f891cb630b8f"
+    const val tabMe = "0439dfd9f8b0a8991894aea6a213f010515d6eee"
+    const val wordmark = "7866c0fdad9eb55d70e77d4196b111c998fb6d18"
+}

@@ -254,6 +254,118 @@ type FirstPackSkipResponse struct {
 	Next_step NextStep       `json:"next_step"`
 }
 
+type CrystalState string
+
+const (
+	CrystalStateUnlearned   CrystalState = "unlearned"
+	CrystalStateDusty       CrystalState = "dusty"
+	CrystalStateHalfCleared CrystalState = "half_cleared"
+	CrystalStateMastered    CrystalState = "mastered"
+)
+
+type PersonSummary struct {
+	User_id      string  `json:"user_id"`
+	Display_name string  `json:"display_name"`
+	Avatar_url   *string `json:"avatar_url,omitempty"`
+}
+
+type KnowledgePackSummary struct {
+	Pack_id          string `json:"pack_id"`
+	Title            string `json:"title"`
+	Exam_point_count int64  `json:"exam_point_count"`
+	Map_ready        bool   `json:"map_ready"`
+}
+
+type WalletSummary struct {
+	Coins int64 `json:"coins"`
+}
+
+type PracticeSummary struct {
+	Remaining_today int64 `json:"remaining_today"`
+}
+
+type SocialSummary struct {
+	Friend_count int64 `json:"friend_count"`
+}
+
+type StudyContinueItem struct {
+	Pack_id          string        `json:"pack_id"`
+	Title            string        `json:"title"`
+	Activity_label   *string       `json:"activity_label,omitempty"`
+	Progress_percent int64         `json:"progress_percent"`
+	Crystal_state    *CrystalState `json:"crystal_state,omitempty"`
+	Resume_id        *string       `json:"resume_id,omitempty"`
+}
+
+type OnlineChallengeItem struct {
+	Challenge_id      string        `json:"challenge_id"`
+	Initiator         PersonSummary `json:"initiator"`
+	Pack_id           string        `json:"pack_id"`
+	Title             string        `json:"title"`
+	Remaining_seconds int64         `json:"remaining_seconds"`
+	Presented_at      string        `json:"presented_at"`
+	Expires_at        string        `json:"expires_at"`
+}
+
+type FriendPkItem struct {
+	Card_id string        `json:"card_id"`
+	Peer    PersonSummary `json:"peer"`
+	Pack_id string        `json:"pack_id"`
+	Title   string        `json:"title"`
+}
+
+type FriendsRecentItem struct {
+	Pack_id          string        `json:"pack_id"`
+	Title            string        `json:"title"`
+	Peer             PersonSummary `json:"peer"`
+	Progress_percent *int64        `json:"progress_percent,omitempty"`
+}
+
+type ConversationItem struct {
+	Conversation_id  string `json:"conversation_id"`
+	Title            string `json:"title"`
+	Last_activity_at string `json:"last_activity_at"`
+}
+
+type ItemListStudyContinue struct {
+	Items []StudyContinueItem `json:"items"`
+}
+
+type ItemListOnlineChallenges struct {
+	Items []OnlineChallengeItem `json:"items"`
+}
+
+type ItemListFriendPk struct {
+	Items []FriendPkItem `json:"items"`
+}
+
+type ItemListFriendsRecent struct {
+	Items []FriendsRecentItem `json:"items"`
+}
+
+type ItemListConversations struct {
+	Items []ConversationItem `json:"items"`
+}
+
+type ItemListKnowledgePacks struct {
+	Items []KnowledgePackSummary `json:"items"`
+}
+
+type HomeSnapshot struct {
+	Server_time       string                   `json:"server_time"`
+	Wallet            WalletSummary            `json:"wallet"`
+	Practice          PracticeSummary          `json:"practice"`
+	Social            SocialSummary            `json:"social"`
+	Study_continue    ItemListStudyContinue    `json:"study_continue"`
+	Online_challenges ItemListOnlineChallenges `json:"online_challenges"`
+	Friend_pk         ItemListFriendPk         `json:"friend_pk"`
+	Friends_recent    ItemListFriendsRecent    `json:"friends_recent"`
+	Conversations     ItemListConversations    `json:"conversations"`
+	Knowledge_packs   ItemListKnowledgePacks   `json:"knowledge_packs"`
+	Account           AccountSummary           `json:"account"`
+	Next_step         NextStep                 `json:"next_step"`
+}
+
 type ErrorBody struct {
 	Error      ErrorBodyError `json:"error"`
 	Request_id string         `json:"request_id"`
@@ -378,6 +490,11 @@ func (c *Client) SkipKnowledgeFirstPack(ctx context.Context, idempotencyKey stri
 		payload = body
 	}
 	return doJSON[FirstPackSkipResponse](ctx, c, http.MethodPost, "/v1/knowledge/first-pack/skip", payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) GetHome(ctx context.Context, meta CallMeta) (APIResponse[HomeSnapshot], error) {
+	var payload any
+	return doJSON[HomeSnapshot](ctx, c, http.MethodGet, "/v1/home", payload, "", meta.RequestID, meta.Bearer)
 }
 
 func doJSON[T any](ctx context.Context, client *Client, method, path string, body any, idempotencyKey, requestID, bearer string) (APIResponse[T], error) {

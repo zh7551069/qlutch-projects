@@ -22,7 +22,7 @@ export class NavBus {
 @Component
 export struct FlowHost {
   purpose: string = 'register'
-  onHome: () => void = () => {}
+  onHome: (token: string) => void = (_token: string) => {}
   onLeave: () => void = () => {}
   @State route: string = 'auth'
   @State step: number = 1
@@ -862,7 +862,7 @@ export struct FlowHost {
         const retryable = jsonField(raw, 'retryable') === 'true'
         if (FlowLogic.waitReleasesHome(jobStatus)) {
           this.stopJobPoll()
-          this.onHome()
+          this.onHome(this.bearer)
           return
         }
         if (FlowLogic.waitFailed(jobStatus)) {
@@ -1182,7 +1182,7 @@ export struct FlowHost {
   private follow(nextStep: string): void {
     const next = FlowLogic.placeAfterSession(nextStep, this.permissionsSeen)
     if (next === 'home') {
-      this.onHome()
+      this.onHome(this.bearer)
       return
     }
     this.stack = []

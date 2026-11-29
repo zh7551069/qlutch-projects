@@ -12,6 +12,7 @@ struct RootView: View {
     @State private var health = "尚未检查"
     @State private var phase = "splash"
     @State private var purpose = FlowLogic.purposeRegister
+    @State private var accessToken = ""
 
     var body: some View {
         Group {
@@ -25,7 +26,10 @@ struct RootView: View {
             } else if phase == "flow" {
                 FlowView(
                     purpose: purpose,
-                    onHome: { phase = "home" },
+                    onHome: { token in
+                        accessToken = token
+                        phase = "home"
+                    },
                     onLeave: { phase = "welcome" }
                 )
             } else {
@@ -36,20 +40,50 @@ struct RootView: View {
 
     private var shell: some View {
         TabView {
-            PlaceholderPage(title: "首页", health: health)
-                .tabItem { Label("首页", systemImage: "house") }
+            HomeScreen(accessToken: accessToken)
+                .tabItem {
+                    Label {
+                        Text("首页")
+                    } icon: {
+                        HomeTabIcon(name: HomeArt.tabHome, fallback: "house")
+                    }
+                }
                 .tag(ShellTab.home)
             PlaceholderPage(title: "做题", health: health)
-                .tabItem { Label("做题", systemImage: "square.and.pencil") }
+                .tabItem {
+                    Label {
+                        Text("做题")
+                    } icon: {
+                        HomeTabIcon(name: HomeArt.tabPractice, fallback: "square.and.pencil")
+                    }
+                }
                 .tag(ShellTab.practice)
             PlaceholderPage(title: "PK", health: health)
-                .tabItem { Label("PK", systemImage: "flag") }
+                .tabItem {
+                    Label {
+                        Text("PK")
+                    } icon: {
+                        HomeTabIcon(name: HomeArt.tabPk, fallback: "flag")
+                    }
+                }
                 .tag(ShellTab.pk)
             PlaceholderPage(title: "好友", health: health)
-                .tabItem { Label("好友", systemImage: "person.2") }
+                .tabItem {
+                    Label {
+                        Text("好友")
+                    } icon: {
+                        HomeTabIcon(name: HomeArt.tabFriends, fallback: "person.2")
+                    }
+                }
                 .tag(ShellTab.friends)
             PlaceholderPage(title: "我的", health: health)
-                .tabItem { Label("我的", systemImage: "person") }
+                .tabItem {
+                    Label {
+                        Text("我的")
+                    } icon: {
+                        HomeTabIcon(name: HomeArt.tabMe, fallback: "person")
+                    }
+                }
                 .tag(ShellTab.profile)
         }
         .task {
@@ -63,6 +97,19 @@ struct RootView: View {
             health = "\(result.statusCode) \(result.body.status)"
         } catch {
             health = "不可达"
+        }
+    }
+}
+
+struct HomeTabIcon: View {
+    let name: String
+    let fallback: String
+
+    var body: some View {
+        if let image = HomeImage.uiImage(name) {
+            Image(uiImage: image).resizable().scaledToFit()
+        } else {
+            Image(systemName: fallback)
         }
     }
 }

@@ -26,8 +26,8 @@ android {
         applicationId = "dev.qlutch.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        // Earlier preview packages already shipped as 0.0.0 (1) through (6). Keep the name and step the code.
-        versionCode = 7
+        // Earlier preview packages already shipped as 0.0.0 (1) through (7). Keep the name and step the code.
+        versionCode = 8
         versionName = "0.0.0"
         buildConfigField("boolean", "QLUTCH_E1_API", e1Api.toString())
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")

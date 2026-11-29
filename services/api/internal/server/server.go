@@ -9,6 +9,7 @@ import (
 	qlutchapi "github.com/zh7551069/qlutch-projects/packages/contracts/gen/go"
 
 	"github.com/zh7551069/qlutch-projects/services/api/internal/auth"
+	"github.com/zh7551069/qlutch-projects/services/api/internal/home"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/identity"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/knowledge"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/middleware"
@@ -77,6 +78,7 @@ func (s *Server) Handler(origins []string) http.Handler {
 	mux.HandleFunc("GET /readyz", s.readyz)
 	identity.Mount(mux, s.ident)
 	knowledge.Mount(mux, s.know)
+	home.Mount(mux, home.New(s.ident, nil))
 	identity.MountStagingReveal(mux, s.ident, s.reveal)
 	return middleware.RequestID(middleware.Tracing(middleware.CORS(origins, mux)))
 }

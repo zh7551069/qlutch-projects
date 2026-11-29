@@ -70,6 +70,15 @@ object JobStatusValues {
     const val JobStatusFailedTerminal: String = "failed_terminal"
 }
 
+typealias CrystalState = String
+
+object CrystalStateValues {
+    const val CrystalStateUnlearned: String = "unlearned"
+    const val CrystalStateDusty: String = "dusty"
+    const val CrystalStateHalfCleared: String = "half_cleared"
+    const val CrystalStateMastered: String = "mastered"
+}
+
 class HealthStatus(
     val status: String
 ) {
@@ -669,6 +678,451 @@ fun parseFirstPackSkipResponseObject(root: JSONObject): FirstPackSkipResponse {
     )
 }
 
+class PersonSummary(
+    val user_id: String,
+    val display_name: String,
+    val avatar_url: String?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("user_id", user_id)
+    out.put("display_name", display_name)
+    if (avatar_url != null) out.put("avatar_url", avatar_url)
+        return out
+    }
+}
+
+fun parsePersonSummary(text: String): PersonSummary {
+    return parsePersonSummaryObject(JSONObject(text))
+}
+
+fun parsePersonSummaryObject(root: JSONObject): PersonSummary {
+    return PersonSummary(
+        root.getString("user_id"),
+        root.getString("display_name"),
+        if (root.has("avatar_url") && !root.isNull("avatar_url")) root.getString("avatar_url") else null
+    )
+}
+
+class KnowledgePackSummary(
+    val pack_id: String,
+    val title: String,
+    val exam_point_count: Long,
+    val map_ready: Boolean
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("pack_id", pack_id)
+    out.put("title", title)
+    out.put("exam_point_count", exam_point_count)
+    out.put("map_ready", map_ready)
+        return out
+    }
+}
+
+fun parseKnowledgePackSummary(text: String): KnowledgePackSummary {
+    return parseKnowledgePackSummaryObject(JSONObject(text))
+}
+
+fun parseKnowledgePackSummaryObject(root: JSONObject): KnowledgePackSummary {
+    return KnowledgePackSummary(
+        root.getString("pack_id"),
+        root.getString("title"),
+        root.getLong("exam_point_count"),
+        root.getBoolean("map_ready")
+    )
+}
+
+class WalletSummary(
+    val coins: Long
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("coins", coins)
+        return out
+    }
+}
+
+fun parseWalletSummary(text: String): WalletSummary {
+    return parseWalletSummaryObject(JSONObject(text))
+}
+
+fun parseWalletSummaryObject(root: JSONObject): WalletSummary {
+    return WalletSummary(
+        root.getLong("coins")
+    )
+}
+
+class PracticeSummary(
+    val remaining_today: Long
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("remaining_today", remaining_today)
+        return out
+    }
+}
+
+fun parsePracticeSummary(text: String): PracticeSummary {
+    return parsePracticeSummaryObject(JSONObject(text))
+}
+
+fun parsePracticeSummaryObject(root: JSONObject): PracticeSummary {
+    return PracticeSummary(
+        root.getLong("remaining_today")
+    )
+}
+
+class SocialSummary(
+    val friend_count: Long
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("friend_count", friend_count)
+        return out
+    }
+}
+
+fun parseSocialSummary(text: String): SocialSummary {
+    return parseSocialSummaryObject(JSONObject(text))
+}
+
+fun parseSocialSummaryObject(root: JSONObject): SocialSummary {
+    return SocialSummary(
+        root.getLong("friend_count")
+    )
+}
+
+class StudyContinueItem(
+    val pack_id: String,
+    val title: String,
+    val activity_label: String?,
+    val progress_percent: Long,
+    val crystal_state: String?,
+    val resume_id: String?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("pack_id", pack_id)
+    out.put("title", title)
+    if (activity_label != null) out.put("activity_label", activity_label)
+    out.put("progress_percent", progress_percent)
+    if (crystal_state != null) out.put("crystal_state", crystal_state)
+    if (resume_id != null) out.put("resume_id", resume_id)
+        return out
+    }
+}
+
+fun parseStudyContinueItem(text: String): StudyContinueItem {
+    return parseStudyContinueItemObject(JSONObject(text))
+}
+
+fun parseStudyContinueItemObject(root: JSONObject): StudyContinueItem {
+    return StudyContinueItem(
+        root.getString("pack_id"),
+        root.getString("title"),
+        if (root.has("activity_label") && !root.isNull("activity_label")) root.getString("activity_label") else null,
+        root.getLong("progress_percent"),
+        if (root.has("crystal_state") && !root.isNull("crystal_state")) root.getString("crystal_state") else null,
+        if (root.has("resume_id") && !root.isNull("resume_id")) root.getString("resume_id") else null
+    )
+}
+
+class OnlineChallengeItem(
+    val challenge_id: String,
+    val initiator: PersonSummary,
+    val pack_id: String,
+    val title: String,
+    val remaining_seconds: Long,
+    val presented_at: String,
+    val expires_at: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("challenge_id", challenge_id)
+    out.put("initiator", initiator.toJSON())
+    out.put("pack_id", pack_id)
+    out.put("title", title)
+    out.put("remaining_seconds", remaining_seconds)
+    out.put("presented_at", presented_at)
+    out.put("expires_at", expires_at)
+        return out
+    }
+}
+
+fun parseOnlineChallengeItem(text: String): OnlineChallengeItem {
+    return parseOnlineChallengeItemObject(JSONObject(text))
+}
+
+fun parseOnlineChallengeItemObject(root: JSONObject): OnlineChallengeItem {
+    return OnlineChallengeItem(
+        root.getString("challenge_id"),
+        parsePersonSummaryObject(root.getJSONObject("initiator")),
+        root.getString("pack_id"),
+        root.getString("title"),
+        root.getLong("remaining_seconds"),
+        root.getString("presented_at"),
+        root.getString("expires_at")
+    )
+}
+
+class FriendPkItem(
+    val card_id: String,
+    val peer: PersonSummary,
+    val pack_id: String,
+    val title: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("card_id", card_id)
+    out.put("peer", peer.toJSON())
+    out.put("pack_id", pack_id)
+    out.put("title", title)
+        return out
+    }
+}
+
+fun parseFriendPkItem(text: String): FriendPkItem {
+    return parseFriendPkItemObject(JSONObject(text))
+}
+
+fun parseFriendPkItemObject(root: JSONObject): FriendPkItem {
+    return FriendPkItem(
+        root.getString("card_id"),
+        parsePersonSummaryObject(root.getJSONObject("peer")),
+        root.getString("pack_id"),
+        root.getString("title")
+    )
+}
+
+class FriendsRecentItem(
+    val pack_id: String,
+    val title: String,
+    val peer: PersonSummary,
+    val progress_percent: Long?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("pack_id", pack_id)
+    out.put("title", title)
+    out.put("peer", peer.toJSON())
+    if (progress_percent != null) out.put("progress_percent", progress_percent)
+        return out
+    }
+}
+
+fun parseFriendsRecentItem(text: String): FriendsRecentItem {
+    return parseFriendsRecentItemObject(JSONObject(text))
+}
+
+fun parseFriendsRecentItemObject(root: JSONObject): FriendsRecentItem {
+    return FriendsRecentItem(
+        root.getString("pack_id"),
+        root.getString("title"),
+        parsePersonSummaryObject(root.getJSONObject("peer")),
+        if (root.has("progress_percent") && !root.isNull("progress_percent")) root.getLong("progress_percent") else null
+    )
+}
+
+class ConversationItem(
+    val conversation_id: String,
+    val title: String,
+    val last_activity_at: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("conversation_id", conversation_id)
+    out.put("title", title)
+    out.put("last_activity_at", last_activity_at)
+        return out
+    }
+}
+
+fun parseConversationItem(text: String): ConversationItem {
+    return parseConversationItemObject(JSONObject(text))
+}
+
+fun parseConversationItemObject(root: JSONObject): ConversationItem {
+    return ConversationItem(
+        root.getString("conversation_id"),
+        root.getString("title"),
+        root.getString("last_activity_at")
+    )
+}
+
+class ItemListStudyContinue(
+    val items: List<StudyContinueItem>
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("items", items)
+        return out
+    }
+}
+
+fun parseItemListStudyContinue(text: String): ItemListStudyContinue {
+    return parseItemListStudyContinueObject(JSONObject(text))
+}
+
+fun parseItemListStudyContinueObject(root: JSONObject): ItemListStudyContinue {
+    return ItemListStudyContinue(
+        readStudyContinueItemArray(root, "items")
+    )
+}
+
+class ItemListOnlineChallenges(
+    val items: List<OnlineChallengeItem>
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("items", items)
+        return out
+    }
+}
+
+fun parseItemListOnlineChallenges(text: String): ItemListOnlineChallenges {
+    return parseItemListOnlineChallengesObject(JSONObject(text))
+}
+
+fun parseItemListOnlineChallengesObject(root: JSONObject): ItemListOnlineChallenges {
+    return ItemListOnlineChallenges(
+        readOnlineChallengeItemArray(root, "items")
+    )
+}
+
+class ItemListFriendPk(
+    val items: List<FriendPkItem>
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("items", items)
+        return out
+    }
+}
+
+fun parseItemListFriendPk(text: String): ItemListFriendPk {
+    return parseItemListFriendPkObject(JSONObject(text))
+}
+
+fun parseItemListFriendPkObject(root: JSONObject): ItemListFriendPk {
+    return ItemListFriendPk(
+        readFriendPkItemArray(root, "items")
+    )
+}
+
+class ItemListFriendsRecent(
+    val items: List<FriendsRecentItem>
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("items", items)
+        return out
+    }
+}
+
+fun parseItemListFriendsRecent(text: String): ItemListFriendsRecent {
+    return parseItemListFriendsRecentObject(JSONObject(text))
+}
+
+fun parseItemListFriendsRecentObject(root: JSONObject): ItemListFriendsRecent {
+    return ItemListFriendsRecent(
+        readFriendsRecentItemArray(root, "items")
+    )
+}
+
+class ItemListConversations(
+    val items: List<ConversationItem>
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("items", items)
+        return out
+    }
+}
+
+fun parseItemListConversations(text: String): ItemListConversations {
+    return parseItemListConversationsObject(JSONObject(text))
+}
+
+fun parseItemListConversationsObject(root: JSONObject): ItemListConversations {
+    return ItemListConversations(
+        readConversationItemArray(root, "items")
+    )
+}
+
+class ItemListKnowledgePacks(
+    val items: List<KnowledgePackSummary>
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("items", items)
+        return out
+    }
+}
+
+fun parseItemListKnowledgePacks(text: String): ItemListKnowledgePacks {
+    return parseItemListKnowledgePacksObject(JSONObject(text))
+}
+
+fun parseItemListKnowledgePacksObject(root: JSONObject): ItemListKnowledgePacks {
+    return ItemListKnowledgePacks(
+        readKnowledgePackSummaryArray(root, "items")
+    )
+}
+
+class HomeSnapshot(
+    val server_time: String,
+    val wallet: WalletSummary,
+    val practice: PracticeSummary,
+    val social: SocialSummary,
+    val study_continue: ItemListStudyContinue,
+    val online_challenges: ItemListOnlineChallenges,
+    val friend_pk: ItemListFriendPk,
+    val friends_recent: ItemListFriendsRecent,
+    val conversations: ItemListConversations,
+    val knowledge_packs: ItemListKnowledgePacks,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("server_time", server_time)
+    out.put("wallet", wallet.toJSON())
+    out.put("practice", practice.toJSON())
+    out.put("social", social.toJSON())
+    out.put("study_continue", study_continue.toJSON())
+    out.put("online_challenges", online_challenges.toJSON())
+    out.put("friend_pk", friend_pk.toJSON())
+    out.put("friends_recent", friends_recent.toJSON())
+    out.put("conversations", conversations.toJSON())
+    out.put("knowledge_packs", knowledge_packs.toJSON())
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parseHomeSnapshot(text: String): HomeSnapshot {
+    return parseHomeSnapshotObject(JSONObject(text))
+}
+
+fun parseHomeSnapshotObject(root: JSONObject): HomeSnapshot {
+    return HomeSnapshot(
+        root.getString("server_time"),
+        parseWalletSummaryObject(root.getJSONObject("wallet")),
+        parsePracticeSummaryObject(root.getJSONObject("practice")),
+        parseSocialSummaryObject(root.getJSONObject("social")),
+        parseItemListStudyContinueObject(root.getJSONObject("study_continue")),
+        parseItemListOnlineChallengesObject(root.getJSONObject("online_challenges")),
+        parseItemListFriendPkObject(root.getJSONObject("friend_pk")),
+        parseItemListFriendsRecentObject(root.getJSONObject("friends_recent")),
+        parseItemListConversationsObject(root.getJSONObject("conversations")),
+        parseItemListKnowledgePacksObject(root.getJSONObject("knowledge_packs")),
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
 class ErrorBody(
     val error: ErrorBodyError,
     val request_id: String
@@ -854,6 +1308,15 @@ class QlutchClient(private val baseUrl: String) {
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
 
+    fun getHome(requestId: String = "", bearer: String = ""): ApiResponse<HomeSnapshot> {
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", "/v1/home", null, headers)
+        val parsed = parseHomeSnapshot(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
     private fun request(method: String, path: String, body: String? = null, headers: Map<String, String> = emptyMap()): RawResponse {
         val connection = (URI(baseUrl.trimEnd('/') + path).toURL().openConnection() as HttpURLConnection)
         try {
@@ -886,6 +1349,66 @@ private fun readOnboardingStepStateArray(root: JSONObject, name: String): List<O
     val out = ArrayList<OnboardingStepState>()
     for (i in 0 until arr.length()) {
         out.add(parseOnboardingStepStateObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readStudyContinueItemArray(root: JSONObject, name: String): List<StudyContinueItem> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<StudyContinueItem>()
+    for (i in 0 until arr.length()) {
+        out.add(parseStudyContinueItemObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readOnlineChallengeItemArray(root: JSONObject, name: String): List<OnlineChallengeItem> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<OnlineChallengeItem>()
+    for (i in 0 until arr.length()) {
+        out.add(parseOnlineChallengeItemObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readFriendPkItemArray(root: JSONObject, name: String): List<FriendPkItem> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<FriendPkItem>()
+    for (i in 0 until arr.length()) {
+        out.add(parseFriendPkItemObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readFriendsRecentItemArray(root: JSONObject, name: String): List<FriendsRecentItem> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<FriendsRecentItem>()
+    for (i in 0 until arr.length()) {
+        out.add(parseFriendsRecentItemObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readConversationItemArray(root: JSONObject, name: String): List<ConversationItem> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<ConversationItem>()
+    for (i in 0 until arr.length()) {
+        out.add(parseConversationItemObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readKnowledgePackSummaryArray(root: JSONObject, name: String): List<KnowledgePackSummary> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<KnowledgePackSummary>()
+    for (i in 0 until arr.length()) {
+        out.add(parseKnowledgePackSummaryObject(arr.getJSONObject(i)))
     }
     return out
 }

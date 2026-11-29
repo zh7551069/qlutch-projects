@@ -1,12 +1,12 @@
 openapi: 3.0.3
 info:
   title: Qlutch API
-  version: 0.1.1-C
+  version: 0.1.2-C
   description: |
     在脚手架探针之上扩展新用户流程 A1 身份域，并追加 A4 知识域（知识包、预签名上传、导入受理、作业查询与跳过首包）。
     平台约定见 I03；正文见《新用户流程 A1 身份契约》v0.1.0-C 与《新用户流程 A4 知识包与导入受理契约》v0.1.1-C。
-    不改 A1 已锁的身份路径与 schema 定义（错误码枚举仅作兼容追加）。
-    不包含内部后管 API，不包含抖音 / B 站入口，不包含 S02 出题或 worker 内部接口。
+    追加高保真首页包 2 的聚合读取 GET /v1/home（v0.1.0-C）。不改 A1 已锁路径与 next_step 枚举。
+    不包含知识包列表 GET，不包含邀请应战写接口，不包含内部后管 API，不包含抖音 / B 站入口，不包含 S02 出题或 worker 内部接口。
 servers:
   - url: http://127.0.0.1:4710
     description: 本地 API
@@ -14,6 +14,7 @@ tags:
   - name: Health
   - name: Identity
   - name: Knowledge
+  - name: Home
 security:
   - BearerAuth: []
 paths:
@@ -468,6 +469,33 @@ paths:
           $ref: "#/components/responses/Error409"
         "500":
           $ref: "#/components/responses/Error500"
+  /v1/home:
+    get:
+      operationId: getHome
+      tags: [Home]
+      summary: 读取首页聚合
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+      responses:
+        "200":
+          description: 首页快照
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomeSnapshot"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
 components:
   securitySchemes:
     BearerAuth:
@@ -838,6 +866,254 @@ components:
       additionalProperties: false
       required: [account, next_step]
       properties:
+        account:
+          $ref: "#/components/schemas/AccountSummary"
+        next_step:
+          $ref: "#/components/schemas/NextStep"
+    CrystalState:
+      type: string
+      enum: [unlearned, dusty, half_cleared, mastered]
+    PersonSummary:
+      type: object
+      additionalProperties: false
+      required: [user_id, display_name]
+      properties:
+        user_id:
+          type: string
+          minLength: 1
+        display_name:
+          type: string
+          minLength: 1
+        avatar_url:
+          type: string
+          minLength: 1
+    KnowledgePackSummary:
+      type: object
+      additionalProperties: false
+      required: [pack_id, title, exam_point_count, map_ready]
+      properties:
+        pack_id:
+          type: string
+          minLength: 1
+        title:
+          type: string
+        exam_point_count:
+          type: integer
+          minimum: 0
+        map_ready:
+          type: boolean
+    WalletSummary:
+      type: object
+      additionalProperties: false
+      required: [coins]
+      properties:
+        coins:
+          type: integer
+          minimum: 0
+    PracticeSummary:
+      type: object
+      additionalProperties: false
+      required: [remaining_today]
+      properties:
+        remaining_today:
+          type: integer
+          minimum: 0
+    SocialSummary:
+      type: object
+      additionalProperties: false
+      required: [friend_count]
+      properties:
+        friend_count:
+          type: integer
+          minimum: 0
+    StudyContinueItem:
+      type: object
+      additionalProperties: false
+      required: [pack_id, title, progress_percent]
+      properties:
+        pack_id:
+          type: string
+          minLength: 1
+        title:
+          type: string
+        activity_label:
+          type: string
+        progress_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        crystal_state:
+          $ref: "#/components/schemas/CrystalState"
+        resume_id:
+          type: string
+          minLength: 1
+    OnlineChallengeItem:
+      type: object
+      additionalProperties: false
+      required:
+        - challenge_id
+        - initiator
+        - pack_id
+        - title
+        - remaining_seconds
+        - presented_at
+        - expires_at
+      properties:
+        challenge_id:
+          type: string
+          minLength: 1
+        initiator:
+          $ref: "#/components/schemas/PersonSummary"
+        pack_id:
+          type: string
+          minLength: 1
+        title:
+          type: string
+        remaining_seconds:
+          type: integer
+          minimum: 0
+        presented_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+    FriendPkItem:
+      type: object
+      additionalProperties: false
+      required: [card_id, peer, pack_id, title]
+      properties:
+        card_id:
+          type: string
+          minLength: 1
+        peer:
+          $ref: "#/components/schemas/PersonSummary"
+        pack_id:
+          type: string
+          minLength: 1
+        title:
+          type: string
+    FriendsRecentItem:
+      type: object
+      additionalProperties: false
+      required: [pack_id, title, peer]
+      properties:
+        pack_id:
+          type: string
+          minLength: 1
+        title:
+          type: string
+        peer:
+          $ref: "#/components/schemas/PersonSummary"
+        progress_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+    ConversationItem:
+      type: object
+      additionalProperties: false
+      required: [conversation_id, title, last_activity_at]
+      properties:
+        conversation_id:
+          type: string
+          minLength: 1
+        title:
+          type: string
+        last_activity_at:
+          type: string
+          format: date-time
+    ItemListStudyContinue:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StudyContinueItem"
+    ItemListOnlineChallenges:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OnlineChallengeItem"
+    ItemListFriendPk:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FriendPkItem"
+    ItemListFriendsRecent:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FriendsRecentItem"
+    ItemListConversations:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConversationItem"
+    ItemListKnowledgePacks:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KnowledgePackSummary"
+    HomeSnapshot:
+      type: object
+      additionalProperties: false
+      required:
+        - server_time
+        - wallet
+        - practice
+        - social
+        - study_continue
+        - online_challenges
+        - friend_pk
+        - friends_recent
+        - conversations
+        - knowledge_packs
+        - account
+        - next_step
+      properties:
+        server_time:
+          type: string
+          format: date-time
+        wallet:
+          $ref: "#/components/schemas/WalletSummary"
+        practice:
+          $ref: "#/components/schemas/PracticeSummary"
+        social:
+          $ref: "#/components/schemas/SocialSummary"
+        study_continue:
+          $ref: "#/components/schemas/ItemListStudyContinue"
+        online_challenges:
+          $ref: "#/components/schemas/ItemListOnlineChallenges"
+        friend_pk:
+          $ref: "#/components/schemas/ItemListFriendPk"
+        friends_recent:
+          $ref: "#/components/schemas/ItemListFriendsRecent"
+        conversations:
+          $ref: "#/components/schemas/ItemListConversations"
+        knowledge_packs:
+          $ref: "#/components/schemas/ItemListKnowledgePacks"
         account:
           $ref: "#/components/schemas/AccountSummary"
         next_step:

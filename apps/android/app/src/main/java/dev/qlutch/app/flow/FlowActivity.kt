@@ -107,8 +107,8 @@ class FlowActivity : ComponentActivity() {
             NewUserFlow(
                 purpose = purpose,
                 api = HttpIdentityApi(ApiConfig.BASE_URL),
-                onHome = {
-                    startActivity(Intent(this, MainActivity::class.java))
+                onHome = { token ->
+                    startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_ACCESS, token))
                     finish()
                 },
                 onLeave = { finish() },
@@ -129,7 +129,7 @@ class FlowActivity : ComponentActivity() {
 private fun NewUserFlow(
     purpose: String,
     api: IdentityApi,
-    onHome: () -> Unit,
+    onHome: (String) -> Unit,
     onLeave: () -> Unit,
 ) {
     var place by remember { mutableStateOf(FlowPlace(FlowRoute.AUTH)) }
@@ -194,7 +194,7 @@ private fun NewUserFlow(
     }
 
     fun openHome() {
-        onHome()
+        onHome(bearer)
     }
 
     fun afterSession(nextStep: String) {

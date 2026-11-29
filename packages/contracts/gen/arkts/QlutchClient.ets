@@ -47,6 +47,13 @@ export class JobStatusValues {
   static readonly JobStatusFailedTerminal: string = "failed_terminal"
 }
 
+export class CrystalStateValues {
+  static readonly CrystalStateUnlearned: string = "unlearned"
+  static readonly CrystalStateDusty: string = "dusty"
+  static readonly CrystalStateHalfCleared: string = "half_cleared"
+  static readonly CrystalStateMastered: string = "mastered"
+}
+
 export class HealthStatus {
   status: string = ''
 }
@@ -192,6 +199,109 @@ export class FirstPackSkipResponse {
   next_step: string = ''
 }
 
+export class PersonSummary {
+  user_id: string = ''
+  display_name: string = ''
+  avatar_url: string = ''
+}
+
+export class KnowledgePackSummary {
+  pack_id: string = ''
+  title: string = ''
+  exam_point_count: number = 0
+  map_ready: boolean = false
+}
+
+export class WalletSummary {
+  coins: number = 0
+}
+
+export class PracticeSummary {
+  remaining_today: number = 0
+}
+
+export class SocialSummary {
+  friend_count: number = 0
+}
+
+export class StudyContinueItem {
+  pack_id: string = ''
+  title: string = ''
+  activity_label: string = ''
+  progress_percent: number = 0
+  crystal_state: string = ''
+  resume_id: string = ''
+}
+
+export class OnlineChallengeItem {
+  challenge_id: string = ''
+  initiator: PersonSummary = new PersonSummary()
+  pack_id: string = ''
+  title: string = ''
+  remaining_seconds: number = 0
+  presented_at: string = ''
+  expires_at: string = ''
+}
+
+export class FriendPkItem {
+  card_id: string = ''
+  peer: PersonSummary = new PersonSummary()
+  pack_id: string = ''
+  title: string = ''
+}
+
+export class FriendsRecentItem {
+  pack_id: string = ''
+  title: string = ''
+  peer: PersonSummary = new PersonSummary()
+  progress_percent: number = 0
+}
+
+export class ConversationItem {
+  conversation_id: string = ''
+  title: string = ''
+  last_activity_at: string = ''
+}
+
+export class ItemListStudyContinue {
+  items: Array<StudyContinueItem> = []
+}
+
+export class ItemListOnlineChallenges {
+  items: Array<OnlineChallengeItem> = []
+}
+
+export class ItemListFriendPk {
+  items: Array<FriendPkItem> = []
+}
+
+export class ItemListFriendsRecent {
+  items: Array<FriendsRecentItem> = []
+}
+
+export class ItemListConversations {
+  items: Array<ConversationItem> = []
+}
+
+export class ItemListKnowledgePacks {
+  items: Array<KnowledgePackSummary> = []
+}
+
+export class HomeSnapshot {
+  server_time: string = ''
+  wallet: WalletSummary = new WalletSummary()
+  practice: PracticeSummary = new PracticeSummary()
+  social: SocialSummary = new SocialSummary()
+  study_continue: ItemListStudyContinue = new ItemListStudyContinue()
+  online_challenges: ItemListOnlineChallenges = new ItemListOnlineChallenges()
+  friend_pk: ItemListFriendPk = new ItemListFriendPk()
+  friends_recent: ItemListFriendsRecent = new ItemListFriendsRecent()
+  conversations: ItemListConversations = new ItemListConversations()
+  knowledge_packs: ItemListKnowledgePacks = new ItemListKnowledgePacks()
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
 export class ErrorBody {
   error: ErrorBodyError = new ErrorBodyError()
   request_id: string = ''
@@ -293,6 +403,12 @@ export class SkipKnowledgeFirstPackResult {
   statusCode: number = 0
   requestId: string = ''
   body: FirstPackSkipResponse = new FirstPackSkipResponse()
+}
+
+export class GetHomeResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: HomeSnapshot = new HomeSnapshot()
 }
 
 export function getHealth(baseUrl: string): Promise<GetHealthResult> {
@@ -665,6 +781,30 @@ export function skipKnowledgeFirstPack(baseUrl: string, idempotencyKey: string, 
     }
     const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
     result.body = readFirstPackSkipResponse(parsed)
+    return result
+  })
+}
+
+export function getHome(baseUrl: string, requestId?: string, bearer?: string): Promise<GetHomeResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, '/v1/home'), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new GetHomeResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readHomeSnapshot(parsed)
     return result
   })
 }
@@ -1311,6 +1451,347 @@ function readFirstPackSkipResponse(parsed: Record<string, Object>): FirstPackSki
   return body
 }
 
+function readPersonSummary(parsed: Record<string, Object>): PersonSummary {
+  const body = new PersonSummary()
+  const user_idValue = parsed['user_id']
+  if (user_idValue === null) {
+    body.user_id = ''
+  } else if (user_idValue !== undefined) {
+    body.user_id = user_idValue as string
+  }
+  const display_nameValue = parsed['display_name']
+  if (display_nameValue === null) {
+    body.display_name = ''
+  } else if (display_nameValue !== undefined) {
+    body.display_name = display_nameValue as string
+  }
+  const avatar_urlValue = parsed['avatar_url']
+  if (avatar_urlValue === null) {
+    body.avatar_url = ''
+  } else if (avatar_urlValue !== undefined) {
+    body.avatar_url = avatar_urlValue as string
+  }
+  return body
+}
+
+function readKnowledgePackSummary(parsed: Record<string, Object>): KnowledgePackSummary {
+  const body = new KnowledgePackSummary()
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const titleValue = parsed['title']
+  if (titleValue === null) {
+    body.title = ''
+  } else if (titleValue !== undefined) {
+    body.title = titleValue as string
+  }
+  const exam_point_countValue = parsed['exam_point_count']
+  if (exam_point_countValue === null) {
+    body.exam_point_count = 0
+  } else if (exam_point_countValue !== undefined) {
+    body.exam_point_count = exam_point_countValue as number
+  }
+  const map_readyValue = parsed['map_ready']
+  if (map_readyValue === null) {
+    body.map_ready = false
+  } else if (map_readyValue !== undefined) {
+    body.map_ready = map_readyValue as boolean
+  }
+  return body
+}
+
+function readWalletSummary(parsed: Record<string, Object>): WalletSummary {
+  const body = new WalletSummary()
+  const coinsValue = parsed['coins']
+  if (coinsValue === null) {
+    body.coins = 0
+  } else if (coinsValue !== undefined) {
+    body.coins = coinsValue as number
+  }
+  return body
+}
+
+function readPracticeSummary(parsed: Record<string, Object>): PracticeSummary {
+  const body = new PracticeSummary()
+  const remaining_todayValue = parsed['remaining_today']
+  if (remaining_todayValue === null) {
+    body.remaining_today = 0
+  } else if (remaining_todayValue !== undefined) {
+    body.remaining_today = remaining_todayValue as number
+  }
+  return body
+}
+
+function readSocialSummary(parsed: Record<string, Object>): SocialSummary {
+  const body = new SocialSummary()
+  const friend_countValue = parsed['friend_count']
+  if (friend_countValue === null) {
+    body.friend_count = 0
+  } else if (friend_countValue !== undefined) {
+    body.friend_count = friend_countValue as number
+  }
+  return body
+}
+
+function readStudyContinueItem(parsed: Record<string, Object>): StudyContinueItem {
+  const body = new StudyContinueItem()
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const titleValue = parsed['title']
+  if (titleValue === null) {
+    body.title = ''
+  } else if (titleValue !== undefined) {
+    body.title = titleValue as string
+  }
+  const activity_labelValue = parsed['activity_label']
+  if (activity_labelValue === null) {
+    body.activity_label = ''
+  } else if (activity_labelValue !== undefined) {
+    body.activity_label = activity_labelValue as string
+  }
+  const progress_percentValue = parsed['progress_percent']
+  if (progress_percentValue === null) {
+    body.progress_percent = 0
+  } else if (progress_percentValue !== undefined) {
+    body.progress_percent = progress_percentValue as number
+  }
+  const crystal_stateValue = parsed['crystal_state']
+  if (crystal_stateValue === null) {
+    body.crystal_state = ''
+  } else if (crystal_stateValue !== undefined) {
+    body.crystal_state = crystal_stateValue as string
+  }
+  const resume_idValue = parsed['resume_id']
+  if (resume_idValue === null) {
+    body.resume_id = ''
+  } else if (resume_idValue !== undefined) {
+    body.resume_id = resume_idValue as string
+  }
+  return body
+}
+
+function readOnlineChallengeItem(parsed: Record<string, Object>): OnlineChallengeItem {
+  const body = new OnlineChallengeItem()
+  const challenge_idValue = parsed['challenge_id']
+  if (challenge_idValue === null) {
+    body.challenge_id = ''
+  } else if (challenge_idValue !== undefined) {
+    body.challenge_id = challenge_idValue as string
+  }
+  const initiatorValue = parsed['initiator']
+  if (initiatorValue !== undefined && initiatorValue !== null) {
+    body.initiator = readPersonSummary(initiatorValue as Record<string, Object>)
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const titleValue = parsed['title']
+  if (titleValue === null) {
+    body.title = ''
+  } else if (titleValue !== undefined) {
+    body.title = titleValue as string
+  }
+  const remaining_secondsValue = parsed['remaining_seconds']
+  if (remaining_secondsValue === null) {
+    body.remaining_seconds = 0
+  } else if (remaining_secondsValue !== undefined) {
+    body.remaining_seconds = remaining_secondsValue as number
+  }
+  const presented_atValue = parsed['presented_at']
+  if (presented_atValue === null) {
+    body.presented_at = ''
+  } else if (presented_atValue !== undefined) {
+    body.presented_at = presented_atValue as string
+  }
+  const expires_atValue = parsed['expires_at']
+  if (expires_atValue === null) {
+    body.expires_at = ''
+  } else if (expires_atValue !== undefined) {
+    body.expires_at = expires_atValue as string
+  }
+  return body
+}
+
+function readFriendPkItem(parsed: Record<string, Object>): FriendPkItem {
+  const body = new FriendPkItem()
+  const card_idValue = parsed['card_id']
+  if (card_idValue === null) {
+    body.card_id = ''
+  } else if (card_idValue !== undefined) {
+    body.card_id = card_idValue as string
+  }
+  const peerValue = parsed['peer']
+  if (peerValue !== undefined && peerValue !== null) {
+    body.peer = readPersonSummary(peerValue as Record<string, Object>)
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const titleValue = parsed['title']
+  if (titleValue === null) {
+    body.title = ''
+  } else if (titleValue !== undefined) {
+    body.title = titleValue as string
+  }
+  return body
+}
+
+function readFriendsRecentItem(parsed: Record<string, Object>): FriendsRecentItem {
+  const body = new FriendsRecentItem()
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const titleValue = parsed['title']
+  if (titleValue === null) {
+    body.title = ''
+  } else if (titleValue !== undefined) {
+    body.title = titleValue as string
+  }
+  const peerValue = parsed['peer']
+  if (peerValue !== undefined && peerValue !== null) {
+    body.peer = readPersonSummary(peerValue as Record<string, Object>)
+  }
+  const progress_percentValue = parsed['progress_percent']
+  if (progress_percentValue === null) {
+    body.progress_percent = 0
+  } else if (progress_percentValue !== undefined) {
+    body.progress_percent = progress_percentValue as number
+  }
+  return body
+}
+
+function readConversationItem(parsed: Record<string, Object>): ConversationItem {
+  const body = new ConversationItem()
+  const conversation_idValue = parsed['conversation_id']
+  if (conversation_idValue === null) {
+    body.conversation_id = ''
+  } else if (conversation_idValue !== undefined) {
+    body.conversation_id = conversation_idValue as string
+  }
+  const titleValue = parsed['title']
+  if (titleValue === null) {
+    body.title = ''
+  } else if (titleValue !== undefined) {
+    body.title = titleValue as string
+  }
+  const last_activity_atValue = parsed['last_activity_at']
+  if (last_activity_atValue === null) {
+    body.last_activity_at = ''
+  } else if (last_activity_atValue !== undefined) {
+    body.last_activity_at = last_activity_atValue as string
+  }
+  return body
+}
+
+function readItemListStudyContinue(parsed: Record<string, Object>): ItemListStudyContinue {
+  const body = new ItemListStudyContinue()
+  body.items = readStudyContinueItemArray(parsed['items'])
+  return body
+}
+
+function readItemListOnlineChallenges(parsed: Record<string, Object>): ItemListOnlineChallenges {
+  const body = new ItemListOnlineChallenges()
+  body.items = readOnlineChallengeItemArray(parsed['items'])
+  return body
+}
+
+function readItemListFriendPk(parsed: Record<string, Object>): ItemListFriendPk {
+  const body = new ItemListFriendPk()
+  body.items = readFriendPkItemArray(parsed['items'])
+  return body
+}
+
+function readItemListFriendsRecent(parsed: Record<string, Object>): ItemListFriendsRecent {
+  const body = new ItemListFriendsRecent()
+  body.items = readFriendsRecentItemArray(parsed['items'])
+  return body
+}
+
+function readItemListConversations(parsed: Record<string, Object>): ItemListConversations {
+  const body = new ItemListConversations()
+  body.items = readConversationItemArray(parsed['items'])
+  return body
+}
+
+function readItemListKnowledgePacks(parsed: Record<string, Object>): ItemListKnowledgePacks {
+  const body = new ItemListKnowledgePacks()
+  body.items = readKnowledgePackSummaryArray(parsed['items'])
+  return body
+}
+
+function readHomeSnapshot(parsed: Record<string, Object>): HomeSnapshot {
+  const body = new HomeSnapshot()
+  const server_timeValue = parsed['server_time']
+  if (server_timeValue === null) {
+    body.server_time = ''
+  } else if (server_timeValue !== undefined) {
+    body.server_time = server_timeValue as string
+  }
+  const walletValue = parsed['wallet']
+  if (walletValue !== undefined && walletValue !== null) {
+    body.wallet = readWalletSummary(walletValue as Record<string, Object>)
+  }
+  const practiceValue = parsed['practice']
+  if (practiceValue !== undefined && practiceValue !== null) {
+    body.practice = readPracticeSummary(practiceValue as Record<string, Object>)
+  }
+  const socialValue = parsed['social']
+  if (socialValue !== undefined && socialValue !== null) {
+    body.social = readSocialSummary(socialValue as Record<string, Object>)
+  }
+  const study_continueValue = parsed['study_continue']
+  if (study_continueValue !== undefined && study_continueValue !== null) {
+    body.study_continue = readItemListStudyContinue(study_continueValue as Record<string, Object>)
+  }
+  const online_challengesValue = parsed['online_challenges']
+  if (online_challengesValue !== undefined && online_challengesValue !== null) {
+    body.online_challenges = readItemListOnlineChallenges(online_challengesValue as Record<string, Object>)
+  }
+  const friend_pkValue = parsed['friend_pk']
+  if (friend_pkValue !== undefined && friend_pkValue !== null) {
+    body.friend_pk = readItemListFriendPk(friend_pkValue as Record<string, Object>)
+  }
+  const friends_recentValue = parsed['friends_recent']
+  if (friends_recentValue !== undefined && friends_recentValue !== null) {
+    body.friends_recent = readItemListFriendsRecent(friends_recentValue as Record<string, Object>)
+  }
+  const conversationsValue = parsed['conversations']
+  if (conversationsValue !== undefined && conversationsValue !== null) {
+    body.conversations = readItemListConversations(conversationsValue as Record<string, Object>)
+  }
+  const knowledge_packsValue = parsed['knowledge_packs']
+  if (knowledge_packsValue !== undefined && knowledge_packsValue !== null) {
+    body.knowledge_packs = readItemListKnowledgePacks(knowledge_packsValue as Record<string, Object>)
+  }
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
 function readErrorBody(parsed: Record<string, Object>): ErrorBody {
   const body = new ErrorBody()
   const errorValue = parsed['error']
@@ -1352,6 +1833,78 @@ function readOnboardingStepStateArray(value: Object | undefined): Array<Onboardi
   const items = value as Array<Record<string, Object>>
   for (let index = 0; index < items.length; index++) {
     out.push(readOnboardingStepState(items[index]))
+  }
+  return out
+}
+
+function readStudyContinueItemArray(value: Object | undefined): Array<StudyContinueItem> {
+  const out = new Array<StudyContinueItem>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readStudyContinueItem(items[index]))
+  }
+  return out
+}
+
+function readOnlineChallengeItemArray(value: Object | undefined): Array<OnlineChallengeItem> {
+  const out = new Array<OnlineChallengeItem>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readOnlineChallengeItem(items[index]))
+  }
+  return out
+}
+
+function readFriendPkItemArray(value: Object | undefined): Array<FriendPkItem> {
+  const out = new Array<FriendPkItem>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readFriendPkItem(items[index]))
+  }
+  return out
+}
+
+function readFriendsRecentItemArray(value: Object | undefined): Array<FriendsRecentItem> {
+  const out = new Array<FriendsRecentItem>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readFriendsRecentItem(items[index]))
+  }
+  return out
+}
+
+function readConversationItemArray(value: Object | undefined): Array<ConversationItem> {
+  const out = new Array<ConversationItem>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readConversationItem(items[index]))
+  }
+  return out
+}
+
+function readKnowledgePackSummaryArray(value: Object | undefined): Array<KnowledgePackSummary> {
+  const out = new Array<KnowledgePackSummary>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readKnowledgePackSummary(items[index]))
   }
   return out
 }
