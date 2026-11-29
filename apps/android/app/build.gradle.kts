@@ -26,9 +26,11 @@ android {
         applicationId = "dev.qlutch.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        // Earlier preview packages already shipped as 0.0.0 (1) through (7). Keep the name and step the code.
-        versionCode = 8
-        versionName = "0.0.0"
+        // Visible name is SemVer X.Y.Z with no suffix. versionCode is
+        // max(major * 10000 + minor * 100 + patch, highest code already shipped + 1).
+        // 0.1.0 is 100. Preview packages on device already used codes through 11.
+        versionCode = 100
+        versionName = "0.1.0"
         buildConfigField("boolean", "QLUTCH_E1_API", e1Api.toString())
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }

@@ -10,13 +10,15 @@ import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.text.TextPaint
+import dev.qlutch.app.BuildConfig
 import dev.qlutch.app.R
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
  * Window-sized copy of the in-app first frame: the centered 9:16 still at two
- * thirds of the window width, the G4 wordmark, and the slogan. Drawn from the
+ * thirds of the window width, the G4 wordmark, the slogan, and the version
+ * line under the slogan. Drawn from the
  * same assets and the same layout math as playback. Nothing here is baked into
  * the mp4, and nothing is a full-screen 9:16 plate.
  *
@@ -28,6 +30,7 @@ internal class SplashLaunchArtworkDrawable(context: Context) : Drawable() {
     private val resources = context.resources
     private val backgroundColor = context.getColor(R.color.splash_background)
     private val sloganText = context.getString(R.string.splash_slogan)
+    private val versionText = splashVersionLabel(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toLong())
     private val firstFrame = bitmap(context, R.drawable.splash_first_frame)
     private val wordmark = bitmap(context, R.drawable.splash_g4_wordmark)
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -41,6 +44,16 @@ internal class SplashLaunchArtworkDrawable(context: Context) : Drawable() {
         isElegantTextHeight = false
         letterSpacing = 0f
         textLocale = Locale.SIMPLIFIED_CHINESE
+    }
+    private val versionPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        density = resources.displayMetrics.density
+        isSubpixelText = true
+        color = context.getColor(R.color.splash_version)
+        typeface = context.resources.getFont(R.font.noto_sans_sc_regular)
+        @Suppress("DEPRECATION")
+        isElegantTextHeight = false
+        letterSpacing = 0f
+        textLocale = Locale.US
     }
 
     override fun draw(canvas: Canvas) {
@@ -62,7 +75,10 @@ internal class SplashLaunchArtworkDrawable(context: Context) : Drawable() {
             mark.width,
             mark.height,
         )
-        drawSlogan(canvas, frame, frameLeft, frameTop)
+        val sloganPlacement = drawSlogan(canvas, frame, frameLeft, frameTop)
+        if (sloganPlacement != null) {
+            drawVersion(canvas, frame, frameLeft, frameTop, sloganPlacement)
+        }
     }
 
     override fun setAlpha(alpha: Int) = Unit
@@ -72,8 +88,8 @@ internal class SplashLaunchArtworkDrawable(context: Context) : Drawable() {
     @Deprecated("Deprecated in Android")
     override fun getOpacity(): Int = PixelFormat.OPAQUE
 
-    private fun drawSlogan(canvas: Canvas, frame: PxRect, frameLeft: Int, frameTop: Int) {
-        if (sloganText.isEmpty()) return
+    private fun drawSlogan(canvas: Canvas, frame: PxRect, frameLeft: Int, frameTop: Int): SloganDrawPlacement? {
+        if (sloganText.isEmpty()) return null
         val placement = sloganDrawPlacement(
             frame.width.toFloat(),
             frame.height.toFloat(),
@@ -93,6 +109,37 @@ internal class SplashLaunchArtworkDrawable(context: Context) : Drawable() {
         val textWidth = sloganPaint.measureText(sloganText)
         val textLeft = slotLeft + (slotWidth - textWidth) / 2f
         canvas.drawText(sloganText, textLeft, baseline.toFloat(), sloganPaint)
+        return placement
+    }
+
+    private fun drawVersion(
+        canvas: Canvas,
+        frame: PxRect,
+        frameLeft: Int,
+        frameTop: Int,
+        slogan: SloganDrawPlacement,
+    ) {
+        if (versionText.isEmpty()) return
+        val placement = versionDrawPlacement(
+            slogan,
+            sloganLineHeightPx = -sloganPaint.fontMetrics.ascent + sloganPaint.fontMetrics.descent,
+            frameHeight = frame.height.toFloat(),
+            measuredLineHeight = { fontSizePx ->
+                versionPaint.textSize = fontSizePx
+                val metrics = versionPaint.fontMetrics
+                -metrics.ascent + metrics.descent
+            },
+        )
+        versionPaint.textSize = placement.fontSizePx
+        val measured = versionPaint.measureText(versionText)
+        val fitted = fittedSloganFontSize(placement.fontSizePx, measured, placement.slotWidth)
+        versionPaint.textSize = fitted
+        val slotLeft = frameLeft + placement.slotLeft.roundToInt()
+        val slotWidth = placement.slotWidth.roundToInt().coerceAtLeast(0)
+        val baseline = frameTop + placement.viewTop.roundToInt() + (-versionPaint.fontMetricsInt.ascent)
+        val textWidth = versionPaint.measureText(versionText)
+        val textLeft = slotLeft + (slotWidth - textWidth) / 2f
+        canvas.drawText(versionText, textLeft, baseline.toFloat(), versionPaint)
     }
 
     private fun drawFitCenter(

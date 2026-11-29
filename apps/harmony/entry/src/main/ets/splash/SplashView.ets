@@ -1,9 +1,12 @@
+import { installedSplashVersionLabel } from './SplashVersion'
+
 @Component
 export struct SplashView {
   onDone: () => void = () => {}
   @State holding: boolean = false
   private left: boolean = false
   private timer: number = -1
+  private versionLabel: string = installedSplashVersionLabel()
 
   build() {
     Stack() {
@@ -33,10 +36,18 @@ export struct SplashView {
             .width(143)
             .height(36)
             .objectFit(ImageFit.Contain)
-          Text('让记知识，变得轻松有趣')
-            .fontSize(15)
-            .fontFamily('NotoSansSC-Regular')
-            .fontColor('#6C5CE7')
+          Column({ space: 4 }) {
+            Text('让记知识，变得轻松有趣')
+              .fontSize(15)
+              .fontFamily('NotoSansSC-Regular')
+              .fontColor('#6C5CE7')
+            Text(this.versionLabel)
+              .fontSize(12)
+              .fontFamily('NotoSansSC-Regular')
+              .fontColor('#7C848F')
+              .textAlign(TextAlign.Center)
+          }
+          .alignItems(HorizontalAlign.Center)
         }
         Blank()
         if (this.holding) {
@@ -65,6 +76,10 @@ export struct SplashView {
     this.timer = setTimeout(() => {
       this.finish()
     }, 1000)
+  }
+
+  aboutToAppear(): void {
+    this.versionLabel = installedSplashVersionLabel()
   }
 
   private finish(): void {

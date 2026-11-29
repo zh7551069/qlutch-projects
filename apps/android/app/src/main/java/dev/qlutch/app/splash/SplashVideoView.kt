@@ -292,6 +292,7 @@ internal class SplashPlaybackView(context: Context) : FrameLayout(context) {
         isFocusableInTouchMode = false
     }
     private val slogan: TextView = createSloganView(context)
+    private val version: TextView = createVersionView(context)
 
     init {
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -309,6 +310,10 @@ internal class SplashPlaybackView(context: Context) : FrameLayout(context) {
         )
         addView(
             slogan,
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT),
+        )
+        addView(
+            version,
             LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT),
         )
         video.onPlaybackPrepared = {
@@ -342,6 +347,7 @@ internal class SplashPlaybackView(context: Context) : FrameLayout(context) {
         if (frameWidth <= 0 || frameHeight <= 0) {
             wordmark.layout(0, 0, 0, 0)
             slogan.layout(0, 0, 0, 0)
+            version.layout(0, 0, 0, 0)
             return
         }
         val mark = SplashLaunchGeometry.wordmarkInFramePx(frameWidth, frameHeight)
@@ -355,6 +361,7 @@ internal class SplashPlaybackView(context: Context) : FrameLayout(context) {
         )
         wordmark.layout(markLeft, markTop, markLeft + markWidth, markTop + markHeight)
         layoutSplashSlogan(slogan, frameWidth, frameHeight)
+        layoutSplashVersion(version, slogan, frameWidth, frameHeight)
         val handoff = launchHandoff ?: return
         if (poster.drawable != null) handoff.onStillLaidOut(frameWidth, frameHeight)
         handoff.onWordmarkLaidOut(markWidth, markHeight)
