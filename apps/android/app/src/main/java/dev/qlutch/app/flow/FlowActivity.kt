@@ -17,6 +17,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.Arrangement
@@ -53,8 +55,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -67,6 +71,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
@@ -88,6 +94,7 @@ import dev.qlutch.app.MainActivity
 import dev.qlutch.app.R
 import dev.qlutch.app.ui.AlipayMark
 import dev.qlutch.app.ui.BackButton
+import dev.qlutch.app.ui.BackOnlyTopBar
 import dev.qlutch.app.ui.ChoiceRow
 import dev.qlutch.app.ui.ClosedChannel
 import dev.qlutch.app.ui.ClosedToast
@@ -161,6 +168,8 @@ private fun NewUserFlow(
     var code by remember { mutableStateOf("") }
     var hint by remember { mutableStateOf<String?>(null) }
     var nickname by remember { mutableStateOf("") }
+    var avatarCenter by remember { mutableIntStateOf(0) }
+    var avatarChosen by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf("") }
     var notes by remember {
         mutableStateOf("光合作用：绿色植物利用光能，把二氧化碳和水变成有机物，并放出氧气。\n这是本章要掌握的核心过程。")
@@ -570,14 +579,16 @@ private fun NewUserFlow(
                 },
             )
             FlowRoute.AVATAR -> AvatarScreen(
-                selected = selected,
+                center = avatarCenter,
+                chosen = avatarChosen,
                 error = error,
                 busy = busy,
+                onCenter = { avatarCenter = it },
+                onChoose = { avatarChosen = true },
                 onBack = { back() },
-                onSelect = { label ->
-                    val slug = FlowLogic.avatarSlug(label) ?: return@AvatarScreen
-                    if (busy) return@AvatarScreen
-                    selected = label
+                onContinue = {
+                    if (!FlowLogic.avatarContinueEnabled(avatarChosen) || busy) return@AvatarScreen
+                    val slug = FlowLogic.avatarSlug(FlowLogic.zooFaceLabel(avatarCenter)) ?: return@AvatarScreen
                     busy = true
                     Thread {
                         val outcome = api.writeOnboarding(bearer, "avatar", null, slug)
@@ -1068,30 +1079,173 @@ private fun NicknameScreen(
 
 @Composable
 private fun AvatarScreen(
-    selected: String,
+    center: Int,
+    chosen: Boolean,
     error: String,
     busy: Boolean,
+    onCenter: (Int) -> Unit,
+    onChoose: () -> Unit,
     onBack: () -> Unit,
-    onSelect: (String) -> Unit,
+    onContinue: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
         FlowTopBar(2, onBack)
-        PromptRow("先选一个头像")
-        Spacer(Modifier.height(24.dp))
+        PromptRow("先选一个头像", "让好友一眼认出你")
         Column(
             Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            FlowLogic.avatarChoices.forEach { choice ->
-                ChoiceRow(choice.label, selected = choice.label == selected, onClick = { if (!busy) onSelect(choice.label) })
-            }
+            ZooSwiper(center, onCenter, onChoose)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                FlowLogic.zooFaceLabel(center),
+                style = qlutchText(16, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold),
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "左右滑动切换",
+                style = qlutchText(13, QlutchTone.slate, WelcomeType.notoRegular, FontWeight.Normal),
+            )
+            Spacer(Modifier.height(6.dp))
+            ZooDots(center)
             if (error.isNotEmpty()) {
                 Text(error, style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
             }
         }
+        Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 34.dp)) {
+            PrimaryButton(
+                "继续",
+                enabled = FlowLogic.avatarContinueEnabled(chosen) && !busy,
+                container = 0xFF6C5CE7,
+                onClick = onContinue,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ZooSwiper(center: Int, onCenter: (Int) -> Unit, onChoose: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(176.dp)
+            .pointerInput(center) {
+                val threshold = 36.dp.toPx()
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var total = 0f
+                    var lastX = down.position.x
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Main)
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) {
+                            when {
+                                total <= -threshold && center < FlowLogic.ZOO_FACE_COUNT - 1 -> {
+                                    onCenter(center + 1)
+                                    onChoose()
+                                }
+                                total >= threshold && center > 0 -> {
+                                    onCenter(center - 1)
+                                    onChoose()
+                                }
+                                kotlin.math.abs(total) < threshold -> {
+                                    val x = change.position.x
+                                    when {
+                                        x < size.width * 0.33f && center > 0 -> {
+                                            onCenter(center - 1)
+                                            onChoose()
+                                        }
+                                        x > size.width * 0.67f && center < FlowLogic.ZOO_FACE_COUNT - 1 -> {
+                                            onCenter(center + 1)
+                                            onChoose()
+                                        }
+                                        else -> onChoose()
+                                    }
+                                }
+                            }
+                            break
+                        }
+                        total += change.position.x - lastX
+                        lastX = change.position.x
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (center > 0) ZooFace(center - 1, selected = false)
+            ZooFace(center, selected = true)
+            if (center < FlowLogic.ZOO_FACE_COUNT - 1) ZooFace(center + 1, selected = false)
+        }
+    }
+}
+
+@Composable
+private fun ZooFace(index: Int, selected: Boolean) {
+    if (selected) {
+        Box(
+            Modifier
+                .shadow(8.dp, CircleShape, ambientColor = Color(0x1F0F172A), spotColor = Color(0x1F0F172A))
+                .clip(CircleShape)
+                .background(QlutchTone.white)
+                .padding(4.dp),
+        ) {
+            Image(
+                painter = painterResource(zooDrawable(index)),
+                contentDescription = FlowLogic.zooFaceLabel(index),
+                modifier = Modifier.size(168.dp).clip(CircleShape),
+                contentScale = ContentScale.Crop,
+            )
+        }
+    } else {
+        Image(
+            painter = painterResource(zooDrawable(index)),
+            contentDescription = FlowLogic.zooFaceLabel(index),
+            modifier = Modifier
+                .alpha(0.4f)
+                .size(104.dp)
+                .clip(CircleShape),
+            contentScale = ContentScale.Crop,
+        )
+    }
+}
+
+@Composable
+private fun ZooDots(center: Int) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(FlowLogic.ZOO_FACE_COUNT) { index ->
+            val active = index == center
+            Box(
+                Modifier
+                    .size(if (active) 8.dp else 6.dp)
+                    .clip(CircleShape)
+                    .background(QlutchTone.brand.copy(alpha = if (active) 1f else 0.35f)),
+            )
+        }
+    }
+}
+
+private fun zooDrawable(index: Int): Int {
+    return when (index) {
+        0 -> R.drawable.flow_zoo_0
+        1 -> R.drawable.flow_zoo_1
+        2 -> R.drawable.flow_zoo_2
+        3 -> R.drawable.flow_zoo_3
+        4 -> R.drawable.flow_zoo_4
+        5 -> R.drawable.flow_zoo_5
+        6 -> R.drawable.flow_zoo_6
+        7 -> R.drawable.flow_zoo_7
+        8 -> R.drawable.flow_zoo_8
+        else -> R.drawable.flow_zoo_9
     }
 }
 
@@ -1106,7 +1260,7 @@ private fun QuestionScreen(
     onFinish: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        FlowTopBar(step.index, onBack)
+        FlowTopBar(FlowLogic.profileProgress(step.index), onBack)
         PromptRow(step.title)
         Spacer(Modifier.height(152.dp))
         Column(
@@ -1144,7 +1298,7 @@ private fun PermissionContactsScreen(
         onContinue()
     }
     Column(Modifier.fillMaxSize()) {
-        FlowTopBar(7, onBack)
+        BackOnlyTopBar(onBack)
         PromptRow("先开几个权限", "开了学习更顺手，跳过也没问题")
         Column(
             Modifier
@@ -1218,7 +1372,7 @@ private fun PermissionLocationScreen(onBack: () -> Unit, onContinue: () -> Unit,
         onContinue()
     }
     Column(Modifier.fillMaxSize()) {
-        FlowTopBar(7, onBack)
+        BackOnlyTopBar(onBack)
         PromptRow("找附近的学校或同学", "开一下定位就能看到，跳过也没问题")
         Column(
             Modifier.weight(1f).padding(horizontal = 16.dp),
@@ -1308,7 +1462,7 @@ private fun PackScreen(
         if (granted) capture.launch(null)
     }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        FlowTopBar(7, onBack)
+        BackOnlyTopBar(onBack)
         PromptRow("创建第一个知识包", "先把一份教材或课件交进来")
         Spacer(Modifier.weight(1f))
         Column(
@@ -1370,7 +1524,7 @@ private fun MoreScreen(
         onUpload(bytes, type, null)
     }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            FlowTopBar(7, onBack)
+            BackOnlyTopBar(onBack)
             PromptRow("用其他方式导入", "把教材或课件交进来")
             Column(
                 Modifier
@@ -1434,7 +1588,7 @@ private fun PasteScreen(
     onContinue: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        FlowTopBar(7, onBack)
+        BackOnlyTopBar(onBack)
         PromptRow("把笔记粘过来", "我会从里面挖掘知识点")
         Column(Modifier.weight(1f).padding(start = 16.dp, end = 16.dp, top = 24.dp)) {
             NotesField(notes, onNotes)
@@ -1499,7 +1653,7 @@ private fun WaitScreen(
     }
     val shownError = FlowLogic.sourcePageError(error)
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        FlowTopBar(7, onBack)
+        BackOnlyTopBar(onBack)
         if (failed) {
             PromptRow(FlowLogic.WAIT_FAIL_TITLE, failureMessage)
             Spacer(Modifier.weight(1f))

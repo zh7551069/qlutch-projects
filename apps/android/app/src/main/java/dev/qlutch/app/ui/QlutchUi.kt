@@ -155,10 +155,15 @@ internal fun QlutchButton(
 }
 
 @Composable
-internal fun PrimaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun PrimaryButton(
+    label: String,
+    enabled: Boolean = true,
+    container: Long = 0xFF0F172A,
+    onClick: () -> Unit,
+) {
     QlutchButton(
         label = label,
-        container = 0xFF0F172A,
+        container = container,
         labelColor = 0xFFFFFFFF,
         borderColor = null,
         borderDp = 0,
@@ -226,10 +231,10 @@ internal fun BackButton(onClick: () -> Unit) {
     }
 }
 
-/** U12 seven-step bar. Permissions and P04 stay on step 7. */
+/** Nav / Progress 8. Permissions and P04 do not use this bar. */
 @Composable
 internal fun StepProgress(stepIndex: Int, modifier: Modifier = Modifier) {
-    val fraction = (stepIndex.coerceIn(0, 7)) / 7f
+    val fraction = (stepIndex.coerceIn(0, FlowLogic.PROFILE_STEPS)) / FlowLogic.PROFILE_STEPS.toFloat()
     Box(
         modifier = modifier
             .height(16.dp)
@@ -259,6 +264,19 @@ internal fun FlowTopBar(stepIndex: Int, onBack: () -> Unit) {
     ) {
         BackButton(onBack)
         StepProgress(stepIndex, Modifier.weight(1f))
+    }
+}
+
+/** Permissions and every P04 frame keep only the back control. */
+@Composable
+internal fun BackOnlyTopBar(onBack: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BackButton(onBack)
     }
 }
 

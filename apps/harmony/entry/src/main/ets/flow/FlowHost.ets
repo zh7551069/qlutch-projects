@@ -33,6 +33,8 @@ export struct FlowHost {
   @State code: string = ''
   @State hint: string = ''
   @State nickname: string = ''
+  @State avatarCenter: number = 0
+  @State avatarChosen: boolean = false
   @State selected: string = ''
   @State notes: string = '光合作用：绿色植物利用光能，把二氧化碳和水变成有机物，并放出氧气。\n这是本章要掌握的核心过程。'
   @State contactsOn: boolean = false
@@ -373,39 +375,110 @@ export struct FlowHost {
   avatarPage() {
     Column() {
       this.top(2)
-      this.prompt('先选一个头像', '')
-      Scroll() {
-        Column({ space: 12 }) {
-          ForEach(FlowLogic.avatarChoices(), (choice: AvatarChoice) => {
-            ChoiceRow({
-              label: choice.label,
-              selected: this.selected === choice.label,
-              onTap: () => {
-                const slug = FlowLogic.avatarSlug(choice.label)
-                if (slug.length === 0 || this.busy) {
-                  return
-                }
-                this.selected = choice.label
-                this.writeStep('avatar', '', slug)
-              }
-            })
-          }, (choice: AvatarChoice) => choice.slug)
+      this.prompt('先选一个头像', '让好友一眼认出你')
+      Blank().layoutWeight(1)
+      Row({ space: 8 }) {
+        if (this.avatarCenter > 0) {
+          this.zooFace(this.avatarCenter - 1, false)
         }
-        .padding({ left: 16, right: 16, top: 24 })
+        this.zooFace(this.avatarCenter, true)
+        if (this.avatarCenter < FlowLogic.zooFaceCount - 1) {
+          this.zooFace(this.avatarCenter + 1, false)
+        }
       }
-      .layoutWeight(1)
-      if (this.errorText.length > 0) {
-        Text(this.errorText).fontSize(13).fontColor('#7C848F').margin({ top: 8, left: 16 })
+      .width('100%')
+      .height(176)
+      .justifyContent(FlexAlign.Center)
+      .gesture(
+        PanGesture({ direction: PanDirection.Horizontal, distance: 24 })
+          .onActionEnd((event: GestureEvent) => {
+            if (event.offsetX <= -24) {
+              this.nudgeAvatar(1)
+            } else if (event.offsetX >= 24) {
+              this.nudgeAvatar(-1)
+            }
+          })
+      )
+      Text(FlowLogic.zooFaceLabel(this.avatarCenter))
+        .fontSize(16)
+        .fontFamily('NotoSansSC-SemiBold')
+        .fontColor('#0F172A')
+        .margin({ top: 16 })
+      Text('左右滑动切换')
+        .fontSize(13)
+        .fontFamily('NotoSansSC-Regular')
+        .fontColor('#64748B')
+        .margin({ top: 6 })
+      Row({ space: 6 }) {
+        ForEach(this.faceSlots(), (slot: number) => {
+          Column()
+            .width(slot === this.avatarCenter ? 8 : 6)
+            .height(slot === this.avatarCenter ? 8 : 6)
+            .borderRadius(4)
+            .backgroundColor('#6C5CE7')
+            .opacity(slot === this.avatarCenter ? 1 : 0.35)
+        }, (slot: number) => `${slot}`)
       }
+      .margin({ top: 6 })
+      .alignItems(VerticalAlign.Center)
+      Blank().layoutWeight(1)
+      PrimaryButton({
+        label: '继续',
+        enabled: FlowLogic.avatarContinueEnabled(this.avatarChosen),
+        fill: '#6C5CE7',
+        onTap: () => {
+          if (!FlowLogic.avatarContinueEnabled(this.avatarChosen) || this.busy) {
+            return
+          }
+          const slug = FlowLogic.avatarSlug(FlowLogic.zooFaceLabel(this.avatarCenter))
+          if (slug.length === 0) {
+            return
+          }
+          this.writeStep('avatar', '', slug)
+        }
+      })
+        .margin({ left: 16, right: 16, top: 8, bottom: 34 })
     }
     .width('100%')
     .height('100%')
+    .alignItems(HorizontalAlign.Center)
+  }
+
+  @Builder
+  zooFace(index: number, selected: boolean) {
+    if (selected) {
+      Column() {
+        Image(this.faceFile(index))
+          .width(168)
+          .height(168)
+          .borderRadius(84)
+          .objectFit(ImageFit.Cover)
+      }
+      .width(176)
+      .height(176)
+      .justifyContent(FlexAlign.Center)
+      .backgroundColor('#FFFFFF')
+      .borderRadius(88)
+      .shadow({ radius: 20, color: '#1F0F172A', offsetY: 8 })
+      .onClick(() => { this.avatarChosen = true })
+    } else {
+      Image(this.faceFile(index))
+        .width(104)
+        .height(104)
+        .borderRadius(52)
+        .opacity(0.4)
+        .objectFit(ImageFit.Cover)
+        .onClick(() => {
+          this.avatarCenter = index
+          this.avatarChosen = true
+        })
+    }
   }
 
   @Builder
   questionPage() {
     Column() {
-      this.top(this.step)
+      this.top(FlowLogic.profileProgress(this.step))
       this.prompt(FlowLogic.question(this.step).title, '')
       Blank().height(152)
       Column({ space: 12 }) {
@@ -438,7 +511,7 @@ export struct FlowHost {
   @Builder
   contactsPage() {
     Column() {
-      this.top(7)
+      this.backOnly()
       this.prompt('先开几个权限', '开了学习更顺手，跳过也没问题')
       Blank().layoutWeight(1)
       Image($rawfile('perm_contacts.png')).width('100%').height(186).objectFit(ImageFit.Contain)
@@ -465,7 +538,7 @@ export struct FlowHost {
   @Builder
   locationPage() {
     Column() {
-      this.top(7)
+      this.backOnly()
       this.prompt('找附近的学校或同学', '开一下定位就能看到，跳过也没问题')
       Blank().layoutWeight(1)
       Image($rawfile('perm_location.png')).width('100%').height(186).objectFit(ImageFit.Contain)
@@ -502,7 +575,7 @@ export struct FlowHost {
   @Builder
   packPage() {
     Column() {
-      this.top(7)
+      this.backOnly()
       this.prompt('创建第一个知识包', '先把一份教材或课件交进来')
       Blank().layoutWeight(1)
       Stack() {
@@ -541,7 +614,7 @@ export struct FlowHost {
   @Builder
   morePage() {
     Column() {
-      this.top(7)
+      this.backOnly()
       this.prompt('用其他方式导入', '把教材或课件交进来')
       Column({ space: 16 }) {
         Stack() {
@@ -639,7 +712,7 @@ export struct FlowHost {
   @Builder
   pastePage() {
     Column() {
-      this.top(7)
+      this.backOnly()
       this.prompt('把笔记粘过来', '我会从里面挖掘知识点')
       TextArea({ text: this.notes, placeholder: '' })
         .width(358)
@@ -674,7 +747,7 @@ export struct FlowHost {
   @Builder
   waitPage() {
     Column() {
-      this.top(7)
+      this.backOnly()
       if (this.waitFailed) {
         this.prompt(FlowLogic.waitFailTitle, this.waitMessage)
         Blank().layoutWeight(1)
@@ -738,6 +811,16 @@ export struct FlowHost {
     .alignItems(HorizontalAlign.Center)
     .onAppear(() => { this.startJobPoll() })
     .onDisAppear(() => { this.stopJobPoll() })
+  }
+
+  @Builder
+  backOnly() {
+    Row() {
+      BackButton({ onTap: () => { this.back() } })
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 16 })
+    .justifyContent(FlexAlign.Start)
   }
 
   @Builder
@@ -868,6 +951,36 @@ export struct FlowHost {
       this.locale = locale
       this.sheet = ''
     })
+  }
+
+  private nudgeAvatar(delta: number): void {
+    const next = this.avatarCenter + delta
+    if (next < 0 || next >= FlowLogic.zooFaceCount) {
+      return
+    }
+    this.avatarCenter = next
+    this.avatarChosen = true
+  }
+
+  private faceSlots(): number[] {
+    const slots: number[] = []
+    for (let i = 0; i < FlowLogic.zooFaceCount; i++) {
+      slots.push(i)
+    }
+    return slots
+  }
+
+  private faceFile(index: number): Resource {
+    if (index === 0) return $rawfile('flow_zoo_0.png')
+    if (index === 1) return $rawfile('flow_zoo_1.png')
+    if (index === 2) return $rawfile('flow_zoo_2.png')
+    if (index === 3) return $rawfile('flow_zoo_3.png')
+    if (index === 4) return $rawfile('flow_zoo_4.png')
+    if (index === 5) return $rawfile('flow_zoo_5.png')
+    if (index === 6) return $rawfile('flow_zoo_6.png')
+    if (index === 7) return $rawfile('flow_zoo_7.png')
+    if (index === 8) return $rawfile('flow_zoo_8.png')
+    return $rawfile('flow_zoo_9.png')
   }
 
   private push(next: string, stepIndex: number): void {

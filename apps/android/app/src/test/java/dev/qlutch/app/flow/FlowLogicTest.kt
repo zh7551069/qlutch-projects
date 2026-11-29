@@ -160,10 +160,126 @@ class FlowLogicTest {
     }
 
     @Test
-    fun progressStaysOnStepSevenAfterOnboarding() {
-        assertEquals(45, FlowLogic.progressFillDp(1))
-        assertEquals(91, FlowLogic.progressFillDp(2))
-        assertEquals(318, FlowLogic.progressFillDp(7))
+    fun progressFollowsNavProgress8() {
+        assertEquals(40, FlowLogic.progressFillDp(1))
+        assertEquals(80, FlowLogic.progressFillDp(2))
+        assertEquals(119, FlowLogic.progressFillDp(3))
+        assertEquals(159, FlowLogic.progressFillDp(4))
+        assertEquals(199, FlowLogic.progressFillDp(5))
+        assertEquals(239, FlowLogic.progressFillDp(6))
+        assertEquals(278, FlowLogic.progressFillDp(7))
+        assertEquals(318, FlowLogic.progressFillDp(8))
+        assertEquals(1, FlowLogic.profileProgress(1))
+        assertEquals(3, FlowLogic.profileProgress(2))
+        assertEquals(8, FlowLogic.profileProgress(7))
+    }
+
+    @Test
+    fun avatarShellIsLocalAndPermissionsDropTheProfileBar() {
+        assertEquals(10, FlowLogic.ZOO_FACE_COUNT)
+        assertEquals(
+            listOf("狮子", "老虎", "熊猫", "大象", "长颈鹿", "斑马", "企鹅", "猴子", "河马", "火烈鸟"),
+            (0 until FlowLogic.ZOO_FACE_COUNT).map { FlowLogic.zooFaceLabel(it) },
+        )
+        assertEquals("熊猫", FlowLogic.zooFaceLabel(2))
+        assertEquals("大象", FlowLogic.zooFaceLabel(3))
+        assertFalse(FlowLogic.avatarContinueEnabled(false))
+        assertTrue(FlowLogic.avatarContinueEnabled(true))
+        assertEquals("建档完成，上传第一份材料", FlowLogic.question(7).finishLabel)
+        assertFalse(FlowLogic.question(7).finishLabel == "建档完成，去开权限（可跳过）")
+
+        val pack = repoFile("design/bridge-export/onboarding-8step-20261129/index.html")
+        val css = repoFile("design/bridge-export/onboarding-8step-20261129/styles.css")
+        assertEquals(138567, pack.length())
+        assertEquals("39934c8b72a69ec673f11bab8581bdbe", md5(pack.readBytes()))
+        assertEquals(6806, css.length())
+        assertEquals("c2e30fa208a91e6535a9395e8e319eb2", md5(css.readBytes()))
+        val bridgeTiger = repoFile("design/bridge-export/onboarding-8step-20261129/images/742500dca9c0576cf9cc83fb6cdced388988a72e.png")
+        val bridgePanda = repoFile("design/bridge-export/onboarding-8step-20261129/images/f6e3537bc60f2c3496ebba88a5c7294ee1bdc27a.png")
+        val bridgeElephant = repoFile("design/bridge-export/onboarding-8step-20261129/images/462e1707b824012d5a551e5295da2c21475360a9.png")
+        val bridgeGiraffe = repoFile("design/bridge-export/onboarding-8step-20261129/images/0439dfd9f8b0a8991894aea6a213f010515d6eee.png")
+        assertEquals(md5(bridgeTiger.readBytes()), md5(repoFile("apps/android/app/src/main/res/drawable-nodpi/flow_zoo_1.png").readBytes()))
+        assertEquals(md5(bridgePanda.readBytes()), md5(repoFile("apps/android/app/src/main/res/drawable-nodpi/flow_zoo_2.png").readBytes()))
+        assertEquals(md5(bridgeElephant.readBytes()), md5(repoFile("apps/android/app/src/main/res/drawable-nodpi/flow_zoo_3.png").readBytes()))
+        assertEquals(md5(bridgeGiraffe.readBytes()), md5(repoFile("apps/android/app/src/main/res/drawable-nodpi/flow_zoo_4.png").readBytes()))
+
+        val activity = repoFile("apps/android/app/src/main/java/dev/qlutch/app/flow/FlowActivity.kt").readText()
+        val routes = activity.substringAfter("when (place.route)").substringBefore("private fun runOnUi")
+        val nick = routes.substringAfter("FlowRoute.NICKNAME ->").substringBefore("FlowRoute.AVATAR ->")
+        val avatarRoute = routes.substringAfter("FlowRoute.AVATAR ->").substringBefore("FlowRoute.QUESTION ->")
+        assertTrue(nick.contains("writeOnboarding(bearer, \"nickname\""))
+        assertTrue(nick.contains("advanceOnboarding"))
+        assertFalse(nick.contains("FlowRoute.QUESTION"))
+        assertTrue(avatarRoute.contains("writeOnboarding(bearer, \"avatar\""))
+        assertTrue(avatarRoute.contains("FlowLogic.avatarSlug(FlowLogic.zooFaceLabel(avatarCenter))"))
+        assertTrue(avatarRoute.contains("advanceOnboarding"))
+        assertFalse(avatarRoute.contains("FlowRoute.QUESTION"))
+        assertFalse(avatarRoute.contains("openHome"))
+        assertFalse(avatarRoute.contains("onboarding_completed"))
+        assertFalse(avatarRoute.contains("NEED_FIRST_PACK"))
+        assertEquals(
+            FlowLogic.avatarChoices.map { it.slug },
+            listOf("lion", "tiger", "panda", "elephant", "giraffe", "zebra", "penguin", "monkey", "hippo", "flamingo"),
+        )
+        assertEquals(
+            FlowLogic.avatarChoices.map { it.label },
+            (0 until FlowLogic.ZOO_FACE_COUNT).map { FlowLogic.zooFaceLabel(it) },
+        )
+        val avatar = activity.substringAfter("private fun AvatarScreen(").substringBefore("private fun ZooSwiper(")
+        assertTrue(avatar.contains("先选一个头像"))
+        assertTrue(avatar.contains("让好友一眼认出你"))
+        assertTrue(avatar.contains("左右滑动切换"))
+        assertTrue(avatar.contains("继续"))
+        assertTrue(avatar.contains("FlowTopBar(2"))
+        assertFalse(avatar.contains("跳过"))
+        assertFalse(avatar.contains("writeOnboarding"))
+        for (screen in listOf(
+            "PermissionContactsScreen(",
+            "PermissionLocationScreen(",
+            "PackScreen(",
+            "MoreScreen(",
+            "PasteScreen(",
+            "WaitScreen(",
+        )) {
+            val body = activity.substringAfter("private fun $screen")
+            val head = body.substringBefore("FlowTopBar(").substringBefore("private fun ")
+            assertTrue(screen, head.contains("BackOnlyTopBar"))
+            assertFalse(screen, head.contains("StepProgress"))
+        }
+        assertTrue(activity.contains("建档完成，上传第一份材料").not())
+        assertTrue(activity.contains("FlowLogic.profileProgress(step.index)"))
+        assertFalse(activity.contains("建档完成，去开权限（可跳过）"))
+        val ui = repoFile("apps/android/app/src/main/java/dev/qlutch/app/ui/QlutchUi.kt").readText()
+        assertTrue(ui.contains("PROFILE_STEPS"))
+        assertFalse(ui.contains("/ 7f"))
+
+        val ios = repoFile("apps/ios/Qlutch/Flow/FlowView.swift").readText()
+        val iosAvatar = ios.substringAfter("private var avatarScreen").substringBefore("private var zooSwiper")
+        assertTrue(iosAvatar.contains("先选一个头像"))
+        assertTrue(iosAvatar.contains("write(stepId: \"avatar\""))
+        assertTrue(iosAvatar.contains("FlowLogic.avatarSlug"))
+        assertFalse(iosAvatar.contains("push(.question(2))"))
+        assertFalse(ios.contains("push(.avatar)"))
+        assertFalse(iosAvatar.contains("跳过"))
+        assertFalse(ios.contains("FlowTopBar(step: 7"))
+        assertTrue(ios.contains("BackOnlyTopBar"))
+        assertTrue(ios.contains("FlowLogic.profileProgress(step.index)"))
+
+        val harmony = repoFile("apps/harmony/entry/src/main/ets/flow/FlowHost.ets").readText()
+        val harmonyAvatar = harmony.substringAfter("avatarPage() {").substringBefore("zooFace(index: number")
+        assertTrue(harmonyAvatar.contains("先选一个头像"))
+        assertTrue(harmonyAvatar.contains("this.writeStep('avatar', '', slug)"))
+        assertTrue(harmonyAvatar.contains("FlowLogic.avatarSlug"))
+        assertFalse(harmonyAvatar.contains("this.push('question', 2)"))
+        assertFalse(harmony.contains("this.push('avatar', 2)"))
+        assertTrue(harmony.contains("current_step_id"))
+        assertFalse(harmonyAvatar.contains("跳过"))
+        assertFalse(harmony.contains("this.top(7)"))
+        assertTrue(harmony.contains("this.backOnly()"))
+        assertTrue(harmony.contains("FlowLogic.profileProgress(this.step)"))
+        val controls = repoFile("apps/harmony/entry/src/main/ets/ui/Controls.ets").readText()
+        assertTrue(controls.contains("/ 8) * 100"))
+        assertFalse(controls.contains("/ 7) * 100"))
     }
 
     @Test

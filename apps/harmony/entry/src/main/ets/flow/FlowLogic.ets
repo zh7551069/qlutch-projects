@@ -43,6 +43,9 @@ export class FlowLogic {
   static readonly jobPollIntervalMillis: number = 3000
   static readonly waitMeterHold: number = 99
   static readonly waitMeterTrack: number = 248
+  /** Nav / Progress 8. Nickname is 1, the local avatar page is 2, then the six questions. */
+  static readonly profileSteps: number = 8
+  static readonly zooFaceCount: number = 10
   static readonly regionMainland: string = '+86'
   static readonly regionHongKong: string = '+852'
   static readonly localeHans: string = 'zh-Hans'
@@ -90,6 +93,27 @@ export class FlowLogic {
       FlowLogic.step('exam_track', 6, '备考方向是？', ['自考专升本', '考研', '公考', '职业资格'], ''),
       FlowLogic.step('daily_time', 7, '每天能投入多久？', ['15 分钟', '30 分钟', '1 小时', '越多越好'], '建档完成，上传第一份材料')
     ]
+  }
+
+  /** On-screen name for one zoo face. The written answer is avatarSlug of this label. */
+  static zooFaceLabel(index: number): string {
+    const choices = FlowLogic.avatarChoices()
+    const safe = index < 0 ? 0 : (index >= choices.length ? choices.length - 1 : index)
+    return choices[safe].label
+  }
+
+  /** Continue stays off until the person swipes or taps. There is no stored default face. */
+  static avatarContinueEnabled(chosen: boolean): boolean {
+    return chosen
+  }
+
+  /** Nickname stays 1/8. Avatar occupies 2/8, so each later question moves one step right. */
+  static profileProgress(questionIndex: number): number {
+    if (questionIndex <= 1) {
+      return 1
+    }
+    const shifted = questionIndex + 1
+    return shifted > FlowLogic.profileSteps ? FlowLogic.profileSteps : shifted
   }
 
   static question(index: number): QuestionStep {

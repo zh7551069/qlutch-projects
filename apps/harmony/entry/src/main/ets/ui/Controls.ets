@@ -2,6 +2,7 @@
 export struct PrimaryButton {
   label: string = ''
   enabled: boolean = true
+  fill: string = '#0F172A'
   onTap: () => void = () => {}
   build() {
     Button(this.label)
@@ -10,7 +11,7 @@ export struct PrimaryButton {
       .fontSize(16)
       .fontFamily('NotoSansSC-SemiBold')
       .fontColor('#FFFFFF')
-      .backgroundColor(this.enabled ? '#0F172A' : '#64748B')
+      .backgroundColor(this.enabled ? this.fill : '#64748B')
       .borderRadius(25)
       .enabled(this.enabled)
       .onClick(() => {
@@ -76,7 +77,7 @@ export struct StepProgress {
         .borderRadius(100)
         .backgroundColor('#F1F4F9')
       Row()
-        .width(`${(Math.min(7, Math.max(0, this.step)) / 7) * 100}%`)
+        .width(`${(Math.min(8, Math.max(0, this.step)) / 8) * 100}%`)
         .height(8)
         .borderRadius(100)
         .linearGradient({

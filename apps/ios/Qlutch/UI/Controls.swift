@@ -26,6 +26,7 @@ func qlutchFont(_ name: String, _ size: CGFloat) -> Font {
 struct PrimaryButton: View {
     let label: String
     var enabled: Bool = true
+    var fill: Color = QlutchTone.ink
     let action: () -> Void
     var body: some View {
         Button(action: { if enabled { action() } }) {
@@ -34,7 +35,7 @@ struct PrimaryButton: View {
                 .foregroundStyle(QlutchTone.white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)
-                .background(enabled ? QlutchTone.ink : QlutchTone.slate)
+                .background(enabled ? fill : QlutchTone.slate)
                 .clipShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -90,7 +91,7 @@ struct StepProgress: View {
                         Color(red: 105 / 255, green: 41 / 255, blue: 216 / 255),
                         Color(red: 210 / 255, green: 68 / 255, blue: 238 / 255),
                     ], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: max(0, geo.size.width * CGFloat(min(7, max(0, step))) / 7), height: 8)
+                    .frame(width: max(0, geo.size.width * CGFloat(min(FlowLogic.profileSteps, max(0, step))) / CGFloat(FlowLogic.profileSteps)), height: 8)
             }
         }
         .frame(height: 16)
@@ -104,6 +105,18 @@ struct FlowTopBar: View {
         HStack(spacing: 12) {
             BackButton(action: onBack)
             StepProgress(step: step)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+    }
+}
+
+struct BackOnlyTopBar: View {
+    let onBack: () -> Void
+    var body: some View {
+        HStack {
+            BackButton(action: onBack)
+            Spacer()
         }
         .padding(.horizontal, 16)
         .padding(.top, 16)
