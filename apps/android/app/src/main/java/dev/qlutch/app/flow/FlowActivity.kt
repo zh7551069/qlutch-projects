@@ -54,11 +54,19 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
@@ -1202,6 +1210,31 @@ private fun PermissionLocationScreen(onBack: () -> Unit, onContinue: () -> Unit,
     }
 }
 
+private fun DrawScope.drawDropZoneDash() {
+    val strokePx = DropZoneFrame.STROKE_DP.dp.toPx()
+    val inset = strokePx / 2f
+    val radius = DropZoneFrame.centerlineRadiusDp().dp.toPx()
+    drawRoundRect(
+        color = Color(DropZoneFrame.COLOR),
+        topLeft = Offset(inset, inset),
+        size = Size(size.width - strokePx, size.height - strokePx),
+        cornerRadius = CornerRadius(radius, radius),
+        style = Stroke(
+            width = strokePx,
+            cap = StrokeCap.Butt,
+            pathEffect = PathEffect.dashPathEffect(
+                floatArrayOf(
+                    DropZoneFrame.DASH_ON_DP.dp.toPx(),
+                    DropZoneFrame.DASH_OFF_DP.dp.toPx(),
+                ),
+                0f,
+            ),
+        ),
+    )
+}
+
+private fun Modifier.dropZoneDash(): Modifier = this.drawBehind { drawDropZoneDash() }
+
 @Composable
 private fun PackScreen(
     error: String,
@@ -1228,6 +1261,7 @@ private fun PackScreen(
             Modifier
                 .width(358.dp)
                 .height(190.dp)
+                .dropZoneDash()
                 .clip(RoundedCornerShape(24.dp)),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -1295,6 +1329,7 @@ private fun MoreScreen(
                     Modifier
                         .width(358.dp)
                         .height(190.dp)
+                        .dropZoneDash()
                         .clickable { picker.launch("*/*") },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
