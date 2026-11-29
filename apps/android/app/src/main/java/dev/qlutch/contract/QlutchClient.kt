@@ -44,12 +44,28 @@ typealias StepId = String
 
 object StepIdValues {
     const val StepIdNickname: String = "nickname"
+    const val StepIdAvatar: String = "avatar"
     const val StepIdAge: String = "age"
     const val StepIdStudyOrWork: String = "study_or_work"
     const val StepIdIdentity: String = "identity"
     const val StepIdHowToAddress: String = "how_to_address"
     const val StepIdExamTrack: String = "exam_track"
     const val StepIdDailyTime: String = "daily_time"
+}
+
+typealias AvatarPresetId = String
+
+object AvatarPresetIdValues {
+    const val AvatarPresetIdLion: String = "lion"
+    const val AvatarPresetIdTiger: String = "tiger"
+    const val AvatarPresetIdPanda: String = "panda"
+    const val AvatarPresetIdElephant: String = "elephant"
+    const val AvatarPresetIdGiraffe: String = "giraffe"
+    const val AvatarPresetIdZebra: String = "zebra"
+    const val AvatarPresetIdPenguin: String = "penguin"
+    const val AvatarPresetIdMonkey: String = "monkey"
+    const val AvatarPresetIdHippo: String = "hippo"
+    const val AvatarPresetIdFlamingo: String = "flamingo"
 }
 
 typealias MaterialSource = String

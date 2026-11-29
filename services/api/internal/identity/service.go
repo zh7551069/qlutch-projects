@@ -538,7 +538,7 @@ func (s *Service) Revoke(ctx context.Context, accessToken string, raw []byte) Re
 	return Result{Status: 204}
 }
 
-// Onboarding returns the 7-step state for an access token.
+// Onboarding returns the 8-step state for an access token.
 func (s *Service) Onboarding(ctx context.Context, accessToken string) Result {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -570,7 +570,8 @@ func (s *Service) WriteOnboarding(ctx context.Context, accessToken string, raw [
 	if orderErr := s.order(account, body.StepID); orderErr != nil {
 		return Result{Err: orderErr}
 	}
-	if body.StepID == "nickname" {
+	switch body.StepID {
+	case "nickname":
 		if body.Nickname == nil {
 			return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 		}
@@ -581,7 +582,14 @@ func (s *Service) WriteOnboarding(ctx context.Context, accessToken string, raw [
 		if saveErr := s.saveAnswer(ctx, account, "nickname", trimmed); saveErr != nil {
 			return Result{Err: saveErr}
 		}
-	} else {
+	case "avatar":
+		if body.Answer == nil || !validAvatar(strings.TrimSpace(*body.Answer)) {
+			return Result{Err: codeErr("VALIDATION_INVALID_STEP_ANSWER")}
+		}
+		if saveErr := s.saveAnswer(ctx, account, "avatar", strings.TrimSpace(*body.Answer)); saveErr != nil {
+			return Result{Err: saveErr}
+		}
+	default:
 		if body.Answer == nil {
 			return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 		}
@@ -688,10 +696,23 @@ func snapshotOf(account *user) AccountSnapshot {
 	return AccountSnapshot{
 		UserID:              account.ID,
 		IsNewUser:           false,
-		OnboardingCompleted: firstIncomplete(account) < 0,
+		OnboardingCompleted: onboardingComplete(account),
 		HasFirstPack:        account.HasFirstPack,
 		NextStep:            nextStepOf(account),
 	}
+}
+
+// TestingSaveAnswer stores one onboarding answer without the step-order check.
+// Tests use it to seed rows that existed before avatar was inserted.
+// It is not an HTTP endpoint.
+func (s *Service) TestingSaveAnswer(ctx context.Context, userID, step, answer string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	account, err := s.accounts.FindByID(ctx, userID)
+	if err != nil || account == nil || strings.TrimSpace(answer) == "" {
+		return false
+	}
+	return s.accounts.SaveAnswer(ctx, account.ID, step, answer) == nil
 }
 
 // TestingSetFirstPack sets the knowledge-domain flag used by next_step.
@@ -937,6 +958,12 @@ func (s *Service) marshal(body any) Result {
 }
 
 func (s *Service) order(account *user, step string) *Error {
+	if onboardingComplete(account) {
+		if !answerPresent(account, step) {
+			return codeErr("VALIDATION_STEP_OUT_OF_ORDER")
+		}
+		return nil
+	}
 	target := stepIndex(step)
 	next := firstIncomplete(account)
 	if next >= 0 && target > next {
@@ -946,25 +973,28 @@ func (s *Service) order(account *user, step string) *Error {
 }
 
 func (s *Service) onboardingView(account *user, isNew bool) onboardingView {
-	next := firstIncomplete(account)
+	done := onboardingComplete(account)
 	view := onboardingView{
-		CurrentIndex: 7,
-		Completed:    next < 0,
+		CurrentIndex: int64(len(stepOrder)),
+		Completed:    done,
 		Steps:        make([]stepView, 0, len(stepOrder)),
 		Account:      accountViewOf(account, isNew),
 		NextStep:     nextStepOf(account),
 	}
-	if next >= 0 {
+	if !done {
+		next := firstIncomplete(account)
 		view.CurrentIndex = int64(next + 1)
 		id := stepOrder[next]
 		view.CurrentStepID = &id
 	}
-	if answer, ok := account.Answers["nickname"]; ok {
+	if answerPresent(account, "nickname") {
+		answer := account.Answers["nickname"]
 		view.Nickname = &answer
 	}
 	for i, id := range stepOrder {
 		step := stepView{StepID: id, Index: int64(i + 1), Status: "pending"}
-		if answer, ok := account.Answers[id]; ok {
+		if answerPresent(account, id) {
+			answer := account.Answers[id]
 			step.Status = "completed"
 			step.Answer = &answer
 		}
@@ -1092,17 +1122,40 @@ func stepIndex(id string) int {
 
 func firstIncomplete(account *user) int {
 	for i, step := range stepOrder {
-		if _, ok := account.Answers[step]; !ok {
+		if !answerPresent(account, step) {
 			return i
 		}
 	}
 	return -1
 }
 
+func answerPresent(account *user, step string) bool {
+	answer, ok := account.Answers[step]
+	return ok && strings.TrimSpace(answer) != ""
+}
+
+func validAvatar(value string) bool {
+	_, ok := avatarPresets[value]
+	return ok
+}
+
+// onboardingComplete keeps an account that already stored all seven A1 answers
+// completed, even when avatar is still empty. A new session cannot store those
+// six answers before avatar, so it becomes complete only after all eight.
+// has_first_pack is not this flag.
+func onboardingComplete(account *user) bool {
+	for _, step := range legacyStepOrder {
+		if !answerPresent(account, step) {
+			return false
+		}
+	}
+	return true
+}
+
 // nextStepOf applies H3: onboarding first, then the first knowledge pack, then home.
 // H3 is an implementation assumption, not a confirmed product rule.
 func nextStepOf(account *user) string {
-	if firstIncomplete(account) >= 0 {
+	if !onboardingComplete(account) {
 		return "NEED_ONBOARDING"
 	}
 	if !account.HasFirstPack {
@@ -1115,7 +1168,7 @@ func accountViewOf(account *user, isNew bool) accountView {
 	return accountView{
 		UserID:     account.ID,
 		IsNew:      isNew,
-		Onboarding: firstIncomplete(account) < 0,
+		Onboarding: onboardingComplete(account),
 		FirstPack:  account.HasFirstPack,
 	}
 }

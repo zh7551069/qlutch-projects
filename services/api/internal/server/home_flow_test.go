@@ -42,6 +42,7 @@ func TestHomeAggregateRead(t *testing.T) {
 
 	h.putOK(t, access, "nickname", "小树", "")
 	for _, step := range []struct{ id, answer string }{
+		{"avatar", "panda"},
 		{"age", "18-24"},
 		{"study_or_work", "student"},
 		{"identity", "candidate"},
@@ -216,6 +217,7 @@ func (h *identityHarness) readyHomeUser(t *testing.T, phone, nickname string) (s
 	userID := created.Body.Account.User_id
 	h.putOK(t, access, "nickname", nickname, "")
 	for _, step := range []struct{ id, answer string }{
+		{"avatar", "panda"},
 		{"age", "18-24"},
 		{"study_or_work", "student"},
 		{"identity", "candidate"},

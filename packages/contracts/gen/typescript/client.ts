@@ -8,7 +8,9 @@ export type OtpPurpose = "register" | "login"
 
 export type NextStep = "NEED_ONBOARDING" | "NEED_FIRST_PACK" | "READY_HOME"
 
-export type StepId = "nickname" | "age" | "study_or_work" | "identity" | "how_to_address" | "exam_track" | "daily_time"
+export type StepId = "nickname" | "avatar" | "age" | "study_or_work" | "identity" | "how_to_address" | "exam_track" | "daily_time"
+
+export type AvatarPresetId = "lion" | "tiger" | "panda" | "elephant" | "giraffe" | "zebra" | "penguin" | "monkey" | "hippo" | "flamingo"
 
 export type MaterialSource = "camera" | "file" | "paste_note"
 

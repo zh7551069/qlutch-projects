@@ -83,12 +83,25 @@ public let NextStepREADYHOME: NextStep = "READY_HOME"
 
 public typealias StepId = String
 public let StepIdNickname: StepId = "nickname"
+public let StepIdAvatar: StepId = "avatar"
 public let StepIdAge: StepId = "age"
 public let StepIdStudyOrWork: StepId = "study_or_work"
 public let StepIdIdentity: StepId = "identity"
 public let StepIdHowToAddress: StepId = "how_to_address"
 public let StepIdExamTrack: StepId = "exam_track"
 public let StepIdDailyTime: StepId = "daily_time"
+
+public typealias AvatarPresetId = String
+public let AvatarPresetIdLion: AvatarPresetId = "lion"
+public let AvatarPresetIdTiger: AvatarPresetId = "tiger"
+public let AvatarPresetIdPanda: AvatarPresetId = "panda"
+public let AvatarPresetIdElephant: AvatarPresetId = "elephant"
+public let AvatarPresetIdGiraffe: AvatarPresetId = "giraffe"
+public let AvatarPresetIdZebra: AvatarPresetId = "zebra"
+public let AvatarPresetIdPenguin: AvatarPresetId = "penguin"
+public let AvatarPresetIdMonkey: AvatarPresetId = "monkey"
+public let AvatarPresetIdHippo: AvatarPresetId = "hippo"
+public let AvatarPresetIdFlamingo: AvatarPresetId = "flamingo"
 
 public typealias MaterialSource = String
 public let MaterialSourceCamera: MaterialSource = "camera"
@@ -181,6 +194,7 @@ public struct OnboardingStepState: Codable, Sendable {
 }
 
 public let OnboardingStateCurrent_step_idNickname = "nickname"
+public let OnboardingStateCurrent_step_idAvatar = "avatar"
 public let OnboardingStateCurrent_step_idAge = "age"
 public let OnboardingStateCurrent_step_idStudyOrWork = "study_or_work"
 public let OnboardingStateCurrent_step_idIdentity = "identity"

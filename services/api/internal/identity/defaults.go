@@ -33,10 +33,36 @@ const (
 
 var stepOrder = []string{
 	"nickname",
+	"avatar",
 	"age",
 	"study_or_work",
 	"identity",
 	"how_to_address",
 	"exam_track",
 	"daily_time",
+}
+
+// legacyStepOrder is the A1 seven. An account that already stored a non-empty
+// answer for every one of these stays completed when avatar is still empty.
+var legacyStepOrder = []string{
+	"nickname",
+	"age",
+	"study_or_work",
+	"identity",
+	"how_to_address",
+	"exam_track",
+	"daily_time",
+}
+
+var avatarPresets = map[string]struct{}{
+	"lion":     {},
+	"tiger":    {},
+	"panda":    {},
+	"elephant": {},
+	"giraffe":  {},
+	"zebra":    {},
+	"penguin":  {},
+	"monkey":   {},
+	"hippo":    {},
+	"flamingo": {},
 }

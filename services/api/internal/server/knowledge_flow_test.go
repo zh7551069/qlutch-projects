@@ -419,6 +419,7 @@ func (h *knowledgeHarness) onboard(t *testing.T, access string) {
 	t.Helper()
 	h.putOK(t, access, "nickname", "小明", "")
 	for _, step := range []struct{ id, answer string }{
+		{"avatar", "panda"},
 		{"age", "18-24"},
 		{"study_or_work", "student"},
 		{"identity", "candidate"},

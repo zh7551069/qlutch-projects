@@ -11,6 +11,7 @@ indirect enum FlowRoute: Equatable {
     case otp
     case noAccount
     case nickname
+    case avatar
     case question(Int)
     case permissionsContacts
     case permissionsLocation
@@ -29,6 +30,11 @@ struct RegionChoice: Equatable {
 struct LanguageChoice: Equatable {
     let label: String
     let locale: String
+}
+
+struct AvatarChoice: Equatable {
+    let label: String
+    let slug: String
 }
 
 struct QuestionStep: Equatable {
@@ -223,7 +229,25 @@ enum FlowLogic {
         }
     }
 
+    static let avatarChoices: [AvatarChoice] = [
+        AvatarChoice(label: "狮子", slug: "lion"),
+        AvatarChoice(label: "老虎", slug: "tiger"),
+        AvatarChoice(label: "熊猫", slug: "panda"),
+        AvatarChoice(label: "大象", slug: "elephant"),
+        AvatarChoice(label: "长颈鹿", slug: "giraffe"),
+        AvatarChoice(label: "斑马", slug: "zebra"),
+        AvatarChoice(label: "企鹅", slug: "penguin"),
+        AvatarChoice(label: "猴子", slug: "monkey"),
+        AvatarChoice(label: "河马", slug: "hippo"),
+        AvatarChoice(label: "火烈鸟", slug: "flamingo"),
+    ]
+
+    static func avatarSlug(_ label: String) -> String? {
+        avatarChoices.first { $0.label == label }?.slug
+    }
+
     static func placeForOnboarding(_ stepId: String?) -> FlowRoute {
+        if stepId == "avatar" { return .avatar }
         let step = questions.first { $0.stepId == stepId } ?? questions[0]
         return step.index == 1 ? .nickname : .question(step.index)
     }
