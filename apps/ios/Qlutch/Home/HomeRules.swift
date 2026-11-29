@@ -30,6 +30,15 @@ enum HomeRules {
         return min(1, max(0, 1 - Double(left) / Double(inviteWindow)))
     }
 
+    /// The bar uses the server's remaining seconds. A card with no time left, or
+    /// one whose expires_at is not after server_time, is not drawn. The device
+    /// clock is not consulted.
+    static func inviteVisible(remainingSeconds: Int, expiresAt: String, serverTime: String) -> Bool {
+        if remainingSeconds <= 0 { return false }
+        guard let expires = parse(expiresAt), let server = parse(serverTime) else { return true }
+        return expires > server
+    }
+
     static func floatOffset(elapsed: Double) -> Double {
         let t = elapsed.truncatingRemainder(dividingBy: floatPeriod) / floatPeriod
         return -floatAmplitude * (0.5 - 0.5 * cos(2 * Double.pi * t))
@@ -85,7 +94,10 @@ enum HomeRules {
     }
 
     static func fromSnapshot(_ snapshot: HomeSnapshot) -> HomePresentation {
-        let invites = snapshot.online_challenges.items.map { InviteCard(name: $0.initiator.display_name, title: $0.title, fill: inviteFill($0.remaining_seconds), avatar: HomeArt.avatarAnan) }
+        let invites = snapshot.online_challenges.items.compactMap { item -> InviteCard? in
+            guard inviteVisible(remainingSeconds: item.remaining_seconds, expiresAt: item.expires_at, serverTime: snapshot.server_time) else { return nil }
+            return InviteCard(name: item.initiator.display_name, title: item.title, fill: inviteFill(item.remaining_seconds), avatar: HomeArt.avatarAnan)
+        }
         let continues = snapshot.study_continue.items.map { ContinueCard(title: $0.title, activity: $0.activity_label ?? "", percent: min(100, max(0, $0.progress_percent)), state: $0.crystal_state, image: HomeArt.crystalQuantum) }
         let pk = snapshot.friend_pk.items.map { PkCard(name: $0.peer.display_name, title: $0.title, avatar: HomeArt.avatarLin) }
         let recent = snapshot.friends_recent.items.map { RecentCard(title: $0.title, name: $0.peer.display_name, percent: min(100, max(0, $0.progress_percent ?? 0)), avatar: HomeArt.avatarZhou) }
@@ -176,6 +188,9 @@ enum HomeRules {
     }
 
     private static func parse(_ value: String) -> Date? {
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = fractional.date(from: value) { return date }
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
         return formatter.date(from: value)

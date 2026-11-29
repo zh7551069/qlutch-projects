@@ -22,6 +22,7 @@ type Server struct {
 	checks   []ready.Pinger
 	ident    *identity.Service
 	know     *knowledge.Service
+	home     *home.Service
 	learner  http.Handler
 	internal http.Handler
 	reveal   *identity.StagingReveal
@@ -58,9 +59,19 @@ func newServer(checks []ready.Pinger, sessions *identity.Service, know *knowledg
 		checks:   checks,
 		ident:    sessions,
 		know:     know,
+		home:     home.New(sessions, nil),
 		learner:  auth.Require(auth.DomainLearner, auth.Unconfigured{}, next),
 		internal: auth.Require(auth.DomainInternal, auth.Unconfigured{}, next),
 	}
+}
+
+// Home is the process-local homepage reader. Tests seed invite offers on it.
+// There is no production write route for those offers.
+func (s *Server) Home() *home.Service {
+	if s == nil {
+		return nil
+	}
+	return s.home
 }
 
 // SetStagingReveal attaches a staging-only OTP lookup. Nil leaves the route unmounted.
@@ -78,7 +89,7 @@ func (s *Server) Handler(origins []string) http.Handler {
 	mux.HandleFunc("GET /readyz", s.readyz)
 	identity.Mount(mux, s.ident)
 	knowledge.Mount(mux, s.know)
-	home.Mount(mux, home.New(s.ident, nil))
+	home.Mount(mux, s.home)
 	identity.MountStagingReveal(mux, s.ident, s.reveal)
 	return middleware.RequestID(middleware.Tracing(middleware.CORS(origins, mux)))
 }

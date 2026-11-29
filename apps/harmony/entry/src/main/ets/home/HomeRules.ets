@@ -122,6 +122,18 @@ export class HomeRules {
     return ratio
   }
 
+  static inviteVisible(remainingSeconds: number, expiresAt: string, serverTime: string): boolean {
+    if (remainingSeconds <= 0) {
+      return false
+    }
+    const expires = Date.parse(expiresAt)
+    const server = Date.parse(serverTime)
+    if (Number.isNaN(expires) || Number.isNaN(server)) {
+      return true
+    }
+    return expires > server
+  }
+
   static floatOffset(elapsedMs: number): number {
     const t = (elapsedMs % 4000) / 4000
     return -20 * (0.5 - 0.5 * Math.cos(2 * Math.PI * t))
@@ -305,12 +317,14 @@ export class HomeRules {
   private static inviteCards(snapshot: HomeSnapshot): Array<InviteCard> {
     const cards: Array<InviteCard> = []
     snapshot.online_challenges.items.forEach((item: OnlineChallengeItem) => {
-      const card = new InviteCard()
-      card.name = item.initiator.display_name
-      card.title = item.title
-      card.fill = HomeRules.inviteFill(item.remaining_seconds)
-      card.avatar = HomeArt.avatarAnan
-      cards.push(card)
+      if (HomeRules.inviteVisible(item.remaining_seconds, item.expires_at, snapshot.server_time)) {
+        const card = new InviteCard()
+        card.name = item.initiator.display_name
+        card.title = item.title
+        card.fill = HomeRules.inviteFill(item.remaining_seconds)
+        card.avatar = HomeArt.avatarAnan
+        cards.push(card)
+      }
     })
     return cards
   }

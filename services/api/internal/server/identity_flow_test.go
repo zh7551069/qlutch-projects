@@ -404,6 +404,7 @@ func (f *flapSender) Send(_ context.Context, message identity.SMS) error {
 
 type identityHarness struct {
 	svc    *identity.Service
+	api    *Server
 	sender *identity.CaptureSender
 	clock  *identity.ManualClock
 	client *qlutchapi.Client
@@ -426,11 +427,14 @@ func newIdentityWith(t *testing.T, opts identity.Options) *identityHarness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	httpSrv := httptest.NewServer(New(nil, svc).Handler(nil))
+	public := New(nil, svc)
+	public.Home().SetClock(clock.Now)
+	httpSrv := httptest.NewServer(public.Handler(nil))
 	t.Cleanup(httpSrv.Close)
 	sender, _ := opts.Sender.(*identity.CaptureSender)
 	return &identityHarness{
 		svc:    svc,
+		api:    public,
 		sender: sender,
 		clock:  clock,
 		client: &qlutchapi.Client{BaseURL: httpSrv.URL, HTTP: httpSrv.Client()},

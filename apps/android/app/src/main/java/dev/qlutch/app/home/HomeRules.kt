@@ -14,8 +14,9 @@ import kotlin.math.cos
 /**
  * Home shell rules shared by the three apps. Hide 「线上挑战」 only when that
  * list is empty. 「向好友发起 PK」 keeps its title and empty copy. Countdown
- * fill comes from server remaining_seconds over a 10 second window. Local
- * time never decides that a card should disappear.
+ * fill comes from server remaining_seconds over a 10 second window. A card
+ * whose remaining seconds are already zero, or whose expires_at is not after
+ * server_time, is not drawn. The device clock is not consulted.
  *
  * Bridge sample numbers are only used by [bridgeFrames], and those frames
  * carry a banner that they are not an account settlement.
@@ -46,6 +47,13 @@ object HomeRules {
     fun inviteFill(remainingSeconds: Int): Float {
         val left = remainingSeconds.coerceAtLeast(0)
         return (1f - left.toFloat() / INVITE_WINDOW_SECONDS).coerceIn(0f, 1f)
+    }
+
+    fun inviteVisible(remainingSeconds: Int, expiresAt: String, serverTime: String): Boolean {
+        if (remainingSeconds <= 0) return false
+        val expires = parseInstant(expiresAt) ?: return true
+        val server = parseInstant(serverTime) ?: return true
+        return expires.isAfter(server)
     }
 
     fun floatOffsetPx(elapsedMs: Long): Float {
@@ -103,7 +111,9 @@ object HomeRules {
     )
 
     fun fromSnapshot(snapshot: HomeSnapshot): HomePresentation {
-        val invites = snapshot.online_challenges.items.map { it.toCard() }
+        val invites = snapshot.online_challenges.items
+            .filter { inviteVisible(it.remaining_seconds.toInt(), it.expires_at, snapshot.server_time) }
+            .map { it.toCard() }
         val continues = snapshot.study_continue.items.map { it.toCard() }
         val pk = snapshot.friend_pk.items.map { it.toCard() }
         val recent = snapshot.friends_recent.items.map { it.toCard() }

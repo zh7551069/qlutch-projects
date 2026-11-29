@@ -1,6 +1,7 @@
 package dev.qlutch.app.home
 
 import dev.qlutch.contract.AccountSummary
+import dev.qlutch.contract.FriendPkItem
 import dev.qlutch.contract.HomeSnapshot
 import dev.qlutch.contract.ItemListConversations
 import dev.qlutch.contract.ItemListFriendPk
@@ -79,6 +80,77 @@ class HomeRulesTest {
     }
 
     @Test
+    fun serverRemainingSyncsTheBarAndExpiredCardsAreNotDrawn() {
+        assertEquals(HomeRules.FILL_MID, HomeRules.inviteFill(5), 0.0001f)
+        assertEquals(1f, HomeRules.inviteFill(0), 0.0001f)
+        assertTrue(HomeRules.inviteVisible(5, "2030-01-01T00:00:10Z", "2030-01-01T00:00:05Z"))
+        assertTrue(HomeRules.inviteVisible(5, "2020-01-01T00:00:10Z", "2020-01-01T00:00:05Z"))
+        assertTrue(HomeRules.inviteVisible(5, "not-a-time", "also-not"))
+        assertFalse(HomeRules.inviteVisible(0, "2030-01-01T00:00:10Z", "2030-01-01T00:00:05Z"))
+        assertFalse(HomeRules.inviteVisible(4, "2030-01-01T00:00:10Z", "2030-01-01T00:00:10Z"))
+
+        val live = HomeRules.fromSnapshot(
+            snapshot(
+                ItemListOnlineChallenges(listOf(invite(5, "2030-01-01T00:00:00Z", "2030-01-01T00:00:10Z"))),
+                serverTime = "2030-01-01T00:00:05Z",
+            ),
+        )
+        assertTrue(live.showOnline)
+        assertEquals(1, live.invites.size)
+        assertEquals(HomeRules.FILL_MID, live.invites[0].fill, 0.0001f)
+
+        val zero = HomeRules.fromSnapshot(
+            snapshot(
+                ItemListOnlineChallenges(listOf(invite(0, "2030-01-01T00:00:00Z", "2030-01-01T00:00:10Z"))),
+                serverTime = "2030-01-01T00:00:09Z",
+            ),
+        )
+        assertFalse(zero.showOnline)
+        assertTrue(zero.invites.isEmpty())
+        assertEquals(HomeRules.EMPTY_PK, zero.pkEmpty)
+
+        val ended = HomeRules.fromSnapshot(
+            snapshot(
+                ItemListOnlineChallenges(
+                    listOf(
+                        invite(4, "2030-01-01T00:00:00Z", "2030-01-01T00:00:10Z"),
+                        invite(6, "2030-01-01T00:00:00Z", "2030-01-01T00:00:16Z"),
+                    ),
+                ),
+                serverTime = "2030-01-01T00:00:10Z",
+            ),
+        )
+        assertTrue(ended.showOnline)
+        assertEquals(1, ended.invites.size)
+        assertEquals(HomeRules.inviteFill(6), ended.invites[0].fill, 0.0001f)
+    }
+
+    @Test
+    fun emptyFriendPkKeepsItsTitleAndHasNoTenSecondField() {
+        val empty = HomeRules.fromSnapshot(emptySnapshot())
+        assertFalse(empty.showOnline)
+        assertTrue(empty.invites.isEmpty())
+        assertTrue(empty.pk.isEmpty())
+        assertEquals(HomeRules.EMPTY_PK, empty.pkEmpty)
+        assertEquals("向好友发起 PK", HomeRules.TITLE_PK)
+
+        val withPk = HomeRules.fromSnapshot(
+            snapshot(
+                ItemListOnlineChallenges(emptyList()),
+                ItemListFriendPk(
+                    listOf(FriendPkItem("card", PersonSummary("peer", "小林", null), "pack", "英语词汇")),
+                ),
+            ),
+        )
+        assertFalse(withPk.showOnline)
+        assertTrue(withPk.invites.isEmpty())
+        assertNull(withPk.pkEmpty)
+        assertEquals(1, withPk.pk.size)
+        assertEquals("小林", withPk.pk[0].name)
+        assertEquals("英语词汇", withPk.pk[0].title)
+    }
+
+    @Test
     fun bridgeFramesMatchTheSevenReferencesWithoutClaimingAnAccount() {
         val frames = HomeRules.bridgeFrames()
         assertEquals(7, frames.size)
@@ -121,15 +193,29 @@ class HomeRulesTest {
 
     private fun emptySnapshot(): HomeSnapshot = snapshot(ItemListOnlineChallenges(emptyList()))
 
-    private fun snapshot(challenges: ItemListOnlineChallenges): HomeSnapshot {
+    private fun invite(remaining: Long, presented: String, expires: String) = OnlineChallengeItem(
+        "chg",
+        PersonSummary("usr", "阿南", null),
+        "pack",
+        "金字塔原理",
+        remaining,
+        presented,
+        expires,
+    )
+
+    private fun snapshot(
+        challenges: ItemListOnlineChallenges,
+        friendPk: ItemListFriendPk = ItemListFriendPk(emptyList()),
+        serverTime: String = "2026-11-29T00:00:00Z",
+    ): HomeSnapshot {
         return HomeSnapshot(
-            "2026-11-29T00:00:00Z",
+            serverTime,
             WalletSummary(0L),
             PracticeSummary(0L),
             SocialSummary(0L),
             ItemListStudyContinue(emptyList()),
             challenges,
-            ItemListFriendPk(emptyList()),
+            friendPk,
             ItemListFriendsRecent(emptyList()),
             ItemListConversations(emptyList()),
             ItemListKnowledgePacks(emptyList()),
