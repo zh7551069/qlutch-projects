@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -37,18 +38,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
@@ -71,9 +82,43 @@ private val badge = Color(0xFF7C38E8)
 private val inviteTrack = Color(0xFFEEE9FE)
 private val line = Color(0xFFE1E8F0)
 private val ringTrack = Color(0xFFF1F5F9)
+internal val tabShadow = Color(0xFF0F172A).copy(alpha = 0.08f)
+
+internal object HomeDockMetrics {
+    val footerTop = 18.dp
+    val footerBottom = 16.dp
+    val islandHeight = 68.dp
+    val footerHeight = footerTop + islandHeight + footerBottom
+    val fabGap = 12.dp
+    val fabSize = 56.dp
+    val aboveFooter = footerHeight + fabGap
+    val clearance = aboveFooter + fabSize
+}
+
+internal enum class TabKind {
+    Home,
+    Practice,
+    Center,
+    Friends,
+    Profile,
+}
+
+internal fun Modifier.bridgeDropShadow(shape: Shape, blur: Dp, offsetY: Dp): Modifier = dropShadow(
+    shape = shape,
+    shadow = Shadow(
+        radius = blur,
+        spread = 0.dp,
+        offset = DpOffset(0.dp, offsetY),
+        color = tabShadow,
+    ),
+)
 
 @Composable
-fun HomeScreen(accessToken: String) {
+fun HomeScreen(
+    accessToken: String,
+    bottomInset: Dp = 0.dp,
+    onDrawerChange: (Boolean) -> Unit = {},
+) {
     var live by remember { mutableStateOf(HomeRules.unavailable()) }
     var preview by remember { mutableIntStateOf(-1) }
     var drawer by remember { mutableStateOf(false) }
@@ -81,6 +126,8 @@ fun HomeScreen(accessToken: String) {
     val frames = remember { HomeRules.bridgeFrames() }
     val view = if (preview >= 0) frames[preview] else live
     LaunchedEffect(view.frameId) { drawer = view.drawer }
+    LaunchedEffect(drawer) { onDrawerChange(drawer) }
+    DisposableEffect(Unit) { onDispose { onDrawerChange(false) } }
     DisposableEffect(accessToken) {
         val worker = Thread {
             val next = loadHome(accessToken)
@@ -92,9 +139,21 @@ fun HomeScreen(accessToken: String) {
         onDispose { worker.interrupt() }
     }
     Box(Modifier.fillMaxSize().background(page)) {
-        HomeColumn(view, notice, onOpenMenu = { drawer = true }, onEntry = { notice = it }, onPreview = {
-            preview = if (preview < 0) 0 else (preview + 1) % frames.size
-        }, onLive = { preview = -1 })
+        HomeColumn(
+            view,
+            notice,
+            drawer,
+            bottomInset,
+            onOpenMenu = { drawer = true },
+            onEntry = { notice = it },
+            onPreview = {
+                preview = if (preview < 0) 0 else (preview + 1) % frames.size
+            },
+            onLive = { preview = -1 },
+        )
+        if (!drawer) {
+            HomeDock(bottomInset) { notice = it }
+        }
         if (drawer) {
             Popup(properties = PopupProperties(focusable = true)) {
                 Sidebar(view.userLabel, onClose = { drawer = false }, onEntry = { notice = it })
@@ -117,6 +176,8 @@ private fun loadHome(accessToken: String): HomePresentation {
 private fun HomeColumn(
     view: HomePresentation,
     notice: String,
+    drawer: Boolean,
+    bottomInset: Dp,
     onOpenMenu: () -> Unit,
     onEntry: (String) -> Unit,
     onPreview: () -> Unit,
@@ -128,8 +189,13 @@ private fun HomeColumn(
     LaunchedEffect(view.frameId, view.continueOffset) {
         continueScroll.scrollTo(with(density) { view.continueOffset.dp.roundToPx() })
     }
+    val bottomPad = if (drawer) 16.dp else HomeDockMetrics.clearance + bottomInset + 20.dp
     Column(
-        Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, top = 16.dp, bottom = 16.dp),
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .verticalScroll(scroll)
+            .padding(start = 16.dp, top = 16.dp, bottom = bottomPad),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         if (view.banner.isNotEmpty()) {
@@ -196,7 +262,19 @@ private fun HomeColumn(
         if (notice.isNotEmpty()) {
             Text(notice, color = slate, fontSize = 12.sp, modifier = Modifier.padding(end = 16.dp))
         }
-        Box(Modifier.fillMaxWidth().padding(end = 72.dp), contentAlignment = Alignment.Center) {
+    }
+}
+
+@Composable
+private fun BoxScope.HomeDock(bottomInset: Dp, onEntry: (String) -> Unit) {
+    Box(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = HomeDockMetrics.aboveFooter + bottomInset)
+            .fillMaxWidth()
+            .height(HomeDockMetrics.fabSize),
+    ) {
+        Box(Modifier.align(Alignment.Center).offset(y = 2.dp).padding(end = 72.dp)) {
             Row(
                 Modifier.clip(RoundedCornerShape(25.dp)).background(paper).clickable { onEntry("搜索入口已留，结果页不在本包") }.padding(horizontal = 18.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -206,13 +284,18 @@ private fun HomeColumn(
                 Text("搜索知识包", color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        Box(Modifier.fillMaxWidth().padding(end = 16.dp), contentAlignment = Alignment.CenterEnd) {
-            Box(
-                Modifier.size(56.dp).shadow(8.dp, CircleShape).clip(CircleShape).background(ink).clickable { onEntry("对局入口已留，对局页不在本包") },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("PK", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            }
+        Box(
+            Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 16.dp)
+                .size(56.dp)
+                .shadow(8.dp, CircleShape)
+                .clip(CircleShape)
+                .background(ink)
+                .clickable { onEntry("对局入口已留，对局页不在本包") },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("PK", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         }
     }
 }
@@ -463,6 +546,55 @@ fun HomeTabIcon(name: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
+internal fun BridgeTab(
+    title: String,
+    art: String,
+    selected: Boolean,
+    kind: TabKind,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val lifted = kind == TabKind.Center
+    val width = if (lifted) 70.dp else 36.dp
+    Box(
+        modifier
+            .then(if (lifted) Modifier.offset(y = (-20).dp) else Modifier)
+            .size(width, if (lifted) 88.dp else 68.dp)
+            .semantics {
+                role = Role.Tab
+                contentDescription = title
+                this.selected = selected
+            }
+            .clickable(onClick = onClick),
+    ) {
+        when (kind) {
+            TabKind.Home -> HomeAsset(art, Modifier.offset(x = (-5.83).dp, y = 10.67.dp).size(47.67.dp))
+            TabKind.Practice -> HomeAsset(art, Modifier.offset(x = (-11.67).dp, y = 5.dp).size(59.33.dp))
+            TabKind.Center -> Box(
+                Modifier
+                    .size(70.dp)
+                    .bridgeDropShadow(CircleShape, 10.dp, 2.dp)
+                    .background(Color.White, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                HomeAsset(art, Modifier.size(62.dp))
+            }
+            TabKind.Friends -> HomeAsset(art, Modifier.offset(x = (-11.33).dp, y = 5.67.dp).size(58.67.dp))
+            TabKind.Profile -> HomeAsset(art, Modifier.offset(y = 16.dp).size(36.dp).clip(CircleShape), crop = true)
+        }
+        if (selected) {
+            val barX = (width - 16.dp) / 2
+            Box(
+                Modifier
+                    .offset(x = barX, y = if (lifted) 74.dp else 54.dp)
+                    .size(16.dp, 3.dp)
+                    .background(brand, RoundedCornerShape(1.5.dp)),
+            )
+        }
+    }
+}
+
+@Composable
 private fun HomeAsset(name: String, modifier: Modifier, crop: Boolean = false) {
     val context = LocalContext.current
     val bitmap = remember(name) { decodeAsset(context, name) }
@@ -487,7 +619,13 @@ private fun decodeAsset(context: android.content.Context, name: String): ImageBi
 private fun Sidebar(userLabel: String, onClose: () -> Unit, onEntry: (String) -> Unit) {
     Row(Modifier.fillMaxSize()) {
         Column(
-            Modifier.width(300.dp).fillMaxHeight().shadow(8.dp).background(paper).padding(start = 20.dp, end = 16.dp, top = 20.dp, bottom = 20.dp),
+            Modifier
+                .width(300.dp)
+                .fillMaxHeight()
+                .shadow(8.dp)
+                .background(paper)
+                .statusBarsPadding()
+                .padding(start = 20.dp, end = 16.dp, top = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             HomeAsset(HomeArt.wordmark, Modifier.width(126.dp).height(32.dp))

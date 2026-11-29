@@ -15,9 +15,9 @@ function same(left, right) {
 }
 
 const shells = [
-  ['apps/ios/Qlutch/ContentView.swift', '.tabItem'],
-  ['apps/android/app/src/main/java/dev/qlutch/app/MainActivity.kt', 'NavigationBarItem('],
-  ['apps/harmony/entry/src/main/ets/pages/Index.ets', 'TabContent()'],
+  ['apps/ios/Qlutch/ContentView.swift', 'BridgeTab('],
+  ['apps/android/app/src/main/java/dev/qlutch/app/MainActivity.kt', 'BridgeTab('],
+  ['apps/harmony/entry/src/main/ets/pages/Index.ets', 'BridgeTab('],
 ]
 
 for (const [rel, marker] of shells) {

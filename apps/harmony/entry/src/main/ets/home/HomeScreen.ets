@@ -15,9 +15,10 @@ import {
 @Component
 export struct HomePage {
   accessToken: string = ''
+  onDrawerChange: (open: boolean) => void = (_open: boolean): void => {}
   @State live: HomePresentation = HomeRules.unavailable()
   @State preview: number = -1
-  @State drawer: boolean = false
+  @State @Watch('publishDrawer') drawer: boolean = false
   @State notice: string = ''
   @State floatY: number = 0
   private frames: Array<HomePresentation> = HomeRules.bridgeFrames()
@@ -36,6 +37,11 @@ export struct HomePage {
     if (this.floatTimer >= 0) {
       clearInterval(this.floatTimer)
     }
+    this.onDrawerChange(false)
+  }
+
+  private publishDrawer(): void {
+    this.onDrawerChange(this.drawer)
   }
 
   private current(): HomePresentation {
@@ -504,39 +510,9 @@ export struct HomePage {
           if (this.notice.length > 0) {
             Text(this.notice).fontSize(12).fontColor('#64748B').width('100%')
           }
-          Row() {
-            Text('搜索知识包')
-              .fontSize(14)
-              .fontWeight(FontWeight.Medium)
-              .fontColor('#0F172A')
-              .padding({ left: 18, right: 18, top: 12, bottom: 12 })
-              .backgroundColor('#FFFFFF')
-              .borderRadius(25)
-              .onClick(() => {
-                this.notice = '搜索入口已留，结果页不在本包'
-              })
-          }
-          .width('100%')
-          .justifyContent(FlexAlign.Center)
-          .padding({ right: 72 })
-          Row() {
-            Text('PK')
-              .width(56)
-              .height(56)
-              .textAlign(TextAlign.Center)
-              .borderRadius(28)
-              .backgroundColor('#0F172A')
-              .fontColor('#FFFFFF')
-              .fontWeight(FontWeight.Bold)
-              .onClick(() => {
-                this.notice = '对局入口已留，对局页不在本包'
-              })
-          }
-          .width('100%')
-          .justifyContent(FlexAlign.End)
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: 16, bottom: 16 })
+        .padding({ left: 16, right: 16, top: 16, bottom: this.drawer ? 16 : 190 })
         .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
@@ -544,12 +520,125 @@ export struct HomePage {
       .scrollable(ScrollDirection.Vertical)
       .align(Alignment.TopStart)
       .backgroundColor('#F2F5F7')
+      if (!this.drawer) {
+        this.dock()
+      }
       if (this.drawer) {
         this.sidebar(this.current())
       }
     }
     .width('100%')
     .height('100%')
+    .clip(false)
+  }
+
+  @Builder
+  dock() {
+    Stack({ alignContent: Alignment.TopStart }) {
+      Row() {
+        Text('搜索知识包')
+          .fontSize(14)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#0F172A')
+          .padding({ left: 18, right: 18, top: 12, bottom: 12 })
+          .backgroundColor('#FFFFFF')
+          .borderRadius(25)
+          .onClick(() => {
+            this.notice = '搜索入口已留，结果页不在本包'
+          })
+      }
+      .width('100%')
+      .justifyContent(FlexAlign.Center)
+      .padding({ right: 72 })
+      .margin({ top: 8 })
+      Text('PK')
+        .width(56)
+        .height(56)
+        .textAlign(TextAlign.Center)
+        .borderRadius(28)
+        .backgroundColor('#0F172A')
+        .fontColor('#FFFFFF')
+        .fontWeight(FontWeight.Bold)
+        .margin({ right: 16 })
+        .align(Alignment.TopEnd)
+        .onClick(() => {
+          this.notice = '对局入口已留，对局页不在本包'
+        })
+    }
+    .width('100%')
+    .height(56)
+    .margin({ bottom: 114 })
+    .align(Alignment.Bottom)
+  }
+}
+
+@Component
+export struct BridgeTab {
+  title: string = ''
+  art: string = ''
+  selected: boolean = false
+  kind: number = 0
+  onPick: () => void = (): void => {}
+
+  build() {
+    Stack({ alignContent: Alignment.TopStart }) {
+      if (this.kind === 0) {
+        Image($rawfile('home/1cbe315c9ad18d4b4b48eb45ebabb3f41d01b90a.png'))
+          .width(47.67)
+          .height(47.67)
+          .objectFit(ImageFit.Contain)
+          .position({ x: -5.83, y: 10.67 })
+      } else if (this.kind === 1) {
+        Image($rawfile('home/014eb2025aafe9adf122ce75b292de0fe966130e.png'))
+          .width(59.33)
+          .height(59.33)
+          .objectFit(ImageFit.Contain)
+          .position({ x: -11.67, y: 5 })
+      } else if (this.kind === 2) {
+        Stack() {
+          Image($rawfile('home/6a573e2bfae477d986b3cb18a5c54b29fa96cbdc.png'))
+            .width(62)
+            .height(62)
+            .objectFit(ImageFit.Contain)
+        }
+        .width(70)
+        .height(70)
+        .borderRadius(35)
+        .backgroundColor('#FFFFFF')
+        .shadow({ radius: 10, color: 'rgba(15, 23, 42, 0.08)', offsetX: 0, offsetY: 2 })
+        .clip(false)
+      } else if (this.kind === 3) {
+        Image($rawfile('home/81e5b41a6107990cdf25f88f3132f891cb630b8f.png'))
+          .width(58.67)
+          .height(58.67)
+          .objectFit(ImageFit.Contain)
+          .position({ x: -11.33, y: 5.67 })
+      } else {
+        Image($rawfile('home/0439dfd9f8b0a8991894aea6a213f010515d6eee.png'))
+          .width(36)
+          .height(36)
+          .objectFit(ImageFit.Cover)
+          .borderRadius(18)
+          .clip(true)
+          .position({ x: 0, y: 16 })
+      }
+      if (this.selected) {
+        Column()
+          .width(16)
+          .height(3)
+          .borderRadius(1.5)
+          .backgroundColor('#6C5CE7')
+          .position({ x: this.kind === 2 ? 27 : 10, y: this.kind === 2 ? 74 : 54 })
+      }
+    }
+    .width(this.kind === 2 ? 70 : 36)
+    .height(this.kind === 2 ? 88 : 68)
+    .clip(false)
+    .onClick(() => {
+      this.onPick()
+    })
+    .accessibilityText(this.title)
+    .id(this.art)
   }
 }
 

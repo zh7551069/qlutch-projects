@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeScreen: View {
     let accessToken: String
+    var onDrawerChange: (Bool) -> Void = { _ in }
     @State private var live = HomeRules.unavailable()
     @State private var preview = -1
     @State private var drawer = false
@@ -13,17 +14,28 @@ struct HomeScreen: View {
     }
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
+        ZStack(alignment: .bottom) {
             column
+            if !drawer {
+                dock
+            }
             if drawer {
-                Sidebar(userLabel: view.userLabel, onClose: { drawer = false }, onEntry: { notice = $0 })
+                Sidebar(userLabel: view.userLabel, onClose: { setDrawer(false) }, onEntry: { notice = $0 })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(HomeTone.page)
         .task(id: accessToken) { await load() }
         .onChange(of: view.frameId) { _, _ in
-            drawer = view.drawer
+            setDrawer(view.drawer)
         }
+        .onDisappear { onDrawerChange(false) }
+    }
+
+    private func setDrawer(_ open: Bool) {
+        drawer = open
+        onDrawerChange(open)
     }
 
     private var column: some View {
@@ -104,33 +116,46 @@ struct HomeScreen: View {
                 if !notice.isEmpty {
                     Text(notice).font(.system(size: 12)).foregroundStyle(HomeTone.slate)
                 }
-                HStack {
-                    Spacer()
-                    Button {
-                        notice = "搜索入口已留，结果页不在本包"
-                    } label: {
-                        Text("搜索知识包").font(.system(size: 14, weight: .semibold)).foregroundStyle(HomeTone.ink)
-                            .padding(.horizontal, 18).padding(.vertical, 12)
-                            .background(HomeTone.card, in: Capsule())
-                    }
-                    Spacer()
-                }
-                .padding(.trailing, 72)
-                HStack {
-                    Spacer()
-                    Button {
-                        notice = "对局入口已留，对局页不在本包"
-                    } label: {
-                        Text("PK").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
-                            .frame(width: 56, height: 56)
-                            .background(HomeTone.ink, in: Circle())
-                    }
-                }
             }
             .padding(.leading, 16)
-            .padding(.vertical, 16)
+            .padding(.top, 16)
+            .padding(.bottom, drawer ? 16 : 190)
             .padding(.trailing, 0)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .ignoresSafeArea(edges: .bottom)
+    }
+
+    private var dock: some View {
+        ZStack(alignment: .top) {
+            HStack {
+                Spacer()
+                Button {
+                    notice = "搜索入口已留，结果页不在本包"
+                } label: {
+                    Text("搜索知识包").font(.system(size: 14, weight: .semibold)).foregroundStyle(HomeTone.ink)
+                        .padding(.horizontal, 18).padding(.vertical, 12)
+                        .background(HomeTone.card, in: Capsule())
+                }
+                Spacer()
+            }
+            .padding(.trailing, 72)
+            .padding(.top, 8)
+            HStack {
+                Spacer()
+                Button {
+                    notice = "对局入口已留，对局页不在本包"
+                } label: {
+                    Text("PK").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 56, height: 56)
+                        .background(HomeTone.ink, in: Circle())
+                }
+            }
+            .padding(.trailing, 16)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 56)
+        .padding(.bottom, 114)
     }
 
     @ViewBuilder private var banner: some View {
@@ -152,7 +177,7 @@ struct HomeScreen: View {
 
     private var topBar: some View {
         HStack {
-            Button(action: { drawer = true }) {
+            Button(action: { setDrawer(true) }) {
                 Text("≡").frame(width: 40, height: 40).background(HomeTone.card, in: Circle()).foregroundStyle(HomeTone.ink)
             }
             Spacer()
@@ -479,7 +504,64 @@ private struct Sidebar: View {
     }
 }
 
-private enum HomeTone {
+enum BridgeSlot {
+    case home, practice, center, friends, profile
+
+    var width: CGFloat { self == .center ? 70 : 36 }
+}
+
+struct BridgeTab: View {
+    let title: String
+    let art: String
+    let selected: Bool
+    let slot: BridgeSlot
+    let action: () -> Void
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            icon
+            if selected {
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(HomeTone.brand)
+                    .frame(width: 16, height: 3)
+                    .offset(x: (slot.width - 16) / 2, y: slot == .center ? 74 : 54)
+            }
+        }
+        .frame(width: slot.width, height: slot == .center ? 88 : 68, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .offset(y: slot == .center ? -20 : 0)
+        .onTapGesture(perform: action)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    @ViewBuilder private var icon: some View {
+        switch slot {
+        case .home:
+            HomeAsset(name: art).frame(width: 47.67, height: 47.67).offset(x: -5.83, y: 10.67)
+        case .practice:
+            HomeAsset(name: art).frame(width: 59.33, height: 59.33).offset(x: -11.67, y: 5)
+        case .center:
+            Circle()
+                .fill(Color.white)
+                .frame(width: 70, height: 70)
+                .shadow(color: HomeTone.tabShadow, radius: 10, x: 0, y: 2)
+                .overlay {
+                    HomeAsset(name: art).frame(width: 62, height: 62)
+                }
+        case .friends:
+            HomeAsset(name: art).frame(width: 58.67, height: 58.67).offset(x: -11.33, y: 5.67)
+        case .profile:
+            HomeAsset(name: art, crop: true)
+                .frame(width: 36, height: 36)
+                .clipShape(Circle())
+                .offset(y: 16)
+        }
+    }
+}
+
+enum HomeTone {
     static let page = Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255)
     static let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
     static let muted = Color(red: 124 / 255, green: 132 / 255, blue: 143 / 255)
@@ -490,6 +572,7 @@ private enum HomeTone {
     static let inviteTrack = Color(red: 238 / 255, green: 233 / 255, blue: 254 / 255)
     static let line = Color(red: 225 / 255, green: 232 / 255, blue: 240 / 255)
     static let ringTrack = Color(red: 241 / 255, green: 245 / 255, blue: 249 / 255)
+    static let tabShadow = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.08)
 }
 
 private extension Color {

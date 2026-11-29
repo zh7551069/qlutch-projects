@@ -38,57 +38,58 @@ struct RootView: View {
         }
     }
 
+    @State private var tab = ShellTab.home
+    @State private var homeDrawer = false
+
     private var shell: some View {
-        TabView {
-            HomeScreen(accessToken: accessToken)
-                .tabItem {
-                    Label {
-                        Text("首页")
-                    } icon: {
-                        HomeTabIcon(name: HomeArt.tabHome, fallback: "house")
-                    }
+        ZStack(alignment: .bottom) {
+            Group {
+                switch tab {
+                case .home:
+                    HomeScreen(accessToken: accessToken, onDrawerChange: { homeDrawer = $0 })
+                case .practice:
+                    PlaceholderPage(title: "做题", health: health)
+                case .pk:
+                    PlaceholderPage(title: "PK", health: health)
+                case .friends:
+                    PlaceholderPage(title: "好友", health: health)
+                case .profile:
+                    PlaceholderPage(title: "我的", health: health)
                 }
-                .tag(ShellTab.home)
-            PlaceholderPage(title: "做题", health: health)
-                .tabItem {
-                    Label {
-                        Text("做题")
-                    } icon: {
-                        HomeTabIcon(name: HomeArt.tabPractice, fallback: "square.and.pencil")
-                    }
-                }
-                .tag(ShellTab.practice)
-            PlaceholderPage(title: "PK", health: health)
-                .tabItem {
-                    Label {
-                        Text("PK")
-                    } icon: {
-                        HomeTabIcon(name: HomeArt.tabPk, fallback: "flag")
-                    }
-                }
-                .tag(ShellTab.pk)
-            PlaceholderPage(title: "好友", health: health)
-                .tabItem {
-                    Label {
-                        Text("好友")
-                    } icon: {
-                        HomeTabIcon(name: HomeArt.tabFriends, fallback: "person.2")
-                    }
-                }
-                .tag(ShellTab.friends)
-            PlaceholderPage(title: "我的", health: health)
-                .tabItem {
-                    Label {
-                        Text("我的")
-                    } icon: {
-                        HomeTabIcon(name: HomeArt.tabMe, fallback: "person")
-                    }
-                }
-                .tag(ShellTab.profile)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if !homeDrawer {
+                tabFooter
+            }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(HomeTone.page)
+        .ignoresSafeArea(edges: .bottom)
         .task {
             await loadHealth()
         }
+    }
+
+    private var tabFooter: some View {
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 34)
+                .fill(Color.white)
+                .frame(width: 358, height: 68)
+                .shadow(color: HomeTone.tabShadow, radius: 20, x: 0, y: 6)
+                .offset(y: 18)
+            BridgeTab(title: "首页", art: HomeArt.tabHome, selected: tab == .home, slot: .home) { tab = .home }
+                .offset(x: 24, y: 18)
+            BridgeTab(title: "做题", art: HomeArt.tabPractice, selected: tab == .practice, slot: .practice) { tab = .practice }
+                .offset(x: 84, y: 18)
+            BridgeTab(title: "PK", art: HomeArt.tabPk, selected: tab == .pk, slot: .center) { tab = .pk }
+                .offset(x: 144, y: 18)
+            BridgeTab(title: "好友", art: HomeArt.tabFriends, selected: tab == .friends, slot: .friends) { tab = .friends }
+                .offset(x: 238, y: 18)
+            BridgeTab(title: "我的", art: HomeArt.tabMe, selected: tab == .profile, slot: .profile) { tab = .profile }
+                .offset(x: 298, y: 18)
+        }
+        .frame(width: 358, height: 102, alignment: .topLeading)
+        .frame(maxWidth: .infinity)
     }
 
     private func loadHealth() async {

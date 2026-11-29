@@ -1,17 +1,18 @@
 import { getHealth } from '../generated/QlutchClient'
 import { API_BASE_URL } from '../config/ApiConfig'
-import { font } from '@kit.ArkUI'
+import { font, SafeAreaEdge, SafeAreaType } from '@kit.ArkUI'
 import { SplashView } from '../splash/SplashView'
 import { WelcomeView } from '../welcome/WelcomeView'
 import { FlowHost, NavBus } from '../flow/FlowHost'
 import { FlowLogic } from '../flow/FlowLogic'
 import { HomeArt } from '../home/HomeRules'
-import { HomePage, HomeTabIcon } from '../home/HomeScreen'
+import { BridgeTab, HomePage } from '../home/HomeScreen'
 
 @Entry
 @Component
 struct Index {
   @State current: number = 0
+  @State homeDrawer: boolean = false
   @State health: string = '尚未检查'
   @State phase: string = 'splash'
   @State purpose: string = FlowLogic.purposeRegister
@@ -69,51 +70,84 @@ struct Index {
   }
 
   @Builder
-  tabLabel(title: string, index: number, art: string) {
-    Column() {
-      HomeTabIcon({ name: art })
-      Text(title)
-        .fontSize(12)
-        .fontColor(this.current === index ? '#6C5CE7' : '#7C848F')
-        .width('100%')
-        .textAlign(TextAlign.Center)
+  shell() {
+    Stack({ alignContent: Alignment.Bottom }) {
+      if (this.current === 0) {
+        HomePage({
+          accessToken: this.accessToken,
+          onDrawerChange: (open: boolean): void => {
+            this.homeDrawer = open
+          }
+        })
+      } else if (this.current === 1) {
+        this.pageBody('做题')
+      } else if (this.current === 2) {
+        this.pageBody('PK')
+      } else if (this.current === 3) {
+        this.pageBody('好友')
+      } else {
+        this.pageBody('我的')
+      }
+      if (!this.homeDrawer) {
+        this.tabFooter()
+      }
     }
     .width('100%')
-    .height(56)
-    .justifyContent(FlexAlign.Center)
+    .height('100%')
+    .backgroundColor('#F2F5F7')
+    .clip(false)
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
 
   @Builder
-  shell() {
-    Tabs({ barPosition: BarPosition.End, index: this.current }) {
-      TabContent() {
-        HomePage({ accessToken: this.accessToken })
-      }
-      .tabBar(this.tabLabel('首页', 0, HomeArt.tabHome))
-
-      TabContent() {
-        this.pageBody('做题')
-      }
-      .tabBar(this.tabLabel('做题', 1, HomeArt.tabPractice))
-
-      TabContent() {
-        this.pageBody('PK')
-      }
-      .tabBar(this.tabLabel('PK', 2, HomeArt.tabPk))
-
-      TabContent() {
-        this.pageBody('好友')
-      }
-      .tabBar(this.tabLabel('好友', 3, HomeArt.tabFriends))
-
-      TabContent() {
-        this.pageBody('我的')
-      }
-      .tabBar(this.tabLabel('我的', 4, HomeArt.tabMe))
+  tabFooter() {
+    Stack({ alignContent: Alignment.TopStart }) {
+      Column()
+        .width(358)
+        .height(68)
+        .borderRadius(34)
+        .backgroundColor('#FFFFFF')
+        .shadow({ radius: 20, color: 'rgba(15, 23, 42, 0.08)', offsetX: 0, offsetY: 6 })
+        .position({ x: 0, y: 18 })
+      BridgeTab({
+        title: '首页',
+        art: HomeArt.tabHome,
+        selected: this.current === 0,
+        kind: 0,
+        onPick: (): void => { this.current = 0 }
+      }).position({ x: 24, y: 18 })
+      BridgeTab({
+        title: '做题',
+        art: HomeArt.tabPractice,
+        selected: this.current === 1,
+        kind: 1,
+        onPick: (): void => { this.current = 1 }
+      }).position({ x: 84, y: 18 })
+      BridgeTab({
+        title: 'PK',
+        art: HomeArt.tabPk,
+        selected: this.current === 2,
+        kind: 2,
+        onPick: (): void => { this.current = 2 }
+      }).position({ x: 144, y: -2 })
+      BridgeTab({
+        title: '好友',
+        art: HomeArt.tabFriends,
+        selected: this.current === 3,
+        kind: 3,
+        onPick: (): void => { this.current = 3 }
+      }).position({ x: 238, y: 18 })
+      BridgeTab({
+        title: '我的',
+        art: HomeArt.tabMe,
+        selected: this.current === 4,
+        kind: 4,
+        onPick: (): void => { this.current = 4 }
+      }).position({ x: 298, y: 18 })
     }
-    .onChange((index: number) => {
-      this.current = index
-    })
+    .width(358)
+    .height(102)
+    .clip(false)
   }
 
   build() {
