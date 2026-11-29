@@ -1,0 +1,505 @@
+import SwiftUI
+
+struct HomeScreen: View {
+    let accessToken: String
+    @State private var live = HomeRules.unavailable()
+    @State private var preview = -1
+    @State private var drawer = false
+    @State private var notice = ""
+    private let frames = HomeRules.bridgeFrames()
+
+    private var view: HomePresentation {
+        preview >= 0 ? frames[preview] : live
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            column
+            if drawer {
+                Sidebar(userLabel: view.userLabel, onClose: { drawer = false }, onEntry: { notice = $0 })
+            }
+        }
+        .background(HomeTone.page)
+        .task(id: accessToken) { await load() }
+        .onChange(of: view.frameId) { _, _ in
+            drawer = view.drawer
+        }
+    }
+
+    private var column: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                banner
+                topBar
+                StudyFloat()
+                wantRow
+                quickRow
+                section("接着练", seeAll: true)
+                if let empty = view.continueEmpty {
+                    emptyText(empty)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 12) {
+                            ForEach(view.continues) { card in
+                                ContinueCardView(card: card)
+                            }
+                        }
+                        .offset(x: CGFloat(-view.continueOffset))
+                    }
+                    .clipped()
+                }
+                if view.showOnline {
+                    Text(HomeRules.titleOnline).font(.system(size: 16, weight: .bold)).foregroundStyle(HomeTone.ink)
+                    ForEach(view.invites) { card in
+                        InviteCardView(card: card) { notice = "接受邀约只留入口，应战不在本包" }
+                    }
+                }
+                section(HomeRules.titlePk, seeAll: true)
+                if let empty = view.pkEmpty {
+                    emptyText(empty)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 12) {
+                            ForEach(view.pk) { card in
+                                PkCardView(card: card) { notice = $0 }
+                            }
+                        }
+                    }
+                }
+                section("好友最近在练", seeAll: view.recentSeeAll)
+                if let empty = view.recentEmpty {
+                    emptyText(empty)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 12) {
+                            ForEach(view.recent) { card in
+                                RecentCardView(card: card)
+                            }
+                        }
+                    }
+                }
+                HStack {
+                    Text("我的知识包").font(.system(size: 16, weight: .bold))
+                    Spacer()
+                    Button("+") { notice = "导入入口已留，不重做首包流程" }
+                        .foregroundStyle(HomeTone.ink)
+                }
+                if let empty = view.packsEmpty {
+                    emptyText(empty)
+                } else {
+                    ForEach(view.packs) { card in
+                        PackCardView(card: card) {
+                            notice = card.mapReady ? "地图出口已留，地图页不在本包" : "这份知识包还不能进地图"
+                        }
+                    }
+                }
+                section("最近对话", seeAll: view.talksSeeAll)
+                if let empty = view.talksEmpty {
+                    emptyText(empty)
+                } else {
+                    ForEach(view.talks) { card in
+                        TalkCardView(card: card) { notice = "对话入口已留，讲题页不在本包" }
+                    }
+                }
+                if !notice.isEmpty {
+                    Text(notice).font(.system(size: 12)).foregroundStyle(HomeTone.slate)
+                }
+                HStack {
+                    Spacer()
+                    Button {
+                        notice = "搜索入口已留，结果页不在本包"
+                    } label: {
+                        Text("搜索知识包").font(.system(size: 14, weight: .semibold)).foregroundStyle(HomeTone.ink)
+                            .padding(.horizontal, 18).padding(.vertical, 12)
+                            .background(HomeTone.card, in: Capsule())
+                    }
+                    Spacer()
+                }
+                .padding(.trailing, 72)
+                HStack {
+                    Spacer()
+                    Button {
+                        notice = "对局入口已留，对局页不在本包"
+                    } label: {
+                        Text("PK").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                            .frame(width: 56, height: 56)
+                            .background(HomeTone.ink, in: Circle())
+                    }
+                }
+            }
+            .padding(.leading, 16)
+            .padding(.vertical, 16)
+            .padding(.trailing, 0)
+        }
+    }
+
+    @ViewBuilder private var banner: some View {
+        if !view.banner.isEmpty {
+            Text(view.banner).font(.system(size: 12, weight: .semibold)).foregroundStyle(HomeTone.brand)
+            HStack(spacing: 12) {
+                Button("稿面对照") { preview = preview < 0 ? 0 : (preview + 1) % frames.count }
+                    .font(.system(size: 13)).foregroundStyle(HomeTone.ink)
+                if view.origin == HomeRules.originBridge {
+                    Button("回到首页数据") { preview = -1 }
+                        .font(.system(size: 13)).foregroundStyle(HomeTone.muted)
+                }
+            }
+        } else {
+            Button("稿面对照") { preview = 0 }
+                .font(.system(size: 12)).foregroundStyle(HomeTone.muted)
+        }
+    }
+
+    private var topBar: some View {
+        HStack {
+            Button(action: { drawer = true }) {
+                Text("≡").frame(width: 40, height: 40).background(HomeTone.card, in: Circle()).foregroundStyle(HomeTone.ink)
+            }
+            Spacer()
+            chip(view.coins, image: HomeArt.coin)
+            chip(view.practice, image: nil)
+            chip(view.friends, image: nil)
+        }
+        .padding(.trailing, 16)
+    }
+
+    private var wantRow: some View {
+        HStack(spacing: 8) {
+            Button("+") { notice = "导入入口已留，不重做首包流程" }
+                .frame(width: 40, height: 40)
+                .background(HomeTone.card, in: Circle())
+                .foregroundStyle(HomeTone.ink)
+            Button { notice = "我想学入口已留，搜索结果页不在本包" } label: {
+                Text("我想学…").foregroundStyle(HomeTone.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 16)
+                    .frame(height: 50)
+                    .background(HomeTone.card, in: Capsule())
+            }
+        }
+        .padding(.trailing, 16)
+    }
+
+    private var quickRow: some View {
+        HStack(spacing: 8) {
+            ForEach(["文件", "照片", "更多"], id: \.self) { label in
+                Button(label) { notice = "导入入口已留，不重做首包流程" }
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(HomeTone.ink)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(HomeTone.card, in: Capsule())
+            }
+        }
+        .padding(.trailing, 16)
+    }
+
+    private func section(_ title: String, seeAll: Bool) -> some View {
+        HStack {
+            Text(title).font(.system(size: 16, weight: .bold)).foregroundStyle(HomeTone.ink)
+            Spacer()
+            if seeAll {
+                Button("查看全部") { notice = "查看全部只留入口，落地页不在本包" }
+                    .font(.system(size: 14)).foregroundStyle(HomeTone.muted)
+            }
+        }
+        .padding(.trailing, 16)
+    }
+
+    private func emptyText(_ text: String) -> some View {
+        Text(text).font(.system(size: 14)).foregroundStyle(HomeTone.muted).padding(.trailing, 16)
+    }
+
+    private func chip(_ label: String, image: String?) -> some View {
+        HStack(spacing: 6) {
+            if let image {
+                HomeAsset(name: image).frame(width: 18, height: 18)
+            } else {
+                Circle().fill(HomeTone.inviteTrack).frame(width: 18, height: 18)
+            }
+            Text(label).font(.system(size: 13, weight: .semibold)).foregroundStyle(HomeTone.ink)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(HomeTone.card, in: Capsule())
+    }
+
+    private func load() async {
+        guard !accessToken.isEmpty else {
+            live = HomeRules.unavailable()
+            return
+        }
+        do {
+            let result = try await QlutchClient(baseURL: ApiConfig.baseURL).getHome(bearer: accessToken)
+            live = result.statusCode == 200 ? HomeRules.fromSnapshot(result.body) : HomeRules.unavailable()
+        } catch {
+            live = HomeRules.unavailable()
+        }
+    }
+}
+
+private struct StudyFloat: View {
+    var body: some View {
+        TimelineView(.animation) { context in
+            let elapsed = context.date.timeIntervalSinceReferenceDate
+            let dy = HomeRules.floatOffset(elapsed: elapsed)
+            ZStack(alignment: .topLeading) {
+                HomeAsset(name: HomeArt.character)
+                    .frame(width: 150, height: 146)
+                    .offset(x: 26, y: 31 + dy)
+                HomeAsset(name: HomeArt.lettering)
+                    .frame(width: 139, height: 46)
+                    .offset(x: 201, y: 80)
+            }
+            .frame(maxWidth: .infinity, minHeight: 201, alignment: .topLeading)
+        }
+        .padding(.trailing, 16)
+    }
+}
+
+private struct ContinueCardView: View {
+    let card: ContinueCard
+    var body: some View {
+        HStack(spacing: 12) {
+            CrystalMark(percent: card.percent, state: card.state, image: card.image)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(card.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(HomeTone.ink)
+                if !card.activity.isEmpty {
+                    Text(card.activity).font(.system(size: 12)).foregroundStyle(HomeTone.muted)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .frame(width: 280, height: 80)
+        .background(HomeTone.card, in: RoundedRectangle(cornerRadius: 22))
+    }
+}
+
+private struct InviteCardView: View {
+    let card: InviteCard
+    let onAccept: () -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("邀请挑战")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
+                .background(HomeTone.badge, in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 13, topTrailingRadius: 13))
+            HStack(spacing: 12) {
+                HomeAsset(name: card.avatar, crop: true).frame(width: 48, height: 48).clipShape(Circle())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(card.name).font(.system(size: 16, weight: .bold))
+                    Text(card.title).font(.system(size: 14)).foregroundStyle(HomeTone.slate)
+                }
+            }
+            Button(action: onAccept) {
+                HStack {
+                    HomeAsset(name: HomeArt.joystick).frame(width: 40, height: 40)
+                    Text(HomeRules.ctaPreview).font(.system(size: 16, weight: .bold)).foregroundStyle(HomeTone.ink)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .overlay(RoundedRectangle(cornerRadius: 24).stroke(HomeTone.line))
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(HomeTone.inviteTrack)
+                    Rectangle().fill(HomeTone.brand).frame(width: geo.size.width * card.fill)
+                }
+            }
+            .frame(height: 8)
+        }
+        .padding(.top, 12)
+        .background(HomeTone.card, in: RoundedRectangle(cornerRadius: 22))
+        .padding(.trailing, 16)
+        .clipped()
+    }
+}
+
+private struct PkCardView: View {
+    let card: PkCard
+    let onEntry: (String) -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                HomeAsset(name: card.avatar, crop: true).frame(width: 48, height: 48).clipShape(Circle())
+                VStack(alignment: .leading) {
+                    Text(card.name).font(.system(size: 15, weight: .semibold))
+                    Text(card.title).font(.system(size: 13)).foregroundStyle(HomeTone.muted)
+                }
+            }
+            HStack {
+                Button("开始") { onEntry("开始只留入口，对局页不在本包") }
+                    .font(.system(size: 13, weight: .semibold))
+                    .padding(.horizontal, 16).padding(.vertical, 8)
+                    .background(HomeTone.page, in: Capsule())
+                    .foregroundStyle(HomeTone.ink)
+                Button("挥") { onEntry("挥手只留入口") }.frame(width: 36, height: 36).background(HomeTone.card, in: Circle()).foregroundStyle(HomeTone.ink)
+                Button("话") { onEntry("对话只留入口") }.frame(width: 36, height: 36).background(HomeTone.card, in: Circle()).foregroundStyle(HomeTone.ink)
+            }
+        }
+        .padding(16)
+        .frame(width: 300, alignment: .leading)
+        .background(HomeTone.card, in: RoundedRectangle(cornerRadius: 22))
+    }
+}
+
+private struct RecentCardView: View {
+    let card: RecentCard
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(card.title).font(.system(size: 14, weight: .semibold))
+            HStack {
+                HomeAsset(name: card.avatar, crop: true).frame(width: 28, height: 28).clipShape(Circle())
+                Text(card.name).font(.system(size: 12)).foregroundStyle(HomeTone.slate)
+            }
+        }
+        .padding(14)
+        .frame(width: 180, alignment: .leading)
+        .background(HomeTone.card, in: RoundedRectangle(cornerRadius: 22))
+    }
+}
+
+private struct PackCardView: View {
+    let card: PackCard
+    let onClick: () -> Void
+    var body: some View {
+        Button(action: onClick) {
+            HStack {
+                HomeAsset(name: card.image).frame(width: 36, height: 36)
+                VStack(alignment: .leading) {
+                    Text(card.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(HomeTone.ink)
+                    Text(card.points).font(.system(size: 12)).foregroundStyle(HomeTone.muted)
+                }
+                Spacer()
+            }
+            .padding(14)
+            .background(HomeTone.card, in: RoundedRectangle(cornerRadius: 22))
+        }
+        .padding(.trailing, 16)
+    }
+}
+
+private struct TalkCardView: View {
+    let card: TalkCard
+    let onClick: () -> Void
+    var body: some View {
+        Button(action: onClick) {
+            HStack {
+                HomeAsset(name: card.image).frame(width: 40, height: 40)
+                VStack(alignment: .leading) {
+                    Text(card.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(HomeTone.ink)
+                    Text(card.whenLabel).font(.system(size: 12)).foregroundStyle(HomeTone.muted)
+                }
+                Spacer()
+            }
+            .padding(14)
+            .background(HomeTone.card, in: RoundedRectangle(cornerRadius: 22))
+        }
+        .padding(.trailing, 16)
+    }
+}
+
+private struct CrystalMark: View {
+    let percent: Int
+    let state: String?
+    let image: String
+    var body: some View {
+        ZStack {
+            Circle().stroke(HomeTone.ringTrack, lineWidth: 48 * 0.131)
+            if let hex = HomeRules.crystalArcColor(state: state, percent: percent), percent > 0 {
+                Circle()
+                    .trim(from: 0, to: CGFloat(min(percent, 100)) / 100)
+                    .stroke(Color(hex: hex), style: StrokeStyle(lineWidth: 48 * 0.131, lineCap: percent >= 100 ? .butt : .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            HomeAsset(name: image).frame(width: 28, height: 28)
+        }
+        .frame(width: 48, height: 48)
+    }
+}
+
+private struct HomeAsset: View {
+    let name: String
+    var crop = false
+    var body: some View {
+        if let image = HomeImage.uiImage(name) {
+            Image(uiImage: image).resizable().aspectRatio(contentMode: crop ? .fill : .fit)
+        } else {
+            RoundedRectangle(cornerRadius: 8).fill(HomeTone.inviteTrack)
+        }
+    }
+}
+
+private struct Sidebar: View {
+    let userLabel: String
+    let onClose: () -> Void
+    let onEntry: (String) -> Void
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
+                HomeAsset(name: HomeArt.wordmark).frame(width: 126, height: 32)
+                row("邀请好友", "把 Qlutch 推荐给同学或同事", "邀请好友只留入口，分享链路不在本包")
+                row("设置", nil, "设置入口已留，设置页不在本包")
+                Text("历史").font(.system(size: 16, weight: .bold)).padding(.top, 8)
+                row("错题复习", "逐步讲解", "错题复习入口已留")
+                row("最近对话", "对话", "最近对话入口已留")
+                Spacer()
+                HStack {
+                    HomeAsset(name: HomeArt.tabMe, crop: true).frame(width: 48, height: 48).clipShape(Circle())
+                    Text(userLabel).font(.system(size: 14, weight: .semibold))
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .overlay(Capsule().stroke(HomeTone.line))
+            }
+            .padding(20)
+            .frame(width: 300)
+            .frame(maxHeight: .infinity)
+            .background(HomeTone.card)
+            Color.black.opacity(0.4).onTapGesture(perform: onClose)
+        }
+        .ignoresSafeArea()
+    }
+
+    private func row(_ title: String, _ subtitle: String?, _ note: String) -> some View {
+        Button {
+            onEntry(note)
+            onClose()
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(HomeTone.ink)
+                if let subtitle {
+                    Text(subtitle).font(.system(size: 12)).foregroundStyle(HomeTone.muted)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 10)
+        }
+    }
+}
+
+private enum HomeTone {
+    static let page = Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255)
+    static let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
+    static let muted = Color(red: 124 / 255, green: 132 / 255, blue: 143 / 255)
+    static let slate = Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255)
+    static let card = Color.white
+    static let brand = Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255)
+    static let badge = Color(red: 124 / 255, green: 56 / 255, blue: 232 / 255)
+    static let inviteTrack = Color(red: 238 / 255, green: 233 / 255, blue: 254 / 255)
+    static let line = Color(red: 225 / 255, green: 232 / 255, blue: 240 / 255)
+    static let ringTrack = Color(red: 241 / 255, green: 245 / 255, blue: 249 / 255)
+}
+
+private extension Color {
+    init(hex: String) {
+        let raw = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        var value: UInt64 = 0
+        Scanner(string: raw).scanHexInt64(&value)
+        let red = Double((value >> 16) & 0xff) / 255
+        let green = Double((value >> 8) & 0xff) / 255
+        let blue = Double(value & 0xff) / 255
+        self.init(red: red, green: green, blue: blue)
+    }
+}

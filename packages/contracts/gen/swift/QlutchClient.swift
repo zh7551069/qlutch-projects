@@ -102,6 +102,12 @@ public let JobStatusMapReady: JobStatus = "map_ready"
 public let JobStatusFailedRetryable: JobStatus = "failed_retryable"
 public let JobStatusFailedTerminal: JobStatus = "failed_terminal"
 
+public typealias CrystalState = String
+public let CrystalStateUnlearned: CrystalState = "unlearned"
+public let CrystalStateDusty: CrystalState = "dusty"
+public let CrystalStateHalfCleared: CrystalState = "half_cleared"
+public let CrystalStateMastered: CrystalState = "mastered"
+
 public struct HealthStatus: Codable, Sendable {
     public let status: String
 }
@@ -253,6 +259,109 @@ public struct FirstPackSkipRequest: Codable, Sendable {
 }
 
 public struct FirstPackSkipResponse: Codable, Sendable {
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
+public struct PersonSummary: Codable, Sendable {
+    public let user_id: String
+    public let display_name: String
+    public let avatar_url: String?
+}
+
+public struct KnowledgePackSummary: Codable, Sendable {
+    public let pack_id: String
+    public let title: String
+    public let exam_point_count: Int
+    public let map_ready: Bool
+}
+
+public struct WalletSummary: Codable, Sendable {
+    public let coins: Int
+}
+
+public struct PracticeSummary: Codable, Sendable {
+    public let remaining_today: Int
+}
+
+public struct SocialSummary: Codable, Sendable {
+    public let friend_count: Int
+}
+
+public struct StudyContinueItem: Codable, Sendable {
+    public let pack_id: String
+    public let title: String
+    public let activity_label: String?
+    public let progress_percent: Int
+    public let crystal_state: CrystalState?
+    public let resume_id: String?
+}
+
+public struct OnlineChallengeItem: Codable, Sendable {
+    public let challenge_id: String
+    public let initiator: PersonSummary
+    public let pack_id: String
+    public let title: String
+    public let remaining_seconds: Int
+    public let presented_at: String
+    public let expires_at: String
+}
+
+public struct FriendPkItem: Codable, Sendable {
+    public let card_id: String
+    public let peer: PersonSummary
+    public let pack_id: String
+    public let title: String
+}
+
+public struct FriendsRecentItem: Codable, Sendable {
+    public let pack_id: String
+    public let title: String
+    public let peer: PersonSummary
+    public let progress_percent: Int?
+}
+
+public struct ConversationItem: Codable, Sendable {
+    public let conversation_id: String
+    public let title: String
+    public let last_activity_at: String
+}
+
+public struct ItemListStudyContinue: Codable, Sendable {
+    public let items: [StudyContinueItem]
+}
+
+public struct ItemListOnlineChallenges: Codable, Sendable {
+    public let items: [OnlineChallengeItem]
+}
+
+public struct ItemListFriendPk: Codable, Sendable {
+    public let items: [FriendPkItem]
+}
+
+public struct ItemListFriendsRecent: Codable, Sendable {
+    public let items: [FriendsRecentItem]
+}
+
+public struct ItemListConversations: Codable, Sendable {
+    public let items: [ConversationItem]
+}
+
+public struct ItemListKnowledgePacks: Codable, Sendable {
+    public let items: [KnowledgePackSummary]
+}
+
+public struct HomeSnapshot: Codable, Sendable {
+    public let server_time: String
+    public let wallet: WalletSummary
+    public let practice: PracticeSummary
+    public let social: SocialSummary
+    public let study_continue: ItemListStudyContinue
+    public let online_challenges: ItemListOnlineChallenges
+    public let friend_pk: ItemListFriendPk
+    public let friends_recent: ItemListFriendsRecent
+    public let conversations: ItemListConversations
+    public let knowledge_packs: ItemListKnowledgePacks
     public let account: AccountSummary
     public let next_step: NextStep
 }
@@ -423,6 +532,13 @@ public struct QlutchClient: Sendable {
         if !requestID.isEmpty { header["X-Request-Id"] = requestID }
         if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
         return try await request(method: "POST", path: "/v1/knowledge/first-pack/skip", body: payload, headers: header)
+    }
+
+    public func getHome(requestID: String = "", bearer: String = "") async throws -> APIResponse<HomeSnapshot> {
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: "/v1/home", body: nil, headers: header)
     }
 
     private func request<T: Decodable>(method: String, path: String, body: Data?, headers: [String: String]) async throws -> APIResponse<T> {

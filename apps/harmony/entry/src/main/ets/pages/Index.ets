@@ -5,6 +5,8 @@ import { SplashView } from '../splash/SplashView'
 import { WelcomeView } from '../welcome/WelcomeView'
 import { FlowHost, NavBus } from '../flow/FlowHost'
 import { FlowLogic } from '../flow/FlowLogic'
+import { HomeArt } from '../home/HomeRules'
+import { HomePage, HomeTabIcon } from '../home/HomeScreen'
 
 @Entry
 @Component
@@ -13,6 +15,7 @@ struct Index {
   @State health: string = '尚未检查'
   @State phase: string = 'splash'
   @State purpose: string = FlowLogic.purposeRegister
+  @State accessToken: string = ''
   private fontsReady: boolean = false
 
   aboutToAppear(): void {
@@ -66,42 +69,47 @@ struct Index {
   }
 
   @Builder
-  tabLabel(title: string, index: number) {
-    Text(title)
-      .fontSize(12)
-      .fontColor(this.current === index ? '#145c4a' : '#6b645c')
-      .width('100%')
-      .height(48)
-      .textAlign(TextAlign.Center)
+  tabLabel(title: string, index: number, art: string) {
+    Column() {
+      HomeTabIcon({ name: art })
+      Text(title)
+        .fontSize(12)
+        .fontColor(this.current === index ? '#6C5CE7' : '#7C848F')
+        .width('100%')
+        .textAlign(TextAlign.Center)
+    }
+    .width('100%')
+    .height(56)
+    .justifyContent(FlexAlign.Center)
   }
 
   @Builder
   shell() {
     Tabs({ barPosition: BarPosition.End, index: this.current }) {
       TabContent() {
-        this.pageBody('首页')
+        HomePage({ accessToken: this.accessToken })
       }
-      .tabBar(this.tabLabel('首页', 0))
+      .tabBar(this.tabLabel('首页', 0, HomeArt.tabHome))
 
       TabContent() {
         this.pageBody('做题')
       }
-      .tabBar(this.tabLabel('做题', 1))
+      .tabBar(this.tabLabel('做题', 1, HomeArt.tabPractice))
 
       TabContent() {
         this.pageBody('PK')
       }
-      .tabBar(this.tabLabel('PK', 2))
+      .tabBar(this.tabLabel('PK', 2, HomeArt.tabPk))
 
       TabContent() {
         this.pageBody('好友')
       }
-      .tabBar(this.tabLabel('好友', 3))
+      .tabBar(this.tabLabel('好友', 3, HomeArt.tabFriends))
 
       TabContent() {
         this.pageBody('我的')
       }
-      .tabBar(this.tabLabel('我的', 4))
+      .tabBar(this.tabLabel('我的', 4, HomeArt.tabMe))
     }
     .onChange((index: number) => {
       this.current = index
@@ -125,7 +133,10 @@ struct Index {
     } else if (this.phase === 'flow') {
       FlowHost({
         purpose: this.purpose,
-        onHome: () => { this.phase = 'home' },
+        onHome: (token: string) => {
+          this.accessToken = token
+          this.phase = 'home'
+        },
         onLeave: () => { this.phase = 'welcome' }
       })
     } else {

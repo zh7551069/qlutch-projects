@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 
 struct FlowView: View {
     let purpose: String
-    let onHome: () -> Void
+    let onHome: (String) -> Void
     let onLeave: () -> Void
 
     @State private var route: FlowRoute = .auth
@@ -47,7 +47,7 @@ struct FlowView: View {
 
     private let api = IdentityClient(baseURL: ApiConfig.baseURL)
 
-    init(purpose: String, onHome: @escaping () -> Void, onLeave: @escaping () -> Void) {
+    init(purpose: String, onHome: @escaping (String) -> Void, onLeave: @escaping () -> Void) {
         self.purpose = purpose
         self.onHome = onHome
         self.onLeave = onLeave
@@ -496,7 +496,7 @@ struct FlowView: View {
                 switch outcome {
                 case .ok(let job):
                     if FlowLogic.waitReleasesHome(job.status) {
-                        onHome()
+                        onHome(bearer)
                         return
                     }
                     if FlowLogic.waitFailed(job.status) {
@@ -848,7 +848,7 @@ struct FlowView: View {
 
     private func follow(_ nextStep: String) {
         let next = FlowLogic.placeAfterSession(nextStep, permissionsSeen: permissionsSeen)
-        if next == .home { onHome() }
+        if next == .home { onHome(bearer) }
         else {
             stack = []
             route = next
