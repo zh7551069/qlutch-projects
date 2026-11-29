@@ -58,6 +58,9 @@ enum FlowLogic {
     /// Bridge wait meter holds at 99 of 248. It does not fill to the end on a timer.
     static let waitMeterHold: Double = 99
     static let waitMeterTrack: Double = 248
+    /// Nav / Progress 8. Nickname is 1, the local avatar page is 2, then the six questions.
+    static let profileSteps = 8
+    static let zooFaceCount = 10
     static let regionMainland = "+86"
     static let regionHongKong = "+852"
     static let localeHans = "zh-Hans"
@@ -95,6 +98,21 @@ enum FlowLogic {
 
     static func question(_ index: Int) -> QuestionStep {
         questions.first { $0.index == index } ?? questions[0]
+    }
+
+    /// On-screen name for one zoo face. The written answer is avatarSlug of this label.
+    static func zooFaceLabel(_ index: Int) -> String {
+        let safe = min(max(index, 0), avatarChoices.count - 1)
+        return avatarChoices[safe].label
+    }
+
+    /// Continue stays off until the person swipes or taps. There is no stored default face.
+    static func avatarContinueEnabled(_ chosen: Bool) -> Bool { chosen }
+
+    /// Nickname stays 1/8. Avatar occupies 2/8, so each later question moves one step right.
+    static func profileProgress(_ questionIndex: Int) -> Int {
+        if questionIndex <= 1 { return 1 }
+        return min(profileSteps, questionIndex + 1)
     }
 
     static func newIdempotencyKey() -> String { UUID().uuidString }

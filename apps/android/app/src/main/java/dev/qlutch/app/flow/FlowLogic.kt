@@ -24,6 +24,9 @@ internal object FlowLogic {
      */
     const val JOB_POLL_INTERVAL_MILLIS = 3_000L
     const val PROGRESS_TRACK_DP = 318
+    /** Nav / Progress 8. Nickname is 1, the local avatar page is 2, then the six questions. */
+    const val PROFILE_STEPS = 8
+    const val ZOO_FACE_COUNT = 10
     /** Bridge wait meter is 248 wide with a 99-wide hold. It is not a countdown. */
     const val WAIT_TRACK_DP = 248
     const val WAIT_METER_HOLD_DP = 99
@@ -112,6 +115,17 @@ internal object FlowLogic {
 
     fun question(index: Int): QuestionStep = questions.first { it.index == index }
 
+    /** On-screen name for one zoo face. The written answer is avatarSlug of this label. */
+    fun zooFaceLabel(index: Int): String = avatarChoices[index.coerceIn(0, avatarChoices.lastIndex)].label
+
+    /** Continue stays off until the person swipes or taps. There is no stored default face. */
+    fun avatarContinueEnabled(chosen: Boolean): Boolean = chosen
+
+    /** Nickname stays 1/8. Avatar occupies 2/8, so each later question moves one step right. */
+    fun profileProgress(questionIndex: Int): Int {
+        return if (questionIndex <= 1) 1 else (questionIndex + 1).coerceAtMost(PROFILE_STEPS)
+    }
+
     fun answerKey(label: String): String = label
 
     fun newIdempotencyKey(): String = UUID.randomUUID().toString()
@@ -190,8 +204,8 @@ internal object FlowLogic {
     fun notesContinueEnabled(notes: String): Boolean = notes.trim().isNotEmpty()
 
     fun progressFillDp(stepIndex: Int, trackDp: Int = PROGRESS_TRACK_DP): Int {
-        val clamped = stepIndex.coerceIn(0, 7)
-        return (trackDp * clamped / 7f).roundToInt()
+        val clamped = stepIndex.coerceIn(0, PROFILE_STEPS)
+        return (trackDp * clamped / PROFILE_STEPS.toFloat()).roundToInt()
     }
 
     /** Home opens only when the job status is map_ready. Elapsed time is not that signal. */

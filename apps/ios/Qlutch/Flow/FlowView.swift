@@ -20,6 +20,8 @@ struct FlowView: View {
     @State private var code = ""
     @State private var hint: String?
     @State private var nickname = ""
+    @State private var avatarCenter = 0
+    @State private var avatarChosen = false
     @State private var selected = ""
     @State private var notes = "光合作用：绿色植物利用光能，把二氧化碳和水变成有机物，并放出氧气。\n这是本章要掌握的核心过程。"
     @State private var contacts = false
@@ -240,27 +242,102 @@ struct FlowView: View {
     private var avatarScreen: some View {
         VStack(spacing: 0) {
             FlowTopBar(step: 2, onBack: back)
-            PromptRow(title: "先选一个头像")
-            ScrollView {
-                VStack(spacing: 12) {
-                    ForEach(FlowLogic.avatarChoices, id: \.slug) { choice in
-                        ChoiceRow(label: choice.label, selected: selected == choice.label) {
-                            guard let slug = FlowLogic.avatarSlug(choice.label), !busy else { return }
-                            selected = choice.label
-                            Task { await write(stepId: "avatar", nickname: nil, answer: slug) }
+            PromptRow(title: "先选一个头像", subtitle: "让好友一眼认出你")
+            Spacer()
+            zooSwiper
+            VStack(spacing: 6) {
+                Text(FlowLogic.zooFaceLabel(avatarCenter))
+                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .foregroundStyle(QlutchTone.ink)
+                Text("左右滑动切换")
+                    .font(qlutchFont("NotoSansSC-Regular", 13))
+                    .foregroundStyle(QlutchTone.slate)
+                zooDots
+            }
+            .padding(.top, 16)
+            Spacer()
+            PrimaryButton(
+                label: "继续",
+                enabled: FlowLogic.avatarContinueEnabled(avatarChosen) && !busy,
+                fill: QlutchTone.brand
+            ) {
+                if FlowLogic.avatarContinueEnabled(avatarChosen) && !busy,
+                   let slug = FlowLogic.avatarSlug(FlowLogic.zooFaceLabel(avatarCenter)) {
+                    Task { await write(stepId: "avatar", nickname: nil, answer: slug) }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 34)
+        }
+    }
+
+    private var zooSwiper: some View {
+        GeometryReader { geo in
+            HStack(spacing: 8) {
+                if avatarCenter > 0 { zooFace(avatarCenter - 1, selected: false) }
+                zooFace(avatarCenter, selected: true)
+                if avatarCenter < FlowLogic.zooFaceCount - 1 { zooFace(avatarCenter + 1, selected: false) }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onEnded { value in
+                        if value.translation.width <= -36 && avatarCenter < FlowLogic.zooFaceCount - 1 {
+                            avatarCenter += 1
+                            avatarChosen = true
+                        } else if value.translation.width >= 36 && avatarCenter > 0 {
+                            avatarCenter -= 1
+                            avatarChosen = true
+                        } else if abs(value.translation.width) < 36 {
+                            if value.location.x < geo.size.width * 0.33 && avatarCenter > 0 {
+                                avatarCenter -= 1
+                                avatarChosen = true
+                            } else if value.location.x > geo.size.width * 0.67 && avatarCenter < FlowLogic.zooFaceCount - 1 {
+                                avatarCenter += 1
+                                avatarChosen = true
+                            } else {
+                                avatarChosen = true
+                            }
                         }
                     }
-                    if !error.isEmpty { Text(error).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.footer) }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 24)
+            )
+        }
+        .frame(height: 176)
+    }
+
+    private func zooFace(_ index: Int, selected: Bool) -> some View {
+        let side: CGFloat = selected ? 168 : 104
+        return Group {
+            if let image = bundled("flow_zoo_\(index)", "png") {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                QlutchTone.slot
+            }
+        }
+        .frame(width: side, height: side)
+        .clipShape(Circle())
+        .padding(selected ? 4 : 0)
+        .background(selected ? QlutchTone.white : Color.clear)
+        .clipShape(Circle())
+        .shadow(color: selected ? QlutchTone.ink.opacity(0.12) : .clear, radius: selected ? 10 : 0, y: selected ? 8 : 0)
+        .opacity(selected ? 1 : 0.4)
+    }
+
+    private var zooDots: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<FlowLogic.zooFaceCount, id: \.self) { index in
+                Circle()
+                    .fill(QlutchTone.brand.opacity(index == avatarCenter ? 1 : 0.35))
+                    .frame(width: index == avatarCenter ? 8 : 6, height: index == avatarCenter ? 8 : 6)
             }
         }
     }
 
     private func question(_ step: QuestionStep) -> some View {
         VStack(spacing: 0) {
-            FlowTopBar(step: step.index, onBack: back)
+            FlowTopBar(step: FlowLogic.profileProgress(step.index), onBack: back)
             PromptRow(title: step.title)
             Spacer().frame(height: 152)
             VStack(spacing: 12) {
@@ -287,7 +364,7 @@ struct FlowView: View {
 
     private var contactsScreen: some View {
         VStack(spacing: 0) {
-            FlowTopBar(step: 7, onBack: back)
+            BackOnlyTopBar(onBack: back)
             PromptRow(title: "先开几个权限", subtitle: "开了学习更顺手，跳过也没问题")
             Spacer()
             bundledImage("perm_contacts", 358, 186)
@@ -333,7 +410,7 @@ struct FlowView: View {
 
     private var locationScreen: some View {
         VStack(spacing: 0) {
-            FlowTopBar(step: 7, onBack: back)
+            BackOnlyTopBar(onBack: back)
             PromptRow(title: "找附近的学校或同学", subtitle: "开一下定位就能看到，跳过也没问题")
             Spacer()
             bundledImage("perm_location", 358, 186)
@@ -362,7 +439,7 @@ struct FlowView: View {
 
     private var pack: some View {
         VStack(spacing: 0) {
-            FlowTopBar(step: 7, onBack: back)
+            BackOnlyTopBar(onBack: back)
             PromptRow(title: "创建第一个知识包", subtitle: "先把一份教材或课件交进来")
             Spacer()
             VStack(spacing: 16) {
@@ -396,7 +473,7 @@ struct FlowView: View {
 
     private var more: some View {
         VStack(spacing: 0) {
-                FlowTopBar(step: 7, onBack: back)
+                BackOnlyTopBar(onBack: back)
                 PromptRow(title: "用其他方式导入", subtitle: "把教材或课件交进来")
                 VStack(spacing: 16) {
                     Button { showImporter = true } label: {
@@ -447,7 +524,7 @@ struct FlowView: View {
 
     private var paste: some View {
         VStack(spacing: 0) {
-            FlowTopBar(step: 7, onBack: back)
+            BackOnlyTopBar(onBack: back)
             PromptRow(title: "把笔记粘过来", subtitle: "我会从里面挖掘知识点")
             TextEditor(text: $notes)
                 .font(qlutchFont("NotoSansSC-Regular", 15))
@@ -476,7 +553,7 @@ struct FlowView: View {
     private var wait: some View {
         let shown = FlowLogic.sourcePageError(error)
         return VStack(spacing: 0) {
-            FlowTopBar(step: 7, onBack: back)
+            BackOnlyTopBar(onBack: back)
             if waitFailed {
                 PromptRow(title: FlowLogic.waitFailTitle, subtitle: waitMessage)
                 Spacer()
