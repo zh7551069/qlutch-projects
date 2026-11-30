@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -65,11 +67,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import dev.qlutch.app.ApiConfig
 import dev.qlutch.contract.QlutchClient
 
@@ -306,10 +303,11 @@ private fun BoxScope.HomeDock(bottomInset: Dp, onEntry: (String) -> Unit) {
                 .shadow(8.dp, CircleShape)
                 .clip(CircleShape)
                 .background(ink)
-                .clickable { onEntry("对局入口已留，对局页不在本包") },
+                .clickable { onEntry("对局入口已留，对局页不在本包") }
+                .semantics { contentDescription = "PK" },
             contentAlignment = Alignment.Center,
         ) {
-            Text("PK", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            HomeAsset(HomeArt.fabGamepad, Modifier.size(40.dp))
         }
     }
 }
@@ -342,16 +340,10 @@ private fun Chip(image: String?, label: String) {
 
 @Composable
 private fun StudyFloat() {
-    val phase by rememberInfiniteTransition(label = "study").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(HomeRules.FLOAT_PERIOD_MS, easing = LinearEasing)),
-        label = "phase",
-    )
-    val dy = HomeRules.floatOffsetPx((phase * HomeRules.FLOAT_PERIOD_MS).toLong())
-    Box(Modifier.fillMaxWidth().height(201.dp).padding(end = 16.dp)) {
-        HomeAsset(HomeArt.character, Modifier.offset(x = 26.dp, y = (31 + dy).dp).size(150.dp, 146.dp))
-        HomeAsset(HomeArt.lettering, Modifier.offset(x = 201.dp, y = 80.dp).size(139.dp, 46.dp))
+    Box(Modifier.width(358.dp).height(201.38.dp)) {
+        HomeAsset(HomeArt.map, Modifier.size(358.dp, 201.38.dp))
+        HomeAsset(HomeArt.character, Modifier.offset(x = 26.48.dp, y = 30.95.dp).size(150.47.dp, 146.18.dp))
+        HomeAsset(HomeArt.lettering, Modifier.offset(x = 200.82.dp, y = 41.77.dp).size(138.54.dp, 46.43.dp))
     }
 }
 
@@ -460,18 +452,38 @@ private fun PkCardView(card: PkCard, onEntry: (String) -> Unit) {
                 Text(card.title, color = muted, fontSize = 13.sp)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("开始", color = ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(page).clickable { onEntry("开始只留入口，对局页不在本包") }.padding(horizontal = 16.dp, vertical = 8.dp))
-            Mini("挥") { onEntry("挥手只留入口") }
-            Mini("话") { onEntry("对话只留入口") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .weight(1f)
+                    .height(36.dp)
+                    .border(1.dp, line, RoundedCornerShape(25.dp))
+                    .clip(RoundedCornerShape(25.dp))
+                    .clickable { onEntry("开始只留入口，对局页不在本包") },
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HomeAsset(HomeArt.livePk, Modifier.size(32.dp))
+                Text("开始", color = ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+            PkRound(HomeArt.wave, "打招呼") { onEntry("挥手只留入口") }
+            PkRound(HomeArt.pkChat, "发消息") { onEntry("对话只留入口") }
         }
     }
 }
 
 @Composable
-private fun Mini(label: String, onClick: () -> Unit) {
-    Box(Modifier.size(36.dp).clip(CircleShape).background(paper).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(label, color = ink, fontSize = 12.sp)
+private fun PkRound(image: String, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(36.dp)
+            .border(1.dp, line, CircleShape)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        HomeAsset(image, Modifier.size(26.dp))
     }
 }
 
@@ -594,7 +606,10 @@ internal fun BridgeTab(
                 HomeAsset(art, Modifier.size(62.dp))
             }
             TabKind.Friends -> HomeAsset(art, Modifier.offset(x = (-11.33).dp, y = 5.67.dp).size(58.67.dp))
-            TabKind.Profile -> HomeAsset(art, Modifier.offset(y = 16.dp).size(36.dp).clip(CircleShape), crop = true)
+            TabKind.Profile -> HomeAsset(
+                art,
+                Modifier.offset(x = (-12.24).dp, y = (16 - 11.74).dp).requiredSize(60.48.dp),
+            )
         }
         if (selected) {
             val barX = (width - 16.dp) / 2
@@ -654,7 +669,7 @@ private fun Sidebar(userLabel: String, onClose: () -> Unit, onEntry: (String) ->
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                HomeAsset(HomeArt.tabMe, Modifier.size(48.dp).clip(CircleShape), crop = true)
+                HomeAsset(HomeArt.sidebarAvatar, Modifier.size(48.dp).clip(CircleShape), crop = true)
                 Text(userLabel, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }

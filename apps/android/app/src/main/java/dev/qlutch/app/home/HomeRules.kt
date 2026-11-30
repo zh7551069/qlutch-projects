@@ -293,6 +293,7 @@ private fun ConversationItem.toCard(nowIso: String) = TalkCard(
 
 object HomeArt {
     const val coin = "82df80522c20b06fd7988e3da2e4c2ec4d78f139"
+    const val map = "a1a5b23c12d3a9077a13a2e4ad15888e99059b2e"
     const val character = "fee2c25673144a8c1bc2932d290a132de415697c"
     const val lettering = "f11531856037986e6a614d743e06c457965813d9"
     const val crystalQuantum = "97641af6a8dd95a41dd81cdee52837f8d46b1225"
@@ -303,10 +304,15 @@ object HomeArt {
     const val avatarZhou = "8ba9bd54ced9c250776c8d22fedc215cf13d8231"
     const val pack = "eb337d8e347cf13157181645938a8b3f4affba08"
     const val chat = "81e5b41a6107990cdf25f88f3132f891cb630b8f"
-    const val tabHome = "1cbe315c9ad18d4b4b48eb45ebabb3f41d01b90a"
+    const val fabGamepad = "bf95226a365a1b8d5e995f5a7b2bbff831ed46c1"
+    const val livePk = "acca67e209a08a73d66cb1e2a49bbda6db496dd9"
+    const val wave = "46b9320985fcb6fcbbbf5ebec6fa4f2a72462157"
+    const val pkChat = "7a451af7829688c7143ffb75b1d164f195866f96"
+    const val tabHome = "8ea0508bbe1f6e1f0647d5777ed87cb5667e5d53"
     const val tabPractice = "014eb2025aafe9adf122ce75b292de0fe966130e"
     const val tabPk = "6a573e2bfae477d986b3cb18a5c54b29fa96cbdc"
     const val tabFriends = "81e5b41a6107990cdf25f88f3132f891cb630b8f"
-    const val tabMe = "0439dfd9f8b0a8991894aea6a213f010515d6eee"
+    const val tabMe = "464f6ee06cbf30d6aca59a0926319f0b390af797"
+    const val sidebarAvatar = "0439dfd9f8b0a8991894aea6a213f010515d6eee"
     const val wordmark = "7866c0fdad9eb55d70e77d4196b111c998fb6d18"
 }
