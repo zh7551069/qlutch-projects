@@ -8,6 +8,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -605,18 +607,42 @@ internal fun BridgeTab(
     modifier: Modifier = Modifier,
 ) {
     val lifted = kind == TabKind.Center
-    val width = if (lifted) 70.dp else 36.dp
+    val width = if (lifted) TabIconLayout.centerSlot.dp else TabIconLayout.sideSlot.dp
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Box(
         modifier
             .then(if (lifted) Modifier.offset(y = (-20).dp) else Modifier)
-            .size(width, if (lifted) 88.dp else 68.dp)
+            .size(width, if (lifted) 88.dp else TabIconLayout.slotHeight.dp)
             .semantics {
                 role = Role.Tab
                 contentDescription = title
                 this.selected = selected
             }
-            .clickable(onClick = onClick),
+            .then(
+                if (lifted) {
+                    Modifier.clickable(onClick = onClick)
+                } else {
+                    // The default ripple is a rectangle of this slot. Side glyphs
+                    // are wider than the slot, so that rectangle reads as a
+                    // different gray block on each icon. Draw one shared circle
+                    // instead, and keep the center control on the default press.
+                    Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        onClick = onClick,
+                    )
+                },
+            ),
     ) {
+        if (pressed && !lifted) {
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .requiredSize(TabIconLayout.pressDiameter.dp)
+                    .background(line, CircleShape),
+            )
+        }
         when (kind) {
             // requiredSize keeps the bridge box, which is wider than the 36dp slot.
             // SlotGlyph places that box once at the HTML offset. Pairing the same
@@ -652,7 +678,7 @@ private fun SlotGlyph(art: String, size: Dp, x: Dp, y: Dp) {
     Layout(content = { HomeAsset(art, Modifier.requiredSize(size)) }) { measurables, _ ->
         val px = size.roundToPx()
         val child = measurables[0].measure(Constraints.fixed(px, px))
-        layout(TabIconLayout.sideSlot.dp.roundToPx(), 68.dp.roundToPx()) {
+        layout(TabIconLayout.sideSlot.dp.roundToPx(), TabIconLayout.slotHeight.dp.roundToPx()) {
             child.place(x.roundToPx(), y.roundToPx())
         }
     }

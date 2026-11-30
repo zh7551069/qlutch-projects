@@ -295,6 +295,12 @@ private fun ConversationItem.toCard(nowIso: String) = TalkCard(
  * Bottom bar from home-20261130 `bar-tab-icons`: 358 wide, px 24, gap 24,
  * slots 36 / 36 / 70 / 36 / 36. Leading inset equals trailing inset, and the
  * gap on either side of the raised center slot is the same 24.
+ *
+ * Side icons share one pressed circle. The default clickable ripple filled
+ * the 36×68 slot, a rectangle as tall as the bar and narrower than the
+ * glyphs that spill out of that slot. [pressDiameter] is one value for
+ * Home, Practice, Friends, and Me: it wraps the widest visible ink with
+ * padding, stays inside the 68-tall bar, and stays clear of the center slot.
  */
 internal object TabIconLayout {
     const val barWidth = 358f
@@ -302,6 +308,8 @@ internal object TabIconLayout {
     const val centerSlot = 70f
     const val gap = 24f
     const val inset = 24f
+    const val slotHeight = 68f
+    const val pressDiameter = 64f
 
     val slotX = floatArrayOf(
         inset,
@@ -316,6 +324,14 @@ internal object TabIconLayout {
     fun trailingInset(): Float = barWidth - (slotX[4] + sideSlot)
 
     fun slotGap(left: Int, right: Int, leftWidth: Float): Float = slotX[right] - (slotX[left] + leftWidth)
+
+    fun sideCenterX(index: Int): Float = slotX[index] + sideSlot / 2f
+
+    fun pressCircleLeft(index: Int): Float = sideCenterX(index) - pressDiameter / 2f
+
+    fun pressCircleRight(index: Int): Float = sideCenterX(index) + pressDiameter / 2f
+
+    fun pressCircleTop(): Float = (slotHeight - pressDiameter) / 2f
 }
 
 object HomeArt {
