@@ -184,29 +184,29 @@ internal fun ImportSheetHost(
     }
     requestCamera = { askCamera.launch(Manifest.permission.CAMERA) }
     val album = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val token = bridge.session
-        acceptUri(context, uri, "image/jpeg", token) { loaded, seen ->
-            bridge.accept(loaded, ImportSheetLogic.SOURCE_CAMERA, seen)
+        if (uri == null) {
+            bridge.dispatch(ImportEvent.PickCancelled)
+            return@rememberLauncherForActivityResult
         }
+        deliverPick(context, bridge, uri, "image/jpeg", ImportSheetLogic.SOURCE_CAMERA)
     }
     val file = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val token = bridge.session
-        acceptUri(context, uri, "application/octet-stream", token) { loaded, seen ->
-            bridge.accept(loaded, ImportSheetLogic.SOURCE_FILE, seen)
+        if (uri == null) {
+            bridge.dispatch(ImportEvent.PickCancelled)
+            return@rememberLauncherForActivityResult
         }
+        deliverPick(context, bridge, uri, "application/octet-stream", ImportSheetLogic.SOURCE_FILE)
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val data = result.data ?: return@rememberLauncherForActivityResult
-        val uri = data.data ?: data.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
-            ?: return@rememberLauncherForActivityResult
-        val token = bridge.session
-        acceptUri(context, uri, "image/jpeg", token) { loaded, seen ->
-            bridge.accept(loaded, ImportSheetLogic.SOURCE_CAMERA, seen)
+        val data = result.data
+        val uri = data?.data ?: data?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+        if (uri == null) {
+            bridge.dispatch(ImportEvent.PickCancelled)
+            return@rememberLauncherForActivityResult
         }
+        deliverPick(context, bridge, uri, "image/jpeg", ImportSheetLogic.SOURCE_CAMERA)
     }
-    val photoVisible = state.frame == ImportFrame.PhotoEmpty || state.frame == ImportFrame.PhotoReady || state.frame == ImportFrame.PhotoUploading
+    val photoVisible = ImportSheetLogic.showsPhotoPage(state)
     LaunchedEffect(photoVisible) {
         if (!photoVisible) return@LaunchedEffect
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -221,8 +221,17 @@ internal fun ImportSheetHost(
                     album.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 ImportSheetLogic.AlbumRoute.DeviceGallery -> openDeviceGallery(gallery)
             }
-            "file" -> file.launch("*/*")
+            "file" -> {
+                try {
+                    file.launch("*/*")
+                } catch (_: ActivityNotFoundException) {
+                    bridge.dispatch(ImportEvent.PickCancelled)
+                }
+            }
         }
+    }
+    LaunchedEffect(entry) {
+        if (bridge.consumeFileLaunch()) bridge.dispatch(ImportEvent.File)
     }
     LaunchedEffect(toast) {
         if (toast.isEmpty()) return@LaunchedEffect
@@ -231,9 +240,9 @@ internal fun ImportSheetHost(
     }
 
     Box(Modifier.fillMaxSize()) {
-        if (state.frame == ImportFrame.PhotoEmpty || state.frame == ImportFrame.PhotoReady || state.frame == ImportFrame.PhotoUploading) {
+        if (photoVisible) {
             PhotoFrame(state, preview, shots, cameraGranted, captureHandle, { bridge.removeShot(it) }) { bridge.dispatch(it) }
-        } else {
+        } else if (!ImportSheetLogic.holdsFilePicker(state)) {
             Box(Modifier.fillMaxSize().background(dim).quietClick { bridge.dispatch(ImportEvent.Dim) })
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
                 when (state.frame) {
@@ -805,6 +814,13 @@ internal data class ImportShot(
 
 private class SheetBridge(entry: ImportEntry) {
     var logic: ImportState = ImportSheetLogic.start(entry)
+    private var fileLaunchArmed: Boolean = entry == ImportEntry.File
+
+    fun consumeFileLaunch(): Boolean {
+        if (!fileLaunchArmed) return false
+        fileLaunchArmed = false
+        return true
+    }
     var payload: ByteArray? = null
     var payloadType: String = ""
     var payloadName: String? = null
@@ -891,18 +907,30 @@ private fun openDeviceGallery(gallery: ActivityResultLauncher<Intent>) {
     }
 }
 
+private fun deliverPick(
+    context: android.content.Context,
+    bridge: SheetBridge,
+    uri: Uri,
+    fallbackType: String,
+    source: String,
+) {
+    bridge.dispatch(ImportEvent.DismissMenu)
+    val token = bridge.session
+    acceptUri(context, uri, fallbackType, token) { loaded, seen ->
+        if (loaded == null) bridge.dispatch(ImportEvent.PickCancelled) else bridge.accept(loaded, source, seen)
+    }
+}
+
 private fun acceptUri(
     context: android.content.Context,
     uri: Uri,
     fallbackType: String,
     token: Int,
-    onLoaded: (Loaded, Int) -> Unit,
+    onLoaded: (Loaded?, Int) -> Unit,
 ) {
     Thread {
         val loaded = readUri(context, uri, fallbackType)
-        Handler(Looper.getMainLooper()).post {
-            if (loaded != null) onLoaded(loaded, token)
-        }
+        Handler(Looper.getMainLooper()).post { onLoaded(loaded, token) }
     }.start()
 }
 

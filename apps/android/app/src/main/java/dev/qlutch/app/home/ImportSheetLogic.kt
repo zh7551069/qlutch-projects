@@ -32,6 +32,7 @@ internal data class ImportState(
     val packQuery: String = "",
     val selectedPack: String = ImportSheetLogic.samplePacks.first(),
     val busy: Boolean = false,
+    val pendingFile: Boolean = false,
 )
 
 internal sealed class ImportEvent {
@@ -56,6 +57,7 @@ internal sealed class ImportEvent {
     data class SelectPack(val title: String) : ImportEvent()
     data class Search(val query: String) : ImportEvent()
     data class Finished(val ok: Boolean) : ImportEvent()
+    data object PickCancelled : ImportEvent()
 }
 
 internal sealed class ImportCommand {
@@ -122,12 +124,23 @@ internal object ImportSheetLogic {
             ImportEntry.Plus, ImportEntry.PackPlus -> fresh.copy(frame = ImportFrame.Plus)
             ImportEntry.Photo -> fresh.copy(frame = ImportFrame.PhotoEmpty)
             ImportEntry.More -> fresh.copy(frame = ImportFrame.More)
-            ImportEntry.File -> fresh.copy(frame = ImportFrame.PhotoEmpty, menu = true)
+            ImportEntry.File -> fresh.copy(frame = ImportFrame.PhotoEmpty, pendingFile = true)
         }
+    }
+
+    /** True while 文件 is waiting on the system file picker, before a file is chosen. */
+    fun holdsFilePicker(state: ImportState): Boolean = state.presented && state.pendingFile && !state.hasPick
+
+    fun showsPhotoPage(state: ImportState): Boolean {
+        if (holdsFilePicker(state)) return false
+        return state.frame == ImportFrame.PhotoEmpty ||
+            state.frame == ImportFrame.PhotoReady ||
+            state.frame == ImportFrame.PhotoUploading
     }
 
     fun frameId(state: ImportState): String = when {
         !state.presented -> ""
+        holdsFilePicker(state) -> ""
         state.frame == ImportFrame.PhotoEmpty && state.menu -> ID_PHOTO_MENU
         state.frame == ImportFrame.PhotoReady && state.menu -> ID_PHOTO_MENU
         else -> when (state.frame) {
@@ -150,7 +163,7 @@ internal object ImportSheetLogic {
     }
 
     fun showShutter(state: ImportState): Boolean {
-        if (state.busy || state.menu) return false
+        if (state.busy || state.menu || holdsFilePicker(state)) return false
         return state.frame == ImportFrame.PhotoEmpty || state.frame == ImportFrame.PhotoReady
     }
 
@@ -182,8 +195,9 @@ internal object ImportSheetLogic {
                     state to ImportCommand.Capture
                 }
             }
-            ImportEvent.Album -> if (state.menu) state to ImportCommand.PickAlbum else state to null
-            ImportEvent.File -> if (state.menu) state to ImportCommand.PickFile else state to null
+            ImportEvent.Album -> if (state.menu) state.copy(menu = false) to ImportCommand.PickAlbum else state to null
+            ImportEvent.File -> if (state.menu || state.pendingFile) state.copy(menu = false) to ImportCommand.PickFile else state to null
+            ImportEvent.PickCancelled -> onPickCancelled(state)
             is ImportEvent.Picked -> onPicked(state, event.source)
             is ImportEvent.Focus -> onFocus(state, event.source)
             is ImportEvent.CloseSlot -> onCloseSlot(state, event.slot)
@@ -226,11 +240,19 @@ internal object ImportSheetLogic {
         return state.copy(
             frame = ImportFrame.PhotoReady,
             menu = false,
+            pendingFile = false,
             hasPick = true,
             pickSource = source,
             slots = SampleSlot.entries.toSet(),
             busy = false,
         ) to null
+    }
+
+    private fun onPickCancelled(state: ImportState): Pair<ImportState, ImportCommand?> {
+        if (state.pendingFile && !state.hasPick) {
+            return state.copy(presented = false, pendingFile = false, menu = false, busy = false) to ImportCommand.Dismiss
+        }
+        return state.copy(menu = false) to null
     }
 
     private fun onCloseSlot(state: ImportState, slot: SampleSlot): Pair<ImportState, ImportCommand?> {
