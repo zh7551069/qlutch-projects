@@ -19,7 +19,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.awt.image.BufferedImage
 import java.io.File
+import javax.imageio.ImageIO
+import kotlin.math.abs
+import kotlin.math.min
 
 class HomeRulesTest {
     @Test
@@ -202,9 +206,9 @@ class HomeRulesTest {
         assertEquals("46b9320985fcb6fcbbbf5ebec6fa4f2a72462157", HomeArt.wave)
         assertEquals("7a451af7829688c7143ffb75b1d164f195866f96", HomeArt.pkChat)
         assertEquals("0439dfd9f8b0a8991894aea6a213f010515d6eee", HomeArt.sidebarAvatar)
-        assertEquals("014eb2025aafe9adf122ce75b292de0fe966130e", HomeArt.tabPractice)
-        assertEquals("6a573e2bfae477d986b3cb18a5c54b29fa96cbdc", HomeArt.tabPk)
-        assertEquals("81e5b41a6107990cdf25f88f3132f891cb630b8f", HomeArt.tabFriends)
+        assertEquals("acca67e209a08a73d66cb1e2a49bbda6db496dd9", HomeArt.tabPractice)
+        assertEquals("49de48c16b816206a89237b46541430db82d6b7e", HomeArt.tabPk)
+        assertEquals("c8db8e573889665fad2420d3a6588512bfea8498", HomeArt.tabFriends)
         val android = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt").readText()
         val ios = repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText()
         val iosArt = repoFile("apps/ios/Qlutch/Home/HomeRules.swift").readText()
@@ -214,7 +218,20 @@ class HomeRulesTest {
         assertFalse(ios.contains("TimelineView"))
         assertTrue(android.contains("HomeArt.sidebarAvatar"))
         assertTrue(ios.contains("HomeArt.sidebarAvatar"))
-        for (name in listOf(HomeArt.map, HomeArt.fabGamepad, HomeArt.tabHome, HomeArt.tabMe, HomeArt.livePk, HomeArt.wave, HomeArt.pkChat)) {
+        assertTrue(android.contains("requiredSize(47.67.dp)"))
+        assertTrue(android.contains("requiredSize(59.33.dp)"))
+        assertTrue(android.contains("requiredSize(62.dp)"))
+        assertTrue(android.contains("requiredSize(58.67.dp)"))
+        assertTrue(android.contains("requiredSize(60.48.dp)"))
+        assertFalse(android.contains(".size(47.67.dp)"))
+        assertFalse(android.contains(".size(59.33.dp)"))
+        assertFalse(android.contains(".size(58.67.dp)"))
+        assertTrue(ios.contains("frame(width: 47.67, height: 47.67)"))
+        assertTrue(ios.contains("frame(width: 59.33, height: 59.33)"))
+        assertTrue(ios.contains("frame(width: 62, height: 62)"))
+        assertTrue(ios.contains("frame(width: 58.67, height: 58.67)"))
+        assertTrue(ios.contains("frame(width: 60.48, height: 60.48)"))
+        for (name in listOf(HomeArt.map, HomeArt.fabGamepad, HomeArt.tabHome, HomeArt.tabPractice, HomeArt.tabPk, HomeArt.tabFriends, HomeArt.tabMe, HomeArt.livePk, HomeArt.wave, HomeArt.pkChat)) {
             assertTrue(iosArt.contains(name))
             val bridge = repoFile("design/bridge-export/home-20261130/images/$name.png").readBytes()
             assertTrue(bridge.contentEquals(repoFile("apps/android/app/src/main/assets/home/$name.png").readBytes()))
@@ -223,6 +240,69 @@ class HomeRulesTest {
         val harmony = repoFile("apps/harmony/entry/src/main/ets/home/HomeRules.ets").readText()
         assertTrue(harmony.contains("1cbe315c9ad18d4b4b48eb45ebabb3f41d01b90a"))
         assertTrue(harmony.contains("0439dfd9f8b0a8991894aea6a213f010515d6eee"))
+    }
+
+    @Test
+    fun tabGlyphsMatchTheHome20261130Frames() {
+        val html = repoFile("design/bridge-export/home-20261130/index.html").readText()
+        assertEquals(6, count(html, "h-[47.67px] left-[-5.83px] top-[10.67px] w-[47.67px]"))
+        assertEquals(6, count(html, "h-[59.33px] left-[-11.67px] top-[5px] w-[59.33px]"))
+        assertEquals(6, count(html, "h-[62px] left-[4px] top-[4px] w-[62px]"))
+        assertEquals(6, count(html, "h-[58.67px] left-[-11.33px] top-[5.67px] w-[58.67px]"))
+        assertEquals(6, count(html, "h-[60.48px] left-[-12.24px] top-[-11.74px] w-[60.48px]"))
+        assertEquals(6, count(html, "bar-tab-icons"))
+        val home = place(HomeArt.tabHome, 10.67, 47.67)
+        val practice = place(HomeArt.tabPractice, 5.0, 59.33)
+        val friends = place(HomeArt.tabFriends, 5.67, 58.67)
+        val profile = place(HomeArt.tabMe, 16.0 - 11.74, 60.48)
+        val center = place(HomeArt.tabPk, -20.0 + 4.0, 62.0)
+        for (glyph in listOf(practice, friends)) {
+            assertTrue(abs(glyph.bottom - home.bottom) < 1.0)
+            assertTrue(abs(glyph.height - home.height) < 1.0)
+        }
+        assertTrue(profile.height > home.height + 8.0)
+        assertTrue(center.top < 0.0)
+        assertTrue(center.height > home.height + 10.0)
+    }
+
+    private fun count(text: String, needle: String): Int {
+        var found = 0
+        var from = 0
+        while (true) {
+            val at = text.indexOf(needle, from)
+            if (at < 0) return found
+            found += 1
+            from = at + needle.length
+        }
+    }
+
+    private fun place(name: String, originY: Double, box: Double): Glyph {
+        val image = ImageIO.read(repoFile("design/bridge-export/home-20261130/images/$name.png"))
+        val bounds = opaqueBounds(image)
+        val scale = min(box / image.width, box / image.height)
+        return Glyph(
+            top = originY + bounds[1] * scale,
+            bottom = originY + bounds[3] * scale,
+        )
+    }
+
+    private fun opaqueBounds(image: BufferedImage): IntArray {
+        var minX = image.width
+        var minY = image.height
+        var maxX = -1
+        var maxY = -1
+        for (y in 0 until image.height) {
+            for (x in 0 until image.width) {
+                val alpha = image.getRGB(x, y) ushr 24 and 0xff
+                if (alpha > 16) {
+                    if (x < minX) minX = x
+                    if (y < minY) minY = y
+                    if (x > maxX) maxX = x
+                    if (y > maxY) maxY = y
+                }
+            }
+        }
+        return intArrayOf(minX, minY, maxX + 1, maxY + 1)
     }
 
     private fun repoFile(relative: String): File {
@@ -267,4 +347,8 @@ class HomeRulesTest {
             "READY_HOME",
         )
     }
+}
+
+private class Glyph(val top: Double, val bottom: Double) {
+    val height: Double get() = bottom - top
 }

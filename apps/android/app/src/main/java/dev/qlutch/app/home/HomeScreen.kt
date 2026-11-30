@@ -594,8 +594,10 @@ internal fun BridgeTab(
             .clickable(onClick = onClick),
     ) {
         when (kind) {
-            TabKind.Home -> HomeAsset(art, Modifier.offset(x = (-5.83).dp, y = 10.67.dp).size(47.67.dp))
-            TabKind.Practice -> HomeAsset(art, Modifier.offset(x = (-11.67).dp, y = 5.dp).size(59.33.dp))
+            // requiredSize: these boxes are wider than the 36dp column. Modifier.size
+            // would clamp them to that column and shrink the glyph off the bridge baseline.
+            TabKind.Home -> HomeAsset(art, Modifier.offset(x = (-5.83).dp, y = 10.67.dp).requiredSize(47.67.dp))
+            TabKind.Practice -> HomeAsset(art, Modifier.offset(x = (-11.67).dp, y = 5.dp).requiredSize(59.33.dp))
             TabKind.Center -> Box(
                 Modifier
                     .size(70.dp)
@@ -603,9 +605,9 @@ internal fun BridgeTab(
                     .background(Color.White, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                HomeAsset(art, Modifier.size(62.dp))
+                HomeAsset(art, Modifier.requiredSize(62.dp))
             }
-            TabKind.Friends -> HomeAsset(art, Modifier.offset(x = (-11.33).dp, y = 5.67.dp).size(58.67.dp))
+            TabKind.Friends -> HomeAsset(art, Modifier.offset(x = (-11.33).dp, y = 5.67.dp).requiredSize(58.67.dp))
             TabKind.Profile -> HomeAsset(
                 art,
                 Modifier.offset(x = (-12.24).dp, y = (16 - 11.74).dp).requiredSize(60.48.dp),
