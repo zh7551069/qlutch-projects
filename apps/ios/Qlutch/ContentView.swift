@@ -40,13 +40,14 @@ struct RootView: View {
 
     @State private var tab = ShellTab.home
     @State private var homeDrawer = false
+    @State private var homeImport = false
 
     private var shell: some View {
         ZStack(alignment: .bottom) {
             Group {
                 switch tab {
                 case .home:
-                    HomeScreen(accessToken: accessToken, onDrawerChange: { homeDrawer = $0 })
+                    HomeScreen(accessToken: accessToken, onDrawerChange: { homeDrawer = $0 }, onImportChange: { homeImport = $0 })
                 case .practice:
                     PlaceholderPage(title: "做题", health: health)
                 case .pk:
@@ -58,7 +59,7 @@ struct RootView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if !homeDrawer {
+            if !homeDrawer && !homeImport {
                 tabFooter
             }
         }

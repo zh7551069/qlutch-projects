@@ -91,6 +91,7 @@ private val tabs = listOf(
 private fun Shell(accessToken: String) {
     var selected by remember { mutableStateOf(0) }
     var homeDrawer by remember { mutableStateOf(false) }
+    var homeImport by remember { mutableStateOf(false) }
     val health = remember { mutableStateOf("尚未检查") }
     val density = LocalDensity.current
     val threeButton = WindowInsets.tappableElement.getBottom(density) > 0
@@ -118,6 +119,7 @@ private fun Shell(accessToken: String) {
                 accessToken = accessToken,
                 bottomInset = bottomInset,
                 onDrawerChange = { homeDrawer = it },
+                onImportChange = { homeImport = it },
             )
         } else {
             val tab = tabs[selected]
@@ -135,7 +137,7 @@ private fun Shell(accessToken: String) {
                 Text("这里没有进度，也没有业务数据。")
             }
         }
-        if (!homeDrawer) {
+        if (!homeDrawer && !homeImport) {
             TabFooter(selected, bottomInset) { selected = it }
         }
     }

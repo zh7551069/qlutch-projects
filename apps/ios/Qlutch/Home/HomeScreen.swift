@@ -3,10 +3,12 @@ import SwiftUI
 struct HomeScreen: View {
     let accessToken: String
     var onDrawerChange: (Bool) -> Void = { _ in }
+    var onImportChange: (Bool) -> Void = { _ in }
     @State private var live = HomeRules.unavailable()
     @State private var preview = -1
     @State private var drawer = false
     @State private var notice = ""
+    @State private var importEntry: ImportEntry?
     private let frames = HomeRules.bridgeFrames()
 
     private var view: HomePresentation {
@@ -23,6 +25,10 @@ struct HomeScreen: View {
                 Sidebar(userLabel: view.userLabel, onClose: { setDrawer(false) }, onEntry: { notice = $0 })
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+            if let importEntry {
+                ImportSheetHost(accessToken: accessToken, entry: importEntry, onDismiss: { self.importEntry = nil }, onToast: { notice = $0 })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(HomeTone.page)
@@ -30,7 +36,13 @@ struct HomeScreen: View {
         .onChange(of: view.frameId) { _, _ in
             setDrawer(view.drawer)
         }
-        .onDisappear { onDrawerChange(false) }
+        .onChange(of: importEntry) { _, entry in
+            onImportChange(entry != nil)
+        }
+        .onDisappear {
+            onDrawerChange(false)
+            onImportChange(false)
+        }
     }
 
     private func setDrawer(_ open: Bool) {
@@ -93,7 +105,7 @@ struct HomeScreen: View {
                 HStack {
                     Text("我的知识包").font(.system(size: 16, weight: .bold))
                     Spacer()
-                    Button("+") { notice = "导入入口已留，不重做首包流程" }
+                    Button("+") { importEntry = .packPlus }
                         .foregroundStyle(HomeTone.ink)
                 }
                 if let empty = view.packsEmpty {
@@ -190,7 +202,7 @@ struct HomeScreen: View {
 
     private var wantRow: some View {
         HStack(spacing: 8) {
-            Button("+") { notice = "导入入口已留，不重做首包流程" }
+            Button("+") { importEntry = .plus }
                 .frame(width: 40, height: 40)
                 .background(HomeTone.card, in: Circle())
                 .foregroundStyle(HomeTone.ink)
@@ -205,8 +217,8 @@ struct HomeScreen: View {
 
     private var quickRow: some View {
         HStack(spacing: 8) {
-            ForEach(["文件", "照片", "更多"], id: \.self) { label in
-                Button(label) { notice = "导入入口已留，不重做首包流程" }
+            ForEach([("文件", ImportEntry.file), ("照片", ImportEntry.photo), ("更多", ImportEntry.more)], id: \.0) { item in
+                Button(item.0) { importEntry = item.1 }
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(HomeTone.ink)
                     .frame(maxWidth: .infinity)
