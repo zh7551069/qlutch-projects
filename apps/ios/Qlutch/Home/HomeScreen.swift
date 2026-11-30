@@ -158,10 +158,13 @@ struct HomeScreen: View {
                 Button {
                     notice = "对局入口已留，对局页不在本包"
                 } label: {
-                    Text("PK").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                    HomeAsset(name: HomeArt.fabGamepad)
+                        .frame(width: 40, height: 40)
                         .frame(width: 56, height: 56)
                         .background(HomeTone.ink, in: Circle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("PK")
             }
             .padding(.trailing, 16)
         }
@@ -275,20 +278,17 @@ struct HomeScreen: View {
 
 private struct StudyFloat: View {
     var body: some View {
-        TimelineView(.animation) { context in
-            let elapsed = context.date.timeIntervalSinceReferenceDate
-            let dy = HomeRules.floatOffset(elapsed: elapsed)
-            ZStack(alignment: .topLeading) {
-                HomeAsset(name: HomeArt.character)
-                    .frame(width: 150, height: 146)
-                    .offset(x: 26, y: 31 + dy)
-                HomeAsset(name: HomeArt.lettering)
-                    .frame(width: 139, height: 46)
-                    .offset(x: 201, y: 80)
-            }
-            .frame(maxWidth: .infinity, minHeight: 201, alignment: .topLeading)
+        ZStack(alignment: .topLeading) {
+            HomeAsset(name: HomeArt.map)
+                .frame(width: 358, height: 201.38)
+            HomeAsset(name: HomeArt.character)
+                .frame(width: 150.47, height: 146.18)
+                .offset(x: 26.48, y: 30.95)
+            HomeAsset(name: HomeArt.lettering)
+                .frame(width: 138.54, height: 46.43)
+                .offset(x: 200.82, y: 41.77)
         }
-        .padding(.trailing, 16)
+        .frame(width: 358, height: 201.38, alignment: .topLeading)
     }
 }
 
@@ -365,14 +365,34 @@ private struct PkCardView: View {
                     Text(card.title).font(.system(size: 13)).foregroundStyle(HomeTone.muted)
                 }
             }
-            HStack {
-                Button("开始") { onEntry("开始只留入口，对局页不在本包") }
-                    .font(.system(size: 13, weight: .semibold))
-                    .padding(.horizontal, 16).padding(.vertical, 8)
-                    .background(HomeTone.page, in: Capsule())
-                    .foregroundStyle(HomeTone.ink)
-                Button("挥") { onEntry("挥手只留入口") }.frame(width: 36, height: 36).background(HomeTone.card, in: Circle()).foregroundStyle(HomeTone.ink)
-                Button("话") { onEntry("对话只留入口") }.frame(width: 36, height: 36).background(HomeTone.card, in: Circle()).foregroundStyle(HomeTone.ink)
+            HStack(spacing: 8) {
+                Button { onEntry("开始只留入口，对局页不在本包") } label: {
+                    HStack(spacing: 6) {
+                        HomeAsset(name: HomeArt.livePk).frame(width: 32, height: 32)
+                        Text("开始").font(.system(size: 13, weight: .semibold)).foregroundStyle(HomeTone.ink)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 36)
+                    .overlay(RoundedRectangle(cornerRadius: 25).stroke(HomeTone.line, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("开始")
+                Button { onEntry("挥手只留入口") } label: {
+                    HomeAsset(name: HomeArt.wave)
+                        .frame(width: 26, height: 26)
+                        .frame(width: 36, height: 36)
+                        .overlay(Circle().stroke(HomeTone.line, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("打招呼")
+                Button { onEntry("对话只留入口") } label: {
+                    HomeAsset(name: HomeArt.pkChat)
+                        .frame(width: 26, height: 26)
+                        .frame(width: 36, height: 36)
+                        .overlay(Circle().stroke(HomeTone.line, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("发消息")
             }
         }
         .padding(16)
@@ -483,7 +503,7 @@ private struct Sidebar: View {
                 row("最近对话", "对话", "最近对话入口已留")
                 Spacer()
                 HStack {
-                    HomeAsset(name: HomeArt.tabMe, crop: true).frame(width: 48, height: 48).clipShape(Circle())
+                    HomeAsset(name: HomeArt.sidebarAvatar, crop: true).frame(width: 48, height: 48).clipShape(Circle())
                     Text(userLabel).font(.system(size: 14, weight: .semibold))
                 }
                 .padding(.horizontal, 10)
@@ -565,10 +585,9 @@ struct BridgeTab: View {
         case .friends:
             HomeAsset(name: art).frame(width: 58.67, height: 58.67).offset(x: -11.33, y: 5.67)
         case .profile:
-            HomeAsset(name: art, crop: true)
-                .frame(width: 36, height: 36)
-                .clipShape(Circle())
-                .offset(y: 16)
+            HomeAsset(name: art)
+                .frame(width: 60.48, height: 60.48)
+                .offset(x: -12.24, y: 16 - 11.74)
         }
     }
 }

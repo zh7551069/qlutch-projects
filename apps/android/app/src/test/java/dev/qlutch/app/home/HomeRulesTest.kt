@@ -19,6 +19,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class HomeRulesTest {
     @Test
@@ -189,6 +190,49 @@ class HomeRulesTest {
         assertEquals("#00BFA6", HomeRules.crystalArcColor("mastered", 100))
         assertEquals("#6C5CE7", HomeRules.crystalArcColor(null, 55))
         assertEquals("2天前", HomeRules.relativeLabel("2026-11-27T00:00:00Z", "2026-11-29T00:00:00Z"))
+    }
+
+    @Test
+    fun homeBridgeIconsStayOnTheLockedHashes() {
+        assertEquals("a1a5b23c12d3a9077a13a2e4ad15888e99059b2e", HomeArt.map)
+        assertEquals("bf95226a365a1b8d5e995f5a7b2bbff831ed46c1", HomeArt.fabGamepad)
+        assertEquals("8ea0508bbe1f6e1f0647d5777ed87cb5667e5d53", HomeArt.tabHome)
+        assertEquals("464f6ee06cbf30d6aca59a0926319f0b390af797", HomeArt.tabMe)
+        assertEquals("acca67e209a08a73d66cb1e2a49bbda6db496dd9", HomeArt.livePk)
+        assertEquals("46b9320985fcb6fcbbbf5ebec6fa4f2a72462157", HomeArt.wave)
+        assertEquals("7a451af7829688c7143ffb75b1d164f195866f96", HomeArt.pkChat)
+        assertEquals("0439dfd9f8b0a8991894aea6a213f010515d6eee", HomeArt.sidebarAvatar)
+        assertEquals("014eb2025aafe9adf122ce75b292de0fe966130e", HomeArt.tabPractice)
+        assertEquals("6a573e2bfae477d986b3cb18a5c54b29fa96cbdc", HomeArt.tabPk)
+        assertEquals("81e5b41a6107990cdf25f88f3132f891cb630b8f", HomeArt.tabFriends)
+        val android = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt").readText()
+        val ios = repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText()
+        val iosArt = repoFile("apps/ios/Qlutch/Home/HomeRules.swift").readText()
+        assertTrue(android.contains("y = 41.77.dp"))
+        assertTrue(ios.contains("y: 41.77"))
+        assertFalse(android.contains("rememberInfiniteTransition"))
+        assertFalse(ios.contains("TimelineView"))
+        assertTrue(android.contains("HomeArt.sidebarAvatar"))
+        assertTrue(ios.contains("HomeArt.sidebarAvatar"))
+        for (name in listOf(HomeArt.map, HomeArt.fabGamepad, HomeArt.tabHome, HomeArt.tabMe, HomeArt.livePk, HomeArt.wave, HomeArt.pkChat)) {
+            assertTrue(iosArt.contains(name))
+            val bridge = repoFile("design/bridge-export/home-20261130/images/$name.png").readBytes()
+            assertTrue(bridge.contentEquals(repoFile("apps/android/app/src/main/assets/home/$name.png").readBytes()))
+            assertTrue(bridge.contentEquals(repoFile("apps/ios/Qlutch/HomeAssets/$name.png").readBytes()))
+        }
+        val harmony = repoFile("apps/harmony/entry/src/main/ets/home/HomeRules.ets").readText()
+        assertTrue(harmony.contains("1cbe315c9ad18d4b4b48eb45ebabb3f41d01b90a"))
+        assertTrue(harmony.contains("0439dfd9f8b0a8991894aea6a213f010515d6eee"))
+    }
+
+    private fun repoFile(relative: String): File {
+        var dir = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        repeat(8) {
+            val candidate = File(dir, relative)
+            if (candidate.exists()) return candidate
+            dir = dir.parentFile ?: return candidate
+        }
+        error("Missing $relative")
     }
 
     private fun emptySnapshot(): HomeSnapshot = snapshot(ItemListOnlineChallenges(emptyList()))
