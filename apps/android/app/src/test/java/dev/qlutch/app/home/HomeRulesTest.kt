@@ -21,6 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.awt.image.BufferedImage
 import java.io.File
+import java.security.MessageDigest
 import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -187,8 +188,28 @@ class HomeRulesTest {
         assertEquals(0f, HomeRules.floatOffsetPx(0), 0.05f)
         assertEquals(-20f, HomeRules.floatOffsetPx(2000), 0.05f)
         assertEquals(0f, HomeRules.floatOffsetPx(4000), 0.05f)
+        assertEquals(-20f, HomeRules.floatOffsetPx(6000), 0.05f)
         val quarter = HomeRules.floatOffsetPx(1000)
         assertTrue(quarter < -9f && quarter > -11f)
+        // Midway through the first half is not the cosine stand-in. ease-in-out
+        // cubic-bezier(0.42, 0, 0.58, 1) is about -2.58px at 500ms.
+        assertEquals(-2.583f, HomeRules.floatOffsetPx(500), 0.05f)
+        assertEquals(-2.583f, HomeRules.floatOffsetPx(3500), 0.05f)
+        val scaled = HomeRules.floatAmplitudeForSlot(HomeRules.STUDY_SLOT_WIDTH)
+        assertEquals(20f * 358f / 1920f, scaled, 0.001f)
+        assertEquals(-scaled, HomeRules.floatOffsetPx(2000, scaled), 0.001f)
+        assertEquals(0f, HomeRules.floatOffsetPx(0, scaled), 0.001f)
+        val place = HomeRules.studyPlacement(HomeRules.STUDY_SLOT_WIDTH)
+        assertEquals(41.77f, place.letteringY, 0.02f)
+        assertEquals(200.82f, place.letteringX, 0.02f)
+        assertEquals(30.95f, place.characterY, 0.02f)
+        assertEquals(26.48f, place.characterX, 0.02f)
+        assertEquals(44f, place.letteringGapAboveBoard * (1920f / 358f), 0.05f)
+        assertTrue(place.letteringGapAboveBoard > 0f)
+        assertTrue(place.letteringInkBottom < place.boardTop)
+        val wide = HomeRules.studyPlacement(1920f)
+        assertEquals(44f, wide.letteringGapAboveBoard, 0.01f)
+        assertEquals(20f, HomeRules.floatAmplitudeForSlot(1920f), 0.01f)
         assertNull(HomeRules.crystalArcColor("unlearned", 0))
         assertEquals("#8E84B8", HomeRules.crystalArcColor("dusty", 20))
         assertEquals("#6C5CE7", HomeRules.crystalArcColor("half_cleared", 55))
@@ -213,10 +234,30 @@ class HomeRulesTest {
         val android = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt").readText()
         val ios = repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText()
         val iosArt = repoFile("apps/ios/Qlutch/Home/HomeRules.swift").readText()
-        assertTrue(android.contains("y = 41.77.dp"))
-        assertTrue(ios.contains("y: 41.77"))
-        assertFalse(android.contains("rememberInfiniteTransition"))
-        assertFalse(ios.contains("TimelineView"))
+        assertTrue(android.contains("place.letteringY"))
+        assertTrue(ios.contains("place.letteringY"))
+        assertFalse(android.contains("80.18"))
+        assertFalse(ios.contains("80.18"))
+        assertTrue(android.contains("floatOffsetPx"))
+        assertTrue(android.contains("ReduceMotion.isEnabled"))
+        assertTrue(android.contains("place.characterY.dp + dy"))
+        assertTrue(ios.contains("TimelineView"))
+        assertTrue(ios.contains("accessibilityReduceMotion"))
+        assertTrue(ios.contains("place.characterY + dy"))
+        assertTrue(ios.contains("floatOffset"))
+        val characterSha = "2c186fd8992698225f039b89f5df3160a336e2f833c1450cd7fc780356223f7b"
+        val sceneSha = "504f62ac56bfb40d7fc9a85c6da338c4d422e2354a54e82769883cdb61b7f901"
+        val letteringSha = "bcda5317d3494e52467f0fe757854063df00c31f173aace99b2ea69a0d9c799d"
+        assertEquals(characterSha, sha256(repoFile("apps/android/app/src/main/assets/home/${HomeArt.character}.png")))
+        assertEquals(characterSha, sha256(repoFile("apps/ios/Qlutch/HomeAssets/${HomeArt.character}.png")))
+        assertEquals(sceneSha, sha256(repoFile("apps/android/app/src/main/assets/home/${HomeArt.map}.png")))
+        assertEquals(sceneSha, sha256(repoFile("apps/ios/Qlutch/HomeAssets/${HomeArt.map}.png")))
+        assertEquals(letteringSha, sha256(repoFile("apps/android/app/src/main/assets/home/${HomeArt.lettering}.png")))
+        assertEquals(letteringSha, sha256(repoFile("apps/ios/Qlutch/HomeAssets/${HomeArt.lettering}.png")))
+        val bridgeCharacter = repoFile("design/bridge-export/home-20261130/images/fee2c25673144a8c1bc2932d290a132de415697c.png")
+        assertEquals("cc49d34863eb965ee9ee8184c83878d6549cc7e1881d1be05f93f63c526dd519", sha256(bridgeCharacter))
+        assertFalse(android.contains("fee2c25673144a8c1bc2932d290a132de415697c"))
+        assertFalse(iosArt.contains("fee2c25673144a8c1bc2932d290a132de415697c"))
         assertTrue(android.contains("HomeArt.sidebarAvatar"))
         assertTrue(ios.contains("HomeArt.sidebarAvatar"))
         assertTrue(android.contains("SlotGlyph(art, 47.67.dp, (-5.83).dp, 10.67.dp)"))
@@ -399,6 +440,12 @@ class HomeRulesTest {
             }
         }
         return intArrayOf(minX, minY, maxX + 1, maxY + 1)
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        digest.update(file.readBytes())
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun repoFile(relative: String): File {

@@ -281,18 +281,28 @@ struct HomeScreen: View {
 }
 
 private struct StudyFloat: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            HomeAsset(name: HomeArt.map)
-                .frame(width: 358, height: 201.38)
-            HomeAsset(name: HomeArt.character)
-                .frame(width: 150.47, height: 146.18)
-                .offset(x: 26.48, y: 30.95)
-            HomeAsset(name: HomeArt.lettering)
-                .frame(width: 138.54, height: 46.43)
-                .offset(x: 200.82, y: 41.77)
+        let place = HomeRules.studyPlacement(slotWidth: HomeRules.studySlotWidth)
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { timeline in
+            let dy = reduceMotion ? 0 : HomeRules.floatOffset(
+                elapsed: timeline.date.timeIntervalSinceReferenceDate,
+                amplitude: HomeRules.floatAmplitudeForSlot(place.slotWidth)
+            )
+            ZStack(alignment: .topLeading) {
+                HomeAsset(name: HomeArt.map)
+                    .frame(width: place.slotWidth, height: place.slotHeight)
+                HomeAsset(name: HomeArt.character)
+                    .frame(width: place.characterW, height: place.characterH)
+                    .offset(x: place.characterX, y: place.characterY + dy)
+                HomeAsset(name: HomeArt.lettering)
+                    .frame(width: place.letteringW, height: place.letteringH)
+                    .offset(x: place.letteringX, y: place.letteringY)
+            }
+            .frame(width: place.slotWidth, height: place.slotHeight, alignment: .topLeading)
+            .background(HomeTone.page)
         }
-        .frame(width: 358, height: 201.38, alignment: .topLeading)
     }
 }
 
