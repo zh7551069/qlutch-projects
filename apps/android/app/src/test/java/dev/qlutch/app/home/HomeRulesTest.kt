@@ -23,6 +23,7 @@ import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.min
 
 class HomeRulesTest {
@@ -295,6 +296,53 @@ class HomeRulesTest {
         assertFalse(sheet.contains("pickKind == \"album\" && ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable"))
     }
 
+    @Test
+    fun sidePressCircleIsSharedAndWrapsEachGlyph() {
+        assertEquals(64f, TabIconLayout.pressDiameter, 0.01f)
+        assertEquals(68f, TabIconLayout.slotHeight, 0.01f)
+        assertTrue(TabIconLayout.pressCircleTop() > 0f)
+        assertTrue(TabIconLayout.pressCircleTop() + TabIconLayout.pressDiameter <= TabIconLayout.slotHeight)
+        val axis = TabIconLayout.slotX[2] + TabIconLayout.centerSlot / 2f
+        assertEquals(TabIconLayout.barWidth / 2f, axis, 0.01f)
+        assertEquals(axis - TabIconLayout.sideCenterX(0), TabIconLayout.sideCenterX(4) - axis, 0.01f)
+        assertEquals(axis - TabIconLayout.sideCenterX(1), TabIconLayout.sideCenterX(3) - axis, 0.01f)
+        assertEquals(TabIconLayout.pressCircleLeft(0), TabIconLayout.barWidth - TabIconLayout.pressCircleRight(4), 0.01f)
+        assertEquals(TabIconLayout.pressCircleLeft(1), TabIconLayout.barWidth - TabIconLayout.pressCircleRight(3), 0.01f)
+        assertTrue(TabIconLayout.pressCircleLeft(0) >= 0f)
+        assertTrue(TabIconLayout.pressCircleRight(4) <= TabIconLayout.barWidth)
+        val centerLeft = TabIconLayout.slotX[2]
+        val centerRight = centerLeft + TabIconLayout.centerSlot
+        assertTrue(centerLeft - TabIconLayout.pressCircleRight(1) >= 8f)
+        assertTrue(TabIconLayout.pressCircleLeft(3) - centerRight >= 8f)
+
+        val centerX = TabIconLayout.sideSlot / 2.0
+        val centerY = TabIconLayout.slotHeight / 2.0
+        val radius = TabIconLayout.pressDiameter / 2.0
+        val glyphs = listOf(
+            PressGlyph(HomeArt.tabHome, -5.83, 10.67, 47.67),
+            PressGlyph(HomeArt.tabPractice, -11.67, 5.0, 59.33),
+            PressGlyph(HomeArt.tabFriends, -11.33, 5.67, 58.67),
+            PressGlyph(HomeArt.tabMe, -12.24, 16.0 - 11.74, 60.48),
+        )
+        for (glyph in glyphs) {
+            val ink = maxInkRadius(glyph, centerX, centerY)
+            assertTrue("${glyph.name} ink $ink is inside radius $radius", radius - ink >= 4.0)
+        }
+
+        val android = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt").readText()
+        assertTrue(android.contains("if (pressed && !lifted)"))
+        assertTrue(android.contains("indication = null"))
+        assertTrue(android.contains("background(line, CircleShape)"))
+        assertTrue(android.contains("requiredSize(TabIconLayout.pressDiameter.dp)"))
+        assertTrue(android.contains("private val line = Color(0xFFE1E8F0)"))
+        assertTrue(android.contains("Modifier.clickable(onClick = onClick)"))
+        assertTrue(android.contains(".size(70.dp)"))
+        assertTrue(android.contains("requiredSize(62.dp)"))
+        val ios = repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText()
+        assertTrue(ios.contains(".onTapGesture(perform: action)"))
+        assertFalse(ios.contains("pressDiameter"))
+    }
+
     private fun count(text: String, needle: String): Int {
         var found = 0
         var from = 0
@@ -314,6 +362,24 @@ class HomeRulesTest {
             top = originY + bounds[1] * scale,
             bottom = originY + bounds[3] * scale,
         )
+    }
+
+    private fun maxInkRadius(glyph: PressGlyph, centerX: Double, centerY: Double): Double {
+        val image = ImageIO.read(repoFile("design/bridge-export/home-20261130/images/${glyph.name}.png"))
+        val scale = glyph.box / image.width
+        var max = 0.0
+        for (y in 0 until image.height) {
+            for (x in 0 until image.width) {
+                val alpha = image.getRGB(x, y) ushr 24 and 0xff
+                if (alpha > 16) {
+                    val slotX = glyph.x + (x + 0.5) * scale
+                    val slotY = glyph.y + (y + 0.5) * scale
+                    val distance = hypot(slotX - centerX, slotY - centerY)
+                    if (distance > max) max = distance
+                }
+            }
+        }
+        return max
     }
 
     private fun opaqueBounds(image: BufferedImage): IntArray {
@@ -378,6 +444,8 @@ class HomeRulesTest {
         )
     }
 }
+
+private class PressGlyph(val name: String, val x: Double, val y: Double, val box: Double)
 
 private class Glyph(val top: Double, val bottom: Double) {
     val height: Double get() = bottom - top
