@@ -28,6 +28,12 @@ enum HomeRules {
     static let titlePk = "向好友发起 PK"
     static let ctaPreview = "接受邀约"
 
+    /// Home "+" circle and the bottom search chip. Each glyph is half its parent.
+    static let addParent: CGFloat = 40
+    static let searchParent: CGFloat = 44
+    static let glyphParentFraction: CGFloat = 0.5
+    static func glyphHeight(_ parent: CGFloat) -> CGFloat { parent * glyphParentFraction }
+
     static func inviteFill(_ remainingSeconds: Int) -> Double {
         let left = max(0, remainingSeconds)
         return min(1, max(0, 1 - Double(left) / Double(inviteWindow)))

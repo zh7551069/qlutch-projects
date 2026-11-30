@@ -150,7 +150,7 @@ struct HomeScreen: View {
                         Text("搜索知识包").font(.system(size: 14, weight: .semibold)).foregroundStyle(HomeTone.ink)
                     }
                     .padding(.horizontal, 18)
-                    .frame(height: 44)
+                    .frame(height: HomeRules.searchParent)
                     .background(HomeTone.card, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -209,10 +209,19 @@ struct HomeScreen: View {
 
     private var wantRow: some View {
         HStack(spacing: 8) {
-            Button("+") { importEntry = .plus }
-                .frame(width: 40, height: 40)
-                .background(HomeTone.card, in: Circle())
-                .foregroundStyle(HomeTone.ink)
+            Button { importEntry = .plus } label: {
+                HomePlusMark()
+                    .frame(
+                        width: HomeRules.glyphHeight(HomeRules.addParent),
+                        height: HomeRules.glyphHeight(HomeRules.addParent)
+                    )
+                    .frame(width: HomeRules.addParent, height: HomeRules.addParent)
+                    .background(HomeTone.card, in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(HomeTone.ink)
+            .accessibilityLabel("+")
             Button { notice = "我想学入口已留，搜索结果页不在本包" } label: {
                 Text("我想学…").foregroundStyle(HomeTone.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 16)
                     .frame(height: 50)
@@ -490,6 +499,23 @@ private struct CrystalMark: View {
     }
 }
 
+private struct HomePlusMark: View {
+    var body: some View {
+        Canvas { context, size in
+            let stroke = size.width * 0.12
+            var vertical = Path()
+            vertical.move(to: CGPoint(x: size.width / 2, y: stroke / 2))
+            vertical.addLine(to: CGPoint(x: size.width / 2, y: size.height - stroke / 2))
+            var horizontal = Path()
+            horizontal.move(to: CGPoint(x: stroke / 2, y: size.height / 2))
+            horizontal.addLine(to: CGPoint(x: size.width - stroke / 2, y: size.height / 2))
+            let style = StrokeStyle(lineWidth: stroke, lineCap: .round)
+            context.stroke(vertical, with: .color(HomeTone.ink), style: style)
+            context.stroke(horizontal, with: .color(HomeTone.ink), style: style)
+        }
+    }
+}
+
 private struct SearchMark: View {
     var body: some View {
         Canvas { context, size in
@@ -510,7 +536,10 @@ private struct SearchMark: View {
                 style: StrokeStyle(lineWidth: 1.5 * handleScale * unit, lineCap: .round)
             )
         }
-        .frame(width: 16, height: 16)
+        .frame(
+            width: HomeRules.glyphHeight(HomeRules.searchParent),
+            height: HomeRules.glyphHeight(HomeRules.searchParent)
+        )
     }
 }
 

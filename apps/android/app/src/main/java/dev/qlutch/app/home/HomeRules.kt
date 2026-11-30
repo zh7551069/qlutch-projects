@@ -46,6 +46,13 @@ object HomeRules {
     const val TITLE_PK = "向好友发起 PK"
     const val CTA_PREVIEW = "接受邀约"
 
+    /** Home "+" circle and the bottom search chip. Each glyph is half its parent. */
+    const val ADD_PARENT = 40f
+    const val SEARCH_PARENT = 44f
+    const val GLYPH_PARENT_FRACTION = 0.5f
+
+    fun glyphHeight(parent: Float): Float = parent * GLYPH_PARENT_FRACTION
+
     fun inviteFill(remainingSeconds: Int): Float {
         val left = remainingSeconds.coerceAtLeast(0)
         return (1f - left.toFloat() / INVITE_WINDOW_SECONDS).coerceIn(0f, 1f)

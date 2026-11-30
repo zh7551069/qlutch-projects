@@ -302,7 +302,7 @@ private fun BoxScope.HomeDock(bottomInset: Dp, onEntry: (String) -> Unit) {
         Row(
             Modifier
                 .align(Alignment.Center)
-                .height(44.dp)
+                .height(HomeRules.SEARCH_PARENT.dp)
                 .clip(RoundedCornerShape(25.dp))
                 .background(paper)
                 .clickable { onEntry("搜索入口已留，结果页不在本包") }
@@ -412,8 +412,11 @@ private fun rememberStudyCharacterDy(slotWidth: Float): Dp {
 @Composable
 private fun WantRow(onEntry: (String) -> Unit, onImport: (ImportEntry) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(end = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(paper).clickable { onImport(ImportEntry.Plus) }, contentAlignment = Alignment.Center) {
-            Text("+", color = ink, fontSize = 20.sp)
+        Box(
+            Modifier.size(HomeRules.ADD_PARENT.dp).clip(CircleShape).background(paper).clickable { onImport(ImportEntry.Plus) },
+            contentAlignment = Alignment.Center,
+        ) {
+            AddMark(Modifier.size(HomeRules.glyphHeight(HomeRules.ADD_PARENT).dp))
         }
         Box(Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(25.dp)).background(paper).clickable { onEntry("我想学入口已留，搜索结果页不在本包") }, contentAlignment = Alignment.CenterStart) {
             Text("我想学…", color = muted, fontSize = 15.sp, modifier = Modifier.padding(start = 16.dp))
@@ -621,10 +624,22 @@ private fun MenuMark() {
 }
 
 @Composable
+private fun AddMark(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val stroke = size.minDimension * 0.12f
+        val inset = stroke / 2f
+        val center = Offset(size.width / 2f, size.height / 2f)
+        drawLine(ink, Offset(inset, center.y), Offset(size.width - inset, center.y), strokeWidth = stroke, cap = StrokeCap.Round)
+        drawLine(ink, Offset(center.x, inset), Offset(center.x, size.height - inset), strokeWidth = stroke, cap = StrokeCap.Round)
+    }
+}
+
+@Composable
 private fun SearchMark() {
-    // Bridge icon-search is 16×16. The glass svg sits at (2.05, 2.05) sized 10.3
-    // from an 11 viewBox; the handle svg sits at (10.05, 10.05) sized 4.3.
-    Canvas(Modifier.size(16.dp)) {
+    // Bridge icon-search is a 16-unit mark. Drawn at half the search chip so the
+    // glyph height is 50% of that parent. Glass sits at (2.05, 2.05) sized 10.3
+    // from an 11 viewBox; the handle sits at (10.05, 10.05) sized 4.3.
+    Canvas(Modifier.size(HomeRules.glyphHeight(HomeRules.SEARCH_PARENT).dp)) {
         val unit = size.minDimension / 16f
         val circleScale = 10.3f / 11f
         val circleCenter = (2.05f + 5.15f * circleScale) * unit

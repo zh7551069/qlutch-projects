@@ -11,7 +11,7 @@ enum SampleSlot: String, CaseIterable, Hashable {
     case cover, toc, page
 }
 
-enum ImportEntry: Equatable {
+enum ImportEntry: Equatable, Hashable {
     case plus, file, photo, more, packPlus
 }
 
@@ -47,6 +47,7 @@ enum ImportEvent {
     case selectPack(String)
     case search(String)
     case finished(Bool)
+    case pickCancelled
 }
 
 struct ImportState: Equatable {
@@ -61,6 +62,7 @@ struct ImportState: Equatable {
     var packQuery = ""
     var selectedPack = ImportSheetLogic.samplePacks[0]
     var busy = false
+    var pendingFile = false
 }
 
 enum ImportSheetLogic {
@@ -86,9 +88,19 @@ enum ImportSheetLogic {
         case .more: state.frame = .more
         case .file:
             state.frame = .photoEmpty
-            state.menu = true
+            state.pendingFile = true
         }
         return state
+    }
+
+    /// True while 文件 is waiting on the system file picker, before a file is chosen.
+    static func holdsFilePicker(_ state: ImportState) -> Bool {
+        state.presented && state.pendingFile && !state.hasPick
+    }
+
+    static func showsPhotoPage(_ state: ImportState) -> Bool {
+        if holdsFilePicker(state) { return false }
+        return state.frame == .photoEmpty || state.frame == .photoReady || state.frame == .photoUploading
     }
 
     static func continueEnabled(_ state: ImportState) -> Bool {
@@ -100,7 +112,7 @@ enum ImportSheetLogic {
     }
 
     static func showShutter(_ state: ImportState) -> Bool {
-        if state.busy || state.menu { return false }
+        if state.busy || state.menu || holdsFilePicker(state) { return false }
         return state.frame == .photoEmpty || state.frame == .photoReady
     }
 
@@ -138,14 +150,33 @@ enum ImportSheetLogic {
             guard !state.busy, !state.menu, state.frame == .photoEmpty || state.frame == .photoReady else { return (state, nil) }
             return (state, .capture)
         case .album:
-            return state.menu ? (state, .pickAlbum) : (state, nil)
+            guard state.menu else { return (state, nil) }
+            var album = state
+            album.menu = false
+            return (album, .pickAlbum)
         case .file:
-            return state.menu ? (state, .pickFile) : (state, nil)
+            guard state.menu || state.pendingFile else { return (state, nil) }
+            var file = state
+            file.menu = false
+            return (file, .pickFile)
+        case .pickCancelled:
+            if state.pendingFile && !state.hasPick {
+                var cancelled = state
+                cancelled.presented = false
+                cancelled.pendingFile = false
+                cancelled.menu = false
+                cancelled.busy = false
+                return (cancelled, .dismiss)
+            }
+            var closed = state
+            closed.menu = false
+            return (closed, nil)
         case .picked(let source):
             guard source == sourceCamera || source == sourceFile else { return (state, .toastClosed) }
             var next = state
             next.frame = .photoReady
             next.menu = false
+            next.pendingFile = false
             next.hasPick = true
             next.pickSource = source
             next.slots = Set(SampleSlot.allCases)
@@ -281,6 +312,7 @@ struct ImportSheetHost: View {
     @State private var cameraGranted = false
     @State private var capturing = false
     @State private var cameraHandle = ImportCameraHandle()
+    @State private var armedFile: Bool
 
     init(accessToken: String, entry: ImportEntry, onDismiss: @escaping () -> Void, onToast: @escaping (String) -> Void) {
         self.accessToken = accessToken
@@ -288,13 +320,14 @@ struct ImportSheetHost: View {
         self.onDismiss = onDismiss
         self.onToast = onToast
         _state = State(initialValue: ImportSheetLogic.start(entry))
+        _armedFile = State(initialValue: entry == .file)
     }
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            if state.frame == .photoEmpty || state.frame == .photoReady || state.frame == .photoUploading {
+            if ImportSheetLogic.showsPhotoPage(state) {
                 photoFrame
-            } else {
+            } else if !ImportSheetLogic.holdsFilePicker(state) {
                 Color(red: 23 / 255, green: 23 / 255, blue: 51 / 255).opacity(0.45)
                     .ignoresSafeArea()
                     .onTapGesture { dispatch(.dim) }
@@ -314,7 +347,10 @@ struct ImportSheetHost: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .photosPicker(isPresented: $showAlbum, selection: $photoItem, matching: .images)
         .fileImporter(isPresented: $showFile, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
-            guard case .success(let urls) = result, let url = urls.first else { return }
+            guard case .success(let urls) = result, let url = urls.first else {
+                Task { @MainActor in dispatch(.pickCancelled) }
+                return
+            }
             let scoped = url.startAccessingSecurityScopedResource()
             let data = try? Data(contentsOf: url)
             if scoped { url.stopAccessingSecurityScopedResource() }
@@ -322,20 +358,32 @@ struct ImportSheetHost: View {
             let name = url.lastPathComponent
             let bytes = data ?? Data()
             Task { @MainActor in
-                guard !bytes.isEmpty else { return }
+                dispatch(.dismissMenu)
+                guard !bytes.isEmpty else {
+                    dispatch(.pickCancelled)
+                    return
+                }
                 accept(bytes, type: type, source: ImportSheetLogic.sourceFile, name: name)
             }
         }
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
+            dispatch(.dismissMenu)
             Task {
                 let loaded = try? await item.loadTransferable(type: PickedImage.self)
                 await MainActor.run {
                     if let loaded, !loaded.data.isEmpty {
                         accept(loaded.data, type: "image/jpeg", source: ImportSheetLogic.sourceCamera, name: nil)
+                    } else {
+                        dispatch(.pickCancelled)
                     }
                     photoItem = nil
                 }
+            }
+        }
+        .onChange(of: showAlbum) { _, shown in
+            if !shown && photoItem == nil && state.menu {
+                dispatch(.dismissMenu)
             }
         }
         .task(id: toast) {
@@ -347,10 +395,15 @@ struct ImportSheetHost: View {
             guard showsPhoto else { return }
             await refreshCameraAccess()
         }
+        .task(id: entry) {
+            guard armedFile else { return }
+            armedFile = false
+            dispatch(.file)
+        }
     }
 
     private var showsPhoto: Bool {
-        state.frame == .photoEmpty || state.frame == .photoReady || state.frame == .photoUploading
+        ImportSheetLogic.showsPhotoPage(state)
     }
 
     @ViewBuilder private var sheet: some View {

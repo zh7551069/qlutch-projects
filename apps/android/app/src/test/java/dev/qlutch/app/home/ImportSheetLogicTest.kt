@@ -2,6 +2,7 @@ package dev.qlutch.app.home
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,7 +15,7 @@ class ImportSheetLogicTest {
         assertEquals(ImportFrame.Plus, ImportSheetLogic.start(ImportEntry.Plus).frame)
         assertEquals(ImportFrame.Plus, ImportSheetLogic.start(ImportEntry.PackPlus).frame)
         assertEquals(ImportSheetLogic.ID_PHOTO_EMPTY, id(ImportEntry.Photo))
-        assertEquals(ImportSheetLogic.ID_PHOTO_MENU, id(ImportEntry.File))
+        assertEquals("", id(ImportEntry.File))
         assertEquals(ImportSheetLogic.ID_MORE, id(ImportEntry.More))
         assertEquals(ImportSheetLogic.plusEntries, listOf("拍照", "PDF", "视频链接", "ISBN", "书名"))
         assertEquals(ImportSheetLogic.moreEntries, listOf("视频", "笔记", "录音", "知识包"))
@@ -56,6 +57,7 @@ class ImportSheetLogicTest {
         assertEquals(listOf("相册", "从文件选择"), ImportSheetLogic.sourceRows)
         val album = ImportSheetLogic.reduce(state, ImportEvent.Album)
         assertTrue(album.second is ImportCommand.PickAlbum)
+        assertFalse(album.first.menu)
         assertEquals(ImportSheetLogic.AlbumRoute.SystemPhotoPicker, ImportSheetLogic.albumRoute(true))
         assertEquals(ImportSheetLogic.AlbumRoute.DeviceGallery, ImportSheetLogic.albumRoute(false))
         state = ImportSheetLogic.reduce(state, ImportEvent.Picked(ImportSheetLogic.SOURCE_CAMERA)).first
@@ -128,6 +130,45 @@ class ImportSheetLogicTest {
         val rejected = ImportSheetLogic.reduce(stateOf(ImportFrame.PhotoReady), ImportEvent.Picked("isbn"))
         assertTrue(rejected.second is ImportCommand.ToastClosed)
         assertFalse(rejected.first.hasPick)
+    }
+
+    @Test
+    fun filesShortcutOpensThePickerAndTheSourceMenuClosesWhenPicking() {
+        val opened = ImportSheetLogic.start(ImportEntry.File)
+        assertTrue(opened.pendingFile)
+        assertFalse(opened.menu)
+        assertFalse(ImportSheetLogic.showsPhotoPage(opened))
+        assertTrue(ImportSheetLogic.holdsFilePicker(opened))
+        assertNotEquals(ImportSheetLogic.ID_PHOTO_MENU, ImportSheetLogic.frameId(opened))
+        assertNotEquals(ImportSheetLogic.ID_PHOTO_EMPTY, ImportSheetLogic.frameId(opened))
+        val launch = ImportSheetLogic.reduce(opened, ImportEvent.File)
+        assertTrue(launch.second is ImportCommand.PickFile)
+        assertFalse(launch.first.menu)
+        assertTrue(ImportSheetLogic.holdsFilePicker(launch.first))
+        val picked = ImportSheetLogic.reduce(launch.first, ImportEvent.Picked(ImportSheetLogic.SOURCE_FILE)).first
+        assertEquals(ImportFrame.PhotoReady, picked.frame)
+        assertFalse(picked.pendingFile)
+        assertFalse(picked.menu)
+        assertTrue(ImportSheetLogic.showsPhotoPage(picked))
+        val cancelled = ImportSheetLogic.reduce(opened, ImportEvent.PickCancelled)
+        assertFalse(cancelled.first.presented)
+        assertTrue(cancelled.second is ImportCommand.Dismiss)
+
+        val menu = ImportSheetLogic.reduce(ImportSheetLogic.start(ImportEntry.Photo), ImportEvent.Add).first
+        assertTrue(menu.menu)
+        val fromFile = ImportSheetLogic.reduce(menu, ImportEvent.File)
+        assertTrue(fromFile.second is ImportCommand.PickFile)
+        assertFalse(fromFile.first.menu)
+        val returned = ImportSheetLogic.reduce(fromFile.first, ImportEvent.DismissMenu).first
+        assertFalse(returned.menu)
+        assertTrue(returned.presented)
+        val afterPhoto = ImportSheetLogic.reduce(fromFile.first, ImportEvent.Picked(ImportSheetLogic.SOURCE_CAMERA)).first
+        assertFalse(afterPhoto.menu)
+        assertEquals(ImportFrame.PhotoReady, afterPhoto.frame)
+        val menuCancel = ImportSheetLogic.reduce(menu, ImportEvent.PickCancelled).first
+        assertFalse(menuCancel.menu)
+        assertTrue(menuCancel.presented)
+        assertEquals(ImportFrame.PhotoEmpty, menuCancel.frame)
     }
 
     @Test
