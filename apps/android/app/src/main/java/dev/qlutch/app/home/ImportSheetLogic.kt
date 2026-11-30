@@ -46,6 +46,7 @@ internal sealed class ImportEvent {
     data object Album : ImportEvent()
     data object File : ImportEvent()
     data class Picked(val source: String) : ImportEvent()
+    data class Focus(val source: String) : ImportEvent()
     data class CloseSlot(val slot: SampleSlot) : ImportEvent()
     data object Continue : ImportEvent()
     data class Note(val text: String) : ImportEvent()
@@ -62,6 +63,7 @@ internal sealed class ImportCommand {
     data object ToastClosed : ImportCommand()
     data object PickAlbum : ImportCommand()
     data object PickFile : ImportCommand()
+    data object Capture : ImportCommand()
     data class Submit(val source: String) : ImportCommand()
     data object Failed : ImportCommand()
 }
@@ -139,7 +141,10 @@ internal object ImportSheetLogic {
         else -> false
     }
 
-    fun showShutter(state: ImportState): Boolean = state.frame == ImportFrame.PhotoReady && !state.busy
+    fun showShutter(state: ImportState): Boolean {
+        if (state.busy || state.menu) return false
+        return state.frame == ImportFrame.PhotoEmpty || state.frame == ImportFrame.PhotoReady
+    }
 
     fun visiblePacks(state: ImportState): List<String> {
         val query = state.packQuery.trim()
@@ -155,16 +160,24 @@ internal object ImportSheetLogic {
             is ImportEvent.More -> onMore(state, event.label)
             ImportEvent.Close, ImportEvent.Dim -> state.copy(presented = false, busy = false, menu = false) to ImportCommand.Dismiss
             ImportEvent.DismissMenu -> state.copy(menu = false) to null
-            ImportEvent.Add, ImportEvent.Shutter -> {
+            ImportEvent.Add -> {
                 if (state.busy || (state.frame != ImportFrame.PhotoEmpty && state.frame != ImportFrame.PhotoReady)) {
                     state to null
                 } else {
                     state.copy(menu = true) to null
                 }
             }
+            ImportEvent.Shutter -> {
+                if (state.busy || state.menu || (state.frame != ImportFrame.PhotoEmpty && state.frame != ImportFrame.PhotoReady)) {
+                    state to null
+                } else {
+                    state to ImportCommand.Capture
+                }
+            }
             ImportEvent.Album -> if (state.menu) state to ImportCommand.PickAlbum else state to null
             ImportEvent.File -> if (state.menu) state to ImportCommand.PickFile else state to null
             is ImportEvent.Picked -> onPicked(state, event.source)
+            is ImportEvent.Focus -> onFocus(state, event.source)
             is ImportEvent.CloseSlot -> onCloseSlot(state, event.slot)
             ImportEvent.Continue -> onContinue(state)
             is ImportEvent.Note -> state.copy(note = event.text) to null
@@ -191,6 +204,13 @@ internal object ImportSheetLogic {
         "录音" -> state.copy(frame = ImportFrame.Record, menu = false) to null
         "知识包" -> state.copy(frame = ImportFrame.ChoosePack, menu = false) to null
         else -> state to null
+    }
+
+    private fun onFocus(state: ImportState, source: String): Pair<ImportState, ImportCommand?> {
+        if (state.busy || !state.hasPick) return state to null
+        if (state.frame != ImportFrame.PhotoReady && state.frame != ImportFrame.PhotoUploading) return state to null
+        if (source != SOURCE_CAMERA && source != SOURCE_FILE) return state to null
+        return state.copy(pickSource = source) to null
     }
 
     private fun onPicked(state: ImportState, source: String): Pair<ImportState, ImportCommand?> {
