@@ -1,14 +1,18 @@
 package dev.qlutch.app.home
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
@@ -137,10 +141,8 @@ internal fun ImportSheetHost(
                 onToast(ImportSheetLogic.TOAST_CLOSED)
             }
             ImportCommand.PickAlbum -> {
-                if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(context)) {
-                    pickKind = "album"
-                    pickToken += 1
-                }
+                pickKind = "album"
+                pickToken += 1
             }
             ImportCommand.PickFile -> {
                 pickKind = "file"
@@ -195,6 +197,15 @@ internal fun ImportSheetHost(
             bridge.accept(loaded, ImportSheetLogic.SOURCE_FILE, seen)
         }
     }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val data = result.data ?: return@rememberLauncherForActivityResult
+        val uri = data.data ?: data.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+            ?: return@rememberLauncherForActivityResult
+        val token = bridge.session
+        acceptUri(context, uri, "image/jpeg", token) { loaded, seen ->
+            bridge.accept(loaded, ImportSheetLogic.SOURCE_CAMERA, seen)
+        }
+    }
     val photoVisible = state.frame == ImportFrame.PhotoEmpty || state.frame == ImportFrame.PhotoReady || state.frame == ImportFrame.PhotoUploading
     LaunchedEffect(photoVisible) {
         if (!photoVisible) return@LaunchedEffect
@@ -204,10 +215,14 @@ internal fun ImportSheetHost(
     }
     LaunchedEffect(pickToken) {
         if (pickToken == 0) return@LaunchedEffect
-        if (pickKind == "album" && ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(context)) {
-            album.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        when (pickKind) {
+            "album" -> when (ImportSheetLogic.albumRoute(ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(context))) {
+                ImportSheetLogic.AlbumRoute.SystemPhotoPicker ->
+                    album.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                ImportSheetLogic.AlbumRoute.DeviceGallery -> openDeviceGallery(gallery)
+            }
+            "file" -> file.launch("*/*")
         }
-        if (pickKind == "file") file.launch("*/*")
     }
     LaunchedEffect(toast) {
         if (toast.isEmpty()) return@LaunchedEffect
@@ -857,6 +872,22 @@ private fun takeSheetPhoto(context: android.content.Context, handle: ImportCaptu
                 bridge.accept(loaded, ImportSheetLogic.SOURCE_CAMERA, token)
             }
         }.start()
+    }
+}
+
+private fun openDeviceGallery(gallery: ActivityResultLauncher<Intent>) {
+    val primary = Intent(Intent.ACTION_PICK).apply {
+        setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*")
+    }
+    try {
+        gallery.launch(primary)
+    } catch (_: ActivityNotFoundException) {
+        val typed = Intent(Intent.ACTION_PICK).apply { type = "image/*" }
+        try {
+            gallery.launch(typed)
+        } catch (_: ActivityNotFoundException) {
+            // No gallery is registered. Leave the sheet open.
+        }
     }
 }
 

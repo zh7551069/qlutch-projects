@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -61,6 +62,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -285,15 +287,19 @@ private fun BoxScope.HomeDock(bottomInset: Dp, onEntry: (String) -> Unit) {
             .fillMaxWidth()
             .height(HomeDockMetrics.fabSize),
     ) {
-        Box(Modifier.align(Alignment.Center).offset(y = 2.dp).padding(end = 72.dp)) {
-            Row(
-                Modifier.clip(RoundedCornerShape(25.dp)).background(paper).clickable { onEntry("搜索入口已留，结果页不在本包") }.padding(horizontal = 18.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SearchMark()
-                Text("搜索知识包", color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            }
+        Row(
+            Modifier
+                .align(Alignment.Center)
+                .height(44.dp)
+                .clip(RoundedCornerShape(25.dp))
+                .background(paper)
+                .clickable { onEntry("搜索入口已留，结果页不在本包") }
+                .padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SearchMark()
+            Text("搜索知识包", color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
         Box(
             Modifier
@@ -560,9 +566,27 @@ private fun MenuMark() {
 
 @Composable
 private fun SearchMark() {
+    // Bridge icon-search is 16×16. The glass svg sits at (2.05, 2.05) sized 10.3
+    // from an 11 viewBox; the handle svg sits at (10.05, 10.05) sized 4.3.
     Canvas(Modifier.size(16.dp)) {
-        drawCircle(ink, radius = 5f, center = Offset(6f, 6f), style = Stroke(width = 1.6f))
-        drawLine(ink, Offset(10f, 10f), Offset(14f, 14f), strokeWidth = 1.6f)
+        val unit = size.minDimension / 16f
+        val circleScale = 10.3f / 11f
+        val circleCenter = (2.05f + 5.15f * circleScale) * unit
+        drawCircle(
+            slate,
+            radius = 4.4f * circleScale * unit,
+            center = Offset(circleCenter, circleCenter),
+            style = Stroke(width = 1.5f * circleScale * unit),
+        )
+        val handleScale = 4.3f / 5f
+        val handleOrigin = 10.05f * unit
+        drawLine(
+            slate,
+            Offset(handleOrigin + 0.75f * handleScale * unit, handleOrigin + 0.75f * handleScale * unit),
+            Offset(handleOrigin + 3.55f * handleScale * unit, handleOrigin + 3.55f * handleScale * unit),
+            strokeWidth = 1.5f * handleScale * unit,
+            cap = StrokeCap.Round,
+        )
     }
 }
 
@@ -594,10 +618,11 @@ internal fun BridgeTab(
             .clickable(onClick = onClick),
     ) {
         when (kind) {
-            // requiredSize: these boxes are wider than the 36dp column. Modifier.size
-            // would clamp them to that column and shrink the glyph off the bridge baseline.
-            TabKind.Home -> HomeAsset(art, Modifier.offset(x = (-5.83).dp, y = 10.67.dp).requiredSize(47.67.dp))
-            TabKind.Practice -> HomeAsset(art, Modifier.offset(x = (-11.67).dp, y = 5.dp).requiredSize(59.33.dp))
+            // requiredSize keeps the bridge box, which is wider than the 36dp slot.
+            // SlotGlyph places that box once at the HTML offset. Pairing the same
+            // offset with Modifier.offset shifted every side glyph left a second time.
+            TabKind.Home -> SlotGlyph(art, 47.67.dp, (-5.83).dp, 10.67.dp)
+            TabKind.Practice -> SlotGlyph(art, 59.33.dp, (-11.67).dp, 5.dp)
             TabKind.Center -> Box(
                 Modifier
                     .size(70.dp)
@@ -607,11 +632,8 @@ internal fun BridgeTab(
             ) {
                 HomeAsset(art, Modifier.requiredSize(62.dp))
             }
-            TabKind.Friends -> HomeAsset(art, Modifier.offset(x = (-11.33).dp, y = 5.67.dp).requiredSize(58.67.dp))
-            TabKind.Profile -> HomeAsset(
-                art,
-                Modifier.offset(x = (-12.24).dp, y = (16 - 11.74).dp).requiredSize(60.48.dp),
-            )
+            TabKind.Friends -> SlotGlyph(art, 58.67.dp, (-11.33).dp, 5.67.dp)
+            TabKind.Profile -> SlotGlyph(art, 60.48.dp, (-12.24).dp, (16 - 11.74).dp)
         }
         if (selected) {
             val barX = (width - 16.dp) / 2
@@ -621,6 +643,17 @@ internal fun BridgeTab(
                     .size(16.dp, 3.dp)
                     .background(brand, RoundedCornerShape(1.5.dp)),
             )
+        }
+    }
+}
+
+@Composable
+private fun SlotGlyph(art: String, size: Dp, x: Dp, y: Dp) {
+    Layout(content = { HomeAsset(art, Modifier.requiredSize(size)) }) { measurables, _ ->
+        val px = size.roundToPx()
+        val child = measurables[0].measure(Constraints.fixed(px, px))
+        layout(TabIconLayout.sideSlot.dp.roundToPx(), 68.dp.roundToPx()) {
+            child.place(x.roundToPx(), y.roundToPx())
         }
     }
 }

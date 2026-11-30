@@ -44,6 +44,7 @@ import dev.qlutch.app.home.BridgeTab
 import dev.qlutch.app.home.HomeArt
 import dev.qlutch.app.home.HomeDockMetrics
 import dev.qlutch.app.home.HomeScreen
+import dev.qlutch.app.home.TabIconLayout
 import dev.qlutch.app.home.TabKind
 import dev.qlutch.app.home.bridgeDropShadow
 import dev.qlutch.contract.QlutchClient
@@ -163,11 +164,12 @@ private fun BoxScope.TabFooter(selected: Int, bottomInset: Dp, onSelect: (Int) -
         )
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
             val y = HomeDockMetrics.footerTop
-            BridgeTab("首页", HomeArt.tabHome, selected == 0, TabKind.Home, { onSelect(0) }, Modifier.offset(x = 24.dp, y = y))
-            BridgeTab("做题", HomeArt.tabPractice, selected == 1, TabKind.Practice, { onSelect(1) }, Modifier.offset(x = 84.dp, y = y))
-            BridgeTab("PK", HomeArt.tabPk, selected == 2, TabKind.Center, { onSelect(2) }, Modifier.offset(x = 144.dp, y = y))
-            BridgeTab("好友", HomeArt.tabFriends, selected == 3, TabKind.Friends, { onSelect(3) }, Modifier.offset(x = 238.dp, y = y))
-            BridgeTab("我的", HomeArt.tabMe, selected == 4, TabKind.Profile, { onSelect(4) }, Modifier.offset(x = 298.dp, y = y))
+            val slot = TabIconLayout.slotX
+            BridgeTab("首页", HomeArt.tabHome, selected == 0, TabKind.Home, { onSelect(0) }, Modifier.offset(x = slot[0].dp, y = y))
+            BridgeTab("做题", HomeArt.tabPractice, selected == 1, TabKind.Practice, { onSelect(1) }, Modifier.offset(x = slot[1].dp, y = y))
+            BridgeTab("PK", HomeArt.tabPk, selected == 2, TabKind.Center, { onSelect(2) }, Modifier.offset(x = slot[2].dp, y = y))
+            BridgeTab("好友", HomeArt.tabFriends, selected == 3, TabKind.Friends, { onSelect(3) }, Modifier.offset(x = slot[3].dp, y = y))
+            BridgeTab("我的", HomeArt.tabMe, selected == 4, TabKind.Profile, { onSelect(4) }, Modifier.offset(x = slot[4].dp, y = y))
         }
     }
 }
