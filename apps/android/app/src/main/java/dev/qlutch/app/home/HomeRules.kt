@@ -9,7 +9,6 @@ import dev.qlutch.contract.OnlineChallengeItem
 import dev.qlutch.contract.StudyContinueItem
 import java.time.Instant
 import java.time.format.DateTimeParseException
-import kotlin.math.cos
 
 /**
  * Home shell rules shared by the three apps. Hide 「线上挑战」 only when that
@@ -28,6 +27,9 @@ object HomeRules {
     const val INVITE_WINDOW_SECONDS = 10
     const val FLOAT_PERIOD_MS = 4000
     const val FLOAT_AMPLITUDE_PX = 20
+    const val CANVAS_WIDTH = 1920f
+    const val CANVAS_HEIGHT = 1080f
+    const val STUDY_SLOT_WIDTH = 358f
     const val CONTINUE_SHIFT_PX = 198
     const val TRACK_PX = 358f
     const val FILL_DEFAULT = 232.7f / TRACK_PX
@@ -56,10 +58,66 @@ object HomeRules {
         return expires.isAfter(server)
     }
 
-    fun floatOffsetPx(elapsedMs: Long): Float {
-        val period = FLOAT_PERIOD_MS.toDouble()
-        val t = (elapsedMs.mod(FLOAT_PERIOD_MS).toDouble()) / period
-        return (-FLOAT_AMPLITUDE_PX * (0.5 - 0.5 * cos(2.0 * Math.PI * t))).toFloat()
+    /**
+     * Vertical offset of the whole character layer. Each half of the 4s loop
+     * uses CSS ease-in-out, cubic-bezier(0.42, 0, 0.58, 1): rest at 0% and
+     * 100%, peak translateY(-amplitude) at 50%. [amplitudePx] is canvas pixels
+     * unless the caller passes [floatAmplitudeForSlot].
+     */
+    fun floatOffsetPx(elapsedMs: Long, amplitudePx: Float = FLOAT_AMPLITUDE_PX.toFloat()): Float {
+        val period = FLOAT_PERIOD_MS.toLong()
+        var elapsed = elapsedMs % period
+        if (elapsed < 0) elapsed += period
+        val half = period / 2
+        val rising = elapsed <= half
+        val u = if (rising) elapsed.toDouble() / half else (elapsed - half).toDouble() / half
+        val eased = easeInOut(u)
+        val progress = if (rising) eased else 1.0 - eased
+        return (-amplitudePx * progress).toFloat()
+    }
+
+    fun floatAmplitudeForSlot(slotWidth: Float): Float = FLOAT_AMPLITUDE_PX * slotWidth / CANVAS_WIDTH
+
+    fun studyPlacement(slotWidth: Float): StudyPlacement {
+        val scale = slotWidth / CANVAS_WIDTH
+        return StudyPlacement(
+            slotWidth = slotWidth,
+            slotHeight = CANVAS_HEIGHT * scale,
+            characterX = 142f * scale,
+            characterY = 166f * scale,
+            characterW = 807f * scale,
+            characterH = 784f * scale,
+            letteringX = 1077f * scale,
+            letteringY = 224f * scale,
+            letteringW = 743f * scale,
+            letteringH = 249f * scale,
+            letteringInkBottom = 465f * scale,
+            boardTop = 509f * scale,
+        )
+    }
+
+    /** CSS ease-in-out. Solves cubic-bezier(0.42, 0, 0.58, 1) for y at x. */
+    private fun easeInOut(x: Double): Double {
+        if (x <= 0.0) return 0.0
+        if (x >= 1.0) return 1.0
+        var t = x
+        repeat(8) {
+            val xEst = cubicBezier(t, 0.42, 0.58)
+            val dx = cubicBezierDerivative(t, 0.42, 0.58)
+            if (dx == 0.0) return@repeat
+            t = (t - (xEst - x) / dx).coerceIn(0.0, 1.0)
+        }
+        return cubicBezier(t, 0.0, 1.0)
+    }
+
+    private fun cubicBezier(t: Double, c1: Double, c2: Double): Double {
+        val u = 1.0 - t
+        return 3.0 * u * u * t * c1 + 3.0 * u * t * t * c2 + t * t * t
+    }
+
+    private fun cubicBezierDerivative(t: Double, c1: Double, c2: Double): Double {
+        val u = 1.0 - t
+        return 3.0 * u * u * c1 + 6.0 * u * t * (c2 - c1) + 3.0 * t * t * (1.0 - c2)
     }
 
     fun crystalArcColor(state: String?, percent: Int): String? {
@@ -254,6 +312,23 @@ data class PackCard(val title: String, val points: String, val mapReady: Boolean
 
 data class TalkCard(val title: String, val whenLabel: String, val image: String)
 
+data class StudyPlacement(
+    val slotWidth: Float,
+    val slotHeight: Float,
+    val characterX: Float,
+    val characterY: Float,
+    val characterW: Float,
+    val characterH: Float,
+    val letteringX: Float,
+    val letteringY: Float,
+    val letteringW: Float,
+    val letteringH: Float,
+    val letteringInkBottom: Float,
+    val boardTop: Float,
+) {
+    val letteringGapAboveBoard: Float get() = boardTop - letteringInkBottom
+}
+
 private fun StudyContinueItem.toCard() = ContinueCard(
     title,
     activity_label ?: "",
@@ -337,7 +412,7 @@ internal object TabIconLayout {
 object HomeArt {
     const val coin = "82df80522c20b06fd7988e3da2e4c2ec4d78f139"
     const val map = "a1a5b23c12d3a9077a13a2e4ad15888e99059b2e"
-    const val character = "fee2c25673144a8c1bc2932d290a132de415697c"
+    const val character = "e2ca6590a03c2884b849e71577e903d5dbe1ac86"
     const val lettering = "f11531856037986e6a614d743e06c457965813d9"
     const val crystalQuantum = "97641af6a8dd95a41dd81cdee52837f8d46b1225"
     const val crystalVocab = "f1eed52a46d70ccba7077bea639c23d90cbaf277"

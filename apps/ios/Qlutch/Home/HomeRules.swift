@@ -10,6 +10,9 @@ enum HomeRules {
     static let inviteWindow = 10
     static let floatPeriod: Double = 4
     static let floatAmplitude: Double = 20
+    static let canvasWidth: Double = 1920
+    static let canvasHeight: Double = 1080
+    static let studySlotWidth: Double = 358
     static let continueShift = 198
     static let fillDefault = 232.7 / 358.0
     static let fillMid = 179.0 / 358.0
@@ -39,9 +42,66 @@ enum HomeRules {
         return expires > server
     }
 
-    static func floatOffset(elapsed: Double) -> Double {
-        let t = elapsed.truncatingRemainder(dividingBy: floatPeriod) / floatPeriod
-        return -floatAmplitude * (0.5 - 0.5 * cos(2 * Double.pi * t))
+    /// Vertical offset of the whole character layer. Each half of the 4s loop
+    /// uses CSS ease-in-out, cubic-bezier(0.42, 0, 0.58, 1): rest at 0% and
+    /// 100%, peak translateY(-amplitude) at 50%. `amplitude` is canvas pixels
+    /// unless the caller passes `floatAmplitudeForSlot`.
+    static func floatOffset(elapsed: Double, amplitude: Double = floatAmplitude) -> Double {
+        let period = floatPeriod
+        var wrapped = elapsed.truncatingRemainder(dividingBy: period)
+        if wrapped < 0 { wrapped += period }
+        let half = period / 2
+        let rising = wrapped <= half
+        let u = rising ? wrapped / half : (wrapped - half) / half
+        let eased = easeInOut(u)
+        let progress = rising ? eased : 1 - eased
+        return -amplitude * progress
+    }
+
+    static func floatAmplitudeForSlot(_ slotWidth: Double) -> Double {
+        floatAmplitude * slotWidth / canvasWidth
+    }
+
+    static func studyPlacement(slotWidth: Double) -> StudyPlacement {
+        let scale = slotWidth / canvasWidth
+        return StudyPlacement(
+            slotWidth: slotWidth,
+            slotHeight: canvasHeight * scale,
+            characterX: 142 * scale,
+            characterY: 166 * scale,
+            characterW: 807 * scale,
+            characterH: 784 * scale,
+            letteringX: 1077 * scale,
+            letteringY: 224 * scale,
+            letteringW: 743 * scale,
+            letteringH: 249 * scale,
+            letteringInkBottom: 465 * scale,
+            boardTop: 509 * scale
+        )
+    }
+
+    /// CSS ease-in-out. Solves cubic-bezier(0.42, 0, 0.58, 1) for y at x.
+    private static func easeInOut(_ x: Double) -> Double {
+        if x <= 0 { return 0 }
+        if x >= 1 { return 1 }
+        var t = x
+        for _ in 0..<8 {
+            let xEst = cubicBezier(t, 0.42, 0.58)
+            let dx = cubicBezierDerivative(t, 0.42, 0.58)
+            if dx == 0 { break }
+            t = min(1, max(0, t - (xEst - x) / dx))
+        }
+        return cubicBezier(t, 0, 1)
+    }
+
+    private static func cubicBezier(_ t: Double, _ c1: Double, _ c2: Double) -> Double {
+        let u = 1 - t
+        return 3 * u * u * t * c1 + 3 * u * t * t * c2 + t * t * t
+    }
+
+    private static func cubicBezierDerivative(_ t: Double, _ c1: Double, _ c2: Double) -> Double {
+        let u = 1 - t
+        return 3 * u * u * c1 + 6 * u * t * (c2 - c1) + 3 * t * t * (1 - c2)
     }
 
     static func crystalArcColor(state: String?, percent: Int) -> String? {
@@ -270,10 +330,26 @@ struct TalkCard: Identifiable {
     var image: String
 }
 
+struct StudyPlacement {
+    var slotWidth: Double
+    var slotHeight: Double
+    var characterX: Double
+    var characterY: Double
+    var characterW: Double
+    var characterH: Double
+    var letteringX: Double
+    var letteringY: Double
+    var letteringW: Double
+    var letteringH: Double
+    var letteringInkBottom: Double
+    var boardTop: Double
+    var letteringGapAboveBoard: Double { boardTop - letteringInkBottom }
+}
+
 enum HomeArt {
     static let coin = "82df80522c20b06fd7988e3da2e4c2ec4d78f139"
     static let map = "a1a5b23c12d3a9077a13a2e4ad15888e99059b2e"
-    static let character = "fee2c25673144a8c1bc2932d290a132de415697c"
+    static let character = "e2ca6590a03c2884b849e71577e903d5dbe1ac86"
     static let lettering = "f11531856037986e6a614d743e06c457965813d9"
     static let crystalQuantum = "97641af6a8dd95a41dd81cdee52837f8d46b1225"
     static let crystalVocab = "f1eed52a46d70ccba7077bea639c23d90cbaf277"

@@ -3,6 +3,7 @@ package dev.qlutch.app.home
 import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -14,6 +15,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,9 +39,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,9 +74,15 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
+import kotlin.math.min
 import androidx.compose.ui.window.PopupProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.qlutch.app.ApiConfig
+import dev.qlutch.app.splash.ReduceMotion
 import dev.qlutch.contract.QlutchClient
+import kotlinx.coroutines.isActive
 
 private val page = Color(0xFFF2F5F7)
 private val ink = Color(0xFF0F172A)
@@ -348,11 +358,55 @@ private fun Chip(image: String?, label: String) {
 
 @Composable
 private fun StudyFloat() {
-    Box(Modifier.width(358.dp).height(201.38.dp)) {
-        HomeAsset(HomeArt.map, Modifier.size(358.dp, 201.38.dp))
-        HomeAsset(HomeArt.character, Modifier.offset(x = 26.48.dp, y = 30.95.dp).size(150.47.dp, 146.18.dp))
-        HomeAsset(HomeArt.lettering, Modifier.offset(x = 200.82.dp, y = 41.77.dp).size(138.54.dp, 46.43.dp))
+    BoxWithConstraints(Modifier.width(HomeRules.STUDY_SLOT_WIDTH.dp).background(page)) {
+        val slotWidth = min(maxWidth.value, HomeRules.STUDY_SLOT_WIDTH)
+        val place = HomeRules.studyPlacement(slotWidth)
+        val dy = rememberStudyCharacterDy(place.slotWidth)
+        Box(Modifier.size(place.slotWidth.dp, place.slotHeight.dp)) {
+            HomeAsset(HomeArt.map, Modifier.size(place.slotWidth.dp, place.slotHeight.dp))
+            HomeAsset(
+                HomeArt.character,
+                Modifier
+                    .offset(x = place.characterX.dp, y = place.characterY.dp + dy)
+                    .size(place.characterW.dp, place.characterH.dp),
+            )
+            HomeAsset(
+                HomeArt.lettering,
+                Modifier
+                    .offset(x = place.letteringX.dp, y = place.letteringY.dp)
+                    .size(place.letteringW.dp, place.letteringH.dp),
+            )
+        }
     }
+}
+
+@Composable
+private fun rememberStudyCharacterDy(slotWidth: Float): Dp {
+    val context = LocalContext.current
+    var reduceMotion by remember { mutableStateOf(ReduceMotion.isEnabled(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                reduceMotion = ReduceMotion.isEnabled(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    var elapsed by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) return@LaunchedEffect
+        val start = SystemClock.elapsedRealtime()
+        while (isActive) {
+            withFrameNanos {
+                elapsed = SystemClock.elapsedRealtime() - start
+            }
+        }
+    }
+    if (reduceMotion) return 0.dp
+    val amplitude = HomeRules.floatAmplitudeForSlot(slotWidth)
+    return HomeRules.floatOffsetPx(elapsed, amplitude).dp
 }
 
 @Composable
