@@ -107,11 +107,13 @@ private val mediumFace = FontFamily(Font(R.font.noto_sans_sc_medium, FontWeight.
 internal fun ImportSheetHost(
     accessToken: String,
     entry: ImportEntry,
+    knownPacks: List<KnownPack>,
     onDismiss: () -> Unit,
     onToast: (String) -> Unit,
+    onOpenRecording: (String, String) -> Unit,
 ) {
     val context = LocalContext.current
-    val bridge = remember(entry) { SheetBridge(entry) }
+    val bridge = remember(entry, knownPacks) { SheetBridge(entry, knownPacks) }
     val captureHandle = remember(entry) { ImportCaptureHandle() }
     var state by remember(entry) { mutableStateOf(bridge.logic) }
     var preview by remember(entry) { mutableStateOf<ImageBitmap?>(null) }
@@ -174,6 +176,11 @@ internal fun ImportSheetHost(
             ImportCommand.Failed -> {
                 toast = ImportSheetLogic.TOAST_FAILED
                 onToast(ImportSheetLogic.TOAST_FAILED)
+            }
+            is ImportCommand.OpenRecording -> {
+                bridge.session += 1
+                onOpenRecording(command.packId, command.title)
+                onDismiss()
             }
             null -> Unit
         }
@@ -325,14 +332,30 @@ private fun RecordSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
     Sheet(shadow = false) {
         SheetHeader("把这段录音放到哪个知识包？") { onEvent(ImportEvent.Close) }
         Text("选择知识包", color = ink, fontSize = 13.sp, fontFamily = regular)
+        val recordTitle = ImportSheetLogic.recordPackTitle(state)
         Row(
-            Modifier.fillMaxWidth().height(50.dp).border(1.dp, line, RoundedCornerShape(25.dp)).padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().height(50.dp).border(1.dp, line, RoundedCornerShape(25.dp)).padding(horizontal = 16.dp).quietClick { onEvent(ImportEvent.TogglePacks) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(Modifier.size(12.dp).clip(RoundedCornerShape(4.dp)).background(packColor(state.selectedPack)))
-            Text(state.selectedPack, color = ink, fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Box(Modifier.size(12.dp).clip(RoundedCornerShape(4.dp)).background(packColor(recordTitle)))
+            Text(recordTitle, color = ink, fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Chevron()
+        }
+        if (state.packMenu) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+                state.knownPacks.forEach { pack ->
+                    val title = pack.title.ifBlank { "未命名知识包" }
+                    Row(
+                        Modifier.fillMaxWidth().quietClick { onEvent(ImportEvent.SelectKnown(pack.id)) }.padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(Modifier.size(12.dp).clip(RoundedCornerShape(4.dp)).background(packColor(title)))
+                        Text(title, color = ink, fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
         }
         Row(Modifier.fillMaxWidth().quietClick { onEvent(ImportEvent.NewPack) }, horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             Text("新建知识包", color = ink, fontSize = 14.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
@@ -812,8 +835,8 @@ internal data class ImportShot(
     val preview: ImageBitmap,
 )
 
-private class SheetBridge(entry: ImportEntry) {
-    var logic: ImportState = ImportSheetLogic.start(entry)
+private class SheetBridge(entry: ImportEntry, packs: List<KnownPack>) {
+    var logic: ImportState = ImportSheetLogic.withPacks(ImportSheetLogic.start(entry), packs)
     private var fileLaunchArmed: Boolean = entry == ImportEntry.File
 
     fun consumeFileLaunch(): Boolean {

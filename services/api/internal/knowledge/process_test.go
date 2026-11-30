@@ -8,7 +8,7 @@ import (
 
 func TestWorkerPathIsNotAnHTTPRoute(t *testing.T) {
 	httpSrc := mustRead(t, "http.go")
-	for _, banned := range []string{"ProcessImport", "ProcessQueued", "TestingSetJobStatus", "RunS01", "RunS02"} {
+	for _, banned := range []string{"ProcessImport", "ProcessQueued", "ProcessRecording", "TestingSetJobStatus", "RunS01", "RunS02"} {
 		if strings.Contains(httpSrc, banned) {
 			t.Fatalf("http.go contains %s", banned)
 		}
@@ -18,7 +18,7 @@ func TestWorkerPathIsNotAnHTTPRoute(t *testing.T) {
 		t.Fatal("production import path uses the test fixture")
 	}
 	routes := strings.Count(httpSrc, "mux.HandleFunc(")
-	if routes != 5 {
+	if routes != 8 {
 		t.Fatalf("routes = %d", routes)
 	}
 }
@@ -34,6 +34,15 @@ func TestImportAcceptanceSourceDoesNotRunS01(t *testing.T) {
 	for _, banned := range []string{"RunS01", "RunS02", "statusMapReady", "CompleteFirstPack", "map_ready"} {
 		if strings.Contains(importFn, banned) {
 			t.Fatalf("import contains %s", banned)
+		}
+	}
+}
+
+func TestRecordingPathDoesNotImportOrFinishAMap(t *testing.T) {
+	body := mustRead(t, "recording.go")
+	for _, banned := range []string{"RunS01", "RunS02", "CompleteFirstPack", "CommitMapReady", "map_ready", "statusMapReady"} {
+		if strings.Contains(body, banned) {
+			t.Fatalf("recording.go contains %s", banned)
 		}
 	}
 }

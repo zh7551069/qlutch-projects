@@ -1,5 +1,6 @@
 // Package knowledge implements learner knowledge packs, presigned uploads,
-// import acceptance, job queries, and first-pack skip.
+// import acceptance, job queries, first-pack skip, and the recording-notes
+// paths. Recording jobs are stored apart from import jobs.
 //
 // Object bytes stay in an S3-compatible store behind Blobs. This package does
 // not name a cloud vendor and does not import a vendor SDK. Import acceptance

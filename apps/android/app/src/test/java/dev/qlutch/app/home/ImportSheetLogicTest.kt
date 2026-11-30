@@ -122,8 +122,20 @@ class ImportSheetLogicTest {
         assertEquals(ImportSheetLogic.SOURCE_NOTE, (submit.second as ImportCommand.Submit).source)
         val record = ImportSheetLogic.reduce(ImportSheetLogic.start(ImportEntry.More), ImportEvent.More("录音")).first
         assertEquals(ImportSheetLogic.ID_RECORD, ImportSheetLogic.frameId(record))
-        assertTrue(ImportSheetLogic.reduce(record, ImportEvent.SaveRecording).second is ImportCommand.ToastClosed)
+        val unsaved = ImportSheetLogic.reduce(record, ImportEvent.SaveRecording)
+        assertEquals(record, unsaved.first)
+        assertNull(unsaved.second)
         assertTrue(ImportSheetLogic.reduce(record, ImportEvent.NewPack).second is ImportCommand.ToastClosed)
+        val packs = listOf(KnownPack("pack_real", "量子力学入门"), KnownPack("pack_other", "英语词汇"))
+        val withPacks = ImportSheetLogic.withPacks(record, packs)
+        assertEquals("pack_real", withPacks.selectedPackId)
+        assertEquals("量子力学入门", ImportSheetLogic.recordPackTitle(withPacks))
+        val chosen = ImportSheetLogic.reduce(withPacks, ImportEvent.SelectKnown("pack_other")).first
+        val saved = ImportSheetLogic.reduce(chosen, ImportEvent.SaveRecording)
+        assertFalse(saved.first.presented)
+        val opened = saved.second as ImportCommand.OpenRecording
+        assertEquals("pack_other", opened.packId)
+        assertEquals("英语词汇", opened.title)
         val choose = ImportSheetLogic.reduce(ImportSheetLogic.start(ImportEntry.More), ImportEvent.More("知识包")).first
         assertEquals(ImportSheetLogic.ID_CHOOSE, ImportSheetLogic.frameId(choose))
         assertEquals(listOf("量子力学入门"), ImportSheetLogic.visiblePacks(choose.copy(packQuery = "量子")))

@@ -20,6 +20,8 @@ internal enum class SampleSlot { Cover, Toc, Page }
 
 internal enum class ImportEntry { Plus, File, Photo, More, PackPlus }
 
+internal data class KnownPack(val id: String, val title: String)
+
 internal data class ImportState(
     val presented: Boolean = false,
     val frame: ImportFrame = ImportFrame.Plus,
@@ -33,6 +35,9 @@ internal data class ImportState(
     val selectedPack: String = ImportSheetLogic.samplePacks.first(),
     val busy: Boolean = false,
     val pendingFile: Boolean = false,
+    val knownPacks: List<KnownPack> = emptyList(),
+    val selectedPackId: String = "",
+    val packMenu: Boolean = false,
 )
 
 internal sealed class ImportEvent {
@@ -55,6 +60,9 @@ internal sealed class ImportEvent {
     data object SaveRecording : ImportEvent()
     data object NewPack : ImportEvent()
     data class SelectPack(val title: String) : ImportEvent()
+    data class UsePacks(val packs: List<KnownPack>) : ImportEvent()
+    data class SelectKnown(val id: String) : ImportEvent()
+    data object TogglePacks : ImportEvent()
     data class Search(val query: String) : ImportEvent()
     data class Finished(val ok: Boolean) : ImportEvent()
     data object PickCancelled : ImportEvent()
@@ -68,6 +76,7 @@ internal sealed class ImportCommand {
     data object Capture : ImportCommand()
     data class Submit(val source: String) : ImportCommand()
     data object Failed : ImportCommand()
+    data class OpenRecording(val packId: String, val title: String) : ImportCommand()
 }
 
 internal object ImportSheetLogic {
@@ -167,6 +176,20 @@ internal object ImportSheetLogic {
         return state.frame == ImportFrame.PhotoEmpty || state.frame == ImportFrame.PhotoReady
     }
 
+    fun withPacks(state: ImportState, packs: List<KnownPack>): ImportState {
+        val selected = when {
+            state.selectedPackId.isNotBlank() && packs.any { it.id == state.selectedPackId } -> state.selectedPackId
+            else -> packs.firstOrNull()?.id.orEmpty()
+        }
+        return state.copy(knownPacks = packs, selectedPackId = selected, packMenu = false)
+    }
+
+    fun recordPackTitle(state: ImportState): String {
+        val pack = state.knownPacks.firstOrNull { it.id == state.selectedPackId }
+        if (pack == null) return "选择知识包"
+        return pack.title.ifBlank { "未命名知识包" }
+    }
+
     fun visiblePacks(state: ImportState): List<String> {
         val query = state.packQuery.trim()
         if (query.isEmpty()) return samplePacks
@@ -204,7 +227,14 @@ internal object ImportSheetLogic {
             ImportEvent.Continue -> onContinue(state)
             is ImportEvent.Note -> state.copy(note = event.text) to null
             is ImportEvent.Video -> state.copy(videoLink = event.text) to null
-            ImportEvent.SaveRecording, ImportEvent.NewPack -> state to ImportCommand.ToastClosed
+            ImportEvent.SaveRecording -> onSaveRecording(state)
+            ImportEvent.NewPack -> state to ImportCommand.ToastClosed
+            is ImportEvent.UsePacks -> withPacks(state, event.packs) to null
+            is ImportEvent.SelectKnown -> {
+                if (state.knownPacks.none { it.id == event.id }) state to null
+                else state.copy(selectedPackId = event.id, packMenu = false) to null
+            }
+            ImportEvent.TogglePacks -> if (state.frame == ImportFrame.Record) state.copy(packMenu = !state.packMenu) to null else state to null
             is ImportEvent.SelectPack -> {
                 if (event.title in samplePacks) state.copy(selectedPack = event.title) to null else state to null
             }
@@ -223,7 +253,14 @@ internal object ImportSheetLogic {
     private fun onMore(state: ImportState, label: String): Pair<ImportState, ImportCommand?> = when (label) {
         "视频" -> state.copy(frame = ImportFrame.Video, menu = false) to null
         "笔记" -> state.copy(frame = ImportFrame.Note, menu = false) to null
-        "录音" -> state.copy(frame = ImportFrame.Record, menu = false) to null
+        "录音" -> {
+            val id = if (state.selectedPackId.isNotBlank() && state.knownPacks.any { it.id == state.selectedPackId }) {
+                state.selectedPackId
+            } else {
+                state.knownPacks.firstOrNull()?.id.orEmpty()
+            }
+            state.copy(frame = ImportFrame.Record, menu = false, selectedPackId = id, packMenu = false) to null
+        }
         "知识包" -> state.copy(frame = ImportFrame.ChoosePack, menu = false) to null
         else -> state to null
     }
@@ -270,6 +307,12 @@ internal object ImportSheetLogic {
         } else {
             state.copy(slots = next) to null
         }
+    }
+
+    private fun onSaveRecording(state: ImportState): Pair<ImportState, ImportCommand?> {
+        val pack = state.knownPacks.firstOrNull { it.id == state.selectedPackId && it.id.isNotBlank() } ?: return state to null
+        val title = pack.title.ifBlank { "未命名知识包" }
+        return state.copy(presented = false, packMenu = false, menu = false, busy = false) to ImportCommand.OpenRecording(pack.id, title)
     }
 
     private fun onContinue(state: ImportState): Pair<ImportState, ImportCommand?> {

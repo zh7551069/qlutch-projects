@@ -1,13 +1,14 @@
 openapi: 3.0.3
 info:
   title: Qlutch API
-  version: 0.1.4-C
+  version: 0.1.5-C
   description: |
     在脚手架探针之上扩展新用户流程 A1 身份域，并追加 A4 知识域（知识包、预签名上传、导入受理、作业查询与跳过首包）。
     平台约定见 I03；正文见《新用户流程 A1 身份契约》v0.1.0-C 与《新用户流程 A4 知识包与导入受理契约》v0.1.1-C。
     追加高保真首页包 2 的聚合读取 GET /v1/home（v0.1.0-C）。不改 A1 已锁路径与 next_step 枚举。
     不包含知识包列表 GET，不包含邀请应战写接口，不包含内部后管 API，不包含抖音 / B 站入口，不包含 S02 出题或 worker 内部接口。
     本版本合并建档 8 步与选头像补丁 v0.1.4-C；不覆盖 A1 原文。
+    本版本合并录音页「生成学习笔记」补丁 v0.1.5-C；不覆盖 A4 导入原文；不把 recording 并入既有 MaterialSource。
 servers:
   - url: http://127.0.0.1:4710
     description: 本地 API
@@ -470,6 +471,110 @@ paths:
           $ref: "#/components/responses/Error409"
         "500":
           $ref: "#/components/responses/Error500"
+  /v1/knowledge/recordings/upload-url:
+    post:
+      operationId: createKnowledgeRecordingUploadUrl
+      tags: [Knowledge]
+      summary: 申请录音预签名上传
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordingUploadUrlRequest"
+      responses:
+        "200":
+          description: 已签发预签名上传地址
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordingUploadUrlResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/recordings:
+    post:
+      operationId: createKnowledgeRecordingNotes
+      tags: [Knowledge]
+      summary: 提交生成学习笔记并入队
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/XRequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordingNotesRequest"
+      responses:
+        "202":
+          description: 已受理生成学习笔记（含幂等重放）
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordingNotesJob"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/recording-jobs/{id}:
+    get:
+      operationId: getKnowledgeRecordingJob
+      tags: [Knowledge]
+      summary: 查询生成学习笔记作业
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - $ref: "#/components/parameters/XRequestId"
+      responses:
+        "200":
+          description: 当前作业
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordingNotesJob"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
   /v1/home:
     get:
       operationId: getHome
@@ -911,6 +1016,150 @@ components:
       additionalProperties: false
       required: [account, next_step]
       properties:
+        account:
+          $ref: "#/components/schemas/AccountSummary"
+        next_step:
+          $ref: "#/components/schemas/NextStep"
+    RecordingSource:
+      type: string
+      description: |
+        应用内录音材料源，由 v0.1.5-C 锁定。仅录音页上传与生成学习笔记路径可用。
+        不得并入既有 MaterialSource，不得用 file / camera / paste_note 冒充。
+      enum:
+        - recording
+    RecordingNotesJobStatus:
+      type: string
+      description: |
+        生成学习笔记作业状态。成功态为 notes_ready，不得使用 map_ready。
+        不变量：notes_ready 字段为真当且仅当 status=notes_ready；
+        retryable 为真当且仅当 status=failed_retryable。
+      enum:
+        - accepted
+        - running
+        - notes_ready
+        - failed_retryable
+        - failed_terminal
+    RecordingUploadUrlRequest:
+      type: object
+      additionalProperties: false
+      required: [pack_id, source, content_type, byte_size]
+      properties:
+        pack_id:
+          type: string
+          minLength: 1
+        source:
+          $ref: "#/components/schemas/RecordingSource"
+        content_type:
+          type: string
+          minLength: 1
+          description: |
+            须为 audio/mp4、audio/x-m4a 或 audio/aac。
+            其它值为 VALIDATION_UNSUPPORTED_MEDIA。
+          enum:
+            - audio/mp4
+            - audio/x-m4a
+            - audio/aac
+        byte_size:
+          type: integer
+          minimum: 1
+        filename:
+          type: string
+          minLength: 1
+    RecordingUploadUrlResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - material_id
+        - pack_id
+        - source
+        - upload_url
+        - upload_method
+        - upload_headers
+        - expires_in
+        - account
+        - next_step
+      properties:
+        material_id:
+          type: string
+          minLength: 1
+        pack_id:
+          type: string
+          minLength: 1
+        source:
+          $ref: "#/components/schemas/RecordingSource"
+        upload_url:
+          type: string
+          minLength: 1
+        upload_method:
+          type: string
+          enum: [PUT]
+        upload_headers:
+          type: object
+          additionalProperties:
+            type: string
+        expires_in:
+          type: integer
+          minimum: 1
+        account:
+          $ref: "#/components/schemas/AccountSummary"
+        next_step:
+          $ref: "#/components/schemas/NextStep"
+    RecordingNotesRequest:
+      type: object
+      additionalProperties: false
+      required: [pack_id, material_id]
+      properties:
+        pack_id:
+          type: string
+          minLength: 1
+        material_id:
+          type: string
+          minLength: 1
+    RecordingNotesJob:
+      type: object
+      additionalProperties: false
+      required:
+        - job_id
+        - pack_id
+        - material_id
+        - source
+        - status
+        - notes_ready
+        - retryable
+        - account
+        - next_step
+      properties:
+        job_id:
+          type: string
+          minLength: 1
+        pack_id:
+          type: string
+          minLength: 1
+        material_id:
+          type: string
+          minLength: 1
+        source:
+          $ref: "#/components/schemas/RecordingSource"
+        status:
+          $ref: "#/components/schemas/RecordingNotesJobStatus"
+        notes_ready:
+          type: boolean
+          description: 仅 status=notes_ready 时为 true。不得以 map_ready 表达本流成功。
+        retryable:
+          type: boolean
+          description: 仅 status=failed_retryable 时为 true。
+        progress_message:
+          type: string
+        failure_code:
+          type: string
+          nullable: true
+          description: |
+            失败时的稳定机器码；未失败为省略或 null。
+            仅 NOTES_CONTENT_INSUFFICIENT 可让客户端进入 237:112。
+            该码不是 ErrorBody.code。
+        failure_message:
+          type: string
+          nullable: true
         account:
           $ref: "#/components/schemas/AccountSummary"
         next_step:

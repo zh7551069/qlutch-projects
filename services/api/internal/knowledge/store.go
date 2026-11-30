@@ -90,6 +90,16 @@ type Store interface {
 	MapNodes(ctx context.Context, packID string) ([]mapNode, error)
 	InsertPrefetch(ctx context.Context, rows []prefetchRow) error
 	CountPrefetch(ctx context.Context, jobID string) (int, error)
+	InsertRecordingMaterial(ctx context.Context, item material) error
+	FindRecordingMaterial(ctx context.Context, id string) (*material, error)
+	AcceptRecordingJob(ctx context.Context, item job) error
+	DeleteRecordingJob(ctx context.Context, id string) error
+	FindRecordingJob(ctx context.Context, id string) (*job, error)
+	ClaimRecordingJob(ctx context.Context, id string) (item *job, settled bool, err error)
+	SettleRecordingJob(ctx context.Context, id, status, code, message string) error
+	CountRecordingJobs(ctx context.Context, userID string) (int, error)
+	SaveRecordingIdempotency(ctx context.Context, userID, key string, row idemRow) error
+	FindRecordingIdempotency(ctx context.Context, userID, key string, now time.Time) (*idemRow, error)
 }
 
 // Blobs is an S3-compatible object store. Implementations must not log secrets or object bytes.

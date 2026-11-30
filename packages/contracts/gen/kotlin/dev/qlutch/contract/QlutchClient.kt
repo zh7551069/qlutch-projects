@@ -86,6 +86,22 @@ object JobStatusValues {
     const val JobStatusFailedTerminal: String = "failed_terminal"
 }
 
+typealias RecordingSource = String
+
+object RecordingSourceValues {
+    const val RecordingSourceRecording: String = "recording"
+}
+
+typealias RecordingNotesJobStatus = String
+
+object RecordingNotesJobStatusValues {
+    const val RecordingNotesJobStatusAccepted: String = "accepted"
+    const val RecordingNotesJobStatusRunning: String = "running"
+    const val RecordingNotesJobStatusNotesReady: String = "notes_ready"
+    const val RecordingNotesJobStatusFailedRetryable: String = "failed_retryable"
+    const val RecordingNotesJobStatusFailedTerminal: String = "failed_terminal"
+}
+
 typealias CrystalState = String
 
 object CrystalStateValues {
@@ -689,6 +705,158 @@ fun parseFirstPackSkipResponse(text: String): FirstPackSkipResponse {
 
 fun parseFirstPackSkipResponseObject(root: JSONObject): FirstPackSkipResponse {
     return FirstPackSkipResponse(
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
+class RecordingUploadUrlRequest(
+    val pack_id: String,
+    val source: String,
+    val content_type: String,
+    val byte_size: Long,
+    val filename: String?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("pack_id", pack_id)
+    out.put("source", source)
+    out.put("content_type", content_type)
+    out.put("byte_size", byte_size)
+    if (filename != null) out.put("filename", filename)
+        return out
+    }
+}
+
+fun parseRecordingUploadUrlRequest(text: String): RecordingUploadUrlRequest {
+    return parseRecordingUploadUrlRequestObject(JSONObject(text))
+}
+
+fun parseRecordingUploadUrlRequestObject(root: JSONObject): RecordingUploadUrlRequest {
+    return RecordingUploadUrlRequest(
+        root.getString("pack_id"),
+        root.getString("source"),
+        root.getString("content_type"),
+        root.getLong("byte_size"),
+        if (root.has("filename") && !root.isNull("filename")) root.getString("filename") else null
+    )
+}
+
+class RecordingUploadUrlResponse(
+    val material_id: String,
+    val pack_id: String,
+    val source: String,
+    val upload_url: String,
+    val upload_method: String,
+    val upload_headers: Map<String, String>,
+    val expires_in: Long,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("material_id", material_id)
+    out.put("pack_id", pack_id)
+    out.put("source", source)
+    out.put("upload_url", upload_url)
+    out.put("upload_method", upload_method)
+    out.put("upload_headers", upload_headers)
+    out.put("expires_in", expires_in)
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parseRecordingUploadUrlResponse(text: String): RecordingUploadUrlResponse {
+    return parseRecordingUploadUrlResponseObject(JSONObject(text))
+}
+
+fun parseRecordingUploadUrlResponseObject(root: JSONObject): RecordingUploadUrlResponse {
+    return RecordingUploadUrlResponse(
+        root.getString("material_id"),
+        root.getString("pack_id"),
+        root.getString("source"),
+        root.getString("upload_url"),
+        root.getString("upload_method"),
+        readStringMap(root, "upload_headers") ?: emptyMap(),
+        root.getLong("expires_in"),
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
+class RecordingNotesRequest(
+    val pack_id: String,
+    val material_id: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("pack_id", pack_id)
+    out.put("material_id", material_id)
+        return out
+    }
+}
+
+fun parseRecordingNotesRequest(text: String): RecordingNotesRequest {
+    return parseRecordingNotesRequestObject(JSONObject(text))
+}
+
+fun parseRecordingNotesRequestObject(root: JSONObject): RecordingNotesRequest {
+    return RecordingNotesRequest(
+        root.getString("pack_id"),
+        root.getString("material_id")
+    )
+}
+
+class RecordingNotesJob(
+    val job_id: String,
+    val pack_id: String,
+    val material_id: String,
+    val source: String,
+    val status: String,
+    val notes_ready: Boolean,
+    val retryable: Boolean,
+    val progress_message: String?,
+    val failure_code: String?,
+    val failure_message: String?,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("job_id", job_id)
+    out.put("pack_id", pack_id)
+    out.put("material_id", material_id)
+    out.put("source", source)
+    out.put("status", status)
+    out.put("notes_ready", notes_ready)
+    out.put("retryable", retryable)
+    if (progress_message != null) out.put("progress_message", progress_message)
+    if (failure_code != null) out.put("failure_code", failure_code)
+    if (failure_message != null) out.put("failure_message", failure_message)
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parseRecordingNotesJob(text: String): RecordingNotesJob {
+    return parseRecordingNotesJobObject(JSONObject(text))
+}
+
+fun parseRecordingNotesJobObject(root: JSONObject): RecordingNotesJob {
+    return RecordingNotesJob(
+        root.getString("job_id"),
+        root.getString("pack_id"),
+        root.getString("material_id"),
+        root.getString("source"),
+        root.getString("status"),
+        root.getBoolean("notes_ready"),
+        root.getBoolean("retryable"),
+        if (root.has("progress_message") && !root.isNull("progress_message")) root.getString("progress_message") else null,
+        if (root.has("failure_code") && !root.isNull("failure_code")) root.getString("failure_code") else null,
+        if (root.has("failure_message") && !root.isNull("failure_message")) root.getString("failure_message") else null,
         parseAccountSummaryObject(root.getJSONObject("account")),
         root.getString("next_step")
     )
@@ -1321,6 +1489,34 @@ class QlutchClient(private val baseUrl: String) {
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
         val raw = request("POST", "/v1/knowledge/first-pack/skip", body?.toJSON()?.toString(), headers)
         val parsed = parseFirstPackSkipResponse(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createKnowledgeRecordingUploadUrl(body: RecordingUploadUrlRequest, requestId: String = "", bearer: String = ""): ApiResponse<RecordingUploadUrlResponse> {
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/knowledge/recordings/upload-url", body.toJSON().toString(), headers)
+        val parsed = parseRecordingUploadUrlResponse(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createKnowledgeRecordingNotes(idempotencyKey: String, body: RecordingNotesRequest, requestId: String = "", bearer: String = ""): ApiResponse<RecordingNotesJob> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/knowledge/recordings", body.toJSON().toString(), headers)
+        val parsed = parseRecordingNotesJob(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun getKnowledgeRecordingJob(id: String, requestId: String = "", bearer: String = ""): ApiResponse<RecordingNotesJob> {
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", "/v1/knowledge/recording-jobs/" + java.net.URLEncoder.encode(id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "", null, headers)
+        val parsed = parseRecordingNotesJob(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
 

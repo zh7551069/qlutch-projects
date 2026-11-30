@@ -17,11 +17,17 @@ const (
 )
 
 const (
-	statusAccepted        = "accepted"
-	statusRunning         = "running"
-	statusMapReady        = "map_ready"
-	statusFailedRetryable = "failed_retryable"
-	statusFailedTerminal  = "failed_terminal"
-	opImport              = "import"
-	opSkip                = "skip"
+	statusAccepted           = "accepted"
+	statusRunning            = "running"
+	statusMapReady           = "map_ready"
+	statusFailedRetryable    = "failed_retryable"
+	statusFailedTerminal     = "failed_terminal"
+	statusNotesReady         = "notes_ready"
+	opImport                 = "import"
+	opSkip                   = "skip"
+	opNotes                  = "notes"
+	sourceRecording          = "recording"
+	notesContentInsufficient = "NOTES_CONTENT_INSUFFICIENT"
+	msgRecordingRetryable    = "录音暂时没有生成，可以用同一份材料再试一次"
+	msgRecordingUnread       = "这份录音已经无法读取，请再录一段"
 )

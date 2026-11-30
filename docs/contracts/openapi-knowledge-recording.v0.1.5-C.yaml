@@ -1,0 +1,432 @@
+openapi: 3.0.3
+info:
+  title: Qlutch Knowledge Recording Notes (qh-7 patch)
+  version: 0.1.5-C
+  description: |
+    录音页差量补丁 v0.1.5-C：新增材料源 recording，以及
+    POST /v1/knowledge/recordings/upload-url、
+    POST /v1/knowledge/recordings、
+    GET /v1/knowledge/recording-jobs/{id}。
+    作业成功态为 notes_ready，不复用 map_ready；内容不足专用失败码为
+    NOTES_CONTENT_INSUFFICIENT（只出现在作业 failure_code，不进 ErrorBody 枚举）。
+    不把 recording 并入既有 MaterialSource，不改 A4 导入路径。
+    不新开出题或删除接口，不新开知识包列表 GET，不返回笔记正文。
+
+    合并规则（进仓时执行；本轮只落本地架构目录，不得用本文件整文件替换现行
+    packages/contracts/openapi.yaml）：
+    1. 将现行文件 info.version 从 0.1.4-C 升为 0.1.5-C。不得改回或占用
+       0.1.0-C / 0.1.1-C / 0.1.2-C / 0.1.3-C / 0.1.4-C，不得打 0.1.9。
+    2. 在 info.description 追加：本版本合并录音页「生成学习笔记」补丁 v0.1.5-C；
+       不覆盖 A4 导入原文；不把 recording 并入既有 MaterialSource。
+    3. 按新增合并本文件 paths 下三条路径，不得覆盖既有
+       /v1/knowledge/materials/upload-url、/v1/knowledge/imports、
+       /v1/knowledge/jobs/{id}、/v1/knowledge/packs、/v1/home 及其它已有路径。
+    4. 按新增合并本文件 components.schemas 中的 RecordingSource、
+       RecordingNotesJobStatus、RecordingUploadUrlRequest、
+       RecordingUploadUrlResponse、RecordingNotesRequest、RecordingNotesJob。
+       不得用本文件覆盖或扩写现行 MaterialSource、JobStatus、KnowledgeJob、
+       ImportRequest、MaterialUploadUrlRequest、MaterialUploadUrlResponse。
+    5. 本文件为自洽而复述的 NextStep、AccountSummary、ErrorBody 及
+       responses / parameters / securitySchemes / headers 与现行保持同形，
+       合并时必须保留现行对象，不得用本文件覆盖这些复述项，也不得把
+       NOTES_CONTENT_INSUFFICIENT 写入 ErrorBody.code 枚举。
+    6. 合并后，既有 POST /v1/knowledge/materials/upload-url 与
+       POST /v1/knowledge/imports 仍须拒绝 source=recording
+      （VALIDATION_INVALID_SOURCE）；既有 GET /v1/knowledge/jobs/{id}
+       不得返回本流作业。行为见《C 契约 · 录音页（v0.1.5-C · 2026-12-01）》。
+    7. 不新开出题、删除、笔记正文或知识包列表 GET；不改 A1 路径与 next_step 枚举。
+    8. 合并后须跑 task gen。本文件不能当全文替换，也不能当作 A4 原文的替代件。
+
+    正文见《C 契约 · 录音页（v0.1.5-C · 2026-12-01）》。
+    对照基线 origin/main@da05a15f（现行 info.version 为 0.1.4-C）。
+servers:
+  - url: http://127.0.0.1:4710
+    description: 本地 API
+tags:
+  - name: Knowledge
+security:
+  - BearerAuth: []
+paths:
+  /v1/knowledge/recordings/upload-url:
+    post:
+      operationId: createKnowledgeRecordingUploadUrl
+      tags: [Knowledge]
+      summary: 申请录音预签名上传
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordingUploadUrlRequest"
+      responses:
+        "200":
+          description: 已签发预签名上传地址
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordingUploadUrlResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/recordings:
+    post:
+      operationId: createKnowledgeRecordingNotes
+      tags: [Knowledge]
+      summary: 提交生成学习笔记并入队
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/XRequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordingNotesRequest"
+      responses:
+        "202":
+          description: 已受理生成学习笔记（含幂等重放）
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordingNotesJob"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/recording-jobs/{id}:
+    get:
+      operationId: getKnowledgeRecordingJob
+      tags: [Knowledge]
+      summary: 查询生成学习笔记作业
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - $ref: "#/components/parameters/XRequestId"
+      responses:
+        "200":
+          description: 当前作业
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordingNotesJob"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: access_token
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    XRequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      schema:
+        type: string
+  headers:
+    XRequestId:
+      required: true
+      schema:
+        type: string
+  schemas:
+    NextStep:
+      type: string
+      enum: [NEED_ONBOARDING, NEED_FIRST_PACK, READY_HOME]
+    AccountSummary:
+      type: object
+      additionalProperties: false
+      required: [user_id, is_new_user, onboarding_completed, has_first_pack]
+      properties:
+        user_id:
+          type: string
+          minLength: 1
+        is_new_user:
+          type: boolean
+        onboarding_completed:
+          type: boolean
+        has_first_pack:
+          type: boolean
+    RecordingSource:
+      type: string
+      description: |
+        应用内录音材料源，由 v0.1.5-C 锁定。仅录音页上传与生成学习笔记路径可用。
+        不得并入既有 MaterialSource，不得用 file / camera / paste_note 冒充。
+      enum:
+        - recording
+    RecordingNotesJobStatus:
+      type: string
+      description: |
+        生成学习笔记作业状态。成功态为 notes_ready，不得使用 map_ready。
+        不变量：notes_ready 字段为真当且仅当 status=notes_ready；
+        retryable 为真当且仅当 status=failed_retryable。
+      enum:
+        - accepted
+        - running
+        - notes_ready
+        - failed_retryable
+        - failed_terminal
+    RecordingUploadUrlRequest:
+      type: object
+      additionalProperties: false
+      required: [pack_id, source, content_type, byte_size]
+      properties:
+        pack_id:
+          type: string
+          minLength: 1
+        source:
+          $ref: "#/components/schemas/RecordingSource"
+        content_type:
+          type: string
+          minLength: 1
+          description: |
+            须为 audio/mp4、audio/x-m4a 或 audio/aac。
+            其它值为 VALIDATION_UNSUPPORTED_MEDIA。
+          enum:
+            - audio/mp4
+            - audio/x-m4a
+            - audio/aac
+        byte_size:
+          type: integer
+          minimum: 1
+        filename:
+          type: string
+          minLength: 1
+    RecordingUploadUrlResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - material_id
+        - pack_id
+        - source
+        - upload_url
+        - upload_method
+        - upload_headers
+        - expires_in
+        - account
+        - next_step
+      properties:
+        material_id:
+          type: string
+          minLength: 1
+        pack_id:
+          type: string
+          minLength: 1
+        source:
+          $ref: "#/components/schemas/RecordingSource"
+        upload_url:
+          type: string
+          minLength: 1
+        upload_method:
+          type: string
+          enum: [PUT]
+        upload_headers:
+          type: object
+          additionalProperties:
+            type: string
+        expires_in:
+          type: integer
+          minimum: 1
+        account:
+          $ref: "#/components/schemas/AccountSummary"
+        next_step:
+          $ref: "#/components/schemas/NextStep"
+    RecordingNotesRequest:
+      type: object
+      additionalProperties: false
+      required: [pack_id, material_id]
+      properties:
+        pack_id:
+          type: string
+          minLength: 1
+        material_id:
+          type: string
+          minLength: 1
+    RecordingNotesJob:
+      type: object
+      additionalProperties: false
+      required:
+        - job_id
+        - pack_id
+        - material_id
+        - source
+        - status
+        - notes_ready
+        - retryable
+        - account
+        - next_step
+      properties:
+        job_id:
+          type: string
+          minLength: 1
+        pack_id:
+          type: string
+          minLength: 1
+        material_id:
+          type: string
+          minLength: 1
+        source:
+          $ref: "#/components/schemas/RecordingSource"
+        status:
+          $ref: "#/components/schemas/RecordingNotesJobStatus"
+        notes_ready:
+          type: boolean
+          description: 仅 status=notes_ready 时为 true。不得以 map_ready 表达本流成功。
+        retryable:
+          type: boolean
+          description: 仅 status=failed_retryable 时为 true。
+        progress_message:
+          type: string
+        failure_code:
+          type: string
+          nullable: true
+          description: |
+            失败时的稳定机器码；未失败为省略或 null。
+            仅 NOTES_CONTENT_INSUFFICIENT 可让客户端进入 237:112。
+            该码不是 ErrorBody.code。
+        failure_message:
+          type: string
+          nullable: true
+        account:
+          $ref: "#/components/schemas/AccountSummary"
+        next_step:
+          $ref: "#/components/schemas/NextStep"
+    ErrorBody:
+      type: object
+      additionalProperties: false
+      required: [error, request_id]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+        request_id:
+          type: string
+  responses:
+    Error400:
+      description: 请求不合法
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    Error401:
+      description: 未登录、令牌失效或验证码失败
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    Error403:
+      description: 无权、错域或验证码次数用尽
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    Error404:
+      description: 资源不存在或不属于当前学习者
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    Error409:
+      description: 冲突或幂等键不匹配
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    Error422:
+      description: 材料尚未上传完成或不合法
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    Error429:
+      description: 被限流
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    Error500:
+      description: 未分类的服务端失败
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"

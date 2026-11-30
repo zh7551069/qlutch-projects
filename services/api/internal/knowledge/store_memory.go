@@ -7,24 +7,28 @@ import (
 )
 
 type memoryStore struct {
-	mu         sync.Mutex
-	packs      map[string]*pack
-	materials  map[string]*material
-	jobs       map[string]*job
-	skips      map[string]time.Time
-	idem       map[string]*idemRow
-	maps       map[string][]mapNode
-	prefetches []prefetchRow
+	mu           sync.Mutex
+	packs        map[string]*pack
+	materials    map[string]*material
+	jobs         map[string]*job
+	skips        map[string]time.Time
+	idem         map[string]*idemRow
+	maps         map[string][]mapNode
+	prefetches   []prefetchRow
+	recMaterials map[string]*material
+	recJobs      map[string]*job
 }
 
 func newMemoryStore() *memoryStore {
 	return &memoryStore{
-		packs:     map[string]*pack{},
-		materials: map[string]*material{},
-		jobs:      map[string]*job{},
-		skips:     map[string]time.Time{},
-		idem:      map[string]*idemRow{},
-		maps:      map[string][]mapNode{},
+		packs:        map[string]*pack{},
+		materials:    map[string]*material{},
+		jobs:         map[string]*job{},
+		skips:        map[string]time.Time{},
+		idem:         map[string]*idemRow{},
+		maps:         map[string][]mapNode{},
+		recMaterials: map[string]*material{},
+		recJobs:      map[string]*job{},
 	}
 }
 

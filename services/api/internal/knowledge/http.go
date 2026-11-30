@@ -26,6 +26,9 @@ func Mount(mux *http.ServeMux, svc *Service) {
 	mux.HandleFunc("POST /v1/knowledge/imports", h.importJob)
 	mux.HandleFunc("GET /v1/knowledge/jobs/{id}", h.job)
 	mux.HandleFunc("POST /v1/knowledge/first-pack/skip", h.skip)
+	mux.HandleFunc("POST /v1/knowledge/recordings/upload-url", h.recordingUploadURL)
+	mux.HandleFunc("POST /v1/knowledge/recordings", h.recordingNotes)
+	mux.HandleFunc("GET /v1/knowledge/recording-jobs/{id}", h.recordingJob)
 }
 
 func (h *Handler) createPack(w http.ResponseWriter, r *http.Request) {
@@ -57,6 +60,28 @@ func (h *Handler) importJob(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) job(w http.ResponseWriter, r *http.Request) {
 	h.finish(w, r, h.svc.Job(r.Context(), bearerToken(r), r.PathValue("id")))
+}
+
+func (h *Handler) recordingUploadURL(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.RecordingUploadURL(r.Context(), bearerToken(r), raw))
+}
+
+func (h *Handler) recordingNotes(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.CreateRecordingNotes(r.Context(), bearerToken(r), r.Header.Get("Idempotency-Key"), raw))
+}
+
+func (h *Handler) recordingJob(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.RecordingJob(r.Context(), bearerToken(r), r.PathValue("id")))
 }
 
 func (h *Handler) skip(w http.ResponseWriter, r *http.Request) {

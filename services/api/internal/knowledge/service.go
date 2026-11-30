@@ -42,6 +42,8 @@ type Service struct {
 	idemTTL           time.Duration
 	runtime           *airuntime.Runtime
 	stagingImportFail atomic.Bool
+	holdRecording     atomic.Bool
+	recordingDecide   func([]byte) (status, code, message string, ok bool)
 }
 
 // New builds a knowledge service. Identity is required.
@@ -213,6 +215,14 @@ func (s *Service) Import(ctx context.Context, accessToken, idemKey string, raw [
 		return Result{Err: codeErr("INTERNAL")}
 	}
 	if mat == nil || mat.UserID != account.UserID || mat.PackID != body.PackID {
+		if mat == nil {
+			if rejected := s.ownedRecordingOnImport(ctx, account.UserID, body.MaterialID); rejected != nil {
+				if rejected.Code == "INTERNAL" {
+					return Result{Err: rejected}
+				}
+				return s.remember(ctx, account.UserID, opImport, idemKey, hash, Result{Err: rejected}, "")
+			}
+		}
 		return s.remember(ctx, account.UserID, opImport, idemKey, hash, Result{Err: codeErr("NOT_FOUND")}, "")
 	}
 	size, found, err := s.blobs.Stat(ctx, mat.ObjectKey)

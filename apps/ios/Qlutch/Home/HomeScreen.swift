@@ -9,6 +9,8 @@ struct HomeScreen: View {
     @State private var drawer = false
     @State private var notice = ""
     @State private var importEntry: ImportEntry?
+    @State private var knownPacks: [KnownPack] = []
+    @State private var recording: KnownPack?
     private let frames = HomeRules.bridgeFrames()
 
     private var view: HomePresentation {
@@ -25,9 +27,22 @@ struct HomeScreen: View {
                 Sidebar(userLabel: view.userLabel, onClose: { setDrawer(false) }, onEntry: { notice = $0 })
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            if let importEntry {
-                ImportSheetHost(accessToken: accessToken, entry: importEntry, onDismiss: { self.importEntry = nil }, onToast: { notice = $0 })
+            if let recording {
+                RecordPage(accessToken: accessToken, packId: recording.id, packTitle: recording.title, onLeave: { self.recording = nil }, onToast: { notice = $0 })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let importEntry {
+                ImportSheetHost(
+                    accessToken: accessToken,
+                    entry: importEntry,
+                    knownPacks: knownPacks,
+                    onDismiss: { self.importEntry = nil },
+                    onToast: { notice = $0 },
+                    onOpenRecording: { id, title in
+                        self.recording = KnownPack(id: id, title: title)
+                        self.importEntry = nil
+                    }
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -282,7 +297,13 @@ struct HomeScreen: View {
         }
         do {
             let result = try await QlutchClient(baseURL: ApiConfig.baseURL).getHome(bearer: accessToken)
-            live = result.statusCode == 200 ? HomeRules.fromSnapshot(result.body) : HomeRules.unavailable()
+            if result.statusCode == 200 {
+                live = HomeRules.fromSnapshot(result.body)
+                knownPacks = result.body.knowledge_packs.items.map { KnownPack(id: $0.pack_id, title: $0.title.isEmpty ? "未命名知识包" : $0.title) }
+            } else {
+                live = HomeRules.unavailable()
+                knownPacks = []
+            }
         } catch {
             live = HomeRules.unavailable()
         }

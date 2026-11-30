@@ -61,6 +61,18 @@ export class JobStatusValues {
   static readonly JobStatusFailedTerminal: string = "failed_terminal"
 }
 
+export class RecordingSourceValues {
+  static readonly RecordingSourceRecording: string = "recording"
+}
+
+export class RecordingNotesJobStatusValues {
+  static readonly RecordingNotesJobStatusAccepted: string = "accepted"
+  static readonly RecordingNotesJobStatusRunning: string = "running"
+  static readonly RecordingNotesJobStatusNotesReady: string = "notes_ready"
+  static readonly RecordingNotesJobStatusFailedRetryable: string = "failed_retryable"
+  static readonly RecordingNotesJobStatusFailedTerminal: string = "failed_terminal"
+}
+
 export class CrystalStateValues {
   static readonly CrystalStateUnlearned: string = "unlearned"
   static readonly CrystalStateDusty: string = "dusty"
@@ -209,6 +221,46 @@ export class FirstPackSkipRequest {
 }
 
 export class FirstPackSkipResponse {
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
+export class RecordingUploadUrlRequest {
+  pack_id: string = ''
+  source: string = ''
+  content_type: string = ''
+  byte_size: number = 0
+  filename: string = ''
+}
+
+export class RecordingUploadUrlResponse {
+  material_id: string = ''
+  pack_id: string = ''
+  source: string = ''
+  upload_url: string = ''
+  upload_method: string = ''
+  upload_headers: Record<string, string> | null = null
+  expires_in: number = 0
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
+export class RecordingNotesRequest {
+  pack_id: string = ''
+  material_id: string = ''
+}
+
+export class RecordingNotesJob {
+  job_id: string = ''
+  pack_id: string = ''
+  material_id: string = ''
+  source: string = ''
+  status: string = ''
+  notes_ready: boolean = false
+  retryable: boolean = false
+  progress_message: string = ''
+  failure_code: string | null = null
+  failure_message: string | null = null
   account: AccountSummary = new AccountSummary()
   next_step: string = ''
 }
@@ -417,6 +469,24 @@ export class SkipKnowledgeFirstPackResult {
   statusCode: number = 0
   requestId: string = ''
   body: FirstPackSkipResponse = new FirstPackSkipResponse()
+}
+
+export class CreateKnowledgeRecordingUploadUrlResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: RecordingUploadUrlResponse = new RecordingUploadUrlResponse()
+}
+
+export class CreateKnowledgeRecordingNotesResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: RecordingNotesJob = new RecordingNotesJob()
+}
+
+export class GetKnowledgeRecordingJobResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: RecordingNotesJob = new RecordingNotesJob()
 }
 
 export class GetHomeResult {
@@ -799,6 +869,85 @@ export function skipKnowledgeFirstPack(baseUrl: string, idempotencyKey: string, 
   })
 }
 
+export function createKnowledgeRecordingUploadUrl(baseUrl: string, body: RecordingUploadUrlRequest, requestId?: string, bearer?: string): Promise<CreateKnowledgeRecordingUploadUrlResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeRecordingUploadUrlRequest(body)
+  }
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, '/v1/knowledge/recordings/upload-url'), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreateKnowledgeRecordingUploadUrlResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readRecordingUploadUrlResponse(parsed)
+    return result
+  })
+}
+
+export function createKnowledgeRecordingNotes(baseUrl: string, idempotencyKey: string, body: RecordingNotesRequest, requestId?: string, bearer?: string): Promise<CreateKnowledgeRecordingNotesResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeRecordingNotesRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, '/v1/knowledge/recordings'), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreateKnowledgeRecordingNotesResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readRecordingNotesJob(parsed)
+    return result
+  })
+}
+
+export function getKnowledgeRecordingJob(baseUrl: string, id: string, requestId?: string, bearer?: string): Promise<GetKnowledgeRecordingJobResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/recording-jobs/${encodeURIComponent(id)}`), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new GetKnowledgeRecordingJobResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readRecordingNotesJob(parsed)
+    return result
+  })
+}
+
 export function getHome(baseUrl: string, requestId?: string, bearer?: string): Promise<GetHomeResult> {
   const extra = new RequestExtra()
   if (requestId !== undefined && requestId !== null) {
@@ -860,6 +1009,14 @@ function writeImportRequest(body: ImportRequest): string {
 }
 
 function writeFirstPackSkipRequest(body: FirstPackSkipRequest): string {
+  return JSON.stringify(body)
+}
+
+function writeRecordingUploadUrlRequest(body: RecordingUploadUrlRequest): string {
+  return JSON.stringify(body)
+}
+
+function writeRecordingNotesRequest(body: RecordingNotesRequest): string {
   return JSON.stringify(body)
 }
 
@@ -1452,6 +1609,185 @@ function readFirstPackSkipRequest(parsed: Record<string, Object>): FirstPackSkip
 
 function readFirstPackSkipResponse(parsed: Record<string, Object>): FirstPackSkipResponse {
   const body = new FirstPackSkipResponse()
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
+function readRecordingUploadUrlRequest(parsed: Record<string, Object>): RecordingUploadUrlRequest {
+  const body = new RecordingUploadUrlRequest()
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const sourceValue = parsed['source']
+  if (sourceValue === null) {
+    body.source = ''
+  } else if (sourceValue !== undefined) {
+    body.source = sourceValue as string
+  }
+  const content_typeValue = parsed['content_type']
+  if (content_typeValue === null) {
+    body.content_type = ''
+  } else if (content_typeValue !== undefined) {
+    body.content_type = content_typeValue as string
+  }
+  const byte_sizeValue = parsed['byte_size']
+  if (byte_sizeValue === null) {
+    body.byte_size = 0
+  } else if (byte_sizeValue !== undefined) {
+    body.byte_size = byte_sizeValue as number
+  }
+  const filenameValue = parsed['filename']
+  if (filenameValue === null) {
+    body.filename = ''
+  } else if (filenameValue !== undefined) {
+    body.filename = filenameValue as string
+  }
+  return body
+}
+
+function readRecordingUploadUrlResponse(parsed: Record<string, Object>): RecordingUploadUrlResponse {
+  const body = new RecordingUploadUrlResponse()
+  const material_idValue = parsed['material_id']
+  if (material_idValue === null) {
+    body.material_id = ''
+  } else if (material_idValue !== undefined) {
+    body.material_id = material_idValue as string
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const sourceValue = parsed['source']
+  if (sourceValue === null) {
+    body.source = ''
+  } else if (sourceValue !== undefined) {
+    body.source = sourceValue as string
+  }
+  const upload_urlValue = parsed['upload_url']
+  if (upload_urlValue === null) {
+    body.upload_url = ''
+  } else if (upload_urlValue !== undefined) {
+    body.upload_url = upload_urlValue as string
+  }
+  const upload_methodValue = parsed['upload_method']
+  if (upload_methodValue === null) {
+    body.upload_method = ''
+  } else if (upload_methodValue !== undefined) {
+    body.upload_method = upload_methodValue as string
+  }
+  body.upload_headers = readStringMap(parsed['upload_headers'])
+  const expires_inValue = parsed['expires_in']
+  if (expires_inValue === null) {
+    body.expires_in = 0
+  } else if (expires_inValue !== undefined) {
+    body.expires_in = expires_inValue as number
+  }
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
+function readRecordingNotesRequest(parsed: Record<string, Object>): RecordingNotesRequest {
+  const body = new RecordingNotesRequest()
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const material_idValue = parsed['material_id']
+  if (material_idValue === null) {
+    body.material_id = ''
+  } else if (material_idValue !== undefined) {
+    body.material_id = material_idValue as string
+  }
+  return body
+}
+
+function readRecordingNotesJob(parsed: Record<string, Object>): RecordingNotesJob {
+  const body = new RecordingNotesJob()
+  const job_idValue = parsed['job_id']
+  if (job_idValue === null) {
+    body.job_id = ''
+  } else if (job_idValue !== undefined) {
+    body.job_id = job_idValue as string
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const material_idValue = parsed['material_id']
+  if (material_idValue === null) {
+    body.material_id = ''
+  } else if (material_idValue !== undefined) {
+    body.material_id = material_idValue as string
+  }
+  const sourceValue = parsed['source']
+  if (sourceValue === null) {
+    body.source = ''
+  } else if (sourceValue !== undefined) {
+    body.source = sourceValue as string
+  }
+  const statusValue = parsed['status']
+  if (statusValue === null) {
+    body.status = ''
+  } else if (statusValue !== undefined) {
+    body.status = statusValue as string
+  }
+  const notes_readyValue = parsed['notes_ready']
+  if (notes_readyValue === null) {
+    body.notes_ready = false
+  } else if (notes_readyValue !== undefined) {
+    body.notes_ready = notes_readyValue as boolean
+  }
+  const retryableValue = parsed['retryable']
+  if (retryableValue === null) {
+    body.retryable = false
+  } else if (retryableValue !== undefined) {
+    body.retryable = retryableValue as boolean
+  }
+  const progress_messageValue = parsed['progress_message']
+  if (progress_messageValue === null) {
+    body.progress_message = ''
+  } else if (progress_messageValue !== undefined) {
+    body.progress_message = progress_messageValue as string
+  }
+  const failure_codeValue = parsed['failure_code']
+  if (failure_codeValue === null) {
+    body.failure_code = null
+  } else if (failure_codeValue !== undefined) {
+    body.failure_code = failure_codeValue as string
+  }
+  const failure_messageValue = parsed['failure_message']
+  if (failure_messageValue === null) {
+    body.failure_message = null
+  } else if (failure_messageValue !== undefined) {
+    body.failure_message = failure_messageValue as string
+  }
   const accountValue = parsed['account']
   if (accountValue !== undefined && accountValue !== null) {
     body.account = readAccountSummary(accountValue as Record<string, Object>)
