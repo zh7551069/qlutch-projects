@@ -291,6 +291,33 @@ private fun ConversationItem.toCard(nowIso: String) = TalkCard(
     HomeArt.chat,
 )
 
+/**
+ * Bottom bar from home-20261130 `bar-tab-icons`: 358 wide, px 24, gap 24,
+ * slots 36 / 36 / 70 / 36 / 36. Leading inset equals trailing inset, and the
+ * gap on either side of the raised center slot is the same 24.
+ */
+internal object TabIconLayout {
+    const val barWidth = 358f
+    const val sideSlot = 36f
+    const val centerSlot = 70f
+    const val gap = 24f
+    const val inset = 24f
+
+    val slotX = floatArrayOf(
+        inset,
+        inset + sideSlot + gap,
+        inset + (sideSlot + gap) * 2,
+        inset + (sideSlot + gap) * 2 + centerSlot + gap,
+        inset + (sideSlot + gap) * 2 + centerSlot + gap + sideSlot + gap,
+    )
+
+    fun leadingInset(): Float = slotX[0]
+
+    fun trailingInset(): Float = barWidth - (slotX[4] + sideSlot)
+
+    fun slotGap(left: Int, right: Int, leftWidth: Float): Float = slotX[right] - (slotX[left] + leftWidth)
+}
+
 object HomeArt {
     const val coin = "82df80522c20b06fd7988e3da2e4c2ec4d78f139"
     const val map = "a1a5b23c12d3a9077a13a2e4ad15888e99059b2e"

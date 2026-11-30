@@ -81,6 +81,14 @@ internal object ImportSheetLogic {
     val plusEntries = listOf("拍照", "PDF", "视频链接", "ISBN", "书名")
     val moreEntries = listOf("视频", "笔记", "录音", "知识包")
     val sourceRows = listOf("相册", "从文件选择")
+
+    // 相册 opens a gallery: Photo Picker when the device has one, otherwise
+    // ACTION_PICK for image content. Not the generic file picker. The photo
+    // still submits as SOURCE_CAMERA.
+    enum class AlbumRoute { SystemPhotoPicker, DeviceGallery }
+
+    fun albumRoute(photoPickerAvailable: Boolean): AlbumRoute =
+        if (photoPickerAvailable) AlbumRoute.SystemPhotoPicker else AlbumRoute.DeviceGallery
     val samplePacks = listOf("量子力学入门", "英语词汇", "金字塔原理")
     val closedPlus = setOf("PDF", "ISBN", "书名")
 

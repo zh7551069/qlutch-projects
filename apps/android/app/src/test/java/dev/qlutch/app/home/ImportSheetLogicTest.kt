@@ -56,6 +56,8 @@ class ImportSheetLogicTest {
         assertEquals(listOf("相册", "从文件选择"), ImportSheetLogic.sourceRows)
         val album = ImportSheetLogic.reduce(state, ImportEvent.Album)
         assertTrue(album.second is ImportCommand.PickAlbum)
+        assertEquals(ImportSheetLogic.AlbumRoute.SystemPhotoPicker, ImportSheetLogic.albumRoute(true))
+        assertEquals(ImportSheetLogic.AlbumRoute.DeviceGallery, ImportSheetLogic.albumRoute(false))
         state = ImportSheetLogic.reduce(state, ImportEvent.Picked(ImportSheetLogic.SOURCE_CAMERA)).first
         assertEquals(ImportSheetLogic.ID_PHOTO_READY, ImportSheetLogic.frameId(state))
         assertTrue(ImportSheetLogic.showShutter(state))

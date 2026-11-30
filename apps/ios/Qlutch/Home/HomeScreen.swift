@@ -139,20 +139,24 @@ struct HomeScreen: View {
     }
 
     private var dock: some View {
-        ZStack(alignment: .top) {
-            HStack {
-                Spacer()
+        ZStack {
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
                 Button {
                     notice = "搜索入口已留，结果页不在本包"
                 } label: {
-                    Text("搜索知识包").font(.system(size: 14, weight: .semibold)).foregroundStyle(HomeTone.ink)
-                        .padding(.horizontal, 18).padding(.vertical, 12)
-                        .background(HomeTone.card, in: Capsule())
+                    HStack(spacing: 8) {
+                        SearchMark()
+                        Text("搜索知识包").font(.system(size: 14, weight: .semibold)).foregroundStyle(HomeTone.ink)
+                    }
+                    .padding(.horizontal, 18)
+                    .frame(height: 44)
+                    .background(HomeTone.card, in: Capsule())
                 }
-                Spacer()
+                .buttonStyle(.plain)
+                Spacer(minLength: 0)
             }
-            .padding(.trailing, 72)
-            .padding(.top, 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             HStack {
                 Spacer()
                 Button {
@@ -473,6 +477,30 @@ private struct CrystalMark: View {
             HomeAsset(name: image).frame(width: 28, height: 28)
         }
         .frame(width: 48, height: 48)
+    }
+}
+
+private struct SearchMark: View {
+    var body: some View {
+        Canvas { context, size in
+            let unit = size.width / 16
+            let circleScale = 10.3 / 11
+            let center = (2.05 + 5.15 * circleScale) * unit
+            let radius = 4.4 * circleScale * unit
+            let circle = Path(ellipseIn: CGRect(x: center - radius, y: center - radius, width: radius * 2, height: radius * 2))
+            context.stroke(circle, with: .color(HomeTone.slate), lineWidth: 1.5 * circleScale * unit)
+            let handleScale = 4.3 / 5
+            let origin = 10.05 * unit
+            var handle = Path()
+            handle.move(to: CGPoint(x: origin + 0.75 * handleScale * unit, y: origin + 0.75 * handleScale * unit))
+            handle.addLine(to: CGPoint(x: origin + 3.55 * handleScale * unit, y: origin + 3.55 * handleScale * unit))
+            context.stroke(
+                handle,
+                with: .color(HomeTone.slate),
+                style: StrokeStyle(lineWidth: 1.5 * handleScale * unit, lineCap: .round)
+            )
+        }
+        .frame(width: 16, height: 16)
     }
 }
 
