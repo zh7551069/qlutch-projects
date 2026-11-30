@@ -12,5 +12,6 @@
 - 《C 契约 · 高保真首页包2（v0.1.0-C · 2026-11-29）》：`C 契约 · 高保真首页包2（v0.1.0-C · 2026-11-29）.md`
 - 包 3 读取实现说明：`home-pack2-impl.md`
 - 包 4 邀请超时转推：`home-pack4-impl.md`
+- 《C 契约 · 录音页（v0.1.5-C · 2026-12-01）》：`C 契约 · 录音页（v0.1.5-C · 2026-12-01）.md`，差量 `openapi-knowledge-recording.v0.1.5-C.yaml`
 
 机器可读源在 `packages/contracts/openapi.yaml`。

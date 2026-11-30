@@ -23,6 +23,12 @@ enum ImportCommand: Equatable {
     case capture
     case submit(String)
     case failed
+    case openRecording(String, String)
+}
+
+struct KnownPack: Equatable, Identifiable {
+    var id: String
+    var title: String
 }
 
 enum ImportEvent {
@@ -45,6 +51,9 @@ enum ImportEvent {
     case saveRecording
     case newPack
     case selectPack(String)
+    case usePacks([KnownPack])
+    case selectKnown(String)
+    case togglePacks
     case search(String)
     case finished(Bool)
     case pickCancelled
@@ -63,6 +72,9 @@ struct ImportState: Equatable {
     var selectedPack = ImportSheetLogic.samplePacks[0]
     var busy = false
     var pendingFile = false
+    var knownPacks: [KnownPack] = []
+    var selectedPackId = ""
+    var packMenu = false
 }
 
 enum ImportSheetLogic {
@@ -114,6 +126,23 @@ enum ImportSheetLogic {
     static func showShutter(_ state: ImportState) -> Bool {
         if state.busy || state.menu || holdsFilePicker(state) { return false }
         return state.frame == .photoEmpty || state.frame == .photoReady
+    }
+
+    static func withPacks(_ state: ImportState, _ packs: [KnownPack]) -> ImportState {
+        var next = state
+        next.knownPacks = packs
+        if packs.contains(where: { $0.id == state.selectedPackId }) {
+            next.selectedPackId = state.selectedPackId
+        } else {
+            next.selectedPackId = packs.first?.id ?? ""
+        }
+        next.packMenu = false
+        return next
+    }
+
+    static func recordPackTitle(_ state: ImportState) -> String {
+        guard let pack = state.knownPacks.first(where: { $0.id == state.selectedPackId }) else { return "选择知识包" }
+        return pack.title.isEmpty ? "未命名知识包" : pack.title
     }
 
     static func visiblePacks(_ state: ImportState) -> [String] {
@@ -210,8 +239,23 @@ enum ImportSheetLogic {
             var next = state
             next.videoLink = text
             return (next, nil)
-        case .saveRecording, .newPack:
+        case .saveRecording:
+            return onSaveRecording(state)
+        case .newPack:
             return (state, .toastClosed)
+        case .usePacks(let packs):
+            return (withPacks(state, packs), nil)
+        case .selectKnown(let id):
+            guard state.knownPacks.contains(where: { $0.id == id }) else { return (state, nil) }
+            var next = state
+            next.selectedPackId = id
+            next.packMenu = false
+            return (next, nil)
+        case .togglePacks:
+            guard state.frame == .record else { return (state, nil) }
+            var next = state
+            next.packMenu.toggle()
+            return (next, nil)
         case .selectPack(let title):
             guard samplePacks.contains(title) else { return (state, nil) }
             var next = state
@@ -259,11 +303,29 @@ enum ImportSheetLogic {
         switch label {
         case "视频": next.frame = .video
         case "笔记": next.frame = .note
-        case "录音": next.frame = .record
+        case "录音":
+            next.frame = .record
+            if state.knownPacks.contains(where: { $0.id == state.selectedPackId }) {
+                next.selectedPackId = state.selectedPackId
+            } else {
+                next.selectedPackId = state.knownPacks.first?.id ?? ""
+            }
+            next.packMenu = false
         case "知识包": next.frame = .choosePack
         default: return (state, nil)
         }
         return (next, nil)
+    }
+
+    private static func onSaveRecording(_ state: ImportState) -> (ImportState, ImportCommand?) {
+        guard let pack = state.knownPacks.first(where: { $0.id == state.selectedPackId && !$0.id.isEmpty }) else { return (state, nil) }
+        var next = state
+        next.presented = false
+        next.packMenu = false
+        next.menu = false
+        next.busy = false
+        let title = pack.title.isEmpty ? "未命名知识包" : pack.title
+        return (next, .openRecording(pack.id, title))
     }
 
     private static func onContinue(_ state: ImportState) -> (ImportState, ImportCommand?) {
@@ -293,8 +355,10 @@ enum ImportSheetLogic {
 struct ImportSheetHost: View {
     let accessToken: String
     let entry: ImportEntry
+    var knownPacks: [KnownPack] = []
     let onDismiss: () -> Void
     let onToast: (String) -> Void
+    var onOpenRecording: (String, String) -> Void = { _, _ in }
 
     @State private var state: ImportState
     @State private var toast = ""
@@ -314,12 +378,14 @@ struct ImportSheetHost: View {
     @State private var cameraHandle = ImportCameraHandle()
     @State private var armedFile: Bool
 
-    init(accessToken: String, entry: ImportEntry, onDismiss: @escaping () -> Void, onToast: @escaping (String) -> Void) {
+    init(accessToken: String, entry: ImportEntry, knownPacks: [KnownPack] = [], onDismiss: @escaping () -> Void, onToast: @escaping (String) -> Void, onOpenRecording: @escaping (String, String) -> Void = { _, _ in }) {
         self.accessToken = accessToken
         self.entry = entry
+        self.knownPacks = knownPacks
         self.onDismiss = onDismiss
         self.onToast = onToast
-        _state = State(initialValue: ImportSheetLogic.start(entry))
+        self.onOpenRecording = onOpenRecording
+        _state = State(initialValue: ImportSheetLogic.withPacks(ImportSheetLogic.start(entry), knownPacks))
         _armedFile = State(initialValue: entry == .file)
     }
 
@@ -471,15 +537,31 @@ struct ImportSheetHost: View {
         sheetChrome(shadow: false) {
             sheetHeader("把这段录音放到哪个知识包？")
             Text("选择知识包").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(HomeTone.ink).frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 12) {
-                RoundedRectangle(cornerRadius: 4).fill(packColor(state.selectedPack)).frame(width: 12, height: 12)
-                Text(state.selectedPack).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(HomeTone.ink)
-                Spacer()
-                Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(HomeTone.ink)
+            let recordTitle = ImportSheetLogic.recordPackTitle(state)
+            Button { dispatch(.togglePacks) } label: {
+                HStack(spacing: 12) {
+                    RoundedRectangle(cornerRadius: 4).fill(packColor(recordTitle)).frame(width: 12, height: 12)
+                    Text(recordTitle).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(HomeTone.ink)
+                    Spacer()
+                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(HomeTone.ink)
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 50)
+                .overlay(RoundedRectangle(cornerRadius: 25).stroke(HomeTone.line, lineWidth: 1))
             }
-            .padding(.horizontal, 16)
-            .frame(height: 50)
-            .overlay(RoundedRectangle(cornerRadius: 25).stroke(HomeTone.line, lineWidth: 1))
+            if state.packMenu {
+                ForEach(state.knownPacks) { pack in
+                    Button { dispatch(.selectKnown(pack.id)) } label: {
+                        HStack(spacing: 12) {
+                            let title = pack.title.isEmpty ? "未命名知识包" : pack.title
+                            RoundedRectangle(cornerRadius: 4).fill(packColor(title)).frame(width: 12, height: 12)
+                            Text(title).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(HomeTone.ink)
+                            Spacer()
+                        }
+                        .padding(.vertical, 12)
+                    }
+                }
+            }
             Button { dispatch(.newPack) } label: {
                 HStack(spacing: 4) {
                     Spacer()
@@ -861,6 +943,10 @@ struct ImportSheetHost: View {
         case .failed:
             toast = ImportSheetLogic.toastFailed
             onToast(ImportSheetLogic.toastFailed)
+        case .openRecording(let packId, let title):
+            session += 1
+            onOpenRecording(packId, title)
+            onDismiss()
         }
     }
 

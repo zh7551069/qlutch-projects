@@ -115,6 +115,16 @@ public let JobStatusMapReady: JobStatus = "map_ready"
 public let JobStatusFailedRetryable: JobStatus = "failed_retryable"
 public let JobStatusFailedTerminal: JobStatus = "failed_terminal"
 
+public typealias RecordingSource = String
+public let RecordingSourceRecording: RecordingSource = "recording"
+
+public typealias RecordingNotesJobStatus = String
+public let RecordingNotesJobStatusAccepted: RecordingNotesJobStatus = "accepted"
+public let RecordingNotesJobStatusRunning: RecordingNotesJobStatus = "running"
+public let RecordingNotesJobStatusNotesReady: RecordingNotesJobStatus = "notes_ready"
+public let RecordingNotesJobStatusFailedRetryable: RecordingNotesJobStatus = "failed_retryable"
+public let RecordingNotesJobStatusFailedTerminal: RecordingNotesJobStatus = "failed_terminal"
+
 public typealias CrystalState = String
 public let CrystalStateUnlearned: CrystalState = "unlearned"
 public let CrystalStateDusty: CrystalState = "dusty"
@@ -273,6 +283,50 @@ public struct FirstPackSkipRequest: Codable, Sendable {
 }
 
 public struct FirstPackSkipResponse: Codable, Sendable {
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
+public let RecordingUploadUrlRequestContent_typeAudioMp4 = "audio/mp4"
+public let RecordingUploadUrlRequestContent_typeAudioXM4a = "audio/x-m4a"
+public let RecordingUploadUrlRequestContent_typeAudioAac = "audio/aac"
+public struct RecordingUploadUrlRequest: Codable, Sendable {
+    public let pack_id: String
+    public let source: RecordingSource
+    public let content_type: String
+    public let byte_size: Int
+    public let filename: String?
+}
+
+public let RecordingUploadUrlResponseUpload_methodPUT = "PUT"
+public struct RecordingUploadUrlResponse: Codable, Sendable {
+    public let material_id: String
+    public let pack_id: String
+    public let source: RecordingSource
+    public let upload_url: String
+    public let upload_method: String
+    public let upload_headers: [String: String]
+    public let expires_in: Int
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
+public struct RecordingNotesRequest: Codable, Sendable {
+    public let pack_id: String
+    public let material_id: String
+}
+
+public struct RecordingNotesJob: Codable, Sendable {
+    public let job_id: String
+    public let pack_id: String
+    public let material_id: String
+    public let source: RecordingSource
+    public let status: RecordingNotesJobStatus
+    public let notes_ready: Bool
+    public let retryable: Bool
+    public let progress_message: String?
+    public let failure_code: String?
+    public let failure_message: String?
     public let account: AccountSummary
     public let next_step: NextStep
 }
@@ -546,6 +600,30 @@ public struct QlutchClient: Sendable {
         if !requestID.isEmpty { header["X-Request-Id"] = requestID }
         if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
         return try await request(method: "POST", path: "/v1/knowledge/first-pack/skip", body: payload, headers: header)
+    }
+
+    public func createKnowledgeRecordingUploadUrl(body: RecordingUploadUrlRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<RecordingUploadUrlResponse> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/knowledge/recordings/upload-url", body: payload, headers: header)
+    }
+
+    public func createKnowledgeRecordingNotes(idempotencyKey: String, body: RecordingNotesRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<RecordingNotesJob> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/knowledge/recordings", body: payload, headers: header)
+    }
+
+    public func getKnowledgeRecordingJob(id: String, requestID: String = "", bearer: String = "") async throws -> APIResponse<RecordingNotesJob> {
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: "/v1/knowledge/recording-jobs/\(id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id)", body: nil, headers: header)
     }
 
     public func getHome(requestID: String = "", bearer: String = "") async throws -> APIResponse<HomeSnapshot> {

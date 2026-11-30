@@ -15,6 +15,8 @@
 	</dict>
 	<key>UILaunchScreen</key>
 	<dict/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>录制学习音频，先存在本机，上传后才归入知识包</string>
 	<key>NSCameraUsageDescription</key>
 	<string>拍摄教材或课件</string>
 	<key>NSContactsUsageDescription</key>

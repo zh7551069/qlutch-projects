@@ -137,6 +137,8 @@ fun HomeScreen(
     var drawer by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
     var importEntry by remember { mutableStateOf<ImportEntry?>(null) }
+    var knownPacks by remember { mutableStateOf<List<KnownPack>>(emptyList()) }
+    var recording by remember { mutableStateOf<KnownPack?>(null) }
     val frames = remember { HomeRules.bridgeFrames() }
     val view = if (preview >= 0) frames[preview] else live
     LaunchedEffect(view.frameId) { drawer = view.drawer }
@@ -147,7 +149,8 @@ fun HomeScreen(
         val worker = Thread {
             val next = loadHome(accessToken)
             Handler(Looper.getMainLooper()).post {
-                live = next
+                live = next.presentation
+                knownPacks = next.packs
             }
         }
         worker.start()
@@ -175,24 +178,44 @@ fun HomeScreen(
                 Sidebar(view.userLabel, onClose = { drawer = false }, onEntry = { notice = it })
             }
         }
-        if (importEntry != null) {
+        val openRecording = recording
+        if (openRecording != null) {
+            RecordPage(
+                accessToken = accessToken,
+                packId = openRecording.id,
+                packTitle = openRecording.title,
+                onLeave = { recording = null },
+                onToast = { notice = it },
+            )
+        } else if (importEntry != null) {
             ImportSheetHost(
                 accessToken = accessToken,
                 entry = importEntry ?: ImportEntry.Plus,
+                knownPacks = knownPacks,
                 onDismiss = { importEntry = null },
                 onToast = { notice = it },
+                onOpenRecording = { id, title ->
+                    recording = KnownPack(id, title)
+                    importEntry = null
+                },
             )
         }
     }
 }
 
-private fun loadHome(accessToken: String): HomePresentation {
-    if (accessToken.isEmpty()) return HomeRules.unavailable()
+private data class HomeLoad(val presentation: HomePresentation, val packs: List<KnownPack>)
+
+private fun loadHome(accessToken: String): HomeLoad {
+    if (accessToken.isEmpty()) return HomeLoad(HomeRules.unavailable(), emptyList())
     return try {
         val result = QlutchClient(ApiConfig.BASE_URL).getHome(bearer = accessToken)
-        if (result.statusCode == 200) HomeRules.fromSnapshot(result.body) else HomeRules.unavailable()
+        if (result.statusCode != 200) return HomeLoad(HomeRules.unavailable(), emptyList())
+        val packs = result.body.knowledge_packs.items.map { item ->
+            KnownPack(item.pack_id, item.title.ifBlank { "未命名知识包" })
+        }
+        HomeLoad(HomeRules.fromSnapshot(result.body), packs)
     } catch (_: Exception) {
-        HomeRules.unavailable()
+        HomeLoad(HomeRules.unavailable(), emptyList())
     }
 }
 

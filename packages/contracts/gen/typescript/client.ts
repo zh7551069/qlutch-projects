@@ -16,6 +16,10 @@ export type MaterialSource = "camera" | "file" | "paste_note"
 
 export type JobStatus = "accepted" | "running" | "map_ready" | "failed_retryable" | "failed_terminal"
 
+export type RecordingSource = "recording"
+
+export type RecordingNotesJobStatus = "accepted" | "running" | "notes_ready" | "failed_retryable" | "failed_terminal"
+
 export type CrystalState = "unlearned" | "dusty" | "half_cleared" | "mastered"
 
 export interface HealthStatus {
@@ -159,6 +163,46 @@ export interface FirstPackSkipRequest {
 }
 
 export interface FirstPackSkipResponse {
+  account: AccountSummary
+  next_step: NextStep
+}
+
+export interface RecordingUploadUrlRequest {
+  pack_id: string
+  source: RecordingSource
+  content_type: string
+  byte_size: number
+  filename?: string
+}
+
+export interface RecordingUploadUrlResponse {
+  material_id: string
+  pack_id: string
+  source: RecordingSource
+  upload_url: string
+  upload_method: string
+  upload_headers: Record<string, string>
+  expires_in: number
+  account: AccountSummary
+  next_step: NextStep
+}
+
+export interface RecordingNotesRequest {
+  pack_id: string
+  material_id: string
+}
+
+export interface RecordingNotesJob {
+  job_id: string
+  pack_id: string
+  material_id: string
+  source: RecordingSource
+  status: RecordingNotesJobStatus
+  notes_ready: boolean
+  retryable: boolean
+  progress_message?: string
+  failure_code?: string | null
+  failure_message?: string | null
   account: AccountSummary
   next_step: NextStep
 }
@@ -356,6 +400,18 @@ export class QlutchClient {
 
   skipKnowledgeFirstPack(idempotencyKey: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string; body?: FirstPackSkipRequest }): Promise<ApiResponse<FirstPackSkipResponse>> {
     return this.request<FirstPackSkipResponse>('POST', '/v1/knowledge/first-pack/skip', { ...init, idempotencyKey })
+  }
+
+  createKnowledgeRecordingUploadUrl(body: RecordingUploadUrlRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<RecordingUploadUrlResponse>> {
+    return this.request<RecordingUploadUrlResponse>('POST', '/v1/knowledge/recordings/upload-url', { ...init, body })
+  }
+
+  createKnowledgeRecordingNotes(idempotencyKey: string, body: RecordingNotesRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<RecordingNotesJob>> {
+    return this.request<RecordingNotesJob>('POST', '/v1/knowledge/recordings', { ...init, idempotencyKey, body })
+  }
+
+  getKnowledgeRecordingJob(id: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<RecordingNotesJob>> {
+    return this.request<RecordingNotesJob>('GET', `/v1/knowledge/recording-jobs/${encodeURIComponent(id)}`, { ...init })
   }
 
   getHome(init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<HomeSnapshot>> {

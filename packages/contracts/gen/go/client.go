@@ -271,6 +271,72 @@ type FirstPackSkipResponse struct {
 	Next_step NextStep       `json:"next_step"`
 }
 
+type RecordingSource string
+
+const (
+	RecordingSourceRecording RecordingSource = "recording"
+)
+
+type RecordingNotesJobStatus string
+
+const (
+	RecordingNotesJobStatusAccepted        RecordingNotesJobStatus = "accepted"
+	RecordingNotesJobStatusRunning         RecordingNotesJobStatus = "running"
+	RecordingNotesJobStatusNotesReady      RecordingNotesJobStatus = "notes_ready"
+	RecordingNotesJobStatusFailedRetryable RecordingNotesJobStatus = "failed_retryable"
+	RecordingNotesJobStatusFailedTerminal  RecordingNotesJobStatus = "failed_terminal"
+)
+
+type RecordingUploadUrlRequest struct {
+	Pack_id      string          `json:"pack_id"`
+	Source       RecordingSource `json:"source"`
+	Content_type string          `json:"content_type"`
+	Byte_size    int64           `json:"byte_size"`
+	Filename     *string         `json:"filename,omitempty"`
+}
+
+const (
+	RecordingUploadUrlRequestContent_typeAudioMp4  = "audio/mp4"
+	RecordingUploadUrlRequestContent_typeAudioXM4a = "audio/x-m4a"
+	RecordingUploadUrlRequestContent_typeAudioAac  = "audio/aac"
+)
+
+type RecordingUploadUrlResponse struct {
+	Material_id    string            `json:"material_id"`
+	Pack_id        string            `json:"pack_id"`
+	Source         RecordingSource   `json:"source"`
+	Upload_url     string            `json:"upload_url"`
+	Upload_method  string            `json:"upload_method"`
+	Upload_headers map[string]string `json:"upload_headers"`
+	Expires_in     int64             `json:"expires_in"`
+	Account        AccountSummary    `json:"account"`
+	Next_step      NextStep          `json:"next_step"`
+}
+
+const (
+	RecordingUploadUrlResponseUpload_methodPUT = "PUT"
+)
+
+type RecordingNotesRequest struct {
+	Pack_id     string `json:"pack_id"`
+	Material_id string `json:"material_id"`
+}
+
+type RecordingNotesJob struct {
+	Job_id           string                  `json:"job_id"`
+	Pack_id          string                  `json:"pack_id"`
+	Material_id      string                  `json:"material_id"`
+	Source           RecordingSource         `json:"source"`
+	Status           RecordingNotesJobStatus `json:"status"`
+	Notes_ready      bool                    `json:"notes_ready"`
+	Retryable        bool                    `json:"retryable"`
+	Progress_message *string                 `json:"progress_message,omitempty"`
+	Failure_code     *string                 `json:"failure_code"`
+	Failure_message  *string                 `json:"failure_message"`
+	Account          AccountSummary          `json:"account"`
+	Next_step        NextStep                `json:"next_step"`
+}
+
 type CrystalState string
 
 const (
@@ -507,6 +573,21 @@ func (c *Client) SkipKnowledgeFirstPack(ctx context.Context, idempotencyKey stri
 		payload = body
 	}
 	return doJSON[FirstPackSkipResponse](ctx, c, http.MethodPost, "/v1/knowledge/first-pack/skip", payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreateKnowledgeRecordingUploadUrl(ctx context.Context, body RecordingUploadUrlRequest, meta CallMeta) (APIResponse[RecordingUploadUrlResponse], error) {
+	payload := any(body)
+	return doJSON[RecordingUploadUrlResponse](ctx, c, http.MethodPost, "/v1/knowledge/recordings/upload-url", payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreateKnowledgeRecordingNotes(ctx context.Context, idempotencyKey string, body RecordingNotesRequest, meta CallMeta) (APIResponse[RecordingNotesJob], error) {
+	payload := any(body)
+	return doJSON[RecordingNotesJob](ctx, c, http.MethodPost, "/v1/knowledge/recordings", payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) GetKnowledgeRecordingJob(ctx context.Context, id string, meta CallMeta) (APIResponse[RecordingNotesJob], error) {
+	var payload any
+	return doJSON[RecordingNotesJob](ctx, c, http.MethodGet, strings.Replace("/v1/knowledge/recording-jobs/{id}", "{id}", url.PathEscape(id), 1), payload, "", meta.RequestID, meta.Bearer)
 }
 
 func (c *Client) GetHome(ctx context.Context, meta CallMeta) (APIResponse[HomeSnapshot], error) {
