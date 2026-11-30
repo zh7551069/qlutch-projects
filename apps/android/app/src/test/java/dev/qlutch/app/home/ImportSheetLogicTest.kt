@@ -1,0 +1,119 @@
+package dev.qlutch.app.home
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ImportSheetLogicTest {
+    @Test
+    fun homepageEntriesOpenTheLockedFrames() {
+        assertEquals(ImportSheetLogic.ID_PLUS, id(ImportEntry.Plus))
+        assertEquals(ImportSheetLogic.ID_PLUS, id(ImportEntry.PackPlus))
+        assertEquals(ImportFrame.Plus, ImportSheetLogic.start(ImportEntry.Plus).frame)
+        assertEquals(ImportFrame.Plus, ImportSheetLogic.start(ImportEntry.PackPlus).frame)
+        assertEquals(ImportSheetLogic.ID_PHOTO_EMPTY, id(ImportEntry.Photo))
+        assertEquals(ImportSheetLogic.ID_PHOTO_MENU, id(ImportEntry.File))
+        assertEquals(ImportSheetLogic.ID_MORE, id(ImportEntry.More))
+        assertEquals(ImportSheetLogic.plusEntries, listOf("拍照", "PDF", "视频链接", "ISBN", "书名"))
+        assertEquals(ImportSheetLogic.moreEntries, listOf("视频", "笔记", "录音", "知识包"))
+        assertEquals(10, ImportSheetLogic.lockedIds.size)
+        assertTrue(ImportSheetLogic.lockedIds.none { it.startsWith("298:") })
+    }
+
+    @Test
+    fun closedEntriesToastAndDoNotOpenUnreviewedWizards() {
+        val plus = ImportSheetLogic.start(ImportEntry.Plus)
+        for (label in listOf("PDF", "ISBN", "书名")) {
+            val (next, command) = ImportSheetLogic.reduce(plus, ImportEvent.Plus(label))
+            assertEquals(ImportFrame.Plus, next.frame)
+            assertTrue(command is ImportCommand.ToastClosed)
+        }
+        val video = ImportSheetLogic.reduce(plus, ImportEvent.Plus("视频链接"))
+        assertEquals(ImportFrame.Video, video.first.frame)
+        assertNull(video.second)
+        val typed = video.first.copy(videoLink = "https://example.com/watch")
+        val (held, submit) = ImportSheetLogic.reduce(typed, ImportEvent.Continue)
+        assertEquals(typed, held)
+        assertNull(submit)
+        assertFalse(ImportSheetLogic.continueEnabled(held))
+    }
+
+    @Test
+    fun photoStatesFollowTheLockedSequence() {
+        var state = ImportSheetLogic.start(ImportEntry.Photo)
+        assertEquals(ImportSheetLogic.ID_PHOTO_EMPTY, ImportSheetLogic.frameId(state))
+        assertFalse(ImportSheetLogic.showShutter(state))
+        assertFalse(ImportSheetLogic.continueEnabled(state))
+        state = ImportSheetLogic.reduce(state, ImportEvent.Add).first
+        assertEquals(ImportSheetLogic.ID_PHOTO_MENU, ImportSheetLogic.frameId(state))
+        assertEquals(listOf("相册", "从文件选择"), ImportSheetLogic.sourceRows)
+        val album = ImportSheetLogic.reduce(state, ImportEvent.Album)
+        assertTrue(album.second is ImportCommand.PickAlbum)
+        state = ImportSheetLogic.reduce(state, ImportEvent.Picked(ImportSheetLogic.SOURCE_CAMERA)).first
+        assertEquals(ImportSheetLogic.ID_PHOTO_READY, ImportSheetLogic.frameId(state))
+        assertTrue(ImportSheetLogic.showShutter(state))
+        assertTrue(ImportSheetLogic.continueEnabled(state))
+        val uploading = ImportSheetLogic.reduce(state, ImportEvent.Continue)
+        assertEquals(ImportSheetLogic.ID_PHOTO_UPLOAD, ImportSheetLogic.frameId(uploading.first))
+        assertTrue(uploading.second is ImportCommand.Submit)
+        assertEquals(ImportSheetLogic.SOURCE_CAMERA, (uploading.second as ImportCommand.Submit).source)
+        assertFalse(ImportSheetLogic.showShutter(uploading.first))
+        assertFalse(ImportSheetLogic.continueEnabled(uploading.first))
+        val file = ImportSheetLogic.reduce(
+            ImportSheetLogic.start(ImportEntry.File),
+            ImportEvent.Picked(ImportSheetLogic.SOURCE_FILE),
+        ).first
+        val fileSubmit = ImportSheetLogic.reduce(file, ImportEvent.Continue).second as ImportCommand.Submit
+        assertEquals(ImportSheetLogic.SOURCE_FILE, fileSubmit.source)
+    }
+
+    @Test
+    fun closingEveryThumbnailReturnsToTheEmptyPhotoFrame() {
+        var state = ImportSheetLogic.reduce(
+            ImportSheetLogic.start(ImportEntry.Photo),
+            ImportEvent.Picked(ImportSheetLogic.SOURCE_CAMERA),
+        ).first
+        state = ImportSheetLogic.reduce(state, ImportEvent.CloseSlot(SampleSlot.Cover)).first
+        assertEquals(ImportFrame.PhotoReady, state.frame)
+        state = ImportSheetLogic.reduce(state, ImportEvent.CloseSlot(SampleSlot.Toc)).first
+        state = ImportSheetLogic.reduce(state, ImportEvent.CloseSlot(SampleSlot.Page)).first
+        assertEquals(ImportFrame.PhotoEmpty, state.frame)
+        assertFalse(state.hasPick)
+        assertFalse(ImportSheetLogic.continueEnabled(state))
+    }
+
+    @Test
+    fun noteSubmitsPasteNoteAndRecordingStaysClosed() {
+        val note = ImportSheetLogic.reduce(ImportSheetLogic.start(ImportEntry.More), ImportEvent.More("笔记")).first
+        assertEquals(ImportSheetLogic.ID_NOTE, ImportSheetLogic.frameId(note))
+        assertFalse(ImportSheetLogic.continueEnabled(note))
+        val ready = note.copy(note = "  一段笔记  ")
+        val submit = ImportSheetLogic.reduce(ready, ImportEvent.Continue)
+        assertTrue(submit.second is ImportCommand.Submit)
+        assertEquals(ImportSheetLogic.SOURCE_NOTE, (submit.second as ImportCommand.Submit).source)
+        val record = ImportSheetLogic.reduce(ImportSheetLogic.start(ImportEntry.More), ImportEvent.More("录音")).first
+        assertEquals(ImportSheetLogic.ID_RECORD, ImportSheetLogic.frameId(record))
+        assertTrue(ImportSheetLogic.reduce(record, ImportEvent.SaveRecording).second is ImportCommand.ToastClosed)
+        assertTrue(ImportSheetLogic.reduce(record, ImportEvent.NewPack).second is ImportCommand.ToastClosed)
+        val choose = ImportSheetLogic.reduce(ImportSheetLogic.start(ImportEntry.More), ImportEvent.More("知识包")).first
+        assertEquals(ImportSheetLogic.ID_CHOOSE, ImportSheetLogic.frameId(choose))
+        assertEquals(listOf("量子力学入门"), ImportSheetLogic.visiblePacks(choose.copy(packQuery = "量子")))
+        val rejected = ImportSheetLogic.reduce(stateOf(ImportFrame.PhotoReady), ImportEvent.Picked("isbn"))
+        assertTrue(rejected.second is ImportCommand.ToastClosed)
+        assertFalse(rejected.first.hasPick)
+    }
+
+    @Test
+    fun videoLinkFromMoreKeepsItsOwnWording() {
+        val more = ImportSheetLogic.reduce(ImportSheetLogic.start(ImportEntry.More), ImportEvent.More("视频")).first
+        assertEquals(ImportFrame.Video, more.frame)
+        assertEquals("视频", ImportSheetLogic.moreEntries[0])
+        assertEquals("视频链接", ImportSheetLogic.plusEntries[2])
+    }
+
+    private fun id(entry: ImportEntry) = ImportSheetLogic.frameId(ImportSheetLogic.start(entry))
+
+    private fun stateOf(frame: ImportFrame) = ImportState(presented = true, frame = frame)
+}

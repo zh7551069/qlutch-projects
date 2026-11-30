@@ -119,16 +119,19 @@ fun HomeScreen(
     accessToken: String,
     bottomInset: Dp = 0.dp,
     onDrawerChange: (Boolean) -> Unit = {},
+    onImportChange: (Boolean) -> Unit = {},
 ) {
     var live by remember { mutableStateOf(HomeRules.unavailable()) }
     var preview by remember { mutableIntStateOf(-1) }
     var drawer by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
+    var importEntry by remember { mutableStateOf<ImportEntry?>(null) }
     val frames = remember { HomeRules.bridgeFrames() }
     val view = if (preview >= 0) frames[preview] else live
     LaunchedEffect(view.frameId) { drawer = view.drawer }
     LaunchedEffect(drawer) { onDrawerChange(drawer) }
-    DisposableEffect(Unit) { onDispose { onDrawerChange(false) } }
+    LaunchedEffect(importEntry != null) { onImportChange(importEntry != null) }
+    DisposableEffect(Unit) { onDispose { onDrawerChange(false); onImportChange(false) } }
     DisposableEffect(accessToken) {
         val worker = Thread {
             val next = loadHome(accessToken)
@@ -147,6 +150,7 @@ fun HomeScreen(
             bottomInset,
             onOpenMenu = { drawer = true },
             onEntry = { notice = it },
+            onImport = { importEntry = it },
             onPreview = {
                 preview = if (preview < 0) 0 else (preview + 1) % frames.size
             },
@@ -159,6 +163,14 @@ fun HomeScreen(
             Popup(properties = PopupProperties(focusable = true)) {
                 Sidebar(view.userLabel, onClose = { drawer = false }, onEntry = { notice = it })
             }
+        }
+        if (importEntry != null) {
+            ImportSheetHost(
+                accessToken = accessToken,
+                entry = importEntry ?: ImportEntry.Plus,
+                onDismiss = { importEntry = null },
+                onToast = { notice = it },
+            )
         }
     }
 }
@@ -181,6 +193,7 @@ private fun HomeColumn(
     bottomInset: Dp,
     onOpenMenu: () -> Unit,
     onEntry: (String) -> Unit,
+    onImport: (ImportEntry) -> Unit,
     onPreview: () -> Unit,
     onLive: () -> Unit,
 ) {
@@ -212,8 +225,8 @@ private fun HomeColumn(
         }
         TopBar(view, onOpenMenu)
         StudyFloat()
-        WantRow(onEntry)
-        QuickRow(onEntry)
+        WantRow(onEntry, onImport)
+        QuickRow(onImport)
         SectionTitle("接着练", true) { onEntry("查看全部只留入口，落地页不在本包") }
         if (view.continueEmpty != null) {
             EmptyCopy(view.continueEmpty)
@@ -248,7 +261,7 @@ private fun HomeColumn(
                 Spacer(Modifier.width(16.dp))
             }
         }
-        PackHeader { onEntry("导入入口已留，不重做首包流程") }
+        PackHeader { onImport(ImportEntry.PackPlus) }
         if (view.packsEmpty != null) EmptyCopy(view.packsEmpty) else {
             view.packs.forEach { pack ->
                 PackCardView(pack) {
@@ -343,9 +356,9 @@ private fun StudyFloat() {
 }
 
 @Composable
-private fun WantRow(onEntry: (String) -> Unit) {
+private fun WantRow(onEntry: (String) -> Unit, onImport: (ImportEntry) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(end = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(paper).clickable { onEntry("导入入口已留，不重做首包流程") }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(paper).clickable { onImport(ImportEntry.Plus) }, contentAlignment = Alignment.Center) {
             Text("+", color = ink, fontSize = 20.sp)
         }
         Box(Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(25.dp)).background(paper).clickable { onEntry("我想学入口已留，搜索结果页不在本包") }, contentAlignment = Alignment.CenterStart) {
@@ -355,11 +368,11 @@ private fun WantRow(onEntry: (String) -> Unit) {
 }
 
 @Composable
-private fun QuickRow(onEntry: (String) -> Unit) {
+private fun QuickRow(onImport: (ImportEntry) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(end = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("文件", "照片", "更多").forEach { label ->
+        listOf("文件" to ImportEntry.File, "照片" to ImportEntry.Photo, "更多" to ImportEntry.More).forEach { (label, entry) ->
             Row(
-                Modifier.weight(1f).clip(RoundedCornerShape(25.dp)).background(paper).clickable { onEntry("导入入口已留，不重做首包流程") }.padding(vertical = 12.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(25.dp)).background(paper).clickable { onImport(entry) }.padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.Center,
             ) {
                 Text(label, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)

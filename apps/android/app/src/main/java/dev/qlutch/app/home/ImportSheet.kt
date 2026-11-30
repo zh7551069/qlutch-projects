@@ -1,0 +1,839 @@
+package dev.qlutch.app.home
+
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.qlutch.app.ApiConfig
+import dev.qlutch.app.R
+import dev.qlutch.app.flow.ApiOutcome
+import dev.qlutch.app.flow.FlowLogic
+import dev.qlutch.app.flow.HttpIdentityApi
+import dev.qlutch.app.welcome.WelcomeType
+import kotlinx.coroutines.delay
+
+private val photoPage = Color(0xFFF9FAFC)
+private val ink = Color(0xFF0F172A)
+private val muted = Color(0xFF7C848F)
+private val slate = Color(0xFF64748B)
+private val line = Color(0xFFE1E8F0)
+private val slot = Color(0xFFF1F4F9)
+private val well = Color(0xFFF2F5F7)
+private val play = Color(0xFF6C5CE7)
+private val playDisabled = Color(0x666C5CE7)
+private val dim = Color(0x73171733)
+private val mint = Color(0xFF00BFA6)
+private val pink = Color(0xFFD244EE)
+private val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+private val semi = WelcomeType.notoSemiBold
+private val regular = WelcomeType.notoRegular
+private val bold = WelcomeType.notoExtraBold
+private val mediumFace = FontFamily(Font(R.font.noto_sans_sc_medium, FontWeight.Medium))
+
+@Composable
+internal fun ImportSheetHost(
+    accessToken: String,
+    entry: ImportEntry,
+    onDismiss: () -> Unit,
+    onToast: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val bridge = remember(entry) { SheetBridge(entry) }
+    var state by remember(entry) { mutableStateOf(bridge.logic) }
+    var preview by remember(entry) { mutableStateOf<ImageBitmap?>(null) }
+    var toast by remember { mutableStateOf("") }
+    var pickToken by remember { mutableIntStateOf(0) }
+    var pickKind by remember { mutableStateOf("") }
+    bridge.publish = { next, image ->
+        state = next
+        preview = image
+    }
+    bridge.onCommand = { command, next ->
+        when (command) {
+            ImportCommand.Dismiss -> {
+                bridge.session += 1
+                onDismiss()
+            }
+            ImportCommand.ToastClosed -> {
+                toast = ImportSheetLogic.TOAST_CLOSED
+                onToast(ImportSheetLogic.TOAST_CLOSED)
+            }
+            ImportCommand.PickAlbum -> {
+                pickKind = "album"
+                pickToken += 1
+            }
+            ImportCommand.PickFile -> {
+                pickKind = "file"
+                pickToken += 1
+            }
+            is ImportCommand.Submit -> {
+                val captured = bridge.session
+                val bytes = if (command.source == ImportSheetLogic.SOURCE_NOTE) {
+                    next.note.trim().toByteArray(Charsets.UTF_8)
+                } else {
+                    bridge.payload
+                }
+                val type = if (command.source == ImportSheetLogic.SOURCE_NOTE) "text/plain" else bridge.payloadType.ifBlank { "application/octet-stream" }
+                val name = if (command.source == ImportSheetLogic.SOURCE_NOTE) null else bridge.payloadName
+                if (bytes == null || bytes.isEmpty() || !allowedSource(command.source)) {
+                    bridge.dispatch(ImportEvent.Finished(false))
+                } else {
+                    submitExisting(accessToken, command.source, type, bytes, name) { ok ->
+                        if (captured != bridge.session) return@submitExisting
+                        bridge.dispatch(ImportEvent.Finished(ok))
+                    }
+                }
+            }
+            ImportCommand.Failed -> {
+                toast = ImportSheetLogic.TOAST_FAILED
+                onToast(ImportSheetLogic.TOAST_FAILED)
+            }
+            null -> Unit
+        }
+    }
+
+    val album = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val token = bridge.session
+        acceptUri(context, uri, "image/jpeg", token) { loaded, seen ->
+            bridge.accept(loaded, ImportSheetLogic.SOURCE_CAMERA, seen)
+        }
+    }
+    val file = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val token = bridge.session
+        acceptUri(context, uri, "application/octet-stream", token) { loaded, seen ->
+            bridge.accept(loaded, ImportSheetLogic.SOURCE_FILE, seen)
+        }
+    }
+    LaunchedEffect(pickToken) {
+        if (pickToken == 0) return@LaunchedEffect
+        if (pickKind == "album") album.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        if (pickKind == "file") file.launch("*/*")
+    }
+    LaunchedEffect(toast) {
+        if (toast.isEmpty()) return@LaunchedEffect
+        delay(1600)
+        toast = ""
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        if (state.frame == ImportFrame.PhotoEmpty || state.frame == ImportFrame.PhotoReady || state.frame == ImportFrame.PhotoUploading) {
+            PhotoFrame(state, preview) { bridge.dispatch(it) }
+        } else {
+            Box(Modifier.fillMaxSize().background(dim).quietClick { bridge.dispatch(ImportEvent.Dim) })
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                when (state.frame) {
+                    ImportFrame.Plus -> PlusSheet { bridge.dispatch(it) }
+                    ImportFrame.More -> MoreSheet { bridge.dispatch(it) }
+                    ImportFrame.ChoosePack -> ChoosePackSheet(state) { bridge.dispatch(it) }
+                    ImportFrame.Record -> RecordSheet(state) { bridge.dispatch(it) }
+                    ImportFrame.Note -> NoteSheet(state) { bridge.dispatch(it) }
+                    ImportFrame.Video -> VideoSheet(state) { bridge.dispatch(it) }
+                    else -> Unit
+                }
+            }
+        }
+        if (toast.isNotEmpty()) {
+            Text(
+                toast,
+                color = ink,
+                fontSize = 14.sp,
+                fontFamily = semi,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 12.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlusSheet(onEvent: (ImportEvent) -> Unit) {
+    Sheet(shadow = true) {
+        Handle()
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
+            ImportSheetLogic.plusEntries.forEach { label ->
+                EntryRow(label) { onEvent(ImportEvent.Plus(label)) }
+            }
+        }
+        Privacy(12)
+    }
+}
+
+@Composable
+private fun MoreSheet(onEvent: (ImportEvent) -> Unit) {
+    Sheet(shadow = false) {
+        Handle()
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            ImportSheetLogic.moreEntries.forEach { label ->
+                EntryRow(label) { onEvent(ImportEvent.More(label)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChoosePackSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
+    Sheet(Modifier.fillMaxHeight().padding(top = 12.dp), spaced = 16.dp) {
+        SheetHeader("选择知识包") { onEvent(ImportEvent.Close) }
+        SearchField(state.packQuery) { onEvent(ImportEvent.Search(it)) }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            ImportSheetLogic.visiblePacks(state).forEach { title ->
+                Row(
+                    Modifier.fillMaxWidth().quietClick { onEvent(ImportEvent.SelectPack(title)) }.padding(vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(Modifier.size(12.dp).clip(RoundedCornerShape(4.dp)).background(packColor(title)))
+                    Text(title, color = ink, fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecordSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
+    Sheet(shadow = false) {
+        SheetHeader("把这段录音放到哪个知识包？") { onEvent(ImportEvent.Close) }
+        Text("选择知识包", color = ink, fontSize = 13.sp, fontFamily = regular)
+        Row(
+            Modifier.fillMaxWidth().height(50.dp).border(1.dp, line, RoundedCornerShape(25.dp)).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(Modifier.size(12.dp).clip(RoundedCornerShape(4.dp)).background(packColor(state.selectedPack)))
+            Text(state.selectedPack, color = ink, fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Chevron()
+        }
+        Row(Modifier.fillMaxWidth().quietClick { onEvent(ImportEvent.NewPack) }, horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            Text("新建知识包", color = ink, fontSize = 14.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.width(4.dp))
+            PlusMark(Modifier.size(20.dp))
+        }
+        Privacy(12)
+        PlayButton("保存", enabled = true) { onEvent(ImportEvent.SaveRecording) }
+    }
+}
+
+@Composable
+private fun NoteSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
+    Sheet(Modifier.fillMaxHeight().padding(top = 72.dp), spaced = 16.dp) {
+        SheetHeader("从笔记导入") { onEvent(ImportEvent.Close) }
+        BasicTextField(
+            value = state.note,
+            onValueChange = { onEvent(ImportEvent.Note(it)) },
+            textStyle = TextStyle(color = ink, fontSize = 15.sp, lineHeight = 22.sp, fontFamily = regular),
+            cursorBrush = SolidColor(play),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .border(1.dp, line, RoundedCornerShape(22.dp))
+                .padding(16.dp),
+            decorationBox = { inner ->
+                Box {
+                    if (state.note.isEmpty()) {
+                        Text("在这里粘贴笔记…", color = slate, fontSize = 15.sp, lineHeight = 22.sp, fontFamily = regular)
+                    }
+                    inner()
+                }
+            },
+        )
+        Privacy(12)
+        PlayButton(ImportSheetLogic.CONTINUE, ImportSheetLogic.continueEnabled(state)) { onEvent(ImportEvent.Continue) }
+    }
+}
+
+@Composable
+private fun VideoSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
+    Sheet(shadow = false) {
+        SheetHeader("从视频链接导入") { onEvent(ImportEvent.Close) }
+        Text("视频链接", color = ink, fontSize = 13.sp, fontFamily = regular)
+        BasicTextField(
+            value = state.videoLink,
+            onValueChange = { onEvent(ImportEvent.Video(it)) },
+            textStyle = TextStyle(color = ink, fontSize = 15.sp, fontFamily = regular),
+            cursorBrush = SolidColor(play),
+            modifier = Modifier.fillMaxWidth().height(50.dp).border(1.dp, line, RoundedCornerShape(25.dp)).padding(horizontal = 20.dp, vertical = 14.dp),
+            decorationBox = { inner ->
+                Box {
+                    if (state.videoLink.isEmpty()) {
+                        Text("粘贴抖音、B 站等视频链接", color = slate, fontSize = 15.sp, fontFamily = regular)
+                    }
+                    inner()
+                }
+            },
+        )
+        Privacy(12)
+        PlayButton(ImportSheetLogic.CONTINUE, enabled = false) { onEvent(ImportEvent.Continue) }
+    }
+}
+
+@Composable
+private fun PhotoFrame(state: ImportState, preview: ImageBitmap?, onEvent: (ImportEvent) -> Unit) {
+    Box(Modifier.fillMaxSize().background(photoPage).statusBarsPadding().navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.size(40.dp))
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Glyph("拍照", Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(ImportSheetLogic.TITLE_PHOTO, color = ink, fontSize = 17.sp, fontFamily = bold, fontWeight = FontWeight.Bold)
+                }
+                CloseButton { onEvent(ImportEvent.Close) }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(slot)) {
+                    when {
+                        preview != null && state.frame != ImportFrame.PhotoEmpty -> Image(preview, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        state.frame == ImportFrame.PhotoReady || state.frame == ImportFrame.PhotoUploading -> TextbookPage()
+                    }
+                    if (ImportSheetLogic.showShutter(state)) {
+                        Shutter(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) { onEvent(ImportEvent.Shutter) }
+                    }
+                    if (state.frame == ImportFrame.PhotoUploading) UploadingOverlay()
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (state.frame == ImportFrame.PhotoEmpty) {
+                    AddTile(dashed = true) { onEvent(ImportEvent.Add) }
+                } else {
+                    listOf(SampleSlot.Cover, SampleSlot.Toc, SampleSlot.Page).filter { it in state.slots }.forEach { slotKind ->
+                        SampleThumb(slotKind) { onEvent(ImportEvent.CloseSlot(slotKind)) }
+                    }
+                    AddTile(dashed = false) { onEvent(ImportEvent.Add) }
+                }
+            }
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Privacy(13)
+                PlayButton(ImportSheetLogic.CONTINUE, ImportSheetLogic.continueEnabled(state)) { onEvent(ImportEvent.Continue) }
+            }
+        }
+        if (state.menu) {
+            Box(Modifier.fillMaxSize().quietClick { onEvent(ImportEvent.DismissMenu) })
+            SourceMenu(
+                Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 210.dp).quietClick { },
+            ) { label ->
+                if (label == "相册") onEvent(ImportEvent.Album) else onEvent(ImportEvent.File)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SourceMenu(modifier: Modifier, onRow: (String) -> Unit) {
+    Column(
+        modifier
+            .width(200.dp)
+            .shadow(8.dp, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White),
+    ) {
+        ImportSheetLogic.sourceRows.forEachIndexed { index, label ->
+            if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(line))
+            Row(
+                Modifier.fillMaxWidth().quietClick { onRow(label) }.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Glyph(label, Modifier.size(20.dp))
+                Text(label, color = ink, fontSize = 15.sp, fontFamily = mediumFace, fontWeight = FontWeight.Medium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TextbookPage() {
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Column(
+            Modifier.fillMaxSize().shadow(4.dp, RoundedCornerShape(4.dp)).clip(RoundedCornerShape(4.dp)).background(Color.White).padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("马克思主义基本原理", color = muted, fontSize = 11.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
+                Text("12", color = muted, fontSize = 11.sp, fontFamily = regular)
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(line))
+            Text("第一章  世界的物质性及发展规律", color = ink, fontSize = 16.sp, lineHeight = 24.sp, fontFamily = bold, fontWeight = FontWeight.Bold)
+            Text("一、世界的物质性", color = ink, fontSize = 14.sp, lineHeight = 22.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
+            Text(
+                "认识世界，首先要搞清楚物质与意识的关系。本节以短例说明：物质是不依赖于意识、又能为意识所反映的客观实在。这段文字仅作拍照占位，不代表实际课程内容。\n\n学习时可先对照目录里的章节标题，看清整体提纲，再进入各篇论述。",
+                color = ink,
+                fontSize = 13.sp,
+                lineHeight = 22.sp,
+                fontFamily = regular,
+            )
+            Text("二、物质的存在方式", color = ink, fontSize = 14.sp, lineHeight = 22.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
+            Text(
+                "运动是物质的存在方式和固有属性。下面的例句只用来填充书页版式，帮助识别这是一张已拍下的教材内页。",
+                color = ink,
+                fontSize = 13.sp,
+                lineHeight = 22.sp,
+                fontFamily = regular,
+            )
+            Spacer(Modifier.weight(1f))
+            Text("·  12  ·", color = muted, fontSize = 11.sp, fontFamily = regular, modifier = Modifier.align(Alignment.CenterHorizontally))
+        }
+    }
+}
+
+@Composable
+private fun SampleThumb(slot: SampleSlot, onClose: () -> Unit) {
+    Box(Modifier.size(80.dp).clip(RoundedCornerShape(16.dp)).background(if (slot == SampleSlot.Cover) play else Color.White)) {
+        when (slot) {
+            SampleSlot.Cover -> Column(Modifier.fillMaxSize().padding(top = 14.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("示例教材", color = Color.White.copy(alpha = 0.8f), fontSize = 7.sp, fontFamily = regular)
+                Text("马克思主义\n基本原理", color = Color.White, fontSize = 10.sp, lineHeight = 13.sp, fontFamily = bold, fontWeight = FontWeight.Bold)
+            }
+            SampleSlot.Toc -> Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("目录", color = ink, fontSize = 9.sp, fontFamily = bold, fontWeight = FontWeight.Bold)
+                listOf(54, 64, 48, 58, 42).forEach { Bar(it) }
+            }
+            SampleSlot.Page -> Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Box(Modifier.fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)).background(play))
+                Text("第一章", color = ink, fontSize = 8.sp, fontFamily = bold, fontWeight = FontWeight.Bold)
+                listOf(64, 58, 62, 44).forEach { Bar(it) }
+            }
+        }
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(4.dp).size(20.dp).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White).quietClick(onClose),
+            contentAlignment = Alignment.Center,
+        ) { CloseMark(Modifier.size(10.dp)) }
+    }
+}
+
+@Composable
+private fun Bar(width: Int) {
+    Box(Modifier.width(width.dp).height(3.dp).clip(RoundedCornerShape(1.5.dp)).background(line))
+}
+
+@Composable
+private fun AddTile(dashed: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(80.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).then(if (dashed) Modifier.drawDash() else Modifier).quietClick(onClick),
+        contentAlignment = Alignment.Center,
+    ) { PlusMark(Modifier.size(20.dp)) }
+}
+
+@Composable
+private fun Shutter(modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.size(76.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(Color.White).border(4.dp, play, CircleShape).quietClick(onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(58.dp).clip(CircleShape).border(1.5.dp, line, CircleShape).background(Color.White))
+    }
+}
+
+@Composable
+private fun UploadingOverlay() {
+    val sweep by rememberInfiniteTransition(label = "upload").animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(1200, easing = LinearEasing)),
+        label = "sweep",
+    )
+    Column(
+        Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(dim),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+    ) {
+        Canvas(Modifier.size(64.dp)) {
+            drawCircle(color = Color.White.copy(alpha = 0.16f))
+            drawArc(color = Color.White.copy(alpha = 0.35f), startAngle = 0f, sweepAngle = 360f, useCenter = false, style = Stroke(5.dp.toPx()))
+            rotate(sweep) {
+                drawArc(color = Color.White, startAngle = -90f, sweepAngle = 270f, useCenter = false, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
+            }
+        }
+        Text("上传中", color = Color.White, fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
+        Box(Modifier.width(140.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.28f))) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(92f / 140f).background(Color.White))
+        }
+    }
+}
+
+@Composable
+private fun Sheet(
+    modifier: Modifier = Modifier,
+    shadow: Boolean = false,
+    spaced: androidx.compose.ui.unit.Dp = 12.dp,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .quietClick { }
+            .then(if (shadow) Modifier.shadow(12.dp, sheetShape) else Modifier)
+            .clip(sheetShape)
+            .background(Color.White)
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(spaced),
+        content = content,
+    )
+}
+
+@Composable
+private fun SheetHeader(title: String, onClose: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.size(40.dp))
+        Text(title, color = ink, fontSize = 17.sp, fontFamily = bold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        CloseButton(onClose)
+    }
+}
+
+@Composable
+private fun Handle() {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(line))
+    }
+}
+
+@Composable
+private fun EntryRow(label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().border(1.dp, line, RoundedCornerShape(22.dp)).quietClick(onClick).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(well), contentAlignment = Alignment.Center) {
+            Glyph(label, Modifier.size(20.dp))
+        }
+        Text(label, color = ink, fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun SearchField(value: String, onChange: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp)).background(well).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Glyph("搜索", Modifier.size(20.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onChange,
+            textStyle = TextStyle(color = ink, fontSize = 15.sp, fontFamily = regular),
+            cursorBrush = SolidColor(play),
+            modifier = Modifier.weight(1f),
+            decorationBox = { inner ->
+                Box {
+                    if (value.isEmpty()) Text("搜索知识包", color = slate, fontSize = 15.sp, fontFamily = regular)
+                    inner()
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun PlayButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(if (enabled) play else playDisabled).then(if (enabled) Modifier.quietClick(onClick) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = Color.White, fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun Privacy(size: Int) {
+    Text(ImportSheetLogic.PRIVACY, color = muted, fontSize = size.sp, fontFamily = regular, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+}
+
+@Composable
+private fun CloseButton(onClick: () -> Unit) {
+    Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White).quietClick(onClick), contentAlignment = Alignment.Center) {
+        CloseMark(Modifier.size(12.dp))
+    }
+}
+
+@Composable
+private fun Chevron() {
+    Canvas(Modifier.size(16.dp)) {
+        val paint = ink
+        drawLine(paint, Offset(size.width * 0.2f, size.height * 0.34f), Offset(size.width * 0.5f, size.height * 0.66f), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(paint, Offset(size.width * 0.5f, size.height * 0.66f), Offset(size.width * 0.8f, size.height * 0.34f), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun PlusMark(modifier: Modifier) {
+    Canvas(modifier) {
+        val c = Offset(size.width / 2f, size.height / 2f)
+        val h = size.minDimension * 0.32f
+        drawLine(ink, Offset(c.x - h, c.y), Offset(c.x + h, c.y), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(ink, Offset(c.x, c.y - h), Offset(c.x, c.y + h), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun CloseMark(modifier: Modifier) {
+    Canvas(modifier) {
+        drawLine(ink, Offset(0f, 0f), Offset(size.width, size.height), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(ink, Offset(size.width, 0f), Offset(0f, size.height), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun Glyph(name: String, modifier: Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val stroke = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
+        when (name) {
+            "拍照", "相册" -> {
+                drawRoundRect(ink, topLeft = Offset(w * 0.08f, h * 0.28f), size = Size(w * 0.84f, h * 0.56f), cornerRadius = CornerRadius(w * 0.12f), style = stroke)
+                drawCircle(ink, radius = w * 0.16f, center = Offset(w * 0.5f, h * 0.56f), style = stroke)
+                drawRoundRect(ink, topLeft = Offset(w * 0.32f, h * 0.14f), size = Size(w * 0.28f, h * 0.16f), cornerRadius = CornerRadius(w * 0.06f), style = stroke)
+            }
+            "PDF", "从文件选择" -> {
+                drawRoundRect(ink, topLeft = Offset(w * 0.22f, h * 0.08f), size = Size(w * 0.5f, h * 0.84f), cornerRadius = CornerRadius(w * 0.06f), style = stroke)
+                drawLine(ink, Offset(w * 0.34f, h * 0.42f), Offset(w * 0.66f, h * 0.42f), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(ink, Offset(w * 0.34f, h * 0.58f), Offset(w * 0.6f, h * 0.58f), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
+            }
+            "视频链接", "视频" -> {
+                drawRoundRect(ink, topLeft = Offset(w * 0.08f, h * 0.22f), size = Size(w * 0.84f, h * 0.56f), cornerRadius = CornerRadius(w * 0.1f), style = stroke)
+                drawLine(ink, Offset(w * 0.42f, h * 0.38f), Offset(w * 0.62f, h * 0.5f), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(ink, Offset(w * 0.62f, h * 0.5f), Offset(w * 0.42f, h * 0.62f), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+            }
+            "ISBN" -> {
+                val bars = listOf(0.12f, 0.22f, 0.3f, 0.4f, 0.48f, 0.58f, 0.66f, 0.76f, 0.86f)
+                bars.forEachIndexed { index, x ->
+                    val width = if (index % 3 == 0) 2.2.dp.toPx() else 1.2.dp.toPx()
+                    drawLine(ink, Offset(w * x, h * 0.22f), Offset(w * x, h * 0.78f), strokeWidth = width, cap = StrokeCap.Butt)
+                }
+            }
+            "书名" -> {
+                drawRoundRect(ink, topLeft = Offset(w * 0.12f, h * 0.16f), size = Size(w * 0.36f, h * 0.68f), cornerRadius = CornerRadius(w * 0.04f), style = stroke)
+                drawRoundRect(ink, topLeft = Offset(w * 0.48f, h * 0.16f), size = Size(w * 0.36f, h * 0.68f), cornerRadius = CornerRadius(w * 0.04f), style = stroke)
+            }
+            "笔记" -> {
+                drawRoundRect(ink, topLeft = Offset(w * 0.22f, h * 0.1f), size = Size(w * 0.56f, h * 0.8f), cornerRadius = CornerRadius(w * 0.08f), style = stroke)
+                drawLine(ink, Offset(w * 0.34f, h * 0.36f), Offset(w * 0.66f, h * 0.36f), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(ink, Offset(w * 0.34f, h * 0.52f), Offset(w * 0.66f, h * 0.52f), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
+            }
+            "录音" -> {
+                drawRoundRect(ink, topLeft = Offset(w * 0.34f, h * 0.1f), size = Size(w * 0.32f, h * 0.48f), cornerRadius = CornerRadius(w * 0.16f), style = stroke)
+                drawArc(ink, startAngle = 20f, sweepAngle = 140f, useCenter = false, topLeft = Offset(w * 0.22f, h * 0.28f), size = Size(w * 0.56f, h * 0.46f), style = stroke)
+                drawLine(ink, Offset(w * 0.5f, h * 0.7f), Offset(w * 0.5f, h * 0.86f), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+            }
+            "知识包" -> {
+                drawRoundRect(ink, topLeft = Offset(w * 0.16f, h * 0.28f), size = Size(w * 0.68f, h * 0.18f), cornerRadius = CornerRadius(w * 0.04f), style = stroke)
+                drawRoundRect(ink, topLeft = Offset(w * 0.16f, h * 0.5f), size = Size(w * 0.68f, h * 0.18f), cornerRadius = CornerRadius(w * 0.04f), style = stroke)
+                drawRoundRect(ink, topLeft = Offset(w * 0.16f, h * 0.72f), size = Size(w * 0.68f, h * 0.16f), cornerRadius = CornerRadius(w * 0.04f), style = stroke)
+            }
+            "搜索" -> {
+                drawCircle(ink, radius = w * 0.28f, center = Offset(w * 0.42f, h * 0.42f), style = stroke)
+                drawLine(ink, Offset(w * 0.64f, h * 0.64f), Offset(w * 0.84f, h * 0.84f), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
+            }
+        }
+    }
+}
+
+private fun packColor(title: String): Color = when (title) {
+    "英语词汇" -> mint
+    "金字塔原理" -> pink
+    else -> play
+}
+
+@Composable
+private fun Modifier.quietClick(onClick: () -> Unit): Modifier {
+    val source = remember { MutableInteractionSource() }
+    return clickable(interactionSource = source, indication = null, onClick = onClick)
+}
+
+private fun Modifier.drawDash(): Modifier = androidx.compose.ui.draw.drawWithContent {
+    drawContent()
+    val inset = 1.dp.toPx()
+    drawRoundRect(
+        color = muted,
+        topLeft = Offset(inset, inset),
+        size = Size(size.width - inset * 2, size.height - inset * 2),
+        cornerRadius = CornerRadius(15.dp.toPx(), 15.dp.toPx()),
+        style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 5.dp.toPx()))),
+    )
+}
+
+private data class Loaded(val bytes: ByteArray, val type: String, val name: String?, val preview: ImageBitmap?)
+
+private class SheetBridge(entry: ImportEntry) {
+    var logic: ImportState = ImportSheetLogic.start(entry)
+    var payload: ByteArray? = null
+    var payloadType: String = ""
+    var payloadName: String? = null
+    var preview: ImageBitmap? = null
+    var session: Int = 0
+    var publish: (ImportState, ImageBitmap?) -> Unit = { _, _ -> }
+    var onCommand: (ImportCommand?, ImportState) -> Unit = { _, _ -> }
+
+    fun dispatch(event: ImportEvent) {
+        val (next, command) = ImportSheetLogic.reduce(logic, event)
+        logic = next
+        if (!next.hasPick) {
+            payload = null
+            payloadType = ""
+            payloadName = null
+            preview = null
+        }
+        publish(logic, preview)
+        onCommand(command, logic)
+    }
+
+    fun accept(loaded: Loaded, source: String, token: Int) {
+        if (token != session) return
+        payload = loaded.bytes
+        payloadType = loaded.type
+        payloadName = loaded.name
+        preview = loaded.preview
+        dispatch(ImportEvent.Picked(source))
+    }
+}
+
+private fun acceptUri(
+    context: android.content.Context,
+    uri: Uri,
+    fallbackType: String,
+    token: Int,
+    onLoaded: (Loaded, Int) -> Unit,
+) {
+    Thread {
+        val loaded = readUri(context, uri, fallbackType)
+        Handler(Looper.getMainLooper()).post {
+            if (loaded != null) onLoaded(loaded, token)
+        }
+    }.start()
+}
+
+private fun readUri(context: android.content.Context, uri: Uri, fallbackType: String): Loaded? {
+    val type = context.contentResolver.getType(uri) ?: fallbackType
+    val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }
+    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+    if (bytes.isEmpty()) return null
+    val preview = if (type.startsWith("image/") || looksLikeImage(bytes)) decodePreview(bytes) else null
+    return Loaded(bytes, type, name, preview)
+}
+
+private fun looksLikeImage(bytes: ByteArray): Boolean {
+    if (bytes.size < 4) return false
+    val jpeg = bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte()
+    val png = bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte()
+    return jpeg || png
+}
+
+private fun decodePreview(bytes: ByteArray): ImageBitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var sample = 1
+    while (bounds.outWidth / sample > 1400 || bounds.outHeight / sample > 1400) sample *= 2
+    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
+}
+
+private fun allowedSource(source: String): Boolean {
+    return source == ImportSheetLogic.SOURCE_CAMERA || source == ImportSheetLogic.SOURCE_FILE || source == ImportSheetLogic.SOURCE_NOTE
+}
+
+private fun submitExisting(
+    accessToken: String,
+    source: String,
+    contentType: String,
+    bytes: ByteArray,
+    filename: String?,
+    onDone: (Boolean) -> Unit,
+) {
+    Thread {
+        val ok = upload(accessToken, source, contentType, bytes, filename)
+        Handler(Looper.getMainLooper()).post { onDone(ok) }
+    }.start()
+}
+
+private fun upload(accessToken: String, source: String, contentType: String, bytes: ByteArray, filename: String?): Boolean {
+    if (accessToken.isEmpty() || bytes.isEmpty() || !allowedSource(source)) return false
+    val api = HttpIdentityApi(ApiConfig.BASE_URL)
+    val pack = api.createPack(accessToken)
+    if (pack !is ApiOutcome.Ok) return false
+    val upload = api.createUploadUrl(accessToken, pack.value.pack_id, source, contentType, bytes.size.toLong(), filename)
+    if (upload !is ApiOutcome.Ok) return false
+    val put = api.putMaterial(upload.value.upload_url, upload.value.upload_method, upload.value.upload_headers, bytes)
+    if (put !is ApiOutcome.Ok) return false
+    val job = api.createImport(FlowLogic.newIdempotencyKey(), accessToken, upload.value.pack_id, upload.value.material_id)
+    return job is ApiOutcome.Ok
+}
