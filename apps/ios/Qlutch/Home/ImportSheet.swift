@@ -1,3 +1,4 @@
+import AVFoundation
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
@@ -19,6 +20,7 @@ enum ImportCommand: Equatable {
     case toastClosed
     case pickAlbum
     case pickFile
+    case capture
     case submit(String)
     case failed
 }
@@ -35,6 +37,7 @@ enum ImportEvent {
     case album
     case file
     case picked(String)
+    case focus(String)
     case closeSlot(SampleSlot)
     case continueTap
     case note(String)
@@ -97,7 +100,8 @@ enum ImportSheetLogic {
     }
 
     static func showShutter(_ state: ImportState) -> Bool {
-        state.frame == .photoReady && !state.busy
+        if state.busy || state.menu { return false }
+        return state.frame == .photoEmpty || state.frame == .photoReady
     }
 
     static func visiblePacks(_ state: ImportState) -> [String] {
@@ -125,11 +129,14 @@ enum ImportSheetLogic {
             var next = state
             next.menu = false
             return (next, nil)
-        case .add, .shutter:
+        case .add:
             guard !state.busy, state.frame == .photoEmpty || state.frame == .photoReady else { return (state, nil) }
             var next = state
             next.menu = true
             return (next, nil)
+        case .shutter:
+            guard !state.busy, !state.menu, state.frame == .photoEmpty || state.frame == .photoReady else { return (state, nil) }
+            return (state, .capture)
         case .album:
             return state.menu ? (state, .pickAlbum) : (state, nil)
         case .file:
@@ -143,6 +150,12 @@ enum ImportSheetLogic {
             next.pickSource = source
             next.slots = Set(SampleSlot.allCases)
             next.busy = false
+            return (next, nil)
+        case .focus(let source):
+            guard !state.busy, state.hasPick, (state.frame == .photoReady || state.frame == .photoUploading) else { return (state, nil) }
+            guard source == sourceCamera || source == sourceFile else { return (state, nil) }
+            var next = state
+            next.pickSource = source
             return (next, nil)
         case .closeSlot(let slot):
             guard state.frame == .photoReady || state.frame == .photoUploading, !state.busy else { return (state, nil) }
@@ -263,6 +276,11 @@ struct ImportSheetHost: View {
     @State private var showFile = false
     @State private var photoItem: PhotosPickerItem?
     @State private var spin = 0.0
+    @State private var shots: [ImportShot] = []
+    @State private var shotSerial = 0
+    @State private var cameraGranted = false
+    @State private var capturing = false
+    @State private var cameraHandle = ImportCameraHandle()
 
     init(accessToken: String, entry: ImportEntry, onDismiss: @escaping () -> Void, onToast: @escaping (String) -> Void) {
         self.accessToken = accessToken
@@ -325,6 +343,14 @@ struct ImportSheetHost: View {
             try? await Task.sleep(nanoseconds: 1_600_000_000)
             toast = ""
         }
+        .task(id: showsPhoto) {
+            guard showsPhoto else { return }
+            await refreshCameraAccess()
+        }
+    }
+
+    private var showsPhoto: Bool {
+        state.frame == .photoEmpty || state.frame == .photoReady || state.frame == .photoUploading
     }
 
     @ViewBuilder private var sheet: some View {
@@ -461,8 +487,13 @@ struct ImportSheetHost: View {
                 .padding(.bottom, 8)
                 ZStack(alignment: .bottom) {
                     RoundedRectangle(cornerRadius: 24).fill(Color(red: 241 / 255, green: 244 / 255, blue: 249 / 255))
-                    if let preview, state.frame != .photoEmpty {
-                        Image(uiImage: preview).resizable().scaledToFill().clipShape(RoundedRectangle(cornerRadius: 24))
+                    if cameraGranted && (state.frame == .photoEmpty || state.frame == .photoReady) {
+                        LiveCameraPreview(handle: cameraHandle)
+                    } else if let preview, state.frame != .photoEmpty {
+                        Image(uiImage: preview)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else if state.frame == .photoReady || state.frame == .photoUploading {
                         TextbookPage()
                     }
@@ -472,20 +503,25 @@ struct ImportSheetHost: View {
                     }
                     if state.frame == .photoUploading { uploadingOverlay }
                 }
+                .clipShape(RoundedRectangle(cornerRadius: 24))
                 .padding(.horizontal, 16)
                 .frame(maxHeight: .infinity)
-                HStack(spacing: 12) {
-                    if state.frame == .photoEmpty {
-                        addTile(dashed: true) { dispatch(.add) }
-                    } else {
-                        ForEach([SampleSlot.cover, .toc, .page].filter { state.slots.contains($0) }, id: \.self) { slot in
-                            sampleThumb(slot) { dispatch(.closeSlot(slot)) }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        if state.frame != .photoEmpty && !shots.isEmpty {
+                            ForEach(shots) { shot in
+                                photoThumb(shot.image) { removeShot(shot.id) }
+                            }
+                        } else if state.frame != .photoEmpty {
+                            ForEach([SampleSlot.cover, .toc, .page].filter { state.slots.contains($0) }, id: \.self) { slot in
+                                sampleThumb(slot) { dispatch(.closeSlot(slot)) }
+                            }
                         }
-                        addTile(dashed: false) { dispatch(.add) }
+                        addTile { dispatch(.add) }
                     }
-                    Spacer(minLength: 0)
+                    .padding(.horizontal, 16)
                 }
-                .padding(.horizontal, 16)
+                .frame(height: 80)
                 .padding(.top, 16)
                 VStack(spacing: 12) {
                     privacy(13)
@@ -594,14 +630,29 @@ struct ImportSheetHost: View {
         RoundedRectangle(cornerRadius: 1.5).fill(HomeTone.line).frame(width: CGFloat(width), height: 3)
     }
 
-    private func addTile(dashed: Bool, action: @escaping () -> Void) -> some View {
+    private func photoThumb(_ image: UIImage, close: @escaping () -> Void) -> some View {
+        ZStack(alignment: .topTrailing) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 80, height: 80)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+            Button(action: close) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(HomeTone.ink)
+                    .frame(width: 20, height: 20)
+                    .background(Color.white, in: Circle())
+            }
+            .padding(4)
+        }
+        .frame(width: 80, height: 80)
+    }
+
+    private func addTile(action: @escaping () -> Void) -> some View {
         Button(action: action) {
             ZStack {
                 RoundedRectangle(cornerRadius: 16).fill(Color.white)
-                if dashed {
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(HomeTone.muted, style: StrokeStyle(lineWidth: 1.5, dash: [7, 5]))
-                }
                 Image(systemName: "plus").font(.system(size: 16, weight: .semibold)).foregroundStyle(HomeTone.ink)
             }
             .frame(width: 80, height: 80)
@@ -713,6 +764,7 @@ struct ImportSheetHost: View {
             payloadType = ""
             payloadName = nil
             preview = nil
+            shots = []
         }
         guard let command else { return }
         switch command {
@@ -726,6 +778,8 @@ struct ImportSheetHost: View {
             showAlbum = true
         case .pickFile:
             showFile = true
+        case .capture:
+            takePhoto()
         case .submit(let source):
             let captured = session
             let bytes: Data
@@ -762,8 +816,64 @@ struct ImportSheetHost: View {
         payload = data
         payloadType = type
         payloadName = name
-        preview = UIImage(data: data)
+        let image = UIImage(data: data)
+        preview = image
+        if let image {
+            shotSerial += 1
+            shots.append(ImportShot(id: shotSerial, data: data, type: type, name: name, source: source, image: image))
+        } else {
+            shots = []
+        }
         dispatch(.picked(source))
+    }
+
+    private func removeShot(_ id: Int) {
+        guard !state.busy else { return }
+        let remaining = shots.filter { $0.id != id }
+        if let last = remaining.last {
+            shots = remaining
+            payload = last.data
+            payloadType = last.type
+            payloadName = last.name
+            preview = last.image
+            dispatch(.focus(last.source))
+            return
+        }
+        shots = []
+        for slot in SampleSlot.allCases {
+            dispatch(.closeSlot(slot))
+        }
+    }
+
+    private func takePhoto() {
+        guard !capturing else { return }
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            cameraGranted = true
+            capturing = true
+            cameraHandle.capture { data in
+                Task { @MainActor in
+                    capturing = false
+                    guard !data.isEmpty else { return }
+                    accept(data, type: "image/jpeg", source: ImportSheetLogic.sourceCamera, name: nil)
+                }
+            }
+        case .notDetermined:
+            Task { @MainActor in
+                cameraGranted = await AVCaptureDevice.requestAccess(for: .video)
+            }
+        default:
+            cameraGranted = false
+        }
+    }
+
+    private func refreshCameraAccess() async {
+        let status = AVCaptureDevice.authorizationStatus(for: .video)
+        if status == .notDetermined {
+            cameraGranted = await AVCaptureDevice.requestAccess(for: .video)
+        } else {
+            cameraGranted = status == .authorized
+        }
     }
 
     private func upload(source: String, type: String, bytes: Data, name: String?) async -> Bool {
@@ -777,6 +887,15 @@ struct ImportSheetHost: View {
         guard case .ok = await api.createImport(key: FlowLogic.newIdempotencyKey(), bearer: accessToken, packId: ticket.pack_id, materialId: ticket.material_id) else { return false }
         return true
     }
+}
+
+private struct ImportShot: Identifiable {
+    let id: Int
+    let data: Data
+    let type: String
+    let name: String?
+    let source: String
+    let image: UIImage
 }
 
 private struct PickedImage: Transferable, Sendable {

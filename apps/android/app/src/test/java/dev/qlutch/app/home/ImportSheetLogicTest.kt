@@ -44,16 +44,23 @@ class ImportSheetLogicTest {
     fun photoStatesFollowTheLockedSequence() {
         var state = ImportSheetLogic.start(ImportEntry.Photo)
         assertEquals(ImportSheetLogic.ID_PHOTO_EMPTY, ImportSheetLogic.frameId(state))
-        assertFalse(ImportSheetLogic.showShutter(state))
+        assertTrue(ImportSheetLogic.showShutter(state))
         assertFalse(ImportSheetLogic.continueEnabled(state))
+        val capture = ImportSheetLogic.reduce(state, ImportEvent.Shutter)
+        assertEquals(state, capture.first)
+        assertTrue(capture.second is ImportCommand.Capture)
         state = ImportSheetLogic.reduce(state, ImportEvent.Add).first
         assertEquals(ImportSheetLogic.ID_PHOTO_MENU, ImportSheetLogic.frameId(state))
+        assertFalse(ImportSheetLogic.showShutter(state))
+        assertNull(ImportSheetLogic.reduce(state, ImportEvent.Shutter).second)
         assertEquals(listOf("相册", "从文件选择"), ImportSheetLogic.sourceRows)
         val album = ImportSheetLogic.reduce(state, ImportEvent.Album)
         assertTrue(album.second is ImportCommand.PickAlbum)
         state = ImportSheetLogic.reduce(state, ImportEvent.Picked(ImportSheetLogic.SOURCE_CAMERA)).first
         assertEquals(ImportSheetLogic.ID_PHOTO_READY, ImportSheetLogic.frameId(state))
         assertTrue(ImportSheetLogic.showShutter(state))
+        assertTrue(ImportSheetLogic.reduce(state, ImportEvent.Shutter).second is ImportCommand.Capture)
+        assertFalse(ImportSheetLogic.reduce(state, ImportEvent.Shutter).first.menu)
         assertTrue(ImportSheetLogic.continueEnabled(state))
         val uploading = ImportSheetLogic.reduce(state, ImportEvent.Continue)
         assertEquals(ImportSheetLogic.ID_PHOTO_UPLOAD, ImportSheetLogic.frameId(uploading.first))
@@ -67,6 +74,22 @@ class ImportSheetLogicTest {
         ).first
         val fileSubmit = ImportSheetLogic.reduce(file, ImportEvent.Continue).second as ImportCommand.Submit
         assertEquals(ImportSheetLogic.SOURCE_FILE, fileSubmit.source)
+    }
+
+    @Test
+    fun focusingTheRemainingShotKeepsReadyAndSubmitsThatSource() {
+        val ready = ImportSheetLogic.reduce(
+            ImportSheetLogic.start(ImportEntry.Photo),
+            ImportEvent.Picked(ImportSheetLogic.SOURCE_CAMERA),
+        ).first
+        val focused = ImportSheetLogic.reduce(ready, ImportEvent.Focus(ImportSheetLogic.SOURCE_FILE)).first
+        assertEquals(ImportFrame.PhotoReady, focused.frame)
+        assertEquals(ImportSheetLogic.SOURCE_FILE, focused.pickSource)
+        val submit = ImportSheetLogic.reduce(focused, ImportEvent.Continue).second as ImportCommand.Submit
+        assertEquals(ImportSheetLogic.SOURCE_FILE, submit.source)
+        val rejected = ImportSheetLogic.reduce(ready, ImportEvent.Focus("isbn"))
+        assertEquals(ready.pickSource, rejected.first.pickSource)
+        assertNull(rejected.second)
     }
 
     @Test

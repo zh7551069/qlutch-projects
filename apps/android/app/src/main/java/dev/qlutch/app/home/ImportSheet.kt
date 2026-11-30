@@ -1,10 +1,13 @@
 package dev.qlutch.app.home
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,6 +36,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -56,7 +60,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -105,14 +108,23 @@ internal fun ImportSheetHost(
 ) {
     val context = LocalContext.current
     val bridge = remember(entry) { SheetBridge(entry) }
+    val captureHandle = remember(entry) { ImportCaptureHandle() }
     var state by remember(entry) { mutableStateOf(bridge.logic) }
     var preview by remember(entry) { mutableStateOf<ImageBitmap?>(null) }
+    var shots by remember(entry) { mutableStateOf<List<ImportShot>>(emptyList()) }
     var toast by remember { mutableStateOf("") }
     var pickToken by remember { mutableIntStateOf(0) }
     var pickKind by remember { mutableStateOf("") }
-    bridge.publish = { next, image ->
+    var cameraGranted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    var requestCamera: () -> Unit = {}
+    bridge.publish = { next, image, shotList ->
         state = next
         preview = image
+        shots = shotList
     }
     bridge.onCommand = { command, next ->
         when (command) {
@@ -125,12 +137,19 @@ internal fun ImportSheetHost(
                 onToast(ImportSheetLogic.TOAST_CLOSED)
             }
             ImportCommand.PickAlbum -> {
-                pickKind = "album"
-                pickToken += 1
+                if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(context)) {
+                    pickKind = "album"
+                    pickToken += 1
+                }
             }
             ImportCommand.PickFile -> {
                 pickKind = "file"
                 pickToken += 1
+            }
+            ImportCommand.Capture -> {
+                val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                cameraGranted = granted
+                if (granted) takeSheetPhoto(context, captureHandle, bridge) else requestCamera()
             }
             is ImportCommand.Submit -> {
                 val captured = bridge.session
@@ -158,6 +177,10 @@ internal fun ImportSheetHost(
         }
     }
 
+    val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        cameraGranted = granted
+    }
+    requestCamera = { askCamera.launch(Manifest.permission.CAMERA) }
     val album = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val token = bridge.session
@@ -172,9 +195,18 @@ internal fun ImportSheetHost(
             bridge.accept(loaded, ImportSheetLogic.SOURCE_FILE, seen)
         }
     }
+    val photoVisible = state.frame == ImportFrame.PhotoEmpty || state.frame == ImportFrame.PhotoReady || state.frame == ImportFrame.PhotoUploading
+    LaunchedEffect(photoVisible) {
+        if (!photoVisible) return@LaunchedEffect
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        cameraGranted = granted
+        if (!granted) askCamera.launch(Manifest.permission.CAMERA)
+    }
     LaunchedEffect(pickToken) {
         if (pickToken == 0) return@LaunchedEffect
-        if (pickKind == "album") album.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        if (pickKind == "album" && ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(context)) {
+            album.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
         if (pickKind == "file") file.launch("*/*")
     }
     LaunchedEffect(toast) {
@@ -185,7 +217,7 @@ internal fun ImportSheetHost(
 
     Box(Modifier.fillMaxSize()) {
         if (state.frame == ImportFrame.PhotoEmpty || state.frame == ImportFrame.PhotoReady || state.frame == ImportFrame.PhotoUploading) {
-            PhotoFrame(state, preview) { bridge.dispatch(it) }
+            PhotoFrame(state, preview, shots, cameraGranted, captureHandle, { bridge.removeShot(it) }) { bridge.dispatch(it) }
         } else {
             Box(Modifier.fillMaxSize().background(dim).quietClick { bridge.dispatch(ImportEvent.Dim) })
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
@@ -342,7 +374,16 @@ private fun VideoSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
 }
 
 @Composable
-private fun PhotoFrame(state: ImportState, preview: ImageBitmap?, onEvent: (ImportEvent) -> Unit) {
+private fun PhotoFrame(
+    state: ImportState,
+    preview: ImageBitmap?,
+    shots: List<ImportShot>,
+    cameraGranted: Boolean,
+    captureHandle: ImportCaptureHandle,
+    onRemoveShot: (Int) -> Unit,
+    onEvent: (ImportEvent) -> Unit,
+) {
+    val bindCamera = cameraGranted && (state.frame == ImportFrame.PhotoEmpty || state.frame == ImportFrame.PhotoReady)
     Box(Modifier.fillMaxSize().background(photoPage).statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -356,9 +397,12 @@ private fun PhotoFrame(state: ImportState, preview: ImageBitmap?, onEvent: (Impo
             }
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
                 Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(slot)) {
-                    when {
-                        preview != null && state.frame != ImportFrame.PhotoEmpty -> Image(preview, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        state.frame == ImportFrame.PhotoReady || state.frame == ImportFrame.PhotoUploading -> TextbookPage()
+                    if (bindCamera) {
+                        ImportCameraPreview(captureHandle, Modifier.fillMaxSize())
+                    } else if (preview != null && state.frame != ImportFrame.PhotoEmpty) {
+                        Image(preview, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    } else if (state.frame == ImportFrame.PhotoReady || state.frame == ImportFrame.PhotoUploading) {
+                        TextbookPage()
                     }
                     if (ImportSheetLogic.showShutter(state)) {
                         Shutter(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) { onEvent(ImportEvent.Shutter) }
@@ -366,15 +410,20 @@ private fun PhotoFrame(state: ImportState, preview: ImageBitmap?, onEvent: (Impo
                     if (state.frame == ImportFrame.PhotoUploading) UploadingOverlay()
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (state.frame == ImportFrame.PhotoEmpty) {
-                    AddTile(dashed = true) { onEvent(ImportEvent.Add) }
-                } else {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (state.frame != ImportFrame.PhotoEmpty && shots.isNotEmpty()) {
+                    shots.forEach { shot ->
+                        PhotoThumb(shot.preview) { onRemoveShot(shot.id) }
+                    }
+                } else if (state.frame != ImportFrame.PhotoEmpty) {
                     listOf(SampleSlot.Cover, SampleSlot.Toc, SampleSlot.Page).filter { it in state.slots }.forEach { slotKind ->
                         SampleThumb(slotKind) { onEvent(ImportEvent.CloseSlot(slotKind)) }
                     }
-                    AddTile(dashed = false) { onEvent(ImportEvent.Add) }
                 }
+                AddTile { onEvent(ImportEvent.Add) }
             }
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Privacy(13)
@@ -481,9 +530,20 @@ private fun Bar(width: Int) {
 }
 
 @Composable
-private fun AddTile(dashed: Boolean, onClick: () -> Unit) {
+private fun PhotoThumb(image: ImageBitmap, onClose: () -> Unit) {
+    Box(Modifier.size(80.dp).clip(RoundedCornerShape(16.dp))) {
+        Image(image, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(4.dp).size(20.dp).shadow(1.dp, CircleShape).clip(CircleShape).background(Color.White).quietClick(onClose),
+            contentAlignment = Alignment.Center,
+        ) { CloseMark(Modifier.size(10.dp)) }
+    }
+}
+
+@Composable
+private fun AddTile(onClick: () -> Unit) {
     Box(
-        Modifier.size(80.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).then(if (dashed) Modifier.drawDash() else Modifier).quietClick(onClick),
+        Modifier.size(80.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).quietClick(onClick),
         contentAlignment = Alignment.Center,
     ) { PlusMark(Modifier.size(20.dp)) }
 }
@@ -717,19 +777,16 @@ private fun Modifier.quietClick(onClick: () -> Unit): Modifier {
     return clickable(interactionSource = source, indication = null, onClick = onClick)
 }
 
-private fun Modifier.drawDash(): Modifier = androidx.compose.ui.draw.drawWithContent {
-    drawContent()
-    val inset = 1.dp.toPx()
-    drawRoundRect(
-        color = muted,
-        topLeft = Offset(inset, inset),
-        size = Size(size.width - inset * 2, size.height - inset * 2),
-        cornerRadius = CornerRadius(15.dp.toPx(), 15.dp.toPx()),
-        style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 5.dp.toPx()))),
-    )
-}
-
 private data class Loaded(val bytes: ByteArray, val type: String, val name: String?, val preview: ImageBitmap?)
+
+internal data class ImportShot(
+    val id: Int,
+    val bytes: ByteArray,
+    val type: String,
+    val name: String?,
+    val source: String,
+    val preview: ImageBitmap,
+)
 
 private class SheetBridge(entry: ImportEntry) {
     var logic: ImportState = ImportSheetLogic.start(entry)
@@ -737,8 +794,10 @@ private class SheetBridge(entry: ImportEntry) {
     var payloadType: String = ""
     var payloadName: String? = null
     var preview: ImageBitmap? = null
+    var shots: List<ImportShot> = emptyList()
+    var shotSerial: Int = 0
     var session: Int = 0
-    var publish: (ImportState, ImageBitmap?) -> Unit = { _, _ -> }
+    var publish: (ImportState, ImageBitmap?, List<ImportShot>) -> Unit = { _, _, _ -> }
     var onCommand: (ImportCommand?, ImportState) -> Unit = { _, _ -> }
 
     fun dispatch(event: ImportEvent) {
@@ -749,8 +808,9 @@ private class SheetBridge(entry: ImportEntry) {
             payloadType = ""
             payloadName = null
             preview = null
+            shots = emptyList()
         }
-        publish(logic, preview)
+        publish(logic, preview, shots)
         onCommand(command, logic)
     }
 
@@ -760,7 +820,43 @@ private class SheetBridge(entry: ImportEntry) {
         payloadType = loaded.type
         payloadName = loaded.name
         preview = loaded.preview
+        val image = loaded.preview
+        if (image != null) {
+            shotSerial += 1
+            shots = shots + ImportShot(shotSerial, loaded.bytes, loaded.type, loaded.name, source, image)
+        } else {
+            shots = emptyList()
+        }
         dispatch(ImportEvent.Picked(source))
+    }
+
+    fun removeShot(id: Int) {
+        if (logic.busy) return
+        val remaining = shots.filter { it.id != id }
+        if (remaining.isNotEmpty()) {
+            shots = remaining
+            val last = remaining.last()
+            payload = last.bytes
+            payloadType = last.type
+            payloadName = last.name
+            preview = last.preview
+            dispatch(ImportEvent.Focus(last.source))
+            return
+        }
+        shots = emptyList()
+        SampleSlot.entries.forEach { dispatch(ImportEvent.CloseSlot(it)) }
+    }
+}
+
+private fun takeSheetPhoto(context: android.content.Context, handle: ImportCaptureHandle, bridge: SheetBridge) {
+    val token = bridge.session
+    takeImportPhoto(context, handle) { bytes ->
+        Thread {
+            val loaded = Loaded(bytes, "image/jpeg", null, decodePreview(bytes))
+            Handler(Looper.getMainLooper()).post {
+                bridge.accept(loaded, ImportSheetLogic.SOURCE_CAMERA, token)
+            }
+        }.start()
     }
 }
 
