@@ -177,7 +177,13 @@ func (s *Service) CreateRecordingNotes(ctx context.Context, accessToken, idemKey
 	}
 	remembered := s.rememberRecording(ctx, account.UserID, idemKey, hash, result, item.ID)
 	if remembered.Err == nil && !s.holdRecording.Load() {
-		go s.ProcessRecording(context.Background(), item.ID)
+		jobID := item.ID
+		go func() {
+			// The job row keeps the outcome. A start error leaves it accepted
+			// for the client to keep polling; the error text can carry a store
+			// address, so it is not logged.
+			_ = s.ProcessRecording(context.Background(), jobID)
+		}()
 	}
 	return remembered
 }
