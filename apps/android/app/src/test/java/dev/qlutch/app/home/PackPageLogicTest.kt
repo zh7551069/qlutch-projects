@@ -43,4 +43,25 @@ class PackPageLogicTest {
         assertFalse(PackPageLogic.usesExistingPack(""))
         assertEquals("0 经验", PackPageLogic.experienceLine(0))
     }
+
+    @Test
+    fun packSheetRecordingSaveOpensTheCurrentPack() {
+        assertFalse(ImportSheetLogic.plusEntries.contains("录音"))
+        assertEquals(ImportSheetLogic.plusEntries + "录音", ImportSheetLogic.plusLabels(true))
+        val packs = PackPageLogic.sheetPacks("pack_1", "量子力学入门")
+        assertEquals(listOf(KnownPack("pack_1", "量子力学入门")), packs)
+        val opened = ImportSheetLogic.withPacks(ImportSheetLogic.start(ImportEntry.Plus), packs)
+        val recording = ImportSheetLogic.reduce(opened, ImportEvent.More("录音")).first
+        assertEquals(ImportSheetLogic.ID_RECORD, ImportSheetLogic.frameId(recording))
+        assertEquals("pack_1", recording.selectedPackId)
+        assertEquals("量子力学入门", ImportSheetLogic.recordPackTitle(recording))
+        val saved = ImportSheetLogic.reduce(recording, ImportEvent.SaveRecording)
+        val command = saved.second as ImportCommand.OpenRecording
+        assertEquals("pack_1", command.packId)
+        assertEquals("量子力学入门", command.title)
+        assertFalse(saved.first.presented)
+        val empty = ImportSheetLogic.withPacks(ImportSheetLogic.start(ImportEntry.Plus), emptyList())
+        val blocked = ImportSheetLogic.reduce(ImportSheetLogic.reduce(empty, ImportEvent.More("录音")).first, ImportEvent.SaveRecording)
+        assertNull(blocked.second)
+    }
 }

@@ -86,6 +86,8 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit) 
     var mode by remember { mutableStateOf(MapMode.PROGRESS) }
     var menu by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
+    var sheetPacks by remember { mutableStateOf<List<KnownPack>>(emptyList()) }
+    var recording by remember { mutableStateOf<KnownPack?>(null) }
     var reading by remember { mutableStateOf<KnowledgeMaterialItem?>(null) }
     var practice by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf(false) }
@@ -101,6 +103,11 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit) 
     }
     val current = PackPageLogic.currentNode(snap.nodes)
     val label = PackPageLogic.buttonLabel(current)
+    val openImport = {
+        sheetPacks = PackPageLogic.sheetPacks(packId, snap.title)
+        menu = false
+        importing = true
+    }
     Box(Modifier.fillMaxSize().background(page)) {
         if (snap.missing) {
             Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
@@ -126,7 +133,7 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit) 
                             snap.cards,
                             onGenerate = { toast = true },
                             onOpen = { reading = it },
-                            onImport = { importing = true },
+                            onImport = openImport,
                             onNote = { toast = true },
                             onShare = { toast = true },
                         )
@@ -190,21 +197,34 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit) 
                     .clip(RoundedCornerShape(20.dp))
                     .background(Color.White),
             ) {
-                MenuRow(PackPageLogic.ICON_IMPORT, PackPageLogic.ADD_IMPORT) { menu = false; importing = true }
+                MenuRow(PackPageLogic.ICON_IMPORT, PackPageLogic.ADD_IMPORT, openImport)
                 MenuRow(PackPageLogic.ICON_NOTE, PackPageLogic.ADD_NOTE) { menu = false; toast = true }
                 MenuRow(PackPageLogic.ICON_SHARE, PackPageLogic.SHARE) { menu = false; toast = true }
             }
         }
         if (toast) Box(Modifier.align(Alignment.TopCenter).padding(top = 72.dp)) { ClosedToast(true) }
-        if (importing) {
+        val openRecording = recording
+        if (openRecording != null) {
+            RecordPage(
+                accessToken = accessToken,
+                packId = openRecording.id,
+                packTitle = openRecording.title,
+                onLeave = { recording = null },
+                onToast = { toast = true },
+            )
+        } else if (importing) {
             ImportSheetHost(
                 accessToken = accessToken,
                 entry = ImportEntry.Plus,
-                knownPacks = emptyList(),
+                knownPacks = sheetPacks,
                 onDismiss = { importing = false },
                 onToast = { toast = true },
-                onOpenRecording = { _, _ -> importing = false },
+                onOpenRecording = { id, title ->
+                    recording = KnownPack(id, title)
+                    importing = false
+                },
                 appendPackId = packId,
+                includeRecording = true,
             )
         }
         val openReading = reading

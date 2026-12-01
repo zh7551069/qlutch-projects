@@ -88,6 +88,11 @@ enum ImportSheetLogic {
     static let sourceNote = "paste_note"
     static let plusEntries = ["拍照", "PDF", "视频链接", "ISBN", "书名"]
     static let moreEntries = ["视频", "笔记", "录音", "知识包"]
+
+    /// Home plus sheet stays plusEntries. The pack page adds the existing 录音 row.
+    static func plusLabels(includeRecording: Bool) -> [String] {
+        includeRecording ? plusEntries + ["录音"] : plusEntries
+    }
     static let sourceRows = ["相册", "从文件选择"]
     static let samplePacks = ["量子力学入门", "英语词汇", "金字塔原理"]
     static let closedPlus: Set<String> = ["PDF", "ISBN", "书名"]
@@ -379,10 +384,12 @@ struct ImportSheetHost: View {
     @State private var armedFile: Bool
 
     var appendPackId: String = ""
+    var includeRecording = false
 
-    init(accessToken: String, entry: ImportEntry, knownPacks: [KnownPack] = [], appendPackId: String = "", onDismiss: @escaping () -> Void, onToast: @escaping (String) -> Void, onOpenRecording: @escaping (String, String) -> Void = { _, _ in }) {
+    init(accessToken: String, entry: ImportEntry, knownPacks: [KnownPack] = [], appendPackId: String = "", includeRecording: Bool = false, onDismiss: @escaping () -> Void, onToast: @escaping (String) -> Void, onOpenRecording: @escaping (String, String) -> Void = { _, _ in }) {
         self.accessToken = accessToken
         self.appendPackId = appendPackId
+        self.includeRecording = includeRecording
         self.entry = entry
         self.knownPacks = knownPacks
         self.onDismiss = onDismiss
@@ -492,8 +499,8 @@ struct ImportSheetHost: View {
             handle
             ScrollView {
                 VStack(spacing: 10) {
-                    ForEach(ImportSheetLogic.plusEntries, id: \.self) { label in
-                        entryRow(label) { dispatch(.plus(label)) }
+                    ForEach(ImportSheetLogic.plusLabels(includeRecording: includeRecording), id: \.self) { label in
+                        entryRow(label) { dispatch(label == "录音" ? .more(label) : .plus(label)) }
                     }
                 }
             }

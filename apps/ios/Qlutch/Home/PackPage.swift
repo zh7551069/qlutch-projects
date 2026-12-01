@@ -82,6 +82,11 @@ enum PackPageLogic {
         return "攻克「\(title)」· 开始刷题"
     }
 
+    static func sheetPacks(packId: String, title: String) -> [KnownPack] {
+        guard !packId.isEmpty else { return [] }
+        return [KnownPack(id: packId, title: title)]
+    }
+
     static func gemAsset(_ crystal: String?) -> String {
         switch crystal {
         case "mastered": return gemMastered
@@ -111,6 +116,8 @@ struct PackPage: View {
     @State private var mode = MapMode.progress
     @State private var menu = false
     @State private var importing = false
+    @State private var sheetPacks: [KnownPack] = []
+    @State private var recording: KnownPack?
     @State private var reading: KnowledgeMaterialItem?
     @State private var practice = false
     @State private var toast = false
@@ -181,8 +188,23 @@ struct PackPage: View {
                     .frame(maxHeight: .infinity, alignment: .top)
                     .padding(.top, 72)
             }
-            if importing {
-                ImportSheetHost(accessToken: accessToken, entry: .plus, appendPackId: packId, onDismiss: { importing = false }, onToast: { _ in toast = true }, onOpenRecording: { _, _ in importing = false })
+            if let recording {
+                RecordPage(accessToken: accessToken, packId: recording.id, packTitle: recording.title, onLeave: { self.recording = nil }, onToast: { _ in toast = true })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if importing {
+                ImportSheetHost(
+                    accessToken: accessToken,
+                    entry: .plus,
+                    knownPacks: sheetPacks,
+                    appendPackId: packId,
+                    includeRecording: true,
+                    onDismiss: { importing = false },
+                    onToast: { _ in toast = true },
+                    onOpenRecording: { id, title in
+                        self.recording = KnownPack(id: id, title: title)
+                        importing = false
+                    }
+                )
             }
             if let reading {
                 ReadingLayer(accessToken: accessToken, item: reading, onLeave: { self.reading = nil })
@@ -331,7 +353,7 @@ struct PackPage: View {
                     .background(Color.white, in: RoundedRectangle(cornerRadius: 20))
                 }
                 HStack(spacing: 12) {
-                    actionTile(PackPageLogic.iconImport, PackPageLogic.addImport) { importing = true }
+                    actionTile(PackPageLogic.iconImport, PackPageLogic.addImport) { openImport() }
                     actionTile(PackPageLogic.iconNote, PackPageLogic.addNote) { toast = true }
                 }
                 Text("刷题卡（\(snap.cards.count)）").font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ink)
@@ -394,7 +416,7 @@ struct PackPage: View {
         ZStack(alignment: .bottomTrailing) {
             Color(red: 23 / 255, green: 23 / 255, blue: 51 / 255).opacity(0.45).ignoresSafeArea().onTapGesture { menu = false }
             VStack(spacing: 0) {
-                menuRow(PackPageLogic.iconImport, PackPageLogic.addImport) { menu = false; importing = true }
+                menuRow(PackPageLogic.iconImport, PackPageLogic.addImport) { openImport() }
                 menuRow(PackPageLogic.iconNote, PackPageLogic.addNote) { menu = false; toast = true }
                 menuRow(PackPageLogic.iconShare, PackPageLogic.share) { menu = false; toast = true }
             }
@@ -459,6 +481,12 @@ struct PackPage: View {
             }
         }
         .frame(width: side, height: side)
+    }
+
+    private func openImport() {
+        sheetPacks = PackPageLogic.sheetPacks(packId: packId, title: snap.title)
+        menu = false
+        importing = true
     }
 
     private var pageColor: Color { Color(red: 246 / 255, green: 248 / 255, blue: 1) }

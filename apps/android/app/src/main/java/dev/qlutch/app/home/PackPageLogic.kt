@@ -101,6 +101,11 @@ internal object PackPageLogic {
     }
 
     fun usesExistingPack(appendPackId: String): Boolean = appendPackId.isNotEmpty()
+
+    fun sheetPacks(packId: String, title: String): List<KnownPack> {
+        if (packId.isBlank()) return emptyList()
+        return listOf(KnownPack(packId, title))
+    }
 }
 
 internal object PackLink {
