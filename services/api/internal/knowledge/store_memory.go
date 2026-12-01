@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"context"
+	"sort"
 	"sync"
 	"time"
 )
@@ -56,6 +57,9 @@ func (m *memoryStore) InsertMaterial(_ context.Context, item material) error {
 	}
 	if m.packs[item.PackID] == nil {
 		return errNotFound
+	}
+	if item.CreatedAt.IsZero() {
+		item.CreatedAt = time.Now().UTC()
 	}
 	m.materials[item.ID] = cloneMaterial(&item)
 	return nil
@@ -224,8 +228,24 @@ func (m *memoryStore) CommitMapReady(_ context.Context, jobID, userID string, no
 	if item.UserID != userID || item.Status != statusRunning {
 		return errConflict
 	}
-	copied := cloneNodes(nodes)
-	m.maps[item.PackID] = copied
+	existing := m.maps[item.PackID]
+	var stored []mapNode
+	if len(existing) == 0 {
+		stored = cloneNodes(nodes)
+		for i := range stored {
+			applyNewCrystal(&stored[i])
+		}
+	} else {
+		placed, err := placeAppend(existing, nodes)
+		if err != nil {
+			return err
+		}
+		for i := range placed {
+			applyNewCrystal(&placed[i])
+		}
+		stored = append(cloneNodes(existing), placed...)
+	}
+	m.maps[item.PackID] = stored
 	item.Status = statusMapReady
 	item.FailureCode = ""
 	item.FailureMessage = ""
@@ -236,6 +256,26 @@ func (m *memoryStore) MapNodes(_ context.Context, packID string) ([]mapNode, err
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return cloneNodes(m.maps[packID]), nil
+}
+
+func (m *memoryStore) ListMaterials(_ context.Context, packID string) ([]material, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []material
+	for _, item := range m.materials {
+		if item.PackID != packID {
+			continue
+		}
+		copied := cloneMaterial(item)
+		out = append(out, *copied)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].CreatedAt.Equal(out[j].CreatedAt) {
+			return out[i].ID > out[j].ID
+		}
+		return out[i].CreatedAt.After(out[j].CreatedAt)
+	})
+	return out, nil
 }
 
 func (m *memoryStore) InsertPrefetch(_ context.Context, rows []prefetchRow) error {

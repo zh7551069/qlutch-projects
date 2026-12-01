@@ -22,6 +22,8 @@ export type RecordingNotesJobStatus = "accepted" | "running" | "notes_ready" | "
 
 export type CrystalState = "unlearned" | "dusty" | "half_cleared" | "mastered"
 
+export type KnowledgeMapNodeKind = "catalog" | "chapter" | "point"
+
 export interface HealthStatus {
   status: string
 }
@@ -310,6 +312,99 @@ export interface HomeSnapshot {
   next_step: NextStep
 }
 
+export interface KnowledgePackDetail {
+  pack_id: string
+  title: string
+  map_ready: boolean
+  owned_by_me: boolean
+  account: AccountSummary
+  next_step: NextStep
+}
+
+export interface KnowledgeMapNode {
+  node_id: string
+  parent_id?: string
+  kind: KnowledgeMapNodeKind
+  title: string
+  position: number
+  crystal_state?: CrystalState
+  practice_card_count?: number
+  is_current?: boolean
+}
+
+export interface KnowledgePackMap {
+  pack_id: string
+  current_node_id?: string | null
+  nodes: KnowledgeMapNode[]
+  account: AccountSummary
+  next_step: NextStep
+}
+
+export interface KnowledgeMaterialItem {
+  material_id: string
+  pack_id: string
+  source: MaterialSource
+  content_type: string
+  byte_size: number
+  filename?: string
+  created_at: string
+}
+
+export interface KnowledgeMaterialList {
+  items: KnowledgeMaterialItem[]
+  next_cursor: string
+  has_more: boolean
+  account: AccountSummary
+  next_step: NextStep
+}
+
+export interface KnowledgeMaterialReadUrlResponse {
+  material_id: string
+  pack_id: string
+  content_type: string
+  byte_size?: number
+  filename?: string
+  read_url: string
+  read_method: string
+  expires_in: number
+  account: AccountSummary
+  next_step: NextStep
+}
+
+export interface KnowledgePracticeCard {
+  card_id: string
+  pack_id: string
+  node_id: string
+  position: number
+  title?: string
+}
+
+export interface KnowledgePracticeCardList {
+  items: KnowledgePracticeCard[]
+  next_cursor: string
+  has_more: boolean
+  account: AccountSummary
+  next_step: NextStep
+}
+
+export interface KnowledgePackLeaderboardEntry {
+  user_id: string
+  display_name: string
+  avatar_url?: string
+  is_self: boolean
+  rank: number
+  experience: number
+}
+
+export interface KnowledgePackLeaderboard {
+  pack_id: string
+  items: KnowledgePackLeaderboardEntry[]
+  next_cursor: string
+  has_more: boolean
+  account: AccountSummary
+  next_step: NextStep
+}
+
 export interface ErrorBody {
   error: ErrorBodyError
   request_id: string
@@ -386,6 +481,30 @@ export class QlutchClient {
     return this.request<KnowledgePack>('POST', '/v1/knowledge/packs', { ...init })
   }
 
+  getKnowledgePack(pack_id: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<KnowledgePackDetail>> {
+    return this.request<KnowledgePackDetail>('GET', `/v1/knowledge/packs/${encodeURIComponent(pack_id)}`, { ...init })
+  }
+
+  getKnowledgePackMap(pack_id: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<KnowledgePackMap>> {
+    return this.request<KnowledgePackMap>('GET', `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/map`, { ...init })
+  }
+
+  listKnowledgePackMaterials(pack_id: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string; limit?: number; cursor?: string }): Promise<ApiResponse<KnowledgeMaterialList>> {
+    return this.request<KnowledgeMaterialList>('GET', appendQuery(`/v1/knowledge/packs/${encodeURIComponent(pack_id)}/materials`, { limit: init?.limit, cursor: init?.cursor }), { ...init })
+  }
+
+  getKnowledgeMaterialReadUrl(material_id: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<KnowledgeMaterialReadUrlResponse>> {
+    return this.request<KnowledgeMaterialReadUrlResponse>('GET', `/v1/knowledge/materials/${encodeURIComponent(material_id)}/read-url`, { ...init })
+  }
+
+  listKnowledgePackPracticeCards(pack_id: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string; limit?: number; cursor?: string; node_id?: string }): Promise<ApiResponse<KnowledgePracticeCardList>> {
+    return this.request<KnowledgePracticeCardList>('GET', appendQuery(`/v1/knowledge/packs/${encodeURIComponent(pack_id)}/practice-cards`, { limit: init?.limit, cursor: init?.cursor, node_id: init?.node_id }), { ...init })
+  }
+
+  getKnowledgePackLeaderboard(pack_id: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string; limit?: number; cursor?: string }): Promise<ApiResponse<KnowledgePackLeaderboard>> {
+    return this.request<KnowledgePackLeaderboard>('GET', appendQuery(`/v1/knowledge/packs/${encodeURIComponent(pack_id)}/leaderboard`, { limit: init?.limit, cursor: init?.cursor }), { ...init })
+  }
+
   createKnowledgeMaterialUploadUrl(body: MaterialUploadUrlRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<MaterialUploadUrlResponse>> {
     return this.request<MaterialUploadUrlResponse>('POST', '/v1/knowledge/materials/upload-url', { ...init, body })
   }
@@ -446,3 +565,14 @@ export class QlutchClient {
 function joinURL(baseURL: string, path: string): string {
   return baseURL.replace(/\/$/, '') + path
 }
+
+function appendQuery(path: string, query: Record<string, string | number | undefined>): string {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === null || value === '') continue
+    params.set(key, String(value))
+  }
+  const text = params.toString()
+  return text ? path + '?' + text : path
+}
+

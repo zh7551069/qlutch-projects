@@ -12,10 +12,12 @@ export function emitGo(model) {
   const needsMeta = model.operations.some((operation) => operationNeedsMeta(operation))
   const structs = model.schemas.map((schema) => emitGoSchema(schema)).join('\n\n')
   const needsPathEscape = model.operations.some((operation) => (operation.pathParams ?? []).length > 0)
+  const needsQuery = model.operations.some((operation) => (operation.queryParams ?? []).length > 0)
+  const needsQueryInt = model.operations.some((operation) => (operation.queryParams ?? []).some((param) => param.type === 'integer'))
   const methods = model.operations
     .map((operation) => {
       const response = operation.responseName ?? 'Empty'
-      const args = ['ctx context.Context', ...pathParamArgs(operation, 'go')]
+      const args = ['ctx context.Context', ...pathParamArgs(operation, 'go'), ...queryParamArgs(operation, 'go')]
       if (headerRequired(operation, 'Idempotency-Key') || headerPresent(operation, 'Idempotency-Key')) {
         args.push('idempotencyKey string')
       }
@@ -27,7 +29,9 @@ export function emitGo(model) {
       const idem = headerPresent(operation, 'Idempotency-Key') ? 'idempotencyKey' : '""'
       const requestID = headerPresent(operation, 'X-Request-Id') ? 'meta.RequestID' : '""'
       const bearer = operationNeedsMeta(operation) ? 'meta.Bearer' : '""'
-      return `func (c *Client) ${operation.goName}(${args.join(', ')}) (APIResponse[${response}], error) {\n${bodyExpr}return doJSON[${response}](ctx, c, http.Method${exportWord(operation.method)}, ${goPathExpr(operation)}, payload, ${idem}, ${requestID}, ${bearer})\n}`
+      const query = goQueryBlock(operation)
+      const pathExpr = query ? 'path' : goPathExpr(operation)
+      return `func (c *Client) ${operation.goName}(${args.join(', ')}) (APIResponse[${response}], error) {\n${bodyExpr}${query}return doJSON[${response}](ctx, c, http.Method${exportWord(operation.method)}, ${pathExpr}, payload, ${idem}, ${requestID}, ${bearer})\n}`
     })
     .join('\n\n')
   return `${header.go}package qlutchapi
@@ -38,7 +42,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	${needsPathEscape ? '"net/url"\n\t' : ''}"strings"
+	${needsPathEscape || needsQuery ? '"net/url"\n\t' : ''}${needsQueryInt ? '"strconv"\n\t' : ''}"strings"
 )
 
 type APIResponse[T any] struct {
@@ -175,6 +179,7 @@ export function emitTS(model) {
       return `export interface ${schema.name} {\n${fields}\n}`
     })
     .join('\n\n')
+  const needsQuery = model.operations.some((operation) => (operation.queryParams ?? []).length > 0)
   const methods = model.operations
     .map((operation) => {
       const response = operation.responseName ?? 'Empty'
@@ -237,6 +242,17 @@ ${methods}
 function joinURL(baseURL: string, path: string): string {
   return baseURL.replace(/\\/$/, '') + path
 }
+
+${needsQuery ? `function appendQuery(path: string, query: Record<string, string | number | undefined>): string {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === null || value === '') continue
+    params.set(key, String(value))
+  }
+  const text = params.toString()
+  return text ? path + '?' + text : path
+}
+` : ''}
 `
 }
 
@@ -247,7 +263,10 @@ function tsParams(operation) {
   const initFields = ['signal?: AbortSignal', 'requestId?: string']
   if (operation.auth !== 'none') initFields.push('bearer?: string')
   if (operation.bodyName && !operation.bodyRequired) initFields.push(`body?: ${operation.bodyName}`)
-  const initOptional = operationNeedsMeta(operation) || (operation.bodyName && !operation.bodyRequired) || !operation.bodyName
+  for (const param of operation.queryParams ?? []) {
+    initFields.push(`${param.name}?: ${param.type === 'integer' ? 'number' : 'string'}`)
+  }
+  const initOptional = operationNeedsMeta(operation) || (operation.bodyName && !operation.bodyRequired) || !operation.bodyName || (operation.queryParams ?? []).length > 0
   if (
     (operation.pathParams ?? []).length === 0 &&
     !operation.bodyName &&
@@ -338,7 +357,7 @@ export function emitSwift(model) {
   const methods = model.operations
     .map((operation) => {
       const response = operation.responseName ?? 'Empty'
-      const params = [...pathParamArgs(operation, 'swift')]
+      const params = [...pathParamArgs(operation, 'swift'), ...queryParamArgs(operation, 'swift', true)]
       const headers = []
       const requestPath = swiftPathExpr(operation)
       if (headerPresent(operation, 'Idempotency-Key')) {
@@ -350,6 +369,8 @@ export function emitSwift(model) {
           operation.bodyRequired ? `body: ${operation.bodyName}` : `body: ${operation.bodyName}? = nil`,
         )
       }
+      params.push(...queryParamArgs(operation, 'swift', false))
+      const queryLines = swiftQueryLines(operation)
       if (headerPresent(operation, 'X-Request-Id')) {
         params.push('requestID: String = ""')
         headers.push('if !requestID.isEmpty { header["X-Request-Id"] = requestID }')
@@ -364,10 +385,11 @@ export function emitSwift(model) {
           : 'let payload: Data? = if let body { try JSONEncoder().encode(body) } else { nil }\n        '
         : ''
       const bodyArg = operation.bodyName ? 'payload' : 'nil'
+      const pathName = queryLines ? 'path' : requestPath
       return `    public func ${operation.operationId}(${params.join(', ')}) async throws -> APIResponse<${response}> {
-        ${encoded}var header: [String: String] = [:]
+        ${encoded}${queryLines}var header: [String: String] = [:]
         ${headers.join('\n        ')}
-        return try await request(method: "${operation.method}", path: ${requestPath}, body: ${bodyArg}, headers: header)
+        return try await request(method: "${operation.method}", path: ${pathName}, body: ${bodyArg}, headers: header)
     }`
     })
     .join('\n\n')
@@ -511,7 +533,7 @@ export function emitKotlin(model) {
   const methods = model.operations
     .map((operation) => {
       const response = operation.responseName ?? 'Empty'
-      const params = ['', ...pathParamArgs(operation, 'kotlin')]
+      const params = ['', ...pathParamArgs(operation, 'kotlin'), ...queryParamArgs(operation, 'kotlin', true)]
       const headerLines = []
       if (headerPresent(operation, 'Idempotency-Key')) {
         params.push('idempotencyKey: String')
@@ -520,6 +542,7 @@ export function emitKotlin(model) {
       if (operation.bodyName) {
         params.push(operation.bodyRequired ? `body: ${operation.bodyName}` : `body: ${operation.bodyName}? = null`)
       }
+      params.push(...queryParamArgs(operation, 'kotlin', false))
       if (headerPresent(operation, 'X-Request-Id')) {
         params.push('requestId: String = ""')
         headerLines.push(`if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId`)
@@ -537,10 +560,12 @@ export function emitKotlin(model) {
         operation.responseName == null
           ? 'Empty()'
           : `parse${response}(raw.text)`
+      const queryLines = kotlinQueryLines(operation)
+      const pathName = queryLines ? 'path' : kotlinPathExpr(operation)
       return `    fun ${operation.operationId}(${params.filter(Boolean).join(', ')}): ApiResponse<${response}> {
-        val headers = linkedMapOf<String, String>()
+        ${queryLines}val headers = linkedMapOf<String, String>()
         ${headerLines.join('\n        ')}
-        val raw = request("${operation.method}", ${kotlinPathExpr(operation)}, ${bodyExpr}, headers)
+        val raw = request("${operation.method}", ${pathName}, ${bodyExpr}, headers)
         val parsed = ${operation.responseName ? parseExpr : 'Empty()'}
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }`
@@ -856,13 +881,14 @@ function readJSONText(value: Object | undefined): string {
 
 function emitArkFunction(model, operation) {
   const response = operation.responseName ?? 'Empty'
-  const args = ['baseUrl: string', ...pathParamArgs(operation, 'ark')]
+  const args = ['baseUrl: string', ...pathParamArgs(operation, 'ark'), ...queryParamArgs(operation, 'ark', true)]
   if (headerPresent(operation, 'Idempotency-Key')) args.push('idempotencyKey: string')
   if (operation.bodyName) {
     args.push(operation.bodyRequired ? `body: ${operation.bodyName}` : `body: ${operation.bodyName} | null`)
   }
   if (headerPresent(operation, 'X-Request-Id')) args.push('requestId?: string')
   if (operation.auth !== 'none') args.push('bearer?: string')
+  args.push(...queryParamArgs(operation, 'ark', false))
   const extra = []
   if (operation.bodyName) {
     extra.push(`  if (body !== undefined && body !== null) {\n    extra.body = write${operation.bodyName}(body)\n  }`)
@@ -874,10 +900,12 @@ function emitArkFunction(model, operation) {
   if (operation.auth !== 'none') {
     extra.push(`  if (bearer !== undefined && bearer !== null) {\n    extra.bearer = bearer\n  }`)
   }
+  const queryLines = arkQueryLines(operation)
+  const pathName = queryLines ? 'path' : arkPathExpr(operation)
   return `export function ${operation.operationId}(${args.join(', ')}): Promise<${operation.goName}Result> {
   const extra = new RequestExtra()
 ${extra.join('\n')}
-  return request(joinURL(baseUrl, ${arkPathExpr(operation)}), http.RequestMethod.${operation.method}, extra).then((response: http.HttpResponse) => {
+${queryLines}  return request(joinURL(baseUrl, ${pathName}), http.RequestMethod.${operation.method}, extra).then((response: http.HttpResponse) => {
     const result = new ${operation.goName}Result()
     result.statusCode = response.responseCode
     const header = response.header['X-Request-Id']
@@ -1112,6 +1140,101 @@ function modelUsesJSON(model) {
   return false
 }
 
+function queryParamArgs(operation, lang, required) {
+  return (operation.queryParams ?? [])
+    .filter((param) => required === undefined || param.required === required)
+    .map((param) => {
+      if (lang === 'go') {
+        if (param.type === 'integer') return `${param.name} ${param.required ? 'int' : '*int'}`
+        return `${param.name} ${param.required ? 'string' : '*string'}`
+      }
+      if (lang === 'swift') {
+        if (param.type === 'integer') return param.required ? `${param.name}: Int` : `${param.name}: Int? = nil`
+        return param.required ? `${param.name}: String` : `${param.name}: String? = nil`
+      }
+      if (lang === 'kotlin') {
+        if (param.type === 'integer') return param.required ? `${param.name}: Int` : `${param.name}: Int? = null`
+        return param.required ? `${param.name}: String` : `${param.name}: String? = null`
+      }
+      if (lang === 'ark') {
+        if (param.type === 'integer') return param.required ? `${param.name}: number` : `${param.name}?: number`
+        return param.required ? `${param.name}: string` : `${param.name}?: string`
+      }
+      if (param.type === 'integer') return param.required ? `${param.name}: number` : `${param.name}?: number`
+      return param.required ? `${param.name}: string` : `${param.name}?: string`
+    })
+}
+
+function goQueryBlock(operation) {
+  const params = operation.queryParams ?? []
+  if (params.length === 0) return ''
+  const lines = [`\tpath := ${goPathExpr(operation)}`, '\tq := url.Values{}']
+  for (const param of params) {
+    if (param.type === 'integer') {
+      if (param.required) lines.push(`\tq.Set(${JSON.stringify(param.name)}, strconv.Itoa(${param.name}))`)
+      else lines.push(`\tif ${param.name} != nil {\n\t\tq.Set(${JSON.stringify(param.name)}, strconv.Itoa(*${param.name}))\n\t}`)
+    } else if (param.required) {
+      lines.push(`\tif ${param.name} != "" {\n\t\tq.Set(${JSON.stringify(param.name)}, ${param.name})\n\t}`)
+    } else {
+      lines.push(`\tif ${param.name} != nil && *${param.name} != "" {\n\t\tq.Set(${JSON.stringify(param.name)}, *${param.name})\n\t}`)
+    }
+  }
+  lines.push('\tif encoded := q.Encode(); encoded != "" {\n\t\tpath += "?" + encoded\n\t}')
+  return lines.join('\n') + '\n\t'
+}
+
+function swiftQueryLines(operation) {
+  const params = operation.queryParams ?? []
+  if (params.length === 0) return ''
+  const lines = ['var queryParts: [String] = []']
+  for (const param of params) {
+    if (param.type === 'integer') {
+      const value = param.required ? param.name : param.name
+      if (param.required) lines.push(`queryParts.append("${param.name}=\\(${value})")`)
+      else lines.push(`if let ${param.name} { queryParts.append("${param.name}=\\(${param.name})") }`)
+    } else if (param.required) {
+      lines.push(`if !${param.name}.isEmpty { queryParts.append("${param.name}=\\(${param.name}.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ${param.name})") }`)
+    } else {
+      lines.push(`if let ${param.name}, !${param.name}.isEmpty { queryParts.append("${param.name}=\\(${param.name}.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ${param.name})") }`)
+    }
+  }
+  lines.push(`let path = queryParts.isEmpty ? ${swiftPathExpr(operation)} : ${swiftPathExpr(operation)} + "?" + queryParts.joined(separator: "&")`)
+  return lines.map((line) => `${line}\n        `).join('')
+}
+
+function kotlinQueryLines(operation) {
+  const params = operation.queryParams ?? []
+  if (params.length === 0) return ''
+  const lines = ['val queryParts = mutableListOf<String>()']
+  for (const param of params) {
+    if (param.type === 'integer') {
+      if (param.required) lines.push(`queryParts += "${param.name}=" + ${param.name}`)
+      else lines.push(`if (${param.name} != null) queryParts += "${param.name}=" + ${param.name}`)
+    } else if (param.required) {
+      lines.push(`if (${param.name}.isNotEmpty()) queryParts += "${param.name}=" + java.net.URLEncoder.encode(${param.name}, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")`)
+    } else {
+      lines.push(`if (!${param.name}.isNullOrEmpty()) queryParts += "${param.name}=" + java.net.URLEncoder.encode(${param.name}, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")`)
+    }
+  }
+  lines.push(`val path = ${kotlinPathExpr(operation)} + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")`)
+  return lines.map((line) => `${line}\n        `).join('')
+}
+
+function arkQueryLines(operation) {
+  const params = operation.queryParams ?? []
+  if (params.length === 0) return ''
+  const lines = ['  const queryParts: string[] = []']
+  for (const param of params) {
+    if (param.type === 'integer') {
+      lines.push(`  if (${param.name} !== undefined && ${param.name} !== null) {\n    queryParts.push('${param.name}=' + ${param.name})\n  }`)
+    } else {
+      lines.push(`  if (${param.name} !== undefined && ${param.name} !== null && ${param.name} !== '') {\n    queryParts.push('${param.name}=' + encodeURIComponent(${param.name}))\n  }`)
+    }
+  }
+  lines.push(`  const path = ${arkPathExpr(operation)} + (queryParts.length === 0 ? '' : '?' + queryParts.join('&'))`)
+  return lines.join('\n') + '\n'
+}
+
 function pathParamArgs(operation, lang) {
   return (operation.pathParams ?? []).map((param) => {
     if (lang === 'go') return `${param.name} string`
@@ -1133,12 +1256,19 @@ function goPathExpr(operation) {
 
 function tsPathExpr(operation) {
   const params = operation.pathParams ?? []
-  if (params.length === 0) return `'${operation.path}'`
-  let path = operation.path
-  for (const param of params) {
-    path = path.replaceAll(`{${param.name}}`, `\${encodeURIComponent(${param.name})}`)
+  let base
+  if (params.length === 0) base = `'${operation.path}'`
+  else {
+    let path = operation.path
+    for (const param of params) {
+      path = path.replaceAll(`{${param.name}}`, `\${encodeURIComponent(${param.name})}`)
+    }
+    base = `\`${path}\``
   }
-  return `\`${path}\``
+  const queries = operation.queryParams ?? []
+  if (queries.length === 0) return base
+  const fields = queries.map((param) => `${param.name}: init?.${param.name}`).join(', ')
+  return `appendQuery(${base}, { ${fields} })`
 }
 
 function swiftPathExpr(operation) {

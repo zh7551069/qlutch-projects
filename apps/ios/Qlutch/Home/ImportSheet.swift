@@ -88,6 +88,12 @@ enum ImportSheetLogic {
     static let sourceNote = "paste_note"
     static let plusEntries = ["拍照", "PDF", "视频链接", "ISBN", "书名"]
     static let moreEntries = ["视频", "笔记", "录音", "知识包"]
+
+    /// Home plus stays the five entries. The pack page appends 录音 on that same panel.
+    static func plusLabels(includeRecording: Bool) -> [String] {
+        includeRecording ? plusEntries + ["录音"] : plusEntries
+    }
+
     static let sourceRows = ["相册", "从文件选择"]
     static let samplePacks = ["量子力学入门", "英语词汇", "金字塔原理"]
     static let closedPlus: Set<String> = ["PDF", "ISBN", "书名"]
@@ -378,8 +384,13 @@ struct ImportSheetHost: View {
     @State private var cameraHandle = ImportCameraHandle()
     @State private var armedFile: Bool
 
-    init(accessToken: String, entry: ImportEntry, knownPacks: [KnownPack] = [], onDismiss: @escaping () -> Void, onToast: @escaping (String) -> Void, onOpenRecording: @escaping (String, String) -> Void = { _, _ in }) {
+    var appendPackId: String = ""
+    var includeRecording = false
+
+    init(accessToken: String, entry: ImportEntry, knownPacks: [KnownPack] = [], appendPackId: String = "", includeRecording: Bool = false, onDismiss: @escaping () -> Void, onToast: @escaping (String) -> Void, onOpenRecording: @escaping (String, String) -> Void = { _, _ in }) {
         self.accessToken = accessToken
+        self.appendPackId = appendPackId
+        self.includeRecording = includeRecording
         self.entry = entry
         self.knownPacks = knownPacks
         self.onDismiss = onDismiss
@@ -489,8 +500,8 @@ struct ImportSheetHost: View {
             handle
             ScrollView {
                 VStack(spacing: 10) {
-                    ForEach(ImportSheetLogic.plusEntries, id: \.self) { label in
-                        entryRow(label) { dispatch(.plus(label)) }
+                    ForEach(ImportSheetLogic.plusLabels(includeRecording: includeRecording), id: \.self) { label in
+                        entryRow(label) { dispatch(label == "录音" ? .more(label) : .plus(label)) }
                     }
                 }
             }
@@ -1019,8 +1030,14 @@ struct ImportSheetHost: View {
         guard !accessToken.isEmpty, !bytes.isEmpty else { return false }
         guard source == ImportSheetLogic.sourceCamera || source == ImportSheetLogic.sourceFile || source == ImportSheetLogic.sourceNote else { return false }
         let api = IdentityClient(baseURL: ApiConfig.baseURL)
-        guard case .ok(let pack) = await api.createPack(bearer: accessToken) else { return false }
-        guard case .ok(let ticket) = await api.createUploadURL(bearer: accessToken, packId: pack.pack_id, source: source, contentType: type, byteSize: bytes.count, filename: name),
+        let packId: String
+        if !appendPackId.isEmpty {
+            packId = appendPackId
+        } else {
+            guard case .ok(let pack) = await api.createPack(bearer: accessToken) else { return false }
+            packId = pack.pack_id
+        }
+        guard case .ok(let ticket) = await api.createUploadURL(bearer: accessToken, packId: packId, source: source, contentType: type, byteSize: bytes.count, filename: name),
               let uploadURL = URL(string: ticket.upload_url) else { return false }
         guard case .ok = await api.putMaterial(url: uploadURL, method: ticket.upload_method, headers: ticket.upload_headers, bytes: bytes) else { return false }
         guard case .ok = await api.createImport(key: FlowLogic.newIdempotencyKey(), bearer: accessToken, packId: ticket.pack_id, materialId: ticket.material_id) else { return false }

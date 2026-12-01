@@ -60,6 +60,34 @@ func (s S3Store) PresignPut(ctx context.Context, objectKey, contentType string) 
 	return signed, headers, secs, nil
 }
 
+// PresignGet implements Blobs. It signs a short GET and does not upload or write a usage row.
+func (s S3Store) PresignGet(ctx context.Context, objectKey string) (string, int64, error) {
+	if err := ctx.Err(); err != nil {
+		return "", 0, errStorage
+	}
+	expires := s.Expires
+	if expires <= 0 {
+		expires = time.Duration(DefaultPresignSeconds) * time.Second
+	}
+	secs := int64(expires / time.Second)
+	if secs < 1 {
+		secs = 1
+	}
+	objectURL, err := s.objectURL(objectKey)
+	if err != nil {
+		return "", 0, err
+	}
+	now := time.Now()
+	if s.Now != nil {
+		now = s.Now()
+	}
+	signed, _, err := signQueryURL(http.MethodGet, objectURL.Scheme, objectURL.Host, objectURL.EscapedPath(), "", now, int(secs), s.Region, s.AccessKey, s.Secret)
+	if err != nil {
+		return "", 0, errStorage
+	}
+	return signed, secs, nil
+}
+
 // Stat implements Blobs. A missing object is found=false and a nil error.
 func (s S3Store) Stat(ctx context.Context, objectKey string) (int64, bool, error) {
 	objectURL, err := s.objectURL(objectKey)

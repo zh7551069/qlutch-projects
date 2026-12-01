@@ -64,16 +64,34 @@ func (p *postgresStore) CommitMapReady(ctx context.Context, jobID, userID string
 	if owner != userID || status != statusRunning {
 		return errConflict
 	}
-	if _, err = tx.Exec(ctx, `DELETE FROM `+p.nodes+` WHERE pack_id = $1`, packID); err != nil {
+	existing, err := listNodeHeads(ctx, tx, p.nodes, packID)
+	if err != nil {
 		return err
 	}
-	for _, node := range nodes {
-		var parent any
-		if node.ParentID != "" {
-			parent = node.ParentID
+	var toInsert []mapNode
+	if len(existing) == 0 {
+		if _, err = tx.Exec(ctx, `DELETE FROM `+p.nodes+` WHERE pack_id = $1`, packID); err != nil {
+			return err
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO `+p.nodes+` (node_id, pack_id, job_id, parent_id, kind, title, position) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-			node.ID, packID, jobID, parent, node.Kind, node.Title, node.Position)
+		toInsert = cloneNodes(nodes)
+	} else {
+		toInsert, err = placeAppend(existing, nodes)
+		if err != nil {
+			return err
+		}
+	}
+	for i := range toInsert {
+		applyNewCrystal(&toInsert[i])
+		var parent any
+		if toInsert[i].ParentID != "" {
+			parent = toInsert[i].ParentID
+		}
+		var crystal any
+		if toInsert[i].Kind == "point" {
+			crystal = toInsert[i].CrystalState
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO `+p.nodes+` (node_id, pack_id, job_id, parent_id, kind, title, position, crystal_state, practice_card_count) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+			toInsert[i].ID, packID, jobID, parent, toInsert[i].Kind, toInsert[i].Title, toInsert[i].Position, crystal, toInsert[i].PracticeCardCount)
 		if err != nil {
 			return err
 		}
@@ -106,8 +124,28 @@ func (p *postgresStore) CommitMapReady(ctx context.Context, jobID, userID string
 	return tx.Commit(ctx)
 }
 
+func listNodeHeads(ctx context.Context, tx pgx.Tx, table, packID string) ([]mapNode, error) {
+	rows, err := tx.Query(ctx, `SELECT node_id, position FROM `+table+` WHERE pack_id = $1`, packID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []mapNode
+	for rows.Next() {
+		var node mapNode
+		if err := rows.Scan(&node.ID, &node.Position); err != nil {
+			return nil, err
+		}
+		out = append(out, node)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (p *postgresStore) MapNodes(ctx context.Context, packID string) ([]mapNode, error) {
-	rows, err := p.pool.Query(ctx, `SELECT node_id, pack_id, job_id, parent_id, kind, title, position FROM `+p.nodes+` WHERE pack_id = $1 ORDER BY position, node_id`, packID)
+	rows, err := p.pool.Query(ctx, `SELECT node_id, pack_id, job_id, parent_id, kind, title, position, crystal_state, practice_card_count FROM `+p.nodes+` WHERE pack_id = $1 ORDER BY position, node_id`, packID)
 	if err != nil {
 		return nil, err
 	}
@@ -116,11 +154,15 @@ func (p *postgresStore) MapNodes(ctx context.Context, packID string) ([]mapNode,
 	for rows.Next() {
 		var node mapNode
 		var parent *string
-		if err := rows.Scan(&node.ID, &node.PackID, &node.JobID, &parent, &node.Kind, &node.Title, &node.Position); err != nil {
+		var crystal *string
+		if err := rows.Scan(&node.ID, &node.PackID, &node.JobID, &parent, &node.Kind, &node.Title, &node.Position, &crystal, &node.PracticeCardCount); err != nil {
 			return nil, err
 		}
 		if parent != nil {
 			node.ParentID = *parent
+		}
+		if crystal != nil {
+			node.CrystalState = *crystal
 		}
 		out = append(out, node)
 	}

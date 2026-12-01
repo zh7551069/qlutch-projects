@@ -111,6 +111,8 @@ internal fun ImportSheetHost(
     onDismiss: () -> Unit,
     onToast: (String) -> Unit,
     onOpenRecording: (String, String) -> Unit,
+    appendPackId: String = "",
+    includeRecording: Boolean = false,
 ) {
     val context = LocalContext.current
     val bridge = remember(entry, knownPacks) { SheetBridge(entry, knownPacks) }
@@ -167,7 +169,7 @@ internal fun ImportSheetHost(
                 if (bytes == null || bytes.isEmpty() || !allowedSource(command.source)) {
                     bridge.dispatch(ImportEvent.Finished(false))
                 } else {
-                    submitExisting(accessToken, command.source, type, bytes, name) { ok ->
+                    submitExisting(accessToken, command.source, type, bytes, name, appendPackId) { ok ->
                         if (captured != bridge.session) return@submitExisting
                         bridge.dispatch(ImportEvent.Finished(ok))
                     }
@@ -253,7 +255,7 @@ internal fun ImportSheetHost(
             Box(Modifier.fillMaxSize().background(dim).quietClick { bridge.dispatch(ImportEvent.Dim) })
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
                 when (state.frame) {
-                    ImportFrame.Plus -> PlusSheet { bridge.dispatch(it) }
+                    ImportFrame.Plus -> PlusSheet(includeRecording) { bridge.dispatch(it) }
                     ImportFrame.More -> MoreSheet { bridge.dispatch(it) }
                     ImportFrame.ChoosePack -> ChoosePackSheet(state) { bridge.dispatch(it) }
                     ImportFrame.Record -> RecordSheet(state) { bridge.dispatch(it) }
@@ -283,12 +285,14 @@ internal fun ImportSheetHost(
 }
 
 @Composable
-private fun PlusSheet(onEvent: (ImportEvent) -> Unit) {
+private fun PlusSheet(includeRecording: Boolean, onEvent: (ImportEvent) -> Unit) {
     Sheet(shadow = true) {
         Handle()
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
-            ImportSheetLogic.plusEntries.forEach { label ->
-                EntryRow(label) { onEvent(ImportEvent.Plus(label)) }
+            ImportSheetLogic.plusLabels(includeRecording).forEach { label ->
+                EntryRow(label) {
+                    if (label == "录音") onEvent(ImportEvent.More(label)) else onEvent(ImportEvent.Plus(label))
+                }
             }
         }
         Privacy(12)
@@ -995,20 +999,26 @@ private fun submitExisting(
     contentType: String,
     bytes: ByteArray,
     filename: String?,
+    appendPackId: String,
     onDone: (Boolean) -> Unit,
 ) {
     Thread {
-        val ok = upload(accessToken, source, contentType, bytes, filename)
+        val ok = upload(accessToken, source, contentType, bytes, filename, appendPackId)
         Handler(Looper.getMainLooper()).post { onDone(ok) }
     }.start()
 }
 
-private fun upload(accessToken: String, source: String, contentType: String, bytes: ByteArray, filename: String?): Boolean {
+private fun upload(accessToken: String, source: String, contentType: String, bytes: ByteArray, filename: String?, appendPackId: String): Boolean {
     if (accessToken.isEmpty() || bytes.isEmpty() || !allowedSource(source)) return false
     val api = HttpIdentityApi(ApiConfig.BASE_URL)
-    val pack = api.createPack(accessToken)
-    if (pack !is ApiOutcome.Ok) return false
-    val upload = api.createUploadUrl(accessToken, pack.value.pack_id, source, contentType, bytes.size.toLong(), filename)
+    val packId = if (PackPageLogic.usesExistingPack(appendPackId)) {
+        appendPackId
+    } else {
+        val pack = api.createPack(accessToken)
+        if (pack !is ApiOutcome.Ok) return false
+        pack.value.pack_id
+    }
+    val upload = api.createUploadUrl(accessToken, packId, source, contentType, bytes.size.toLong(), filename)
     if (upload !is ApiOutcome.Ok) return false
     val put = api.putMaterial(upload.value.upload_url, upload.value.upload_method, upload.value.upload_headers, bytes)
     if (put !is ApiOutcome.Ok) return false

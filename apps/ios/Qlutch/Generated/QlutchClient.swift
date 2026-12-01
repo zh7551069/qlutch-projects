@@ -131,6 +131,11 @@ public let CrystalStateDusty: CrystalState = "dusty"
 public let CrystalStateHalfCleared: CrystalState = "half_cleared"
 public let CrystalStateMastered: CrystalState = "mastered"
 
+public typealias KnowledgeMapNodeKind = String
+public let KnowledgeMapNodeKindCatalog: KnowledgeMapNodeKind = "catalog"
+public let KnowledgeMapNodeKindChapter: KnowledgeMapNodeKind = "chapter"
+public let KnowledgeMapNodeKindPoint: KnowledgeMapNodeKind = "point"
+
 public struct HealthStatus: Codable, Sendable {
     public let status: String
 }
@@ -434,6 +439,100 @@ public struct HomeSnapshot: Codable, Sendable {
     public let next_step: NextStep
 }
 
+public struct KnowledgePackDetail: Codable, Sendable {
+    public let pack_id: String
+    public let title: String
+    public let map_ready: Bool
+    public let owned_by_me: Bool
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
+public struct KnowledgeMapNode: Codable, Sendable {
+    public let node_id: String
+    public let parent_id: String?
+    public let kind: KnowledgeMapNodeKind
+    public let title: String
+    public let position: Int
+    public let crystal_state: CrystalState?
+    public let practice_card_count: Int?
+    public let is_current: Bool?
+}
+
+public struct KnowledgePackMap: Codable, Sendable {
+    public let pack_id: String
+    public let current_node_id: String?
+    public let nodes: [KnowledgeMapNode]
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
+public struct KnowledgeMaterialItem: Codable, Sendable {
+    public let material_id: String
+    public let pack_id: String
+    public let source: MaterialSource
+    public let content_type: String
+    public let byte_size: Int
+    public let filename: String?
+    public let created_at: String
+}
+
+public struct KnowledgeMaterialList: Codable, Sendable {
+    public let items: [KnowledgeMaterialItem]
+    public let next_cursor: String
+    public let has_more: Bool
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
+public let KnowledgeMaterialReadUrlResponseRead_methodGET = "GET"
+public struct KnowledgeMaterialReadUrlResponse: Codable, Sendable {
+    public let material_id: String
+    public let pack_id: String
+    public let content_type: String
+    public let byte_size: Int?
+    public let filename: String?
+    public let read_url: String
+    public let read_method: String
+    public let expires_in: Int
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
+public struct KnowledgePracticeCard: Codable, Sendable {
+    public let card_id: String
+    public let pack_id: String
+    public let node_id: String
+    public let position: Int
+    public let title: String?
+}
+
+public struct KnowledgePracticeCardList: Codable, Sendable {
+    public let items: [KnowledgePracticeCard]
+    public let next_cursor: String
+    public let has_more: Bool
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
+public struct KnowledgePackLeaderboardEntry: Codable, Sendable {
+    public let user_id: String
+    public let display_name: String
+    public let avatar_url: String?
+    public let is_self: Bool
+    public let rank: Int
+    public let experience: Int
+}
+
+public struct KnowledgePackLeaderboard: Codable, Sendable {
+    public let pack_id: String
+    public let items: [KnowledgePackLeaderboardEntry]
+    public let next_cursor: String
+    public let has_more: Bool
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
 public struct ErrorBody: Codable, Sendable {
     public let error: ErrorBodyError
     public let request_id: String
@@ -567,6 +666,61 @@ public struct QlutchClient: Sendable {
         if !requestID.isEmpty { header["X-Request-Id"] = requestID }
         if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
         return try await request(method: "POST", path: "/v1/knowledge/packs", body: payload, headers: header)
+    }
+
+    public func getKnowledgePack(pack_id: String, requestID: String = "", bearer: String = "") async throws -> APIResponse<KnowledgePackDetail> {
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)", body: nil, headers: header)
+    }
+
+    public func getKnowledgePackMap(pack_id: String, requestID: String = "", bearer: String = "") async throws -> APIResponse<KnowledgePackMap> {
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)/map", body: nil, headers: header)
+    }
+
+    public func listKnowledgePackMaterials(pack_id: String, limit: Int? = nil, cursor: String? = nil, requestID: String = "", bearer: String = "") async throws -> APIResponse<KnowledgeMaterialList> {
+        var queryParts: [String] = []
+        if let limit { queryParts.append("limit=\(limit)") }
+        if let cursor, !cursor.isEmpty { queryParts.append("cursor=\(cursor.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? cursor)") }
+        let path = queryParts.isEmpty ? "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)/materials" : "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)/materials" + "?" + queryParts.joined(separator: "&")
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: path, body: nil, headers: header)
+    }
+
+    public func getKnowledgeMaterialReadUrl(material_id: String, requestID: String = "", bearer: String = "") async throws -> APIResponse<KnowledgeMaterialReadUrlResponse> {
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: "/v1/knowledge/materials/\(material_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? material_id)/read-url", body: nil, headers: header)
+    }
+
+    public func listKnowledgePackPracticeCards(pack_id: String, limit: Int? = nil, cursor: String? = nil, node_id: String? = nil, requestID: String = "", bearer: String = "") async throws -> APIResponse<KnowledgePracticeCardList> {
+        var queryParts: [String] = []
+        if let limit { queryParts.append("limit=\(limit)") }
+        if let cursor, !cursor.isEmpty { queryParts.append("cursor=\(cursor.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? cursor)") }
+        if let node_id, !node_id.isEmpty { queryParts.append("node_id=\(node_id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? node_id)") }
+        let path = queryParts.isEmpty ? "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)/practice-cards" : "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)/practice-cards" + "?" + queryParts.joined(separator: "&")
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: path, body: nil, headers: header)
+    }
+
+    public func getKnowledgePackLeaderboard(pack_id: String, limit: Int? = nil, cursor: String? = nil, requestID: String = "", bearer: String = "") async throws -> APIResponse<KnowledgePackLeaderboard> {
+        var queryParts: [String] = []
+        if let limit { queryParts.append("limit=\(limit)") }
+        if let cursor, !cursor.isEmpty { queryParts.append("cursor=\(cursor.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? cursor)") }
+        let path = queryParts.isEmpty ? "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)/leaderboard" : "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)/leaderboard" + "?" + queryParts.joined(separator: "&")
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: path, body: nil, headers: header)
     }
 
     public func createKnowledgeMaterialUploadUrl(body: MaterialUploadUrlRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<MaterialUploadUrlResponse> {

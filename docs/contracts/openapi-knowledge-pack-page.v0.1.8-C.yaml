@@ -1,0 +1,80 @@
+openapi: 3.0.3
+info:
+  title: Qlutch Knowledge Pack Page (qh-8 patch)
+  version: 0.1.8-C
+  description: |
+    知识包页契约补丁 v0.1.8-C：无新 HTTP 路径、无新 schema。
+    在 0.1.6-C 六条只读 GET 与 0.1.7-C 保留规则之上，锁定本页 267:2
+    追加导入出图时，新材料抽出的知识点作为新节点接到现有知识地图最后面。
+    对照正式 PRD v0.1.2（工作电脑路径
+    /Users/zenghui/Documents/code/qlutch/v1.0.0/产品/正式PRD · 知识包页（v0.1.2 · 2026-12-01）.md，
+    md5 bcb55c76e8913fb2a09ef41eb9cad604）。
+
+    当本页向当前 pack_id 追加导入，且该作业提交 map_ready 之前该 pack
+    已有至少一条 catalog / chapter / point 节点时：
+    0.1.7-C 保留规则仍然有效（禁止整表删除再整张写入；追加前已有节点
+    必须仍在；已有 point 的 crystal_state 不得被重置、删除或整张替换）。
+    本次出图只新增节点，禁止按标题或其它键与已有节点对齐、合并或替换；
+    即使标题与已有节点相同，也必须作为新 node_id 接到最后面。
+    追加前已有节点的 node_id、kind、title、parent_id、position 与追加前
+    逐字段一致。路径顺序为 position 升序、相同 position 再按 node_id
+    升序；每一个本次新增节点（含本次抽出的 catalog / chapter）都必须
+    排在每一个追加前已有节点之后，不得插进已有节点之间。由此推出：
+    每一个本次新增节点的 position 必须严格大于追加前已有节点的最大
+    position；不编造步长或新增段内部赋值公式。当前攻克算法不变。
+    若追加前已存在非 mastered 的 point，map_ready 后 current_node_id
+    必须仍是追加前那个 node_id；仅当追加前所有 point 均为 mastered 时，
+    当前攻克才会落到本次新增且 position 更靠后的第一个非 mastered point。
+    不重做 P04。追加前节点为空的首次出图不是本补丁必做范围。
+
+    新节点的 parent_id 可否指向追加前已有 catalog / chapter，本文件不锁。
+    不要求新增 HTTP 路径或字段；规则用既有
+    GET /v1/knowledge/packs/{pack_id}/map 的 node_id、kind、title、
+    parent_id、position、crystal_state、current_node_id 对照追加前快照验收。
+
+    本补丁废止 0.1.7-C 将「对齐或合并算法、新节点如何插入路径、已有节点
+    position / title / parent_id 是否可变、同标题是否新增」列为未锁的口径。
+    0.1.7-C 保留规则仍然有效。0.1.6-C 与 0.1.7-C 原文本轮不覆盖。
+
+    合并规则（进仓时按下列步骤合并；本轮只落本地架构目录，不得用本文件
+    整文件替换现行 packages/contracts/openapi.yaml，也不得覆盖
+    openapi-knowledge-pack-page.v0.1.6-C.yaml 或
+    openapi-knowledge-pack-page.v0.1.7-C.yaml）：
+    1. 须先按 0.1.6-C 差量合并，再按 0.1.7-C 差量合并，再合并本补丁。
+       将 info.version 升为 0.1.8-C。不得改回或占用 0.1.0-C 至 0.1.7-C，
+       不得打 0.1.9。若现行 info.version 仍为 0.1.5-C，不得跳过前两版。
+    2. 在 info.description 追加：本版本合并知识包页契约补丁 v0.1.8-C；
+       无新路径、无新 schema；本页 267:2 追加出图在追加前已有节点时，
+       0.1.7-C 保留规则仍然有效；本次出图只新增节点，禁止按标题或其它
+       键对齐、合并或替换；已有节点字段保持不变；每一个本次新增节点
+       都排在每一个已有节点之后，其 position 必须严格大于已有最大
+       position；当前攻克算法不变。不覆盖 A4 导入原文、录音页 0.1.5-C、
+       0.1.6-C 只读六条与 0.1.7-C 保留说明。
+    3. 本文件 paths 为空，不得增删或覆盖既有路径，包括 0.1.6-C 六条 GET、
+       POST /v1/knowledge/packs、POST /v1/knowledge/materials/upload-url、
+       POST /v1/knowledge/imports、GET /v1/knowledge/jobs/{id}、
+       POST /v1/knowledge/first-pack/skip、录音三条、GET /v1/home。
+       不得追加 GET /v1/knowledge/packs（列表）。
+    4. 本文件不含 components。不得用本文件覆盖任何现行 schema，也不得
+       覆盖 0.1.6-C 已定义的 KnowledgePackDetail、KnowledgePackMap、
+       KnowledgeMapNode 等对象。不得向 ErrorBody.code 追加新码。
+    5. 合并后，既有写入路径的 HTTP 形状不变。本页「添加导入」仍必须传
+       当前 pack_id，不得先 POST 空包。追加出图的保留与接末尾规则以
+       《C 契约补丁 · 知识包页追加导入新节点接地图末尾（v0.1.8-C · 2026-12-01）》为准；
+       0.1.7-C 保留规则仍然有效。
+    6. 不新开出题、开局、分享、添加笔记、手动新增节点或知识包列表 GET；
+       不改 A1 路径与 next_step 枚举。不合并尚未进仓的 A4 0.1.2-C 列表补丁。
+    7. 合并后须跑 task gen。本文件不能当全文替换，也不能当作 A4、录音、
+       0.1.6-C 或 0.1.7-C 原文的替代件。
+
+    正文见《C 契约补丁 · 知识包页追加导入新节点接地图末尾（v0.1.8-C · 2026-12-01）》。
+    对照基线 origin/main@e74c4972（现行 info.version 为 0.1.5-C；
+    0.1.6-C 与 0.1.7-C 尚未进仓）。
+servers:
+  - url: http://127.0.0.1:4710
+    description: 本地 API
+tags:
+  - name: Knowledge
+security:
+  - BearerAuth: []
+paths: {}

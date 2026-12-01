@@ -1,0 +1,65 @@
+openapi: 3.0.3
+info:
+  title: Qlutch Knowledge Pack Page (qh-8 patch)
+  version: 0.1.7-C
+  description: |
+    知识包页契约补丁 v0.1.7-C：无新 HTTP 路径、无新 schema。
+    在 0.1.6-C 六条只读 GET 之上，只锁本页 267:2 追加导入出图的保留规则。
+    对照正式 PRD v0.1.1（工作电脑路径
+    /Users/zenghui/Documents/code/qlutch/v1.0.0/产品/正式PRD · 知识包页（v0.1.1 · 2026-12-01）.md，
+    md5 777d917771219528d98aa6f20229174a）。
+
+    当本页向当前 pack_id 追加导入，且该作业提交 map_ready 之前该 pack
+    已有至少一条 catalog / chapter / point 节点时：不得删除该包全部已有
+    knowledge_map_nodes 后再整张写入新地图；追加前已存在的节点（同一
+    node_id）必须仍在，kind 不得改成另一种；各已有 point 的 crystal_state
+    （unlearned / dusty / half_cleared / mastered）不得被重置、删除或整张
+    替换；当前攻克仍按 position 升序、相同 position 再按 node_id 升序，
+    取第一个非 mastered 的知识点由服务端下发。不重做 P04。追加前节点为空
+    的首次出图不是本补丁必做范围。
+
+    新材料与已有节点如何对齐或合并的算法未锁，本文件不编造。不要求新增
+    HTTP 路径或字段；保留规则用既有 GET /v1/knowledge/packs/{pack_id}/map
+    的 node_id、kind、crystal_state、position、current_node_id 验收。
+
+    本补丁废止 0.1.6-C 将「二次出图整张重写」当作有效继承、且不把保留
+    四态写成已锁的口径。0.1.6-C 原文两份文件本轮不覆盖。
+
+    合并规则（进仓时按下列步骤合并；本轮只落本地架构目录，不得用本文件
+    整文件替换现行 packages/contracts/openapi.yaml，也不得覆盖
+    openapi-knowledge-pack-page.v0.1.6-C.yaml）：
+    1. 若现行 info.version 仍为 0.1.5-C，须先按 0.1.6-C 差量合并，再合并
+       本补丁。将 info.version 升为 0.1.7-C。不得改回或占用 0.1.0-C 至
+       0.1.6-C，不得打 0.1.9。
+    2. 在 info.description 追加：本版本合并知识包页契约补丁 v0.1.7-C；
+       无新路径、无新 schema；本页 267:2 追加出图在追加前已有节点时，
+       禁止整表删除再整张写入，必须保留已有节点与已有 point 的四态；
+       当前攻克算法不变；对齐或合并算法未锁。不覆盖 A4 导入原文、录音页
+       0.1.5-C 与 0.1.6-C 只读六条。
+    3. 本文件 paths 为空，不得增删或覆盖既有路径，包括 0.1.6-C 六条 GET、
+       POST /v1/knowledge/packs、POST /v1/knowledge/materials/upload-url、
+       POST /v1/knowledge/imports、GET /v1/knowledge/jobs/{id}、
+       POST /v1/knowledge/first-pack/skip、录音三条、GET /v1/home。
+       不得追加 GET /v1/knowledge/packs（列表）。
+    4. 本文件不含 components。不得用本文件覆盖任何现行 schema，也不得
+       覆盖 0.1.6-C 已定义的 KnowledgePackDetail、KnowledgePackMap、
+       KnowledgeMapNode 等对象。不得向 ErrorBody.code 追加新码。
+    5. 合并后，既有写入路径的 HTTP 形状不变。本页「添加导入」仍必须传
+       当前 pack_id，不得先 POST 空包。追加出图的保留规则以
+       《C 契约补丁 · 知识包页追加导入保留地图与四态（v0.1.7-C · 2026-12-01）》为准。
+    6. 不新开出题、开局、分享、添加笔记、手动新增节点或知识包列表 GET；
+       不改 A1 路径与 next_step 枚举。不合并尚未进仓的 A4 0.1.2-C 列表补丁。
+    7. 合并后须跑 task gen。本文件不能当全文替换，也不能当作 A4、录音
+       或 0.1.6-C 原文的替代件。
+
+    正文见《C 契约补丁 · 知识包页追加导入保留地图与四态（v0.1.7-C · 2026-12-01）》。
+    对照基线 origin/main@e74c4972（现行 info.version 为 0.1.5-C；
+    0.1.6-C 尚未进仓）。
+servers:
+  - url: http://127.0.0.1:4710
+    description: 本地 API
+tags:
+  - name: Knowledge
+security:
+  - BearerAuth: []
+paths: {}

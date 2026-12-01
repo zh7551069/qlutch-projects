@@ -111,8 +111,8 @@ func (p *postgresStore) InsertMaterial(ctx context.Context, item material) error
 func (p *postgresStore) FindMaterial(ctx context.Context, id string) (*material, error) {
 	var item material
 	var filename *string
-	err := p.pool.QueryRow(ctx, `SELECT material_id, pack_id, user_id, source, content_type, byte_size, filename, object_key FROM `+p.materials+` WHERE material_id = $1`, id).
-		Scan(&item.ID, &item.PackID, &item.UserID, &item.Source, &item.ContentType, &item.ByteSize, &filename, &item.ObjectKey)
+	err := p.pool.QueryRow(ctx, `SELECT material_id, pack_id, user_id, source, content_type, byte_size, filename, object_key, created_at FROM `+p.materials+` WHERE material_id = $1`, id).
+		Scan(&item.ID, &item.PackID, &item.UserID, &item.Source, &item.ContentType, &item.ByteSize, &filename, &item.ObjectKey, &item.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -123,6 +123,30 @@ func (p *postgresStore) FindMaterial(ctx context.Context, id string) (*material,
 		item.Filename = *filename
 	}
 	return &item, nil
+}
+
+func (p *postgresStore) ListMaterials(ctx context.Context, packID string) ([]material, error) {
+	rows, err := p.pool.Query(ctx, `SELECT material_id, pack_id, user_id, source, content_type, byte_size, filename, object_key, created_at FROM `+p.materials+` WHERE pack_id = $1 ORDER BY created_at DESC, material_id DESC`, packID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []material
+	for rows.Next() {
+		var item material
+		var filename *string
+		if err := rows.Scan(&item.ID, &item.PackID, &item.UserID, &item.Source, &item.ContentType, &item.ByteSize, &filename, &item.ObjectKey, &item.CreatedAt); err != nil {
+			return nil, err
+		}
+		if filename != nil {
+			item.Filename = *filename
+		}
+		out = append(out, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (p *postgresStore) AcceptJob(ctx context.Context, item job) error {

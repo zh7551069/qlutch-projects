@@ -27,6 +27,7 @@ type material struct {
 	ByteSize    int64
 	Filename    string
 	ObjectKey   string
+	CreatedAt   time.Time
 }
 
 type job struct {
@@ -42,13 +43,15 @@ type job struct {
 }
 
 type mapNode struct {
-	ID       string
-	PackID   string
-	JobID    string
-	ParentID string
-	Kind     string
-	Title    string
-	Position int
+	ID                string
+	PackID            string
+	JobID             string
+	ParentID          string
+	Kind              string
+	Title             string
+	Position          int
+	CrystalState      string
+	PracticeCardCount int
 }
 
 type prefetchRow struct {
@@ -88,6 +91,7 @@ type Store interface {
 	FailJob(ctx context.Context, id, status, message string) error
 	CommitMapReady(ctx context.Context, jobID, userID string, nodes []mapNode) error
 	MapNodes(ctx context.Context, packID string) ([]mapNode, error)
+	ListMaterials(ctx context.Context, packID string) ([]material, error)
 	InsertPrefetch(ctx context.Context, rows []prefetchRow) error
 	CountPrefetch(ctx context.Context, jobID string) (int, error)
 	InsertRecordingMaterial(ctx context.Context, item material) error
@@ -105,6 +109,7 @@ type Store interface {
 // Blobs is an S3-compatible object store. Implementations must not log secrets or object bytes.
 type Blobs interface {
 	PresignPut(ctx context.Context, objectKey, contentType string) (uploadURL string, headers map[string]string, expiresIn int64, err error)
+	PresignGet(ctx context.Context, objectKey string) (readURL string, expiresIn int64, err error)
 	Stat(ctx context.Context, objectKey string) (size int64, found bool, err error)
 	Read(ctx context.Context, objectKey string) (body []byte, found bool, err error)
 }

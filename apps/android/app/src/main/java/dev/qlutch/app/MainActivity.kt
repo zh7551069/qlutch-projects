@@ -1,5 +1,6 @@
 package dev.qlutch.app
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -42,6 +43,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.qlutch.app.home.BridgeTab
 import dev.qlutch.app.home.HomeArt
+import dev.qlutch.app.home.PackLink
+import dev.qlutch.app.home.PackPage
 import dev.qlutch.app.home.HomeDockMetrics
 import dev.qlutch.app.home.HomeScreen
 import dev.qlutch.app.home.TabIconLayout
@@ -66,11 +69,23 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         val accessToken = intent.getStringExtra(EXTRA_ACCESS).orEmpty()
+        PackLink.offer(intent)
+        if (accessToken.isEmpty() && PackLink.packId != null) {
+            startActivity(Intent(this, dev.qlutch.app.splash.SplashActivity::class.java))
+            finish()
+            return
+        }
         setContent {
             MaterialTheme {
                 Shell(accessToken)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        PackLink.offer(intent)
     }
 
     companion object {
@@ -93,6 +108,7 @@ private fun Shell(accessToken: String) {
     var selected by remember { mutableStateOf(0) }
     var homeDrawer by remember { mutableStateOf(false) }
     var homeImport by remember { mutableStateOf(false) }
+    val linked = PackLink.packId
     val health = remember { mutableStateOf("尚未检查") }
     val density = LocalDensity.current
     val threeButton = WindowInsets.tappableElement.getBottom(density) > 0
@@ -115,7 +131,9 @@ private fun Shell(accessToken: String) {
         onDispose { worker.interrupt() }
     }
     Box(Modifier.fillMaxSize().background(colorResource(R.color.page_background))) {
-        if (selected == 0) {
+        if (!linked.isNullOrEmpty() && accessToken.isNotEmpty()) {
+            PackPage(accessToken, linked, onLeave = { PackLink.clear() })
+        } else if (selected == 0) {
             HomeScreen(
                 accessToken = accessToken,
                 bottomInset = bottomInset,
@@ -138,7 +156,7 @@ private fun Shell(accessToken: String) {
                 Text("这里没有进度，也没有业务数据。")
             }
         }
-        if (!homeDrawer && !homeImport) {
+        if (!homeDrawer && !homeImport && linked.isNullOrEmpty()) {
             TabFooter(selected, bottomInset) { selected = it }
         }
     }

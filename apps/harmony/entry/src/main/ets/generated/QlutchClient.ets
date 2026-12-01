@@ -80,6 +80,12 @@ export class CrystalStateValues {
   static readonly CrystalStateMastered: string = "mastered"
 }
 
+export class KnowledgeMapNodeKindValues {
+  static readonly KnowledgeMapNodeKindCatalog: string = "catalog"
+  static readonly KnowledgeMapNodeKindChapter: string = "chapter"
+  static readonly KnowledgeMapNodeKindPoint: string = "point"
+}
+
 export class HealthStatus {
   status: string = ''
 }
@@ -368,6 +374,99 @@ export class HomeSnapshot {
   next_step: string = ''
 }
 
+export class KnowledgePackDetail {
+  pack_id: string = ''
+  title: string = ''
+  map_ready: boolean = false
+  owned_by_me: boolean = false
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
+export class KnowledgeMapNode {
+  node_id: string = ''
+  parent_id: string = ''
+  kind: string = ''
+  title: string = ''
+  position: number = 0
+  crystal_state: string = ''
+  practice_card_count: number = 0
+  is_current: boolean = false
+}
+
+export class KnowledgePackMap {
+  pack_id: string = ''
+  current_node_id: string | null = null
+  nodes: Array<KnowledgeMapNode> = []
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
+export class KnowledgeMaterialItem {
+  material_id: string = ''
+  pack_id: string = ''
+  source: string = ''
+  content_type: string = ''
+  byte_size: number = 0
+  filename: string = ''
+  created_at: string = ''
+}
+
+export class KnowledgeMaterialList {
+  items: Array<KnowledgeMaterialItem> = []
+  next_cursor: string = ''
+  has_more: boolean = false
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
+export class KnowledgeMaterialReadUrlResponse {
+  material_id: string = ''
+  pack_id: string = ''
+  content_type: string = ''
+  byte_size: number = 0
+  filename: string = ''
+  read_url: string = ''
+  read_method: string = ''
+  expires_in: number = 0
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
+export class KnowledgePracticeCard {
+  card_id: string = ''
+  pack_id: string = ''
+  node_id: string = ''
+  position: number = 0
+  title: string = ''
+}
+
+export class KnowledgePracticeCardList {
+  items: Array<KnowledgePracticeCard> = []
+  next_cursor: string = ''
+  has_more: boolean = false
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
+export class KnowledgePackLeaderboardEntry {
+  user_id: string = ''
+  display_name: string = ''
+  avatar_url: string = ''
+  is_self: boolean = false
+  rank: number = 0
+  experience: number = 0
+}
+
+export class KnowledgePackLeaderboard {
+  pack_id: string = ''
+  items: Array<KnowledgePackLeaderboardEntry> = []
+  next_cursor: string = ''
+  has_more: boolean = false
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
 export class ErrorBody {
   error: ErrorBodyError = new ErrorBodyError()
   request_id: string = ''
@@ -445,6 +544,42 @@ export class CreateKnowledgePackResult {
   statusCode: number = 0
   requestId: string = ''
   body: KnowledgePack = new KnowledgePack()
+}
+
+export class GetKnowledgePackResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: KnowledgePackDetail = new KnowledgePackDetail()
+}
+
+export class GetKnowledgePackMapResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: KnowledgePackMap = new KnowledgePackMap()
+}
+
+export class ListKnowledgePackMaterialsResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: KnowledgeMaterialList = new KnowledgeMaterialList()
+}
+
+export class GetKnowledgeMaterialReadUrlResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: KnowledgeMaterialReadUrlResponse = new KnowledgeMaterialReadUrlResponse()
+}
+
+export class ListKnowledgePackPracticeCardsResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: KnowledgePracticeCardList = new KnowledgePracticeCardList()
+}
+
+export class GetKnowledgePackLeaderboardResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: KnowledgePackLeaderboard = new KnowledgePackLeaderboard()
 }
 
 export class CreateKnowledgeMaterialUploadUrlResult {
@@ -758,6 +893,177 @@ export function createKnowledgePack(baseUrl: string, body: KnowledgePackCreateRe
     }
     const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
     result.body = readKnowledgePack(parsed)
+    return result
+  })
+}
+
+export function getKnowledgePack(baseUrl: string, pack_id: string, requestId?: string, bearer?: string): Promise<GetKnowledgePackResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/packs/${encodeURIComponent(pack_id)}`), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new GetKnowledgePackResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readKnowledgePackDetail(parsed)
+    return result
+  })
+}
+
+export function getKnowledgePackMap(baseUrl: string, pack_id: string, requestId?: string, bearer?: string): Promise<GetKnowledgePackMapResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/map`), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new GetKnowledgePackMapResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readKnowledgePackMap(parsed)
+    return result
+  })
+}
+
+export function listKnowledgePackMaterials(baseUrl: string, pack_id: string, requestId?: string, bearer?: string, limit?: number, cursor?: string): Promise<ListKnowledgePackMaterialsResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  const queryParts: string[] = []
+  if (limit !== undefined && limit !== null) {
+    queryParts.push('limit=' + limit)
+  }
+  if (cursor !== undefined && cursor !== null && cursor !== '') {
+    queryParts.push('cursor=' + encodeURIComponent(cursor))
+  }
+  const path = `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/materials` + (queryParts.length === 0 ? '' : '?' + queryParts.join('&'))
+  return request(joinURL(baseUrl, path), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new ListKnowledgePackMaterialsResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readKnowledgeMaterialList(parsed)
+    return result
+  })
+}
+
+export function getKnowledgeMaterialReadUrl(baseUrl: string, material_id: string, requestId?: string, bearer?: string): Promise<GetKnowledgeMaterialReadUrlResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/materials/${encodeURIComponent(material_id)}/read-url`), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new GetKnowledgeMaterialReadUrlResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readKnowledgeMaterialReadUrlResponse(parsed)
+    return result
+  })
+}
+
+export function listKnowledgePackPracticeCards(baseUrl: string, pack_id: string, requestId?: string, bearer?: string, limit?: number, cursor?: string, node_id?: string): Promise<ListKnowledgePackPracticeCardsResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  const queryParts: string[] = []
+  if (limit !== undefined && limit !== null) {
+    queryParts.push('limit=' + limit)
+  }
+  if (cursor !== undefined && cursor !== null && cursor !== '') {
+    queryParts.push('cursor=' + encodeURIComponent(cursor))
+  }
+  if (node_id !== undefined && node_id !== null && node_id !== '') {
+    queryParts.push('node_id=' + encodeURIComponent(node_id))
+  }
+  const path = `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/practice-cards` + (queryParts.length === 0 ? '' : '?' + queryParts.join('&'))
+  return request(joinURL(baseUrl, path), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new ListKnowledgePackPracticeCardsResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readKnowledgePracticeCardList(parsed)
+    return result
+  })
+}
+
+export function getKnowledgePackLeaderboard(baseUrl: string, pack_id: string, requestId?: string, bearer?: string, limit?: number, cursor?: string): Promise<GetKnowledgePackLeaderboardResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  const queryParts: string[] = []
+  if (limit !== undefined && limit !== null) {
+    queryParts.push('limit=' + limit)
+  }
+  if (cursor !== undefined && cursor !== null && cursor !== '') {
+    queryParts.push('cursor=' + encodeURIComponent(cursor))
+  }
+  const path = `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/leaderboard` + (queryParts.length === 0 ? '' : '?' + queryParts.join('&'))
+  return request(joinURL(baseUrl, path), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new GetKnowledgePackLeaderboardResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readKnowledgePackLeaderboard(parsed)
     return result
   })
 }
@@ -2142,6 +2448,402 @@ function readHomeSnapshot(parsed: Record<string, Object>): HomeSnapshot {
   return body
 }
 
+function readKnowledgePackDetail(parsed: Record<string, Object>): KnowledgePackDetail {
+  const body = new KnowledgePackDetail()
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const titleValue = parsed['title']
+  if (titleValue === null) {
+    body.title = ''
+  } else if (titleValue !== undefined) {
+    body.title = titleValue as string
+  }
+  const map_readyValue = parsed['map_ready']
+  if (map_readyValue === null) {
+    body.map_ready = false
+  } else if (map_readyValue !== undefined) {
+    body.map_ready = map_readyValue as boolean
+  }
+  const owned_by_meValue = parsed['owned_by_me']
+  if (owned_by_meValue === null) {
+    body.owned_by_me = false
+  } else if (owned_by_meValue !== undefined) {
+    body.owned_by_me = owned_by_meValue as boolean
+  }
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
+function readKnowledgeMapNode(parsed: Record<string, Object>): KnowledgeMapNode {
+  const body = new KnowledgeMapNode()
+  const node_idValue = parsed['node_id']
+  if (node_idValue === null) {
+    body.node_id = ''
+  } else if (node_idValue !== undefined) {
+    body.node_id = node_idValue as string
+  }
+  const parent_idValue = parsed['parent_id']
+  if (parent_idValue === null) {
+    body.parent_id = ''
+  } else if (parent_idValue !== undefined) {
+    body.parent_id = parent_idValue as string
+  }
+  const kindValue = parsed['kind']
+  if (kindValue === null) {
+    body.kind = ''
+  } else if (kindValue !== undefined) {
+    body.kind = kindValue as string
+  }
+  const titleValue = parsed['title']
+  if (titleValue === null) {
+    body.title = ''
+  } else if (titleValue !== undefined) {
+    body.title = titleValue as string
+  }
+  const positionValue = parsed['position']
+  if (positionValue === null) {
+    body.position = 0
+  } else if (positionValue !== undefined) {
+    body.position = positionValue as number
+  }
+  const crystal_stateValue = parsed['crystal_state']
+  if (crystal_stateValue === null) {
+    body.crystal_state = ''
+  } else if (crystal_stateValue !== undefined) {
+    body.crystal_state = crystal_stateValue as string
+  }
+  const practice_card_countValue = parsed['practice_card_count']
+  if (practice_card_countValue === null) {
+    body.practice_card_count = 0
+  } else if (practice_card_countValue !== undefined) {
+    body.practice_card_count = practice_card_countValue as number
+  }
+  const is_currentValue = parsed['is_current']
+  if (is_currentValue === null) {
+    body.is_current = false
+  } else if (is_currentValue !== undefined) {
+    body.is_current = is_currentValue as boolean
+  }
+  return body
+}
+
+function readKnowledgePackMap(parsed: Record<string, Object>): KnowledgePackMap {
+  const body = new KnowledgePackMap()
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const current_node_idValue = parsed['current_node_id']
+  if (current_node_idValue === null) {
+    body.current_node_id = null
+  } else if (current_node_idValue !== undefined) {
+    body.current_node_id = current_node_idValue as string
+  }
+  body.nodes = readKnowledgeMapNodeArray(parsed['nodes'])
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
+function readKnowledgeMaterialItem(parsed: Record<string, Object>): KnowledgeMaterialItem {
+  const body = new KnowledgeMaterialItem()
+  const material_idValue = parsed['material_id']
+  if (material_idValue === null) {
+    body.material_id = ''
+  } else if (material_idValue !== undefined) {
+    body.material_id = material_idValue as string
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const sourceValue = parsed['source']
+  if (sourceValue === null) {
+    body.source = ''
+  } else if (sourceValue !== undefined) {
+    body.source = sourceValue as string
+  }
+  const content_typeValue = parsed['content_type']
+  if (content_typeValue === null) {
+    body.content_type = ''
+  } else if (content_typeValue !== undefined) {
+    body.content_type = content_typeValue as string
+  }
+  const byte_sizeValue = parsed['byte_size']
+  if (byte_sizeValue === null) {
+    body.byte_size = 0
+  } else if (byte_sizeValue !== undefined) {
+    body.byte_size = byte_sizeValue as number
+  }
+  const filenameValue = parsed['filename']
+  if (filenameValue === null) {
+    body.filename = ''
+  } else if (filenameValue !== undefined) {
+    body.filename = filenameValue as string
+  }
+  const created_atValue = parsed['created_at']
+  if (created_atValue === null) {
+    body.created_at = ''
+  } else if (created_atValue !== undefined) {
+    body.created_at = created_atValue as string
+  }
+  return body
+}
+
+function readKnowledgeMaterialList(parsed: Record<string, Object>): KnowledgeMaterialList {
+  const body = new KnowledgeMaterialList()
+  body.items = readKnowledgeMaterialItemArray(parsed['items'])
+  const next_cursorValue = parsed['next_cursor']
+  if (next_cursorValue === null) {
+    body.next_cursor = ''
+  } else if (next_cursorValue !== undefined) {
+    body.next_cursor = next_cursorValue as string
+  }
+  const has_moreValue = parsed['has_more']
+  if (has_moreValue === null) {
+    body.has_more = false
+  } else if (has_moreValue !== undefined) {
+    body.has_more = has_moreValue as boolean
+  }
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
+function readKnowledgeMaterialReadUrlResponse(parsed: Record<string, Object>): KnowledgeMaterialReadUrlResponse {
+  const body = new KnowledgeMaterialReadUrlResponse()
+  const material_idValue = parsed['material_id']
+  if (material_idValue === null) {
+    body.material_id = ''
+  } else if (material_idValue !== undefined) {
+    body.material_id = material_idValue as string
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const content_typeValue = parsed['content_type']
+  if (content_typeValue === null) {
+    body.content_type = ''
+  } else if (content_typeValue !== undefined) {
+    body.content_type = content_typeValue as string
+  }
+  const byte_sizeValue = parsed['byte_size']
+  if (byte_sizeValue === null) {
+    body.byte_size = 0
+  } else if (byte_sizeValue !== undefined) {
+    body.byte_size = byte_sizeValue as number
+  }
+  const filenameValue = parsed['filename']
+  if (filenameValue === null) {
+    body.filename = ''
+  } else if (filenameValue !== undefined) {
+    body.filename = filenameValue as string
+  }
+  const read_urlValue = parsed['read_url']
+  if (read_urlValue === null) {
+    body.read_url = ''
+  } else if (read_urlValue !== undefined) {
+    body.read_url = read_urlValue as string
+  }
+  const read_methodValue = parsed['read_method']
+  if (read_methodValue === null) {
+    body.read_method = ''
+  } else if (read_methodValue !== undefined) {
+    body.read_method = read_methodValue as string
+  }
+  const expires_inValue = parsed['expires_in']
+  if (expires_inValue === null) {
+    body.expires_in = 0
+  } else if (expires_inValue !== undefined) {
+    body.expires_in = expires_inValue as number
+  }
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
+function readKnowledgePracticeCard(parsed: Record<string, Object>): KnowledgePracticeCard {
+  const body = new KnowledgePracticeCard()
+  const card_idValue = parsed['card_id']
+  if (card_idValue === null) {
+    body.card_id = ''
+  } else if (card_idValue !== undefined) {
+    body.card_id = card_idValue as string
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const node_idValue = parsed['node_id']
+  if (node_idValue === null) {
+    body.node_id = ''
+  } else if (node_idValue !== undefined) {
+    body.node_id = node_idValue as string
+  }
+  const positionValue = parsed['position']
+  if (positionValue === null) {
+    body.position = 0
+  } else if (positionValue !== undefined) {
+    body.position = positionValue as number
+  }
+  const titleValue = parsed['title']
+  if (titleValue === null) {
+    body.title = ''
+  } else if (titleValue !== undefined) {
+    body.title = titleValue as string
+  }
+  return body
+}
+
+function readKnowledgePracticeCardList(parsed: Record<string, Object>): KnowledgePracticeCardList {
+  const body = new KnowledgePracticeCardList()
+  body.items = readKnowledgePracticeCardArray(parsed['items'])
+  const next_cursorValue = parsed['next_cursor']
+  if (next_cursorValue === null) {
+    body.next_cursor = ''
+  } else if (next_cursorValue !== undefined) {
+    body.next_cursor = next_cursorValue as string
+  }
+  const has_moreValue = parsed['has_more']
+  if (has_moreValue === null) {
+    body.has_more = false
+  } else if (has_moreValue !== undefined) {
+    body.has_more = has_moreValue as boolean
+  }
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
+function readKnowledgePackLeaderboardEntry(parsed: Record<string, Object>): KnowledgePackLeaderboardEntry {
+  const body = new KnowledgePackLeaderboardEntry()
+  const user_idValue = parsed['user_id']
+  if (user_idValue === null) {
+    body.user_id = ''
+  } else if (user_idValue !== undefined) {
+    body.user_id = user_idValue as string
+  }
+  const display_nameValue = parsed['display_name']
+  if (display_nameValue === null) {
+    body.display_name = ''
+  } else if (display_nameValue !== undefined) {
+    body.display_name = display_nameValue as string
+  }
+  const avatar_urlValue = parsed['avatar_url']
+  if (avatar_urlValue === null) {
+    body.avatar_url = ''
+  } else if (avatar_urlValue !== undefined) {
+    body.avatar_url = avatar_urlValue as string
+  }
+  const is_selfValue = parsed['is_self']
+  if (is_selfValue === null) {
+    body.is_self = false
+  } else if (is_selfValue !== undefined) {
+    body.is_self = is_selfValue as boolean
+  }
+  const rankValue = parsed['rank']
+  if (rankValue === null) {
+    body.rank = 0
+  } else if (rankValue !== undefined) {
+    body.rank = rankValue as number
+  }
+  const experienceValue = parsed['experience']
+  if (experienceValue === null) {
+    body.experience = 0
+  } else if (experienceValue !== undefined) {
+    body.experience = experienceValue as number
+  }
+  return body
+}
+
+function readKnowledgePackLeaderboard(parsed: Record<string, Object>): KnowledgePackLeaderboard {
+  const body = new KnowledgePackLeaderboard()
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  body.items = readKnowledgePackLeaderboardEntryArray(parsed['items'])
+  const next_cursorValue = parsed['next_cursor']
+  if (next_cursorValue === null) {
+    body.next_cursor = ''
+  } else if (next_cursorValue !== undefined) {
+    body.next_cursor = next_cursorValue as string
+  }
+  const has_moreValue = parsed['has_more']
+  if (has_moreValue === null) {
+    body.has_more = false
+  } else if (has_moreValue !== undefined) {
+    body.has_more = has_moreValue as boolean
+  }
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
 function readErrorBody(parsed: Record<string, Object>): ErrorBody {
   const body = new ErrorBody()
   const errorValue = parsed['error']
@@ -2255,6 +2957,54 @@ function readKnowledgePackSummaryArray(value: Object | undefined): Array<Knowled
   const items = value as Array<Record<string, Object>>
   for (let index = 0; index < items.length; index++) {
     out.push(readKnowledgePackSummary(items[index]))
+  }
+  return out
+}
+
+function readKnowledgeMapNodeArray(value: Object | undefined): Array<KnowledgeMapNode> {
+  const out = new Array<KnowledgeMapNode>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readKnowledgeMapNode(items[index]))
+  }
+  return out
+}
+
+function readKnowledgeMaterialItemArray(value: Object | undefined): Array<KnowledgeMaterialItem> {
+  const out = new Array<KnowledgeMaterialItem>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readKnowledgeMaterialItem(items[index]))
+  }
+  return out
+}
+
+function readKnowledgePracticeCardArray(value: Object | undefined): Array<KnowledgePracticeCard> {
+  const out = new Array<KnowledgePracticeCard>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readKnowledgePracticeCard(items[index]))
+  }
+  return out
+}
+
+function readKnowledgePackLeaderboardEntryArray(value: Object | undefined): Array<KnowledgePackLeaderboardEntry> {
+  const out = new Array<KnowledgePackLeaderboardEntry>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readKnowledgePackLeaderboardEntry(items[index]))
   }
   return out
 }

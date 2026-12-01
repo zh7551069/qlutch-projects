@@ -13,6 +13,7 @@ struct RootView: View {
     @State private var phase = "splash"
     @State private var purpose = FlowLogic.purposeRegister
     @State private var accessToken = ""
+    @State private var pendingPack: String? = nil
 
     var body: some View {
         Group {
@@ -36,11 +37,26 @@ struct RootView: View {
                 shell
             }
         }
+        .onOpenURL { url in
+            if let id = PackLink.parse(url) {
+                pendingPack = id
+                if phase == "home", !accessToken.isEmpty {
+                    packId = id
+                }
+            }
+        }
+        .onChange(of: phase) { _, next in
+            if next == "home", let pendingPack, !accessToken.isEmpty {
+                packId = pendingPack
+                self.pendingPack = nil
+            }
+        }
     }
 
     @State private var tab = ShellTab.home
     @State private var homeDrawer = false
     @State private var homeImport = false
+    @State private var packId: String? = nil
 
     private var shell: some View {
         ZStack(alignment: .bottom) {
@@ -59,8 +75,16 @@ struct RootView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if !homeDrawer && !homeImport {
+            if let packId, !accessToken.isEmpty {
+                PackPage(accessToken: accessToken, packId: packId, onLeave: { self.packId = nil })
+            }
+            if !homeDrawer && !homeImport && (packId == nil || accessToken.isEmpty) {
                 tabFooter
+            }
+        }
+        .onOpenURL { url in
+            if let id = PackLink.parse(url) {
+                packId = id
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

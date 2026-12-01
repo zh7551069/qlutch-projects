@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -449,6 +450,111 @@ type HomeSnapshot struct {
 	Next_step         NextStep                 `json:"next_step"`
 }
 
+type KnowledgeMapNodeKind string
+
+const (
+	KnowledgeMapNodeKindCatalog KnowledgeMapNodeKind = "catalog"
+	KnowledgeMapNodeKindChapter KnowledgeMapNodeKind = "chapter"
+	KnowledgeMapNodeKindPoint   KnowledgeMapNodeKind = "point"
+)
+
+type KnowledgePackDetail struct {
+	Pack_id     string         `json:"pack_id"`
+	Title       string         `json:"title"`
+	Map_ready   bool           `json:"map_ready"`
+	Owned_by_me bool           `json:"owned_by_me"`
+	Account     AccountSummary `json:"account"`
+	Next_step   NextStep       `json:"next_step"`
+}
+
+type KnowledgeMapNode struct {
+	Node_id             string               `json:"node_id"`
+	Parent_id           *string              `json:"parent_id,omitempty"`
+	Kind                KnowledgeMapNodeKind `json:"kind"`
+	Title               string               `json:"title"`
+	Position            int64                `json:"position"`
+	Crystal_state       *CrystalState        `json:"crystal_state,omitempty"`
+	Practice_card_count *int64               `json:"practice_card_count,omitempty"`
+	Is_current          *bool                `json:"is_current,omitempty"`
+}
+
+type KnowledgePackMap struct {
+	Pack_id         string             `json:"pack_id"`
+	Current_node_id *string            `json:"current_node_id"`
+	Nodes           []KnowledgeMapNode `json:"nodes"`
+	Account         AccountSummary     `json:"account"`
+	Next_step       NextStep           `json:"next_step"`
+}
+
+type KnowledgeMaterialItem struct {
+	Material_id  string         `json:"material_id"`
+	Pack_id      string         `json:"pack_id"`
+	Source       MaterialSource `json:"source"`
+	Content_type string         `json:"content_type"`
+	Byte_size    int64          `json:"byte_size"`
+	Filename     *string        `json:"filename,omitempty"`
+	Created_at   string         `json:"created_at"`
+}
+
+type KnowledgeMaterialList struct {
+	Items       []KnowledgeMaterialItem `json:"items"`
+	Next_cursor string                  `json:"next_cursor"`
+	Has_more    bool                    `json:"has_more"`
+	Account     AccountSummary          `json:"account"`
+	Next_step   NextStep                `json:"next_step"`
+}
+
+type KnowledgeMaterialReadUrlResponse struct {
+	Material_id  string         `json:"material_id"`
+	Pack_id      string         `json:"pack_id"`
+	Content_type string         `json:"content_type"`
+	Byte_size    *int64         `json:"byte_size,omitempty"`
+	Filename     *string        `json:"filename,omitempty"`
+	Read_url     string         `json:"read_url"`
+	Read_method  string         `json:"read_method"`
+	Expires_in   int64          `json:"expires_in"`
+	Account      AccountSummary `json:"account"`
+	Next_step    NextStep       `json:"next_step"`
+}
+
+const (
+	KnowledgeMaterialReadUrlResponseRead_methodGET = "GET"
+)
+
+type KnowledgePracticeCard struct {
+	Card_id  string  `json:"card_id"`
+	Pack_id  string  `json:"pack_id"`
+	Node_id  string  `json:"node_id"`
+	Position int64   `json:"position"`
+	Title    *string `json:"title,omitempty"`
+}
+
+type KnowledgePracticeCardList struct {
+	Items       []KnowledgePracticeCard `json:"items"`
+	Next_cursor string                  `json:"next_cursor"`
+	Has_more    bool                    `json:"has_more"`
+	Account     AccountSummary          `json:"account"`
+	Next_step   NextStep                `json:"next_step"`
+}
+
+type KnowledgePackLeaderboardEntry struct {
+	User_id      string  `json:"user_id"`
+	Display_name string  `json:"display_name"`
+	Avatar_url   *string `json:"avatar_url,omitempty"`
+	Is_self      bool    `json:"is_self"`
+	Rank         int64   `json:"rank"`
+	Experience   int64   `json:"experience"`
+}
+
+type KnowledgePackLeaderboard struct {
+	Pack_id     string                          `json:"pack_id"`
+	Items       []KnowledgePackLeaderboardEntry `json:"items"`
+	Next_cursor string                          `json:"next_cursor"`
+	Has_more    bool                            `json:"has_more"`
+	Account     AccountSummary                  `json:"account"`
+	Next_step   NextStep                        `json:"next_step"`
+}
+
 type ErrorBody struct {
 	Error      ErrorBodyError `json:"error"`
 	Request_id string         `json:"request_id"`
@@ -550,6 +656,72 @@ func (c *Client) CreateKnowledgePack(ctx context.Context, body *KnowledgePackCre
 		payload = body
 	}
 	return doJSON[KnowledgePack](ctx, c, http.MethodPost, "/v1/knowledge/packs", payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) GetKnowledgePack(ctx context.Context, pack_id string, meta CallMeta) (APIResponse[KnowledgePackDetail], error) {
+	var payload any
+	return doJSON[KnowledgePackDetail](ctx, c, http.MethodGet, strings.Replace("/v1/knowledge/packs/{pack_id}", "{pack_id}", url.PathEscape(pack_id), 1), payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) GetKnowledgePackMap(ctx context.Context, pack_id string, meta CallMeta) (APIResponse[KnowledgePackMap], error) {
+	var payload any
+	return doJSON[KnowledgePackMap](ctx, c, http.MethodGet, strings.Replace("/v1/knowledge/packs/{pack_id}/map", "{pack_id}", url.PathEscape(pack_id), 1), payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) ListKnowledgePackMaterials(ctx context.Context, pack_id string, limit *int, cursor *string, meta CallMeta) (APIResponse[KnowledgeMaterialList], error) {
+	var payload any
+	path := strings.Replace("/v1/knowledge/packs/{pack_id}/materials", "{pack_id}", url.PathEscape(pack_id), 1)
+	q := url.Values{}
+	if limit != nil {
+		q.Set("limit", strconv.Itoa(*limit))
+	}
+	if cursor != nil && *cursor != "" {
+		q.Set("cursor", *cursor)
+	}
+	if encoded := q.Encode(); encoded != "" {
+		path += "?" + encoded
+	}
+	return doJSON[KnowledgeMaterialList](ctx, c, http.MethodGet, path, payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) GetKnowledgeMaterialReadUrl(ctx context.Context, material_id string, meta CallMeta) (APIResponse[KnowledgeMaterialReadUrlResponse], error) {
+	var payload any
+	return doJSON[KnowledgeMaterialReadUrlResponse](ctx, c, http.MethodGet, strings.Replace("/v1/knowledge/materials/{material_id}/read-url", "{material_id}", url.PathEscape(material_id), 1), payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) ListKnowledgePackPracticeCards(ctx context.Context, pack_id string, limit *int, cursor *string, node_id *string, meta CallMeta) (APIResponse[KnowledgePracticeCardList], error) {
+	var payload any
+	path := strings.Replace("/v1/knowledge/packs/{pack_id}/practice-cards", "{pack_id}", url.PathEscape(pack_id), 1)
+	q := url.Values{}
+	if limit != nil {
+		q.Set("limit", strconv.Itoa(*limit))
+	}
+	if cursor != nil && *cursor != "" {
+		q.Set("cursor", *cursor)
+	}
+	if node_id != nil && *node_id != "" {
+		q.Set("node_id", *node_id)
+	}
+	if encoded := q.Encode(); encoded != "" {
+		path += "?" + encoded
+	}
+	return doJSON[KnowledgePracticeCardList](ctx, c, http.MethodGet, path, payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) GetKnowledgePackLeaderboard(ctx context.Context, pack_id string, limit *int, cursor *string, meta CallMeta) (APIResponse[KnowledgePackLeaderboard], error) {
+	var payload any
+	path := strings.Replace("/v1/knowledge/packs/{pack_id}/leaderboard", "{pack_id}", url.PathEscape(pack_id), 1)
+	q := url.Values{}
+	if limit != nil {
+		q.Set("limit", strconv.Itoa(*limit))
+	}
+	if cursor != nil && *cursor != "" {
+		q.Set("cursor", *cursor)
+	}
+	if encoded := q.Encode(); encoded != "" {
+		path += "?" + encoded
+	}
+	return doJSON[KnowledgePackLeaderboard](ctx, c, http.MethodGet, path, payload, "", meta.RequestID, meta.Bearer)
 }
 
 func (c *Client) CreateKnowledgeMaterialUploadUrl(ctx context.Context, body MaterialUploadUrlRequest, meta CallMeta) (APIResponse[MaterialUploadUrlResponse], error) {
