@@ -197,6 +197,7 @@ struct PackPage: View {
                     entry: .plus,
                     knownPacks: sheetPacks,
                     appendPackId: packId,
+                    includeRecording: true,
                     onDismiss: { importing = false },
                     onToast: { _ in toast = true },
                     onOpenRecording: { id, title in

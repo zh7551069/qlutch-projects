@@ -224,6 +224,7 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit) 
                     importing = false
                 },
                 appendPackId = packId,
+                includeRecording = true,
             )
         }
         val openReading = reading

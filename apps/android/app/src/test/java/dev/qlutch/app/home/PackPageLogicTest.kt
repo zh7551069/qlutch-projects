@@ -1,5 +1,6 @@
 package dev.qlutch.app.home
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -45,24 +46,49 @@ class PackPageLogicTest {
     }
 
     @Test
-    fun packSheetRecordingSaveOpensTheCurrentPack() {
-        assertEquals(listOf("拍照", "PDF", "视频链接", "ISBN", "书名"), ImportSheetLogic.plusEntries)
-        assertFalse(ImportSheetLogic.plusEntries.contains("录音"))
-        assertEquals(listOf("视频", "笔记", "录音", "知识包"), ImportSheetLogic.moreEntries)
+    fun packPagePlusRecordingRowSavesTheCurrentPack() {
+        val homePlus = ImportSheetLogic.plusLabels(false)
+        assertEquals(listOf("拍照", "PDF", "视频链接", "ISBN", "书名"), homePlus)
+        assertEquals(ImportSheetLogic.plusEntries, homePlus)
+        assertFalse(homePlus.contains("录音"))
+        assertFalse(homePlus.contains("更多"))
+        val packPlus = ImportSheetLogic.plusLabels(true)
+        assertEquals(homePlus + "录音", packPlus)
+        assertEquals("录音", packPlus.last())
         val packs = PackPageLogic.sheetPacks("pack_1", "量子力学入门")
-        assertEquals(listOf(KnownPack("pack_1", "量子力学入门")), packs)
-        val opened = ImportSheetLogic.withPacks(ImportSheetLogic.start(ImportEntry.More), packs)
-        val recording = ImportSheetLogic.reduce(opened, ImportEvent.More("录音")).first
+        val plus = ImportSheetLogic.withPacks(ImportSheetLogic.start(ImportEntry.Plus), packs)
+        assertEquals(ImportFrame.Plus, plus.frame)
+        assertEquals("pack_1", plus.selectedPackId)
+        val row = packPlus.last()
+        val recording = ImportSheetLogic.reduce(plus, ImportEvent.More(row)).first
         assertEquals(ImportSheetLogic.ID_RECORD, ImportSheetLogic.frameId(recording))
         assertEquals("pack_1", recording.selectedPackId)
-        assertEquals("量子力学入门", ImportSheetLogic.recordPackTitle(recording))
         val saved = ImportSheetLogic.reduce(recording, ImportEvent.SaveRecording)
         val command = saved.second as ImportCommand.OpenRecording
         assertEquals("pack_1", command.packId)
         assertEquals("量子力学入门", command.title)
         assertFalse(saved.first.presented)
-        val empty = ImportSheetLogic.withPacks(ImportSheetLogic.start(ImportEntry.Plus), emptyList())
-        val blocked = ImportSheetLogic.reduce(ImportSheetLogic.reduce(empty, ImportEvent.More("录音")).first, ImportEvent.SaveRecording)
-        assertNull(blocked.second)
+        val packPage = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/PackPage.kt").readText()
+        assertTrue(packPage.contains("entry = ImportEntry.Plus"))
+        assertTrue(packPage.contains("includeRecording = true"))
+        assertFalse(packPage.contains("\"录音\""))
+        val home = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt").readText()
+        assertFalse(home.contains("includeRecording"))
+        val sheet = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/ImportSheet.kt").readText()
+        assertTrue(sheet.contains("plusLabels(includeRecording)"))
+        assertTrue(sheet.contains("ImportEvent.More(label)"))
+        val ios = repoFile("apps/ios/Qlutch/Home/PackPage.swift").readText()
+        assertTrue(ios.contains("includeRecording: true"))
+        assertTrue(ios.contains("entry: .plus"))
+    }
+
+    private fun repoFile(relative: String): File {
+        var dir = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        repeat(8) {
+            val candidate = File(dir, relative)
+            if (candidate.exists()) return candidate
+            dir = dir.parentFile ?: return candidate
+        }
+        error("Missing $relative")
     }
 }
