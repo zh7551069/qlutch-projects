@@ -71,15 +71,25 @@ CREATE TABLE IF NOT EXISTS knowledge_map_nodes (
     kind TEXT NOT NULL,
     title TEXT NOT NULL,
     position INT NOT NULL,
+    crystal_state TEXT,
+    practice_card_count INT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CHECK (kind IN ('catalog', 'chapter', 'point')),
     CHECK (char_length(title) > 0),
     CHECK (char_length(title) <= 80),
-    CHECK (position >= 0)
+    CHECK (position >= 0),
+    CHECK (crystal_state IS NULL OR crystal_state IN ('unlearned', 'dusty', 'half_cleared', 'mastered')),
+    CHECK (practice_card_count >= 0)
 );
 
 CREATE INDEX IF NOT EXISTS knowledge_map_nodes_pack
     ON knowledge_map_nodes (pack_id, position);
+
+-- Existing databases created before the pack page still need the crystal columns.
+-- CREATE TABLE IF NOT EXISTS does not add columns to a table that is already there.
+ALTER TABLE knowledge_map_nodes ADD COLUMN IF NOT EXISTS crystal_state TEXT;
+ALTER TABLE knowledge_map_nodes ADD COLUMN IF NOT EXISTS practice_card_count INT NOT NULL DEFAULT 0;
+UPDATE knowledge_map_nodes SET crystal_state = 'unlearned' WHERE kind = 'point' AND crystal_state IS NULL;
 
 CREATE TABLE IF NOT EXISTS knowledge_prefetch (
     prefetch_id TEXT PRIMARY KEY,

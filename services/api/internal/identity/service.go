@@ -674,6 +674,21 @@ func (s *Service) AccountFromAccess(ctx context.Context, accessToken string) (Ac
 	return snapshotOf(account), nil
 }
 
+// LearnerDisplayName returns the onboarding nickname when it is non-empty.
+// An empty string means the learner has not set a nickname. It is not an HTTP route.
+func (s *Service) LearnerDisplayName(ctx context.Context, userID string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	account, err := s.accounts.FindByID(ctx, userID)
+	if err != nil || account == nil {
+		return "", err
+	}
+	if account.Answers == nil {
+		return "", nil
+	}
+	return strings.TrimSpace(account.Answers["nickname"]), nil
+}
+
 // CompleteFirstPack records that the first-pack step is done.
 // It never clears the flag. It is not an HTTP route.
 func (s *Service) CompleteFirstPack(ctx context.Context, userID string) error {

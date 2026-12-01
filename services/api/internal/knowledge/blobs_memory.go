@@ -33,6 +33,18 @@ func (m *MemoryBlobs) PresignPut(_ context.Context, objectKey, contentType strin
 	return memoryUploadPrefix + objectKey, map[string]string{"Content-Type": contentType}, expires, nil
 }
 
+// PresignGet implements Blobs. The URL is a read address, not an upload address.
+func (m *MemoryBlobs) PresignGet(_ context.Context, objectKey string) (string, int64, error) {
+	if objectKey == "" {
+		return "", 0, errStorage
+	}
+	expires := m.Expires
+	if expires < 1 {
+		expires = DefaultPresignSeconds
+	}
+	return "http://127.0.0.1/read/" + objectKey, expires, nil
+}
+
 // Complete records a successful PUT of size bytes for an upload URL from this stand-in.
 func (m *MemoryBlobs) Complete(uploadURL string, size int64) {
 	key := strings.TrimPrefix(uploadURL, memoryUploadPrefix)

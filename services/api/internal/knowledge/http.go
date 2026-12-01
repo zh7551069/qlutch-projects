@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/zh7551069/qlutch-projects/services/api/internal/middleware"
@@ -29,6 +30,12 @@ func Mount(mux *http.ServeMux, svc *Service) {
 	mux.HandleFunc("POST /v1/knowledge/recordings/upload-url", h.recordingUploadURL)
 	mux.HandleFunc("POST /v1/knowledge/recordings", h.recordingNotes)
 	mux.HandleFunc("GET /v1/knowledge/recording-jobs/{id}", h.recordingJob)
+	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}", h.packDetail)
+	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/map", h.packMap)
+	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/materials", h.packMaterials)
+	mux.HandleFunc("GET /v1/knowledge/materials/{material_id}/read-url", h.materialReadURL)
+	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/practice-cards", h.packPracticeCards)
+	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/leaderboard", h.packLeaderboard)
 }
 
 func (h *Handler) createPack(w http.ResponseWriter, r *http.Request) {
@@ -82,6 +89,83 @@ func (h *Handler) recordingNotes(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) recordingJob(w http.ResponseWriter, r *http.Request) {
 	h.finish(w, r, h.svc.RecordingJob(r.Context(), bearerToken(r), r.PathValue("id")))
+}
+
+func (h *Handler) packDetail(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.PackDetail(r.Context(), bearerToken(r), r.PathValue("pack_id")))
+}
+
+func (h *Handler) packMap(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.PackMap(r.Context(), bearerToken(r), r.PathValue("pack_id")))
+}
+
+func (h *Handler) packMaterials(w http.ResponseWriter, r *http.Request) {
+	limit, cursor, qerr := pageQuery(r)
+	if qerr != nil {
+		h.finish(w, r, Result{Err: qerr})
+		return
+	}
+	h.finish(w, r, h.svc.PackMaterials(r.Context(), bearerToken(r), r.PathValue("pack_id"), limit, cursor))
+}
+
+func (h *Handler) materialReadURL(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.MaterialReadURL(r.Context(), bearerToken(r), r.PathValue("material_id")))
+}
+
+func (h *Handler) packPracticeCards(w http.ResponseWriter, r *http.Request) {
+	limit, cursor, qerr := pageQuery(r)
+	if qerr != nil {
+		h.finish(w, r, Result{Err: qerr})
+		return
+	}
+	nodeID, qerr := optionalQuery(r, "node_id")
+	if qerr != nil {
+		h.finish(w, r, Result{Err: qerr})
+		return
+	}
+	h.finish(w, r, h.svc.PackPracticeCards(r.Context(), bearerToken(r), r.PathValue("pack_id"), limit, cursor, nodeID))
+}
+
+func (h *Handler) packLeaderboard(w http.ResponseWriter, r *http.Request) {
+	limit, cursor, qerr := pageQuery(r)
+	if qerr != nil {
+		h.finish(w, r, Result{Err: qerr})
+		return
+	}
+	h.finish(w, r, h.svc.PackLeaderboard(r.Context(), bearerToken(r), r.PathValue("pack_id"), limit, cursor))
+}
+
+func pageQuery(r *http.Request) (int, string, *Error) {
+	limit := 50
+	query := r.URL.Query()
+	if _, ok := query["limit"]; ok {
+		raw := query.Get("limit")
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > 50 {
+			return 0, "", codeErr("VALIDATION_MISSING_FIELD")
+		}
+		limit = n
+	}
+	cursor := ""
+	if _, ok := query["cursor"]; ok {
+		cursor = query.Get("cursor")
+		if cursor == "" {
+			return 0, "", codeErr("VALIDATION_MISSING_FIELD")
+		}
+	}
+	return limit, cursor, nil
+}
+
+func optionalQuery(r *http.Request, name string) (string, *Error) {
+	query := r.URL.Query()
+	if _, ok := query[name]; !ok {
+		return "", nil
+	}
+	value := query.Get(name)
+	if value == "" {
+		return "", codeErr("VALIDATION_MISSING_FIELD")
+	}
+	return value, nil
 }
 
 func (h *Handler) skip(w http.ResponseWriter, r *http.Request) {
