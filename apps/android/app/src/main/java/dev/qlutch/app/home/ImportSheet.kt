@@ -112,7 +112,6 @@ internal fun ImportSheetHost(
     onToast: (String) -> Unit,
     onOpenRecording: (String, String) -> Unit,
     appendPackId: String = "",
-    includeRecording: Boolean = false,
 ) {
     val context = LocalContext.current
     val bridge = remember(entry, knownPacks) { SheetBridge(entry, knownPacks) }
@@ -255,7 +254,7 @@ internal fun ImportSheetHost(
             Box(Modifier.fillMaxSize().background(dim).quietClick { bridge.dispatch(ImportEvent.Dim) })
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
                 when (state.frame) {
-                    ImportFrame.Plus -> PlusSheet(includeRecording) { bridge.dispatch(it) }
+                    ImportFrame.Plus -> PlusSheet { bridge.dispatch(it) }
                     ImportFrame.More -> MoreSheet { bridge.dispatch(it) }
                     ImportFrame.ChoosePack -> ChoosePackSheet(state) { bridge.dispatch(it) }
                     ImportFrame.Record -> RecordSheet(state) { bridge.dispatch(it) }
@@ -285,14 +284,12 @@ internal fun ImportSheetHost(
 }
 
 @Composable
-private fun PlusSheet(includeRecording: Boolean, onEvent: (ImportEvent) -> Unit) {
+private fun PlusSheet(onEvent: (ImportEvent) -> Unit) {
     Sheet(shadow = true) {
         Handle()
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
-            ImportSheetLogic.plusLabels(includeRecording).forEach { label ->
-                EntryRow(label) {
-                    if (label == "录音") onEvent(ImportEvent.More(label)) else onEvent(ImportEvent.Plus(label))
-                }
+            ImportSheetLogic.plusEntries.forEach { label ->
+                EntryRow(label) { onEvent(ImportEvent.Plus(label)) }
             }
         }
         Privacy(12)

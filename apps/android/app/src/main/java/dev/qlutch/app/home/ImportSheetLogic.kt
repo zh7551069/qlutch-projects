@@ -91,10 +91,6 @@ internal object ImportSheetLogic {
 
     val plusEntries = listOf("拍照", "PDF", "视频链接", "ISBN", "书名")
     val moreEntries = listOf("视频", "笔记", "录音", "知识包")
-
-    /** Home plus sheet stays plusEntries. The pack page adds the existing 录音 row. */
-    fun plusLabels(includeRecording: Boolean): List<String> =
-        if (includeRecording) plusEntries + "录音" else plusEntries
     val sourceRows = listOf("相册", "从文件选择")
 
     // 相册 opens a gallery: Photo Picker when the device has one, otherwise

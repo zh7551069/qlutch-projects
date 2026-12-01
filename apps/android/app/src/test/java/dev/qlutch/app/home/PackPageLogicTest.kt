@@ -46,11 +46,12 @@ class PackPageLogicTest {
 
     @Test
     fun packSheetRecordingSaveOpensTheCurrentPack() {
+        assertEquals(listOf("拍照", "PDF", "视频链接", "ISBN", "书名"), ImportSheetLogic.plusEntries)
         assertFalse(ImportSheetLogic.plusEntries.contains("录音"))
-        assertEquals(ImportSheetLogic.plusEntries + "录音", ImportSheetLogic.plusLabels(true))
+        assertEquals(listOf("视频", "笔记", "录音", "知识包"), ImportSheetLogic.moreEntries)
         val packs = PackPageLogic.sheetPacks("pack_1", "量子力学入门")
         assertEquals(listOf(KnownPack("pack_1", "量子力学入门")), packs)
-        val opened = ImportSheetLogic.withPacks(ImportSheetLogic.start(ImportEntry.Plus), packs)
+        val opened = ImportSheetLogic.withPacks(ImportSheetLogic.start(ImportEntry.More), packs)
         val recording = ImportSheetLogic.reduce(opened, ImportEvent.More("录音")).first
         assertEquals(ImportSheetLogic.ID_RECORD, ImportSheetLogic.frameId(recording))
         assertEquals("pack_1", recording.selectedPackId)
