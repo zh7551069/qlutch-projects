@@ -166,6 +166,31 @@ test('keeps one declared string path parameter', () => {
   assert.equal(job.pathParams[0].required, true)
 })
 
+test('keeps optional string and integer query parameters', () => {
+  const withQuery = structuredClone(spec)
+  withQuery.paths['/v1/knowledge/packs/{pack_id}/materials'] = {
+    get: {
+      operationId: 'listKnowledgePackMaterials',
+      parameters: [
+        { name: 'pack_id', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'limit', in: 'query', required: false, schema: { type: 'integer' } },
+        { name: 'cursor', in: 'query', schema: { type: 'string', minLength: 1 } },
+      ],
+      responses: {
+        200: {
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/HealthStatus' } } },
+        },
+      },
+    },
+  }
+  const model = buildModel(withQuery)
+  const listed = model.operations.find((operation) => operation.operationId === 'listKnowledgePackMaterials')
+  assert.deepEqual(listed.queryParams, [
+    { name: 'limit', required: false, type: 'integer' },
+    { name: 'cursor', required: false, type: 'string' },
+  ])
+})
+
 test('rejects a request body without a component schema', () => {
   const withBody = structuredClone(spec)
   withBody.paths['/healthz'].get.requestBody = { required: true, content: { 'application/json': {} } }

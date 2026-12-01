@@ -1,0 +1,672 @@
+openapi: 3.0.3
+info:
+  title: Qlutch Knowledge Pack Page (qh-8 patch)
+  version: 0.1.6-C
+  description: |
+    知识包页差量补丁 v0.1.6-C：只追加六条只读路径
+    GET /v1/knowledge/packs/{pack_id}、
+    GET /v1/knowledge/packs/{pack_id}/map、
+    GET /v1/knowledge/packs/{pack_id}/materials、
+    GET /v1/knowledge/materials/{material_id}/read-url、
+    GET /v1/knowledge/packs/{pack_id}/practice-cards、
+    GET /v1/knowledge/packs/{pack_id}/leaderboard。
+    阅读预签名与既有 PUT upload-url 分开，不得扣练习额度。
+    排行单位为「经验」；计分规则不锁，锁定前 experience 必须为 0，
+    不得用 coins 或用量账本冒充。不把 prefetch.stem 当作可作答刷题卡。
+    添加导入不新开写入路径，复用既有 upload-url 与 imports，必须传入
+    当前 pack_id，不得 POST 新建空包。不新开知识包列表 GET，不改录音三条，
+    不拉 S02 出题。他人的 pack_id / material_id 一律 404 NOT_FOUND。
+
+    合并规则（进仓时按下列步骤合并；本轮只落本地架构目录，不得用本文件
+    整文件替换现行 packages/contracts/openapi.yaml）：
+    1. 将现行文件 info.version 从 0.1.5-C 升为 0.1.6-C。不得改回或占用
+       0.1.0-C / 0.1.1-C / 0.1.2-C / 0.1.3-C / 0.1.4-C / 0.1.5-C，不得打 0.1.9。
+    2. 在 info.description 追加：本版本合并知识包页只读补丁 v0.1.6-C；
+       不覆盖 A4 导入原文与录音页 0.1.5-C；不新开知识包列表 GET。
+    3. 按新增合并本文件 paths 下六条 GET，不得覆盖既有
+       POST /v1/knowledge/packs、POST /v1/knowledge/materials/upload-url、
+       POST /v1/knowledge/imports、GET /v1/knowledge/jobs/{id}、
+       POST /v1/knowledge/first-pack/skip、录音三条、GET /v1/home 及其它已有路径。
+       不得追加 GET /v1/knowledge/packs（列表）。
+    4. 按新增合并本文件 components.schemas 中的 KnowledgePackDetail、
+       KnowledgePackMap、KnowledgeMapNode、KnowledgeMapNodeKind、
+       KnowledgeMaterialItem、KnowledgeMaterialList、
+       KnowledgeMaterialReadUrlResponse、KnowledgePracticeCard、
+       KnowledgePracticeCardList、KnowledgePackLeaderboardEntry、
+       KnowledgePackLeaderboard。
+       不得用本文件覆盖或扩写现行 MaterialSource、JobStatus、KnowledgeJob、
+       ImportRequest、MaterialUploadUrlRequest、MaterialUploadUrlResponse、
+       KnowledgePack、KnowledgePackSummary、CrystalState、PersonSummary、
+       RecordingSource、RecordingNotesJob、ErrorBody。
+    5. 本文件为自洽而复述的 NextStep、AccountSummary、CrystalState、
+       PersonSummary、MaterialSource、ErrorBody 及 responses / parameters /
+       securitySchemes / headers 与现行保持同形，合并时必须保留现行对象，
+       不得用本文件覆盖这些复述项，也不得向 ErrorBody.code 追加新码。
+    6. 合并后，既有 POST /v1/knowledge/packs、A4 导入三条与录音三条行为
+       不变。本页「添加导入」的客户端约束见《C 契约 · 知识包页（v0.1.6-C · 2026-12-01）》：
+       必须传当前 pack_id，不得先 POST 空包。
+    7. 不新开出题、开局、分享、添加笔记、手动新增节点或知识包列表 GET；
+       不改 A1 路径与 next_step 枚举。不合并尚未进仓的 A4 0.1.2-C 列表补丁。
+    8. 合并后须跑 task gen。本文件不能当全文替换，也不能当作 A4 或录音原文的替代件。
+
+    正文见《C 契约 · 知识包页（v0.1.6-C · 2026-12-01）》。
+    对照基线 origin/main@e74c4972（现行 info.version 为 0.1.5-C）。
+servers:
+  - url: http://127.0.0.1:4710
+    description: 本地 API
+tags:
+  - name: Knowledge
+security:
+  - BearerAuth: []
+paths:
+  /v1/knowledge/packs/{pack_id}:
+    get:
+      operationId: getKnowledgePack
+      tags: [Knowledge]
+      summary: 读取当前学习者自己的知识包详情头
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/PackId"
+      responses:
+        "200":
+          description: 详情头。owned_by_me 必为 true。
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgePackDetail"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/packs/{pack_id}/map:
+    get:
+      operationId: getKnowledgePackMap
+      tags: [Knowledge]
+      summary: 读取该包知识地图（进行中与列表共用）
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/PackId"
+      responses:
+        "200":
+          description: 全量节点。当前攻克由服务端下发。不分页。
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgePackMap"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/packs/{pack_id}/materials:
+    get:
+      operationId: listKnowledgePackMaterials
+      tags: [Knowledge]
+      summary: 列出该包已导入的 A4 材料元数据
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/PackId"
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageCursor"
+      responses:
+        "200":
+          description: 材料元数据列表。默认不含录音材料。
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeMaterialList"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/materials/{material_id}/read-url:
+    get:
+      operationId: getKnowledgeMaterialReadUrl
+      tags: [Knowledge]
+      summary: 申请阅读用预签名 GET 地址
+      description: |
+        与 POST /v1/knowledge/materials/upload-url 分开。
+        不创建材料，不扣练习额度，额度用尽仍可签发，不返回付费锁。
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - name: material_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "200":
+          description: 已签发短时阅读地址
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeMaterialReadUrlResponse"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/packs/{pack_id}/practice-cards:
+    get:
+      operationId: listKnowledgePackPracticeCards
+      tags: [Knowledge]
+      summary: 只读列出该包刷题卡
+      description: |
+        不得把 knowledge_prefetch.stem 当作可作答题。
+        本路径不是出题或开局。无存量表时 items 必须为空。
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/PackId"
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageCursor"
+        - name: node_id
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "200":
+          description: 刷题卡只读列表
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgePracticeCardList"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/packs/{pack_id}/leaderboard:
+    get:
+      operationId: getKnowledgePackLeaderboard
+      tags: [Knowledge]
+      summary: 读取该包好友排行只读结构
+      description: |
+        单位为经验。计分规则不锁；锁定前每条 experience 必须为 0。
+        不得用 coins 或用量账本填充。单人空态与多人用「除自己外是否有其他成员」区分。
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/PackId"
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageCursor"
+      responses:
+        "200":
+          description: 排行只读结构
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgePackLeaderboard"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: access_token
+  parameters:
+    XRequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      schema:
+        type: string
+    PackId:
+      name: pack_id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    PageLimit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 50
+    PageCursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 1
+  headers:
+    XRequestId:
+      required: true
+      schema:
+        type: string
+  schemas:
+    NextStep:
+      type: string
+      enum: [NEED_ONBOARDING, NEED_FIRST_PACK, READY_HOME]
+    AccountSummary:
+      type: object
+      additionalProperties: false
+      required: [user_id, is_new_user, onboarding_completed, has_first_pack]
+      properties:
+        user_id:
+          type: string
+          minLength: 1
+        is_new_user:
+          type: boolean
+        onboarding_completed:
+          type: boolean
+        has_first_pack:
+          type: boolean
+    MaterialSource:
+      type: string
+      enum: [camera, file, paste_note]
+    CrystalState:
+      type: string
+      enum: [unlearned, dusty, half_cleared, mastered]
+    PersonSummary:
+      type: object
+      additionalProperties: false
+      required: [user_id, display_name]
+      properties:
+        user_id:
+          type: string
+          minLength: 1
+        display_name:
+          type: string
+          minLength: 1
+        avatar_url:
+          type: string
+          minLength: 1
+    KnowledgeMapNodeKind:
+      type: string
+      enum: [catalog, chapter, point]
+    KnowledgePackDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - pack_id
+        - title
+        - map_ready
+        - owned_by_me
+        - account
+        - next_step
+      properties:
+        pack_id:
+          type: string
+          minLength: 1
+        title:
+          type: string
+          description: 展示名，允许空字符串或服务端占位名。
+        map_ready:
+          type: boolean
+        owned_by_me:
+          type: boolean
+          description: 200 时必须为 true。他人的包不得走 200。
+        account:
+          $ref: "#/components/schemas/AccountSummary"
+        next_step:
+          $ref: "#/components/schemas/NextStep"
+    KnowledgeMapNode:
+      type: object
+      additionalProperties: false
+      required: [node_id, kind, title, position]
+      properties:
+        node_id:
+          type: string
+          minLength: 1
+        parent_id:
+          type: string
+          minLength: 1
+        kind:
+          $ref: "#/components/schemas/KnowledgeMapNodeKind"
+        title:
+          type: string
+        position:
+          type: integer
+          minimum: 0
+        crystal_state:
+          $ref: "#/components/schemas/CrystalState"
+        practice_card_count:
+          type: integer
+          minimum: 0
+        is_current:
+          type: boolean
+    KnowledgePackMap:
+      type: object
+      additionalProperties: false
+      required: [pack_id, nodes, account, next_step]
+      properties:
+        pack_id:
+          type: string
+          minLength: 1
+        current_node_id:
+          type: string
+          minLength: 1
+          nullable: true
+          description: |
+            按 position 第一个非 mastered 的 point。不存在时为省略或 null。
+            客户端不得自行改算法。
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/KnowledgeMapNode"
+        account:
+          $ref: "#/components/schemas/AccountSummary"
+        next_step:
+          $ref: "#/components/schemas/NextStep"
+    KnowledgeMaterialItem:
+      type: object
+      additionalProperties: false
+      required:
+        - material_id
+        - pack_id
+        - source
+        - content_type
+        - byte_size
+        - created_at
+      properties:
+        material_id:
+          type: string
+          minLength: 1
+        pack_id:
+          type: string
+          minLength: 1
+        source:
+          $ref: "#/components/schemas/MaterialSource"
+        content_type:
+          type: string
+          minLength: 1
+        byte_size:
+          type: integer
+          minimum: 1
+        filename:
+          type: string
+          minLength: 1
+        created_at:
+          type: string
+          format: date-time
+    KnowledgeMaterialList:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor, has_more, account, next_step]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KnowledgeMaterialItem"
+        next_cursor:
+          type: string
+        has_more:
+          type: boolean
+        account:
+          $ref: "#/components/schemas/AccountSummary"
+        next_step:
+          $ref: "#/components/schemas/NextStep"
+    KnowledgeMaterialReadUrlResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - material_id
+        - pack_id
+        - content_type
+        - read_url
+        - read_method
+        - expires_in
+        - account
+        - next_step
+      properties:
+        material_id:
+          type: string
+          minLength: 1
+        pack_id:
+          type: string
+          minLength: 1
+        content_type:
+          type: string
+          minLength: 1
+        byte_size:
+          type: integer
+          minimum: 1
+        filename:
+          type: string
+          minLength: 1
+        read_url:
+          type: string
+          minLength: 1
+        read_method:
+          type: string
+          enum: [GET]
+        expires_in:
+          type: integer
+          minimum: 1
+        account:
+          $ref: "#/components/schemas/AccountSummary"
+        next_step:
+          $ref: "#/components/schemas/NextStep"
+    KnowledgePracticeCard:
+      type: object
+      additionalProperties: false
+      required: [card_id, pack_id, node_id, position]
+      properties:
+        card_id:
+          type: string
+          minLength: 1
+        pack_id:
+          type: string
+          minLength: 1
+        node_id:
+          type: string
+          minLength: 1
+        position:
+          type: integer
+          minimum: 0
+        title:
+          type: string
+    KnowledgePracticeCardList:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor, has_more, account, next_step]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KnowledgePracticeCard"
+        next_cursor:
+          type: string
+        has_more:
+          type: boolean
+        account:
+          $ref: "#/components/schemas/AccountSummary"
+        next_step:
+          $ref: "#/components/schemas/NextStep"
+    KnowledgePackLeaderboardEntry:
+      type: object
+      additionalProperties: false
+      required: [user_id, display_name, is_self, rank, experience]
+      properties:
+        user_id:
+          type: string
+          minLength: 1
+        display_name:
+          type: string
+          minLength: 1
+        avatar_url:
+          type: string
+          minLength: 1
+        is_self:
+          type: boolean
+        rank:
+          type: integer
+          minimum: 1
+          description: 当前列表序号，不是已锁的竞技名次。
+        experience:
+          type: integer
+          minimum: 0
+          description: |
+            单位为经验。计分规则锁定前必须为 0。
+            不得用 coins 或用量账本填充。
+    KnowledgePackLeaderboard:
+      type: object
+      additionalProperties: false
+      required: [pack_id, items, next_cursor, has_more, account, next_step]
+      properties:
+        pack_id:
+          type: string
+          minLength: 1
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KnowledgePackLeaderboardEntry"
+        next_cursor:
+          type: string
+        has_more:
+          type: boolean
+        account:
+          $ref: "#/components/schemas/AccountSummary"
+        next_step:
+          $ref: "#/components/schemas/NextStep"
+    ErrorBody:
+      type: object
+      additionalProperties: false
+      required: [error, request_id]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - AUTH_REQUIRED
+                - AUTH_EXPIRED
+                - AUTH_FORBIDDEN
+                - AUTH_WRONG_REALM
+                - AUTH_ACCOUNT_NOT_FOUND
+                - AUTH_ACCOUNT_EXISTS
+                - AUTH_OTP_INVALID
+                - AUTH_OTP_EXPIRED
+                - AUTH_OTP_MAX_ATTEMPTS
+                - VALIDATION_INVALID_PHONE
+                - VALIDATION_UNSUPPORTED_REGION
+                - VALIDATION_UNSUPPORTED_LOCALE
+                - VALIDATION_INVALID_PURPOSE
+                - VALIDATION_INVALID_OTP_FORMAT
+                - VALIDATION_MISSING_FIELD
+                - VALIDATION_NICKNAME
+                - VALIDATION_INVALID_STEP
+                - VALIDATION_INVALID_STEP_ANSWER
+                - VALIDATION_STEP_OUT_OF_ORDER
+                - VALIDATION_INVALID_SOURCE
+                - VALIDATION_UNSUPPORTED_MEDIA
+                - VALIDATION_MEDIA_TOO_LARGE
+                - VALIDATION_MATERIAL_NOT_UPLOADED
+                - NOT_FOUND
+                - CONFLICT
+                - IDEMPOTENCY_KEY_MISMATCH
+                - RATE_LIMITED
+                - INTERNAL
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+        request_id:
+          type: string
+  responses:
+    Error400:
+      description: 缺少或非法的查询参数
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    Error401:
+      description: 未登录或令牌失效
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    Error403:
+      description: 令牌无权或错域，不是「他人的知识包」
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    Error404:
+      description: |
+        找不到对应内容。知识包或材料不存在，或不属于当前学习者，
+        一律用本码，不返回他人的知识包态。
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    Error500:
+      description: 未分类的服务端失败
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"

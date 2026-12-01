@@ -54,6 +54,7 @@ function compileOperation(spec, method, path, operation) {
     throw new Error(`${method.toUpperCase()} ${path} is missing operationId`)
   }
   const headers = []
+  const queryParams = []
   const declaredPath = new Map()
   for (const parameter of operation.parameters ?? []) {
     const resolved = resolveRef(spec, parameter)
@@ -75,6 +76,21 @@ function compileOperation(spec, method, path, operation) {
         throw new Error(`${operation.operationId} path parameter ${resolved.name} is not an identifier`)
       }
       declaredPath.set(resolved.name, { name: resolved.name, required: resolved.required !== false })
+      continue
+    }
+    if (resolved.in === 'query') {
+      const schema = resolved.schema ?? {}
+      if (schema.type !== 'string' && schema.type !== 'integer') {
+        throw new Error(`${operation.operationId} query parameter ${resolved.name} must be a string or integer`)
+      }
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(resolved.name)) {
+        throw new Error(`${operation.operationId} query parameter ${resolved.name} is not an identifier`)
+      }
+      queryParams.push({
+        name: resolved.name,
+        required: resolved.required === true,
+        type: schema.type,
+      })
       continue
     }
     throw new Error(`${operation.operationId} has a ${resolved.in} parameter, which this generator does not emit yet`)
@@ -118,6 +134,7 @@ function compileOperation(spec, method, path, operation) {
     method: method.toUpperCase(),
     path,
     pathParams,
+    queryParams,
     responseName,
     bodyName,
     bodyRequired,

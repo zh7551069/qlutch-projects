@@ -111,6 +111,14 @@ object CrystalStateValues {
     const val CrystalStateMastered: String = "mastered"
 }
 
+typealias KnowledgeMapNodeKind = String
+
+object KnowledgeMapNodeKindValues {
+    const val KnowledgeMapNodeKindCatalog: String = "catalog"
+    const val KnowledgeMapNodeKindChapter: String = "chapter"
+    const val KnowledgeMapNodeKindPoint: String = "point"
+}
+
 class HealthStatus(
     val status: String
 ) {
@@ -1307,6 +1315,365 @@ fun parseHomeSnapshotObject(root: JSONObject): HomeSnapshot {
     )
 }
 
+class KnowledgePackDetail(
+    val pack_id: String,
+    val title: String,
+    val map_ready: Boolean,
+    val owned_by_me: Boolean,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("pack_id", pack_id)
+    out.put("title", title)
+    out.put("map_ready", map_ready)
+    out.put("owned_by_me", owned_by_me)
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parseKnowledgePackDetail(text: String): KnowledgePackDetail {
+    return parseKnowledgePackDetailObject(JSONObject(text))
+}
+
+fun parseKnowledgePackDetailObject(root: JSONObject): KnowledgePackDetail {
+    return KnowledgePackDetail(
+        root.getString("pack_id"),
+        root.getString("title"),
+        root.getBoolean("map_ready"),
+        root.getBoolean("owned_by_me"),
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
+class KnowledgeMapNode(
+    val node_id: String,
+    val parent_id: String?,
+    val kind: String,
+    val title: String,
+    val position: Long,
+    val crystal_state: String?,
+    val practice_card_count: Long?,
+    val is_current: Boolean?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("node_id", node_id)
+    if (parent_id != null) out.put("parent_id", parent_id)
+    out.put("kind", kind)
+    out.put("title", title)
+    out.put("position", position)
+    if (crystal_state != null) out.put("crystal_state", crystal_state)
+    if (practice_card_count != null) out.put("practice_card_count", practice_card_count)
+    if (is_current != null) out.put("is_current", is_current)
+        return out
+    }
+}
+
+fun parseKnowledgeMapNode(text: String): KnowledgeMapNode {
+    return parseKnowledgeMapNodeObject(JSONObject(text))
+}
+
+fun parseKnowledgeMapNodeObject(root: JSONObject): KnowledgeMapNode {
+    return KnowledgeMapNode(
+        root.getString("node_id"),
+        if (root.has("parent_id") && !root.isNull("parent_id")) root.getString("parent_id") else null,
+        root.getString("kind"),
+        root.getString("title"),
+        root.getLong("position"),
+        if (root.has("crystal_state") && !root.isNull("crystal_state")) root.getString("crystal_state") else null,
+        if (root.has("practice_card_count") && !root.isNull("practice_card_count")) root.getLong("practice_card_count") else null,
+        if (root.has("is_current") && !root.isNull("is_current")) root.getBoolean("is_current") else null
+    )
+}
+
+class KnowledgePackMap(
+    val pack_id: String,
+    val current_node_id: String?,
+    val nodes: List<KnowledgeMapNode>,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("pack_id", pack_id)
+    if (current_node_id != null) out.put("current_node_id", current_node_id)
+    out.put("nodes", nodes)
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parseKnowledgePackMap(text: String): KnowledgePackMap {
+    return parseKnowledgePackMapObject(JSONObject(text))
+}
+
+fun parseKnowledgePackMapObject(root: JSONObject): KnowledgePackMap {
+    return KnowledgePackMap(
+        root.getString("pack_id"),
+        if (root.has("current_node_id") && !root.isNull("current_node_id")) root.getString("current_node_id") else null,
+        readKnowledgeMapNodeArray(root, "nodes"),
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
+class KnowledgeMaterialItem(
+    val material_id: String,
+    val pack_id: String,
+    val source: String,
+    val content_type: String,
+    val byte_size: Long,
+    val filename: String?,
+    val created_at: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("material_id", material_id)
+    out.put("pack_id", pack_id)
+    out.put("source", source)
+    out.put("content_type", content_type)
+    out.put("byte_size", byte_size)
+    if (filename != null) out.put("filename", filename)
+    out.put("created_at", created_at)
+        return out
+    }
+}
+
+fun parseKnowledgeMaterialItem(text: String): KnowledgeMaterialItem {
+    return parseKnowledgeMaterialItemObject(JSONObject(text))
+}
+
+fun parseKnowledgeMaterialItemObject(root: JSONObject): KnowledgeMaterialItem {
+    return KnowledgeMaterialItem(
+        root.getString("material_id"),
+        root.getString("pack_id"),
+        root.getString("source"),
+        root.getString("content_type"),
+        root.getLong("byte_size"),
+        if (root.has("filename") && !root.isNull("filename")) root.getString("filename") else null,
+        root.getString("created_at")
+    )
+}
+
+class KnowledgeMaterialList(
+    val items: List<KnowledgeMaterialItem>,
+    val next_cursor: String,
+    val has_more: Boolean,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("items", items)
+    out.put("next_cursor", next_cursor)
+    out.put("has_more", has_more)
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parseKnowledgeMaterialList(text: String): KnowledgeMaterialList {
+    return parseKnowledgeMaterialListObject(JSONObject(text))
+}
+
+fun parseKnowledgeMaterialListObject(root: JSONObject): KnowledgeMaterialList {
+    return KnowledgeMaterialList(
+        readKnowledgeMaterialItemArray(root, "items"),
+        root.getString("next_cursor"),
+        root.getBoolean("has_more"),
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
+class KnowledgeMaterialReadUrlResponse(
+    val material_id: String,
+    val pack_id: String,
+    val content_type: String,
+    val byte_size: Long?,
+    val filename: String?,
+    val read_url: String,
+    val read_method: String,
+    val expires_in: Long,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("material_id", material_id)
+    out.put("pack_id", pack_id)
+    out.put("content_type", content_type)
+    if (byte_size != null) out.put("byte_size", byte_size)
+    if (filename != null) out.put("filename", filename)
+    out.put("read_url", read_url)
+    out.put("read_method", read_method)
+    out.put("expires_in", expires_in)
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parseKnowledgeMaterialReadUrlResponse(text: String): KnowledgeMaterialReadUrlResponse {
+    return parseKnowledgeMaterialReadUrlResponseObject(JSONObject(text))
+}
+
+fun parseKnowledgeMaterialReadUrlResponseObject(root: JSONObject): KnowledgeMaterialReadUrlResponse {
+    return KnowledgeMaterialReadUrlResponse(
+        root.getString("material_id"),
+        root.getString("pack_id"),
+        root.getString("content_type"),
+        if (root.has("byte_size") && !root.isNull("byte_size")) root.getLong("byte_size") else null,
+        if (root.has("filename") && !root.isNull("filename")) root.getString("filename") else null,
+        root.getString("read_url"),
+        root.getString("read_method"),
+        root.getLong("expires_in"),
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
+class KnowledgePracticeCard(
+    val card_id: String,
+    val pack_id: String,
+    val node_id: String,
+    val position: Long,
+    val title: String?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("card_id", card_id)
+    out.put("pack_id", pack_id)
+    out.put("node_id", node_id)
+    out.put("position", position)
+    if (title != null) out.put("title", title)
+        return out
+    }
+}
+
+fun parseKnowledgePracticeCard(text: String): KnowledgePracticeCard {
+    return parseKnowledgePracticeCardObject(JSONObject(text))
+}
+
+fun parseKnowledgePracticeCardObject(root: JSONObject): KnowledgePracticeCard {
+    return KnowledgePracticeCard(
+        root.getString("card_id"),
+        root.getString("pack_id"),
+        root.getString("node_id"),
+        root.getLong("position"),
+        if (root.has("title") && !root.isNull("title")) root.getString("title") else null
+    )
+}
+
+class KnowledgePracticeCardList(
+    val items: List<KnowledgePracticeCard>,
+    val next_cursor: String,
+    val has_more: Boolean,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("items", items)
+    out.put("next_cursor", next_cursor)
+    out.put("has_more", has_more)
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parseKnowledgePracticeCardList(text: String): KnowledgePracticeCardList {
+    return parseKnowledgePracticeCardListObject(JSONObject(text))
+}
+
+fun parseKnowledgePracticeCardListObject(root: JSONObject): KnowledgePracticeCardList {
+    return KnowledgePracticeCardList(
+        readKnowledgePracticeCardArray(root, "items"),
+        root.getString("next_cursor"),
+        root.getBoolean("has_more"),
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
+class KnowledgePackLeaderboardEntry(
+    val user_id: String,
+    val display_name: String,
+    val avatar_url: String?,
+    val is_self: Boolean,
+    val rank: Long,
+    val experience: Long
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("user_id", user_id)
+    out.put("display_name", display_name)
+    if (avatar_url != null) out.put("avatar_url", avatar_url)
+    out.put("is_self", is_self)
+    out.put("rank", rank)
+    out.put("experience", experience)
+        return out
+    }
+}
+
+fun parseKnowledgePackLeaderboardEntry(text: String): KnowledgePackLeaderboardEntry {
+    return parseKnowledgePackLeaderboardEntryObject(JSONObject(text))
+}
+
+fun parseKnowledgePackLeaderboardEntryObject(root: JSONObject): KnowledgePackLeaderboardEntry {
+    return KnowledgePackLeaderboardEntry(
+        root.getString("user_id"),
+        root.getString("display_name"),
+        if (root.has("avatar_url") && !root.isNull("avatar_url")) root.getString("avatar_url") else null,
+        root.getBoolean("is_self"),
+        root.getLong("rank"),
+        root.getLong("experience")
+    )
+}
+
+class KnowledgePackLeaderboard(
+    val pack_id: String,
+    val items: List<KnowledgePackLeaderboardEntry>,
+    val next_cursor: String,
+    val has_more: Boolean,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("pack_id", pack_id)
+    out.put("items", items)
+    out.put("next_cursor", next_cursor)
+    out.put("has_more", has_more)
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parseKnowledgePackLeaderboard(text: String): KnowledgePackLeaderboard {
+    return parseKnowledgePackLeaderboardObject(JSONObject(text))
+}
+
+fun parseKnowledgePackLeaderboardObject(root: JSONObject): KnowledgePackLeaderboard {
+    return KnowledgePackLeaderboard(
+        root.getString("pack_id"),
+        readKnowledgePackLeaderboardEntryArray(root, "items"),
+        root.getString("next_cursor"),
+        root.getBoolean("has_more"),
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
 class ErrorBody(
     val error: ErrorBodyError,
     val request_id: String
@@ -1451,6 +1818,73 @@ class QlutchClient(private val baseUrl: String) {
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
         val raw = request("POST", "/v1/knowledge/packs", body?.toJSON()?.toString(), headers)
         val parsed = parseKnowledgePack(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun getKnowledgePack(pack_id: String, requestId: String = "", bearer: String = ""): ApiResponse<KnowledgePackDetail> {
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "", null, headers)
+        val parsed = parseKnowledgePackDetail(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun getKnowledgePackMap(pack_id: String, requestId: String = "", bearer: String = ""): ApiResponse<KnowledgePackMap> {
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/map", null, headers)
+        val parsed = parseKnowledgePackMap(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun listKnowledgePackMaterials(pack_id: String, limit: Int? = null, cursor: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<KnowledgeMaterialList> {
+        val queryParts = mutableListOf<String>()
+        if (limit != null) queryParts += "limit=" + limit
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        val path = "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/materials" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", path, null, headers)
+        val parsed = parseKnowledgeMaterialList(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun getKnowledgeMaterialReadUrl(material_id: String, requestId: String = "", bearer: String = ""): ApiResponse<KnowledgeMaterialReadUrlResponse> {
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", "/v1/knowledge/materials/" + java.net.URLEncoder.encode(material_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/read-url", null, headers)
+        val parsed = parseKnowledgeMaterialReadUrlResponse(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun listKnowledgePackPracticeCards(pack_id: String, limit: Int? = null, cursor: String? = null, node_id: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<KnowledgePracticeCardList> {
+        val queryParts = mutableListOf<String>()
+        if (limit != null) queryParts += "limit=" + limit
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        if (!node_id.isNullOrEmpty()) queryParts += "node_id=" + java.net.URLEncoder.encode(node_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        val path = "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/practice-cards" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", path, null, headers)
+        val parsed = parseKnowledgePracticeCardList(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun getKnowledgePackLeaderboard(pack_id: String, limit: Int? = null, cursor: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<KnowledgePackLeaderboard> {
+        val queryParts = mutableListOf<String>()
+        if (limit != null) queryParts += "limit=" + limit
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        val path = "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/leaderboard" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", path, null, headers)
+        val parsed = parseKnowledgePackLeaderboard(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
 
@@ -1621,6 +2055,46 @@ private fun readKnowledgePackSummaryArray(root: JSONObject, name: String): List<
     val out = ArrayList<KnowledgePackSummary>()
     for (i in 0 until arr.length()) {
         out.add(parseKnowledgePackSummaryObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readKnowledgeMapNodeArray(root: JSONObject, name: String): List<KnowledgeMapNode> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<KnowledgeMapNode>()
+    for (i in 0 until arr.length()) {
+        out.add(parseKnowledgeMapNodeObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readKnowledgeMaterialItemArray(root: JSONObject, name: String): List<KnowledgeMaterialItem> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<KnowledgeMaterialItem>()
+    for (i in 0 until arr.length()) {
+        out.add(parseKnowledgeMaterialItemObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readKnowledgePracticeCardArray(root: JSONObject, name: String): List<KnowledgePracticeCard> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<KnowledgePracticeCard>()
+    for (i in 0 until arr.length()) {
+        out.add(parseKnowledgePracticeCardObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readKnowledgePackLeaderboardEntryArray(root: JSONObject, name: String): List<KnowledgePackLeaderboardEntry> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<KnowledgePackLeaderboardEntry>()
+    for (i in 0 until arr.length()) {
+        out.add(parseKnowledgePackLeaderboardEntryObject(arr.getJSONObject(i)))
     }
     return out
 }
