@@ -849,10 +849,11 @@ class SplashBehaviorTest {
         assertTrue(manifest.contains("android:name=\".MainActivity\""))
         val shell = moduleFile("src/main/java/dev/qlutch/app/MainActivity.kt").readText()
         assertTrue(shell.contains("首页"))
-        assertTrue(shell.contains("做题"))
-        assertTrue(shell.contains("PK"))
+        assertTrue(shell.contains("Live"))
+        assertTrue(shell.contains("知识包"))
         assertTrue(shell.contains("好友"))
         assertTrue(shell.contains("我的"))
+        assertFalse(shell.contains("做题"))
     }
 
     private fun sha256(bytes: ByteArray): String {

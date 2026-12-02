@@ -4,7 +4,8 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..')
-const tabs = ['首页', '做题', 'PK', '好友', '我的']
+const phoneTabs = ['首页', 'Live', '知识包', '好友', '我的']
+const harmonyTabs = ['首页', '做题', 'PK', '好友', '我的']
 
 function text(rel) {
   return readFileSync(resolve(root, rel), 'utf8')
@@ -14,21 +15,23 @@ function same(left, right) {
   assert.equal(text(left), text(right), `${left} drifted from ${right}`)
 }
 
-const shells = [
-  ['apps/ios/Qlutch/ContentView.swift', 'BridgeTab('],
-  ['apps/android/app/src/main/java/dev/qlutch/app/MainActivity.kt', 'BridgeTab('],
-  ['apps/harmony/entry/src/main/ets/pages/Index.ets', 'BridgeTab('],
-]
-
-for (const [rel, marker] of shells) {
+function assertTabs(rel, marker, labels) {
   const source = text(rel)
   const count = source.split(marker).length - 1
   assert.equal(count, 5, `${rel} should reserve exactly five root tabs`)
-  for (const label of tabs) {
+  for (const label of labels) {
     assert.equal(source.includes(label), true, `${rel} missing ${label}`)
   }
   assert.equal(source.includes('知识地图'), false, `${rel} must not add a knowledge-map root tab`)
 }
+
+for (const rel of [
+  'apps/ios/Qlutch/ContentView.swift',
+  'apps/android/app/src/main/java/dev/qlutch/app/MainActivity.kt',
+]) {
+  assertTabs(rel, 'BridgeTab(', phoneTabs)
+}
+assertTabs('apps/harmony/entry/src/main/ets/pages/Index.ets', 'BridgeTab(', harmonyTabs)
 
 for (const rel of [
   'packages/contracts/gen/go/client.go',

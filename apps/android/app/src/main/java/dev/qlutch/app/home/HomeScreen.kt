@@ -131,6 +131,7 @@ fun HomeScreen(
     bottomInset: Dp = 0.dp,
     onDrawerChange: (Boolean) -> Unit = {},
     onImportChange: (Boolean) -> Unit = {},
+    onBeginLearn: () -> Unit = {},
 ) {
     var live by remember { mutableStateOf(HomeRules.unavailable()) }
     var preview by remember { mutableIntStateOf(-1) }
@@ -171,7 +172,7 @@ fun HomeScreen(
             onLive = { preview = -1 },
         )
         if (!drawer) {
-            HomeDock(bottomInset) { notice = it }
+            HomeDock(bottomInset, { notice = it }, onBeginLearn)
         }
         if (drawer) {
             Popup(properties = PopupProperties(focusable = true)) {
@@ -314,7 +315,7 @@ private fun HomeColumn(
 }
 
 @Composable
-private fun BoxScope.HomeDock(bottomInset: Dp, onEntry: (String) -> Unit) {
+private fun BoxScope.HomeDock(bottomInset: Dp, onEntry: (String) -> Unit, onBeginLearn: () -> Unit) {
     Box(
         Modifier
             .align(Alignment.BottomCenter)
@@ -344,8 +345,8 @@ private fun BoxScope.HomeDock(bottomInset: Dp, onEntry: (String) -> Unit) {
                 .shadow(8.dp, CircleShape)
                 .clip(CircleShape)
                 .background(ink)
-                .clickable { onEntry("对局入口已留，对局页不在本包") }
-                .semantics { contentDescription = "PK" },
+                .clickable(onClick = onBeginLearn)
+                .semantics { contentDescription = "开始学习" },
             contentAlignment = Alignment.Center,
         ) {
             HomeAsset(HomeArt.fabGamepad, Modifier.size(40.dp))
