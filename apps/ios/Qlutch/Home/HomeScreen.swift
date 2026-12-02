@@ -4,10 +4,12 @@ struct HomeScreen: View {
     let accessToken: String
     var onDrawerChange: (Bool) -> Void = { _ in }
     var onImportChange: (Bool) -> Void = { _ in }
+    var onSchoolChange: (Bool) -> Void = { _ in }
     var onBeginLearn: () -> Void = {}
     @State private var live = HomeRules.unavailable()
     @State private var preview = -1
     @State private var drawer = false
+    @State private var schoolOpen = false
     @State private var notice = ""
     @State private var importEntry: ImportEntry?
     @State private var knownPacks: [KnownPack] = []
@@ -21,7 +23,7 @@ struct HomeScreen: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             column
-            if !drawer {
+            if !drawer && !schoolOpen {
                 dock
             }
             if drawer {
@@ -45,6 +47,17 @@ struct HomeScreen: View {
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            if schoolOpen {
+                SchoolLockedPage(
+                    onBack: { setSchool(false) },
+                    onPending: { notice = SchoolBoard.pending }
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            if notice == SchoolBoard.pending {
+                PendingToast(message: SchoolBoard.pending)
+                    .onTapGesture { notice = "" }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(HomeTone.page)
@@ -58,12 +71,18 @@ struct HomeScreen: View {
         .onDisappear {
             onDrawerChange(false)
             onImportChange(false)
+            onSchoolChange(false)
         }
     }
 
     private func setDrawer(_ open: Bool) {
         drawer = open
         onDrawerChange(open)
+    }
+
+    private func setSchool(_ open: Bool) {
+        schoolOpen = open
+        onSchoolChange(open)
     }
 
     private var column: some View {
@@ -94,6 +113,8 @@ struct HomeScreen: View {
                         InviteCardView(card: card) { notice = "接受邀约只留入口，应战不在本包" }
                     }
                 }
+                SchoolCardSection(onOpen: { setSchool(true) })
+                PopularPackSection(onPending: { notice = SchoolBoard.pending })
                 section(HomeRules.titlePk, seeAll: true)
                 if let empty = view.pkEmpty {
                     emptyText(empty)
@@ -563,7 +584,7 @@ private struct SearchMark: View {
     }
 }
 
-private struct HomeAsset: View {
+struct HomeAsset: View {
     let name: String
     var crop = false
     var body: some View {

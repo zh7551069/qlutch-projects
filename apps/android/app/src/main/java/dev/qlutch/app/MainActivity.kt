@@ -100,6 +100,7 @@ private fun Shell(accessToken: String) {
     var selected by remember { mutableStateOf(0) }
     var homeDrawer by remember { mutableStateOf(false) }
     var homeImport by remember { mutableStateOf(false) }
+    var homeSchool by remember { mutableStateOf(false) }
     var beginOpen by remember { mutableStateOf(false) }
     var beginExpanded by remember { mutableStateOf(false) }
     var beginNotice by remember { mutableStateOf(false) }
@@ -107,8 +108,8 @@ private fun Shell(accessToken: String) {
     var openedPack by remember { mutableStateOf<String?>(null) }
     var hideDock by remember { mutableStateOf(false) }
     val linked = PackLink.packId
-    LaunchedEffect(homeDrawer, homeImport, selected) {
-        if (homeDrawer || homeImport || selected != 0) beginOpen = false
+    LaunchedEffect(homeDrawer, homeImport, homeSchool, selected) {
+        if (homeDrawer || homeImport || homeSchool || selected != 0) beginOpen = false
         if (selected != 4) hideDock = false
     }
     val density = LocalDensity.current
@@ -129,7 +130,8 @@ private fun Shell(accessToken: String) {
                 bottomInset = bottomInset,
                 onDrawerChange = { homeDrawer = it },
                 onImportChange = { homeImport = it },
-                onBeginLearn = { if (!homeDrawer && !homeImport) beginOpen = true },
+                onSchoolChange = { homeSchool = it },
+                onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) beginOpen = true },
             )
         } else if (selected == 1) {
             LiveHomePage(accessToken, bottomInset)
@@ -148,7 +150,7 @@ private fun Shell(accessToken: String) {
         } else if (selected == 3) {
             FriendsPage(bottomInset, accessToken, onLive = { selected = 1 })
         }
-        if (beginOpen && selected == 0 && linked.isNullOrEmpty() && openedPack.isNullOrEmpty()) {
+        if (beginOpen && selected == 0 && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty()) {
             BeginLearnSheet(
                 expanded = beginExpanded,
                 mode = learnMode,
@@ -162,7 +164,7 @@ private fun Shell(accessToken: String) {
         if (beginNotice && beginOpen) {
             Box(Modifier.align(Alignment.Center)) { PendingToast(ShellCopy.notStarted) }
         }
-        if (!homeDrawer && !homeImport && linked.isNullOrEmpty() && openedPack.isNullOrEmpty() && !hideDock) {
+        if (!homeDrawer && !homeImport && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty() && !hideDock) {
             TabFooter(selected, bottomInset) { selected = it }
         }
     }
