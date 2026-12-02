@@ -106,10 +106,7 @@ func (s *Service) TestingSeedDirectory(official bool, item DirectorySeed) error 
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.store.SaveDirectory(context.Background(), official, directoryPack{
-		PackID: item.PackID, Title: item.Title, Color: item.Color, CardCount: item.CardCount,
-		Badges: item.Badges, LevelID: item.LevelID, SubjectID: item.SubjectID, SchoolID: item.SchoolID,
-	})
+	return s.store.SaveDirectory(context.Background(), official, directoryPack(item))
 }
 
 func (s *Service) account(ctx context.Context, accessToken string) (identity.AccountSnapshot, *Error) {
