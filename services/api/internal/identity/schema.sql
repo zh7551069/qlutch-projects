@@ -33,15 +33,23 @@ DO $$
 DECLARE
     constraint_name text;
 BEGIN
+    -- Materialize this schema's checks before pg_get_constraintdef. That
+    -- function opens the constraint's table, and a parallel test dropping
+    -- another schema can otherwise fail the scan with
+    -- "could not open relation with OID".
     FOR constraint_name IN
-        SELECT con.conname
-        FROM pg_constraint con
-        JOIN pg_class rel ON rel.oid = con.conrelid
-        JOIN pg_namespace nsp ON nsp.oid = rel.relnamespace
-        WHERE nsp.nspname = current_schema()
-          AND rel.relname = 'identity_onboarding_answers'
-          AND con.contype = 'c'
-          AND pg_get_constraintdef(con.oid) ILIKE '%step_id%'
+        WITH mine AS MATERIALIZED (
+            SELECT con.oid, con.conname
+            FROM pg_constraint con
+            JOIN pg_class rel ON rel.oid = con.conrelid
+            JOIN pg_namespace nsp ON nsp.oid = rel.relnamespace
+            WHERE nsp.nspname = current_schema()
+              AND rel.relname = 'identity_onboarding_answers'
+              AND con.contype = 'c'
+        )
+        SELECT mine.conname
+        FROM mine
+        WHERE pg_get_constraintdef(mine.oid) ILIKE '%step_id%'
     LOOP
         EXECUTE format('ALTER TABLE identity_onboarding_answers DROP CONSTRAINT %I', constraint_name);
     END LOOP;
