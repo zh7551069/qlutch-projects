@@ -50,6 +50,8 @@ import dev.qlutch.app.shell.FriendsPage
 import dev.qlutch.app.shell.LearnMode
 import dev.qlutch.app.shell.PackHomePage
 import dev.qlutch.app.shell.PendingSlot
+import dev.qlutch.app.shell.PendingToast
+import dev.qlutch.app.shell.ShellCopy
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,6 +101,7 @@ private fun Shell(accessToken: String) {
     var homeImport by remember { mutableStateOf(false) }
     var beginOpen by remember { mutableStateOf(false) }
     var beginExpanded by remember { mutableStateOf(false) }
+    var beginNotice by remember { mutableStateOf(false) }
     var learnMode by remember { mutableStateOf(LearnMode.Memory) }
     var openedPack by remember { mutableStateOf<String?>(null) }
     val linked = PackLink.packId
@@ -128,11 +131,11 @@ private fun Shell(accessToken: String) {
         } else if (selected == 1 || selected == 4) {
             PendingSlot(bottomInset)
         } else if (selected == 2) {
-            PackHomePage(bottomInset, onLive = { selected = 1 }, onOpenPack = { id ->
+            PackHomePage(bottomInset, accessToken, onLive = { selected = 1 }, onOpenPack = { id ->
                 if (id.isNotEmpty()) openedPack = id
             })
         } else if (selected == 3) {
-            FriendsPage(bottomInset, onLive = { selected = 1 })
+            FriendsPage(bottomInset, accessToken, onLive = { selected = 1 })
         }
         if (beginOpen && selected == 0 && linked.isNullOrEmpty() && openedPack.isNullOrEmpty()) {
             BeginLearnSheet(
@@ -140,10 +143,13 @@ private fun Shell(accessToken: String) {
                 mode = learnMode,
                 onMode = { learnMode = it },
                 onExpand = { beginExpanded = true },
-                onStart = {},
+                onStart = { beginNotice = true },
                 onLive = { selected = 1 },
-                onDismiss = { beginOpen = false },
+                onDismiss = { beginOpen = false; beginNotice = false },
             )
+        }
+        if (beginNotice && beginOpen) {
+            Box(Modifier.align(Alignment.Center)) { PendingToast(ShellCopy.notStarted) }
         }
         if (!homeDrawer && !homeImport && linked.isNullOrEmpty() && openedPack.isNullOrEmpty()) {
             TabFooter(selected, bottomInset) { selected = it }

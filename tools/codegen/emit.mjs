@@ -174,7 +174,7 @@ export function emitTS(model) {
     .filter((schema) => schema.kind === 'object')
     .map((schema) => {
       const fields = schema.fields
-        .map((field) => `  ${field.jsonName}${tsOptional(field)}: ${tsType(field)}`)
+        .map((field) => `  ${codeName(field.jsonName, 'ts')}${tsOptional(field)}: ${tsType(field)}`)
         .join('\n')
       return `export interface ${schema.name} {\n${fields}\n}`
     })
@@ -327,6 +327,14 @@ function tsTypeOf(type) {
   }
 }
 
+function codeName(name, lang) {
+  if (name !== 'private') return name
+  if (lang === 'tick') return '`private`'
+  if (lang === 'ts') return '"private"'
+  if (lang === 'ark') return 'privateGroup'
+  return name
+}
+
 export function emitSwift(model) {
   const needsJSON = modelUsesJSON(model)
   const aliases = model.schemas
@@ -342,7 +350,7 @@ export function emitSwift(model) {
     .filter((schema) => schema.kind === 'object')
     .map((schema) => {
       const fields = schema.fields
-        .map((field) => `    public let ${field.jsonName}: ${swiftFieldType(model, field)}`)
+        .map((field) => `    public let ${codeName(field.jsonName, 'tick')}: ${swiftFieldType(model, field)}`)
         .join('\n')
       const constants = schema.fields
         .flatMap((field) =>
@@ -646,7 +654,7 @@ fun parse${schema.name}Object(root: JSONObject): ${schema.name} {
 }`
   }
   const params = schema.fields
-    .map((field) => `    val ${field.jsonName}: ${kotlinFieldType(model, field)}`)
+    .map((field) => `    val ${codeName(field.jsonName, 'tick')}: ${kotlinFieldType(model, field)}`)
     .join(',\n')
   const reads = schema.fields.map((field) => kotlinRead(model, byName, schema, field)).join(',\n        ')
   const writes = schema.fields
@@ -676,19 +684,20 @@ fun parse${schema.name}Object(root: JSONObject): ${schema.name} {
 
 function kotlinWrite(model, field) {
   const type = field.type
+  const ident = codeName(field.jsonName, 'tick')
   if (!field.required || field.nullable) {
     if (type.kind === 'ref' && schemaByName(model, type.name).kind === 'object') {
-      return `if (${field.jsonName} != null) out.put("${field.jsonName}", ${field.jsonName}.toJSON())`
+      return `if (${ident} != null) out.put("${field.jsonName}", ${ident}.toJSON())`
     }
     if (type.kind === 'array') {
-      return `if (${field.jsonName} != null) out.put("${field.jsonName}", JSONArray(${field.jsonName}))`
+      return `if (${ident} != null) out.put("${field.jsonName}", JSONArray(${ident}))`
     }
-    return `if (${field.jsonName} != null) out.put("${field.jsonName}", ${field.jsonName})`
+    return `if (${ident} != null) out.put("${field.jsonName}", ${ident})`
   }
   if (type.kind === 'ref' && schemaByName(model, type.name).kind === 'object') {
-    return `out.put("${field.jsonName}", ${field.jsonName}.toJSON())`
+    return `out.put("${field.jsonName}", ${ident}.toJSON())`
   }
-  return `out.put("${field.jsonName}", ${field.jsonName})`
+  return `out.put("${field.jsonName}", ${ident})`
 }
 
 function kotlinRead(model, byName, schema, field) {
@@ -749,7 +758,7 @@ export function emitArkTS(model) {
     .filter((schema) => schema.kind === 'object')
     .map((schema) => {
       const fields = schema.fields
-        .map((field) => `  ${field.jsonName}: ${arkFieldType(model, field)} = ${arkInitial(model, field)}`)
+        .map((field) => `  ${codeName(field.jsonName, 'ark')}: ${arkFieldType(model, field)} = ${arkInitial(model, field)}`)
         .join('\n')
       return `export class ${schema.name} {\n${fields}\n}`
     })
@@ -779,7 +788,7 @@ export function emitArkTS(model) {
   const writers = [
     ...new Set(model.operations.map((operation) => operation.bodyName).filter(Boolean)),
   ]
-    .map((name) => `function write${name}(body: ${name}): string {\n  return JSON.stringify(body)\n}`)
+    .map((name) => emitArkWriter(model, name))
     .join('\n\n')
   const readers = model.schemas
     .filter((schema) => schema.kind === 'object')
@@ -922,28 +931,44 @@ ${queryLines}  return request(joinURL(baseUrl, ${pathName}), http.RequestMethod.
 }`
 }
 
+function emitArkWriter(model, name) {
+  const schema = model.schemas.find((item) => item.name === name)
+  if (!schema || !schema.fields.some((field) => codeName(field.jsonName, 'ark') !== field.jsonName)) {
+    return `function write${name}(body: ${name}): string {\n  return JSON.stringify(body)\n}`
+  }
+  const lines = schema.fields.map((field) => {
+    const prop = codeName(field.jsonName, 'ark')
+    if (!field.required || field.nullable) {
+      return `  if (body.${prop} !== undefined && body.${prop} !== null) payload['${field.jsonName}'] = body.${prop}`
+    }
+    return `  payload['${field.jsonName}'] = body.${prop}`
+  })
+  return `function write${name}(body: ${name}): string {\n  const payload: Record<string, Object> = {}\n${lines.join('\n')}\n  return JSON.stringify(payload)\n}`
+}
+
 function emitArkReader(model, schema) {
   const lines = schema.fields.map((field) => {
+    const prop = codeName(field.jsonName, 'ark')
     if (field.type.kind === 'map' && field.type.value.kind === 'string') {
-      return `  body.${field.jsonName} = readStringMap(parsed['${field.jsonName}'])`
+      return `  body.${prop} = readStringMap(parsed['${field.jsonName}'])`
     }
     if (field.type.kind === 'json') {
-      return `  body.${field.jsonName} = readJSONText(parsed['${field.jsonName}'])`
+      return `  body.${prop} = readJSONText(parsed['${field.jsonName}'])`
     }
     if (field.type.kind === 'array' && field.type.item.kind === 'ref') {
-      return `  body.${field.jsonName} = read${field.type.item.name}Array(parsed['${field.jsonName}'])`
+      return `  body.${prop} = read${field.type.item.name}Array(parsed['${field.jsonName}'])`
     }
     if (field.type.kind === 'ref' && schemaByName(model, field.type.name).kind === 'object') {
-      return `  const ${field.jsonName}Value = parsed['${field.jsonName}']
-  if (${field.jsonName}Value !== undefined && ${field.jsonName}Value !== null) {
-    body.${field.jsonName} = read${field.type.name}(${field.jsonName}Value as Record<string, Object>)
+      return `  const ${prop}Value = parsed['${field.jsonName}']
+  if (${prop}Value !== undefined && ${prop}Value !== null) {
+    body.${prop} = read${field.type.name}(${prop}Value as Record<string, Object>)
   }`
     }
-    return `  const ${field.jsonName}Value = parsed['${field.jsonName}']
-  if (${field.jsonName}Value === null) {
-    body.${field.jsonName} = ${arkNullValue(model, field)}
-  } else if (${field.jsonName}Value !== undefined) {
-    body.${field.jsonName} = ${field.jsonName}Value as ${arkCastType(model, field)}
+    return `  const ${prop}Value = parsed['${field.jsonName}']
+  if (${prop}Value === null) {
+    body.${prop} = ${arkNullValue(model, field)}
+  } else if (${prop}Value !== undefined) {
+    body.${prop} = ${prop}Value as ${arkCastType(model, field)}
   }`
   })
   return `function read${schema.name}(parsed: Record<string, Object>): ${schema.name} {

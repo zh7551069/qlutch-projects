@@ -348,9 +348,11 @@ func TestKnowledgeSkip(t *testing.T) {
 
 type knowledgeHarness struct {
 	know   *knowledge.Service
+	ident  *identity.Service
 	blobs  *knowledge.MemoryBlobs
 	queue  *knowledge.MemoryQueue
 	client *qlutchapi.Client
+	srv    *Server
 	base   string
 	http   *http.Client
 }
@@ -381,13 +383,16 @@ func newKnowledgeWith(t *testing.T, identStore identity.Store, knowStore knowled
 	if err != nil {
 		t.Fatal(err)
 	}
-	httpSrv := httptest.NewServer(NewWithKnowledge(nil, ident, know).Handler(nil))
+	srv := NewWithKnowledge(nil, ident, know)
+	httpSrv := httptest.NewServer(srv.Handler(nil))
 	t.Cleanup(httpSrv.Close)
 	return &knowledgeHarness{
 		know:   know,
+		ident:  ident,
 		blobs:  blobs,
 		queue:  queue,
 		client: &qlutchapi.Client{BaseURL: httpSrv.URL, HTTP: httpSrv.Client()},
+		srv:    srv,
 		base:   httpSrv.URL,
 		http:   httpSrv.Client(),
 	}

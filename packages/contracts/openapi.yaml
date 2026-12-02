@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Qlutch API
-  version: 0.1.10-C
+  version: 0.1.11-C
   description: |
     在脚手架探针之上扩展新用户流程 A1 身份域，并追加 A4 知识域（知识包、预签名上传、导入受理、作业查询与跳过首包）。
     平台约定见 I03；正文见《新用户流程 A1 身份契约》v0.1.0-C 与《新用户流程 A4 知识包与导入受理契约》v0.1.1-C。
@@ -13,6 +13,7 @@ info:
     本版本合并知识包页契约补丁 v0.1.7-C；无新路径、无新 schema；本页 267:2 追加出图在追加前已有节点时，禁止整表删除再整张写入，必须保留已有节点与已有 point 的四态；当前攻克算法不变。不覆盖 A4 导入原文、录音页 0.1.5-C 与 0.1.6-C 只读六条。
     本版本合并知识包页契约补丁 v0.1.8-C；无新路径、无新 schema；本页 267:2 追加出图在追加前已有节点时，0.1.7-C 保留规则仍然有效；本次出图只新增节点，禁止按标题或其它键对齐、合并或替换；已有节点字段保持不变；每一个本次新增节点都排在每一个已有节点之后，其 position 必须严格大于已有最大 position；当前攻克算法不变。不覆盖 A4 导入原文、录音页 0.1.5-C、0.1.6-C 只读六条与 0.1.7-C 保留说明。
     本版本合并知识包页契约补丁 v0.1.10-C；无新路径、无新 schema；本页 267:2 追加出图在追加前已有节点时，新节点的 parent_id 不得指向追加前已有的任何节点；新节点只形成接在已有地图之后的一段。0.1.7-C 保留规则与 0.1.8-C 接末尾规则仍然有效。不覆盖 A4 导入原文、录音页 0.1.5-C、0.1.6-C 只读六条、0.1.7-C 保留说明与 0.1.8-C 接末尾说明。
+    本版本合并 qh-9 三页功能做完增量：登记目录与筛选读取、知识包编辑／分享／移动／复制／归档、学习组、邀请、打招呼、会话消息，以及聊天内生成题目、分享包、附件、每日测验和礼盒。不改 0.1.10-C 已有 path 语义。空 body 的 POST /v1/knowledge/packs 仍只建空包，不增加名称或颜色字段。
 servers:
   - url: http://127.0.0.1:4710
     description: 本地 API
@@ -21,6 +22,8 @@ tags:
   - name: Identity
   - name: Knowledge
   - name: Home
+  - name: Social
+  - name: Chat
 security:
   - BearerAuth: []
 paths:
@@ -361,6 +364,44 @@ paths:
           $ref: "#/components/responses/Error403"
         "404":
           $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      operationId: updateKnowledgePack
+      tags: [Knowledge]
+      summary: 编辑知识包名称与颜色并保存
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/PackId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KnowledgePackUpdateRequest"
+      responses:
+        "200":
+          description: 更新后的目录行
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogPack"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
         "500":
           $ref: "#/components/responses/Error500"
   /v1/knowledge/packs/{pack_id}/map:
@@ -794,6 +835,762 @@ paths:
           $ref: "#/components/responses/Error429"
         "500":
           $ref: "#/components/responses/Error500"
+  /v1/knowledge/catalog/mine:
+    get:
+      operationId: listMyKnowledgeCatalog
+      tags: [Knowledge]
+      summary: 我的知识包真实目录
+      description: 默认不含已归档包。空列表为 items 空数组，仍是 200。
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageCursor"
+      responses:
+        "200":
+          description: 我的知识包目录
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogPackList"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/catalog/public:
+    get:
+      operationId: listPublicKnowledgeCatalog
+      tags: [Knowledge]
+      summary: 公共知识包目录
+      description: 筛选查询均为可选。无筛选时返回默认公共目录。
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageCursor"
+        - name: level_id
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+        - name: subject_id
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+        - name: school_id
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "200":
+          description: 公共知识包目录
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogPackList"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/catalog/official:
+    get:
+      operationId: listOfficialKnowledgeCatalog
+      tags: [Knowledge]
+      summary: 官方知识包目录
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageCursor"
+      responses:
+        "200":
+          description: 官方知识包目录
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogPackList"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/catalog/filters:
+    get:
+      operationId: listKnowledgeCatalogFilters
+      tags: [Knowledge]
+      summary: 水平、科目与学校筛选项
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+      responses:
+        "200":
+          description: 筛选项。学校街道或同学数未知时对应字段为空。
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogFilters"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/packs/{pack_id}/shares:
+    post:
+      operationId: createKnowledgePackShare
+      tags: [Knowledge]
+      summary: 分享知识包
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/PackId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KnowledgePackShareRequest"
+      responses:
+        "201":
+          description: 已创建分享
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgePackShare"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/packs/{pack_id}/moves:
+    post:
+      operationId: moveKnowledgePack
+      tags: [Knowledge]
+      summary: 移动知识包到所选目标知识包
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/PackId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KnowledgePackMoveRequest"
+      responses:
+        "200":
+          description: 已记录移动
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgePackMove"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/packs/{pack_id}/copies:
+    post:
+      operationId: copyKnowledgePack
+      tags: [Knowledge]
+      summary: 复制到我的知识包
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/PackId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: 已生成副本
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogPack"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/knowledge/packs/{pack_id}/archive:
+    post:
+      operationId: archiveKnowledgePack
+      tags: [Knowledge]
+      summary: 归档知识包
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/PackId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: 已归档。默认不再出现在我的目录。
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgePackArchive"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/social/study-groups:
+    post:
+      operationId: createStudyGroup
+      tags: [Social]
+      summary: 创建学习组
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudyGroupCreateRequest"
+      responses:
+        "201":
+          description: 已创建学习组
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyGroup"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/social/invite-link:
+    get:
+      operationId: getSocialInviteLink
+      tags: [Social]
+      summary: 读取复制链接、二维码和系统分享所用的邀请地址
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+      responses:
+        "200":
+          description: 邀请地址
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialInviteLink"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/social/invites:
+    post:
+      operationId: createSocialInvite
+      tags: [Social]
+      summary: 邀请一位已有账号
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialInviteRequest"
+      responses:
+        "201":
+          description: 已创建邀请
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialInvite"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/social/greetings:
+    post:
+      operationId: createSocialGreeting
+      tags: [Social]
+      summary: 向一位已有账号打招呼
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialGreetingRequest"
+      responses:
+        "201":
+          description: 已打招呼
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialGreeting"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/chats:
+    get:
+      operationId: listChats
+      tags: [Chat]
+      summary: 好友入口会话列表
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageCursor"
+      responses:
+        "200":
+          description: 会话列表
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatList"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/chats/{conversation_id}/messages:
+    get:
+      operationId: listChatMessages
+      tags: [Chat]
+      summary: 按时间升序读取文本与公式消息
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/ConversationId"
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageCursor"
+      responses:
+        "200":
+          description: 消息历史
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessageList"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      operationId: createChatMessage
+      tags: [Chat]
+      summary: 发送文本或公式
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/ConversationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatMessageCreateRequest"
+      responses:
+        "201":
+          description: 已发送的消息
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/chats/{conversation_id}/quizzes:
+    post:
+      operationId: createChatQuiz
+      tags: [Chat]
+      summary: 在会话内生成题目
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/ConversationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatQuizCreateRequest"
+      responses:
+        "201":
+          description: 已生成题目。作答页不在本增量。
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatQuiz"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/chats/{conversation_id}/pack-shares:
+    post:
+      operationId: createChatPackShare
+      tags: [Chat]
+      summary: 在会话内分享知识包
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/ConversationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatPackShareRequest"
+      responses:
+        "201":
+          description: 已分享知识包
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatPackShare"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/chats/{conversation_id}/attachments/upload-url:
+    post:
+      operationId: createChatAttachmentUploadUrl
+      tags: [Chat]
+      summary: 申请聊天文件或图片的预签名上传
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/ConversationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatAttachmentUploadRequest"
+      responses:
+        "201":
+          description: 已签发上传地址
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatAttachmentUpload"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/chats/{conversation_id}/attachments:
+    post:
+      operationId: createChatAttachment
+      tags: [Chat]
+      summary: 把已上传对象附到会话
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/ConversationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatAttachmentCreateRequest"
+      responses:
+        "201":
+          description: 已附到该会话
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatAttachmentAttached"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/chats/{conversation_id}/daily-quizzes:
+    post:
+      operationId: upsertChatDailyQuiz
+      tags: [Chat]
+      summary: 设置会话每日测验
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/ConversationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatDailyQuizRequest"
+      responses:
+        "200":
+          description: 当前每日测验设置
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatDailyQuiz"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /v1/chats/{conversation_id}/gifts:
+    post:
+      operationId: createChatGift
+      tags: [Chat]
+      summary: 赠送超级小心心
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - $ref: "#/components/parameters/ConversationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatGiftCreateRequest"
+      responses:
+        "201":
+          description: 已赠送
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatGift"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
 components:
   securitySchemes:
     BearerAuth:
@@ -834,6 +1631,13 @@ components:
       name: cursor
       in: query
       required: false
+      schema:
+        type: string
+        minLength: 1
+    ConversationId:
+      name: conversation_id
+      in: path
+      required: true
       schema:
         type: string
         minLength: 1
@@ -1875,6 +2679,463 @@ components:
           $ref: "#/components/schemas/AccountSummary"
         next_step:
           $ref: "#/components/schemas/NextStep"
+    PackPermission:
+      type: string
+      enum: [view, edit]
+    ChatMessageKind:
+      type: string
+      enum: [text, formula]
+    ChatQuizScope:
+      type: string
+      enum: [pack, topic]
+    ChatAttachmentKind:
+      type: string
+      enum: [file, image]
+    ChatGiftKind:
+      type: string
+      enum: [super_heart]
+    CatalogPack:
+      type: object
+      additionalProperties: false
+      required: [pack_id, title, color, card_count]
+      properties:
+        pack_id:
+          type: string
+          minLength: 1
+        title:
+          type: string
+        color:
+          type: string
+          description: "# 加 6 位十六进制，对应色条。"
+          minLength: 7
+          maxLength: 7
+        card_count:
+          type: integer
+          minimum: 0
+          description: 本页「N 张」只许用这个字段。
+        badges:
+          type: array
+          items:
+            type: string
+            minLength: 1
+    CatalogPackList:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogPack"
+        next_cursor:
+          type: string
+    CatalogFilterOption:
+      type: object
+      additionalProperties: false
+      required: [id, label]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        label:
+          type: string
+          minLength: 1
+    CatalogSchoolOption:
+      type: object
+      additionalProperties: false
+      required: [id, name, street, classmate_count]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+        street:
+          type: string
+          nullable: true
+        classmate_count:
+          type: integer
+          nullable: true
+          minimum: 0
+    CatalogFilters:
+      type: object
+      additionalProperties: false
+      required: [levels, subjects, schools]
+      properties:
+        levels:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogFilterOption"
+        subjects:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogFilterOption"
+        schools:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogSchoolOption"
+    KnowledgePackUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [title, color]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        color:
+          type: string
+          minLength: 7
+          maxLength: 7
+    KnowledgePackShareRequest:
+      type: object
+      additionalProperties: false
+      required: [permission]
+      properties:
+        permission:
+          $ref: "#/components/schemas/PackPermission"
+    KnowledgePackShare:
+      type: object
+      additionalProperties: false
+      required: [share_id, pack_id, permission]
+      properties:
+        share_id:
+          type: string
+          minLength: 1
+        pack_id:
+          type: string
+          minLength: 1
+        permission:
+          $ref: "#/components/schemas/PackPermission"
+    KnowledgePackMoveRequest:
+      type: object
+      additionalProperties: false
+      required: [target_pack_id]
+      properties:
+        target_pack_id:
+          type: string
+          minLength: 1
+    KnowledgePackMove:
+      type: object
+      additionalProperties: false
+      required: [pack_id, target_pack_id]
+      properties:
+        pack_id:
+          type: string
+          minLength: 1
+        target_pack_id:
+          type: string
+          minLength: 1
+    KnowledgePackArchive:
+      type: object
+      additionalProperties: false
+      required: [pack_id, archived]
+      properties:
+        pack_id:
+          type: string
+          minLength: 1
+        archived:
+          type: boolean
+    StudyGroupCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [private, members_can_invite, members_can_speak]
+      properties:
+        name:
+          type: string
+        private:
+          type: boolean
+        members_can_invite:
+          type: boolean
+        members_can_speak:
+          type: boolean
+    StudyGroup:
+      type: object
+      additionalProperties: false
+      required: [study_group_id, private, members_can_invite, members_can_speak]
+      properties:
+        study_group_id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+        private:
+          type: boolean
+        members_can_invite:
+          type: boolean
+        members_can_speak:
+          type: boolean
+    SocialInviteLink:
+      type: object
+      additionalProperties: false
+      required: [url, qr_payload]
+      properties:
+        url:
+          type: string
+          minLength: 1
+        qr_payload:
+          type: string
+          minLength: 1
+    SocialInviteRequest:
+      type: object
+      additionalProperties: false
+      required: [invitee_account_id]
+      properties:
+        invitee_account_id:
+          type: string
+          minLength: 1
+    SocialInvite:
+      type: object
+      additionalProperties: false
+      required: [invite_id]
+      properties:
+        invite_id:
+          type: string
+          minLength: 1
+    SocialGreetingRequest:
+      type: object
+      additionalProperties: false
+      required: [peer_account_id]
+      properties:
+        peer_account_id:
+          type: string
+          minLength: 1
+    SocialGreeting:
+      type: object
+      additionalProperties: false
+      required: [greeting_id, peer_account_id]
+      properties:
+        greeting_id:
+          type: string
+          minLength: 1
+        peer_account_id:
+          type: string
+          minLength: 1
+    ChatSummary:
+      type: object
+      additionalProperties: false
+      required: [conversation_id, title, preview, updated_at]
+      properties:
+        conversation_id:
+          type: string
+          minLength: 1
+        title:
+          type: string
+        preview:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+    ChatList:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatSummary"
+        next_cursor:
+          type: string
+    ChatMessage:
+      type: object
+      additionalProperties: false
+      required: [message_id, conversation_id, kind, body, sent_at, sender_account_id]
+      properties:
+        message_id:
+          type: string
+          minLength: 1
+        conversation_id:
+          type: string
+          minLength: 1
+        kind:
+          $ref: "#/components/schemas/ChatMessageKind"
+        body:
+          type: string
+          minLength: 1
+        sent_at:
+          type: string
+          format: date-time
+        sender_account_id:
+          type: string
+          minLength: 1
+    ChatMessageList:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+        next_cursor:
+          type: string
+    ChatMessageCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, body]
+      properties:
+        kind:
+          $ref: "#/components/schemas/ChatMessageKind"
+        body:
+          type: string
+          minLength: 1
+    ChatQuizCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [scope]
+      properties:
+        scope:
+          $ref: "#/components/schemas/ChatQuizScope"
+        pack_id:
+          type: string
+          minLength: 1
+        topic:
+          type: string
+          minLength: 1
+    ChatQuiz:
+      type: object
+      additionalProperties: false
+      required: [quiz_id, conversation_id, scope]
+      properties:
+        quiz_id:
+          type: string
+          minLength: 1
+        conversation_id:
+          type: string
+          minLength: 1
+        scope:
+          $ref: "#/components/schemas/ChatQuizScope"
+        pack_id:
+          type: string
+          minLength: 1
+        topic:
+          type: string
+          minLength: 1
+    ChatPackShareRequest:
+      type: object
+      additionalProperties: false
+      required: [pack_id, permission]
+      properties:
+        pack_id:
+          type: string
+          minLength: 1
+        permission:
+          $ref: "#/components/schemas/PackPermission"
+    ChatPackShare:
+      type: object
+      additionalProperties: false
+      required: [share_id, conversation_id, pack_id, permission]
+      properties:
+        share_id:
+          type: string
+          minLength: 1
+        conversation_id:
+          type: string
+          minLength: 1
+        pack_id:
+          type: string
+          minLength: 1
+        permission:
+          $ref: "#/components/schemas/PackPermission"
+    ChatAttachmentUploadRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, content_type, byte_size]
+      properties:
+        kind:
+          $ref: "#/components/schemas/ChatAttachmentKind"
+        content_type:
+          type: string
+          minLength: 1
+        byte_size:
+          type: integer
+          minimum: 1
+        filename:
+          type: string
+          minLength: 1
+    ChatAttachmentUpload:
+      type: object
+      additionalProperties: false
+      required: [attachment_id, upload_url, upload_method, upload_headers, expires_in]
+      properties:
+        attachment_id:
+          type: string
+          minLength: 1
+        upload_url:
+          type: string
+          minLength: 1
+        upload_method:
+          type: string
+          enum: [PUT]
+        upload_headers:
+          type: object
+          additionalProperties:
+            type: string
+        expires_in:
+          type: integer
+          minimum: 1
+    ChatAttachmentCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [attachment_id]
+      properties:
+        attachment_id:
+          type: string
+          minLength: 1
+    ChatAttachmentAttached:
+      type: object
+      additionalProperties: false
+      properties: {}
+    ChatDailyQuizRequest:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+        pack_id:
+          type: string
+          minLength: 1
+    ChatDailyQuiz:
+      type: object
+      additionalProperties: false
+      required: [conversation_id, enabled, pack_id]
+      properties:
+        conversation_id:
+          type: string
+          minLength: 1
+        enabled:
+          type: boolean
+        pack_id:
+          type: string
+          nullable: true
+    ChatGiftCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, quantity]
+      properties:
+        kind:
+          $ref: "#/components/schemas/ChatGiftKind"
+        quantity:
+          type: integer
+          minimum: 1
+    ChatGift:
+      type: object
+      additionalProperties: false
+      required: [gift_id, kind, quantity, coins_spent]
+      properties:
+        gift_id:
+          type: string
+          minLength: 1
+        kind:
+          $ref: "#/components/schemas/ChatGiftKind"
+        quantity:
+          type: integer
+          minimum: 1
+        coins_spent:
+          type: integer
+          minimum: 0
     ErrorBody:
       type: object
       additionalProperties: false
@@ -1913,6 +3174,7 @@ components:
                 - VALIDATION_MATERIAL_NOT_UPLOADED
                 - NOT_FOUND
                 - CONFLICT
+                - WALLET_INSUFFICIENT_COINS
                 - IDEMPOTENCY_KEY_MISMATCH
                 - RATE_LIMITED
                 - INTERNAL

@@ -27,6 +27,7 @@ enum ShellArt {
 
 enum ShellCopy {
     static let pending = "功能待开放"
+    static let notStarted = "功能待开始"
     static let memory = "记忆模式"
     static let memorySub = "主动回忆，巩固记忆"
     static let tutor = "AI私教"
@@ -73,8 +74,9 @@ struct ShellAsset: View {
 }
 
 struct PendingToast: View {
+    var message: String = ShellCopy.pending
     var body: some View {
-        Text(ShellCopy.pending)
+        Text(message)
             .font(qlutchFont("NotoSansSC-SemiBold", 14))
             .foregroundStyle(.white)
             .padding(.horizontal, 20)

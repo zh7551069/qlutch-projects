@@ -9,6 +9,7 @@ import (
 	qlutchapi "github.com/zh7551069/qlutch-projects/packages/contracts/gen/go"
 
 	"github.com/zh7551069/qlutch-projects/services/api/internal/auth"
+	"github.com/zh7551069/qlutch-projects/services/api/internal/engage"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/home"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/identity"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/knowledge"
@@ -23,6 +24,7 @@ type Server struct {
 	ident    *identity.Service
 	know     *knowledge.Service
 	home     *home.Service
+	engage   *engage.Service
 	learner  http.Handler
 	internal http.Handler
 	reveal   *identity.StagingReveal
@@ -55,14 +57,33 @@ func newServer(checks []ready.Pinger, sessions *identity.Service, know *knowledg
 		}
 	}
 	next := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
+	homeSvc := home.New(sessions, nil)
+	eng, err := engage.New(engage.Options{
+		Identity:  sessions,
+		Knowledge: know,
+		Home:      homeSvc,
+		Blobs:     know.ObjectStore(),
+	})
+	if err != nil {
+		panic(err)
+	}
 	return &Server{
 		checks:   checks,
 		ident:    sessions,
 		know:     know,
-		home:     home.New(sessions, nil),
+		home:     homeSvc,
+		engage:   eng,
 		learner:  auth.Require(auth.DomainLearner, auth.Unconfigured{}, next),
 		internal: auth.Require(auth.DomainInternal, auth.Unconfigured{}, next),
 	}
+}
+
+// Engage is the qh-9 catalog and chat service. Tests seed directory rows on it.
+func (s *Server) Engage() *engage.Service {
+	if s == nil {
+		return nil
+	}
+	return s.engage
 }
 
 // Home is the process-local homepage reader. Tests seed invite offers on it.
@@ -90,6 +111,7 @@ func (s *Server) Handler(origins []string) http.Handler {
 	identity.Mount(mux, s.ident)
 	knowledge.Mount(mux, s.know)
 	home.Mount(mux, s.home)
+	engage.Mount(mux, s.engage)
 	identity.MountStagingReveal(mux, s.ident, s.reveal)
 	return middleware.RequestID(middleware.Tracing(middleware.CORS(origins, mux)))
 }

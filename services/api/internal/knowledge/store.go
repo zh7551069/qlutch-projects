@@ -76,6 +76,7 @@ type idemRow struct {
 type Store interface {
 	InsertPack(ctx context.Context, item pack) error
 	FindPack(ctx context.Context, id string) (*pack, error)
+	ListPacks(ctx context.Context, userID string) ([]pack, error)
 	InsertMaterial(ctx context.Context, item material) error
 	FindMaterial(ctx context.Context, id string) (*material, error)
 	AcceptJob(ctx context.Context, item job) error

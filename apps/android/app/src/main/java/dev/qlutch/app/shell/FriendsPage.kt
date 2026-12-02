@@ -19,8 +19,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,9 +32,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import dev.qlutch.app.ApiConfig
 import dev.qlutch.app.home.HomeArt
 import dev.qlutch.app.home.HomeDockMetrics
+import dev.qlutch.contract.CatalogPack
+import dev.qlutch.contract.ChatMessage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 private enum class FriendsSurface {
     Entry,
@@ -46,11 +61,13 @@ private enum class FriendsSurface {
     Gift,
 }
 
-private data class ChatPreview(val name: String, val preview: String, val time: String, val art: String, val wave: Boolean)
-
-private val chats = listOf(
-    ChatPreview("林小夏", "在忙啥呢", "15:09", HomeArt.avatarLin, false),
-    ChatPreview("阿哲", "对方需要关注你", "", ShellArt.avatarZhe, true),
+private data class ChatPreview(
+    val id: String,
+    val name: String,
+    val preview: String,
+    val time: String,
+    val art: String,
+    val peerId: String? = null,
 )
 
 private data class FriendInvite(val name: String, val mutual: String)
@@ -88,7 +105,7 @@ private val emojiBoard = listOf(
  * Demo numbers stay on screen and are not account data.
  */
 @Composable
-internal fun FriendsPage(bottomInset: Dp, onLive: () -> Unit) {
+internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Unit) {
     var surface by rememberSaveable { mutableStateOf(FriendsSurface.Entry) }
     var query by rememberSaveable { mutableStateOf("") }
     var keyboard by rememberSaveable { mutableStateOf(true) }
@@ -105,17 +122,76 @@ internal fun FriendsPage(bottomInset: Dp, onLive: () -> Unit) {
     var attached by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable { mutableStateOf("") }
     var plus by rememberSaveable { mutableStateOf(false) }
-    var notice by rememberSaveable { mutableStateOf(false) }
+    var notice by rememberSaveable { mutableStateOf("") }
+    var conversationId by rememberSaveable { mutableStateOf("") }
+    var conversationTitle by rememberSaveable { mutableStateOf("") }
+    var sendKind by rememberSaveable { mutableStateOf("text") }
+    var giftQty by rememberSaveable { mutableStateOf(ShellRules.giftStepperStart) }
+    var coins by remember { mutableStateOf<Long?>(null) }
+    var giftShort by rememberSaveable { mutableStateOf(false) }
+    var writeKey by rememberSaveable { mutableStateOf("") }
+    var chats by remember { mutableStateOf<List<ChatPreview>>(emptyList()) }
+    var packs by remember { mutableStateOf<List<CatalogPack>>(emptyList()) }
+    var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
+    var pickedPack by rememberSaveable { mutableStateOf("") }
+    var pickedTopic by rememberSaveable { mutableStateOf("") }
+    var qr by rememberSaveable { mutableStateOf("") }
+    val remote = remember { ShellRemote(ApiConfig.BASE_URL) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val dock = HomeDockMetrics.footerHeight + bottomInset
-
-    fun pending() {
-        notice = true
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null || conversationId.isEmpty()) return@rememberLauncherForActivityResult
+        scope.launch {
+            val sent = withContext(Dispatchers.IO) { uploadAttachment(context, remote, accessToken, conversationId, uri) }
+            notice = if (sent) "" else "服务暂时不可用"
+        }
     }
 
+    fun reloadChats() {
+        if (accessToken.isEmpty()) return
+        scope.launch {
+            val loaded = withContext(Dispatchers.IO) { remote.chats(accessToken) }
+            if (loaded.ok) {
+                chats = loaded.value.orEmpty().map {
+                    ChatPreview(it.conversation_id, it.title, it.preview, ShellRules.clockLabel(it.updated_at), HomeArt.avatarLin)
+                }
+            } else notice = loaded.message
+            val catalog = withContext(Dispatchers.IO) { remote.mine(accessToken) }
+            if (catalog.ok) packs = catalog.value.orEmpty()
+        }
+    }
+
+    LaunchedEffect(accessToken) { reloadChats() }
+
+    fun notStarted() { notice = ShellCopy.notStarted }
+
     fun go(next: FriendsSurface) {
-        notice = false
+        notice = ""
         plus = false
         surface = next
+    }
+
+    fun openChat(chat: ChatPreview) {
+        conversationId = chat.id
+        conversationTitle = chat.name
+        scope.launch {
+            val loaded = withContext(Dispatchers.IO) { remote.messages(accessToken, chat.id) }
+            if (loaded.ok) messages = loaded.value.orEmpty() else notice = loaded.message
+        }
+        go(FriendsSurface.Chat)
+    }
+
+    fun submit(path: String, json: String, onOk: () -> Unit, onFail: (String, String) -> Unit = { _, message -> notice = message.ifBlank { "服务暂时不可用" } }) {
+        val key = writeKey.ifBlank { remote.freshKey().also { writeKey = it } }
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { remote.post(path, key, accessToken, json) }
+            if (result.ok) {
+                writeKey = ""
+                notice = ""
+                onOk()
+            } else onFail(result.code, result.message)
+        }
     }
 
     Box(Modifier.fillMaxSize().background(ShellTone.page)) {
@@ -124,45 +200,121 @@ internal fun FriendsPage(bottomInset: Dp, onLive: () -> Unit) {
         when {
             entryBehind -> EntryBody(
                 dock = dock,
+                chats = chats,
                 onLive = onLive,
                 onSearch = { keyboard = true; go(FriendsSurface.Search) },
-                onChat = { go(FriendsSurface.Chat) },
-                onWave = { pending() },
+                onChat = { openChat(it) },
+                onWave = { peer ->
+                    if (!ShellRules.peerSubmittable(peer)) notice = "找不到对应内容"
+                    else submit("/v1/social/greetings", JSONObject().put("peer_account_id", peer).toString()) {}
+                },
                 onCreate = { go(FriendsSurface.Create) },
                 onFind = { findExpanded = false; go(FriendsSurface.Find) },
-                onFab = { pending() },
+                onFab = { go(FriendsSurface.Create) },
             )
             surface == FriendsSurface.Search -> SearchBody(
                 dock = dock,
+                chats = chats,
                 query = query,
                 keyboard = keyboard,
                 onQuery = { query = it },
                 onDone = { keyboard = false },
                 onClose = { query = ""; go(FriendsSurface.Entry) },
-                onChat = { go(FriendsSurface.Chat) },
+                onChat = { openChat(it) },
             )
             surface == FriendsSurface.Find -> FindBody(
                 dock = dock,
                 expanded = findExpanded,
                 onBack = { go(FriendsSurface.Entry) },
                 onExpand = { findExpanded = true },
-                onPending = { pending() },
+                onInviteLink = {
+                    scope.launch {
+                        val link = withContext(Dispatchers.IO) { remote.inviteLink(accessToken) }
+                        if (!link.ok || link.value == null) {
+                            notice = link.message.ifBlank { "服务暂时不可用" }
+                            return@launch
+                        }
+                        qr = link.value.qr_payload
+                    }
+                },
+                onCopy = {
+                    scope.launch {
+                        val link = withContext(Dispatchers.IO) { remote.inviteLink(accessToken) }
+                        val url = link.value?.url
+                        if (!link.ok || url.isNullOrEmpty()) notice = link.message.ifBlank { "服务暂时不可用" }
+                        else {
+                            val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("invite", url))
+                        }
+                    }
+                },
+                onSms = {
+                    scope.launch {
+                        val link = withContext(Dispatchers.IO) { remote.inviteLink(accessToken) }
+                        val url = link.value?.url
+                        if (!link.ok || url.isNullOrEmpty()) notice = link.message.ifBlank { "服务暂时不可用" }
+                        else context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).putExtra("sms_body", url))
+                    }
+                },
+                onShare = {
+                    scope.launch {
+                        val link = withContext(Dispatchers.IO) { remote.inviteLink(accessToken) }
+                        val url = link.value?.url
+                        if (!link.ok || url.isNullOrEmpty()) notice = link.message.ifBlank { "服务暂时不可用" }
+                        else context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url), "分享到"))
+                    }
+                },
+                onPerson = { notice = "找不到对应内容" },
             )
             chatBehind -> ChatBody(
                 dock = dock,
+                title = conversationTitle,
+                messages = messages,
                 draft = draft,
                 attached = attached,
                 plus = plus,
                 onDraft = { draft = it },
+                onSend = {
+                    if (draft.isBlank() || conversationId.isEmpty()) return@ChatBody
+                    val body = draft
+                    val kind = sendKind
+                    submit("/v1/chats/$conversationId/messages", JSONObject().put("kind", kind).put("body", body).toString()) {
+                        draft = ""
+                        sendKind = "text"
+                        scope.launch {
+                            val loaded = withContext(Dispatchers.IO) { remote.messages(accessToken, conversationId) }
+                            if (loaded.ok) messages = loaded.value.orEmpty()
+                        }
+                    }
+                },
                 onBack = { attached = false; plus = false; go(FriendsSurface.Entry) },
                 onFiles = { go(FriendsSurface.Files) },
                 onQuiz = { go(FriendsSurface.Quiz) },
                 onShare = { permissionOpen = false; go(FriendsSurface.Share) },
-                onGift = { go(FriendsSurface.Gift) },
-                onPlus = { plus = !plus; notice = false },
-                onPending = { pending() },
+                onGift = {
+                    scope.launch {
+                        val wallet = withContext(Dispatchers.IO) { remote.coins(accessToken) }
+                        coins = if (wallet.ok) wallet.value else null
+                        giftShort = false
+                        go(FriendsSurface.Gift)
+                    }
+                },
+                onPlus = { plus = !plus; notice = "" },
+                onNotStarted = { notStarted() },
             )
-            surface == FriendsSurface.Files -> FilesBody(dock, onBack = { go(FriendsSurface.Chat) }, onShare = { go(FriendsSurface.Share) }, onPending = { pending() })
+            surface == FriendsSurface.Files -> FilesBody(
+                title = conversationTitle,
+                dock = dock,
+                onBack = { go(FriendsSurface.Chat) },
+                onShare = { go(FriendsSurface.Share) },
+                onDaily = {
+                    val body = JSONObject().put("enabled", true)
+                    if (pickedPack.isNotEmpty()) body.put("pack_id", pickedPack)
+                    submit("/v1/chats/$conversationId/daily-quizzes", body.toString()) { go(FriendsSurface.Chat) }
+                },
+                onFile = { picker.launch("*/*") },
+                onImage = { picker.launch("image/*") },
+            )
             else -> Unit
         }
         if (surface == FriendsSurface.Create || surface == FriendsSurface.Emoji) {
@@ -177,7 +329,17 @@ internal fun FriendsPage(bottomInset: Dp, onLive: () -> Unit) {
                 onInvite = { membersInvite = it },
                 onSpeak = { membersSpeak = it },
                 onEmoji = { go(FriendsSurface.Emoji) },
-                onCreate = { pending() },
+                onCreate = {
+                    val body = JSONObject()
+                        .put("private", privateGroup)
+                        .put("members_can_invite", membersInvite)
+                        .put("members_can_speak", membersSpeak)
+                    if (groupName.isNotBlank()) body.put("name", groupName)
+                    submit("/v1/social/study-groups", body.toString()) {
+                        go(FriendsSurface.Entry)
+                        reloadChats()
+                    }
+                },
                 onDismiss = { go(FriendsSurface.Entry) },
             )
         }
@@ -188,7 +350,28 @@ internal fun FriendsPage(bottomInset: Dp, onLive: () -> Unit) {
             QuizSheet(
                 topics = quizTopics,
                 onTopics = { quizTopics = it },
-                onGenerate = { pending() },
+                packs = packs,
+                pickedPack = pickedPack,
+                pickedTopic = pickedTopic,
+                onPickPack = { pickedPack = it },
+                onPickTopic = { pickedTopic = it },
+                onGenerate = {
+                    val body = JSONObject()
+                    if (quizTopics) {
+                        if (pickedTopic.isBlank()) {
+                            notice = "缺少必填字段"
+                            return@QuizSheet
+                        }
+                        body.put("scope", "topic").put("topic", pickedTopic)
+                    } else {
+                        if (!ShellRules.canOpenPack(pickedPack)) {
+                            notice = "缺少必填字段"
+                            return@QuizSheet
+                        }
+                        body.put("scope", "pack").put("pack_id", pickedPack)
+                    }
+                    submit("/v1/chats/$conversationId/quizzes", body.toString()) { notStarted() }
+                },
                 onDismiss = { go(FriendsSurface.Chat) },
             )
         }
@@ -199,14 +382,43 @@ internal fun FriendsPage(bottomInset: Dp, onLive: () -> Unit) {
                 picked = packPicked,
                 onTogglePerm = { permissionOpen = !permissionOpen },
                 onPerm = { permission = it; permissionOpen = false },
-                onPick = { packPicked = true },
-                onShare = { pending() },
+                packs = packs,
+                onPick = { pickedPack = it; packPicked = true },
+                onShare = {
+                    if (!ShellRules.canOpenPack(pickedPack)) {
+                        notice = "缺少必填字段"
+                        return@ShareSheet
+                    }
+                    submit(
+                        "/v1/chats/$conversationId/pack-shares",
+                        JSONObject().put("pack_id", pickedPack).put("permission", ShellRules.permissionCode(permission)).toString(),
+                    ) { attached = true; go(FriendsSurface.Chat) }
+                },
                 onAttach = { attached = true; go(FriendsSurface.Chat) },
                 onDismiss = { go(FriendsSurface.Chat) },
             )
         }
         if (surface == FriendsSurface.Gift) {
-            GiftSheet(onCancel = { go(FriendsSurface.Chat) })
+            GiftSheet(
+                title = conversationTitle,
+                coins = coins,
+                quantity = giftQty,
+                insufficient = giftShort,
+                onMinus = { giftQty = ShellRules.giftQuantity(giftQty - 1) },
+                onPlus = { giftQty = giftQty + 1 },
+                onSend = {
+                    submit(
+                        "/v1/chats/$conversationId/gifts",
+                        JSONObject().put("kind", "super_heart").put("quantity", ShellRules.giftQuantity(giftQty)).toString(),
+                        onOk = { go(FriendsSurface.Chat) },
+                        onFail = { code, message ->
+                            giftShort = ShellRules.insufficientCoins(code)
+                            if (!giftShort) notice = message.ifBlank { "服务暂时不可用" }
+                        },
+                    )
+                },
+                onCancel = { go(FriendsSurface.Chat) },
+            )
         }
         if (plus && surface == FriendsSurface.Chat) {
             Box(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = dock + 72.dp)) {
@@ -215,14 +427,26 @@ internal fun FriendsPage(bottomInset: Dp, onLive: () -> Unit) {
                     when (item) {
                         "知识包" -> go(FriendsSurface.Share)
                         "生成题目" -> go(FriendsSurface.Quiz)
-                        else -> pending()
+                        "公式" -> sendKind = "formula"
+                        "文件" -> picker.launch("*/*")
+                        "照片" -> picker.launch("image/*")
+                        else -> notStarted()
                     }
                 }
             }
         }
-        if (notice) {
+        if (notice.isNotEmpty()) {
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = dock + 16.dp)) {
-                PendingToast()
+                PendingToast(notice)
+            }
+        }
+        if (qr.isNotEmpty()) {
+            Box(Modifier.align(Alignment.Center).padding(24.dp).clip(RoundedCornerShape(16.dp)).background(ShellTone.white).padding(16.dp)) {
+                Column {
+                    Text("二维码", color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
+                    Text(qr, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                    Text("关闭", color = ShellTone.brand, fontFamily = shellSemi, modifier = rememberQuietClick { qr = "" }.padding(top = 12.dp))
+                }
             }
         }
     }
@@ -231,10 +455,11 @@ internal fun FriendsPage(bottomInset: Dp, onLive: () -> Unit) {
 @Composable
 private fun EntryBody(
     dock: Dp,
+    chats: List<ChatPreview>,
     onLive: () -> Unit,
     onSearch: () -> Unit,
-    onChat: () -> Unit,
-    onWave: () -> Unit,
+    onChat: (ChatPreview) -> Unit,
+    onWave: (String?) -> Unit,
     onCreate: () -> Unit,
     onFind: () -> Unit,
     onFab: () -> Unit,
@@ -249,7 +474,7 @@ private fun EntryBody(
         ) {
             FriendsHeader(onLive, onSearch)
             chats.forEach { chat ->
-                ChatRow(chat, onOpen = onChat, onWave = onWave)
+                ChatRow(chat, onOpen = { onChat(chat) }, onWave = { onWave(chat.peerId) })
             }
             Hero(onCreate, onFind)
         }
@@ -274,6 +499,7 @@ private fun FriendsHeader(onLive: () -> Unit, onSearch: () -> Unit) {
 
 @Composable
 private fun ChatRow(chat: ChatPreview, onOpen: () -> Unit, onWave: () -> Unit) {
+    val showWave = ShellRules.peerSubmittable(chat.peerId)
     Row(
         rememberQuietClick(onOpen)
             .fillMaxWidth()
@@ -286,7 +512,7 @@ private fun ChatRow(chat: ChatPreview, onOpen: () -> Unit, onWave: () -> Unit) {
             Text(chat.name, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
             Text(chat.preview, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
         }
-        if (chat.wave) {
+        if (showWave) {
             Box(
                 rememberQuietClick(onWave)
                     .height(36.dp)
@@ -329,12 +555,13 @@ private fun Hero(onCreate: () -> Unit, onFind: () -> Unit) {
 @Composable
 private fun SearchBody(
     dock: Dp,
+    chats: List<ChatPreview>,
     query: String,
     keyboard: Boolean,
     onQuery: (String) -> Unit,
     onDone: () -> Unit,
     onClose: () -> Unit,
-    onChat: () -> Unit,
+    onChat: (ChatPreview) -> Unit,
 ) {
     val shown = chats.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) || it.preview.contains(query, ignoreCase = true) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -342,7 +569,7 @@ private fun SearchBody(
             Box(Modifier.weight(1f)) { ShellSearchField(query, "搜索聊天", onQuery) }
             Text("取消", color = ShellTone.brand, fontFamily = shellSemi, fontSize = 15.sp, modifier = rememberQuietClick(onClose).padding(start = 12.dp))
         }
-        shown.forEach { ChatRow(it, onOpen = onChat, onWave = {}) }
+        shown.forEach { chat -> ChatRow(chat, onOpen = { onChat(chat) }, onWave = {}) }
         Spacer(Modifier.weight(1f))
         if (keyboard) {
             ShellKeyboard(
@@ -419,7 +646,17 @@ private fun EmojiSheet(onPick: (String) -> Unit, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun FindBody(dock: Dp, expanded: Boolean, onBack: () -> Unit, onExpand: () -> Unit, onPending: () -> Unit) {
+private fun FindBody(
+    dock: Dp,
+    expanded: Boolean,
+    onBack: () -> Unit,
+    onExpand: () -> Unit,
+    onInviteLink: () -> Unit,
+    onCopy: () -> Unit,
+    onSms: () -> Unit,
+    onShare: () -> Unit,
+    onPerson: () -> Unit,
+) {
     val people = if (expanded) invitesCollapsed + invitesMore else invitesCollapsed
     Column(
         Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = dock + 24.dp),
@@ -429,8 +666,8 @@ private fun FindBody(dock: Dp, expanded: Boolean, onBack: () -> Unit, onExpand: 
             Text("查找朋友", color = ShellTone.ink, fontFamily = shellBold, fontSize = 20.sp, modifier = Modifier.padding(start = 8.dp))
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf("复制链接", "显示二维码", "短信", "分享到").forEach { label ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = rememberQuietClick(onPending)) {
+            listOf("复制链接" to onCopy, "显示二维码" to onInviteLink, "短信" to onSms, "分享到" to onShare).forEach { (label, action) ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = rememberQuietClick(action)) {
                     Box(Modifier.size(48.dp).clip(CircleShape).background(ShellTone.white).border(1.5.dp, ShellTone.line, CircleShape), contentAlignment = Alignment.Center) {
                         Text(label.take(1), color = ShellTone.ink, fontFamily = shellBold)
                     }
@@ -450,7 +687,7 @@ private fun FindBody(dock: Dp, expanded: Boolean, onBack: () -> Unit, onExpand: 
                     Text(person.mutual, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
                 }
                 Box(
-                    rememberQuietClick(onPending).height(32.dp).clip(RoundedCornerShape(16.dp)).background(ShellTone.brand).padding(horizontal = 14.dp),
+                    rememberQuietClick(onPerson).height(32.dp).clip(RoundedCornerShape(16.dp)).background(ShellTone.brand).padding(horizontal = 14.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text("邀请", color = ShellTone.white, fontFamily = shellSemi, fontSize = 13.sp) }
             }
@@ -470,24 +707,27 @@ private fun FindBody(dock: Dp, expanded: Boolean, onBack: () -> Unit, onExpand: 
 @Composable
 private fun ChatBody(
     dock: Dp,
+    title: String,
+    messages: List<ChatMessage>,
     draft: String,
     attached: Boolean,
     plus: Boolean,
     onDraft: (String) -> Unit,
+    onSend: () -> Unit,
     onBack: () -> Unit,
     onFiles: () -> Unit,
     onQuiz: () -> Unit,
     onShare: () -> Unit,
     onGift: () -> Unit,
     onPlus: () -> Unit,
-    onPending: () -> Unit,
+    onNotStarted: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton("‹", onBack)
             ShellImage(HomeArt.avatarLin, Modifier.padding(start = 8.dp).size(36.dp).clip(CircleShape), crop = true)
-            Text("林小夏", color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp, modifier = Modifier.weight(1f).padding(start = 8.dp))
-            IconButton("+", onPending)
+            Text(title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp, modifier = Modifier.weight(1f).padding(start = 8.dp))
+            IconButton("+", onNotStarted)
             Spacer(Modifier.size(8.dp))
             IconButton("▤", onFiles)
         }
@@ -495,8 +735,11 @@ private fun ChatBody(
             Text("2026年11月21日", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             Text("13:54", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = TextAlign.Center)
             Text("今天", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), textAlign = TextAlign.Center)
-            Column(Modifier.clip(RoundedCornerShape(16.dp)).background(ShellTone.white).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                Text("在忙啥呢", color = ShellTone.ink, fontFamily = shellRegular, fontSize = 16.sp)
+            messages.forEach { message ->
+                Column(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(16.dp)).background(ShellTone.white).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    Text(message.body, color = ShellTone.ink, fontFamily = shellRegular, fontSize = 16.sp)
+                }
+                Text(ShellRules.clockLabel(message.sent_at), color = ShellTone.muted, fontSize = 11.sp, fontFamily = shellRegular, modifier = Modifier.padding(top = 4.dp))
             }
             Text("15:05", color = ShellTone.muted, fontSize = 11.sp, fontFamily = shellRegular, modifier = Modifier.padding(top = 4.dp))
             Text("15:09", color = ShellTone.muted, fontSize = 11.sp, fontFamily = shellRegular)
@@ -507,7 +750,7 @@ private fun ChatBody(
                 Pill("分享", onShare)
                 Spacer(Modifier.weight(1f))
                 IconButton("🎁", onGift)
-                IconButton("♡", onPending)
+                IconButton("♡", onNotStarted)
             }
             if (attached) {
                 Row(
@@ -524,7 +767,7 @@ private fun ChatBody(
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(if (plus) "×" else "+", onPlus)
                 Spacer(Modifier.size(8.dp))
-                Box(Modifier.weight(1f)) { ShellSearchField(draft, "输入消息", onDraft) }
+                Box(Modifier.weight(1f)) { ShellSearchField(draft, "输入消息", onDraft, onDone = onSend) }
             }
         }
     }
@@ -539,16 +782,24 @@ private fun Pill(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun FilesBody(dock: Dp, onBack: () -> Unit, onShare: () -> Unit, onPending: () -> Unit) {
+private fun FilesBody(
+    title: String,
+    dock: Dp,
+    onBack: () -> Unit,
+    onShare: () -> Unit,
+    onDaily: () -> Unit,
+    onFile: () -> Unit,
+    onImage: () -> Unit,
+) {
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = dock).padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton("‹", onBack)
-            Text("林小夏", color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp, modifier = Modifier.padding(start = 8.dp))
+            Text(title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp, modifier = Modifier.padding(start = 8.dp))
         }
-        FileBlock("每日测验", "设置每日测验", "设置", onPending)
+        FileBlock("每日测验", "设置每日测验", "设置", onDaily)
         FileBlock("共享知识包", "暂无共享知识包", "分享知识包", onShare)
-        FileBlock("文件", "暂无文件", "上传文件", onPending)
-        FileBlock("图片", "暂无图片", "添加图片", onPending)
+        FileBlock("文件", "暂无文件", "上传文件", onFile)
+        FileBlock("图片", "暂无图片", "添加图片", onImage)
     }
 }
 
@@ -562,7 +813,17 @@ private fun FileBlock(title: String, empty: String, action: String, onAction: ()
 }
 
 @Composable
-private fun QuizSheet(topics: Boolean, onTopics: (Boolean) -> Unit, onGenerate: () -> Unit, onDismiss: () -> Unit) {
+private fun QuizSheet(
+    topics: Boolean,
+    packs: List<CatalogPack>,
+    pickedPack: String,
+    pickedTopic: String,
+    onPickPack: (String) -> Unit,
+    onPickTopic: (String) -> Unit,
+    onTopics: (Boolean) -> Unit,
+    onGenerate: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     var query by rememberSaveable { mutableStateOf("") }
     ShellSheet(tall = true, onDismiss = onDismiss) {
         SheetTitle("生成题目", onDismiss)
@@ -574,14 +835,25 @@ private fun QuizSheet(topics: Boolean, onTopics: (Boolean) -> Unit, onGenerate: 
         if (!topics) {
             ShellSearchField(query, "搜索你的知识包", { query = it })
             Spacer(Modifier.height(8.dp))
-            listOf("金字塔原理", "记忆曲线入门").filter { query.isBlank() || it.contains(query) }.forEach { name ->
-                Text(name, color = ShellTone.ink, fontFamily = shellSemi, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
+            packs.filter { query.isBlank() || it.title.contains(query) }.forEach { pack ->
+                Text(
+                    pack.title,
+                    color = if (pack.pack_id == pickedPack) ShellTone.brand else ShellTone.ink,
+                    fontFamily = shellSemi,
+                    fontSize = 16.sp,
+                    modifier = rememberQuietClick { onPickPack(pack.pack_id) }.fillMaxWidth().padding(vertical = 12.dp),
+                )
             }
         } else {
-            Text("金字塔结构与表达", color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp, modifier = Modifier.padding(vertical = 8.dp))
             Text("推荐主题", color = ShellTone.muted, fontFamily = shellSemi, fontSize = 13.sp)
             topicsList().forEach { topic ->
-                Text(topic, color = ShellTone.ink, fontFamily = shellRegular, fontSize = 15.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp))
+                Text(
+                    topic,
+                    color = if (topic == pickedTopic) ShellTone.brand else ShellTone.ink,
+                    fontFamily = shellRegular,
+                    fontSize = 15.sp,
+                    modifier = rememberQuietClick { onPickTopic(topic) }.fillMaxWidth().padding(vertical = 10.dp),
+                )
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -596,9 +868,10 @@ private fun ShareSheet(
     permission: String,
     open: Boolean,
     picked: Boolean,
+    packs: List<CatalogPack>,
     onTogglePerm: () -> Unit,
     onPerm: (String) -> Unit,
-    onPick: () -> Unit,
+    onPick: (String) -> Unit,
     onShare: () -> Unit,
     onAttach: () -> Unit,
     onDismiss: () -> Unit,
@@ -622,15 +895,14 @@ private fun ShareSheet(
         }
         Spacer(Modifier.height(12.dp))
         ShellSearchField(query, "搜索我的知识包", { query = it })
-        listOf("金字塔原理", "记忆曲线入门").forEach { name ->
+        packs.filter { query.isBlank() || it.title.contains(query) }.forEach { pack ->
+            val chosen = picked && pack.pack_id.isNotEmpty()
             Row(
-                rememberQuietClick {
-                    if (picked && name == "金字塔原理") onAttach() else onPick()
-                }.fillMaxWidth().padding(vertical = 12.dp),
+                rememberQuietClick { onPick(pack.pack_id) }.fillMaxWidth().padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(name, color = if (picked && name == "金字塔原理") ShellTone.brand else ShellTone.ink, fontFamily = shellSemi, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                if (picked && name == "金字塔原理") Text("✓", color = ShellTone.brand)
+                Text(pack.title, color = if (chosen) ShellTone.brand else ShellTone.ink, fontFamily = shellSemi, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                if (chosen) Text("✓", color = ShellTone.brand)
             }
         }
         ShellPrimaryButton("分享知识包", onShare)
@@ -638,15 +910,65 @@ private fun ShareSheet(
 }
 
 @Composable
-private fun GiftSheet(onCancel: () -> Unit) {
+private fun GiftSheet(
+    title: String,
+    coins: Long?,
+    quantity: Int,
+    insufficient: Boolean,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    onSend: () -> Unit,
+    onCancel: () -> Unit,
+) {
     ShellSheet(tall = false, onDismiss = onCancel) {
-        Text("796", color = ShellTone.ink, fontFamily = shellBold, fontSize = 28.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-        Text("给林小夏送超级小心心！", color = ShellTone.ink, fontFamily = shellBold, fontSize = 18.sp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), textAlign = TextAlign.Center)
-        Text("5", color = ShellTone.brand, fontFamily = shellBold, fontSize = 32.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), textAlign = TextAlign.Center)
-        Text("金币不足", color = ColorCoin, fontFamily = shellSemi, fontSize = 15.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Text(coins?.toString().orEmpty(), color = ShellTone.ink, fontFamily = shellBold, fontSize = 28.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Text("给${title}送超级小心心！", color = ShellTone.ink, fontFamily = shellBold, fontSize = 18.sp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), textAlign = TextAlign.Center)
+        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Text("−", color = ShellTone.ink, fontFamily = shellBold, fontSize = 22.sp, modifier = rememberQuietClick(onMinus).padding(12.dp))
+            Text(ShellRules.giftQuantity(quantity).toString(), color = ShellTone.brand, fontFamily = shellBold, fontSize = 32.sp, modifier = Modifier.padding(horizontal = 16.dp))
+            Text("+", color = ShellTone.ink, fontFamily = shellBold, fontSize = 22.sp, modifier = rememberQuietClick(onPlus).padding(12.dp))
+        }
+        if (insufficient) {
+            Text("金币不足", color = ColorCoin, fontFamily = shellSemi, fontSize = 15.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        } else {
+            ShellPrimaryButton("赠送", onSend)
+        }
         Spacer(Modifier.height(16.dp))
         ShellSecondaryButton("取消", onCancel)
     }
 }
 
 private val ColorCoin = ShellTone.muted
+
+private fun uploadAttachment(
+    context: android.content.Context,
+    remote: ShellRemote,
+    bearer: String,
+    conversationId: String,
+    uri: Uri,
+): Boolean {
+    val resolver = context.contentResolver
+    val type = resolver.getType(uri) ?: return false
+    val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: return false
+    if (bytes.isEmpty()) return false
+    val kind = if (type.startsWith("image/")) "image" else "file"
+    val ticket = remote.post(
+        "/v1/chats/$conversationId/attachments/upload-url",
+        remote.freshKey(),
+        bearer,
+        JSONObject().put("kind", kind).put("content_type", type).put("byte_size", bytes.size).toString(),
+    )
+    if (!ticket.ok || ticket.value.isNullOrEmpty()) return false
+    val json = JSONObject(ticket.value)
+    val headers = json.optJSONObject("upload_headers")
+    val map = mutableMapOf<String, String>()
+    headers?.keys()?.forEach { name -> map[name] = headers.optString(name) }
+    if (!remote.putBytes(json.optString("upload_url"), map, bytes)) return false
+    val attached = remote.post(
+        "/v1/chats/$conversationId/attachments",
+        remote.freshKey(),
+        bearer,
+        JSONObject().put("attachment_id", json.optString("attachment_id")).toString(),
+    )
+    return attached.ok
+}

@@ -21,8 +21,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,8 +36,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.qlutch.app.ApiConfig
 import dev.qlutch.app.home.HomeArt
 import dev.qlutch.app.home.HomeDockMetrics
+import dev.qlutch.contract.CatalogFilters
+import dev.qlutch.contract.CatalogPack
+import dev.qlutch.contract.CatalogSchoolOption
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 private enum class PackTab { Mine, Public }
 
@@ -58,23 +69,15 @@ private enum class PackOverlay {
  * read, is the only value that may open PackPage. This page does not read
  * GET /v1/home knowledge_packs and does not POST /v1/knowledge/packs.
  */
-private data class DemoDeck(val title: String, val sheets: String, val bar: Color, val packId: String?)
+private data class DemoDeck(val title: String, val sheets: String, val bar: Color, val packId: String, val badges: List<String> = emptyList())
 
-private val mineDecks = listOf(
-    DemoDeck("金字塔原理", "71 张", ShellTone.greenBar, null),
-    DemoDeck("Agent as Tool Architecture", "105 张", ShellTone.brand, null),
+private fun deckOf(pack: CatalogPack) = DemoDeck(
+    pack.title,
+    ShellRules.sheetCount(pack.card_count),
+    ShellRules.barColor(pack.color),
+    pack.pack_id,
+    pack.badges.orEmpty(),
 )
-
-private val officialDecks = listOf(
-    DemoDeck("AP 生物", "4,185 张", Color(0xFF3CB44B), null),
-    DemoDeck("IB 生物", "7,772 张", Color(0xFF2F6BFF), null),
-    DemoDeck("Highers 生物", "1,645 张", Color(0xFF7C5CFF), null),
-    DemoDeck("海洋生物", "1,109 张", Color(0xFF1AA6B7), null),
-)
-
-private val scienceChips = listOf("生物", "化学", "物理", "数学", "计算机")
-private val levels = listOf("AP 课程", "大学", "其他")
-private val subjects = listOf("会计", "古代史", "阿拉伯语", "艺术与设计", "孟加拉语", "生物", "商业", "化学", "中文")
 
 private val packPlusRows = listOf(
     ShellCopy.cardCreate to ShellCopy.cardCreateSub,
@@ -83,23 +86,70 @@ private val packPlusRows = listOf(
 )
 
 @Composable
-internal fun PackHomePage(bottomInset: Dp, onLive: () -> Unit, onOpenPack: (String) -> Unit) {
+internal fun PackHomePage(bottomInset: Dp, accessToken: String, onLive: () -> Unit, onOpenPack: (String) -> Unit) {
     var tab by rememberSaveable { mutableStateOf(PackTab.Mine) }
     var overlay by rememberSaveable { mutableStateOf(PackOverlay.None) }
     var query by rememberSaveable { mutableStateOf("") }
     var keyboard by rememberSaveable { mutableStateOf(true) }
     var level by rememberSaveable { mutableStateOf("") }
+    var levelId by rememberSaveable { mutableStateOf("") }
     var subject by rememberSaveable { mutableStateOf("") }
-    var official by rememberSaveable { mutableStateOf(false) }
-    var editName by rememberSaveable { mutableStateOf("金字塔原理") }
+    var subjectId by rememberSaveable { mutableStateOf("") }
+    var schoolId by rememberSaveable { mutableStateOf("") }
+    var editName by rememberSaveable { mutableStateOf("") }
     var editColor by rememberSaveable { mutableStateOf(0) }
-    var copyName by rememberSaveable { mutableStateOf("「金字塔原理」副本") }
-    var notice by rememberSaveable { mutableStateOf(false) }
+    var copyName by rememberSaveable { mutableStateOf("") }
+    var selectedId by rememberSaveable { mutableStateOf("") }
+    var allowEdit by rememberSaveable { mutableStateOf(false) }
+    var notice by rememberSaveable { mutableStateOf("") }
+    var mine by remember { mutableStateOf<List<DemoDeck>>(emptyList()) }
+    var publicRows by remember { mutableStateOf<List<DemoDeck>>(emptyList()) }
+    var officialRows by remember { mutableStateOf<List<DemoDeck>>(emptyList()) }
+    var filters by remember { mutableStateOf<CatalogFilters?>(null) }
+    var writeKey by rememberSaveable { mutableStateOf("") }
+    val remote = remember { ShellRemote(ApiConfig.BASE_URL) }
+    val scope = rememberCoroutineScope()
     val dock = HomeDockMetrics.footerHeight + bottomInset
-    val categories = publicGroups()
 
-    fun pending() {
-        notice = true
+    fun reload() {
+        if (accessToken.isEmpty()) return
+        scope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                Triple(
+                    remote.mine(accessToken),
+                    remote.public(accessToken, levelId, subjectId, schoolId),
+                    remote.official(accessToken),
+                )
+            }
+            val filterLoad = withContext(Dispatchers.IO) { remote.filters(accessToken) }
+            if (loaded.first.ok) mine = loaded.first.value.orEmpty().map(::deckOf) else notice = loaded.first.message
+            if (loaded.second.ok) publicRows = loaded.second.value.orEmpty().map(::deckOf) else notice = loaded.second.message
+            if (loaded.third.ok) officialRows = loaded.third.value.orEmpty().map(::deckOf) else notice = loaded.third.message
+            if (filterLoad.ok) filters = filterLoad.value
+        }
+    }
+
+    LaunchedEffect(accessToken, levelId, subjectId, schoolId) { reload() }
+
+    fun notStarted() {
+        notice = ShellCopy.notStarted
+    }
+
+    fun selected(): DemoDeck? = mine.firstOrNull { it.packId == selectedId }
+
+    fun submit(path: String, json: String, onOk: () -> Unit) {
+        val key = writeKey.ifBlank { remote.freshKey().also { writeKey = it } }
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { remote.post(path, key, accessToken, json) }
+            if (result.ok) {
+                writeKey = ""
+                notice = ""
+                onOk()
+                reload()
+            } else {
+                notice = result.message.ifBlank { "服务暂时不可用" }
+            }
+        }
     }
 
     fun open(next: PackOverlay) {
@@ -121,12 +171,12 @@ internal fun PackHomePage(bottomInset: Dp, onLive: () -> Unit, onOpenPack: (Stri
                     Text("取消", color = ShellTone.brand, fontFamily = shellSemi, fontSize = 15.sp, modifier = rememberQuietClick { query = ""; open(PackOverlay.None) }.padding(start = 12.dp))
                 }
             } else {
-                Header(if (official && tab == PackTab.Public) "生物" else ShellCopy.packTitle, onLive) {
+                Header(if (subject == "生物" && tab == PackTab.Public) "生物" else ShellCopy.packTitle, onLive) {
                     if (tab == PackTab.Mine) {
                         keyboard = true
                         open(PackOverlay.Search)
                     } else {
-                        pending()
+                        notice = ShellCopy.pending
                     }
                 }
             }
@@ -135,19 +185,18 @@ internal fun PackHomePage(bottomInset: Dp, onLive: () -> Unit, onOpenPack: (Stri
                 if (next == PackTab.Public) open(PackOverlay.None)
             }
             if (tab == PackTab.Mine) {
-                val shown = mineDecks.filter { query.isBlank() || overlay != PackOverlay.Search || it.title.contains(query, ignoreCase = true) }
+                val shown = mine.filter { query.isBlank() || overlay != PackOverlay.Search || it.title.contains(query, ignoreCase = true) }
                 shown.forEach { deck ->
                     DeckRow(deck, onOpen = {
-                        val id = deck.packId
-                        if (!id.isNullOrEmpty()) onOpenPack(id) else pending()
-                    }, onMore = { open(PackOverlay.Menu) })
+                        if (ShellRules.canOpenPack(deck.packId)) onOpenPack(deck.packId)
+                    }, onMore = {
+                        selectedId = deck.packId
+                        editName = deck.title
+                        editColor = ShellRules.swatches.indexOfFirst { ShellRules.barColor(it) == deck.bar }.let { if (it < 0) 1 else it }
+                        copyName = ShellRules.copyTitle(deck.title)
+                        open(PackOverlay.Menu)
+                    })
                 }
-            } else if (official) {
-                OfficialBody(
-                    onLevel = { open(PackOverlay.Level) },
-                    onSubject = { open(PackOverlay.Subject) },
-                    onSchool = { open(PackOverlay.School) },
-                )
             } else {
                 FilterRow(
                     level = level.ifBlank { "水平" },
@@ -156,15 +205,21 @@ internal fun PackHomePage(bottomInset: Dp, onLive: () -> Unit, onOpenPack: (Stri
                     onSubject = { open(PackOverlay.Subject) },
                     onSchool = { open(PackOverlay.School) },
                 )
-                categories.forEach { (title, chips) ->
-                    Text(title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp, modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp))
-                    Row(Modifier.padding(horizontal = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        chips.forEach { chip ->
-                            Box(
-                                Modifier.clip(RoundedCornerShape(16.dp)).background(ShellTone.white).border(1.5.dp, ShellTone.line, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
-                            ) { Text(chip, color = ShellTone.ink, fontFamily = shellSemi, fontSize = 14.sp) }
-                        }
-                    }
+                publicRows.forEach { deck ->
+                    DeckRow(deck, onOpen = {
+                        if (ShellRules.canOpenPack(deck.packId)) onOpenPack(deck.packId)
+                    }, onMore = {})
+                }
+                if (subject.isNotBlank()) {
+                    OfficialBody(
+                        rows = officialRows.filter { deck ->
+                            deck.badges.isEmpty() || deck.badges.any { it == subject }
+                        },
+                        onLevel = { open(PackOverlay.Level) },
+                        onSubject = { open(PackOverlay.Subject) },
+                        onSchool = { open(PackOverlay.School) },
+                        onOpen = { id -> if (ShellRules.canOpenPack(id)) onOpenPack(id) },
+                    )
                 }
             }
         }
@@ -193,36 +248,65 @@ internal fun PackHomePage(bottomInset: Dp, onLive: () -> Unit, onOpenPack: (Stri
             Box(Modifier.fillMaxSize()) {
                 Box(rememberQuietClick { open(PackOverlay.None) }.fillMaxSize().padding(bottom = dock).background(ShellTone.dim))
                 Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = dock + 76.dp)) {
-                    PlusMenu(packPlusRows) { pending() }
+                    PlusMenu(packPlusRows) { notStarted() }
                 }
             }
         }
         if (overlay == PackOverlay.Edit) {
-            EditSheet(editName, editColor, { editName = it }, { editColor = it }, onSave = { pending() }, onDismiss = { open(PackOverlay.None) })
+            EditSheet(editName, editColor, { editName = it }, { editColor = it }, onSave = {
+                val id = selectedId
+                if (!ShellRules.canOpenPack(id)) return@EditSheet
+                val body = JSONObject().put("title", editName).put("color", ShellRules.colorHex(editColor)).toString()
+                scope.launch {
+                    val key = writeKey.ifBlank { remote.freshKey().also { writeKey = it } }
+                    val result = withContext(Dispatchers.IO) { remote.patch("/v1/knowledge/packs/$id", key, accessToken, body) }
+                    if (result.ok) {
+                        writeKey = ""
+                        open(PackOverlay.None)
+                        reload()
+                    } else notice = result.message.ifBlank { "服务暂时不可用" }
+                }
+            }, onDismiss = { open(PackOverlay.None) })
         }
         if (overlay == PackOverlay.Share) {
-            PackShareSheet(onPending = { pending() }, onDismiss = { open(PackOverlay.None) })
+            PackShareSheet(allowEdit, { allowEdit = it }, onShare = {
+                val id = selectedId
+                if (!ShellRules.canOpenPack(id)) return@PackShareSheet
+                val permission = if (allowEdit) "edit" else "view"
+                submit("/v1/knowledge/packs/$id/shares", JSONObject().put("permission", permission).toString()) { open(PackOverlay.None) }
+            }, onDismiss = { open(PackOverlay.None) })
         }
         if (overlay == PackOverlay.Move) {
-            MoveSheet(onPending = { pending() }, onDismiss = { open(PackOverlay.None) })
+            MoveSheet(mine.filter { it.packId != selectedId }, onPick = { target ->
+                submit("/v1/knowledge/packs/$selectedId/moves", JSONObject().put("target_pack_id", target).toString()) { open(PackOverlay.None) }
+            }, onDismiss = { open(PackOverlay.None) })
         }
         if (overlay == PackOverlay.Copy) {
-            CopySheet(copyName, { copyName = it }, onCopy = { pending() }, onDismiss = { open(PackOverlay.None) })
+            CopySheet(copyName, { copyName = it }, onCopy = {
+                submit("/v1/knowledge/packs/$selectedId/copies", "{}") { open(PackOverlay.None) }
+            }, onDismiss = { open(PackOverlay.None) })
         }
         if (overlay == PackOverlay.Archive) {
-            ArchiveSheet(onArchive = { pending() }, onDismiss = { open(PackOverlay.None) })
+            ArchiveSheet(onArchive = {
+                submit("/v1/knowledge/packs/$selectedId/archive", "{}") { open(PackOverlay.None) }
+            }, onDismiss = { open(PackOverlay.None) })
         }
         if (overlay == PackOverlay.Level) {
-            OptionSheet("水平", levels, level, onPick = { level = it }, onDismiss = { open(PackOverlay.None) })
+            OptionSheet("水平", filters?.levels.orEmpty().map { it.label }, level, onPick = { picked ->
+                level = picked
+                levelId = filters?.levels.orEmpty().firstOrNull { it.label == picked }?.id.orEmpty()
+            }, onDismiss = { open(PackOverlay.None) })
         }
         if (overlay == PackOverlay.Subject) {
-            OptionSheet("科目", subjects, subject, onPick = { picked ->
+            OptionSheet("科目", filters?.subjects.orEmpty().map { it.label }, subject, onPick = { picked ->
                 subject = picked
-                official = picked == "生物"
+                subjectId = filters?.subjects.orEmpty().firstOrNull { it.label == picked }?.id.orEmpty()
             }, onDismiss = { open(PackOverlay.None) })
         }
         if (overlay == PackOverlay.School) {
-            SchoolSheet(onDismiss = { open(PackOverlay.None) })
+            SchoolSheet(filters?.schools.orEmpty(), onPick = { school ->
+                schoolId = school.id
+            }, onDismiss = { open(PackOverlay.None) })
         }
         if (overlay == PackOverlay.Search && tab == PackTab.Mine && keyboard) {
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = dock)) {
@@ -233,16 +317,11 @@ internal fun PackHomePage(bottomInset: Dp, onLive: () -> Unit, onOpenPack: (Stri
                 )
             }
         }
-        if (notice) {
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = dock + 16.dp)) { PendingToast() }
+        if (notice.isNotEmpty()) {
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = dock + 16.dp)) { PendingToast(notice) }
         }
     }
 }
-
-private fun publicGroups(): List<Pair<String, List<String>>> = listOf(
-    "科学" to scienceChips,
-    "人文" to emptyList(),
-)
 
 @Composable
 private fun Header(title: String, onLive: () -> Unit, onSearch: () -> Unit) {
@@ -305,20 +384,25 @@ private fun FilterRow(level: String, subject: String, onLevel: () -> Unit, onSub
 }
 
 @Composable
-private fun OfficialBody(onLevel: () -> Unit, onSubject: () -> Unit, onSchool: () -> Unit) {
+private fun OfficialBody(
+    rows: List<DemoDeck>,
+    onLevel: () -> Unit,
+    onSubject: () -> Unit,
+    onSchool: () -> Unit,
+    onOpen: (String) -> Unit,
+) {
     Column(Modifier.padding(horizontal = 16.dp)) {
-        FilterRow("水平", "科目", onLevel, onSubject, onSchool)
         Text("官方知识包", color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp, modifier = Modifier.padding(bottom = 8.dp))
-        officialDecks.forEach { deck ->
-            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(20.dp)).background(ShellTone.white).padding(16.dp)) {
+        rows.forEach { deck ->
+            Column(
+                rememberQuietClick { onOpen(deck.packId) }.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(20.dp)).background(ShellTone.white).padding(16.dp),
+            ) {
                 Text(deck.title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
                 Text(deck.sheets, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Badge("官方")
-                    Badge("生物")
-                    if (deck.title == "AP 生物") Badge("ap-biology")
-                    if (deck.title == "IB 生物") Badge("IB")
-                    if (deck.title == "IB 生物" || deck.title == "Highers 生物") Badge("+1")
+                if (deck.badges.isNotEmpty()) {
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        deck.badges.forEach { Badge(it) }
+                    }
                 }
             }
         }
@@ -356,28 +440,21 @@ private fun EditSheet(name: String, color: Int, onName: (String) -> Unit, onColo
 }
 
 @Composable
-private fun PackShareSheet(onPending: () -> Unit, onDismiss: () -> Unit) {
+private fun PackShareSheet(allowEdit: Boolean, onAllow: (Boolean) -> Unit, onShare: () -> Unit, onDismiss: () -> Unit) {
     ShellSheet(tall = true, onDismiss = onDismiss) {
         SheetTitle("分享知识包", onDismiss)
-        Text("金字塔原理", color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
-        Text("71 张", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
         Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("分享时允许编辑", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            ShellToggle(allowEdit, onAllow)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             listOf("复制链接", "显示二维码", "发消息", "分享到…").forEach { label ->
-                Text(label, color = ShellTone.brand, fontFamily = shellSemi, fontSize = 13.sp, modifier = rememberQuietClick(onPending))
+                Text(label, color = ShellTone.brand, fontFamily = shellSemi, fontSize = 13.sp, modifier = rememberQuietClick(onShare))
             }
         }
         Spacer(Modifier.height(12.dp))
         ShellSearchField("", "搜索好友或群组", {})
         Text("好友", color = ShellTone.muted, fontFamily = shellSemi, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
-        listOf("林小夏" to "", "阿哲" to "").forEach { (name, _) ->
-            SharePerson(name, "", onPending)
-        }
-        Text("通讯录", color = ShellTone.muted, fontFamily = shellSemi, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-        SharePerson("小周", "7 位共同好友", onPending)
-        SharePerson("陈默", "", onPending)
     }
 }
 
@@ -396,19 +473,21 @@ private fun SharePerson(name: String, sub: String, onShare: () -> Unit) {
 }
 
 @Composable
-private fun MoveSheet(onPending: () -> Unit, onDismiss: () -> Unit) {
+private fun MoveSheet(rows: List<DemoDeck>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     ShellSheet(tall = true, onDismiss = onDismiss) {
         SheetTitle("选择知识包", onDismiss)
         ShellSearchField(query, "搜索我的知识包", { query = it })
         Spacer(Modifier.height(8.dp))
-        Text(
-            "Agent as Tool Architecture",
-            color = ShellTone.ink,
-            fontFamily = shellSemi,
-            fontSize = 16.sp,
-            modifier = rememberQuietClick(onPending).fillMaxWidth().padding(vertical = 14.dp),
-        )
+        rows.filter { query.isBlank() || it.title.contains(query, ignoreCase = true) }.forEach { deck ->
+            Text(
+                deck.title,
+                color = ShellTone.ink,
+                fontFamily = shellSemi,
+                fontSize = 16.sp,
+                modifier = rememberQuietClick { onPick(deck.packId) }.fillMaxWidth().padding(vertical = 14.dp),
+            )
+        }
     }
 }
 
@@ -451,11 +530,12 @@ private fun OptionSheet(title: String, options: List<String>, picked: String, on
 }
 
 @Composable
-private fun SchoolSheet(onDismiss: () -> Unit) {
+private fun SchoolSheet(schools: List<CatalogSchoolOption>, onPick: (CatalogSchoolOption) -> Unit, onDismiss: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    val rows = schoolRows().filter { row ->
+    val rows = schools.filter { row ->
         query.isBlank() || row.name.contains(query, ignoreCase = true) || (row.street?.contains(query, ignoreCase = true) == true)
     }
+    val tints = listOf(Color(0xFF8B1E3F), Color(0xFF1F7A4D), Color(0xFF8C1D2C), Color(0xFF1B4F9C), Color(0xFFE23B2F), Color(0xFF1A3F73))
     ShellSheet(tall = true, onDismiss = onDismiss) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(ShellCopy.schoolTitle, color = ShellTone.ink, fontFamily = shellBold, fontSize = 20.sp, modifier = Modifier.weight(1f))
@@ -467,10 +547,13 @@ private fun SchoolSheet(onDismiss: () -> Unit) {
         ShellSearchField(query, ShellCopy.schoolSearch, { query = it })
         Spacer(Modifier.height(8.dp))
         Column {
-            rows.forEach { row ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(row.tint), contentAlignment = Alignment.Center) {
-                        Text(row.mark, color = ShellTone.white, fontFamily = shellBold, fontSize = 18.sp)
+            rows.forEachIndexed { index, row ->
+                Row(
+                    rememberQuietClick { onPick(row) }.fillMaxWidth().padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(tints[index % tints.size]), contentAlignment = Alignment.Center) {
+                        Text(row.name.take(1), color = ShellTone.white, fontFamily = shellBold, fontSize = 18.sp)
                     }
                     Column(Modifier.padding(start = 12.dp)) {
                         Text(row.name, color = ShellTone.ink, fontFamily = shellBold, fontSize = 15.sp)
@@ -478,7 +561,7 @@ private fun SchoolSheet(onDismiss: () -> Unit) {
                         if (!street.isNullOrEmpty()) {
                             Text(street, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
                         }
-                        val mates = classmateLabel(row.classmates)
+                        val mates = classmateLabel(row.classmate_count?.toInt())
                         if (mates != null) {
                             Text(mates, color = ShellTone.classmate, fontFamily = shellSemi, fontSize = 13.sp)
                         }

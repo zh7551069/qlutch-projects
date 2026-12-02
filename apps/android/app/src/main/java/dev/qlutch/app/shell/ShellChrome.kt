@@ -26,6 +26,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -79,6 +82,7 @@ internal object ShellArt {
 
 internal object ShellCopy {
     const val pending = "功能待开放"
+    const val notStarted = "功能待开始"
     const val memory = "记忆模式"
     const val memorySub = "主动回忆，巩固记忆"
     const val tutor = "AI私教"
@@ -139,14 +143,14 @@ internal fun ShellImage(name: String, modifier: Modifier = Modifier, crop: Boole
 }
 
 @Composable
-internal fun PendingToast() {
+internal fun PendingToast(message: String = ShellCopy.pending) {
     Box(
         Modifier
             .clip(RoundedCornerShape(100.dp))
             .background(ShellTone.button)
             .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
-        Text(ShellCopy.pending, color = ShellTone.white, fontFamily = shellSemi, fontSize = 14.sp)
+        Text(message, color = ShellTone.white, fontFamily = shellSemi, fontSize = 14.sp)
     }
 }
 
@@ -197,6 +201,7 @@ internal fun ShellSearchField(
     value: String,
     placeholder: String,
     onValueChange: (String) -> Unit,
+    onDone: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(22.dp)
     BasicTextField(
@@ -205,6 +210,8 @@ internal fun ShellSearchField(
         textStyle = TextStyle(color = ShellTone.ink, fontFamily = shellRegular, fontSize = 15.sp),
         cursorBrush = SolidColor(ShellTone.ink),
         singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = if (onDone == null) ImeAction.Default else ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
         modifier = Modifier
             .fillMaxWidth()
             .height(44.dp)
