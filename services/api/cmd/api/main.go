@@ -15,6 +15,7 @@ import (
 	"github.com/zh7551069/qlutch-projects/services/airuntime"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/auth"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/config"
+	"github.com/zh7551069/qlutch-projects/services/api/internal/engage"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/identity"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/knowledge"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/ready"
@@ -60,10 +61,16 @@ func run(log *slog.Logger) error {
 		return errors.New("identity store unavailable")
 	}
 	knowledgeStore, err := knowledge.OpenPostgres(migCtx, pool, "")
-	migCancel()
 	if err != nil {
+		migCancel()
 		log.Error("knowledge", "reason", "schema was not created")
 		return errors.New("knowledge store unavailable")
+	}
+	engageStore, err := engage.OpenPostgres(migCtx, pool, "")
+	migCancel()
+	if err != nil {
+		log.Error("engage", "reason", "schema was not created")
+		return errors.New("engage store unavailable")
 	}
 	redis.SetLogger(quietRedisLog{})
 	redisClient := redis.NewClient(&redis.Options{Addr: cfg.RedisAddr})
@@ -113,6 +120,7 @@ func run(log *slog.Logger) error {
 	log.Info("knowledge", "store", "postgres", "blobs", "s3", "queue", cfg.WorkerQueue)
 
 	public := server.NewWithKnowledge(checks, learner, know)
+	public.Engage().UseStore(engageStore)
 	public.SetStagingReveal(reveal)
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,

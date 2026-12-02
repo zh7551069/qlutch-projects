@@ -59,6 +59,7 @@ struct RootView: View {
     @State private var openedPack: String? = nil
     @State private var beginOpen = false
     @State private var beginExpanded = false
+    @State private var beginNotice = false
     @State private var learnMode = LearnMode.memory
     @State private var hidesDock = false
 
@@ -78,9 +79,9 @@ struct RootView: View {
                 case .profile:
                     MeHomePage(accessToken: accessToken, hidesDock: $hidesDock)
                 case .packs:
-                    PackHomePage(onLive: { tab = .live }, onOpenPack: { openedPack = $0 })
+                    PackHomePage(accessToken: accessToken, onLive: { tab = .live }, onOpenPack: { openedPack = $0 })
                 case .friends:
-                    FriendsPage(onLive: { tab = .live })
+                    FriendsPage(accessToken: accessToken, onLive: { tab = .live })
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -95,10 +96,13 @@ struct RootView: View {
                     mode: learnMode,
                     onMode: { learnMode = $0 },
                     onExpand: { beginExpanded = true },
-                    onStart: {},
+                    onStart: { beginNotice = true },
                     onLive: { tab = .live },
-                    onDismiss: { beginOpen = false }
+                    onDismiss: { beginOpen = false; beginNotice = false }
                 )
+            }
+            if beginNotice && beginOpen {
+                PendingToast(message: ShellCopy.notStarted)
             }
             if !homeDrawer && !homeImport && (packId == nil || accessToken.isEmpty) && openedPack == nil && !hidesDock {
                 tabFooter

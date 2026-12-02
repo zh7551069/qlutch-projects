@@ -49,6 +49,19 @@ func (m *memoryStore) FindPack(_ context.Context, id string) (*pack, error) {
 	return clonePack(m.packs[id]), nil
 }
 
+func (m *memoryStore) ListPacks(_ context.Context, userID string) ([]pack, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]pack, 0)
+	for _, item := range m.packs {
+		if item != nil && item.UserID == userID {
+			out = append(out, *clonePack(item))
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, nil
+}
+
 func (m *memoryStore) InsertMaterial(_ context.Context, item material) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

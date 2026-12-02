@@ -1,22 +1,18 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 private enum FriendsSurface {
     case entry, search, create, emoji, find, chat, files, quiz, share, gift
 }
 
 private struct ChatPreview: Identifiable {
-    var id: String { name }
+    let id: String
     let name: String
     let preview: String
     let time: String
     let art: String
-    let wave: Bool
+    let peerId: String?
 }
-
-private let friendChats = [
-    ChatPreview(name: "林小夏", preview: "在忙啥呢", time: "15:09", art: HomeArt.avatarLin, wave: false),
-    ChatPreview(name: "阿哲", preview: "对方需要关注你", time: "", art: ShellArt.avatarZhe, wave: true),
-]
 
 private struct FriendInvite: Identifiable {
     var id: String { name }
@@ -42,6 +38,7 @@ private let emojiBoard = ["😀","😁","😂","🤣","😊","😍","😘","😎
 
 /// Friends frames 01–16. Read-only: no messages, groups, shares, gifts, or friend writes.
 struct FriendsPage: View {
+    var accessToken: String = ""
     var onLive: () -> Void
     @State private var surface = FriendsSurface.entry
     @State private var query = ""
@@ -59,7 +56,21 @@ struct FriendsPage: View {
     @State private var attached = false
     @State private var draft = ""
     @State private var plus = false
-    @State private var notice = false
+    @State private var notice = ""
+    @State private var chats: [ChatPreview] = []
+    @State private var packs: [CatalogPack] = []
+    @State private var conversationId = ""
+    @State private var conversationTitle = ""
+    @State private var messages: [ChatMessage] = []
+    @State private var sendKind = "text"
+    @State private var pickedTopic = ""
+    @State private var pickFile = false
+    @State private var pickImage = false
+    @State private var pickedPack = ""
+    @State private var giftQty = ShellRules.giftStepperStart
+    @State private var coins: Int? = nil
+    @State private var giftShort = false
+    @State private var writeKey = ""
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -71,15 +82,25 @@ struct FriendsPage: View {
                     plus = false
                     if item == "知识包" { go(.share) }
                     else if item == "生成题目" { go(.quiz) }
+                    else if item == "公式" { sendKind = "formula" }
+                    else if item == "文件" { pickFile = true }
+                    else if item == "照片" { pickImage = true }
                     else { pending() }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 .padding(.leading, 12)
                 .padding(.bottom, 180)
             }
-            if notice {
-                PendingToast().padding(.bottom, 120)
+            if !notice.isEmpty {
+                PendingToast(message: notice).padding(.bottom, 120)
             }
+        }
+        .task(id: accessToken) { await reloadChats() }
+        .fileImporter(isPresented: $pickFile, allowedContentTypes: [.data]) { result in
+            Task { await uploadImport(result, kind: "file") }
+        }
+        .fileImporter(isPresented: $pickImage, allowedContentTypes: [.image]) { result in
+            Task { await uploadImport(result, kind: "image") }
         }
     }
 
@@ -110,11 +131,63 @@ struct FriendsPage: View {
         if surface == .gift { giftSheet }
     }
 
-    private func pending() { notice = true }
+    private func pending() { notice = ShellCopy.notStarted }
     private func go(_ next: FriendsSurface) {
-        notice = false
+        notice = ""
         plus = false
         surface = next
+    }
+
+    private func reloadChats() async {
+        guard !accessToken.isEmpty else { return }
+        let loaded = await ShellRemote.chats(bearer: accessToken)
+        if loaded.ok {
+            chats = (loaded.value ?? []).map {
+                ChatPreview(id: $0.conversation_id, name: $0.title, preview: $0.preview, time: ShellRules.clockLabel($0.updated_at), art: HomeArt.avatarLin, peerId: nil)
+            }
+        } else { notice = loaded.message }
+        let catalog = await ShellRemote.mine(bearer: accessToken)
+        if catalog.ok { packs = catalog.value ?? [] }
+    }
+
+    private func uploadImport(_ result: Result<URL, Error>, kind: String) async {
+        guard !conversationId.isEmpty else { notice = "找不到对应内容"; return }
+        guard case .success(let url) = result else { notice = "服务暂时不可用"; return }
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url), !data.isEmpty else { notice = "服务暂时不可用"; return }
+        let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? (kind == "image" ? "image/jpeg" : "text/plain")
+        struct Ticket: Encodable { let kind: String; let content_type: String; let byte_size: Int }
+        let issued = await ShellRemote.post("/v1/chats/\(conversationId)/attachments/upload-url", key: ShellRemote.freshKey(), bearer: accessToken, body: Ticket(kind: kind, content_type: type, byte_size: data.count))
+        guard issued.ok, let raw = issued.value,
+              let root = try? JSONSerialization.jsonObject(with: raw) as? [String: Any],
+              let uploadURL = root["upload_url"] as? String,
+              let attachmentId = root["attachment_id"] as? String,
+              let target = URL(string: uploadURL) else {
+            notice = issued.message.isEmpty ? "服务暂时不可用" : issued.message
+            return
+        }
+        var headers: [String: String] = [:]
+        if let listed = root["upload_headers"] as? [String: Any] {
+            for (key, value) in listed { headers[key] = "\(value)" }
+        }
+        guard await ShellRemote.put(target, headers: headers, data: data) else { notice = "服务暂时不可用"; return }
+        struct Attach: Encodable { let attachment_id: String }
+        await submit("/v1/chats/\(conversationId)/attachments", Attach(attachment_id: attachmentId))
+    }
+
+    private func submit<T: Encodable>(_ path: String, _ body: T, then: @escaping () -> Void = {}) async {
+        if writeKey.isEmpty { writeKey = ShellRemote.freshKey() }
+        let result = await ShellRemote.post(path, key: writeKey, bearer: accessToken, body: body)
+        if result.ok {
+            writeKey = ""
+            notice = ""
+            then()
+        } else if ShellRules.insufficientCoins(result.code) {
+            giftShort = true
+        } else {
+            notice = result.message.isEmpty ? "服务暂时不可用" : result.message
+        }
     }
 
     private var entryBody: some View {
@@ -122,12 +195,12 @@ struct FriendsPage: View {
             ScrollView {
                 VStack(spacing: 0) {
                     friendsHeader
-                    ForEach(friendChats) { chat in chatRow(chat) }
+                    ForEach(chats) { chat in chatRow(chat) }
                     hero
                 }
                 .padding(.bottom, 180)
             }
-            PageFab { pending() }.padding(.trailing, 16).padding(.bottom, 120)
+            PageFab { go(.create) }.padding(.trailing, 16).padding(.bottom, 120)
         }
     }
 
@@ -150,8 +223,11 @@ struct FriendsPage: View {
                 Text(chat.preview).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
             }
             Spacer()
-            if chat.wave {
-                Button { pending() } label: {
+            if ShellRules.peerSubmittable(chat.peerId) {
+                Button {
+                    guard let peer = chat.peerId else { notice = "找不到对应内容"; return }
+                    Task { await submit("/v1/social/greetings", SocialGreetingRequest(peer_account_id: peer)) }
+                } label: {
                     Text("打招呼").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.ink)
                         .padding(.horizontal, 12).frame(height: 36)
                         .background(Color.white).clipShape(Capsule())
@@ -164,7 +240,15 @@ struct FriendsPage: View {
         .padding(.horizontal, 16)
         .frame(height: 72)
         .contentShape(Rectangle())
-        .onTapGesture { go(.chat) }
+        .onTapGesture {
+            conversationId = chat.id
+            conversationTitle = chat.name
+            Task {
+                let loaded = await ShellRemote.messages(bearer: accessToken, conversationId: chat.id)
+                if loaded.ok { messages = loaded.value ?? [] } else { notice = loaded.message }
+                go(.chat)
+            }
+        }
     }
 
     private var hero: some View {
@@ -186,7 +270,7 @@ struct FriendsPage: View {
                 Button("取消") { query = ""; go(.entry) }.font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.brand)
             }.padding(.horizontal, 16)
             ScrollView {
-                ForEach(friendChats.filter { query.isEmpty || $0.name.contains(query) || $0.preview.contains(query) }) { chatRow($0) }
+                ForEach(chats.filter { query.isEmpty || $0.name.contains(query) || $0.preview.contains(query) }) { chatRow($0) }
             }
             if keyboard {
                 ShellKeyboard(onInsert: { query += $0 }, onDelete: { if !query.isEmpty { query.removeLast() } }, onDone: { keyboard = false })
@@ -204,7 +288,16 @@ struct FriendsPage: View {
                 }.padding(.horizontal, 8).frame(height: 56)
                 HStack {
                     ForEach(["复制链接", "显示二维码", "短信", "分享到"], id: \.self) { label in
-                        Button { pending() } label: {
+                        Button {
+                            Task {
+                                let link = await ShellRemote.inviteLink(bearer: accessToken)
+                                guard link.ok, let url = link.value?.url else { notice = link.message; return }
+                                if label == "复制链接" { UIPasteboard.general.string = url }
+                                else if label == "短信" { if let sms = URL(string: "sms:&body=\(url.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? url)") { UIApplication.shared.open(sms) } }
+                                else if label == "分享到" { notice = url }
+                                else { notice = link.value?.qr_payload ?? url }
+                            }
+                        } label: {
                             VStack {
                                 Text(String(label.prefix(1))).frame(width: 48, height: 48).background(Color.white).clipShape(Circle()).overlay(Circle().stroke(ShellTone.line, lineWidth: 1.5))
                                 Text(label).font(qlutchFont("NotoSansSC-Regular", 11)).foregroundStyle(ShellTone.muted)
@@ -223,7 +316,7 @@ struct FriendsPage: View {
                             Text(person.mutual).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                         }
                         Spacer()
-                        Button("邀请") { pending() }
+                        Button("邀请") { notice = "找不到对应内容" }
                             .font(qlutchFont("NotoSansSC-SemiBold", 13))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 14).frame(height: 32)
@@ -250,7 +343,15 @@ struct FriendsPage: View {
             toggleLine("私密小组", "仅受邀的人可加入", $privateGroup)
             toggleLine("成员可邀请", "任意成员都可加人", $membersInvite)
             toggleLine("成员可发言", "任何人都可以在群里发消息", $membersSpeak)
-            ShellPrimaryButton(label: "创建学习组") { pending() }
+            ShellPrimaryButton(label: "创建学习组") {
+                Task {
+                    let name = groupName.isEmpty ? nil : groupName
+                    await submit("/v1/social/study-groups", StudyGroupCreateRequest(name: name, `private`: privateGroup, members_can_invite: membersInvite, members_can_speak: membersSpeak)) {
+                        go(.entry)
+                        Task { await reloadChats() }
+                    }
+                }
+            }
         }
     }
 
@@ -282,7 +383,7 @@ struct FriendsPage: View {
             HStack {
                 IconButton(mark: "‹") { attached = false; plus = false; go(.entry) }
                 ShellAsset(name: HomeArt.avatarLin, crop: true).frame(width: 36, height: 36).clipShape(Circle())
-                Text("林小夏").font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(ShellTone.ink)
+                Text(conversationTitle).font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(ShellTone.ink)
                 Spacer()
                 IconButton(mark: "+") { pending() }
                 IconButton(mark: "▤") { go(.files) }
@@ -292,9 +393,11 @@ struct FriendsPage: View {
                     Text("2026年11月21日").font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
                     Text("13:54").font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
                     Text("今天").font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted).padding(.vertical, 8)
-                    Text("在忙啥呢").font(qlutchFont("NotoSansSC-Regular", 16)).padding(.horizontal, 14).padding(.vertical, 10)
-                        .background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16))
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(messages, id: \.message_id) { message in
+                        Text(message.body).font(qlutchFont("NotoSansSC-Regular", 16)).padding(.horizontal, 14).padding(.vertical, 10)
+                            .background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     Text("15:05").font(qlutchFont("NotoSansSC-Regular", 11)).foregroundStyle(ShellTone.muted).frame(maxWidth: .infinity, alignment: .leading)
                     Text("15:09").font(qlutchFont("NotoSansSC-Regular", 11)).foregroundStyle(ShellTone.muted).frame(maxWidth: .infinity, alignment: .leading)
                 }.padding(16)
@@ -304,7 +407,14 @@ struct FriendsPage: View {
                     pill("出题") { go(.quiz) }
                     pill("分享") { permissionOpen = false; go(.share) }
                     Spacer()
-                    IconButton(mark: "🎁") { go(.gift) }
+                    IconButton(mark: "🎁") {
+                        Task {
+                            let wallet = await ShellRemote.coins(bearer: accessToken)
+                            coins = wallet.ok ? wallet.value : nil
+                            giftShort = false
+                            go(.gift)
+                        }
+                    }
                     IconButton(mark: "♡") { pending() }
                 }
                 if attached {
@@ -320,8 +430,23 @@ struct FriendsPage: View {
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(ShellTone.line, lineWidth: 1.5))
                 }
                 HStack {
-                    IconButton(mark: plus ? "×" : "+") { plus.toggle(); notice = false }
+                    IconButton(mark: plus ? "×" : "+") { plus.toggle(); notice = "" }
                     ShellSearchField(placeholder: "输入消息", text: $draft)
+                        .onSubmit {
+                            let body = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+                            guard !body.isEmpty, !conversationId.isEmpty else { return }
+                            let kind = sendKind
+                            Task {
+                                await submit("/v1/chats/\(conversationId)/messages", ChatMessageCreateRequest(kind: kind, body: body)) {
+                                    draft = ""
+                                    sendKind = "text"
+                                    Task {
+                                        let loaded = await ShellRemote.messages(bearer: accessToken, conversationId: conversationId)
+                                        if loaded.ok { messages = loaded.value ?? [] }
+                                    }
+                                }
+                            }
+                        }
                 }
             }
             .padding(.horizontal, 12).padding(.vertical, 8).padding(.bottom, 102).background(ShellTone.page)
@@ -342,12 +467,16 @@ struct FriendsPage: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     IconButton(mark: "‹") { go(.chat) }
-                    Text("林小夏").font(qlutchFont("NotoSansSC-ExtraBold", 17))
+                    Text(conversationTitle).font(qlutchFont("NotoSansSC-ExtraBold", 17))
                 }.frame(height: 56)
-                fileBlock("每日测验", "设置每日测验", "设置") { pending() }
+                fileBlock("每日测验", "设置每日测验", "设置") {
+                    Task {
+                        await submit("/v1/chats/\(conversationId)/daily-quizzes", ChatDailyQuizRequest(enabled: true, pack_id: pickedPack.isEmpty ? nil : pickedPack))
+                    }
+                }
                 fileBlock("共享知识包", "暂无共享知识包", "分享知识包") { go(.share) }
-                fileBlock("文件", "暂无文件", "上传文件") { pending() }
-                fileBlock("图片", "暂无图片", "添加图片") { pending() }
+                fileBlock("文件", "暂无文件", "上传文件") { pickFile = true }
+                fileBlock("图片", "暂无图片", "添加图片") { pickImage = true }
             }.padding(.horizontal, 16).padding(.bottom, 120)
         }
     }
@@ -371,17 +500,29 @@ struct FriendsPage: View {
                 Spacer()
             }
             if quizOnTopics {
-                Text("金字塔结构与表达").font(qlutchFont("NotoSansSC-ExtraBold", 16))
                 Text("推荐主题").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
                 ForEach(quizTopics, id: \.self) { topic in
-                    Text(topic).font(qlutchFont("NotoSansSC-Regular", 15)).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
+                    Button(topic) { pickedTopic = topic }
+                        .font(qlutchFont("NotoSansSC-Regular", 15)).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
                 }
             } else {
-                Text("搜索你的知识包").font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(ShellTone.muted)
-                Text("金字塔原理").font(qlutchFont("NotoSansSC-SemiBold", 16)).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
-                Text("记忆曲线入门").font(qlutchFont("NotoSansSC-SemiBold", 16)).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+                ForEach(packs, id: \.pack_id) { pack in
+                    Button(pack.title) { pickedPack = pack.pack_id }
+                        .font(qlutchFont("NotoSansSC-SemiBold", 16)).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+                }
             }
-            ShellPrimaryButton(label: "生成") { pending() }
+            ShellPrimaryButton(label: "生成") {
+                Task {
+                    if quizOnTopics {
+                        guard !pickedTopic.isEmpty else { notice = "缺少必填字段"; return }
+                        await submit("/v1/chats/\(conversationId)/quizzes", ChatQuizCreateRequest(scope: "topic", pack_id: nil, topic: pickedTopic)) { pending() }
+                    } else if ShellRules.canOpenPack(pickedPack) {
+                        await submit("/v1/chats/\(conversationId)/quizzes", ChatQuizCreateRequest(scope: "pack", pack_id: pickedPack, topic: nil)) { pending() }
+                    } else {
+                        notice = "缺少必填字段"
+                    }
+                }
+            }
         }
     }
 
@@ -392,7 +533,15 @@ struct FriendsPage: View {
                 Text("以").font(qlutchFont("NotoSansSC-Regular", 15))
                 pill(permission) { permissionOpen.toggle() }
                 Spacer()
-                Button("分享") { pending() }.foregroundStyle(ShellTone.brand).buttonStyle(.plain)
+                Button("分享") {
+                    guard ShellRules.canOpenPack(pickedPack) else { notice = "缺少必填字段"; return }
+                    Task {
+                        await submit("/v1/chats/\(conversationId)/pack-shares", ChatPackShareRequest(pack_id: pickedPack, permission: ShellRules.permissionCode(permission))) {
+                            attached = true
+                            go(.chat)
+                        }
+                    }
+                }.foregroundStyle(ShellTone.brand).buttonStyle(.plain)
             }
             if permissionOpen {
                 VStack(alignment: .leading) {
@@ -400,27 +549,50 @@ struct FriendsPage: View {
                     Button("编辑权限") { permission = "编辑权限"; permissionOpen = false }.frame(maxWidth: .infinity, alignment: .leading).padding(12)
                 }.background(ShellTone.chip).clipShape(RoundedRectangle(cornerRadius: 12))
             }
-            Text("搜索我的知识包").font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(ShellTone.muted)
-            Button {
-                if packPicked { attached = true; go(.chat) } else { packPicked = true }
-            } label: {
-                HStack {
-                    Text("金字塔原理").foregroundStyle(packPicked ? ShellTone.brand : ShellTone.ink)
-                    Spacer()
-                    if packPicked { Text("✓").foregroundStyle(ShellTone.brand) }
+            ForEach(packs, id: \.pack_id) { pack in
+                Button {
+                    pickedPack = pack.pack_id
+                    packPicked = true
+                } label: {
+                    HStack {
+                        Text(pack.title).foregroundStyle(pickedPack == pack.pack_id ? ShellTone.brand : ShellTone.ink)
+                        Spacer()
+                        if pickedPack == pack.pack_id { Text("✓").foregroundStyle(ShellTone.brand) }
+                    }
+                }.buttonStyle(.plain)
+            }
+            ShellPrimaryButton(label: "分享知识包") {
+                guard ShellRules.canOpenPack(pickedPack) else { notice = "缺少必填字段"; return }
+                Task {
+                    await submit("/v1/chats/\(conversationId)/pack-shares", ChatPackShareRequest(pack_id: pickedPack, permission: ShellRules.permissionCode(permission))) {
+                        attached = true
+                        go(.chat)
+                    }
                 }
-            }.buttonStyle(.plain)
-            Text("记忆曲线入门").frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
-            ShellPrimaryButton(label: "分享知识包") { pending() }
+            }
         }
     }
 
     private var giftSheet: some View {
         ShellSheet(onDismiss: { go(.chat) }) {
-            Text("796").font(qlutchFont("NotoSansSC-ExtraBold", 28)).frame(maxWidth: .infinity)
-            Text("给林小夏送超级小心心！").font(qlutchFont("NotoSansSC-ExtraBold", 18)).frame(maxWidth: .infinity).multilineTextAlignment(.center)
-            Text("5").font(qlutchFont("NotoSansSC-ExtraBold", 32)).foregroundStyle(ShellTone.brand).frame(maxWidth: .infinity)
-            Text("金币不足").font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.muted).frame(maxWidth: .infinity)
+            Text(coins.map(String.init) ?? "").font(qlutchFont("NotoSansSC-ExtraBold", 28)).frame(maxWidth: .infinity)
+            Text("给\(conversationTitle)送超级小心心！").font(qlutchFont("NotoSansSC-ExtraBold", 18)).frame(maxWidth: .infinity).multilineTextAlignment(.center)
+            HStack {
+                Button("−") { giftQty = ShellRules.giftQuantity(giftQty - 1) }
+                Text("\(ShellRules.giftQuantity(giftQty))").font(qlutchFont("NotoSansSC-ExtraBold", 32)).foregroundStyle(ShellTone.brand)
+                Button("+") { giftQty += 1 }
+            }.frame(maxWidth: .infinity)
+            if giftShort {
+                Text("金币不足").font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.muted).frame(maxWidth: .infinity)
+            } else {
+                ShellPrimaryButton(label: "赠送") {
+                    Task {
+                        await submit("/v1/chats/\(conversationId)/gifts", ChatGiftCreateRequest(kind: "super_heart", quantity: ShellRules.giftQuantity(giftQty))) {
+                            go(.chat)
+                        }
+                    }
+                }
+            }
             ShellSecondaryButton(label: "取消") { go(.chat) }
         }
     }

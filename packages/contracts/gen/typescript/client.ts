@@ -24,6 +24,16 @@ export type CrystalState = "unlearned" | "dusty" | "half_cleared" | "mastered"
 
 export type KnowledgeMapNodeKind = "catalog" | "chapter" | "point"
 
+export type PackPermission = "view" | "edit"
+
+export type ChatMessageKind = "text" | "formula"
+
+export type ChatQuizScope = "pack" | "topic"
+
+export type ChatAttachmentKind = "file" | "image"
+
+export type ChatGiftKind = "super_heart"
+
 export interface HealthStatus {
   status: string
 }
@@ -405,6 +415,206 @@ export interface KnowledgePackLeaderboard {
   next_step: NextStep
 }
 
+export interface CatalogPack {
+  pack_id: string
+  title: string
+  color: string
+  card_count: number
+  badges?: string[]
+}
+
+export interface CatalogPackList {
+  items: CatalogPack[]
+  next_cursor: string
+}
+
+export interface CatalogFilterOption {
+  id: string
+  label: string
+}
+
+export interface CatalogSchoolOption {
+  id: string
+  name: string
+  street: string | null
+  classmate_count: number | null
+}
+
+export interface CatalogFilters {
+  levels: CatalogFilterOption[]
+  subjects: CatalogFilterOption[]
+  schools: CatalogSchoolOption[]
+}
+
+export interface KnowledgePackUpdateRequest {
+  title: string
+  color: string
+}
+
+export interface KnowledgePackShareRequest {
+  permission: PackPermission
+}
+
+export interface KnowledgePackShare {
+  share_id: string
+  pack_id: string
+  permission: PackPermission
+}
+
+export interface KnowledgePackMoveRequest {
+  target_pack_id: string
+}
+
+export interface KnowledgePackMove {
+  pack_id: string
+  target_pack_id: string
+}
+
+export interface KnowledgePackArchive {
+  pack_id: string
+  archived: boolean
+}
+
+export interface StudyGroupCreateRequest {
+  name?: string
+  "private": boolean
+  members_can_invite: boolean
+  members_can_speak: boolean
+}
+
+export interface StudyGroup {
+  study_group_id: string
+  name?: string
+  "private": boolean
+  members_can_invite: boolean
+  members_can_speak: boolean
+}
+
+export interface SocialInviteLink {
+  url: string
+  qr_payload: string
+}
+
+export interface SocialInviteRequest {
+  invitee_account_id: string
+}
+
+export interface SocialInvite {
+  invite_id: string
+}
+
+export interface SocialGreetingRequest {
+  peer_account_id: string
+}
+
+export interface SocialGreeting {
+  greeting_id: string
+  peer_account_id: string
+}
+
+export interface ChatSummary {
+  conversation_id: string
+  title: string
+  preview: string
+  updated_at: string
+}
+
+export interface ChatList {
+  items: ChatSummary[]
+  next_cursor: string
+}
+
+export interface ChatMessage {
+  message_id: string
+  conversation_id: string
+  kind: ChatMessageKind
+  body: string
+  sent_at: string
+  sender_account_id: string
+}
+
+export interface ChatMessageList {
+  items: ChatMessage[]
+  next_cursor: string
+}
+
+export interface ChatMessageCreateRequest {
+  kind: ChatMessageKind
+  body: string
+}
+
+export interface ChatQuizCreateRequest {
+  scope: ChatQuizScope
+  pack_id?: string
+  topic?: string
+}
+
+export interface ChatQuiz {
+  quiz_id: string
+  conversation_id: string
+  scope: ChatQuizScope
+  pack_id?: string
+  topic?: string
+}
+
+export interface ChatPackShareRequest {
+  pack_id: string
+  permission: PackPermission
+}
+
+export interface ChatPackShare {
+  share_id: string
+  conversation_id: string
+  pack_id: string
+  permission: PackPermission
+}
+
+export interface ChatAttachmentUploadRequest {
+  kind: ChatAttachmentKind
+  content_type: string
+  byte_size: number
+  filename?: string
+}
+
+export interface ChatAttachmentUpload {
+  attachment_id: string
+  upload_url: string
+  upload_method: string
+  upload_headers: Record<string, string>
+  expires_in: number
+}
+
+export interface ChatAttachmentCreateRequest {
+  attachment_id: string
+}
+
+export interface ChatAttachmentAttached {
+
+}
+
+export interface ChatDailyQuizRequest {
+  enabled: boolean
+  pack_id?: string
+}
+
+export interface ChatDailyQuiz {
+  conversation_id: string
+  enabled: boolean
+  pack_id: string | null
+}
+
+export interface ChatGiftCreateRequest {
+  kind: ChatGiftKind
+  quantity: number
+}
+
+export interface ChatGift {
+  gift_id: string
+  kind: ChatGiftKind
+  quantity: number
+  coins_spent: number
+}
+
 export interface ErrorBody {
   error: ErrorBodyError
   request_id: string
@@ -485,6 +695,10 @@ export class QlutchClient {
     return this.request<KnowledgePackDetail>('GET', `/v1/knowledge/packs/${encodeURIComponent(pack_id)}`, { ...init })
   }
 
+  updateKnowledgePack(pack_id: string, idempotencyKey: string, body: KnowledgePackUpdateRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<CatalogPack>> {
+    return this.request<CatalogPack>('PATCH', `/v1/knowledge/packs/${encodeURIComponent(pack_id)}`, { ...init, idempotencyKey, body })
+  }
+
   getKnowledgePackMap(pack_id: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<KnowledgePackMap>> {
     return this.request<KnowledgePackMap>('GET', `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/map`, { ...init })
   }
@@ -535,6 +749,90 @@ export class QlutchClient {
 
   getHome(init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<HomeSnapshot>> {
     return this.request<HomeSnapshot>('GET', '/v1/home', { ...init })
+  }
+
+  listMyKnowledgeCatalog(init?: { signal?: AbortSignal; requestId?: string; bearer?: string; limit?: number; cursor?: string }): Promise<ApiResponse<CatalogPackList>> {
+    return this.request<CatalogPackList>('GET', appendQuery('/v1/knowledge/catalog/mine', { limit: init?.limit, cursor: init?.cursor }), { ...init })
+  }
+
+  listPublicKnowledgeCatalog(init?: { signal?: AbortSignal; requestId?: string; bearer?: string; limit?: number; cursor?: string; level_id?: string; subject_id?: string; school_id?: string }): Promise<ApiResponse<CatalogPackList>> {
+    return this.request<CatalogPackList>('GET', appendQuery('/v1/knowledge/catalog/public', { limit: init?.limit, cursor: init?.cursor, level_id: init?.level_id, subject_id: init?.subject_id, school_id: init?.school_id }), { ...init })
+  }
+
+  listOfficialKnowledgeCatalog(init?: { signal?: AbortSignal; requestId?: string; bearer?: string; limit?: number; cursor?: string }): Promise<ApiResponse<CatalogPackList>> {
+    return this.request<CatalogPackList>('GET', appendQuery('/v1/knowledge/catalog/official', { limit: init?.limit, cursor: init?.cursor }), { ...init })
+  }
+
+  listKnowledgeCatalogFilters(init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<CatalogFilters>> {
+    return this.request<CatalogFilters>('GET', '/v1/knowledge/catalog/filters', { ...init })
+  }
+
+  createKnowledgePackShare(pack_id: string, idempotencyKey: string, body: KnowledgePackShareRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<KnowledgePackShare>> {
+    return this.request<KnowledgePackShare>('POST', `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/shares`, { ...init, idempotencyKey, body })
+  }
+
+  moveKnowledgePack(pack_id: string, idempotencyKey: string, body: KnowledgePackMoveRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<KnowledgePackMove>> {
+    return this.request<KnowledgePackMove>('POST', `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/moves`, { ...init, idempotencyKey, body })
+  }
+
+  copyKnowledgePack(pack_id: string, idempotencyKey: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<CatalogPack>> {
+    return this.request<CatalogPack>('POST', `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/copies`, { ...init, idempotencyKey })
+  }
+
+  archiveKnowledgePack(pack_id: string, idempotencyKey: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<KnowledgePackArchive>> {
+    return this.request<KnowledgePackArchive>('POST', `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/archive`, { ...init, idempotencyKey })
+  }
+
+  createStudyGroup(idempotencyKey: string, body: StudyGroupCreateRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<StudyGroup>> {
+    return this.request<StudyGroup>('POST', '/v1/social/study-groups', { ...init, idempotencyKey, body })
+  }
+
+  getSocialInviteLink(init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<SocialInviteLink>> {
+    return this.request<SocialInviteLink>('GET', '/v1/social/invite-link', { ...init })
+  }
+
+  createSocialInvite(idempotencyKey: string, body: SocialInviteRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<SocialInvite>> {
+    return this.request<SocialInvite>('POST', '/v1/social/invites', { ...init, idempotencyKey, body })
+  }
+
+  createSocialGreeting(idempotencyKey: string, body: SocialGreetingRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<SocialGreeting>> {
+    return this.request<SocialGreeting>('POST', '/v1/social/greetings', { ...init, idempotencyKey, body })
+  }
+
+  listChats(init?: { signal?: AbortSignal; requestId?: string; bearer?: string; limit?: number; cursor?: string }): Promise<ApiResponse<ChatList>> {
+    return this.request<ChatList>('GET', appendQuery('/v1/chats', { limit: init?.limit, cursor: init?.cursor }), { ...init })
+  }
+
+  listChatMessages(conversation_id: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string; limit?: number; cursor?: string }): Promise<ApiResponse<ChatMessageList>> {
+    return this.request<ChatMessageList>('GET', appendQuery(`/v1/chats/${encodeURIComponent(conversation_id)}/messages`, { limit: init?.limit, cursor: init?.cursor }), { ...init })
+  }
+
+  createChatMessage(conversation_id: string, idempotencyKey: string, body: ChatMessageCreateRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<ChatMessage>> {
+    return this.request<ChatMessage>('POST', `/v1/chats/${encodeURIComponent(conversation_id)}/messages`, { ...init, idempotencyKey, body })
+  }
+
+  createChatQuiz(conversation_id: string, idempotencyKey: string, body: ChatQuizCreateRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<ChatQuiz>> {
+    return this.request<ChatQuiz>('POST', `/v1/chats/${encodeURIComponent(conversation_id)}/quizzes`, { ...init, idempotencyKey, body })
+  }
+
+  createChatPackShare(conversation_id: string, idempotencyKey: string, body: ChatPackShareRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<ChatPackShare>> {
+    return this.request<ChatPackShare>('POST', `/v1/chats/${encodeURIComponent(conversation_id)}/pack-shares`, { ...init, idempotencyKey, body })
+  }
+
+  createChatAttachmentUploadUrl(conversation_id: string, idempotencyKey: string, body: ChatAttachmentUploadRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<ChatAttachmentUpload>> {
+    return this.request<ChatAttachmentUpload>('POST', `/v1/chats/${encodeURIComponent(conversation_id)}/attachments/upload-url`, { ...init, idempotencyKey, body })
+  }
+
+  createChatAttachment(conversation_id: string, idempotencyKey: string, body: ChatAttachmentCreateRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<ChatAttachmentAttached>> {
+    return this.request<ChatAttachmentAttached>('POST', `/v1/chats/${encodeURIComponent(conversation_id)}/attachments`, { ...init, idempotencyKey, body })
+  }
+
+  upsertChatDailyQuiz(conversation_id: string, idempotencyKey: string, body: ChatDailyQuizRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<ChatDailyQuiz>> {
+    return this.request<ChatDailyQuiz>('POST', `/v1/chats/${encodeURIComponent(conversation_id)}/daily-quizzes`, { ...init, idempotencyKey, body })
+  }
+
+  createChatGift(conversation_id: string, idempotencyKey: string, body: ChatGiftCreateRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<ChatGift>> {
+    return this.request<ChatGift>('POST', `/v1/chats/${encodeURIComponent(conversation_id)}/gifts`, { ...init, idempotencyKey, body })
   }
 
   private async request<T>(method: string, path: string, init?: CallInit & { body?: unknown; idempotencyKey?: string }): Promise<ApiResponse<T>> {

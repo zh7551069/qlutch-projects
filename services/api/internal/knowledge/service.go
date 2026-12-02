@@ -87,6 +87,14 @@ func New(opts Options) (*Service, error) {
 	}, nil
 }
 
+// ObjectStore is the blob backend. Chat attachments presign through it and do not create knowledge materials.
+func (s *Service) ObjectStore() Blobs {
+	if s == nil {
+		return nil
+	}
+	return s.blobs
+}
+
 // CreatePack creates an empty pack. It does not set has_first_pack.
 func (s *Service) CreatePack(ctx context.Context, accessToken string, raw []byte) Result {
 	account, authErr := s.identity.AccountFromAccess(ctx, accessToken)
