@@ -545,10 +545,10 @@ private fun ContactBody(onBack: () -> Unit, onPending: () -> Unit) {
     var note by remember { mutableStateOf("") }
     Column(Modifier.padding(horizontal = 16.dp)) {
         Text("你的邮箱", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 14.sp)
-        ShellSearchField(email, "请输入邮箱地址") { email = it }
+        ShellSearchField(email, "请输入邮箱地址", { email = it })
         Spacer(Modifier.height(12.dp))
         Text("你的留言", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 14.sp)
-        ShellSearchField(note, "把你想说的写在这里…") { note = it }
+        ShellSearchField(note, "把你想说的写在这里…", { note = it })
         Spacer(Modifier.height(16.dp))
         ShellPrimaryButton("发送留言", onPending)
     }
@@ -668,7 +668,7 @@ private fun DeleteBody(text: String, onText: (String) -> Unit, onBack: () -> Uni
         Spacer(Modifier.height(12.dp))
         Text("请输入「删除我的账号」以确认", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 14.sp)
         Spacer(Modifier.height(8.dp))
-        ShellSearchField(text, "删除我的账号") { onText(it) }
+        ShellSearchField(text, "删除我的账号", { onText(it) })
         Spacer(Modifier.height(16.dp))
         Box(
             Modifier
@@ -822,7 +822,7 @@ private fun FieldSheet(title: String, initial: String, onClose: () -> Unit) {
     var text by remember { mutableStateOf(initial) }
     SheetTitle(title, onClose)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { ShellSearchField(text, title) { text = it } }
+        Box(Modifier.weight(1f)) { ShellSearchField(text, title, { text = it }) }
         Text("×", color = ShellTone.muted, fontSize = 20.sp, modifier = rememberQuietClick { text = "" }.padding(start = 8.dp))
     }
     Spacer(Modifier.height(12.dp))
@@ -833,7 +833,7 @@ private fun FieldSheet(title: String, initial: String, onClose: () -> Unit) {
 private fun CountrySheet(onClose: () -> Unit) {
     var query by remember { mutableStateOf("") }
     SheetTitle("国家", onClose)
-    ShellSearchField(query, "搜索国家或代码") { query = it }
+    ShellSearchField(query, "搜索国家或代码", { query = it })
     MeHomeRules.filterCountries(query).forEach { name ->
         Text(name, color = ShellTone.ink, fontFamily = shellSemi, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).then(rememberQuietClick(onClose)))
     }
@@ -843,7 +843,7 @@ private fun CountrySheet(onClose: () -> Unit) {
 private fun SchoolSheet(onClose: () -> Unit) {
     var query by remember { mutableStateOf("") }
     SheetTitle("你在哪所学校就读？", onClose)
-    ShellSearchField(query, "搜索你的学校") { query = it }
+    ShellSearchField(query, "搜索你的学校", { query = it })
     MeHomeRules.filterSchools(query).forEach { school ->
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).then(rememberQuietClick(onClose))) {
             Text(school.name, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
@@ -866,7 +866,7 @@ private fun GradeSheet(onClose: () -> Unit) {
 private fun LanguageSheet(locale: String, onLocale: (String) -> Unit, onClose: () -> Unit) {
     var query by remember { mutableStateOf("") }
     SheetTitle("语言", onClose)
-    ShellSearchField(query, "搜索") { query = it }
+    ShellSearchField(query, "搜索", { query = it })
     MeHomeRules.filterLanguages(query).forEach { row ->
         val selected = row.code != null && row.code == locale
         ChoiceRow(row.title, selected) {
@@ -896,7 +896,7 @@ private fun PhoneSheet(region: String, onClose: () -> Unit, onPending: () -> Uni
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (region.isNotEmpty()) Text(region, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp, modifier = Modifier.padding(end = 8.dp))
-        Box(Modifier.weight(1f)) { ShellSearchField(text, "") { text = it } }
+        Box(Modifier.weight(1f)) { ShellSearchField(text, "", { text = it }) }
         Text("×", modifier = rememberQuietClick { text = "" }.padding(start = 8.dp))
     }
     Spacer(Modifier.height(12.dp))
@@ -911,7 +911,7 @@ private fun AddEmailSheet(onClose: () -> Unit, onSent: () -> Unit) {
     var text by remember { mutableStateOf("") }
     SheetTitle("添加邮箱", onClose)
     Text("邮箱地址", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 14.sp)
-    ShellSearchField(text, "请输入邮箱") { text = it }
+    ShellSearchField(text, "请输入邮箱", { text = it })
     Spacer(Modifier.height(12.dp))
     ShellPrimaryButton("发送确认链接", onSent)
 }
@@ -922,7 +922,7 @@ private fun EditEmailSheet(onClose: () -> Unit, onPending: () -> Unit) {
     SheetTitle("修改邮箱", onClose)
     Text("当前邮箱地址", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
     Text("新邮箱地址", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 14.sp)
-    ShellSearchField(text, "请输入新邮箱") { text = it }
+    ShellSearchField(text, "请输入新邮箱", { text = it })
     Spacer(Modifier.height(12.dp))
     ShellPrimaryButton("发送确认链接", onPending)
 }
@@ -952,17 +952,17 @@ private fun PasswordSheet(
     Text(intro, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
     if (changing) {
         Text("当前密码", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 14.sp)
-        ShellSearchField(current, "请输入当前密码") { current = it }
+        ShellSearchField(current, "请输入当前密码", { current = it })
         Text("我忘记了密码", color = ShellTone.brand, fontFamily = shellSemi, fontSize = 14.sp, modifier = rememberQuietClick(onForgot))
         Text("新密码", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 14.sp)
-        ShellSearchField(first, "请输入新密码") { first = it }
+        ShellSearchField(first, "请输入新密码", { first = it })
         Spacer(Modifier.height(12.dp))
         ShellPrimaryButton("更新", onPending)
     } else {
         Text("请输入密码", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
-        ShellSearchField(first, "请输入密码") { first = it }
+        ShellSearchField(first, "请输入密码", { first = it })
         Text("确认密码", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 14.sp)
-        ShellSearchField(second, "请再输入一次") { second = it }
+        ShellSearchField(second, "请再输入一次", { second = it })
         Spacer(Modifier.height(12.dp))
         ShellPrimaryButton("添加", onPending)
         Text("修改密码", color = ShellTone.brand, fontFamily = shellSemi, fontSize = 14.sp, modifier = rememberQuietClick(onChangePassword).padding(top = 8.dp))

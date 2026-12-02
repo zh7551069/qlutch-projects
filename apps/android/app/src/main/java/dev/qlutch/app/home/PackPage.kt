@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -111,7 +112,7 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit) 
     Box(Modifier.fillMaxSize().background(page)) {
         if (snap.missing) {
             Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
-                CircleButton { onLeave() }
+                CircleButton(onLeave)
                 Text(PackPageLogic.NOT_FOUND, color = ink, fontFamily = semi, fontSize = 16.sp, modifier = Modifier.padding(top = 24.dp))
             }
         } else {

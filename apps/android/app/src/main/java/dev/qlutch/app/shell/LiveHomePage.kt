@@ -156,7 +156,7 @@ private fun MainCard(opponent: Opponent, onRefresh: () -> Unit, onStart: () -> U
                 color = ShellTone.ink,
                 fontFamily = shellBold,
                 fontSize = 22.sp,
-                modifier = Modifier.padding(horizontal = 18.dp, bottom = 22.dp),
+                modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 22.dp),
             )
             Fighter(LiveHomeRules.opponentName(opponent), LiveHomeRules.opponentArt(opponent), true, onRefresh)
         }
