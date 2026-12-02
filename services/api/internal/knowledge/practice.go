@@ -781,7 +781,7 @@ type generationViewBody struct {
 func generationView(job practiceGenJob, account identity.AccountSnapshot) generationViewBody {
 	counts := make([]countView, 0, len(job.Counts))
 	for _, count := range job.Counts {
-		counts = append(counts, countView{NodeID: count.NodeID, ExamPointCount: count.ExamPointCount, PracticeCardCount: count.PracticeCardCount})
+		counts = append(counts, countView(count))
 	}
 	if counts == nil {
 		counts = []countView{}
@@ -871,7 +871,7 @@ func (s *Service) sessionViewWithQuota(account identity.AccountSnapshot, session
 			Options: make([]optionView, 0, len(card.Options)),
 		}
 		for _, opt := range card.Options {
-			view.Options = append(view.Options, optionView{ID: opt.ID, Text: opt.Text})
+			view.Options = append(view.Options, optionView(opt))
 		}
 		if answer, ok := session.answerFor(card.ID); ok {
 			view.Selected = append([]string(nil), answer.Selected...)
@@ -880,7 +880,7 @@ func (s *Service) sessionViewWithQuota(account identity.AccountSnapshot, session
 			view.CorrectIDs = append([]string(nil), answer.CorrectIDs...)
 			view.Verdicts = make([]verdictView, 0, len(answer.Verdicts))
 			for _, verdict := range answer.Verdicts {
-				view.Verdicts = append(view.Verdicts, verdictView{OptionID: verdict.OptionID, Selected: verdict.Selected, IsCorrect: verdict.IsCorrect})
+				view.Verdicts = append(view.Verdicts, verdictView(verdict))
 			}
 		}
 		cards = append(cards, view)
@@ -961,7 +961,7 @@ type answerViewBody struct {
 func (s *Service) answerView(account identity.AccountSnapshot, session *practiceSession, card practiceCard, body answerBody, correct bool, verdicts []practiceVerdict, last bool) answerViewBody {
 	viewVerdicts := make([]verdictView, 0, len(verdicts))
 	for _, verdict := range verdicts {
-		viewVerdicts = append(viewVerdicts, verdictView{OptionID: verdict.OptionID, Selected: verdict.Selected, IsCorrect: verdict.IsCorrect})
+		viewVerdicts = append(viewVerdicts, verdictView(verdict))
 	}
 	view := answerViewBody{
 		SessionID: session.ID, CardID: card.ID, Correct: correct,
