@@ -119,6 +119,40 @@ object KnowledgeMapNodeKindValues {
     const val KnowledgeMapNodeKindPoint: String = "point"
 }
 
+typealias PackPermission = String
+
+object PackPermissionValues {
+    const val PackPermissionView: String = "view"
+    const val PackPermissionEdit: String = "edit"
+}
+
+typealias ChatMessageKind = String
+
+object ChatMessageKindValues {
+    const val ChatMessageKindText: String = "text"
+    const val ChatMessageKindFormula: String = "formula"
+}
+
+typealias ChatQuizScope = String
+
+object ChatQuizScopeValues {
+    const val ChatQuizScopePack: String = "pack"
+    const val ChatQuizScopeTopic: String = "topic"
+}
+
+typealias ChatAttachmentKind = String
+
+object ChatAttachmentKindValues {
+    const val ChatAttachmentKindFile: String = "file"
+    const val ChatAttachmentKindImage: String = "image"
+}
+
+typealias ChatGiftKind = String
+
+object ChatGiftKindValues {
+    const val ChatGiftKindSuperHeart: String = "super_heart"
+}
+
 class HealthStatus(
     val status: String
 ) {
@@ -1674,6 +1708,880 @@ fun parseKnowledgePackLeaderboardObject(root: JSONObject): KnowledgePackLeaderbo
     )
 }
 
+class CatalogPack(
+    val pack_id: String,
+    val title: String,
+    val color: String,
+    val card_count: Long,
+    val badges: List<String>?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("pack_id", pack_id)
+    out.put("title", title)
+    out.put("color", color)
+    out.put("card_count", card_count)
+    if (badges != null) out.put("badges", JSONArray(badges))
+        return out
+    }
+}
+
+fun parseCatalogPack(text: String): CatalogPack {
+    return parseCatalogPackObject(JSONObject(text))
+}
+
+fun parseCatalogPackObject(root: JSONObject): CatalogPack {
+    return CatalogPack(
+        root.getString("pack_id"),
+        root.getString("title"),
+        root.getString("color"),
+        root.getLong("card_count"),
+        if (root.has("badges") && !root.isNull("badges")) readValueArray(root, "badges") else null
+    )
+}
+
+class CatalogPackList(
+    val items: List<CatalogPack>,
+    val next_cursor: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("items", items)
+    out.put("next_cursor", next_cursor)
+        return out
+    }
+}
+
+fun parseCatalogPackList(text: String): CatalogPackList {
+    return parseCatalogPackListObject(JSONObject(text))
+}
+
+fun parseCatalogPackListObject(root: JSONObject): CatalogPackList {
+    return CatalogPackList(
+        readCatalogPackArray(root, "items"),
+        root.getString("next_cursor")
+    )
+}
+
+class CatalogFilterOption(
+    val id: String,
+    val label: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("id", id)
+    out.put("label", label)
+        return out
+    }
+}
+
+fun parseCatalogFilterOption(text: String): CatalogFilterOption {
+    return parseCatalogFilterOptionObject(JSONObject(text))
+}
+
+fun parseCatalogFilterOptionObject(root: JSONObject): CatalogFilterOption {
+    return CatalogFilterOption(
+        root.getString("id"),
+        root.getString("label")
+    )
+}
+
+class CatalogSchoolOption(
+    val id: String,
+    val name: String,
+    val street: String?,
+    val classmate_count: Long?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("id", id)
+    out.put("name", name)
+    if (street != null) out.put("street", street)
+    if (classmate_count != null) out.put("classmate_count", classmate_count)
+        return out
+    }
+}
+
+fun parseCatalogSchoolOption(text: String): CatalogSchoolOption {
+    return parseCatalogSchoolOptionObject(JSONObject(text))
+}
+
+fun parseCatalogSchoolOptionObject(root: JSONObject): CatalogSchoolOption {
+    return CatalogSchoolOption(
+        root.getString("id"),
+        root.getString("name"),
+        if (root.has("street") && !root.isNull("street")) root.getString("street") else null,
+        if (root.has("classmate_count") && !root.isNull("classmate_count")) root.getLong("classmate_count") else null
+    )
+}
+
+class CatalogFilters(
+    val levels: List<CatalogFilterOption>,
+    val subjects: List<CatalogFilterOption>,
+    val schools: List<CatalogSchoolOption>
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("levels", levels)
+    out.put("subjects", subjects)
+    out.put("schools", schools)
+        return out
+    }
+}
+
+fun parseCatalogFilters(text: String): CatalogFilters {
+    return parseCatalogFiltersObject(JSONObject(text))
+}
+
+fun parseCatalogFiltersObject(root: JSONObject): CatalogFilters {
+    return CatalogFilters(
+        readCatalogFilterOptionArray(root, "levels"),
+        readCatalogFilterOptionArray(root, "subjects"),
+        readCatalogSchoolOptionArray(root, "schools")
+    )
+}
+
+class KnowledgePackUpdateRequest(
+    val title: String,
+    val color: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("title", title)
+    out.put("color", color)
+        return out
+    }
+}
+
+fun parseKnowledgePackUpdateRequest(text: String): KnowledgePackUpdateRequest {
+    return parseKnowledgePackUpdateRequestObject(JSONObject(text))
+}
+
+fun parseKnowledgePackUpdateRequestObject(root: JSONObject): KnowledgePackUpdateRequest {
+    return KnowledgePackUpdateRequest(
+        root.getString("title"),
+        root.getString("color")
+    )
+}
+
+class KnowledgePackShareRequest(
+    val permission: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("permission", permission)
+        return out
+    }
+}
+
+fun parseKnowledgePackShareRequest(text: String): KnowledgePackShareRequest {
+    return parseKnowledgePackShareRequestObject(JSONObject(text))
+}
+
+fun parseKnowledgePackShareRequestObject(root: JSONObject): KnowledgePackShareRequest {
+    return KnowledgePackShareRequest(
+        root.getString("permission")
+    )
+}
+
+class KnowledgePackShare(
+    val share_id: String,
+    val pack_id: String,
+    val permission: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("share_id", share_id)
+    out.put("pack_id", pack_id)
+    out.put("permission", permission)
+        return out
+    }
+}
+
+fun parseKnowledgePackShare(text: String): KnowledgePackShare {
+    return parseKnowledgePackShareObject(JSONObject(text))
+}
+
+fun parseKnowledgePackShareObject(root: JSONObject): KnowledgePackShare {
+    return KnowledgePackShare(
+        root.getString("share_id"),
+        root.getString("pack_id"),
+        root.getString("permission")
+    )
+}
+
+class KnowledgePackMoveRequest(
+    val target_pack_id: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("target_pack_id", target_pack_id)
+        return out
+    }
+}
+
+fun parseKnowledgePackMoveRequest(text: String): KnowledgePackMoveRequest {
+    return parseKnowledgePackMoveRequestObject(JSONObject(text))
+}
+
+fun parseKnowledgePackMoveRequestObject(root: JSONObject): KnowledgePackMoveRequest {
+    return KnowledgePackMoveRequest(
+        root.getString("target_pack_id")
+    )
+}
+
+class KnowledgePackMove(
+    val pack_id: String,
+    val target_pack_id: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("pack_id", pack_id)
+    out.put("target_pack_id", target_pack_id)
+        return out
+    }
+}
+
+fun parseKnowledgePackMove(text: String): KnowledgePackMove {
+    return parseKnowledgePackMoveObject(JSONObject(text))
+}
+
+fun parseKnowledgePackMoveObject(root: JSONObject): KnowledgePackMove {
+    return KnowledgePackMove(
+        root.getString("pack_id"),
+        root.getString("target_pack_id")
+    )
+}
+
+class KnowledgePackArchive(
+    val pack_id: String,
+    val archived: Boolean
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("pack_id", pack_id)
+    out.put("archived", archived)
+        return out
+    }
+}
+
+fun parseKnowledgePackArchive(text: String): KnowledgePackArchive {
+    return parseKnowledgePackArchiveObject(JSONObject(text))
+}
+
+fun parseKnowledgePackArchiveObject(root: JSONObject): KnowledgePackArchive {
+    return KnowledgePackArchive(
+        root.getString("pack_id"),
+        root.getBoolean("archived")
+    )
+}
+
+class StudyGroupCreateRequest(
+    val name: String?,
+    val `private`: Boolean,
+    val members_can_invite: Boolean,
+    val members_can_speak: Boolean
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        if (name != null) out.put("name", name)
+    out.put("private", `private`)
+    out.put("members_can_invite", members_can_invite)
+    out.put("members_can_speak", members_can_speak)
+        return out
+    }
+}
+
+fun parseStudyGroupCreateRequest(text: String): StudyGroupCreateRequest {
+    return parseStudyGroupCreateRequestObject(JSONObject(text))
+}
+
+fun parseStudyGroupCreateRequestObject(root: JSONObject): StudyGroupCreateRequest {
+    return StudyGroupCreateRequest(
+        if (root.has("name") && !root.isNull("name")) root.getString("name") else null,
+        root.getBoolean("private"),
+        root.getBoolean("members_can_invite"),
+        root.getBoolean("members_can_speak")
+    )
+}
+
+class StudyGroup(
+    val study_group_id: String,
+    val name: String?,
+    val `private`: Boolean,
+    val members_can_invite: Boolean,
+    val members_can_speak: Boolean
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("study_group_id", study_group_id)
+    if (name != null) out.put("name", name)
+    out.put("private", `private`)
+    out.put("members_can_invite", members_can_invite)
+    out.put("members_can_speak", members_can_speak)
+        return out
+    }
+}
+
+fun parseStudyGroup(text: String): StudyGroup {
+    return parseStudyGroupObject(JSONObject(text))
+}
+
+fun parseStudyGroupObject(root: JSONObject): StudyGroup {
+    return StudyGroup(
+        root.getString("study_group_id"),
+        if (root.has("name") && !root.isNull("name")) root.getString("name") else null,
+        root.getBoolean("private"),
+        root.getBoolean("members_can_invite"),
+        root.getBoolean("members_can_speak")
+    )
+}
+
+class SocialInviteLink(
+    val url: String,
+    val qr_payload: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("url", url)
+    out.put("qr_payload", qr_payload)
+        return out
+    }
+}
+
+fun parseSocialInviteLink(text: String): SocialInviteLink {
+    return parseSocialInviteLinkObject(JSONObject(text))
+}
+
+fun parseSocialInviteLinkObject(root: JSONObject): SocialInviteLink {
+    return SocialInviteLink(
+        root.getString("url"),
+        root.getString("qr_payload")
+    )
+}
+
+class SocialInviteRequest(
+    val invitee_account_id: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("invitee_account_id", invitee_account_id)
+        return out
+    }
+}
+
+fun parseSocialInviteRequest(text: String): SocialInviteRequest {
+    return parseSocialInviteRequestObject(JSONObject(text))
+}
+
+fun parseSocialInviteRequestObject(root: JSONObject): SocialInviteRequest {
+    return SocialInviteRequest(
+        root.getString("invitee_account_id")
+    )
+}
+
+class SocialInvite(
+    val invite_id: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("invite_id", invite_id)
+        return out
+    }
+}
+
+fun parseSocialInvite(text: String): SocialInvite {
+    return parseSocialInviteObject(JSONObject(text))
+}
+
+fun parseSocialInviteObject(root: JSONObject): SocialInvite {
+    return SocialInvite(
+        root.getString("invite_id")
+    )
+}
+
+class SocialGreetingRequest(
+    val peer_account_id: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("peer_account_id", peer_account_id)
+        return out
+    }
+}
+
+fun parseSocialGreetingRequest(text: String): SocialGreetingRequest {
+    return parseSocialGreetingRequestObject(JSONObject(text))
+}
+
+fun parseSocialGreetingRequestObject(root: JSONObject): SocialGreetingRequest {
+    return SocialGreetingRequest(
+        root.getString("peer_account_id")
+    )
+}
+
+class SocialGreeting(
+    val greeting_id: String,
+    val peer_account_id: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("greeting_id", greeting_id)
+    out.put("peer_account_id", peer_account_id)
+        return out
+    }
+}
+
+fun parseSocialGreeting(text: String): SocialGreeting {
+    return parseSocialGreetingObject(JSONObject(text))
+}
+
+fun parseSocialGreetingObject(root: JSONObject): SocialGreeting {
+    return SocialGreeting(
+        root.getString("greeting_id"),
+        root.getString("peer_account_id")
+    )
+}
+
+class ChatSummary(
+    val conversation_id: String,
+    val title: String,
+    val preview: String,
+    val updated_at: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("conversation_id", conversation_id)
+    out.put("title", title)
+    out.put("preview", preview)
+    out.put("updated_at", updated_at)
+        return out
+    }
+}
+
+fun parseChatSummary(text: String): ChatSummary {
+    return parseChatSummaryObject(JSONObject(text))
+}
+
+fun parseChatSummaryObject(root: JSONObject): ChatSummary {
+    return ChatSummary(
+        root.getString("conversation_id"),
+        root.getString("title"),
+        root.getString("preview"),
+        root.getString("updated_at")
+    )
+}
+
+class ChatList(
+    val items: List<ChatSummary>,
+    val next_cursor: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("items", items)
+    out.put("next_cursor", next_cursor)
+        return out
+    }
+}
+
+fun parseChatList(text: String): ChatList {
+    return parseChatListObject(JSONObject(text))
+}
+
+fun parseChatListObject(root: JSONObject): ChatList {
+    return ChatList(
+        readChatSummaryArray(root, "items"),
+        root.getString("next_cursor")
+    )
+}
+
+class ChatMessage(
+    val message_id: String,
+    val conversation_id: String,
+    val kind: String,
+    val body: String,
+    val sent_at: String,
+    val sender_account_id: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("message_id", message_id)
+    out.put("conversation_id", conversation_id)
+    out.put("kind", kind)
+    out.put("body", body)
+    out.put("sent_at", sent_at)
+    out.put("sender_account_id", sender_account_id)
+        return out
+    }
+}
+
+fun parseChatMessage(text: String): ChatMessage {
+    return parseChatMessageObject(JSONObject(text))
+}
+
+fun parseChatMessageObject(root: JSONObject): ChatMessage {
+    return ChatMessage(
+        root.getString("message_id"),
+        root.getString("conversation_id"),
+        root.getString("kind"),
+        root.getString("body"),
+        root.getString("sent_at"),
+        root.getString("sender_account_id")
+    )
+}
+
+class ChatMessageList(
+    val items: List<ChatMessage>,
+    val next_cursor: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("items", items)
+    out.put("next_cursor", next_cursor)
+        return out
+    }
+}
+
+fun parseChatMessageList(text: String): ChatMessageList {
+    return parseChatMessageListObject(JSONObject(text))
+}
+
+fun parseChatMessageListObject(root: JSONObject): ChatMessageList {
+    return ChatMessageList(
+        readChatMessageArray(root, "items"),
+        root.getString("next_cursor")
+    )
+}
+
+class ChatMessageCreateRequest(
+    val kind: String,
+    val body: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("kind", kind)
+    out.put("body", body)
+        return out
+    }
+}
+
+fun parseChatMessageCreateRequest(text: String): ChatMessageCreateRequest {
+    return parseChatMessageCreateRequestObject(JSONObject(text))
+}
+
+fun parseChatMessageCreateRequestObject(root: JSONObject): ChatMessageCreateRequest {
+    return ChatMessageCreateRequest(
+        root.getString("kind"),
+        root.getString("body")
+    )
+}
+
+class ChatQuizCreateRequest(
+    val scope: String,
+    val pack_id: String?,
+    val topic: String?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("scope", scope)
+    if (pack_id != null) out.put("pack_id", pack_id)
+    if (topic != null) out.put("topic", topic)
+        return out
+    }
+}
+
+fun parseChatQuizCreateRequest(text: String): ChatQuizCreateRequest {
+    return parseChatQuizCreateRequestObject(JSONObject(text))
+}
+
+fun parseChatQuizCreateRequestObject(root: JSONObject): ChatQuizCreateRequest {
+    return ChatQuizCreateRequest(
+        root.getString("scope"),
+        if (root.has("pack_id") && !root.isNull("pack_id")) root.getString("pack_id") else null,
+        if (root.has("topic") && !root.isNull("topic")) root.getString("topic") else null
+    )
+}
+
+class ChatQuiz(
+    val quiz_id: String,
+    val conversation_id: String,
+    val scope: String,
+    val pack_id: String?,
+    val topic: String?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("quiz_id", quiz_id)
+    out.put("conversation_id", conversation_id)
+    out.put("scope", scope)
+    if (pack_id != null) out.put("pack_id", pack_id)
+    if (topic != null) out.put("topic", topic)
+        return out
+    }
+}
+
+fun parseChatQuiz(text: String): ChatQuiz {
+    return parseChatQuizObject(JSONObject(text))
+}
+
+fun parseChatQuizObject(root: JSONObject): ChatQuiz {
+    return ChatQuiz(
+        root.getString("quiz_id"),
+        root.getString("conversation_id"),
+        root.getString("scope"),
+        if (root.has("pack_id") && !root.isNull("pack_id")) root.getString("pack_id") else null,
+        if (root.has("topic") && !root.isNull("topic")) root.getString("topic") else null
+    )
+}
+
+class ChatPackShareRequest(
+    val pack_id: String,
+    val permission: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("pack_id", pack_id)
+    out.put("permission", permission)
+        return out
+    }
+}
+
+fun parseChatPackShareRequest(text: String): ChatPackShareRequest {
+    return parseChatPackShareRequestObject(JSONObject(text))
+}
+
+fun parseChatPackShareRequestObject(root: JSONObject): ChatPackShareRequest {
+    return ChatPackShareRequest(
+        root.getString("pack_id"),
+        root.getString("permission")
+    )
+}
+
+class ChatPackShare(
+    val share_id: String,
+    val conversation_id: String,
+    val pack_id: String,
+    val permission: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("share_id", share_id)
+    out.put("conversation_id", conversation_id)
+    out.put("pack_id", pack_id)
+    out.put("permission", permission)
+        return out
+    }
+}
+
+fun parseChatPackShare(text: String): ChatPackShare {
+    return parseChatPackShareObject(JSONObject(text))
+}
+
+fun parseChatPackShareObject(root: JSONObject): ChatPackShare {
+    return ChatPackShare(
+        root.getString("share_id"),
+        root.getString("conversation_id"),
+        root.getString("pack_id"),
+        root.getString("permission")
+    )
+}
+
+class ChatAttachmentUploadRequest(
+    val kind: String,
+    val content_type: String,
+    val byte_size: Long,
+    val filename: String?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("kind", kind)
+    out.put("content_type", content_type)
+    out.put("byte_size", byte_size)
+    if (filename != null) out.put("filename", filename)
+        return out
+    }
+}
+
+fun parseChatAttachmentUploadRequest(text: String): ChatAttachmentUploadRequest {
+    return parseChatAttachmentUploadRequestObject(JSONObject(text))
+}
+
+fun parseChatAttachmentUploadRequestObject(root: JSONObject): ChatAttachmentUploadRequest {
+    return ChatAttachmentUploadRequest(
+        root.getString("kind"),
+        root.getString("content_type"),
+        root.getLong("byte_size"),
+        if (root.has("filename") && !root.isNull("filename")) root.getString("filename") else null
+    )
+}
+
+class ChatAttachmentUpload(
+    val attachment_id: String,
+    val upload_url: String,
+    val upload_method: String,
+    val upload_headers: Map<String, String>,
+    val expires_in: Long
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("attachment_id", attachment_id)
+    out.put("upload_url", upload_url)
+    out.put("upload_method", upload_method)
+    out.put("upload_headers", upload_headers)
+    out.put("expires_in", expires_in)
+        return out
+    }
+}
+
+fun parseChatAttachmentUpload(text: String): ChatAttachmentUpload {
+    return parseChatAttachmentUploadObject(JSONObject(text))
+}
+
+fun parseChatAttachmentUploadObject(root: JSONObject): ChatAttachmentUpload {
+    return ChatAttachmentUpload(
+        root.getString("attachment_id"),
+        root.getString("upload_url"),
+        root.getString("upload_method"),
+        readStringMap(root, "upload_headers") ?: emptyMap(),
+        root.getLong("expires_in")
+    )
+}
+
+class ChatAttachmentCreateRequest(
+    val attachment_id: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("attachment_id", attachment_id)
+        return out
+    }
+}
+
+fun parseChatAttachmentCreateRequest(text: String): ChatAttachmentCreateRequest {
+    return parseChatAttachmentCreateRequestObject(JSONObject(text))
+}
+
+fun parseChatAttachmentCreateRequestObject(root: JSONObject): ChatAttachmentCreateRequest {
+    return ChatAttachmentCreateRequest(
+        root.getString("attachment_id")
+    )
+}
+
+class ChatAttachmentAttached {
+    fun toJSON(): JSONObject {
+        return JSONObject()
+    }
+}
+
+fun parseChatAttachmentAttached(text: String): ChatAttachmentAttached {
+    return parseChatAttachmentAttachedObject(JSONObject(text))
+}
+
+fun parseChatAttachmentAttachedObject(root: JSONObject): ChatAttachmentAttached {
+    return ChatAttachmentAttached()
+}
+
+class ChatDailyQuizRequest(
+    val enabled: Boolean,
+    val pack_id: String?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("enabled", enabled)
+    if (pack_id != null) out.put("pack_id", pack_id)
+        return out
+    }
+}
+
+fun parseChatDailyQuizRequest(text: String): ChatDailyQuizRequest {
+    return parseChatDailyQuizRequestObject(JSONObject(text))
+}
+
+fun parseChatDailyQuizRequestObject(root: JSONObject): ChatDailyQuizRequest {
+    return ChatDailyQuizRequest(
+        root.getBoolean("enabled"),
+        if (root.has("pack_id") && !root.isNull("pack_id")) root.getString("pack_id") else null
+    )
+}
+
+class ChatDailyQuiz(
+    val conversation_id: String,
+    val enabled: Boolean,
+    val pack_id: String?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("conversation_id", conversation_id)
+    out.put("enabled", enabled)
+    if (pack_id != null) out.put("pack_id", pack_id)
+        return out
+    }
+}
+
+fun parseChatDailyQuiz(text: String): ChatDailyQuiz {
+    return parseChatDailyQuizObject(JSONObject(text))
+}
+
+fun parseChatDailyQuizObject(root: JSONObject): ChatDailyQuiz {
+    return ChatDailyQuiz(
+        root.getString("conversation_id"),
+        root.getBoolean("enabled"),
+        if (root.has("pack_id") && !root.isNull("pack_id")) root.getString("pack_id") else null
+    )
+}
+
+class ChatGiftCreateRequest(
+    val kind: String,
+    val quantity: Long
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("kind", kind)
+    out.put("quantity", quantity)
+        return out
+    }
+}
+
+fun parseChatGiftCreateRequest(text: String): ChatGiftCreateRequest {
+    return parseChatGiftCreateRequestObject(JSONObject(text))
+}
+
+fun parseChatGiftCreateRequestObject(root: JSONObject): ChatGiftCreateRequest {
+    return ChatGiftCreateRequest(
+        root.getString("kind"),
+        root.getLong("quantity")
+    )
+}
+
+class ChatGift(
+    val gift_id: String,
+    val kind: String,
+    val quantity: Long,
+    val coins_spent: Long
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("gift_id", gift_id)
+    out.put("kind", kind)
+    out.put("quantity", quantity)
+    out.put("coins_spent", coins_spent)
+        return out
+    }
+}
+
+fun parseChatGift(text: String): ChatGift {
+    return parseChatGiftObject(JSONObject(text))
+}
+
+fun parseChatGiftObject(root: JSONObject): ChatGift {
+    return ChatGift(
+        root.getString("gift_id"),
+        root.getString("kind"),
+        root.getLong("quantity"),
+        root.getLong("coins_spent")
+    )
+}
+
 class ErrorBody(
     val error: ErrorBodyError,
     val request_id: String
@@ -1830,6 +2738,16 @@ class QlutchClient(private val baseUrl: String) {
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
 
+    fun updateKnowledgePack(pack_id: String, idempotencyKey: String, body: KnowledgePackUpdateRequest, requestId: String = "", bearer: String = ""): ApiResponse<CatalogPack> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("PATCH", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "", body.toJSON().toString(), headers)
+        val parsed = parseCatalogPack(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
     fun getKnowledgePackMap(pack_id: String, requestId: String = "", bearer: String = ""): ApiResponse<KnowledgePackMap> {
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
@@ -1960,6 +2878,232 @@ class QlutchClient(private val baseUrl: String) {
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
         val raw = request("GET", "/v1/home", null, headers)
         val parsed = parseHomeSnapshot(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun listMyKnowledgeCatalog(limit: Int? = null, cursor: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<CatalogPackList> {
+        val queryParts = mutableListOf<String>()
+        if (limit != null) queryParts += "limit=" + limit
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        val path = "/v1/knowledge/catalog/mine" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", path, null, headers)
+        val parsed = parseCatalogPackList(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun listPublicKnowledgeCatalog(limit: Int? = null, cursor: String? = null, level_id: String? = null, subject_id: String? = null, school_id: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<CatalogPackList> {
+        val queryParts = mutableListOf<String>()
+        if (limit != null) queryParts += "limit=" + limit
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        if (!level_id.isNullOrEmpty()) queryParts += "level_id=" + java.net.URLEncoder.encode(level_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        if (!subject_id.isNullOrEmpty()) queryParts += "subject_id=" + java.net.URLEncoder.encode(subject_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        if (!school_id.isNullOrEmpty()) queryParts += "school_id=" + java.net.URLEncoder.encode(school_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        val path = "/v1/knowledge/catalog/public" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", path, null, headers)
+        val parsed = parseCatalogPackList(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun listOfficialKnowledgeCatalog(limit: Int? = null, cursor: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<CatalogPackList> {
+        val queryParts = mutableListOf<String>()
+        if (limit != null) queryParts += "limit=" + limit
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        val path = "/v1/knowledge/catalog/official" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", path, null, headers)
+        val parsed = parseCatalogPackList(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun listKnowledgeCatalogFilters(requestId: String = "", bearer: String = ""): ApiResponse<CatalogFilters> {
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", "/v1/knowledge/catalog/filters", null, headers)
+        val parsed = parseCatalogFilters(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createKnowledgePackShare(pack_id: String, idempotencyKey: String, body: KnowledgePackShareRequest, requestId: String = "", bearer: String = ""): ApiResponse<KnowledgePackShare> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/shares", body.toJSON().toString(), headers)
+        val parsed = parseKnowledgePackShare(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun moveKnowledgePack(pack_id: String, idempotencyKey: String, body: KnowledgePackMoveRequest, requestId: String = "", bearer: String = ""): ApiResponse<KnowledgePackMove> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/moves", body.toJSON().toString(), headers)
+        val parsed = parseKnowledgePackMove(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun copyKnowledgePack(pack_id: String, idempotencyKey: String, requestId: String = "", bearer: String = ""): ApiResponse<CatalogPack> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/copies", null, headers)
+        val parsed = parseCatalogPack(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun archiveKnowledgePack(pack_id: String, idempotencyKey: String, requestId: String = "", bearer: String = ""): ApiResponse<KnowledgePackArchive> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/archive", null, headers)
+        val parsed = parseKnowledgePackArchive(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createStudyGroup(idempotencyKey: String, body: StudyGroupCreateRequest, requestId: String = "", bearer: String = ""): ApiResponse<StudyGroup> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/social/study-groups", body.toJSON().toString(), headers)
+        val parsed = parseStudyGroup(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun getSocialInviteLink(requestId: String = "", bearer: String = ""): ApiResponse<SocialInviteLink> {
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", "/v1/social/invite-link", null, headers)
+        val parsed = parseSocialInviteLink(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createSocialInvite(idempotencyKey: String, body: SocialInviteRequest, requestId: String = "", bearer: String = ""): ApiResponse<SocialInvite> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/social/invites", body.toJSON().toString(), headers)
+        val parsed = parseSocialInvite(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createSocialGreeting(idempotencyKey: String, body: SocialGreetingRequest, requestId: String = "", bearer: String = ""): ApiResponse<SocialGreeting> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/social/greetings", body.toJSON().toString(), headers)
+        val parsed = parseSocialGreeting(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun listChats(limit: Int? = null, cursor: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<ChatList> {
+        val queryParts = mutableListOf<String>()
+        if (limit != null) queryParts += "limit=" + limit
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        val path = "/v1/chats" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", path, null, headers)
+        val parsed = parseChatList(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun listChatMessages(conversation_id: String, limit: Int? = null, cursor: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<ChatMessageList> {
+        val queryParts = mutableListOf<String>()
+        if (limit != null) queryParts += "limit=" + limit
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        val path = "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/messages" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", path, null, headers)
+        val parsed = parseChatMessageList(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createChatMessage(conversation_id: String, idempotencyKey: String, body: ChatMessageCreateRequest, requestId: String = "", bearer: String = ""): ApiResponse<ChatMessage> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/messages", body.toJSON().toString(), headers)
+        val parsed = parseChatMessage(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createChatQuiz(conversation_id: String, idempotencyKey: String, body: ChatQuizCreateRequest, requestId: String = "", bearer: String = ""): ApiResponse<ChatQuiz> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/quizzes", body.toJSON().toString(), headers)
+        val parsed = parseChatQuiz(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createChatPackShare(conversation_id: String, idempotencyKey: String, body: ChatPackShareRequest, requestId: String = "", bearer: String = ""): ApiResponse<ChatPackShare> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/pack-shares", body.toJSON().toString(), headers)
+        val parsed = parseChatPackShare(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createChatAttachmentUploadUrl(conversation_id: String, idempotencyKey: String, body: ChatAttachmentUploadRequest, requestId: String = "", bearer: String = ""): ApiResponse<ChatAttachmentUpload> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/attachments/upload-url", body.toJSON().toString(), headers)
+        val parsed = parseChatAttachmentUpload(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createChatAttachment(conversation_id: String, idempotencyKey: String, body: ChatAttachmentCreateRequest, requestId: String = "", bearer: String = ""): ApiResponse<ChatAttachmentAttached> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/attachments", body.toJSON().toString(), headers)
+        val parsed = parseChatAttachmentAttached(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun upsertChatDailyQuiz(conversation_id: String, idempotencyKey: String, body: ChatDailyQuizRequest, requestId: String = "", bearer: String = ""): ApiResponse<ChatDailyQuiz> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/daily-quizzes", body.toJSON().toString(), headers)
+        val parsed = parseChatDailyQuiz(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createChatGift(conversation_id: String, idempotencyKey: String, body: ChatGiftCreateRequest, requestId: String = "", bearer: String = ""): ApiResponse<ChatGift> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/gifts", body.toJSON().toString(), headers)
+        val parsed = parseChatGift(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
 
@@ -2095,6 +3239,56 @@ private fun readKnowledgePackLeaderboardEntryArray(root: JSONObject, name: Strin
     val out = ArrayList<KnowledgePackLeaderboardEntry>()
     for (i in 0 until arr.length()) {
         out.add(parseKnowledgePackLeaderboardEntryObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readCatalogPackArray(root: JSONObject, name: String): List<CatalogPack> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<CatalogPack>()
+    for (i in 0 until arr.length()) {
+        out.add(parseCatalogPackObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readCatalogFilterOptionArray(root: JSONObject, name: String): List<CatalogFilterOption> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<CatalogFilterOption>()
+    for (i in 0 until arr.length()) {
+        out.add(parseCatalogFilterOptionObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readCatalogSchoolOptionArray(root: JSONObject, name: String): List<CatalogSchoolOption> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<CatalogSchoolOption>()
+    for (i in 0 until arr.length()) {
+        out.add(parseCatalogSchoolOptionObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readChatSummaryArray(root: JSONObject, name: String): List<ChatSummary> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<ChatSummary>()
+    for (i in 0 until arr.length()) {
+        out.add(parseChatSummaryObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readChatMessageArray(root: JSONObject, name: String): List<ChatMessage> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<ChatMessage>()
+    for (i in 0 until arr.length()) {
+        out.add(parseChatMessageObject(arr.getJSONObject(i)))
     }
     return out
 }

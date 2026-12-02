@@ -4,27 +4,17 @@ private enum PackTab { case mine, publicTab }
 private enum PackOverlay { case none, search, menu, edit, share, move, copyPack, archive, plus, level, subject, school }
 
 private struct DemoDeck: Identifiable {
-    var id: String { title }
+    var id: String { packId ?? title }
     let title: String
     let sheets: String
     let bar: Color
-    /// Demo rows stay nil. Only a real pack id may open PackPage.
     let packId: String?
+    let badges: [String]
 }
 
-private let mineDecks = [
-    DemoDeck(title: "金字塔原理", sheets: "71 张", bar: ShellTone.greenBar, packId: nil),
-    DemoDeck(title: "Agent as Tool Architecture", sheets: "105 张", bar: ShellTone.brand, packId: nil),
-]
-private let officialDecks = [
-    DemoDeck(title: "AP 生物", sheets: "4,185 张", bar: .green, packId: nil),
-    DemoDeck(title: "IB 生物", sheets: "7,772 张", bar: .blue, packId: nil),
-    DemoDeck(title: "Highers 生物", sheets: "1,645 张", bar: .purple, packId: nil),
-    DemoDeck(title: "海洋生物", sheets: "1,109 张", bar: .teal, packId: nil),
-]
-private let scienceChips = ["生物", "化学", "物理", "数学", "计算机"]
-private let levelOptions = ["AP 课程", "大学", "其他"]
-private let subjectOptions = ["会计", "古代史", "阿拉伯语", "艺术与设计", "孟加拉语", "生物", "商业", "化学", "中文"]
+private func deckOf(_ pack: CatalogPack) -> DemoDeck {
+    DemoDeck(title: pack.title, sheets: ShellRules.sheetCount(pack.card_count), bar: ShellRules.barColor(pack.color), packId: pack.pack_id, badges: pack.badges ?? [])
+}
 private let packPlusRows = [
     (ShellCopy.cardCreate, ShellCopy.cardCreateSub),
     (ShellCopy.noteCreate, ShellCopy.noteCreateSub),
@@ -33,6 +23,7 @@ private let packPlusRows = [
 
 /// Knowledge pack home frames 01–12 and 14. Does not POST packs or read home knowledge_packs.
 struct PackHomePage: View {
+    var accessToken: String = ""
     var onLive: () -> Void
     var onOpenPack: (String) -> Void
     @State private var tab = PackTab.mine
@@ -46,7 +37,17 @@ struct PackHomePage: View {
     @State private var editColor = 0
     @State private var copyName = "「金字塔原理」副本"
     @State private var schoolQuery = ""
-    @State private var notice = false
+    @State private var notice = ""
+    @State private var loadedMine: [DemoDeck] = []
+    @State private var publicRows: [DemoDeck] = []
+    @State private var officialRows: [DemoDeck] = []
+    @State private var filters: CatalogFilters?
+    @State private var levelId = ""
+    @State private var subjectId = ""
+    @State private var schoolId = ""
+    @State private var selectedId = ""
+    @State private var allowEdit = false
+    @State private var writeKey = ""
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -56,10 +57,8 @@ struct PackHomePage: View {
                     header
                     tabs
                     if tab == .mine {
-                        let shown = mineDecks.filter { query.isEmpty || overlay != .search || $0.title.localizedCaseInsensitiveContains(query) }
+                        let shown = loadedMine.filter { query.isEmpty || overlay != .search || $0.title.localizedCaseInsensitiveContains(query) }
                         ForEach(shown) { deck in deckRow(deck) }
-                    } else if official {
-                        officialBody
                     } else {
                         publicBody
                     }
@@ -70,12 +69,40 @@ struct PackHomePage: View {
                 PageFab { open(.plus) }.padding(.trailing, 16).padding(.bottom, 120)
             }
             overlays
-            if notice { PendingToast().padding(.bottom, 130) }
+            if !notice.isEmpty { PendingToast(message: notice).padding(.bottom, 130) }
         }
+        .task(id: "\(accessToken)|\(levelId)|\(subjectId)|\(schoolId)") { await reload() }
     }
 
-    private func pending() { notice = true }
-    private func open(_ next: PackOverlay) { notice = false; overlay = next }
+    private func pending() { notice = ShellCopy.notStarted }
+    private func open(_ next: PackOverlay) { notice = ""; overlay = next }
+
+    private func reload() async {
+        guard !accessToken.isEmpty else { return }
+        let mine = await ShellRemote.mine(bearer: accessToken)
+        let publicList = await ShellRemote.publicCatalog(bearer: accessToken, levelId: levelId, subjectId: subjectId, schoolId: schoolId)
+        let official = await ShellRemote.official(bearer: accessToken)
+        let filterLoad = await ShellRemote.filters(bearer: accessToken)
+        if mine.ok { loadedMine = (mine.value ?? []).map(deckOf) } else { notice = mine.message }
+        if publicList.ok { publicRows = (publicList.value ?? []).map(deckOf) } else { notice = publicList.message }
+        if official.ok { officialRows = (official.value ?? []).map(deckOf) } else { notice = official.message }
+        if filterLoad.ok { filters = filterLoad.value }
+    }
+
+    private func submit<T: Encodable>(_ path: String, _ body: T, method: String = "POST") async {
+        if writeKey.isEmpty { writeKey = ShellRemote.freshKey() }
+        let result = method == "PATCH"
+            ? await ShellRemote.patch(path, key: writeKey, bearer: accessToken, body: body)
+            : await ShellRemote.post(path, key: writeKey, bearer: accessToken, body: body)
+        if result.ok {
+            writeKey = ""
+            notice = ""
+            open(.none)
+            await reload()
+        } else {
+            notice = result.message.isEmpty ? "服务暂时不可用" : result.message
+        }
+    }
 
     @ViewBuilder private var header: some View {
         if overlay == .search && tab == .mine {
@@ -85,13 +112,13 @@ struct PackHomePage: View {
             }.padding(.horizontal, 16).padding(.vertical, 8)
         } else {
             HStack {
-                Text(official && tab == .publicTab ? "生物" : ShellCopy.packTitle)
+                Text(subject == "生物" && tab == .publicTab ? "生物" : ShellCopy.packTitle)
                     .font(qlutchFont("NotoSansSC-ExtraBold", 26)).foregroundStyle(ShellTone.ink)
                 Spacer()
                 CooldownChip()
                 LiveChip(label: "Live", art: HomeArt.fabGamepad, action: onLive)
                 IconButton(mark: "⌕") {
-                    if tab == .mine { keyboard = true; open(.search) } else { pending() }
+                    if tab == .mine { keyboard = true; open(.search) } else { notice = ShellCopy.pending }
                 }
             }.padding(.horizontal, 16).frame(height: 56)
         }
@@ -124,7 +151,12 @@ struct PackHomePage: View {
                 Text(deck.sheets).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
             }
             Spacer()
-            Button { open(.menu) } label: { Text("⋯").font(.system(size: 20)).foregroundStyle(ShellTone.muted).frame(width: 40, height: 40) }
+            Button {
+                selectedId = deck.packId ?? ""
+                editName = deck.title
+                copyName = ShellRules.copyTitle(deck.title)
+                open(.menu)
+            } label: { Text("⋯").font(.system(size: 20)).foregroundStyle(ShellTone.muted).frame(width: 40, height: 40) }
                 .buttonStyle(.plain)
         }
         .padding(.leading, 0).padding(.trailing, 8)
@@ -135,25 +167,18 @@ struct PackHomePage: View {
         .padding(.vertical, 5)
         .contentShape(Rectangle())
         .onTapGesture {
-            if let id = deck.packId, !id.isEmpty { onOpenPack(id) } else { pending() }
+            if ShellRules.canOpenPack(deck.packId), let id = deck.packId { onOpenPack(id) }
         }
     }
 
     private var publicBody: some View {
         VStack(alignment: .leading, spacing: 8) {
             filterRow
-            Text("科学").font(qlutchFont("NotoSansSC-ExtraBold", 16)).padding(.horizontal, 16).padding(.top, 8)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack {
-                    ForEach(scienceChips, id: \.self) { chip in
-                        Text(chip).font(qlutchFont("NotoSansSC-SemiBold", 14))
-                            .padding(.horizontal, 12).padding(.vertical, 8)
-                            .background(Color.white).clipShape(Capsule())
-                            .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
-                    }
-                }.padding(.horizontal, 16)
+            ForEach(publicRows) { deck in deckRow(deck) }
+            if !subject.isEmpty {
+                Text("官方知识包").font(qlutchFont("NotoSansSC-ExtraBold", 16)).padding(.horizontal, 16).padding(.top, 8)
+                ForEach(officialRows.filter { $0.badges.isEmpty || $0.badges.contains(subject) }) { deck in deckRow(deck) }
             }
-            Text("人文").font(qlutchFont("NotoSansSC-ExtraBold", 16)).padding(.horizontal, 16).padding(.top, 8)
         }
     }
 
@@ -173,16 +198,12 @@ struct PackHomePage: View {
                 FilterChip(label: "学校") { open(.school) }
             }.padding(.horizontal, 16)
             Text("官方知识包").font(qlutchFont("NotoSansSC-ExtraBold", 16)).padding(.horizontal, 16)
-            ForEach(officialDecks) { deck in
+            ForEach(officialRows) { deck in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(deck.title).font(qlutchFont("NotoSansSC-ExtraBold", 16))
                     Text(deck.sheets).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                     HStack {
-                        badge("官方")
-                        badge("生物")
-                        if deck.title == "AP 生物" { badge("ap-biology") }
-                        if deck.title == "IB 生物" { badge("IB") }
-                        if deck.title == "IB 生物" || deck.title == "Highers 生物" { badge("+1") }
+                        ForEach(deck.badges, id: \.self) { badge($0) }
                     }
                 }
                 .padding(16).frame(maxWidth: .infinity, alignment: .leading)
@@ -225,12 +246,16 @@ struct PackHomePage: View {
         if overlay == .copyPack { copySheet }
         if overlay == .archive { archiveSheet }
         if overlay == .level {
-            optionSheet("水平", levelOptions, level) { level = $0 }
+            optionSheet("水平", filters?.levels.map(\.label) ?? [], level) { picked in
+                level = picked
+                levelId = filters?.levels.first { $0.label == picked }?.id ?? ""
+            }
         }
         if overlay == .subject {
-            optionSheet("科目", subjectOptions, subject) { picked in
+            optionSheet("科目", filters?.subjects.map(\.label) ?? [], subject) { picked in
                 subject = picked
-                official = picked == "生物"
+                subjectId = filters?.subjects.first { $0.label == picked }?.id ?? ""
+                official = false
             }
         }
         if overlay == .school { schoolSheet }
@@ -256,7 +281,12 @@ struct PackHomePage: View {
                     }.buttonStyle(.plain)
                 }
             }
-            ShellPrimaryButton(label: "保存") { pending() }
+            ShellPrimaryButton(label: "保存") {
+                guard ShellRules.canOpenPack(selectedId) else { return }
+                Task {
+                    await submit("/v1/knowledge/packs/\(selectedId)", KnowledgePackUpdateRequest(title: editName, color: ShellRules.colorHex(editColor)), method: "PATCH")
+                }
+            }
         }
     }
 
@@ -268,7 +298,10 @@ struct PackHomePage: View {
             Text("分享时允许编辑").font(qlutchFont("NotoSansSC-SemiBold", 15))
             HStack {
                 ForEach(["复制链接", "显示二维码", "发消息", "分享到…"], id: \.self) { label in
-                    Button(label) { pending() }.font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.brand).buttonStyle(.plain)
+                    Button(label) {
+                        guard ShellRules.canOpenPack(selectedId) else { return }
+                        Task { await submit("/v1/knowledge/packs/\(selectedId)/shares", KnowledgePackShareRequest(permission: allowEdit ? "edit" : "view")) }
+                    }.font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.brand).buttonStyle(.plain)
                     if label != "分享到…" { Spacer() }
                 }
             }
@@ -298,7 +331,11 @@ struct PackHomePage: View {
         ShellSheet(tall: true, onDismiss: { open(.none) }) {
             SheetTitle(title: "选择知识包", onClose: { open(.none) })
             Text("搜索我的知识包").foregroundStyle(ShellTone.muted)
-            Button("Agent as Tool Architecture") { pending() }
+            ForEach(loadedMine.filter { $0.packId != selectedId }) { deck in
+                Button(deck.title) {
+                    guard let target = deck.packId else { return }
+                    Task { await submit("/v1/knowledge/packs/\(selectedId)/moves", KnowledgePackMoveRequest(target_pack_id: target)) }
+                }
                 .font(qlutchFont("NotoSansSC-SemiBold", 16)).frame(maxWidth: .infinity, alignment: .leading).buttonStyle(.plain)
         }
     }
@@ -312,7 +349,10 @@ struct PackHomePage: View {
             }
             Text("知识包名称").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
             ShellSearchField(placeholder: "知识包名称", text: $copyName)
-            ShellPrimaryButton(label: "复制知识包") { pending() }
+            ShellPrimaryButton(label: "复制知识包") {
+                guard ShellRules.canOpenPack(selectedId) else { return }
+                Task { await submit("/v1/knowledge/packs/\(selectedId)/copies", Empty()) }
+            }
         }
     }
 
@@ -320,7 +360,10 @@ struct PackHomePage: View {
         ShellSheet(onDismiss: { open(.none) }) {
             Text("归档「金字塔原理」？").font(qlutchFont("NotoSansSC-ExtraBold", 18)).frame(maxWidth: .infinity).multilineTextAlignment(.center)
             Text("之后不会再给你抽这组题").font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(ShellTone.muted).frame(maxWidth: .infinity).multilineTextAlignment(.center)
-            ShellPrimaryButton(label: "归档") { pending() }
+            ShellPrimaryButton(label: "归档") {
+                guard ShellRules.canOpenPack(selectedId) else { return }
+                Task { await submit("/v1/knowledge/packs/\(selectedId)/archive", Empty()) }
+            }
         }
     }
 
@@ -342,23 +385,28 @@ struct PackHomePage: View {
                 Button { open(.none) } label: { Text("×").font(.system(size: 22)).foregroundStyle(ShellTone.ink) }.buttonStyle(.plain)
             }
             ShellSearchField(placeholder: ShellCopy.schoolSearch, text: $schoolQuery)
-            ForEach(schoolRows().filter { row in
+            ForEach((filters?.schools ?? []).filter { row in
                 schoolQuery.isEmpty || row.name.localizedCaseInsensitiveContains(schoolQuery) || (row.street?.localizedCaseInsensitiveContains(schoolQuery) == true)
-            }) { row in
-                HStack(alignment: .center) {
-                    Text(row.mark).font(qlutchFont("NotoSansSC-ExtraBold", 18)).foregroundStyle(.white)
-                        .frame(width: 44, height: 44).background(row.tint).clipShape(RoundedRectangle(cornerRadius: 10))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(row.name).font(qlutchFont("NotoSansSC-ExtraBold", 15)).foregroundStyle(ShellTone.ink)
-                        if let street = row.street, !street.isEmpty {
-                            Text(street).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
+            }, id: \.id) { row in
+                Button {
+                    schoolId = row.id
+                    open(.none)
+                } label: {
+                    HStack(alignment: .center) {
+                        Text(String(row.name.prefix(1))).font(qlutchFont("NotoSansSC-ExtraBold", 18)).foregroundStyle(.white)
+                            .frame(width: 44, height: 44).background(ShellTone.brand).clipShape(RoundedRectangle(cornerRadius: 10))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(row.name).font(qlutchFont("NotoSansSC-ExtraBold", 15)).foregroundStyle(ShellTone.ink)
+                            if let street = row.street, !street.isEmpty {
+                                Text(street).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
+                            }
+                            if let mates = classmateLabel(row.classmate_count) {
+                                Text(mates).font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.classmate)
+                            }
                         }
-                        if let mates = classmateLabel(row.classmates) {
-                            Text(mates).font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.classmate)
-                        }
-                    }
-                    Spacer()
-                }.padding(.vertical, 8)
+                        Spacer()
+                    }.padding(.vertical, 8)
+                }.buttonStyle(.plain)
             }
         }
     }

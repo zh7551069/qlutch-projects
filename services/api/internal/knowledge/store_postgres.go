@@ -90,6 +90,23 @@ func (p *postgresStore) InsertPack(ctx context.Context, item pack) error {
 	return mapWriteErr(err)
 }
 
+func (p *postgresStore) ListPacks(ctx context.Context, userID string) ([]pack, error) {
+	rows, err := p.pool.Query(ctx, `SELECT pack_id, user_id FROM `+p.packs+` WHERE user_id = $1 ORDER BY created_at, pack_id`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]pack, 0)
+	for rows.Next() {
+		var item pack
+		if err := rows.Scan(&item.ID, &item.UserID); err != nil {
+			return nil, err
+		}
+		out = append(out, item)
+	}
+	return out, rows.Err()
+}
+
 func (p *postgresStore) FindPack(ctx context.Context, id string) (*pack, error) {
 	var item pack
 	err := p.pool.QueryRow(ctx, `SELECT pack_id, user_id FROM `+p.packs+` WHERE pack_id = $1`, id).Scan(&item.ID, &item.UserID)

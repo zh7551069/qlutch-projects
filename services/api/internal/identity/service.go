@@ -674,6 +674,20 @@ func (s *Service) AccountFromAccess(ctx context.Context, accessToken string) (Ac
 	return snapshotOf(account), nil
 }
 
+// AccountExists reports whether a learner id is stored. It is not an HTTP route.
+func (s *Service) AccountExists(ctx context.Context, userID string) (bool, error) {
+	if s == nil || userID == "" {
+		return false, nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	account, err := s.accounts.FindByID(ctx, userID)
+	if err != nil {
+		return false, err
+	}
+	return account != nil, nil
+}
+
 // LearnerDisplayName returns the onboarding nickname when it is non-empty.
 // An empty string means the learner has not set a nickname. It is not an HTTP route.
 func (s *Service) LearnerDisplayName(ctx context.Context, userID string) (string, error) {

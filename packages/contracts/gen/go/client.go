@@ -555,6 +555,243 @@ type KnowledgePackLeaderboard struct {
 	Next_step   NextStep                        `json:"next_step"`
 }
 
+type PackPermission string
+
+const (
+	PackPermissionView PackPermission = "view"
+	PackPermissionEdit PackPermission = "edit"
+)
+
+type ChatMessageKind string
+
+const (
+	ChatMessageKindText    ChatMessageKind = "text"
+	ChatMessageKindFormula ChatMessageKind = "formula"
+)
+
+type ChatQuizScope string
+
+const (
+	ChatQuizScopePack  ChatQuizScope = "pack"
+	ChatQuizScopeTopic ChatQuizScope = "topic"
+)
+
+type ChatAttachmentKind string
+
+const (
+	ChatAttachmentKindFile  ChatAttachmentKind = "file"
+	ChatAttachmentKindImage ChatAttachmentKind = "image"
+)
+
+type ChatGiftKind string
+
+const (
+	ChatGiftKindSuperHeart ChatGiftKind = "super_heart"
+)
+
+type CatalogPack struct {
+	Pack_id    string   `json:"pack_id"`
+	Title      string   `json:"title"`
+	Color      string   `json:"color"`
+	Card_count int64    `json:"card_count"`
+	Badges     []string `json:"badges,omitempty"`
+}
+
+type CatalogPackList struct {
+	Items       []CatalogPack `json:"items"`
+	Next_cursor string        `json:"next_cursor"`
+}
+
+type CatalogFilterOption struct {
+	Id    string `json:"id"`
+	Label string `json:"label"`
+}
+
+type CatalogSchoolOption struct {
+	Id              string  `json:"id"`
+	Name            string  `json:"name"`
+	Street          *string `json:"street"`
+	Classmate_count *int64  `json:"classmate_count"`
+}
+
+type CatalogFilters struct {
+	Levels   []CatalogFilterOption `json:"levels"`
+	Subjects []CatalogFilterOption `json:"subjects"`
+	Schools  []CatalogSchoolOption `json:"schools"`
+}
+
+type KnowledgePackUpdateRequest struct {
+	Title string `json:"title"`
+	Color string `json:"color"`
+}
+
+type KnowledgePackShareRequest struct {
+	Permission PackPermission `json:"permission"`
+}
+
+type KnowledgePackShare struct {
+	Share_id   string         `json:"share_id"`
+	Pack_id    string         `json:"pack_id"`
+	Permission PackPermission `json:"permission"`
+}
+
+type KnowledgePackMoveRequest struct {
+	Target_pack_id string `json:"target_pack_id"`
+}
+
+type KnowledgePackMove struct {
+	Pack_id        string `json:"pack_id"`
+	Target_pack_id string `json:"target_pack_id"`
+}
+
+type KnowledgePackArchive struct {
+	Pack_id  string `json:"pack_id"`
+	Archived bool   `json:"archived"`
+}
+
+type StudyGroupCreateRequest struct {
+	Name               *string `json:"name,omitempty"`
+	Private            bool    `json:"private"`
+	Members_can_invite bool    `json:"members_can_invite"`
+	Members_can_speak  bool    `json:"members_can_speak"`
+}
+
+type StudyGroup struct {
+	Study_group_id     string  `json:"study_group_id"`
+	Name               *string `json:"name,omitempty"`
+	Private            bool    `json:"private"`
+	Members_can_invite bool    `json:"members_can_invite"`
+	Members_can_speak  bool    `json:"members_can_speak"`
+}
+
+type SocialInviteLink struct {
+	Url        string `json:"url"`
+	Qr_payload string `json:"qr_payload"`
+}
+
+type SocialInviteRequest struct {
+	Invitee_account_id string `json:"invitee_account_id"`
+}
+
+type SocialInvite struct {
+	Invite_id string `json:"invite_id"`
+}
+
+type SocialGreetingRequest struct {
+	Peer_account_id string `json:"peer_account_id"`
+}
+
+type SocialGreeting struct {
+	Greeting_id     string `json:"greeting_id"`
+	Peer_account_id string `json:"peer_account_id"`
+}
+
+type ChatSummary struct {
+	Conversation_id string `json:"conversation_id"`
+	Title           string `json:"title"`
+	Preview         string `json:"preview"`
+	Updated_at      string `json:"updated_at"`
+}
+
+type ChatList struct {
+	Items       []ChatSummary `json:"items"`
+	Next_cursor string        `json:"next_cursor"`
+}
+
+type ChatMessage struct {
+	Message_id        string          `json:"message_id"`
+	Conversation_id   string          `json:"conversation_id"`
+	Kind              ChatMessageKind `json:"kind"`
+	Body              string          `json:"body"`
+	Sent_at           string          `json:"sent_at"`
+	Sender_account_id string          `json:"sender_account_id"`
+}
+
+type ChatMessageList struct {
+	Items       []ChatMessage `json:"items"`
+	Next_cursor string        `json:"next_cursor"`
+}
+
+type ChatMessageCreateRequest struct {
+	Kind ChatMessageKind `json:"kind"`
+	Body string          `json:"body"`
+}
+
+type ChatQuizCreateRequest struct {
+	Scope   ChatQuizScope `json:"scope"`
+	Pack_id *string       `json:"pack_id,omitempty"`
+	Topic   *string       `json:"topic,omitempty"`
+}
+
+type ChatQuiz struct {
+	Quiz_id         string        `json:"quiz_id"`
+	Conversation_id string        `json:"conversation_id"`
+	Scope           ChatQuizScope `json:"scope"`
+	Pack_id         *string       `json:"pack_id,omitempty"`
+	Topic           *string       `json:"topic,omitempty"`
+}
+
+type ChatPackShareRequest struct {
+	Pack_id    string         `json:"pack_id"`
+	Permission PackPermission `json:"permission"`
+}
+
+type ChatPackShare struct {
+	Share_id        string         `json:"share_id"`
+	Conversation_id string         `json:"conversation_id"`
+	Pack_id         string         `json:"pack_id"`
+	Permission      PackPermission `json:"permission"`
+}
+
+type ChatAttachmentUploadRequest struct {
+	Kind         ChatAttachmentKind `json:"kind"`
+	Content_type string             `json:"content_type"`
+	Byte_size    int64              `json:"byte_size"`
+	Filename     *string            `json:"filename,omitempty"`
+}
+
+type ChatAttachmentUpload struct {
+	Attachment_id  string            `json:"attachment_id"`
+	Upload_url     string            `json:"upload_url"`
+	Upload_method  string            `json:"upload_method"`
+	Upload_headers map[string]string `json:"upload_headers"`
+	Expires_in     int64             `json:"expires_in"`
+}
+
+const (
+	ChatAttachmentUploadUpload_methodPUT = "PUT"
+)
+
+type ChatAttachmentCreateRequest struct {
+	Attachment_id string `json:"attachment_id"`
+}
+
+type ChatAttachmentAttached struct {
+}
+
+type ChatDailyQuizRequest struct {
+	Enabled bool    `json:"enabled"`
+	Pack_id *string `json:"pack_id,omitempty"`
+}
+
+type ChatDailyQuiz struct {
+	Conversation_id string  `json:"conversation_id"`
+	Enabled         bool    `json:"enabled"`
+	Pack_id         *string `json:"pack_id"`
+}
+
+type ChatGiftCreateRequest struct {
+	Kind     ChatGiftKind `json:"kind"`
+	Quantity int64        `json:"quantity"`
+}
+
+type ChatGift struct {
+	Gift_id     string       `json:"gift_id"`
+	Kind        ChatGiftKind `json:"kind"`
+	Quantity    int64        `json:"quantity"`
+	Coins_spent int64        `json:"coins_spent"`
+}
+
 type ErrorBody struct {
 	Error      ErrorBodyError `json:"error"`
 	Request_id string         `json:"request_id"`
@@ -592,6 +829,7 @@ const (
 	ErrorBodyErrorCodeVALIDATIONMATERIALNOTUPLOADED = "VALIDATION_MATERIAL_NOT_UPLOADED"
 	ErrorBodyErrorCodeNOTFOUND                      = "NOT_FOUND"
 	ErrorBodyErrorCodeCONFLICT                      = "CONFLICT"
+	ErrorBodyErrorCodeWALLETINSUFFICIENTCOINS       = "WALLET_INSUFFICIENT_COINS"
 	ErrorBodyErrorCodeIDEMPOTENCYKEYMISMATCH        = "IDEMPOTENCY_KEY_MISMATCH"
 	ErrorBodyErrorCodeRATELIMITED                   = "RATE_LIMITED"
 	ErrorBodyErrorCodeINTERNAL                      = "INTERNAL"
@@ -661,6 +899,11 @@ func (c *Client) CreateKnowledgePack(ctx context.Context, body *KnowledgePackCre
 func (c *Client) GetKnowledgePack(ctx context.Context, pack_id string, meta CallMeta) (APIResponse[KnowledgePackDetail], error) {
 	var payload any
 	return doJSON[KnowledgePackDetail](ctx, c, http.MethodGet, strings.Replace("/v1/knowledge/packs/{pack_id}", "{pack_id}", url.PathEscape(pack_id), 1), payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) UpdateKnowledgePack(ctx context.Context, pack_id string, idempotencyKey string, body KnowledgePackUpdateRequest, meta CallMeta) (APIResponse[CatalogPack], error) {
+	payload := any(body)
+	return doJSON[CatalogPack](ctx, c, http.MethodPatch, strings.Replace("/v1/knowledge/packs/{pack_id}", "{pack_id}", url.PathEscape(pack_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
 }
 
 func (c *Client) GetKnowledgePackMap(ctx context.Context, pack_id string, meta CallMeta) (APIResponse[KnowledgePackMap], error) {
@@ -765,6 +1008,175 @@ func (c *Client) GetKnowledgeRecordingJob(ctx context.Context, id string, meta C
 func (c *Client) GetHome(ctx context.Context, meta CallMeta) (APIResponse[HomeSnapshot], error) {
 	var payload any
 	return doJSON[HomeSnapshot](ctx, c, http.MethodGet, "/v1/home", payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) ListMyKnowledgeCatalog(ctx context.Context, limit *int, cursor *string, meta CallMeta) (APIResponse[CatalogPackList], error) {
+	var payload any
+	path := "/v1/knowledge/catalog/mine"
+	q := url.Values{}
+	if limit != nil {
+		q.Set("limit", strconv.Itoa(*limit))
+	}
+	if cursor != nil && *cursor != "" {
+		q.Set("cursor", *cursor)
+	}
+	if encoded := q.Encode(); encoded != "" {
+		path += "?" + encoded
+	}
+	return doJSON[CatalogPackList](ctx, c, http.MethodGet, path, payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) ListPublicKnowledgeCatalog(ctx context.Context, limit *int, cursor *string, level_id *string, subject_id *string, school_id *string, meta CallMeta) (APIResponse[CatalogPackList], error) {
+	var payload any
+	path := "/v1/knowledge/catalog/public"
+	q := url.Values{}
+	if limit != nil {
+		q.Set("limit", strconv.Itoa(*limit))
+	}
+	if cursor != nil && *cursor != "" {
+		q.Set("cursor", *cursor)
+	}
+	if level_id != nil && *level_id != "" {
+		q.Set("level_id", *level_id)
+	}
+	if subject_id != nil && *subject_id != "" {
+		q.Set("subject_id", *subject_id)
+	}
+	if school_id != nil && *school_id != "" {
+		q.Set("school_id", *school_id)
+	}
+	if encoded := q.Encode(); encoded != "" {
+		path += "?" + encoded
+	}
+	return doJSON[CatalogPackList](ctx, c, http.MethodGet, path, payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) ListOfficialKnowledgeCatalog(ctx context.Context, limit *int, cursor *string, meta CallMeta) (APIResponse[CatalogPackList], error) {
+	var payload any
+	path := "/v1/knowledge/catalog/official"
+	q := url.Values{}
+	if limit != nil {
+		q.Set("limit", strconv.Itoa(*limit))
+	}
+	if cursor != nil && *cursor != "" {
+		q.Set("cursor", *cursor)
+	}
+	if encoded := q.Encode(); encoded != "" {
+		path += "?" + encoded
+	}
+	return doJSON[CatalogPackList](ctx, c, http.MethodGet, path, payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) ListKnowledgeCatalogFilters(ctx context.Context, meta CallMeta) (APIResponse[CatalogFilters], error) {
+	var payload any
+	return doJSON[CatalogFilters](ctx, c, http.MethodGet, "/v1/knowledge/catalog/filters", payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreateKnowledgePackShare(ctx context.Context, pack_id string, idempotencyKey string, body KnowledgePackShareRequest, meta CallMeta) (APIResponse[KnowledgePackShare], error) {
+	payload := any(body)
+	return doJSON[KnowledgePackShare](ctx, c, http.MethodPost, strings.Replace("/v1/knowledge/packs/{pack_id}/shares", "{pack_id}", url.PathEscape(pack_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) MoveKnowledgePack(ctx context.Context, pack_id string, idempotencyKey string, body KnowledgePackMoveRequest, meta CallMeta) (APIResponse[KnowledgePackMove], error) {
+	payload := any(body)
+	return doJSON[KnowledgePackMove](ctx, c, http.MethodPost, strings.Replace("/v1/knowledge/packs/{pack_id}/moves", "{pack_id}", url.PathEscape(pack_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CopyKnowledgePack(ctx context.Context, pack_id string, idempotencyKey string, meta CallMeta) (APIResponse[CatalogPack], error) {
+	var payload any
+	return doJSON[CatalogPack](ctx, c, http.MethodPost, strings.Replace("/v1/knowledge/packs/{pack_id}/copies", "{pack_id}", url.PathEscape(pack_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) ArchiveKnowledgePack(ctx context.Context, pack_id string, idempotencyKey string, meta CallMeta) (APIResponse[KnowledgePackArchive], error) {
+	var payload any
+	return doJSON[KnowledgePackArchive](ctx, c, http.MethodPost, strings.Replace("/v1/knowledge/packs/{pack_id}/archive", "{pack_id}", url.PathEscape(pack_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreateStudyGroup(ctx context.Context, idempotencyKey string, body StudyGroupCreateRequest, meta CallMeta) (APIResponse[StudyGroup], error) {
+	payload := any(body)
+	return doJSON[StudyGroup](ctx, c, http.MethodPost, "/v1/social/study-groups", payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) GetSocialInviteLink(ctx context.Context, meta CallMeta) (APIResponse[SocialInviteLink], error) {
+	var payload any
+	return doJSON[SocialInviteLink](ctx, c, http.MethodGet, "/v1/social/invite-link", payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreateSocialInvite(ctx context.Context, idempotencyKey string, body SocialInviteRequest, meta CallMeta) (APIResponse[SocialInvite], error) {
+	payload := any(body)
+	return doJSON[SocialInvite](ctx, c, http.MethodPost, "/v1/social/invites", payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreateSocialGreeting(ctx context.Context, idempotencyKey string, body SocialGreetingRequest, meta CallMeta) (APIResponse[SocialGreeting], error) {
+	payload := any(body)
+	return doJSON[SocialGreeting](ctx, c, http.MethodPost, "/v1/social/greetings", payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) ListChats(ctx context.Context, limit *int, cursor *string, meta CallMeta) (APIResponse[ChatList], error) {
+	var payload any
+	path := "/v1/chats"
+	q := url.Values{}
+	if limit != nil {
+		q.Set("limit", strconv.Itoa(*limit))
+	}
+	if cursor != nil && *cursor != "" {
+		q.Set("cursor", *cursor)
+	}
+	if encoded := q.Encode(); encoded != "" {
+		path += "?" + encoded
+	}
+	return doJSON[ChatList](ctx, c, http.MethodGet, path, payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) ListChatMessages(ctx context.Context, conversation_id string, limit *int, cursor *string, meta CallMeta) (APIResponse[ChatMessageList], error) {
+	var payload any
+	path := strings.Replace("/v1/chats/{conversation_id}/messages", "{conversation_id}", url.PathEscape(conversation_id), 1)
+	q := url.Values{}
+	if limit != nil {
+		q.Set("limit", strconv.Itoa(*limit))
+	}
+	if cursor != nil && *cursor != "" {
+		q.Set("cursor", *cursor)
+	}
+	if encoded := q.Encode(); encoded != "" {
+		path += "?" + encoded
+	}
+	return doJSON[ChatMessageList](ctx, c, http.MethodGet, path, payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreateChatMessage(ctx context.Context, conversation_id string, idempotencyKey string, body ChatMessageCreateRequest, meta CallMeta) (APIResponse[ChatMessage], error) {
+	payload := any(body)
+	return doJSON[ChatMessage](ctx, c, http.MethodPost, strings.Replace("/v1/chats/{conversation_id}/messages", "{conversation_id}", url.PathEscape(conversation_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreateChatQuiz(ctx context.Context, conversation_id string, idempotencyKey string, body ChatQuizCreateRequest, meta CallMeta) (APIResponse[ChatQuiz], error) {
+	payload := any(body)
+	return doJSON[ChatQuiz](ctx, c, http.MethodPost, strings.Replace("/v1/chats/{conversation_id}/quizzes", "{conversation_id}", url.PathEscape(conversation_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreateChatPackShare(ctx context.Context, conversation_id string, idempotencyKey string, body ChatPackShareRequest, meta CallMeta) (APIResponse[ChatPackShare], error) {
+	payload := any(body)
+	return doJSON[ChatPackShare](ctx, c, http.MethodPost, strings.Replace("/v1/chats/{conversation_id}/pack-shares", "{conversation_id}", url.PathEscape(conversation_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreateChatAttachmentUploadUrl(ctx context.Context, conversation_id string, idempotencyKey string, body ChatAttachmentUploadRequest, meta CallMeta) (APIResponse[ChatAttachmentUpload], error) {
+	payload := any(body)
+	return doJSON[ChatAttachmentUpload](ctx, c, http.MethodPost, strings.Replace("/v1/chats/{conversation_id}/attachments/upload-url", "{conversation_id}", url.PathEscape(conversation_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreateChatAttachment(ctx context.Context, conversation_id string, idempotencyKey string, body ChatAttachmentCreateRequest, meta CallMeta) (APIResponse[ChatAttachmentAttached], error) {
+	payload := any(body)
+	return doJSON[ChatAttachmentAttached](ctx, c, http.MethodPost, strings.Replace("/v1/chats/{conversation_id}/attachments", "{conversation_id}", url.PathEscape(conversation_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) UpsertChatDailyQuiz(ctx context.Context, conversation_id string, idempotencyKey string, body ChatDailyQuizRequest, meta CallMeta) (APIResponse[ChatDailyQuiz], error) {
+	payload := any(body)
+	return doJSON[ChatDailyQuiz](ctx, c, http.MethodPost, strings.Replace("/v1/chats/{conversation_id}/daily-quizzes", "{conversation_id}", url.PathEscape(conversation_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreateChatGift(ctx context.Context, conversation_id string, idempotencyKey string, body ChatGiftCreateRequest, meta CallMeta) (APIResponse[ChatGift], error) {
+	payload := any(body)
+	return doJSON[ChatGift](ctx, c, http.MethodPost, strings.Replace("/v1/chats/{conversation_id}/gifts", "{conversation_id}", url.PathEscape(conversation_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
 }
 
 func doJSON[T any](ctx context.Context, client *Client, method, path string, body any, idempotencyKey, requestID, bearer string) (APIResponse[T], error) {

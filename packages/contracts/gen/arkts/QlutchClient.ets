@@ -86,6 +86,30 @@ export class KnowledgeMapNodeKindValues {
   static readonly KnowledgeMapNodeKindPoint: string = "point"
 }
 
+export class PackPermissionValues {
+  static readonly PackPermissionView: string = "view"
+  static readonly PackPermissionEdit: string = "edit"
+}
+
+export class ChatMessageKindValues {
+  static readonly ChatMessageKindText: string = "text"
+  static readonly ChatMessageKindFormula: string = "formula"
+}
+
+export class ChatQuizScopeValues {
+  static readonly ChatQuizScopePack: string = "pack"
+  static readonly ChatQuizScopeTopic: string = "topic"
+}
+
+export class ChatAttachmentKindValues {
+  static readonly ChatAttachmentKindFile: string = "file"
+  static readonly ChatAttachmentKindImage: string = "image"
+}
+
+export class ChatGiftKindValues {
+  static readonly ChatGiftKindSuperHeart: string = "super_heart"
+}
+
 export class HealthStatus {
   status: string = ''
 }
@@ -467,6 +491,206 @@ export class KnowledgePackLeaderboard {
   next_step: string = ''
 }
 
+export class CatalogPack {
+  pack_id: string = ''
+  title: string = ''
+  color: string = ''
+  card_count: number = 0
+  badges: Array<string> = []
+}
+
+export class CatalogPackList {
+  items: Array<CatalogPack> = []
+  next_cursor: string = ''
+}
+
+export class CatalogFilterOption {
+  id: string = ''
+  label: string = ''
+}
+
+export class CatalogSchoolOption {
+  id: string = ''
+  name: string = ''
+  street: string | null = null
+  classmate_count: number | null = null
+}
+
+export class CatalogFilters {
+  levels: Array<CatalogFilterOption> = []
+  subjects: Array<CatalogFilterOption> = []
+  schools: Array<CatalogSchoolOption> = []
+}
+
+export class KnowledgePackUpdateRequest {
+  title: string = ''
+  color: string = ''
+}
+
+export class KnowledgePackShareRequest {
+  permission: string = ''
+}
+
+export class KnowledgePackShare {
+  share_id: string = ''
+  pack_id: string = ''
+  permission: string = ''
+}
+
+export class KnowledgePackMoveRequest {
+  target_pack_id: string = ''
+}
+
+export class KnowledgePackMove {
+  pack_id: string = ''
+  target_pack_id: string = ''
+}
+
+export class KnowledgePackArchive {
+  pack_id: string = ''
+  archived: boolean = false
+}
+
+export class StudyGroupCreateRequest {
+  name: string = ''
+  privateGroup: boolean = false
+  members_can_invite: boolean = false
+  members_can_speak: boolean = false
+}
+
+export class StudyGroup {
+  study_group_id: string = ''
+  name: string = ''
+  privateGroup: boolean = false
+  members_can_invite: boolean = false
+  members_can_speak: boolean = false
+}
+
+export class SocialInviteLink {
+  url: string = ''
+  qr_payload: string = ''
+}
+
+export class SocialInviteRequest {
+  invitee_account_id: string = ''
+}
+
+export class SocialInvite {
+  invite_id: string = ''
+}
+
+export class SocialGreetingRequest {
+  peer_account_id: string = ''
+}
+
+export class SocialGreeting {
+  greeting_id: string = ''
+  peer_account_id: string = ''
+}
+
+export class ChatSummary {
+  conversation_id: string = ''
+  title: string = ''
+  preview: string = ''
+  updated_at: string = ''
+}
+
+export class ChatList {
+  items: Array<ChatSummary> = []
+  next_cursor: string = ''
+}
+
+export class ChatMessage {
+  message_id: string = ''
+  conversation_id: string = ''
+  kind: string = ''
+  body: string = ''
+  sent_at: string = ''
+  sender_account_id: string = ''
+}
+
+export class ChatMessageList {
+  items: Array<ChatMessage> = []
+  next_cursor: string = ''
+}
+
+export class ChatMessageCreateRequest {
+  kind: string = ''
+  body: string = ''
+}
+
+export class ChatQuizCreateRequest {
+  scope: string = ''
+  pack_id: string = ''
+  topic: string = ''
+}
+
+export class ChatQuiz {
+  quiz_id: string = ''
+  conversation_id: string = ''
+  scope: string = ''
+  pack_id: string = ''
+  topic: string = ''
+}
+
+export class ChatPackShareRequest {
+  pack_id: string = ''
+  permission: string = ''
+}
+
+export class ChatPackShare {
+  share_id: string = ''
+  conversation_id: string = ''
+  pack_id: string = ''
+  permission: string = ''
+}
+
+export class ChatAttachmentUploadRequest {
+  kind: string = ''
+  content_type: string = ''
+  byte_size: number = 0
+  filename: string = ''
+}
+
+export class ChatAttachmentUpload {
+  attachment_id: string = ''
+  upload_url: string = ''
+  upload_method: string = ''
+  upload_headers: Record<string, string> | null = null
+  expires_in: number = 0
+}
+
+export class ChatAttachmentCreateRequest {
+  attachment_id: string = ''
+}
+
+export class ChatAttachmentAttached {
+
+}
+
+export class ChatDailyQuizRequest {
+  enabled: boolean = false
+  pack_id: string = ''
+}
+
+export class ChatDailyQuiz {
+  conversation_id: string = ''
+  enabled: boolean = false
+  pack_id: string | null = null
+}
+
+export class ChatGiftCreateRequest {
+  kind: string = ''
+  quantity: number = 0
+}
+
+export class ChatGift {
+  gift_id: string = ''
+  kind: string = ''
+  quantity: number = 0
+  coins_spent: number = 0
+}
+
 export class ErrorBody {
   error: ErrorBodyError = new ErrorBodyError()
   request_id: string = ''
@@ -552,6 +776,12 @@ export class GetKnowledgePackResult {
   body: KnowledgePackDetail = new KnowledgePackDetail()
 }
 
+export class UpdateKnowledgePackResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: CatalogPack = new CatalogPack()
+}
+
 export class GetKnowledgePackMapResult {
   statusCode: number = 0
   requestId: string = ''
@@ -628,6 +858,132 @@ export class GetHomeResult {
   statusCode: number = 0
   requestId: string = ''
   body: HomeSnapshot = new HomeSnapshot()
+}
+
+export class ListMyKnowledgeCatalogResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: CatalogPackList = new CatalogPackList()
+}
+
+export class ListPublicKnowledgeCatalogResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: CatalogPackList = new CatalogPackList()
+}
+
+export class ListOfficialKnowledgeCatalogResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: CatalogPackList = new CatalogPackList()
+}
+
+export class ListKnowledgeCatalogFiltersResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: CatalogFilters = new CatalogFilters()
+}
+
+export class CreateKnowledgePackShareResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: KnowledgePackShare = new KnowledgePackShare()
+}
+
+export class MoveKnowledgePackResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: KnowledgePackMove = new KnowledgePackMove()
+}
+
+export class CopyKnowledgePackResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: CatalogPack = new CatalogPack()
+}
+
+export class ArchiveKnowledgePackResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: KnowledgePackArchive = new KnowledgePackArchive()
+}
+
+export class CreateStudyGroupResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: StudyGroup = new StudyGroup()
+}
+
+export class GetSocialInviteLinkResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: SocialInviteLink = new SocialInviteLink()
+}
+
+export class CreateSocialInviteResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: SocialInvite = new SocialInvite()
+}
+
+export class CreateSocialGreetingResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: SocialGreeting = new SocialGreeting()
+}
+
+export class ListChatsResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: ChatList = new ChatList()
+}
+
+export class ListChatMessagesResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: ChatMessageList = new ChatMessageList()
+}
+
+export class CreateChatMessageResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: ChatMessage = new ChatMessage()
+}
+
+export class CreateChatQuizResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: ChatQuiz = new ChatQuiz()
+}
+
+export class CreateChatPackShareResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: ChatPackShare = new ChatPackShare()
+}
+
+export class CreateChatAttachmentUploadUrlResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: ChatAttachmentUpload = new ChatAttachmentUpload()
+}
+
+export class CreateChatAttachmentResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: ChatAttachmentAttached = new ChatAttachmentAttached()
+}
+
+export class UpsertChatDailyQuizResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: ChatDailyQuiz = new ChatDailyQuiz()
+}
+
+export class CreateChatGiftResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: ChatGift = new ChatGift()
 }
 
 export function getHealth(baseUrl: string): Promise<GetHealthResult> {
@@ -917,6 +1273,34 @@ export function getKnowledgePack(baseUrl: string, pack_id: string, requestId?: s
     }
     const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
     result.body = readKnowledgePackDetail(parsed)
+    return result
+  })
+}
+
+export function updateKnowledgePack(baseUrl: string, pack_id: string, idempotencyKey: string, body: KnowledgePackUpdateRequest, requestId?: string, bearer?: string): Promise<UpdateKnowledgePackResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeKnowledgePackUpdateRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/packs/${encodeURIComponent(pack_id)}`), http.RequestMethod.PATCH, extra).then((response: http.HttpResponse) => {
+    const result = new UpdateKnowledgePackResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readCatalogPack(parsed)
     return result
   })
 }
@@ -1278,6 +1662,609 @@ export function getHome(baseUrl: string, requestId?: string, bearer?: string): P
   })
 }
 
+export function listMyKnowledgeCatalog(baseUrl: string, requestId?: string, bearer?: string, limit?: number, cursor?: string): Promise<ListMyKnowledgeCatalogResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  const queryParts: string[] = []
+  if (limit !== undefined && limit !== null) {
+    queryParts.push('limit=' + limit)
+  }
+  if (cursor !== undefined && cursor !== null && cursor !== '') {
+    queryParts.push('cursor=' + encodeURIComponent(cursor))
+  }
+  const path = '/v1/knowledge/catalog/mine' + (queryParts.length === 0 ? '' : '?' + queryParts.join('&'))
+  return request(joinURL(baseUrl, path), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new ListMyKnowledgeCatalogResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readCatalogPackList(parsed)
+    return result
+  })
+}
+
+export function listPublicKnowledgeCatalog(baseUrl: string, requestId?: string, bearer?: string, limit?: number, cursor?: string, level_id?: string, subject_id?: string, school_id?: string): Promise<ListPublicKnowledgeCatalogResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  const queryParts: string[] = []
+  if (limit !== undefined && limit !== null) {
+    queryParts.push('limit=' + limit)
+  }
+  if (cursor !== undefined && cursor !== null && cursor !== '') {
+    queryParts.push('cursor=' + encodeURIComponent(cursor))
+  }
+  if (level_id !== undefined && level_id !== null && level_id !== '') {
+    queryParts.push('level_id=' + encodeURIComponent(level_id))
+  }
+  if (subject_id !== undefined && subject_id !== null && subject_id !== '') {
+    queryParts.push('subject_id=' + encodeURIComponent(subject_id))
+  }
+  if (school_id !== undefined && school_id !== null && school_id !== '') {
+    queryParts.push('school_id=' + encodeURIComponent(school_id))
+  }
+  const path = '/v1/knowledge/catalog/public' + (queryParts.length === 0 ? '' : '?' + queryParts.join('&'))
+  return request(joinURL(baseUrl, path), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new ListPublicKnowledgeCatalogResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readCatalogPackList(parsed)
+    return result
+  })
+}
+
+export function listOfficialKnowledgeCatalog(baseUrl: string, requestId?: string, bearer?: string, limit?: number, cursor?: string): Promise<ListOfficialKnowledgeCatalogResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  const queryParts: string[] = []
+  if (limit !== undefined && limit !== null) {
+    queryParts.push('limit=' + limit)
+  }
+  if (cursor !== undefined && cursor !== null && cursor !== '') {
+    queryParts.push('cursor=' + encodeURIComponent(cursor))
+  }
+  const path = '/v1/knowledge/catalog/official' + (queryParts.length === 0 ? '' : '?' + queryParts.join('&'))
+  return request(joinURL(baseUrl, path), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new ListOfficialKnowledgeCatalogResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readCatalogPackList(parsed)
+    return result
+  })
+}
+
+export function listKnowledgeCatalogFilters(baseUrl: string, requestId?: string, bearer?: string): Promise<ListKnowledgeCatalogFiltersResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, '/v1/knowledge/catalog/filters'), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new ListKnowledgeCatalogFiltersResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readCatalogFilters(parsed)
+    return result
+  })
+}
+
+export function createKnowledgePackShare(baseUrl: string, pack_id: string, idempotencyKey: string, body: KnowledgePackShareRequest, requestId?: string, bearer?: string): Promise<CreateKnowledgePackShareResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeKnowledgePackShareRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/shares`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreateKnowledgePackShareResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readKnowledgePackShare(parsed)
+    return result
+  })
+}
+
+export function moveKnowledgePack(baseUrl: string, pack_id: string, idempotencyKey: string, body: KnowledgePackMoveRequest, requestId?: string, bearer?: string): Promise<MoveKnowledgePackResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeKnowledgePackMoveRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/moves`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new MoveKnowledgePackResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readKnowledgePackMove(parsed)
+    return result
+  })
+}
+
+export function copyKnowledgePack(baseUrl: string, pack_id: string, idempotencyKey: string, requestId?: string, bearer?: string): Promise<CopyKnowledgePackResult> {
+  const extra = new RequestExtra()
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/copies`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CopyKnowledgePackResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readCatalogPack(parsed)
+    return result
+  })
+}
+
+export function archiveKnowledgePack(baseUrl: string, pack_id: string, idempotencyKey: string, requestId?: string, bearer?: string): Promise<ArchiveKnowledgePackResult> {
+  const extra = new RequestExtra()
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/archive`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new ArchiveKnowledgePackResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readKnowledgePackArchive(parsed)
+    return result
+  })
+}
+
+export function createStudyGroup(baseUrl: string, idempotencyKey: string, body: StudyGroupCreateRequest, requestId?: string, bearer?: string): Promise<CreateStudyGroupResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeStudyGroupCreateRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, '/v1/social/study-groups'), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreateStudyGroupResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readStudyGroup(parsed)
+    return result
+  })
+}
+
+export function getSocialInviteLink(baseUrl: string, requestId?: string, bearer?: string): Promise<GetSocialInviteLinkResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, '/v1/social/invite-link'), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new GetSocialInviteLinkResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readSocialInviteLink(parsed)
+    return result
+  })
+}
+
+export function createSocialInvite(baseUrl: string, idempotencyKey: string, body: SocialInviteRequest, requestId?: string, bearer?: string): Promise<CreateSocialInviteResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeSocialInviteRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, '/v1/social/invites'), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreateSocialInviteResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readSocialInvite(parsed)
+    return result
+  })
+}
+
+export function createSocialGreeting(baseUrl: string, idempotencyKey: string, body: SocialGreetingRequest, requestId?: string, bearer?: string): Promise<CreateSocialGreetingResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeSocialGreetingRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, '/v1/social/greetings'), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreateSocialGreetingResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readSocialGreeting(parsed)
+    return result
+  })
+}
+
+export function listChats(baseUrl: string, requestId?: string, bearer?: string, limit?: number, cursor?: string): Promise<ListChatsResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  const queryParts: string[] = []
+  if (limit !== undefined && limit !== null) {
+    queryParts.push('limit=' + limit)
+  }
+  if (cursor !== undefined && cursor !== null && cursor !== '') {
+    queryParts.push('cursor=' + encodeURIComponent(cursor))
+  }
+  const path = '/v1/chats' + (queryParts.length === 0 ? '' : '?' + queryParts.join('&'))
+  return request(joinURL(baseUrl, path), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new ListChatsResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readChatList(parsed)
+    return result
+  })
+}
+
+export function listChatMessages(baseUrl: string, conversation_id: string, requestId?: string, bearer?: string, limit?: number, cursor?: string): Promise<ListChatMessagesResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  const queryParts: string[] = []
+  if (limit !== undefined && limit !== null) {
+    queryParts.push('limit=' + limit)
+  }
+  if (cursor !== undefined && cursor !== null && cursor !== '') {
+    queryParts.push('cursor=' + encodeURIComponent(cursor))
+  }
+  const path = `/v1/chats/${encodeURIComponent(conversation_id)}/messages` + (queryParts.length === 0 ? '' : '?' + queryParts.join('&'))
+  return request(joinURL(baseUrl, path), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new ListChatMessagesResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readChatMessageList(parsed)
+    return result
+  })
+}
+
+export function createChatMessage(baseUrl: string, conversation_id: string, idempotencyKey: string, body: ChatMessageCreateRequest, requestId?: string, bearer?: string): Promise<CreateChatMessageResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeChatMessageCreateRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/chats/${encodeURIComponent(conversation_id)}/messages`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreateChatMessageResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readChatMessage(parsed)
+    return result
+  })
+}
+
+export function createChatQuiz(baseUrl: string, conversation_id: string, idempotencyKey: string, body: ChatQuizCreateRequest, requestId?: string, bearer?: string): Promise<CreateChatQuizResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeChatQuizCreateRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/chats/${encodeURIComponent(conversation_id)}/quizzes`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreateChatQuizResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readChatQuiz(parsed)
+    return result
+  })
+}
+
+export function createChatPackShare(baseUrl: string, conversation_id: string, idempotencyKey: string, body: ChatPackShareRequest, requestId?: string, bearer?: string): Promise<CreateChatPackShareResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeChatPackShareRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/chats/${encodeURIComponent(conversation_id)}/pack-shares`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreateChatPackShareResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readChatPackShare(parsed)
+    return result
+  })
+}
+
+export function createChatAttachmentUploadUrl(baseUrl: string, conversation_id: string, idempotencyKey: string, body: ChatAttachmentUploadRequest, requestId?: string, bearer?: string): Promise<CreateChatAttachmentUploadUrlResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeChatAttachmentUploadRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/chats/${encodeURIComponent(conversation_id)}/attachments/upload-url`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreateChatAttachmentUploadUrlResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readChatAttachmentUpload(parsed)
+    return result
+  })
+}
+
+export function createChatAttachment(baseUrl: string, conversation_id: string, idempotencyKey: string, body: ChatAttachmentCreateRequest, requestId?: string, bearer?: string): Promise<CreateChatAttachmentResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeChatAttachmentCreateRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/chats/${encodeURIComponent(conversation_id)}/attachments`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreateChatAttachmentResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readChatAttachmentAttached(parsed)
+    return result
+  })
+}
+
+export function upsertChatDailyQuiz(baseUrl: string, conversation_id: string, idempotencyKey: string, body: ChatDailyQuizRequest, requestId?: string, bearer?: string): Promise<UpsertChatDailyQuizResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeChatDailyQuizRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/chats/${encodeURIComponent(conversation_id)}/daily-quizzes`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new UpsertChatDailyQuizResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readChatDailyQuiz(parsed)
+    return result
+  })
+}
+
+export function createChatGift(baseUrl: string, conversation_id: string, idempotencyKey: string, body: ChatGiftCreateRequest, requestId?: string, bearer?: string): Promise<CreateChatGiftResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeChatGiftCreateRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/chats/${encodeURIComponent(conversation_id)}/gifts`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreateChatGiftResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readChatGift(parsed)
+    return result
+  })
+}
+
 function writeOtpSendRequest(body: OtpSendRequest): string {
   return JSON.stringify(body)
 }
@@ -1306,6 +2293,10 @@ function writeKnowledgePackCreateRequest(body: KnowledgePackCreateRequest): stri
   return JSON.stringify(body)
 }
 
+function writeKnowledgePackUpdateRequest(body: KnowledgePackUpdateRequest): string {
+  return JSON.stringify(body)
+}
+
 function writeMaterialUploadUrlRequest(body: MaterialUploadUrlRequest): string {
   return JSON.stringify(body)
 }
@@ -1323,6 +2314,59 @@ function writeRecordingUploadUrlRequest(body: RecordingUploadUrlRequest): string
 }
 
 function writeRecordingNotesRequest(body: RecordingNotesRequest): string {
+  return JSON.stringify(body)
+}
+
+function writeKnowledgePackShareRequest(body: KnowledgePackShareRequest): string {
+  return JSON.stringify(body)
+}
+
+function writeKnowledgePackMoveRequest(body: KnowledgePackMoveRequest): string {
+  return JSON.stringify(body)
+}
+
+function writeStudyGroupCreateRequest(body: StudyGroupCreateRequest): string {
+  const payload: Record<string, Object> = {}
+  if (body.name !== undefined && body.name !== null) payload['name'] = body.name
+  payload['private'] = body.privateGroup
+  payload['members_can_invite'] = body.members_can_invite
+  payload['members_can_speak'] = body.members_can_speak
+  return JSON.stringify(payload)
+}
+
+function writeSocialInviteRequest(body: SocialInviteRequest): string {
+  return JSON.stringify(body)
+}
+
+function writeSocialGreetingRequest(body: SocialGreetingRequest): string {
+  return JSON.stringify(body)
+}
+
+function writeChatMessageCreateRequest(body: ChatMessageCreateRequest): string {
+  return JSON.stringify(body)
+}
+
+function writeChatQuizCreateRequest(body: ChatQuizCreateRequest): string {
+  return JSON.stringify(body)
+}
+
+function writeChatPackShareRequest(body: ChatPackShareRequest): string {
+  return JSON.stringify(body)
+}
+
+function writeChatAttachmentUploadRequest(body: ChatAttachmentUploadRequest): string {
+  return JSON.stringify(body)
+}
+
+function writeChatAttachmentCreateRequest(body: ChatAttachmentCreateRequest): string {
+  return JSON.stringify(body)
+}
+
+function writeChatDailyQuizRequest(body: ChatDailyQuizRequest): string {
+  return JSON.stringify(body)
+}
+
+function writeChatGiftCreateRequest(body: ChatGiftCreateRequest): string {
   return JSON.stringify(body)
 }
 
@@ -2844,6 +3888,711 @@ function readKnowledgePackLeaderboard(parsed: Record<string, Object>): Knowledge
   return body
 }
 
+function readCatalogPack(parsed: Record<string, Object>): CatalogPack {
+  const body = new CatalogPack()
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const titleValue = parsed['title']
+  if (titleValue === null) {
+    body.title = ''
+  } else if (titleValue !== undefined) {
+    body.title = titleValue as string
+  }
+  const colorValue = parsed['color']
+  if (colorValue === null) {
+    body.color = ''
+  } else if (colorValue !== undefined) {
+    body.color = colorValue as string
+  }
+  const card_countValue = parsed['card_count']
+  if (card_countValue === null) {
+    body.card_count = 0
+  } else if (card_countValue !== undefined) {
+    body.card_count = card_countValue as number
+  }
+  const badgesValue = parsed['badges']
+  if (badgesValue === null) {
+    body.badges = []
+  } else if (badgesValue !== undefined) {
+    body.badges = badgesValue as Array<string>
+  }
+  return body
+}
+
+function readCatalogPackList(parsed: Record<string, Object>): CatalogPackList {
+  const body = new CatalogPackList()
+  body.items = readCatalogPackArray(parsed['items'])
+  const next_cursorValue = parsed['next_cursor']
+  if (next_cursorValue === null) {
+    body.next_cursor = ''
+  } else if (next_cursorValue !== undefined) {
+    body.next_cursor = next_cursorValue as string
+  }
+  return body
+}
+
+function readCatalogFilterOption(parsed: Record<string, Object>): CatalogFilterOption {
+  const body = new CatalogFilterOption()
+  const idValue = parsed['id']
+  if (idValue === null) {
+    body.id = ''
+  } else if (idValue !== undefined) {
+    body.id = idValue as string
+  }
+  const labelValue = parsed['label']
+  if (labelValue === null) {
+    body.label = ''
+  } else if (labelValue !== undefined) {
+    body.label = labelValue as string
+  }
+  return body
+}
+
+function readCatalogSchoolOption(parsed: Record<string, Object>): CatalogSchoolOption {
+  const body = new CatalogSchoolOption()
+  const idValue = parsed['id']
+  if (idValue === null) {
+    body.id = ''
+  } else if (idValue !== undefined) {
+    body.id = idValue as string
+  }
+  const nameValue = parsed['name']
+  if (nameValue === null) {
+    body.name = ''
+  } else if (nameValue !== undefined) {
+    body.name = nameValue as string
+  }
+  const streetValue = parsed['street']
+  if (streetValue === null) {
+    body.street = null
+  } else if (streetValue !== undefined) {
+    body.street = streetValue as string
+  }
+  const classmate_countValue = parsed['classmate_count']
+  if (classmate_countValue === null) {
+    body.classmate_count = null
+  } else if (classmate_countValue !== undefined) {
+    body.classmate_count = classmate_countValue as number
+  }
+  return body
+}
+
+function readCatalogFilters(parsed: Record<string, Object>): CatalogFilters {
+  const body = new CatalogFilters()
+  body.levels = readCatalogFilterOptionArray(parsed['levels'])
+  body.subjects = readCatalogFilterOptionArray(parsed['subjects'])
+  body.schools = readCatalogSchoolOptionArray(parsed['schools'])
+  return body
+}
+
+function readKnowledgePackUpdateRequest(parsed: Record<string, Object>): KnowledgePackUpdateRequest {
+  const body = new KnowledgePackUpdateRequest()
+  const titleValue = parsed['title']
+  if (titleValue === null) {
+    body.title = ''
+  } else if (titleValue !== undefined) {
+    body.title = titleValue as string
+  }
+  const colorValue = parsed['color']
+  if (colorValue === null) {
+    body.color = ''
+  } else if (colorValue !== undefined) {
+    body.color = colorValue as string
+  }
+  return body
+}
+
+function readKnowledgePackShareRequest(parsed: Record<string, Object>): KnowledgePackShareRequest {
+  const body = new KnowledgePackShareRequest()
+  const permissionValue = parsed['permission']
+  if (permissionValue === null) {
+    body.permission = ''
+  } else if (permissionValue !== undefined) {
+    body.permission = permissionValue as string
+  }
+  return body
+}
+
+function readKnowledgePackShare(parsed: Record<string, Object>): KnowledgePackShare {
+  const body = new KnowledgePackShare()
+  const share_idValue = parsed['share_id']
+  if (share_idValue === null) {
+    body.share_id = ''
+  } else if (share_idValue !== undefined) {
+    body.share_id = share_idValue as string
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const permissionValue = parsed['permission']
+  if (permissionValue === null) {
+    body.permission = ''
+  } else if (permissionValue !== undefined) {
+    body.permission = permissionValue as string
+  }
+  return body
+}
+
+function readKnowledgePackMoveRequest(parsed: Record<string, Object>): KnowledgePackMoveRequest {
+  const body = new KnowledgePackMoveRequest()
+  const target_pack_idValue = parsed['target_pack_id']
+  if (target_pack_idValue === null) {
+    body.target_pack_id = ''
+  } else if (target_pack_idValue !== undefined) {
+    body.target_pack_id = target_pack_idValue as string
+  }
+  return body
+}
+
+function readKnowledgePackMove(parsed: Record<string, Object>): KnowledgePackMove {
+  const body = new KnowledgePackMove()
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const target_pack_idValue = parsed['target_pack_id']
+  if (target_pack_idValue === null) {
+    body.target_pack_id = ''
+  } else if (target_pack_idValue !== undefined) {
+    body.target_pack_id = target_pack_idValue as string
+  }
+  return body
+}
+
+function readKnowledgePackArchive(parsed: Record<string, Object>): KnowledgePackArchive {
+  const body = new KnowledgePackArchive()
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const archivedValue = parsed['archived']
+  if (archivedValue === null) {
+    body.archived = false
+  } else if (archivedValue !== undefined) {
+    body.archived = archivedValue as boolean
+  }
+  return body
+}
+
+function readStudyGroupCreateRequest(parsed: Record<string, Object>): StudyGroupCreateRequest {
+  const body = new StudyGroupCreateRequest()
+  const nameValue = parsed['name']
+  if (nameValue === null) {
+    body.name = ''
+  } else if (nameValue !== undefined) {
+    body.name = nameValue as string
+  }
+  const privateGroupValue = parsed['private']
+  if (privateGroupValue === null) {
+    body.privateGroup = false
+  } else if (privateGroupValue !== undefined) {
+    body.privateGroup = privateGroupValue as boolean
+  }
+  const members_can_inviteValue = parsed['members_can_invite']
+  if (members_can_inviteValue === null) {
+    body.members_can_invite = false
+  } else if (members_can_inviteValue !== undefined) {
+    body.members_can_invite = members_can_inviteValue as boolean
+  }
+  const members_can_speakValue = parsed['members_can_speak']
+  if (members_can_speakValue === null) {
+    body.members_can_speak = false
+  } else if (members_can_speakValue !== undefined) {
+    body.members_can_speak = members_can_speakValue as boolean
+  }
+  return body
+}
+
+function readStudyGroup(parsed: Record<string, Object>): StudyGroup {
+  const body = new StudyGroup()
+  const study_group_idValue = parsed['study_group_id']
+  if (study_group_idValue === null) {
+    body.study_group_id = ''
+  } else if (study_group_idValue !== undefined) {
+    body.study_group_id = study_group_idValue as string
+  }
+  const nameValue = parsed['name']
+  if (nameValue === null) {
+    body.name = ''
+  } else if (nameValue !== undefined) {
+    body.name = nameValue as string
+  }
+  const privateGroupValue = parsed['private']
+  if (privateGroupValue === null) {
+    body.privateGroup = false
+  } else if (privateGroupValue !== undefined) {
+    body.privateGroup = privateGroupValue as boolean
+  }
+  const members_can_inviteValue = parsed['members_can_invite']
+  if (members_can_inviteValue === null) {
+    body.members_can_invite = false
+  } else if (members_can_inviteValue !== undefined) {
+    body.members_can_invite = members_can_inviteValue as boolean
+  }
+  const members_can_speakValue = parsed['members_can_speak']
+  if (members_can_speakValue === null) {
+    body.members_can_speak = false
+  } else if (members_can_speakValue !== undefined) {
+    body.members_can_speak = members_can_speakValue as boolean
+  }
+  return body
+}
+
+function readSocialInviteLink(parsed: Record<string, Object>): SocialInviteLink {
+  const body = new SocialInviteLink()
+  const urlValue = parsed['url']
+  if (urlValue === null) {
+    body.url = ''
+  } else if (urlValue !== undefined) {
+    body.url = urlValue as string
+  }
+  const qr_payloadValue = parsed['qr_payload']
+  if (qr_payloadValue === null) {
+    body.qr_payload = ''
+  } else if (qr_payloadValue !== undefined) {
+    body.qr_payload = qr_payloadValue as string
+  }
+  return body
+}
+
+function readSocialInviteRequest(parsed: Record<string, Object>): SocialInviteRequest {
+  const body = new SocialInviteRequest()
+  const invitee_account_idValue = parsed['invitee_account_id']
+  if (invitee_account_idValue === null) {
+    body.invitee_account_id = ''
+  } else if (invitee_account_idValue !== undefined) {
+    body.invitee_account_id = invitee_account_idValue as string
+  }
+  return body
+}
+
+function readSocialInvite(parsed: Record<string, Object>): SocialInvite {
+  const body = new SocialInvite()
+  const invite_idValue = parsed['invite_id']
+  if (invite_idValue === null) {
+    body.invite_id = ''
+  } else if (invite_idValue !== undefined) {
+    body.invite_id = invite_idValue as string
+  }
+  return body
+}
+
+function readSocialGreetingRequest(parsed: Record<string, Object>): SocialGreetingRequest {
+  const body = new SocialGreetingRequest()
+  const peer_account_idValue = parsed['peer_account_id']
+  if (peer_account_idValue === null) {
+    body.peer_account_id = ''
+  } else if (peer_account_idValue !== undefined) {
+    body.peer_account_id = peer_account_idValue as string
+  }
+  return body
+}
+
+function readSocialGreeting(parsed: Record<string, Object>): SocialGreeting {
+  const body = new SocialGreeting()
+  const greeting_idValue = parsed['greeting_id']
+  if (greeting_idValue === null) {
+    body.greeting_id = ''
+  } else if (greeting_idValue !== undefined) {
+    body.greeting_id = greeting_idValue as string
+  }
+  const peer_account_idValue = parsed['peer_account_id']
+  if (peer_account_idValue === null) {
+    body.peer_account_id = ''
+  } else if (peer_account_idValue !== undefined) {
+    body.peer_account_id = peer_account_idValue as string
+  }
+  return body
+}
+
+function readChatSummary(parsed: Record<string, Object>): ChatSummary {
+  const body = new ChatSummary()
+  const conversation_idValue = parsed['conversation_id']
+  if (conversation_idValue === null) {
+    body.conversation_id = ''
+  } else if (conversation_idValue !== undefined) {
+    body.conversation_id = conversation_idValue as string
+  }
+  const titleValue = parsed['title']
+  if (titleValue === null) {
+    body.title = ''
+  } else if (titleValue !== undefined) {
+    body.title = titleValue as string
+  }
+  const previewValue = parsed['preview']
+  if (previewValue === null) {
+    body.preview = ''
+  } else if (previewValue !== undefined) {
+    body.preview = previewValue as string
+  }
+  const updated_atValue = parsed['updated_at']
+  if (updated_atValue === null) {
+    body.updated_at = ''
+  } else if (updated_atValue !== undefined) {
+    body.updated_at = updated_atValue as string
+  }
+  return body
+}
+
+function readChatList(parsed: Record<string, Object>): ChatList {
+  const body = new ChatList()
+  body.items = readChatSummaryArray(parsed['items'])
+  const next_cursorValue = parsed['next_cursor']
+  if (next_cursorValue === null) {
+    body.next_cursor = ''
+  } else if (next_cursorValue !== undefined) {
+    body.next_cursor = next_cursorValue as string
+  }
+  return body
+}
+
+function readChatMessage(parsed: Record<string, Object>): ChatMessage {
+  const body = new ChatMessage()
+  const message_idValue = parsed['message_id']
+  if (message_idValue === null) {
+    body.message_id = ''
+  } else if (message_idValue !== undefined) {
+    body.message_id = message_idValue as string
+  }
+  const conversation_idValue = parsed['conversation_id']
+  if (conversation_idValue === null) {
+    body.conversation_id = ''
+  } else if (conversation_idValue !== undefined) {
+    body.conversation_id = conversation_idValue as string
+  }
+  const kindValue = parsed['kind']
+  if (kindValue === null) {
+    body.kind = ''
+  } else if (kindValue !== undefined) {
+    body.kind = kindValue as string
+  }
+  const bodyValue = parsed['body']
+  if (bodyValue === null) {
+    body.body = ''
+  } else if (bodyValue !== undefined) {
+    body.body = bodyValue as string
+  }
+  const sent_atValue = parsed['sent_at']
+  if (sent_atValue === null) {
+    body.sent_at = ''
+  } else if (sent_atValue !== undefined) {
+    body.sent_at = sent_atValue as string
+  }
+  const sender_account_idValue = parsed['sender_account_id']
+  if (sender_account_idValue === null) {
+    body.sender_account_id = ''
+  } else if (sender_account_idValue !== undefined) {
+    body.sender_account_id = sender_account_idValue as string
+  }
+  return body
+}
+
+function readChatMessageList(parsed: Record<string, Object>): ChatMessageList {
+  const body = new ChatMessageList()
+  body.items = readChatMessageArray(parsed['items'])
+  const next_cursorValue = parsed['next_cursor']
+  if (next_cursorValue === null) {
+    body.next_cursor = ''
+  } else if (next_cursorValue !== undefined) {
+    body.next_cursor = next_cursorValue as string
+  }
+  return body
+}
+
+function readChatMessageCreateRequest(parsed: Record<string, Object>): ChatMessageCreateRequest {
+  const body = new ChatMessageCreateRequest()
+  const kindValue = parsed['kind']
+  if (kindValue === null) {
+    body.kind = ''
+  } else if (kindValue !== undefined) {
+    body.kind = kindValue as string
+  }
+  const bodyValue = parsed['body']
+  if (bodyValue === null) {
+    body.body = ''
+  } else if (bodyValue !== undefined) {
+    body.body = bodyValue as string
+  }
+  return body
+}
+
+function readChatQuizCreateRequest(parsed: Record<string, Object>): ChatQuizCreateRequest {
+  const body = new ChatQuizCreateRequest()
+  const scopeValue = parsed['scope']
+  if (scopeValue === null) {
+    body.scope = ''
+  } else if (scopeValue !== undefined) {
+    body.scope = scopeValue as string
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const topicValue = parsed['topic']
+  if (topicValue === null) {
+    body.topic = ''
+  } else if (topicValue !== undefined) {
+    body.topic = topicValue as string
+  }
+  return body
+}
+
+function readChatQuiz(parsed: Record<string, Object>): ChatQuiz {
+  const body = new ChatQuiz()
+  const quiz_idValue = parsed['quiz_id']
+  if (quiz_idValue === null) {
+    body.quiz_id = ''
+  } else if (quiz_idValue !== undefined) {
+    body.quiz_id = quiz_idValue as string
+  }
+  const conversation_idValue = parsed['conversation_id']
+  if (conversation_idValue === null) {
+    body.conversation_id = ''
+  } else if (conversation_idValue !== undefined) {
+    body.conversation_id = conversation_idValue as string
+  }
+  const scopeValue = parsed['scope']
+  if (scopeValue === null) {
+    body.scope = ''
+  } else if (scopeValue !== undefined) {
+    body.scope = scopeValue as string
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const topicValue = parsed['topic']
+  if (topicValue === null) {
+    body.topic = ''
+  } else if (topicValue !== undefined) {
+    body.topic = topicValue as string
+  }
+  return body
+}
+
+function readChatPackShareRequest(parsed: Record<string, Object>): ChatPackShareRequest {
+  const body = new ChatPackShareRequest()
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const permissionValue = parsed['permission']
+  if (permissionValue === null) {
+    body.permission = ''
+  } else if (permissionValue !== undefined) {
+    body.permission = permissionValue as string
+  }
+  return body
+}
+
+function readChatPackShare(parsed: Record<string, Object>): ChatPackShare {
+  const body = new ChatPackShare()
+  const share_idValue = parsed['share_id']
+  if (share_idValue === null) {
+    body.share_id = ''
+  } else if (share_idValue !== undefined) {
+    body.share_id = share_idValue as string
+  }
+  const conversation_idValue = parsed['conversation_id']
+  if (conversation_idValue === null) {
+    body.conversation_id = ''
+  } else if (conversation_idValue !== undefined) {
+    body.conversation_id = conversation_idValue as string
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const permissionValue = parsed['permission']
+  if (permissionValue === null) {
+    body.permission = ''
+  } else if (permissionValue !== undefined) {
+    body.permission = permissionValue as string
+  }
+  return body
+}
+
+function readChatAttachmentUploadRequest(parsed: Record<string, Object>): ChatAttachmentUploadRequest {
+  const body = new ChatAttachmentUploadRequest()
+  const kindValue = parsed['kind']
+  if (kindValue === null) {
+    body.kind = ''
+  } else if (kindValue !== undefined) {
+    body.kind = kindValue as string
+  }
+  const content_typeValue = parsed['content_type']
+  if (content_typeValue === null) {
+    body.content_type = ''
+  } else if (content_typeValue !== undefined) {
+    body.content_type = content_typeValue as string
+  }
+  const byte_sizeValue = parsed['byte_size']
+  if (byte_sizeValue === null) {
+    body.byte_size = 0
+  } else if (byte_sizeValue !== undefined) {
+    body.byte_size = byte_sizeValue as number
+  }
+  const filenameValue = parsed['filename']
+  if (filenameValue === null) {
+    body.filename = ''
+  } else if (filenameValue !== undefined) {
+    body.filename = filenameValue as string
+  }
+  return body
+}
+
+function readChatAttachmentUpload(parsed: Record<string, Object>): ChatAttachmentUpload {
+  const body = new ChatAttachmentUpload()
+  const attachment_idValue = parsed['attachment_id']
+  if (attachment_idValue === null) {
+    body.attachment_id = ''
+  } else if (attachment_idValue !== undefined) {
+    body.attachment_id = attachment_idValue as string
+  }
+  const upload_urlValue = parsed['upload_url']
+  if (upload_urlValue === null) {
+    body.upload_url = ''
+  } else if (upload_urlValue !== undefined) {
+    body.upload_url = upload_urlValue as string
+  }
+  const upload_methodValue = parsed['upload_method']
+  if (upload_methodValue === null) {
+    body.upload_method = ''
+  } else if (upload_methodValue !== undefined) {
+    body.upload_method = upload_methodValue as string
+  }
+  body.upload_headers = readStringMap(parsed['upload_headers'])
+  const expires_inValue = parsed['expires_in']
+  if (expires_inValue === null) {
+    body.expires_in = 0
+  } else if (expires_inValue !== undefined) {
+    body.expires_in = expires_inValue as number
+  }
+  return body
+}
+
+function readChatAttachmentCreateRequest(parsed: Record<string, Object>): ChatAttachmentCreateRequest {
+  const body = new ChatAttachmentCreateRequest()
+  const attachment_idValue = parsed['attachment_id']
+  if (attachment_idValue === null) {
+    body.attachment_id = ''
+  } else if (attachment_idValue !== undefined) {
+    body.attachment_id = attachment_idValue as string
+  }
+  return body
+}
+
+function readChatAttachmentAttached(parsed: Record<string, Object>): ChatAttachmentAttached {
+  const body = new ChatAttachmentAttached()
+
+  return body
+}
+
+function readChatDailyQuizRequest(parsed: Record<string, Object>): ChatDailyQuizRequest {
+  const body = new ChatDailyQuizRequest()
+  const enabledValue = parsed['enabled']
+  if (enabledValue === null) {
+    body.enabled = false
+  } else if (enabledValue !== undefined) {
+    body.enabled = enabledValue as boolean
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  return body
+}
+
+function readChatDailyQuiz(parsed: Record<string, Object>): ChatDailyQuiz {
+  const body = new ChatDailyQuiz()
+  const conversation_idValue = parsed['conversation_id']
+  if (conversation_idValue === null) {
+    body.conversation_id = ''
+  } else if (conversation_idValue !== undefined) {
+    body.conversation_id = conversation_idValue as string
+  }
+  const enabledValue = parsed['enabled']
+  if (enabledValue === null) {
+    body.enabled = false
+  } else if (enabledValue !== undefined) {
+    body.enabled = enabledValue as boolean
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = null
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  return body
+}
+
+function readChatGiftCreateRequest(parsed: Record<string, Object>): ChatGiftCreateRequest {
+  const body = new ChatGiftCreateRequest()
+  const kindValue = parsed['kind']
+  if (kindValue === null) {
+    body.kind = ''
+  } else if (kindValue !== undefined) {
+    body.kind = kindValue as string
+  }
+  const quantityValue = parsed['quantity']
+  if (quantityValue === null) {
+    body.quantity = 0
+  } else if (quantityValue !== undefined) {
+    body.quantity = quantityValue as number
+  }
+  return body
+}
+
+function readChatGift(parsed: Record<string, Object>): ChatGift {
+  const body = new ChatGift()
+  const gift_idValue = parsed['gift_id']
+  if (gift_idValue === null) {
+    body.gift_id = ''
+  } else if (gift_idValue !== undefined) {
+    body.gift_id = gift_idValue as string
+  }
+  const kindValue = parsed['kind']
+  if (kindValue === null) {
+    body.kind = ''
+  } else if (kindValue !== undefined) {
+    body.kind = kindValue as string
+  }
+  const quantityValue = parsed['quantity']
+  if (quantityValue === null) {
+    body.quantity = 0
+  } else if (quantityValue !== undefined) {
+    body.quantity = quantityValue as number
+  }
+  const coins_spentValue = parsed['coins_spent']
+  if (coins_spentValue === null) {
+    body.coins_spent = 0
+  } else if (coins_spentValue !== undefined) {
+    body.coins_spent = coins_spentValue as number
+  }
+  return body
+}
+
 function readErrorBody(parsed: Record<string, Object>): ErrorBody {
   const body = new ErrorBody()
   const errorValue = parsed['error']
@@ -3005,6 +4754,66 @@ function readKnowledgePackLeaderboardEntryArray(value: Object | undefined): Arra
   const items = value as Array<Record<string, Object>>
   for (let index = 0; index < items.length; index++) {
     out.push(readKnowledgePackLeaderboardEntry(items[index]))
+  }
+  return out
+}
+
+function readCatalogPackArray(value: Object | undefined): Array<CatalogPack> {
+  const out = new Array<CatalogPack>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readCatalogPack(items[index]))
+  }
+  return out
+}
+
+function readCatalogFilterOptionArray(value: Object | undefined): Array<CatalogFilterOption> {
+  const out = new Array<CatalogFilterOption>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readCatalogFilterOption(items[index]))
+  }
+  return out
+}
+
+function readCatalogSchoolOptionArray(value: Object | undefined): Array<CatalogSchoolOption> {
+  const out = new Array<CatalogSchoolOption>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readCatalogSchoolOption(items[index]))
+  }
+  return out
+}
+
+function readChatSummaryArray(value: Object | undefined): Array<ChatSummary> {
+  const out = new Array<ChatSummary>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readChatSummary(items[index]))
+  }
+  return out
+}
+
+function readChatMessageArray(value: Object | undefined): Array<ChatMessage> {
+  const out = new Array<ChatMessage>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readChatMessage(items[index]))
   }
   return out
 }

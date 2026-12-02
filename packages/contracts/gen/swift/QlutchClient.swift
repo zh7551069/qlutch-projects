@@ -136,6 +136,25 @@ public let KnowledgeMapNodeKindCatalog: KnowledgeMapNodeKind = "catalog"
 public let KnowledgeMapNodeKindChapter: KnowledgeMapNodeKind = "chapter"
 public let KnowledgeMapNodeKindPoint: KnowledgeMapNodeKind = "point"
 
+public typealias PackPermission = String
+public let PackPermissionView: PackPermission = "view"
+public let PackPermissionEdit: PackPermission = "edit"
+
+public typealias ChatMessageKind = String
+public let ChatMessageKindText: ChatMessageKind = "text"
+public let ChatMessageKindFormula: ChatMessageKind = "formula"
+
+public typealias ChatQuizScope = String
+public let ChatQuizScopePack: ChatQuizScope = "pack"
+public let ChatQuizScopeTopic: ChatQuizScope = "topic"
+
+public typealias ChatAttachmentKind = String
+public let ChatAttachmentKindFile: ChatAttachmentKind = "file"
+public let ChatAttachmentKindImage: ChatAttachmentKind = "image"
+
+public typealias ChatGiftKind = String
+public let ChatGiftKindSuperHeart: ChatGiftKind = "super_heart"
+
 public struct HealthStatus: Codable, Sendable {
     public let status: String
 }
@@ -533,6 +552,207 @@ public struct KnowledgePackLeaderboard: Codable, Sendable {
     public let next_step: NextStep
 }
 
+public struct CatalogPack: Codable, Sendable {
+    public let pack_id: String
+    public let title: String
+    public let color: String
+    public let card_count: Int
+    public let badges: [String]?
+}
+
+public struct CatalogPackList: Codable, Sendable {
+    public let items: [CatalogPack]
+    public let next_cursor: String
+}
+
+public struct CatalogFilterOption: Codable, Sendable {
+    public let id: String
+    public let label: String
+}
+
+public struct CatalogSchoolOption: Codable, Sendable {
+    public let id: String
+    public let name: String
+    public let street: String?
+    public let classmate_count: Int?
+}
+
+public struct CatalogFilters: Codable, Sendable {
+    public let levels: [CatalogFilterOption]
+    public let subjects: [CatalogFilterOption]
+    public let schools: [CatalogSchoolOption]
+}
+
+public struct KnowledgePackUpdateRequest: Codable, Sendable {
+    public let title: String
+    public let color: String
+}
+
+public struct KnowledgePackShareRequest: Codable, Sendable {
+    public let permission: PackPermission
+}
+
+public struct KnowledgePackShare: Codable, Sendable {
+    public let share_id: String
+    public let pack_id: String
+    public let permission: PackPermission
+}
+
+public struct KnowledgePackMoveRequest: Codable, Sendable {
+    public let target_pack_id: String
+}
+
+public struct KnowledgePackMove: Codable, Sendable {
+    public let pack_id: String
+    public let target_pack_id: String
+}
+
+public struct KnowledgePackArchive: Codable, Sendable {
+    public let pack_id: String
+    public let archived: Bool
+}
+
+public struct StudyGroupCreateRequest: Codable, Sendable {
+    public let name: String?
+    public let `private`: Bool
+    public let members_can_invite: Bool
+    public let members_can_speak: Bool
+}
+
+public struct StudyGroup: Codable, Sendable {
+    public let study_group_id: String
+    public let name: String?
+    public let `private`: Bool
+    public let members_can_invite: Bool
+    public let members_can_speak: Bool
+}
+
+public struct SocialInviteLink: Codable, Sendable {
+    public let url: String
+    public let qr_payload: String
+}
+
+public struct SocialInviteRequest: Codable, Sendable {
+    public let invitee_account_id: String
+}
+
+public struct SocialInvite: Codable, Sendable {
+    public let invite_id: String
+}
+
+public struct SocialGreetingRequest: Codable, Sendable {
+    public let peer_account_id: String
+}
+
+public struct SocialGreeting: Codable, Sendable {
+    public let greeting_id: String
+    public let peer_account_id: String
+}
+
+public struct ChatSummary: Codable, Sendable {
+    public let conversation_id: String
+    public let title: String
+    public let preview: String
+    public let updated_at: String
+}
+
+public struct ChatList: Codable, Sendable {
+    public let items: [ChatSummary]
+    public let next_cursor: String
+}
+
+public struct ChatMessage: Codable, Sendable {
+    public let message_id: String
+    public let conversation_id: String
+    public let kind: ChatMessageKind
+    public let body: String
+    public let sent_at: String
+    public let sender_account_id: String
+}
+
+public struct ChatMessageList: Codable, Sendable {
+    public let items: [ChatMessage]
+    public let next_cursor: String
+}
+
+public struct ChatMessageCreateRequest: Codable, Sendable {
+    public let kind: ChatMessageKind
+    public let body: String
+}
+
+public struct ChatQuizCreateRequest: Codable, Sendable {
+    public let scope: ChatQuizScope
+    public let pack_id: String?
+    public let topic: String?
+}
+
+public struct ChatQuiz: Codable, Sendable {
+    public let quiz_id: String
+    public let conversation_id: String
+    public let scope: ChatQuizScope
+    public let pack_id: String?
+    public let topic: String?
+}
+
+public struct ChatPackShareRequest: Codable, Sendable {
+    public let pack_id: String
+    public let permission: PackPermission
+}
+
+public struct ChatPackShare: Codable, Sendable {
+    public let share_id: String
+    public let conversation_id: String
+    public let pack_id: String
+    public let permission: PackPermission
+}
+
+public struct ChatAttachmentUploadRequest: Codable, Sendable {
+    public let kind: ChatAttachmentKind
+    public let content_type: String
+    public let byte_size: Int
+    public let filename: String?
+}
+
+public let ChatAttachmentUploadUpload_methodPUT = "PUT"
+public struct ChatAttachmentUpload: Codable, Sendable {
+    public let attachment_id: String
+    public let upload_url: String
+    public let upload_method: String
+    public let upload_headers: [String: String]
+    public let expires_in: Int
+}
+
+public struct ChatAttachmentCreateRequest: Codable, Sendable {
+    public let attachment_id: String
+}
+
+public struct ChatAttachmentAttached: Codable, Sendable {
+
+}
+
+public struct ChatDailyQuizRequest: Codable, Sendable {
+    public let enabled: Bool
+    public let pack_id: String?
+}
+
+public struct ChatDailyQuiz: Codable, Sendable {
+    public let conversation_id: String
+    public let enabled: Bool
+    public let pack_id: String?
+}
+
+public struct ChatGiftCreateRequest: Codable, Sendable {
+    public let kind: ChatGiftKind
+    public let quantity: Int
+}
+
+public struct ChatGift: Codable, Sendable {
+    public let gift_id: String
+    public let kind: ChatGiftKind
+    public let quantity: Int
+    public let coins_spent: Int
+}
+
 public struct ErrorBody: Codable, Sendable {
     public let error: ErrorBodyError
     public let request_id: String
@@ -563,6 +783,7 @@ public let ErrorBodyErrorCodeVALIDATIONMEDIATOOLARGE = "VALIDATION_MEDIA_TOO_LAR
 public let ErrorBodyErrorCodeVALIDATIONMATERIALNOTUPLOADED = "VALIDATION_MATERIAL_NOT_UPLOADED"
 public let ErrorBodyErrorCodeNOTFOUND = "NOT_FOUND"
 public let ErrorBodyErrorCodeCONFLICT = "CONFLICT"
+public let ErrorBodyErrorCodeWALLETINSUFFICIENTCOINS = "WALLET_INSUFFICIENT_COINS"
 public let ErrorBodyErrorCodeIDEMPOTENCYKEYMISMATCH = "IDEMPOTENCY_KEY_MISMATCH"
 public let ErrorBodyErrorCodeRATELIMITED = "RATE_LIMITED"
 public let ErrorBodyErrorCodeINTERNAL = "INTERNAL"
@@ -675,6 +896,15 @@ public struct QlutchClient: Sendable {
         return try await request(method: "GET", path: "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)", body: nil, headers: header)
     }
 
+    public func updateKnowledgePack(pack_id: String, idempotencyKey: String, body: KnowledgePackUpdateRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<CatalogPack> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "PATCH", path: "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)", body: payload, headers: header)
+    }
+
     public func getKnowledgePackMap(pack_id: String, requestID: String = "", bearer: String = "") async throws -> APIResponse<KnowledgePackMap> {
         var header: [String: String] = [:]
         if !requestID.isEmpty { header["X-Request-Id"] = requestID }
@@ -785,6 +1015,202 @@ public struct QlutchClient: Sendable {
         if !requestID.isEmpty { header["X-Request-Id"] = requestID }
         if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
         return try await request(method: "GET", path: "/v1/home", body: nil, headers: header)
+    }
+
+    public func listMyKnowledgeCatalog(limit: Int? = nil, cursor: String? = nil, requestID: String = "", bearer: String = "") async throws -> APIResponse<CatalogPackList> {
+        var queryParts: [String] = []
+        if let limit { queryParts.append("limit=\(limit)") }
+        if let cursor, !cursor.isEmpty { queryParts.append("cursor=\(cursor.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? cursor)") }
+        let path = queryParts.isEmpty ? "/v1/knowledge/catalog/mine" : "/v1/knowledge/catalog/mine" + "?" + queryParts.joined(separator: "&")
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: path, body: nil, headers: header)
+    }
+
+    public func listPublicKnowledgeCatalog(limit: Int? = nil, cursor: String? = nil, level_id: String? = nil, subject_id: String? = nil, school_id: String? = nil, requestID: String = "", bearer: String = "") async throws -> APIResponse<CatalogPackList> {
+        var queryParts: [String] = []
+        if let limit { queryParts.append("limit=\(limit)") }
+        if let cursor, !cursor.isEmpty { queryParts.append("cursor=\(cursor.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? cursor)") }
+        if let level_id, !level_id.isEmpty { queryParts.append("level_id=\(level_id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? level_id)") }
+        if let subject_id, !subject_id.isEmpty { queryParts.append("subject_id=\(subject_id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? subject_id)") }
+        if let school_id, !school_id.isEmpty { queryParts.append("school_id=\(school_id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? school_id)") }
+        let path = queryParts.isEmpty ? "/v1/knowledge/catalog/public" : "/v1/knowledge/catalog/public" + "?" + queryParts.joined(separator: "&")
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: path, body: nil, headers: header)
+    }
+
+    public func listOfficialKnowledgeCatalog(limit: Int? = nil, cursor: String? = nil, requestID: String = "", bearer: String = "") async throws -> APIResponse<CatalogPackList> {
+        var queryParts: [String] = []
+        if let limit { queryParts.append("limit=\(limit)") }
+        if let cursor, !cursor.isEmpty { queryParts.append("cursor=\(cursor.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? cursor)") }
+        let path = queryParts.isEmpty ? "/v1/knowledge/catalog/official" : "/v1/knowledge/catalog/official" + "?" + queryParts.joined(separator: "&")
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: path, body: nil, headers: header)
+    }
+
+    public func listKnowledgeCatalogFilters(requestID: String = "", bearer: String = "") async throws -> APIResponse<CatalogFilters> {
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: "/v1/knowledge/catalog/filters", body: nil, headers: header)
+    }
+
+    public func createKnowledgePackShare(pack_id: String, idempotencyKey: String, body: KnowledgePackShareRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<KnowledgePackShare> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)/shares", body: payload, headers: header)
+    }
+
+    public func moveKnowledgePack(pack_id: String, idempotencyKey: String, body: KnowledgePackMoveRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<KnowledgePackMove> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)/moves", body: payload, headers: header)
+    }
+
+    public func copyKnowledgePack(pack_id: String, idempotencyKey: String, requestID: String = "", bearer: String = "") async throws -> APIResponse<CatalogPack> {
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)/copies", body: nil, headers: header)
+    }
+
+    public func archiveKnowledgePack(pack_id: String, idempotencyKey: String, requestID: String = "", bearer: String = "") async throws -> APIResponse<KnowledgePackArchive> {
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)/archive", body: nil, headers: header)
+    }
+
+    public func createStudyGroup(idempotencyKey: String, body: StudyGroupCreateRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<StudyGroup> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/social/study-groups", body: payload, headers: header)
+    }
+
+    public func getSocialInviteLink(requestID: String = "", bearer: String = "") async throws -> APIResponse<SocialInviteLink> {
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: "/v1/social/invite-link", body: nil, headers: header)
+    }
+
+    public func createSocialInvite(idempotencyKey: String, body: SocialInviteRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<SocialInvite> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/social/invites", body: payload, headers: header)
+    }
+
+    public func createSocialGreeting(idempotencyKey: String, body: SocialGreetingRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<SocialGreeting> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/social/greetings", body: payload, headers: header)
+    }
+
+    public func listChats(limit: Int? = nil, cursor: String? = nil, requestID: String = "", bearer: String = "") async throws -> APIResponse<ChatList> {
+        var queryParts: [String] = []
+        if let limit { queryParts.append("limit=\(limit)") }
+        if let cursor, !cursor.isEmpty { queryParts.append("cursor=\(cursor.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? cursor)") }
+        let path = queryParts.isEmpty ? "/v1/chats" : "/v1/chats" + "?" + queryParts.joined(separator: "&")
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: path, body: nil, headers: header)
+    }
+
+    public func listChatMessages(conversation_id: String, limit: Int? = nil, cursor: String? = nil, requestID: String = "", bearer: String = "") async throws -> APIResponse<ChatMessageList> {
+        var queryParts: [String] = []
+        if let limit { queryParts.append("limit=\(limit)") }
+        if let cursor, !cursor.isEmpty { queryParts.append("cursor=\(cursor.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? cursor)") }
+        let path = queryParts.isEmpty ? "/v1/chats/\(conversation_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? conversation_id)/messages" : "/v1/chats/\(conversation_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? conversation_id)/messages" + "?" + queryParts.joined(separator: "&")
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: path, body: nil, headers: header)
+    }
+
+    public func createChatMessage(conversation_id: String, idempotencyKey: String, body: ChatMessageCreateRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<ChatMessage> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/chats/\(conversation_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? conversation_id)/messages", body: payload, headers: header)
+    }
+
+    public func createChatQuiz(conversation_id: String, idempotencyKey: String, body: ChatQuizCreateRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<ChatQuiz> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/chats/\(conversation_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? conversation_id)/quizzes", body: payload, headers: header)
+    }
+
+    public func createChatPackShare(conversation_id: String, idempotencyKey: String, body: ChatPackShareRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<ChatPackShare> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/chats/\(conversation_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? conversation_id)/pack-shares", body: payload, headers: header)
+    }
+
+    public func createChatAttachmentUploadUrl(conversation_id: String, idempotencyKey: String, body: ChatAttachmentUploadRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<ChatAttachmentUpload> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/chats/\(conversation_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? conversation_id)/attachments/upload-url", body: payload, headers: header)
+    }
+
+    public func createChatAttachment(conversation_id: String, idempotencyKey: String, body: ChatAttachmentCreateRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<ChatAttachmentAttached> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/chats/\(conversation_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? conversation_id)/attachments", body: payload, headers: header)
+    }
+
+    public func upsertChatDailyQuiz(conversation_id: String, idempotencyKey: String, body: ChatDailyQuizRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<ChatDailyQuiz> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/chats/\(conversation_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? conversation_id)/daily-quizzes", body: payload, headers: header)
+    }
+
+    public func createChatGift(conversation_id: String, idempotencyKey: String, body: ChatGiftCreateRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<ChatGift> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/chats/\(conversation_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? conversation_id)/gifts", body: payload, headers: header)
     }
 
     private func request<T: Decodable>(method: String, path: String, body: Data?, headers: [String: String]) async throws -> APIResponse<T> {
