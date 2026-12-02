@@ -5,14 +5,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -53,7 +50,8 @@ import androidx.compose.ui.unit.sp
 private fun tone(argb: Int) = Color(argb)
 
 @Composable
-fun SchoolHomeBlock(onOpenSchool: () -> Unit, onPending: () -> Unit) {
+fun SchoolHomeBlock(schoolName: String, onOpenSchool: () -> Unit) {
+    if (schoolName.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
         Text(
             SchoolBoard.title,
@@ -71,77 +69,21 @@ fun SchoolHomeBlock(onOpenSchool: () -> Unit, onPending: () -> Unit) {
                 .background(tone(SchoolBoard.white))
                 .clickable(onClick = onOpenSchool)
                 .padding(horizontal = 16.dp)
-                .semantics { contentDescription = SchoolBoard.school },
+                .semantics { contentDescription = schoolName },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SchoolCrest(48.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(SchoolBoard.school, color = tone(SchoolBoard.ink), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(schoolName, color = tone(SchoolBoard.ink), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Text(SchoolBoard.subtitle, color = tone(SchoolBoard.muted), fontSize = 13.sp)
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(SchoolBoard.count, color = tone(SchoolBoard.ink), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text(SchoolBoard.classmates, color = tone(SchoolBoard.muted), fontSize = 11.sp)
-            }
-        }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(end = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(SchoolBoard.popularTitle, color = tone(SchoolBoard.ink), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text(
-                SchoolBoard.seeAll,
-                color = tone(SchoolBoard.muted),
-                fontSize = 14.sp,
-                modifier = Modifier.clickable(onClick = onPending),
-            )
-        }
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()).height(108.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SchoolBoard.packs.forEach { pack -> PopularPackCard(pack, onPending) }
-            Spacer(Modifier.width(16.dp))
         }
     }
 }
 
 @Composable
-private fun PopularPackCard(pack: PopularPack, onPending: () -> Unit) {
-    Row(
-        Modifier
-            .width(280.dp)
-            .height(108.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(tone(SchoolBoard.white))
-            .clickable(onClick = onPending),
-    ) {
-        Box(Modifier.width(16.dp).fillMaxHeight().background(tone(pack.bar)))
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(pack.title, color = tone(SchoolBoard.ink), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(pack.cards, color = tone(SchoolBoard.muted), fontSize = 13.sp)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HomeAsset(pack.avatar, Modifier.size(24.dp).clip(CircleShape), crop = true)
-                Text(pack.author, color = tone(SchoolBoard.ink), fontSize = 13.sp)
-            }
-        }
-    }
-}
-
-@Composable
-fun SchoolLockedPage(onBack: () -> Unit, onPending: () -> Unit) {
+fun SchoolLockedPage(schoolName: String, onBack: () -> Unit, onPending: () -> Unit) {
     val eat = remember { MutableInteractionSource() }
     Column(
         Modifier
@@ -188,8 +130,8 @@ fun SchoolLockedPage(onBack: () -> Unit, onPending: () -> Unit) {
             ) {
                 SchoolCrest(52.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(SchoolBoard.school, color = tone(SchoolBoard.ink), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(SchoolBoard.onQlutch, color = tone(SchoolBoard.ink), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(schoolName, color = tone(SchoolBoard.ink), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(SchoolBoard.subtitle, color = tone(SchoolBoard.ink), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Column(

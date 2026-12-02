@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.qlutch.app.R
 import dev.qlutch.app.home.HomeDockMetrics
+import dev.qlutch.app.home.SavedSchool
 
 @Composable
 internal fun MeHomePage(
@@ -70,6 +72,8 @@ internal fun MeHomePage(
     var reviewNotice by remember { mutableStateOf(false) }
     var packPublic by remember { mutableStateOf(false) }
     var privatePage by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var schoolName by remember(accessToken) { mutableStateOf(SavedSchool.read(context, accessToken)) }
     var showWordmark by remember { mutableStateOf(true) }
     var deleteText by remember { mutableStateOf("") }
     val density = LocalDensity.current
@@ -100,7 +104,18 @@ internal fun MeHomePage(
                 when (place) {
                     MePlace.Root -> RootBody(account, tab, { tab = it }, { place = MePlace.Notice }, { place = MePlace.Edit }, { place = MePlace.Settings }, pending)
                     MePlace.Notice -> NoticeBody({ place = MePlace.Root }, pending)
-                    MePlace.Edit -> EditBody(account, privatePage, { privatePage = it }, { place = MePlace.Root }, { sheet = it }, pending)
+                    MePlace.Edit -> EditBody(
+                        account,
+                        privatePage,
+                        schoolName,
+                        { privatePage = it },
+                        { place = MePlace.Root },
+                        { sheet = it },
+                        {
+                            SavedSchool.clear(context, accessToken)
+                            schoolName = ""
+                        },
+                    )
                     MePlace.Settings -> SettingsBody(
                         localeLabel = MeHomeRules.localeLabel(locale),
                         typeLabel = MeHomeRules.typeLabel(typeSize),
@@ -149,6 +164,11 @@ internal fun MeHomePage(
                     bottom = dockPad,
                     onLocale = { localeTouched = true; locale = it },
                     onType = { typeSize = it },
+                    onSchool = { name ->
+                        SavedSchool.write(context, accessToken, name)
+                        schoolName = SavedSchool.read(context, accessToken)
+                        sheet = MeSheet.None
+                    },
                     onClose = { sheet = MeSheet.None },
                     onPending = pending,
                     onSent = { sheet = MeSheet.EmailSent },
@@ -401,10 +421,11 @@ private fun NoticeRow(name: String, body: String, action: String, time: String, 
 private fun EditBody(
     account: ShellAccount,
     privatePage: Boolean,
+    schoolName: String,
     onPrivate: (Boolean) -> Unit,
     onBack: () -> Unit,
     onSheet: (MeSheet) -> Unit,
-    onPending: () -> Unit,
+    onClearSchool: () -> Unit,
 ) {
     NavBar("编辑资料", onBack)
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
@@ -413,10 +434,10 @@ private fun EditBody(
     EditRow("姓名", account.nickname) { onSheet(MeSheet.Name) }
     EditRow("年龄", account.age) { onSheet(MeSheet.Age) }
     EditRow("国家", "") { onSheet(MeSheet.Country) }
-    EditRow("学校", "") { onSheet(MeSheet.School) }
+    EditRow("学校", schoolName) { onSheet(MeSheet.School) }
     EditRow("年级", "") { onSheet(MeSheet.Grade) }
     Row(
-        rememberQuietClick(onPending).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        rememberQuietClick(onClearSchool).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("移除教育信息", color = Color(0xFFE23B2F), fontFamily = shellSemi, fontSize = 15.sp)
@@ -741,6 +762,7 @@ private fun SheetHost(
     bottom: Dp,
     onLocale: (String) -> Unit,
     onType: (TypeSize) -> Unit,
+    onSchool: (String) -> Unit,
     onClose: () -> Unit,
     onPending: () -> Unit,
     onSent: () -> Unit,
@@ -756,7 +778,7 @@ private fun SheetHost(
                 MeSheet.Name -> FieldSheet("姓名", account.nickname, onClose)
                 MeSheet.Age -> FieldSheet("年龄", account.age, onClose)
                 MeSheet.Country -> CountrySheet(onClose)
-                MeSheet.School -> SchoolSheet(onClose)
+                MeSheet.School -> SchoolSheet(onSchool, onClose)
                 MeSheet.Grade -> GradeSheet(onClose)
                 MeSheet.Language -> LanguageSheet(locale, onLocale, onClose)
                 MeSheet.Type -> TypeSheet(typeSize, onType, onClose)
@@ -840,12 +862,12 @@ private fun CountrySheet(onClose: () -> Unit) {
 }
 
 @Composable
-private fun SchoolSheet(onClose: () -> Unit) {
+private fun SchoolSheet(onPick: (String) -> Unit, onClose: () -> Unit) {
     var query by remember { mutableStateOf("") }
     SheetTitle("你在哪所学校就读？", onClose)
     ShellSearchField(query, "搜索你的学校", { query = it })
     MeHomeRules.filterSchools(query).forEach { school ->
-        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).then(rememberQuietClick(onClose))) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).then(rememberQuietClick { onPick(school.name) })) {
             Text(school.name, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
             Text(school.address, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
             Text(school.classmates, color = ShellTone.classmate, fontFamily = shellRegular, fontSize = 13.sp)

@@ -1,0 +1,122 @@
+package knowledge
+
+import (
+	"context"
+	"testing"
+
+	"github.com/zh7551069/qlutch-projects/services/api/internal/identity"
+)
+
+func TestLearnerHomePacksUseStoredMapsAndSkipUnpracticedPacks(t *testing.T) {
+	ctx := context.Background()
+	ident, err := identity.New(identity.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	know, err := New(knowledgeOptions(ident))
+	if err != nil {
+		t.Fatal(err)
+	}
+	practiced, err := know.CreateOwnedPack(ctx, "usr_home")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fresh, err := know.CreateOwnedPack(ctx, "usr_home")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := know.TestingSeedMap(ctx, practiced, []SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "量子力学入门", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "力学", Position: 1},
+		{ID: "pt-a", ParentID: "ch", Kind: "point", Title: "已掌握", Position: 2, Crystal: crystalMastered},
+		{ID: "pt-b", ParentID: "ch", Kind: "point", Title: "进行中", Position: 3, Crystal: crystalHalfCleared},
+		{ID: "pt-c", ParentID: "ch", Kind: "point", Title: "未学", Position: 4, Crystal: crystalUnlearned},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := know.TestingSeedMap(ctx, fresh, []SeedNode{
+		{ID: "cat-2", Kind: "catalog", Title: "刚导入", Position: 0},
+		{ID: "ch-2", ParentID: "cat-2", Kind: "chapter", Title: "第一章", Position: 1},
+		{ID: "pt-2", ParentID: "ch-2", Kind: "point", Title: "未学点", Position: 2, Crystal: crystalUnlearned},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	packs, continues, err := know.LearnerHomePacks(ctx, "usr_home")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(packs) != 2 {
+		t.Fatalf("packs = %+v", packs)
+	}
+	byID := map[string]HomePack{}
+	for _, pack := range packs {
+		byID[pack.ID] = pack
+	}
+	got := byID[practiced]
+	if got.Title != "量子力学入门" || !got.MapReady || got.ExamPointCount != 3 {
+		t.Fatalf("practiced pack = %+v", got)
+	}
+	freshPack := byID[fresh]
+	if freshPack.Title != "刚导入" || !freshPack.MapReady || freshPack.ExamPointCount != 1 {
+		t.Fatalf("fresh pack = %+v", freshPack)
+	}
+	if len(continues) != 1 {
+		t.Fatalf("continues = %+v", continues)
+	}
+	row := continues[0]
+	if row.PackID != practiced || row.Progress != 50 || row.Crystal != crystalHalfCleared || row.Activity != "练习 · 力学" || row.ResumeID != "" {
+		t.Fatalf("continue = %+v", row)
+	}
+	emptyPacks, emptyContinue, err := know.LearnerHomePacks(ctx, "usr_other")
+	if err != nil || len(emptyPacks) != 0 || len(emptyContinue) != 0 {
+		t.Fatalf("other = %v %+v %+v", err, emptyPacks, emptyContinue)
+	}
+}
+
+func TestLearnerHomePacksPreferInProgressSessionAnswers(t *testing.T) {
+	ctx := context.Background()
+	ident, err := identity.New(identity.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	know, err := New(knowledgeOptions(ident))
+	if err != nil {
+		t.Fatal(err)
+	}
+	packID, err := know.CreateOwnedPack(ctx, "usr_session")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := know.TestingSeedMap(ctx, packID, []SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "英语词汇", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "词汇", Position: 1},
+		{ID: "pt", ParentID: "ch", Kind: "point", Title: "词", Position: 2, Crystal: crystalDusty},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	mem := know.store.(*memoryStore)
+	mem.mu.Lock()
+	mem.psessions["ses_1"] = &practiceSession{
+		ID:      "ses_1",
+		UserID:  "usr_session",
+		PackID:  packID,
+		Status:  "in_progress",
+		Cards:   []practiceCard{{ID: "c1"}, {ID: "c2"}, {ID: "c3"}, {ID: "c4"}},
+		Answers: []practiceAnswer{{CardID: "c1"}, {CardID: "c2"}, {CardID: "c3"}},
+		Crystal: crystalHalfCleared,
+	}
+	mem.mu.Unlock()
+
+	_, continues, err := know.LearnerHomePacks(ctx, "usr_session")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(continues) != 1 || continues[0].Progress != 75 || continues[0].ResumeID != "ses_1" || continues[0].Crystal != crystalHalfCleared {
+		t.Fatalf("continues = %+v", continues)
+	}
+}
+
+func knowledgeOptions(ident *identity.Service) Options {
+	return Options{Identity: ident}
+}

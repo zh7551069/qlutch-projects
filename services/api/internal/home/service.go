@@ -8,21 +8,25 @@ import (
 	qlutchapi "github.com/zh7551069/qlutch-projects/packages/contracts/gen/go"
 
 	"github.com/zh7551069/qlutch-projects/services/api/internal/identity"
+	"github.com/zh7551069/qlutch-projects/services/api/internal/knowledge"
 )
 
 // Service reads the home aggregate. Wallet, practice quota, friends,
-// continue-cards, and conversations have no product ledger here, so a ready
-// learner gets zeros and empty lists for those sections. Those zeros are
-// server values, not the Bridge sample 1280 / 还可练 3.
+// and conversations have no product ledger here, so a ready learner gets
+// zeros and empty lists for those sections. Those zeros are server values,
+// not the Bridge sample 1280 / 还可练 3.
 //
 // Online challenges use an in-process invite ledger. A card's 10 second window
 // starts the first time a successful read includes it. A later read returns
 // remaining_seconds from this server clock and, once that value is zero, drops
 // the card and records a timeout relay. The ledger stays empty until a test
 // seeds an offer: there is still no production write that creates cards.
-// Knowledge-pack list GET is package 5 and is not added.
+//
+// knowledge_packs and study_continue come from the learner's stored packs.
+// A pack with no practice progress is listed, but it is not a continue card.
 type Service struct {
 	ident  *identity.Service
+	know   *knowledge.Service
 	now    func() time.Time
 	ledger *ledger
 }
@@ -33,6 +37,15 @@ func New(ident *identity.Service, now func() time.Time) *Service {
 		now = time.Now
 	}
 	return &Service{ident: ident, now: now, ledger: newLedger()}
+}
+
+// UseKnowledge attaches the pack reader used for knowledge_packs and
+// study_continue. Nil leaves both lists empty.
+func (s *Service) UseKnowledge(know *knowledge.Service) {
+	if s == nil {
+		return
+	}
+	s.know = know
 }
 
 // SetClock replaces the clock used for server_time and invite windows.
@@ -92,13 +105,23 @@ func (s *Service) Read(ctx context.Context, accessToken string) (qlutchapi.HomeS
 	if s.ledger != nil {
 		challenges = s.ledger.present(account.UserID, now)
 	}
+	packItems := []qlutchapi.KnowledgePackSummary{}
+	continueItems := []qlutchapi.StudyContinueItem{}
+	if s.know != nil {
+		packs, continues, err := s.know.LearnerHomePacks(ctx, account.UserID)
+		if err != nil {
+			return qlutchapi.HomeSnapshot{}, codeErr("INTERNAL")
+		}
+		packItems = homePacks(packs)
+		continueItems = homeContinues(continues)
+	}
 	return qlutchapi.HomeSnapshot{
 		Server_time: now.Format(time.RFC3339Nano),
 		Wallet:      qlutchapi.WalletSummary{Coins: 0},
 		Practice:    qlutchapi.PracticeSummary{Remaining_today: 0},
 		Social:      qlutchapi.SocialSummary{Friend_count: 0},
 		Study_continue: qlutchapi.ItemListStudyContinue{
-			Items: []qlutchapi.StudyContinueItem{},
+			Items: continueItems,
 		},
 		Online_challenges: qlutchapi.ItemListOnlineChallenges{
 			Items: challenges,
@@ -113,7 +136,7 @@ func (s *Service) Read(ctx context.Context, accessToken string) (qlutchapi.HomeS
 			Items: []qlutchapi.ConversationItem{},
 		},
 		Knowledge_packs: qlutchapi.ItemListKnowledgePacks{
-			Items: []qlutchapi.KnowledgePackSummary{},
+			Items: packItems,
 		},
 		Account: qlutchapi.AccountSummary{
 			User_id:              account.UserID,
@@ -123,4 +146,62 @@ func (s *Service) Read(ctx context.Context, accessToken string) (qlutchapi.HomeS
 		},
 		Next_step: qlutchapi.NextStepREADYHOME,
 	}, nil
+}
+
+func homePacks(rows []knowledge.HomePack) []qlutchapi.KnowledgePackSummary {
+	out := make([]qlutchapi.KnowledgePackSummary, 0, len(rows))
+	for _, row := range rows {
+		count := row.ExamPointCount
+		if count < 0 {
+			count = 0
+		}
+		out = append(out, qlutchapi.KnowledgePackSummary{
+			Pack_id:          row.ID,
+			Title:            row.Title,
+			Exam_point_count: int64(count),
+			Map_ready:        row.MapReady,
+		})
+	}
+	return out
+}
+
+func homeContinues(rows []knowledge.HomeContinue) []qlutchapi.StudyContinueItem {
+	out := make([]qlutchapi.StudyContinueItem, 0, len(rows))
+	for _, row := range rows {
+		percent := row.Progress
+		if percent < 0 {
+			percent = 0
+		}
+		if percent > 100 {
+			percent = 100
+		}
+		item := qlutchapi.StudyContinueItem{
+			Pack_id:          row.PackID,
+			Title:            row.Title,
+			Progress_percent: int64(percent),
+		}
+		if row.Activity != "" {
+			label := row.Activity
+			item.Activity_label = &label
+		}
+		if state := crystalState(row.Crystal); state != nil {
+			item.Crystal_state = state
+		}
+		if row.ResumeID != "" {
+			resume := row.ResumeID
+			item.Resume_id = &resume
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
+func crystalState(value string) *qlutchapi.CrystalState {
+	switch qlutchapi.CrystalState(value) {
+	case qlutchapi.CrystalStateUnlearned, qlutchapi.CrystalStateDusty, qlutchapi.CrystalStateHalfCleared, qlutchapi.CrystalStateMastered:
+		state := qlutchapi.CrystalState(value)
+		return &state
+	default:
+		return nil
+	}
 }
