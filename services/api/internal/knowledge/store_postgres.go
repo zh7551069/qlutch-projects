@@ -32,6 +32,12 @@ type postgresStore struct {
 	recMats   string
 	recJobs   string
 	recIdem   string
+	pcards    string
+	pgens     string
+	psessions string
+	pquota    string
+	pfocus    string
+	pidem     string
 }
 
 // OpenPostgres migrates knowledge tables into schema and returns a store.
@@ -60,6 +66,12 @@ func OpenPostgres(ctx context.Context, pool *pgxpool.Pool, schema string) (Store
 		recMats:   ident + ".knowledge_recording_materials",
 		recJobs:   ident + ".knowledge_recording_jobs",
 		recIdem:   ident + ".knowledge_recording_idempotency",
+		pcards:    ident + ".knowledge_practice_cards",
+		pgens:     ident + ".knowledge_practice_gen_jobs",
+		psessions: ident + ".knowledge_practice_sessions",
+		pquota:    ident + ".knowledge_practice_quota",
+		pfocus:    ident + ".knowledge_practice_focus",
+		pidem:     ident + ".knowledge_practice_idem",
 	}
 	if err := store.migrate(ctx, ident); err != nil {
 		return nil, redactStoreErr(err)

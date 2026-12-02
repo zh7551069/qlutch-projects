@@ -155,6 +155,27 @@ public let ChatAttachmentKindImage: ChatAttachmentKind = "image"
 public typealias ChatGiftKind = String
 public let ChatGiftKindSuperHeart: ChatGiftKind = "super_heart"
 
+public typealias PracticeCardGenerationStatus = String
+public let PracticeCardGenerationStatusAccepted: PracticeCardGenerationStatus = "accepted"
+public let PracticeCardGenerationStatusRunning: PracticeCardGenerationStatus = "running"
+public let PracticeCardGenerationStatusSucceeded: PracticeCardGenerationStatus = "succeeded"
+public let PracticeCardGenerationStatusFailedRetryable: PracticeCardGenerationStatus = "failed_retryable"
+public let PracticeCardGenerationStatusFailedTerminal: PracticeCardGenerationStatus = "failed_terminal"
+
+public typealias PracticeSessionStatus = String
+public let PracticeSessionStatusInProgress: PracticeSessionStatus = "in_progress"
+public let PracticeSessionStatusFocusExhausted: PracticeSessionStatus = "focus_exhausted"
+public let PracticeSessionStatusCompleted: PracticeSessionStatus = "completed"
+
+public typealias PracticeCardType = String
+public let PracticeCardTypeSingleChoice: PracticeCardType = "single_choice"
+public let PracticeCardTypeMultipleChoice: PracticeCardType = "multiple_choice"
+public let PracticeCardTypeTrueFalse: PracticeCardType = "true_false"
+
+public typealias PracticeAnswerAction = String
+public let PracticeAnswerActionNext: PracticeAnswerAction = "next"
+public let PracticeAnswerActionSubmit: PracticeAnswerAction = "submit"
+
 public struct HealthStatus: Codable, Sendable {
     public let status: String
 }
@@ -753,6 +774,178 @@ public struct ChatGift: Codable, Sendable {
     public let coins_spent: Int
 }
 
+public struct PracticeCardGenerationRequest: Codable, Sendable {
+    public let node_id: String?
+}
+
+public struct PracticeNodeCardCount: Codable, Sendable {
+    public let node_id: String
+    public let exam_point_count: Int
+    public let practice_card_count: Int
+}
+
+public struct PracticeCardGenerationJob: Codable, Sendable {
+    public let job_id: String
+    public let pack_id: String
+    public let status: PracticeCardGenerationStatus
+    public let node_counts: [PracticeNodeCardCount]
+    public let failure_code: String?
+    public let failure_message: String?
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
+public struct PracticeSessionCreateRequest: Codable, Sendable {
+    public let node_id: String
+}
+
+public struct PracticeOption: Codable, Sendable {
+    public let option_id: String
+    public let text: String
+}
+
+public struct PracticeOptionVerdict: Codable, Sendable {
+    public let option_id: String
+    public let selected: Bool
+    public let is_correct: Bool
+}
+
+public struct PracticeSessionCard: Codable, Sendable {
+    public let card_id: String
+    public let node_id: String
+    public let position: Int
+    public let type: PracticeCardType
+    public let type_label: String?
+    public let stem: String
+    public let options: [PracticeOption]
+    public let is_last: Bool
+    public let selected_option_ids: [String]?
+    public let correct: Bool?
+    public let correct_option_ids: [String]?
+    public let option_verdicts: [PracticeOptionVerdict]?
+}
+
+public let PracticeSessionMode_labelValue = "强化记忆"
+public let PracticeSessionExperienceValue0 = "0"
+public struct PracticeSession: Codable, Sendable {
+    public let session_id: String
+    public let pack_id: String
+    public let node_id: String
+    public let status: PracticeSessionStatus
+    public let mode_label: String
+    public let focus_remaining: Int
+    public let combo: Int
+    public let max_combo: Int
+    public let elapsed_ms: Int
+    public let answered_count: Int
+    public let total_count: Int
+    public let current_card_id: String
+    public let hint_remaining_today: Int
+    public let solution_remaining_today: Int
+    public let practice_remaining_today: Int
+    public let experience: Int
+    public let cards: [PracticeSessionCard]
+    public let focus_cooldown_ends_at: String?
+    public let wallet: WalletSummary
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
+public struct PracticeActiveSessionResponse: Codable, Sendable {
+    public let pack_id: String
+    public let session: PracticeSession?
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
+public let PracticeAnswerRequestActionNext = "next"
+public let PracticeAnswerRequestActionSubmit = "submit"
+public struct PracticeAnswerRequest: Codable, Sendable {
+    public let card_id: String
+    public let selected_option_ids: [String]
+    public let action: String
+}
+
+public let PracticeSessionResultExperienceValue0 = "0"
+public let PracticeSessionResultCrystal_stateHalfCleared = "half_cleared"
+public let PracticeSessionResultCrystal_stateMastered = "mastered"
+public struct PracticeSessionResult: Codable, Sendable {
+    public let session_id: String
+    public let pack_id: String
+    public let node_id: String
+    public let correct_count: Int
+    public let wrong_count: Int
+    public let total_count: Int
+    public let elapsed_ms: Int
+    public let coins_earned: Int
+    public let experience: Int
+    public let max_combo: Int
+    public let crystal_state: String
+    public let check_in_feedback: Bool
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
+public let PracticeAnswerResponseExperienceValue0 = "0"
+public let PracticeAnswerResponseExperience_deltaValue0 = "0"
+public struct PracticeAnswerResponse: Codable, Sendable {
+    public let session_id: String
+    public let card_id: String
+    public let correct: Bool
+    public let selected_option_ids: [String]
+    public let correct_option_ids: [String]
+    public let option_verdicts: [PracticeOptionVerdict]
+    public let is_last: Bool
+    public let action: PracticeAnswerAction
+    public let focus_remaining: Int
+    public let combo: Int
+    public let max_combo: Int
+    public let combo_hit_3: Bool
+    public let experience: Int
+    public let experience_delta: Int
+    public let coins_delta: Int
+    public let answered_count: Int
+    public let total_count: Int
+    public let session_status: PracticeSessionStatus
+    public let elapsed_ms: Int
+    public let result: PracticeSessionResult?
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
+public struct PracticeCardRefRequest: Codable, Sendable {
+    public let card_id: String
+}
+
+public struct PracticeHintResponse: Codable, Sendable {
+    public let card_id: String
+    public let hint_text: String
+    public let hint_remaining_today: Int
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
+public struct PracticeSolutionFollowupRequest: Codable, Sendable {
+    public let card_id: String
+    public let question: String
+}
+
+public let PracticeSolutionResponseAttributionQlutch = "Qlutch"
+public struct PracticeSolutionResponse: Codable, Sendable {
+    public let card_id: String
+    public let attribution: String
+    public let body: String
+    public let solution_remaining_today: Int
+    public let account: AccountSummary
+    public let next_step: NextStep
+}
+
+public let PracticeFocusSkipRequestMethodCoins = "coins"
+public let PracticeFocusSkipRequestMethodVip = "vip"
+public struct PracticeFocusSkipRequest: Codable, Sendable {
+    public let method: String
+}
+
 public struct ErrorBody: Codable, Sendable {
     public let error: ErrorBodyError
     public let request_id: String
@@ -786,6 +979,20 @@ public let ErrorBodyErrorCodeCONFLICT = "CONFLICT"
 public let ErrorBodyErrorCodeWALLETINSUFFICIENTCOINS = "WALLET_INSUFFICIENT_COINS"
 public let ErrorBodyErrorCodeIDEMPOTENCYKEYMISMATCH = "IDEMPOTENCY_KEY_MISMATCH"
 public let ErrorBodyErrorCodeRATELIMITED = "RATE_LIMITED"
+public let ErrorBodyErrorCodeFEATURENOTSTARTED = "FEATURE_NOT_STARTED"
+public let ErrorBodyErrorCodePRACTICEMAPNOTREADY = "PRACTICE_MAP_NOT_READY"
+public let ErrorBodyErrorCodePRACTICEQUOTAEXHAUSTED = "PRACTICE_QUOTA_EXHAUSTED"
+public let ErrorBodyErrorCodePRACTICENOCURRENTNODE = "PRACTICE_NO_CURRENT_NODE"
+public let ErrorBodyErrorCodePRACTICENODENOTCURRENT = "PRACTICE_NODE_NOT_CURRENT"
+public let ErrorBodyErrorCodePRACTICENOCARDS = "PRACTICE_NO_CARDS"
+public let ErrorBodyErrorCodePRACTICEFOCUSCOOLDOWN = "PRACTICE_FOCUS_COOLDOWN"
+public let ErrorBodyErrorCodePRACTICEHINTEXHAUSTED = "PRACTICE_HINT_EXHAUSTED"
+public let ErrorBodyErrorCodePRACTICESOLUTIONEXHAUSTED = "PRACTICE_SOLUTION_EXHAUSTED"
+public let ErrorBodyErrorCodePRACTICESELECTIONREQUIRED = "PRACTICE_SELECTION_REQUIRED"
+public let ErrorBodyErrorCodePRACTICEACTIONMISMATCH = "PRACTICE_ACTION_MISMATCH"
+public let ErrorBodyErrorCodePRACTICECARDNOTCURRENT = "PRACTICE_CARD_NOT_CURRENT"
+public let ErrorBodyErrorCodePRACTICESESSIONNOTACTIVE = "PRACTICE_SESSION_NOT_ACTIVE"
+public let ErrorBodyErrorCodePRACTICESESSIONNOTCOMPLETED = "PRACTICE_SESSION_NOT_COMPLETED"
 public let ErrorBodyErrorCodeINTERNAL = "INTERNAL"
 public struct ErrorBodyError: Codable, Sendable {
     public let code: String
@@ -1211,6 +1418,96 @@ public struct QlutchClient: Sendable {
         if !requestID.isEmpty { header["X-Request-Id"] = requestID }
         if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
         return try await request(method: "POST", path: "/v1/chats/\(conversation_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? conversation_id)/gifts", body: payload, headers: header)
+    }
+
+    public func createPracticeCardGeneration(pack_id: String, idempotencyKey: String, body: PracticeCardGenerationRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<PracticeCardGenerationJob> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)/practice-card-generations", body: payload, headers: header)
+    }
+
+    public func getPracticeCardGenerationJob(job_id: String, requestID: String = "", bearer: String = "") async throws -> APIResponse<PracticeCardGenerationJob> {
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: "/v1/knowledge/practice-card-generation-jobs/\(job_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? job_id)", body: nil, headers: header)
+    }
+
+    public func createPracticeSession(pack_id: String, idempotencyKey: String, body: PracticeSessionCreateRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<PracticeSession> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)/practice-sessions", body: payload, headers: header)
+    }
+
+    public func getActivePracticeSession(pack_id: String, requestID: String = "", bearer: String = "") async throws -> APIResponse<PracticeActiveSessionResponse> {
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: "/v1/knowledge/packs/\(pack_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pack_id)/practice-sessions/active", body: nil, headers: header)
+    }
+
+    public func getPracticeSession(session_id: String, requestID: String = "", bearer: String = "") async throws -> APIResponse<PracticeSession> {
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: "/v1/knowledge/practice-sessions/\(session_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? session_id)", body: nil, headers: header)
+    }
+
+    public func submitPracticeAnswer(session_id: String, idempotencyKey: String, body: PracticeAnswerRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<PracticeAnswerResponse> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/knowledge/practice-sessions/\(session_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? session_id)/answers", body: payload, headers: header)
+    }
+
+    public func createPracticeHint(session_id: String, idempotencyKey: String, body: PracticeCardRefRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<PracticeHintResponse> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/knowledge/practice-sessions/\(session_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? session_id)/hints", body: payload, headers: header)
+    }
+
+    public func createPracticeSolution(session_id: String, idempotencyKey: String, body: PracticeCardRefRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<PracticeSolutionResponse> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/knowledge/practice-sessions/\(session_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? session_id)/solutions", body: payload, headers: header)
+    }
+
+    public func createPracticeSolutionFollowup(session_id: String, idempotencyKey: String, body: PracticeSolutionFollowupRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<PracticeSolutionResponse> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !idempotencyKey.isEmpty { header["Idempotency-Key"] = idempotencyKey }
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/knowledge/practice-sessions/\(session_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? session_id)/solution-followups", body: payload, headers: header)
+    }
+
+    public func getPracticeSessionResult(session_id: String, requestID: String = "", bearer: String = "") async throws -> APIResponse<PracticeSessionResult> {
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "GET", path: "/v1/knowledge/practice-sessions/\(session_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? session_id)/result", body: nil, headers: header)
+    }
+
+    public func createPracticeFocusSkip(session_id: String, body: PracticeFocusSkipRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<Empty> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/knowledge/practice-sessions/\(session_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? session_id)/focus-skips", body: payload, headers: header)
     }
 
     private func request<T: Decodable>(method: String, path: String, body: Data?, headers: [String: String]) async throws -> APIResponse<T> {

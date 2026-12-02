@@ -110,6 +110,31 @@ export class ChatGiftKindValues {
   static readonly ChatGiftKindSuperHeart: string = "super_heart"
 }
 
+export class PracticeCardGenerationStatusValues {
+  static readonly PracticeCardGenerationStatusAccepted: string = "accepted"
+  static readonly PracticeCardGenerationStatusRunning: string = "running"
+  static readonly PracticeCardGenerationStatusSucceeded: string = "succeeded"
+  static readonly PracticeCardGenerationStatusFailedRetryable: string = "failed_retryable"
+  static readonly PracticeCardGenerationStatusFailedTerminal: string = "failed_terminal"
+}
+
+export class PracticeSessionStatusValues {
+  static readonly PracticeSessionStatusInProgress: string = "in_progress"
+  static readonly PracticeSessionStatusFocusExhausted: string = "focus_exhausted"
+  static readonly PracticeSessionStatusCompleted: string = "completed"
+}
+
+export class PracticeCardTypeValues {
+  static readonly PracticeCardTypeSingleChoice: string = "single_choice"
+  static readonly PracticeCardTypeMultipleChoice: string = "multiple_choice"
+  static readonly PracticeCardTypeTrueFalse: string = "true_false"
+}
+
+export class PracticeAnswerActionValues {
+  static readonly PracticeAnswerActionNext: string = "next"
+  static readonly PracticeAnswerActionSubmit: string = "submit"
+}
+
 export class HealthStatus {
   status: string = ''
 }
@@ -691,6 +716,166 @@ export class ChatGift {
   coins_spent: number = 0
 }
 
+export class PracticeCardGenerationRequest {
+  node_id: string = ''
+}
+
+export class PracticeNodeCardCount {
+  node_id: string = ''
+  exam_point_count: number = 0
+  practice_card_count: number = 0
+}
+
+export class PracticeCardGenerationJob {
+  job_id: string = ''
+  pack_id: string = ''
+  status: string = ''
+  node_counts: Array<PracticeNodeCardCount> = []
+  failure_code: string | null = null
+  failure_message: string | null = null
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
+export class PracticeSessionCreateRequest {
+  node_id: string = ''
+}
+
+export class PracticeOption {
+  option_id: string = ''
+  text: string = ''
+}
+
+export class PracticeOptionVerdict {
+  option_id: string = ''
+  selected: boolean = false
+  is_correct: boolean = false
+}
+
+export class PracticeSessionCard {
+  card_id: string = ''
+  node_id: string = ''
+  position: number = 0
+  type: string = ''
+  type_label: string = ''
+  stem: string = ''
+  options: Array<PracticeOption> = []
+  is_last: boolean = false
+  selected_option_ids: Array<string> = []
+  correct: boolean = false
+  correct_option_ids: Array<string> = []
+  option_verdicts: Array<PracticeOptionVerdict> = []
+}
+
+export class PracticeSession {
+  session_id: string = ''
+  pack_id: string = ''
+  node_id: string = ''
+  status: string = ''
+  mode_label: string = ''
+  focus_remaining: number = 0
+  combo: number = 0
+  max_combo: number = 0
+  elapsed_ms: number = 0
+  answered_count: number = 0
+  total_count: number = 0
+  current_card_id: string = ''
+  hint_remaining_today: number = 0
+  solution_remaining_today: number = 0
+  practice_remaining_today: number = 0
+  experience: number = 0
+  cards: Array<PracticeSessionCard> = []
+  focus_cooldown_ends_at: string = ''
+  wallet: WalletSummary = new WalletSummary()
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
+export class PracticeActiveSessionResponse {
+  pack_id: string = ''
+  session: PracticeSession | null = null
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
+export class PracticeAnswerRequest {
+  card_id: string = ''
+  selected_option_ids: Array<string> = []
+  action: string = ''
+}
+
+export class PracticeSessionResult {
+  session_id: string = ''
+  pack_id: string = ''
+  node_id: string = ''
+  correct_count: number = 0
+  wrong_count: number = 0
+  total_count: number = 0
+  elapsed_ms: number = 0
+  coins_earned: number = 0
+  experience: number = 0
+  max_combo: number = 0
+  crystal_state: string = ''
+  check_in_feedback: boolean = false
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
+export class PracticeAnswerResponse {
+  session_id: string = ''
+  card_id: string = ''
+  correct: boolean = false
+  selected_option_ids: Array<string> = []
+  correct_option_ids: Array<string> = []
+  option_verdicts: Array<PracticeOptionVerdict> = []
+  is_last: boolean = false
+  action: string = ''
+  focus_remaining: number = 0
+  combo: number = 0
+  max_combo: number = 0
+  combo_hit_3: boolean = false
+  experience: number = 0
+  experience_delta: number = 0
+  coins_delta: number = 0
+  answered_count: number = 0
+  total_count: number = 0
+  session_status: string = ''
+  elapsed_ms: number = 0
+  result: PracticeSessionResult = new PracticeSessionResult()
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
+export class PracticeCardRefRequest {
+  card_id: string = ''
+}
+
+export class PracticeHintResponse {
+  card_id: string = ''
+  hint_text: string = ''
+  hint_remaining_today: number = 0
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
+export class PracticeSolutionFollowupRequest {
+  card_id: string = ''
+  question: string = ''
+}
+
+export class PracticeSolutionResponse {
+  card_id: string = ''
+  attribution: string = ''
+  body: string = ''
+  solution_remaining_today: number = 0
+  account: AccountSummary = new AccountSummary()
+  next_step: string = ''
+}
+
+export class PracticeFocusSkipRequest {
+  method: string = ''
+}
+
 export class ErrorBody {
   error: ErrorBodyError = new ErrorBodyError()
   request_id: string = ''
@@ -984,6 +1169,72 @@ export class CreateChatGiftResult {
   statusCode: number = 0
   requestId: string = ''
   body: ChatGift = new ChatGift()
+}
+
+export class CreatePracticeCardGenerationResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: PracticeCardGenerationJob = new PracticeCardGenerationJob()
+}
+
+export class GetPracticeCardGenerationJobResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: PracticeCardGenerationJob = new PracticeCardGenerationJob()
+}
+
+export class CreatePracticeSessionResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: PracticeSession = new PracticeSession()
+}
+
+export class GetActivePracticeSessionResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: PracticeActiveSessionResponse = new PracticeActiveSessionResponse()
+}
+
+export class GetPracticeSessionResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: PracticeSession = new PracticeSession()
+}
+
+export class SubmitPracticeAnswerResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: PracticeAnswerResponse = new PracticeAnswerResponse()
+}
+
+export class CreatePracticeHintResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: PracticeHintResponse = new PracticeHintResponse()
+}
+
+export class CreatePracticeSolutionResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: PracticeSolutionResponse = new PracticeSolutionResponse()
+}
+
+export class CreatePracticeSolutionFollowupResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: PracticeSolutionResponse = new PracticeSolutionResponse()
+}
+
+export class GetPracticeSessionResultResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: PracticeSessionResult = new PracticeSessionResult()
+}
+
+export class CreatePracticeFocusSkipResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: Empty = new Empty()
 }
 
 export function getHealth(baseUrl: string): Promise<GetHealthResult> {
@@ -2265,6 +2516,297 @@ export function createChatGift(baseUrl: string, conversation_id: string, idempot
   })
 }
 
+export function createPracticeCardGeneration(baseUrl: string, pack_id: string, idempotencyKey: string, body: PracticeCardGenerationRequest, requestId?: string, bearer?: string): Promise<CreatePracticeCardGenerationResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writePracticeCardGenerationRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/practice-card-generations`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreatePracticeCardGenerationResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readPracticeCardGenerationJob(parsed)
+    return result
+  })
+}
+
+export function getPracticeCardGenerationJob(baseUrl: string, job_id: string, requestId?: string, bearer?: string): Promise<GetPracticeCardGenerationJobResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/practice-card-generation-jobs/${encodeURIComponent(job_id)}`), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new GetPracticeCardGenerationJobResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readPracticeCardGenerationJob(parsed)
+    return result
+  })
+}
+
+export function createPracticeSession(baseUrl: string, pack_id: string, idempotencyKey: string, body: PracticeSessionCreateRequest, requestId?: string, bearer?: string): Promise<CreatePracticeSessionResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writePracticeSessionCreateRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/practice-sessions`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreatePracticeSessionResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readPracticeSession(parsed)
+    return result
+  })
+}
+
+export function getActivePracticeSession(baseUrl: string, pack_id: string, requestId?: string, bearer?: string): Promise<GetActivePracticeSessionResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/practice-sessions/active`), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new GetActivePracticeSessionResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readPracticeActiveSessionResponse(parsed)
+    return result
+  })
+}
+
+export function getPracticeSession(baseUrl: string, session_id: string, requestId?: string, bearer?: string): Promise<GetPracticeSessionResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/practice-sessions/${encodeURIComponent(session_id)}`), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new GetPracticeSessionResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readPracticeSession(parsed)
+    return result
+  })
+}
+
+export function submitPracticeAnswer(baseUrl: string, session_id: string, idempotencyKey: string, body: PracticeAnswerRequest, requestId?: string, bearer?: string): Promise<SubmitPracticeAnswerResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writePracticeAnswerRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/practice-sessions/${encodeURIComponent(session_id)}/answers`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new SubmitPracticeAnswerResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readPracticeAnswerResponse(parsed)
+    return result
+  })
+}
+
+export function createPracticeHint(baseUrl: string, session_id: string, idempotencyKey: string, body: PracticeCardRefRequest, requestId?: string, bearer?: string): Promise<CreatePracticeHintResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writePracticeCardRefRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/practice-sessions/${encodeURIComponent(session_id)}/hints`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreatePracticeHintResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readPracticeHintResponse(parsed)
+    return result
+  })
+}
+
+export function createPracticeSolution(baseUrl: string, session_id: string, idempotencyKey: string, body: PracticeCardRefRequest, requestId?: string, bearer?: string): Promise<CreatePracticeSolutionResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writePracticeCardRefRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/practice-sessions/${encodeURIComponent(session_id)}/solutions`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreatePracticeSolutionResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readPracticeSolutionResponse(parsed)
+    return result
+  })
+}
+
+export function createPracticeSolutionFollowup(baseUrl: string, session_id: string, idempotencyKey: string, body: PracticeSolutionFollowupRequest, requestId?: string, bearer?: string): Promise<CreatePracticeSolutionFollowupResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writePracticeSolutionFollowupRequest(body)
+  }
+  extra.idempotencyKey = idempotencyKey
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/practice-sessions/${encodeURIComponent(session_id)}/solution-followups`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreatePracticeSolutionFollowupResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readPracticeSolutionResponse(parsed)
+    return result
+  })
+}
+
+export function getPracticeSessionResult(baseUrl: string, session_id: string, requestId?: string, bearer?: string): Promise<GetPracticeSessionResultResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/practice-sessions/${encodeURIComponent(session_id)}/result`), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
+    const result = new GetPracticeSessionResultResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readPracticeSessionResult(parsed)
+    return result
+  })
+}
+
+export function createPracticeFocusSkip(baseUrl: string, session_id: string, body: PracticeFocusSkipRequest, requestId?: string, bearer?: string): Promise<CreatePracticeFocusSkipResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writePracticeFocusSkipRequest(body)
+  }
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/practice-sessions/${encodeURIComponent(session_id)}/focus-skips`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreatePracticeFocusSkipResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readEmpty(parsed)
+    return result
+  })
+}
+
 function writeOtpSendRequest(body: OtpSendRequest): string {
   return JSON.stringify(body)
 }
@@ -2367,6 +2909,30 @@ function writeChatDailyQuizRequest(body: ChatDailyQuizRequest): string {
 }
 
 function writeChatGiftCreateRequest(body: ChatGiftCreateRequest): string {
+  return JSON.stringify(body)
+}
+
+function writePracticeCardGenerationRequest(body: PracticeCardGenerationRequest): string {
+  return JSON.stringify(body)
+}
+
+function writePracticeSessionCreateRequest(body: PracticeSessionCreateRequest): string {
+  return JSON.stringify(body)
+}
+
+function writePracticeAnswerRequest(body: PracticeAnswerRequest): string {
+  return JSON.stringify(body)
+}
+
+function writePracticeCardRefRequest(body: PracticeCardRefRequest): string {
+  return JSON.stringify(body)
+}
+
+function writePracticeSolutionFollowupRequest(body: PracticeSolutionFollowupRequest): string {
+  return JSON.stringify(body)
+}
+
+function writePracticeFocusSkipRequest(body: PracticeFocusSkipRequest): string {
   return JSON.stringify(body)
 }
 
@@ -4593,6 +5159,700 @@ function readChatGift(parsed: Record<string, Object>): ChatGift {
   return body
 }
 
+function readPracticeCardGenerationRequest(parsed: Record<string, Object>): PracticeCardGenerationRequest {
+  const body = new PracticeCardGenerationRequest()
+  const node_idValue = parsed['node_id']
+  if (node_idValue === null) {
+    body.node_id = ''
+  } else if (node_idValue !== undefined) {
+    body.node_id = node_idValue as string
+  }
+  return body
+}
+
+function readPracticeNodeCardCount(parsed: Record<string, Object>): PracticeNodeCardCount {
+  const body = new PracticeNodeCardCount()
+  const node_idValue = parsed['node_id']
+  if (node_idValue === null) {
+    body.node_id = ''
+  } else if (node_idValue !== undefined) {
+    body.node_id = node_idValue as string
+  }
+  const exam_point_countValue = parsed['exam_point_count']
+  if (exam_point_countValue === null) {
+    body.exam_point_count = 0
+  } else if (exam_point_countValue !== undefined) {
+    body.exam_point_count = exam_point_countValue as number
+  }
+  const practice_card_countValue = parsed['practice_card_count']
+  if (practice_card_countValue === null) {
+    body.practice_card_count = 0
+  } else if (practice_card_countValue !== undefined) {
+    body.practice_card_count = practice_card_countValue as number
+  }
+  return body
+}
+
+function readPracticeCardGenerationJob(parsed: Record<string, Object>): PracticeCardGenerationJob {
+  const body = new PracticeCardGenerationJob()
+  const job_idValue = parsed['job_id']
+  if (job_idValue === null) {
+    body.job_id = ''
+  } else if (job_idValue !== undefined) {
+    body.job_id = job_idValue as string
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const statusValue = parsed['status']
+  if (statusValue === null) {
+    body.status = ''
+  } else if (statusValue !== undefined) {
+    body.status = statusValue as string
+  }
+  body.node_counts = readPracticeNodeCardCountArray(parsed['node_counts'])
+  const failure_codeValue = parsed['failure_code']
+  if (failure_codeValue === null) {
+    body.failure_code = null
+  } else if (failure_codeValue !== undefined) {
+    body.failure_code = failure_codeValue as string
+  }
+  const failure_messageValue = parsed['failure_message']
+  if (failure_messageValue === null) {
+    body.failure_message = null
+  } else if (failure_messageValue !== undefined) {
+    body.failure_message = failure_messageValue as string
+  }
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
+function readPracticeSessionCreateRequest(parsed: Record<string, Object>): PracticeSessionCreateRequest {
+  const body = new PracticeSessionCreateRequest()
+  const node_idValue = parsed['node_id']
+  if (node_idValue === null) {
+    body.node_id = ''
+  } else if (node_idValue !== undefined) {
+    body.node_id = node_idValue as string
+  }
+  return body
+}
+
+function readPracticeOption(parsed: Record<string, Object>): PracticeOption {
+  const body = new PracticeOption()
+  const option_idValue = parsed['option_id']
+  if (option_idValue === null) {
+    body.option_id = ''
+  } else if (option_idValue !== undefined) {
+    body.option_id = option_idValue as string
+  }
+  const textValue = parsed['text']
+  if (textValue === null) {
+    body.text = ''
+  } else if (textValue !== undefined) {
+    body.text = textValue as string
+  }
+  return body
+}
+
+function readPracticeOptionVerdict(parsed: Record<string, Object>): PracticeOptionVerdict {
+  const body = new PracticeOptionVerdict()
+  const option_idValue = parsed['option_id']
+  if (option_idValue === null) {
+    body.option_id = ''
+  } else if (option_idValue !== undefined) {
+    body.option_id = option_idValue as string
+  }
+  const selectedValue = parsed['selected']
+  if (selectedValue === null) {
+    body.selected = false
+  } else if (selectedValue !== undefined) {
+    body.selected = selectedValue as boolean
+  }
+  const is_correctValue = parsed['is_correct']
+  if (is_correctValue === null) {
+    body.is_correct = false
+  } else if (is_correctValue !== undefined) {
+    body.is_correct = is_correctValue as boolean
+  }
+  return body
+}
+
+function readPracticeSessionCard(parsed: Record<string, Object>): PracticeSessionCard {
+  const body = new PracticeSessionCard()
+  const card_idValue = parsed['card_id']
+  if (card_idValue === null) {
+    body.card_id = ''
+  } else if (card_idValue !== undefined) {
+    body.card_id = card_idValue as string
+  }
+  const node_idValue = parsed['node_id']
+  if (node_idValue === null) {
+    body.node_id = ''
+  } else if (node_idValue !== undefined) {
+    body.node_id = node_idValue as string
+  }
+  const positionValue = parsed['position']
+  if (positionValue === null) {
+    body.position = 0
+  } else if (positionValue !== undefined) {
+    body.position = positionValue as number
+  }
+  const typeValue = parsed['type']
+  if (typeValue === null) {
+    body.type = ''
+  } else if (typeValue !== undefined) {
+    body.type = typeValue as string
+  }
+  const type_labelValue = parsed['type_label']
+  if (type_labelValue === null) {
+    body.type_label = ''
+  } else if (type_labelValue !== undefined) {
+    body.type_label = type_labelValue as string
+  }
+  const stemValue = parsed['stem']
+  if (stemValue === null) {
+    body.stem = ''
+  } else if (stemValue !== undefined) {
+    body.stem = stemValue as string
+  }
+  body.options = readPracticeOptionArray(parsed['options'])
+  const is_lastValue = parsed['is_last']
+  if (is_lastValue === null) {
+    body.is_last = false
+  } else if (is_lastValue !== undefined) {
+    body.is_last = is_lastValue as boolean
+  }
+  const selected_option_idsValue = parsed['selected_option_ids']
+  if (selected_option_idsValue === null) {
+    body.selected_option_ids = []
+  } else if (selected_option_idsValue !== undefined) {
+    body.selected_option_ids = selected_option_idsValue as Array<string>
+  }
+  const correctValue = parsed['correct']
+  if (correctValue === null) {
+    body.correct = false
+  } else if (correctValue !== undefined) {
+    body.correct = correctValue as boolean
+  }
+  const correct_option_idsValue = parsed['correct_option_ids']
+  if (correct_option_idsValue === null) {
+    body.correct_option_ids = []
+  } else if (correct_option_idsValue !== undefined) {
+    body.correct_option_ids = correct_option_idsValue as Array<string>
+  }
+  body.option_verdicts = readPracticeOptionVerdictArray(parsed['option_verdicts'])
+  return body
+}
+
+function readPracticeSession(parsed: Record<string, Object>): PracticeSession {
+  const body = new PracticeSession()
+  const session_idValue = parsed['session_id']
+  if (session_idValue === null) {
+    body.session_id = ''
+  } else if (session_idValue !== undefined) {
+    body.session_id = session_idValue as string
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const node_idValue = parsed['node_id']
+  if (node_idValue === null) {
+    body.node_id = ''
+  } else if (node_idValue !== undefined) {
+    body.node_id = node_idValue as string
+  }
+  const statusValue = parsed['status']
+  if (statusValue === null) {
+    body.status = ''
+  } else if (statusValue !== undefined) {
+    body.status = statusValue as string
+  }
+  const mode_labelValue = parsed['mode_label']
+  if (mode_labelValue === null) {
+    body.mode_label = ''
+  } else if (mode_labelValue !== undefined) {
+    body.mode_label = mode_labelValue as string
+  }
+  const focus_remainingValue = parsed['focus_remaining']
+  if (focus_remainingValue === null) {
+    body.focus_remaining = 0
+  } else if (focus_remainingValue !== undefined) {
+    body.focus_remaining = focus_remainingValue as number
+  }
+  const comboValue = parsed['combo']
+  if (comboValue === null) {
+    body.combo = 0
+  } else if (comboValue !== undefined) {
+    body.combo = comboValue as number
+  }
+  const max_comboValue = parsed['max_combo']
+  if (max_comboValue === null) {
+    body.max_combo = 0
+  } else if (max_comboValue !== undefined) {
+    body.max_combo = max_comboValue as number
+  }
+  const elapsed_msValue = parsed['elapsed_ms']
+  if (elapsed_msValue === null) {
+    body.elapsed_ms = 0
+  } else if (elapsed_msValue !== undefined) {
+    body.elapsed_ms = elapsed_msValue as number
+  }
+  const answered_countValue = parsed['answered_count']
+  if (answered_countValue === null) {
+    body.answered_count = 0
+  } else if (answered_countValue !== undefined) {
+    body.answered_count = answered_countValue as number
+  }
+  const total_countValue = parsed['total_count']
+  if (total_countValue === null) {
+    body.total_count = 0
+  } else if (total_countValue !== undefined) {
+    body.total_count = total_countValue as number
+  }
+  const current_card_idValue = parsed['current_card_id']
+  if (current_card_idValue === null) {
+    body.current_card_id = ''
+  } else if (current_card_idValue !== undefined) {
+    body.current_card_id = current_card_idValue as string
+  }
+  const hint_remaining_todayValue = parsed['hint_remaining_today']
+  if (hint_remaining_todayValue === null) {
+    body.hint_remaining_today = 0
+  } else if (hint_remaining_todayValue !== undefined) {
+    body.hint_remaining_today = hint_remaining_todayValue as number
+  }
+  const solution_remaining_todayValue = parsed['solution_remaining_today']
+  if (solution_remaining_todayValue === null) {
+    body.solution_remaining_today = 0
+  } else if (solution_remaining_todayValue !== undefined) {
+    body.solution_remaining_today = solution_remaining_todayValue as number
+  }
+  const practice_remaining_todayValue = parsed['practice_remaining_today']
+  if (practice_remaining_todayValue === null) {
+    body.practice_remaining_today = 0
+  } else if (practice_remaining_todayValue !== undefined) {
+    body.practice_remaining_today = practice_remaining_todayValue as number
+  }
+  const experienceValue = parsed['experience']
+  if (experienceValue === null) {
+    body.experience = 0
+  } else if (experienceValue !== undefined) {
+    body.experience = experienceValue as number
+  }
+  body.cards = readPracticeSessionCardArray(parsed['cards'])
+  const focus_cooldown_ends_atValue = parsed['focus_cooldown_ends_at']
+  if (focus_cooldown_ends_atValue === null) {
+    body.focus_cooldown_ends_at = ''
+  } else if (focus_cooldown_ends_atValue !== undefined) {
+    body.focus_cooldown_ends_at = focus_cooldown_ends_atValue as string
+  }
+  const walletValue = parsed['wallet']
+  if (walletValue !== undefined && walletValue !== null) {
+    body.wallet = readWalletSummary(walletValue as Record<string, Object>)
+  }
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
+function readPracticeActiveSessionResponse(parsed: Record<string, Object>): PracticeActiveSessionResponse {
+  const body = new PracticeActiveSessionResponse()
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const sessionValue = parsed['session']
+  if (sessionValue !== undefined && sessionValue !== null) {
+    body.session = readPracticeSession(sessionValue as Record<string, Object>)
+  }
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
+function readPracticeAnswerRequest(parsed: Record<string, Object>): PracticeAnswerRequest {
+  const body = new PracticeAnswerRequest()
+  const card_idValue = parsed['card_id']
+  if (card_idValue === null) {
+    body.card_id = ''
+  } else if (card_idValue !== undefined) {
+    body.card_id = card_idValue as string
+  }
+  const selected_option_idsValue = parsed['selected_option_ids']
+  if (selected_option_idsValue === null) {
+    body.selected_option_ids = []
+  } else if (selected_option_idsValue !== undefined) {
+    body.selected_option_ids = selected_option_idsValue as Array<string>
+  }
+  const actionValue = parsed['action']
+  if (actionValue === null) {
+    body.action = ''
+  } else if (actionValue !== undefined) {
+    body.action = actionValue as string
+  }
+  return body
+}
+
+function readPracticeSessionResult(parsed: Record<string, Object>): PracticeSessionResult {
+  const body = new PracticeSessionResult()
+  const session_idValue = parsed['session_id']
+  if (session_idValue === null) {
+    body.session_id = ''
+  } else if (session_idValue !== undefined) {
+    body.session_id = session_idValue as string
+  }
+  const pack_idValue = parsed['pack_id']
+  if (pack_idValue === null) {
+    body.pack_id = ''
+  } else if (pack_idValue !== undefined) {
+    body.pack_id = pack_idValue as string
+  }
+  const node_idValue = parsed['node_id']
+  if (node_idValue === null) {
+    body.node_id = ''
+  } else if (node_idValue !== undefined) {
+    body.node_id = node_idValue as string
+  }
+  const correct_countValue = parsed['correct_count']
+  if (correct_countValue === null) {
+    body.correct_count = 0
+  } else if (correct_countValue !== undefined) {
+    body.correct_count = correct_countValue as number
+  }
+  const wrong_countValue = parsed['wrong_count']
+  if (wrong_countValue === null) {
+    body.wrong_count = 0
+  } else if (wrong_countValue !== undefined) {
+    body.wrong_count = wrong_countValue as number
+  }
+  const total_countValue = parsed['total_count']
+  if (total_countValue === null) {
+    body.total_count = 0
+  } else if (total_countValue !== undefined) {
+    body.total_count = total_countValue as number
+  }
+  const elapsed_msValue = parsed['elapsed_ms']
+  if (elapsed_msValue === null) {
+    body.elapsed_ms = 0
+  } else if (elapsed_msValue !== undefined) {
+    body.elapsed_ms = elapsed_msValue as number
+  }
+  const coins_earnedValue = parsed['coins_earned']
+  if (coins_earnedValue === null) {
+    body.coins_earned = 0
+  } else if (coins_earnedValue !== undefined) {
+    body.coins_earned = coins_earnedValue as number
+  }
+  const experienceValue = parsed['experience']
+  if (experienceValue === null) {
+    body.experience = 0
+  } else if (experienceValue !== undefined) {
+    body.experience = experienceValue as number
+  }
+  const max_comboValue = parsed['max_combo']
+  if (max_comboValue === null) {
+    body.max_combo = 0
+  } else if (max_comboValue !== undefined) {
+    body.max_combo = max_comboValue as number
+  }
+  const crystal_stateValue = parsed['crystal_state']
+  if (crystal_stateValue === null) {
+    body.crystal_state = ''
+  } else if (crystal_stateValue !== undefined) {
+    body.crystal_state = crystal_stateValue as string
+  }
+  const check_in_feedbackValue = parsed['check_in_feedback']
+  if (check_in_feedbackValue === null) {
+    body.check_in_feedback = false
+  } else if (check_in_feedbackValue !== undefined) {
+    body.check_in_feedback = check_in_feedbackValue as boolean
+  }
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
+function readPracticeAnswerResponse(parsed: Record<string, Object>): PracticeAnswerResponse {
+  const body = new PracticeAnswerResponse()
+  const session_idValue = parsed['session_id']
+  if (session_idValue === null) {
+    body.session_id = ''
+  } else if (session_idValue !== undefined) {
+    body.session_id = session_idValue as string
+  }
+  const card_idValue = parsed['card_id']
+  if (card_idValue === null) {
+    body.card_id = ''
+  } else if (card_idValue !== undefined) {
+    body.card_id = card_idValue as string
+  }
+  const correctValue = parsed['correct']
+  if (correctValue === null) {
+    body.correct = false
+  } else if (correctValue !== undefined) {
+    body.correct = correctValue as boolean
+  }
+  const selected_option_idsValue = parsed['selected_option_ids']
+  if (selected_option_idsValue === null) {
+    body.selected_option_ids = []
+  } else if (selected_option_idsValue !== undefined) {
+    body.selected_option_ids = selected_option_idsValue as Array<string>
+  }
+  const correct_option_idsValue = parsed['correct_option_ids']
+  if (correct_option_idsValue === null) {
+    body.correct_option_ids = []
+  } else if (correct_option_idsValue !== undefined) {
+    body.correct_option_ids = correct_option_idsValue as Array<string>
+  }
+  body.option_verdicts = readPracticeOptionVerdictArray(parsed['option_verdicts'])
+  const is_lastValue = parsed['is_last']
+  if (is_lastValue === null) {
+    body.is_last = false
+  } else if (is_lastValue !== undefined) {
+    body.is_last = is_lastValue as boolean
+  }
+  const actionValue = parsed['action']
+  if (actionValue === null) {
+    body.action = ''
+  } else if (actionValue !== undefined) {
+    body.action = actionValue as string
+  }
+  const focus_remainingValue = parsed['focus_remaining']
+  if (focus_remainingValue === null) {
+    body.focus_remaining = 0
+  } else if (focus_remainingValue !== undefined) {
+    body.focus_remaining = focus_remainingValue as number
+  }
+  const comboValue = parsed['combo']
+  if (comboValue === null) {
+    body.combo = 0
+  } else if (comboValue !== undefined) {
+    body.combo = comboValue as number
+  }
+  const max_comboValue = parsed['max_combo']
+  if (max_comboValue === null) {
+    body.max_combo = 0
+  } else if (max_comboValue !== undefined) {
+    body.max_combo = max_comboValue as number
+  }
+  const combo_hit_3Value = parsed['combo_hit_3']
+  if (combo_hit_3Value === null) {
+    body.combo_hit_3 = false
+  } else if (combo_hit_3Value !== undefined) {
+    body.combo_hit_3 = combo_hit_3Value as boolean
+  }
+  const experienceValue = parsed['experience']
+  if (experienceValue === null) {
+    body.experience = 0
+  } else if (experienceValue !== undefined) {
+    body.experience = experienceValue as number
+  }
+  const experience_deltaValue = parsed['experience_delta']
+  if (experience_deltaValue === null) {
+    body.experience_delta = 0
+  } else if (experience_deltaValue !== undefined) {
+    body.experience_delta = experience_deltaValue as number
+  }
+  const coins_deltaValue = parsed['coins_delta']
+  if (coins_deltaValue === null) {
+    body.coins_delta = 0
+  } else if (coins_deltaValue !== undefined) {
+    body.coins_delta = coins_deltaValue as number
+  }
+  const answered_countValue = parsed['answered_count']
+  if (answered_countValue === null) {
+    body.answered_count = 0
+  } else if (answered_countValue !== undefined) {
+    body.answered_count = answered_countValue as number
+  }
+  const total_countValue = parsed['total_count']
+  if (total_countValue === null) {
+    body.total_count = 0
+  } else if (total_countValue !== undefined) {
+    body.total_count = total_countValue as number
+  }
+  const session_statusValue = parsed['session_status']
+  if (session_statusValue === null) {
+    body.session_status = ''
+  } else if (session_statusValue !== undefined) {
+    body.session_status = session_statusValue as string
+  }
+  const elapsed_msValue = parsed['elapsed_ms']
+  if (elapsed_msValue === null) {
+    body.elapsed_ms = 0
+  } else if (elapsed_msValue !== undefined) {
+    body.elapsed_ms = elapsed_msValue as number
+  }
+  const resultValue = parsed['result']
+  if (resultValue !== undefined && resultValue !== null) {
+    body.result = readPracticeSessionResult(resultValue as Record<string, Object>)
+  }
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
+function readPracticeCardRefRequest(parsed: Record<string, Object>): PracticeCardRefRequest {
+  const body = new PracticeCardRefRequest()
+  const card_idValue = parsed['card_id']
+  if (card_idValue === null) {
+    body.card_id = ''
+  } else if (card_idValue !== undefined) {
+    body.card_id = card_idValue as string
+  }
+  return body
+}
+
+function readPracticeHintResponse(parsed: Record<string, Object>): PracticeHintResponse {
+  const body = new PracticeHintResponse()
+  const card_idValue = parsed['card_id']
+  if (card_idValue === null) {
+    body.card_id = ''
+  } else if (card_idValue !== undefined) {
+    body.card_id = card_idValue as string
+  }
+  const hint_textValue = parsed['hint_text']
+  if (hint_textValue === null) {
+    body.hint_text = ''
+  } else if (hint_textValue !== undefined) {
+    body.hint_text = hint_textValue as string
+  }
+  const hint_remaining_todayValue = parsed['hint_remaining_today']
+  if (hint_remaining_todayValue === null) {
+    body.hint_remaining_today = 0
+  } else if (hint_remaining_todayValue !== undefined) {
+    body.hint_remaining_today = hint_remaining_todayValue as number
+  }
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
+function readPracticeSolutionFollowupRequest(parsed: Record<string, Object>): PracticeSolutionFollowupRequest {
+  const body = new PracticeSolutionFollowupRequest()
+  const card_idValue = parsed['card_id']
+  if (card_idValue === null) {
+    body.card_id = ''
+  } else if (card_idValue !== undefined) {
+    body.card_id = card_idValue as string
+  }
+  const questionValue = parsed['question']
+  if (questionValue === null) {
+    body.question = ''
+  } else if (questionValue !== undefined) {
+    body.question = questionValue as string
+  }
+  return body
+}
+
+function readPracticeSolutionResponse(parsed: Record<string, Object>): PracticeSolutionResponse {
+  const body = new PracticeSolutionResponse()
+  const card_idValue = parsed['card_id']
+  if (card_idValue === null) {
+    body.card_id = ''
+  } else if (card_idValue !== undefined) {
+    body.card_id = card_idValue as string
+  }
+  const attributionValue = parsed['attribution']
+  if (attributionValue === null) {
+    body.attribution = ''
+  } else if (attributionValue !== undefined) {
+    body.attribution = attributionValue as string
+  }
+  const bodyValue = parsed['body']
+  if (bodyValue === null) {
+    body.body = ''
+  } else if (bodyValue !== undefined) {
+    body.body = bodyValue as string
+  }
+  const solution_remaining_todayValue = parsed['solution_remaining_today']
+  if (solution_remaining_todayValue === null) {
+    body.solution_remaining_today = 0
+  } else if (solution_remaining_todayValue !== undefined) {
+    body.solution_remaining_today = solution_remaining_todayValue as number
+  }
+  const accountValue = parsed['account']
+  if (accountValue !== undefined && accountValue !== null) {
+    body.account = readAccountSummary(accountValue as Record<string, Object>)
+  }
+  const next_stepValue = parsed['next_step']
+  if (next_stepValue === null) {
+    body.next_step = ''
+  } else if (next_stepValue !== undefined) {
+    body.next_step = next_stepValue as string
+  }
+  return body
+}
+
+function readPracticeFocusSkipRequest(parsed: Record<string, Object>): PracticeFocusSkipRequest {
+  const body = new PracticeFocusSkipRequest()
+  const methodValue = parsed['method']
+  if (methodValue === null) {
+    body.method = ''
+  } else if (methodValue !== undefined) {
+    body.method = methodValue as string
+  }
+  return body
+}
+
 function readErrorBody(parsed: Record<string, Object>): ErrorBody {
   const body = new ErrorBody()
   const errorValue = parsed['error']
@@ -4814,6 +6074,54 @@ function readChatMessageArray(value: Object | undefined): Array<ChatMessage> {
   const items = value as Array<Record<string, Object>>
   for (let index = 0; index < items.length; index++) {
     out.push(readChatMessage(items[index]))
+  }
+  return out
+}
+
+function readPracticeNodeCardCountArray(value: Object | undefined): Array<PracticeNodeCardCount> {
+  const out = new Array<PracticeNodeCardCount>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readPracticeNodeCardCount(items[index]))
+  }
+  return out
+}
+
+function readPracticeOptionArray(value: Object | undefined): Array<PracticeOption> {
+  const out = new Array<PracticeOption>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readPracticeOption(items[index]))
+  }
+  return out
+}
+
+function readPracticeOptionVerdictArray(value: Object | undefined): Array<PracticeOptionVerdict> {
+  const out = new Array<PracticeOptionVerdict>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readPracticeOptionVerdict(items[index]))
+  }
+  return out
+}
+
+function readPracticeSessionCardArray(value: Object | undefined): Array<PracticeSessionCard> {
+  const out = new Array<PracticeSessionCard>()
+  if (value === undefined || value === null) {
+    return out
+  }
+  const items = value as Array<Record<string, Object>>
+  for (let index = 0; index < items.length; index++) {
+    out.push(readPracticeSessionCard(items[index]))
   }
   return out
 }

@@ -95,7 +95,12 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit) 
     var snap by remember { mutableStateOf(PackSnapshot()) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(packId, accessToken) { snap = withContext(Dispatchers.IO) { loadPack(accessToken, packId) } }
+    LaunchedEffect(packId, accessToken) {
+        snap = withContext(Dispatchers.IO) { loadPack(accessToken, packId) }
+        if (PracticeRemote.generate(accessToken, packId)) {
+            snap = withContext(Dispatchers.IO) { loadPack(accessToken, packId) }
+        }
+    }
     LaunchedEffect(toast) {
         if (toast) {
             kotlinx.coroutines.delay(1600)
@@ -233,7 +238,7 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit) 
             ReadingLayer(accessToken, openReading, onLeave = { reading = null })
         }
         if (practice) {
-            PracticeExit(label, packId, current?.id, onLeave = { practice = false })
+            PracticeFlow(accessToken, packId, snap.nodes, onLeave = { practice = false })
         }
     }
 }
@@ -475,16 +480,6 @@ private fun ReadingLayer(accessToken: String, item: KnowledgeMaterialItem, onLea
 }
 
 @Composable
-private fun PracticeExit(label: String, packId: String, nodeId: String?, onLeave: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(page).statusBarsPadding().padding(16.dp)) {
-        CircleButton(onLeave)
-        Text(label, color = ink, fontFamily = semi, fontSize = 18.sp, modifier = Modifier.padding(top = 24.dp))
-        Text(packId, color = muted, fontFamily = regular, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-        if (!nodeId.isNullOrEmpty()) Text(nodeId, color = muted, fontFamily = regular, fontSize = 12.sp)
-    }
-}
-
-@Composable
 private fun PackAsset(name: String, modifier: Modifier) {
     val context = LocalContext.current
     val bitmap = remember(name) {
@@ -517,6 +512,7 @@ private fun KnowledgeMapNode.toView() = PackNodeView(
     crystal = crystal_state,
     cardCount = practice_card_count?.toInt() ?: 0,
     isCurrent = is_current == true,
+    parentId = parent_id.orEmpty(),
 )
 
 private fun loadRead(accessToken: String, materialId: String) {

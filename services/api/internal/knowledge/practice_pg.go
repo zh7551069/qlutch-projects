@@ -1,0 +1,350 @@
+package knowledge
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+func (p *postgresStore) ListPracticeCards(ctx context.Context, packID, nodeID string) ([]practiceCard, error) {
+	query := `SELECT card_id, pack_id, node_id, position, card_type, type_label, stem, options, correct_option_ids FROM ` + p.pcards + ` WHERE pack_id = $1`
+	args := []any{packID}
+	if nodeID != "" {
+		query += ` AND node_id = $2`
+		args = append(args, nodeID)
+	}
+	query += ` ORDER BY position, card_id`
+	rows, err := p.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]practiceCard, 0)
+	for rows.Next() {
+		card, err := scanPracticeCard(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, card)
+	}
+	return out, rows.Err()
+}
+
+type practiceCardScanner interface {
+	Scan(dest ...any) error
+}
+
+func scanPracticeCard(row practiceCardScanner) (practiceCard, error) {
+	var card practiceCard
+	var options, correct []byte
+	if err := row.Scan(&card.ID, &card.PackID, &card.NodeID, &card.Position, &card.Type, &card.TypeLabel, &card.Stem, &options, &correct); err != nil {
+		return practiceCard{}, err
+	}
+	if err := json.Unmarshal(options, &card.Options); err != nil {
+		return practiceCard{}, err
+	}
+	if err := json.Unmarshal(correct, &card.CorrectIDs); err != nil {
+		return practiceCard{}, err
+	}
+	return card, nil
+}
+
+func (p *postgresStore) FindPracticeGen(ctx context.Context, jobID string) (*practiceGenJob, error) {
+	row := p.pool.QueryRow(ctx, `SELECT job_id, pack_id, user_id, status, node_filter, node_counts, failure_code, failure_message, created_at FROM `+p.pgens+` WHERE job_id = $1`, jobID)
+	return scanPracticeGen(row)
+}
+
+func (p *postgresStore) ActivePracticeGen(ctx context.Context, packID string) (*practiceGenJob, error) {
+	row := p.pool.QueryRow(ctx, `SELECT job_id, pack_id, user_id, status, node_filter, node_counts, failure_code, failure_message, created_at FROM `+p.pgens+` WHERE pack_id = $1 AND status IN ('accepted', 'running') ORDER BY created_at LIMIT 1`, packID)
+	job, err := scanPracticeGen(row)
+	if err != nil {
+		return nil, err
+	}
+	return job, nil
+}
+
+func (p *postgresStore) LatestSucceededPracticeGen(ctx context.Context, packID string) (*practiceGenJob, error) {
+	row := p.pool.QueryRow(ctx, `SELECT job_id, pack_id, user_id, status, node_filter, node_counts, failure_code, failure_message, created_at FROM `+p.pgens+` WHERE pack_id = $1 AND status = 'succeeded' ORDER BY created_at DESC, job_id DESC LIMIT 1`, packID)
+	return scanPracticeGen(row)
+}
+
+func scanPracticeGen(row practiceCardScanner) (*practiceGenJob, error) {
+	var job practiceGenJob
+	var counts []byte
+	var failureCode, failureMessage *string
+	err := row.Scan(&job.ID, &job.PackID, &job.UserID, &job.Status, &job.NodeFilter, &counts, &failureCode, &failureMessage, &job.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(counts) > 0 {
+		if err := json.Unmarshal(counts, &job.Counts); err != nil {
+			return nil, err
+		}
+	}
+	if failureCode != nil {
+		job.FailureCode = *failureCode
+	}
+	if failureMessage != nil {
+		job.FailureMessage = *failureMessage
+	}
+	return &job, nil
+}
+
+func (p *postgresStore) SavePracticeGen(ctx context.Context, job practiceGenJob, cards []practiceCard, idem *practiceIdem) error {
+	tx, err := p.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	counts, err := json.Marshal(job.Counts)
+	if err != nil {
+		return err
+	}
+	if job.Counts == nil {
+		counts = []byte("[]")
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO `+p.pgens+` (job_id, pack_id, user_id, status, node_filter, node_counts, failure_code, failure_message, created_at) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9)`,
+		job.ID, job.PackID, job.UserID, job.Status, job.NodeFilter, string(counts), nullString(job.FailureCode), nullString(job.FailureMessage), job.CreatedAt); err != nil {
+		return mapWriteErr(err)
+	}
+	for _, card := range cards {
+		options, err := json.Marshal(card.Options)
+		if err != nil {
+			return err
+		}
+		correct, err := json.Marshal(card.CorrectIDs)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO `+p.pcards+` (card_id, pack_id, node_id, position, card_type, type_label, stem, options, correct_option_ids) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb)`,
+			card.ID, card.PackID, card.NodeID, card.Position, card.Type, card.TypeLabel, card.Stem, string(options), string(correct)); err != nil {
+			return mapWriteErr(err)
+		}
+	}
+	for _, count := range job.Counts {
+		if _, err := tx.Exec(ctx, `UPDATE `+p.nodes+` SET practice_card_count = $1 WHERE pack_id = $2 AND node_id = $3`, count.PracticeCardCount, job.PackID, count.NodeID); err != nil {
+			return err
+		}
+	}
+	if err := insertPracticeIdem(ctx, tx, p.pidem, idem); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (p *postgresStore) ActivePracticeSession(ctx context.Context, userID string) (*practiceSession, error) {
+	row := p.pool.QueryRow(ctx, `SELECT payload FROM `+p.psessions+` WHERE user_id = $1 AND status <> 'completed' ORDER BY session_id LIMIT 1`, userID)
+	return scanPracticeSession(row)
+}
+
+func (p *postgresStore) FindPracticeSession(ctx context.Context, sessionID string) (*practiceSession, error) {
+	row := p.pool.QueryRow(ctx, `SELECT payload FROM `+p.psessions+` WHERE session_id = $1`, sessionID)
+	return scanPracticeSession(row)
+}
+
+func scanPracticeSession(row practiceCardScanner) (*practiceSession, error) {
+	var payload []byte
+	err := row.Scan(&payload)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var session practiceSession
+	if err := json.Unmarshal(payload, &session); err != nil {
+		return nil, err
+	}
+	if session.Hints == nil {
+		session.Hints = map[string]string{}
+	}
+	if session.Solutions == nil {
+		session.Solutions = map[string]string{}
+	}
+	return &session, nil
+}
+
+func (p *postgresStore) PracticeQuota(ctx context.Context, userID, day string) (practiceQuota, error) {
+	var quota practiceQuota
+	err := p.pool.QueryRow(ctx, `SELECT practice_used, hint_used, solution_used FROM `+p.pquota+` WHERE user_id = $1 AND day_key = $2`, userID, day).Scan(&quota.Practice, &quota.Hint, &quota.Solution)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return practiceQuota{}, nil
+	}
+	return quota, err
+}
+
+func (p *postgresStore) FocusEnds(ctx context.Context, userID string) (*time.Time, error) {
+	var ends time.Time
+	err := p.pool.QueryRow(ctx, `SELECT ends_at FROM `+p.pfocus+` WHERE user_id = $1`, userID).Scan(&ends)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &ends, nil
+}
+
+func (p *postgresStore) CreatePracticeSession(ctx context.Context, session practiceSession, day string, limit int, idem *practiceIdem) error {
+	tx, err := p.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var existing string
+	err = tx.QueryRow(ctx, `SELECT session_id FROM `+p.psessions+` WHERE user_id = $1 AND status <> 'completed' FOR UPDATE`, session.UserID).Scan(&existing)
+	if err == nil {
+		return errConflict
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if err := bumpPracticeQuota(ctx, tx, p.pquota, session.UserID, day, limit, practiceQuota{Practice: 1}); err != nil {
+		return err
+	}
+	if err := upsertPracticeSession(ctx, tx, p.psessions, session); err != nil {
+		return err
+	}
+	if err := insertPracticeIdem(ctx, tx, p.pidem, idem); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (p *postgresStore) SavePracticeSession(ctx context.Context, session practiceSession, day string, limit int, delta practiceQuota, focusEnds *time.Time, crystal string, idem *practiceIdem) error {
+	tx, err := p.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var status string
+	err = tx.QueryRow(ctx, `SELECT status FROM `+p.psessions+` WHERE session_id = $1 FOR UPDATE`, session.ID).Scan(&status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if delta.Practice != 0 || delta.Hint != 0 || delta.Solution != 0 {
+		if err := bumpPracticeQuota(ctx, tx, p.pquota, session.UserID, day, limit, delta); err != nil {
+			return err
+		}
+	}
+	if focusEnds != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO `+p.pfocus+` (user_id, ends_at) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET ends_at = EXCLUDED.ends_at`, session.UserID, *focusEnds); err != nil {
+			return err
+		}
+	}
+	if crystal != "" {
+		if _, err := tx.Exec(ctx, `UPDATE `+p.nodes+` SET crystal_state = $1 WHERE pack_id = $2 AND node_id = $3`, crystal, session.PackID, session.NodeID); err != nil {
+			return err
+		}
+	}
+	if err := upsertPracticeSession(ctx, tx, p.psessions, session); err != nil {
+		return err
+	}
+	if err := insertPracticeIdem(ctx, tx, p.pidem, idem); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func upsertPracticeSession(ctx context.Context, tx pgx.Tx, table string, session practiceSession) error {
+	if session.Hints == nil {
+		session.Hints = map[string]string{}
+	}
+	if session.Solutions == nil {
+		session.Solutions = map[string]string{}
+	}
+	payload, err := json.Marshal(session)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO `+table+` (session_id, user_id, pack_id, node_id, status, payload) VALUES ($1, $2, $3, $4, $5, $6::jsonb)
+		ON CONFLICT (session_id) DO UPDATE SET status = EXCLUDED.status, payload = EXCLUDED.payload`,
+		session.ID, session.UserID, session.PackID, session.NodeID, session.Status, string(payload))
+	return mapWriteErr(err)
+}
+
+func bumpPracticeQuota(ctx context.Context, tx pgx.Tx, table, userID, day string, limit int, delta practiceQuota) error {
+	var quota practiceQuota
+	err := tx.QueryRow(ctx, `SELECT practice_used, hint_used, solution_used FROM `+table+` WHERE user_id = $1 AND day_key = $2 FOR UPDATE`, userID, day).Scan(&quota.Practice, &quota.Hint, &quota.Solution)
+	if errors.Is(err, pgx.ErrNoRows) {
+		quota = practiceQuota{}
+		err = nil
+	}
+	if err != nil {
+		return err
+	}
+	if delta.Practice > 0 && quota.Practice+delta.Practice > limit {
+		return errQuota
+	}
+	if delta.Hint > 0 && quota.Hint+delta.Hint > limit {
+		return errQuota
+	}
+	if delta.Solution > 0 && quota.Solution+delta.Solution > limit {
+		return errQuota
+	}
+	quota.Practice += delta.Practice
+	quota.Hint += delta.Hint
+	quota.Solution += delta.Solution
+	_, err = tx.Exec(ctx, `INSERT INTO `+table+` (user_id, day_key, practice_used, hint_used, solution_used) VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (user_id, day_key) DO UPDATE SET practice_used = EXCLUDED.practice_used, hint_used = EXCLUDED.hint_used, solution_used = EXCLUDED.solution_used`,
+		userID, day, quota.Practice, quota.Hint, quota.Solution)
+	return err
+}
+
+func (p *postgresStore) FindPracticeIdem(ctx context.Context, userID, op, key string, now time.Time) (*practiceIdem, error) {
+	var hash []byte
+	var status int
+	var response []byte
+	var expires time.Time
+	err := p.pool.QueryRow(ctx, `SELECT body_hash, status_code, response, expires_at FROM `+p.pidem+` WHERE user_id = $1 AND op = $2 AND idem_key = $3`, userID, op, key).Scan(&hash, &status, &response, &expires)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !expires.After(now) {
+		_, _ = p.pool.Exec(ctx, `DELETE FROM `+p.pidem+` WHERE user_id = $1 AND op = $2 AND idem_key = $3`, userID, op, key)
+		return nil, nil
+	}
+	if len(hash) != 32 {
+		return nil, errors.New("idempotency hash")
+	}
+	row := &practiceIdem{Status: status, Body: response, Expires: expires, UserID: userID, Op: op, Key: key}
+	copy(row.Hash[:], hash)
+	return row, nil
+}
+
+func (p *postgresStore) SavePracticeIdem(ctx context.Context, userID, op, key string, row practiceIdem) error {
+	row.UserID = userID
+	row.Op = op
+	row.Key = key
+	_, err := p.pool.Exec(ctx, `INSERT INTO `+p.pidem+` (user_id, op, idem_key, body_hash, status_code, response, expires_at) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)`,
+		userID, op, key, row.Hash[:], row.Status, string(emptyJSON(row.Body)), row.Expires)
+	return mapWriteErr(err)
+}
+
+func insertPracticeIdem(ctx context.Context, tx pgx.Tx, table string, row *practiceIdem) error {
+	if row == nil {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO `+table+` (user_id, op, idem_key, body_hash, status_code, response, expires_at) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)`,
+		row.UserID, row.Op, row.Key, row.Hash[:], row.Status, string(emptyJSON(row.Body)), row.Expires)
+	return mapWriteErr(err)
+}
+
+func emptyJSON(body []byte) []byte {
+	if len(body) == 0 {
+		return []byte("{}")
+	}
+	return body
+}

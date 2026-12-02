@@ -36,6 +36,17 @@ func Mount(mux *http.ServeMux, svc *Service) {
 	mux.HandleFunc("GET /v1/knowledge/materials/{material_id}/read-url", h.materialReadURL)
 	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/practice-cards", h.packPracticeCards)
 	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/leaderboard", h.packLeaderboard)
+	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/practice-card-generations", h.createPracticeGeneration)
+	mux.HandleFunc("GET /v1/knowledge/practice-card-generation-jobs/{job_id}", h.practiceGeneration)
+	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/practice-sessions", h.createPracticeSession)
+	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/practice-sessions/active", h.activePracticeSession)
+	mux.HandleFunc("GET /v1/knowledge/practice-sessions/{session_id}", h.practiceSession)
+	mux.HandleFunc("POST /v1/knowledge/practice-sessions/{session_id}/answers", h.submitPracticeAnswer)
+	mux.HandleFunc("POST /v1/knowledge/practice-sessions/{session_id}/hints", h.practiceHint)
+	mux.HandleFunc("POST /v1/knowledge/practice-sessions/{session_id}/solutions", h.practiceSolution)
+	mux.HandleFunc("POST /v1/knowledge/practice-sessions/{session_id}/solution-followups", h.practiceFollowup)
+	mux.HandleFunc("GET /v1/knowledge/practice-sessions/{session_id}/result", h.practiceResult)
+	mux.HandleFunc("POST /v1/knowledge/practice-sessions/{session_id}/focus-skips", h.practiceFocusSkip)
 }
 
 func (h *Handler) createPack(w http.ResponseWriter, r *http.Request) {
@@ -124,6 +135,85 @@ func (h *Handler) packPracticeCards(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.finish(w, r, h.svc.PackPracticeCards(r.Context(), bearerToken(r), r.PathValue("pack_id"), limit, cursor, nodeID))
+}
+
+func (h *Handler) createPracticeGeneration(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.CreatePracticeGeneration(r.Context(), bearerToken(r), r.Header.Get("Idempotency-Key"), r.PathValue("pack_id"), raw))
+}
+
+func (h *Handler) practiceGeneration(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.PracticeGeneration(r.Context(), bearerToken(r), r.PathValue("job_id")))
+}
+
+func (h *Handler) createPracticeSession(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.CreatePracticeSession(r.Context(), bearerToken(r), r.Header.Get("Idempotency-Key"), r.PathValue("pack_id"), raw))
+}
+
+func (h *Handler) activePracticeSession(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.ActivePracticeSession(r.Context(), bearerToken(r), r.PathValue("pack_id")))
+}
+
+func (h *Handler) practiceSession(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.PracticeSession(r.Context(), bearerToken(r), r.PathValue("session_id")))
+}
+
+func (h *Handler) submitPracticeAnswer(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.SubmitPracticeAnswer(r.Context(), bearerToken(r), r.Header.Get("Idempotency-Key"), r.PathValue("session_id"), raw))
+}
+
+func (h *Handler) practiceHint(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.CreatePracticeHint(r.Context(), bearerToken(r), r.Header.Get("Idempotency-Key"), r.PathValue("session_id"), raw))
+}
+
+func (h *Handler) practiceSolution(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.CreatePracticeSolution(r.Context(), bearerToken(r), r.Header.Get("Idempotency-Key"), r.PathValue("session_id"), raw))
+}
+
+func (h *Handler) practiceFollowup(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.CreatePracticeFollowup(r.Context(), bearerToken(r), r.Header.Get("Idempotency-Key"), r.PathValue("session_id"), raw))
+}
+
+func (h *Handler) practiceResult(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.PracticeResult(r.Context(), bearerToken(r), r.PathValue("session_id")))
+}
+
+func (h *Handler) practiceFocusSkip(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.CreatePracticeFocusSkip(r.Context(), bearerToken(r), r.PathValue("session_id"), raw))
 }
 
 func (h *Handler) packLeaderboard(w http.ResponseWriter, r *http.Request) {

@@ -186,7 +186,7 @@ function responseSchemaName(spec, operation) {
     }
     names.add(schema.$ref.split('/').pop())
   }
-  if (sawEmpty && names.size === 0) return null
+  if (names.size === 0) return null
   if (names.size !== 1 || sawEmpty) {
     throw new Error(`${operation.operationId} must use one JSON schema for success and 503`)
   }
@@ -224,6 +224,9 @@ function compileSchema(name, schema) {
 }
 
 function compileType(parent, field, property) {
+  if (property?.nullable === true && Array.isArray(property.allOf) && property.allOf.length === 1 && property.allOf[0]?.$ref) {
+    return { kind: 'ref', name: String(property.allOf[0].$ref).split('/').pop() }
+  }
   if (property?.$ref) {
     return { kind: 'ref', name: property.$ref.split('/').pop() }
   }

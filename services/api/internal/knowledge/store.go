@@ -11,6 +11,7 @@ var (
 	errNotFound = errors.New("not found")
 	errStorage  = errors.New("object storage unavailable")
 	errQueue    = errors.New("queue unavailable")
+	errQuota    = errors.New("quota")
 )
 
 type pack struct {
@@ -105,6 +106,19 @@ type Store interface {
 	CountRecordingJobs(ctx context.Context, userID string) (int, error)
 	SaveRecordingIdempotency(ctx context.Context, userID, key string, row idemRow) error
 	FindRecordingIdempotency(ctx context.Context, userID, key string, now time.Time) (*idemRow, error)
+	ListPracticeCards(ctx context.Context, packID, nodeID string) ([]practiceCard, error)
+	FindPracticeGen(ctx context.Context, jobID string) (*practiceGenJob, error)
+	ActivePracticeGen(ctx context.Context, packID string) (*practiceGenJob, error)
+	LatestSucceededPracticeGen(ctx context.Context, packID string) (*practiceGenJob, error)
+	SavePracticeGen(ctx context.Context, job practiceGenJob, cards []practiceCard, idem *practiceIdem) error
+	ActivePracticeSession(ctx context.Context, userID string) (*practiceSession, error)
+	FindPracticeSession(ctx context.Context, sessionID string) (*practiceSession, error)
+	PracticeQuota(ctx context.Context, userID, day string) (practiceQuota, error)
+	FocusEnds(ctx context.Context, userID string) (*time.Time, error)
+	CreatePracticeSession(ctx context.Context, session practiceSession, day string, limit int, idem *practiceIdem) error
+	SavePracticeSession(ctx context.Context, session practiceSession, day string, limit int, delta practiceQuota, focusEnds *time.Time, crystal string, idem *practiceIdem) error
+	FindPracticeIdem(ctx context.Context, userID, op, key string, now time.Time) (*practiceIdem, error)
+	SavePracticeIdem(ctx context.Context, userID, op, key string, row practiceIdem) error
 }
 
 // Blobs is an S3-compatible object store. Implementations must not log secrets or object bytes.

@@ -68,12 +68,20 @@ type readURLView struct {
 	NextStep    string      `json:"next_step"`
 }
 
+type practiceListItem struct {
+	CardID   string `json:"card_id"`
+	PackID   string `json:"pack_id"`
+	NodeID   string `json:"node_id"`
+	Position int    `json:"position"`
+	Title    string `json:"title,omitempty"`
+}
+
 type practiceListView struct {
-	Items      []struct{}  `json:"items"`
-	NextCursor string      `json:"next_cursor"`
-	HasMore    bool        `json:"has_more"`
-	Account    accountView `json:"account"`
-	NextStep   string      `json:"next_step"`
+	Items      []practiceListItem `json:"items"`
+	NextCursor string             `json:"next_cursor"`
+	HasMore    bool               `json:"has_more"`
+	Account    accountView        `json:"account"`
+	NextStep   string             `json:"next_step"`
 }
 
 type leaderEntryView struct {
@@ -278,7 +286,7 @@ func (s *Service) PackPracticeCards(ctx context.Context, accessToken, packID str
 	if cursor != "" {
 		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 	}
-	// nodeID selects cards for one point. There is no card table, so the list stays empty.
+	// nodeID selects cards for one point. The list stays metadata only: no stem, options, or answers.
 	if strings.Contains(nodeID, "\n") {
 		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 	}
@@ -287,13 +295,62 @@ func (s *Service) PackPracticeCards(ctx context.Context, accessToken, packID str
 	if _, err := s.ownedPack(ctx, account, packID); err != nil {
 		return Result{Err: err}
 	}
+	cards, err := s.store.ListPracticeCards(ctx, packID, nodeID)
+	if err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	page, next, more, bad := practiceCardPage(cards, limit, cursor)
+	if bad {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	items := make([]practiceListItem, 0, len(page))
+	for _, card := range page {
+		items = append(items, practiceListItem{
+			CardID:   card.ID,
+			PackID:   card.PackID,
+			NodeID:   card.NodeID,
+			Position: card.Position,
+			Title:    card.Title,
+		})
+	}
 	return s.marshal(http.StatusOK, practiceListView{
-		Items:      []struct{}{},
-		NextCursor: "",
-		HasMore:    false,
+		Items:      items,
+		NextCursor: next,
+		HasMore:    more,
 		Account:    accountOf(account),
 		NextStep:   account.NextStep,
 	})
+}
+
+func practiceCardPage(items []practiceCard, limit int, cursor string) ([]practiceCard, string, bool, bool) {
+	if limit < 1 {
+		return nil, "", false, true
+	}
+	start := 0
+	if cursor != "" {
+		found := false
+		for i, item := range items {
+			if item.ID == cursor {
+				start = i + 1
+				found = true
+				break
+			}
+		}
+		if !found {
+			return nil, "", false, true
+		}
+	}
+	end := start + limit
+	more := end < len(items)
+	if end > len(items) {
+		end = len(items)
+	}
+	page := append([]practiceCard(nil), items[start:end]...)
+	next := ""
+	if more && len(page) > 0 {
+		next = page[len(page)-1].ID
+	}
+	return page, next, more, false
 }
 
 // PackLeaderboard returns a read-only experience list. Scoring is unlocked, so every

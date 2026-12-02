@@ -18,6 +18,12 @@ type memoryStore struct {
 	prefetches   []prefetchRow
 	recMaterials map[string]*material
 	recJobs      map[string]*job
+	pcards       []practiceCard
+	pgens        map[string]*practiceGenJob
+	psessions    map[string]*practiceSession
+	pquota       map[string]practiceQuota
+	pfocus       map[string]time.Time
+	pidem        map[string]*practiceIdem
 }
 
 func newMemoryStore() *memoryStore {
@@ -30,6 +36,11 @@ func newMemoryStore() *memoryStore {
 		maps:         map[string][]mapNode{},
 		recMaterials: map[string]*material{},
 		recJobs:      map[string]*job{},
+		pgens:        map[string]*practiceGenJob{},
+		psessions:    map[string]*practiceSession{},
+		pquota:       map[string]practiceQuota{},
+		pfocus:       map[string]time.Time{},
+		pidem:        map[string]*practiceIdem{},
 	}
 }
 

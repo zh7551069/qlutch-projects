@@ -17,6 +17,7 @@ internal data class PackNodeView(
     val crystal: String?,
     val cardCount: Int,
     val isCurrent: Boolean,
+    val parentId: String = "",
 )
 
 internal object PackPageLogic {
@@ -89,7 +90,7 @@ internal object PackPageLogic {
         return "攻克「$title」· 开始刷题"
     }
 
-    fun cardLine(count: Int): String = "$count 张刷题卡"
+    fun cardLine(count: Int): String = "$count 张题卡"
 
     fun experienceLine(experience: Int): String = "$experience 经验"
 
