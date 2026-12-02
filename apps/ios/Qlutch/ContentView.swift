@@ -55,6 +55,7 @@ struct RootView: View {
     @State private var tab = ShellTab.home
     @State private var homeDrawer = false
     @State private var homeImport = false
+    @State private var homeSchool = false
     @State private var packId: String? = nil
     @State private var openedPack: String? = nil
     @State private var beginOpen = false
@@ -72,7 +73,8 @@ struct RootView: View {
                         accessToken: accessToken,
                         onDrawerChange: { homeDrawer = $0 },
                         onImportChange: { homeImport = $0 },
-                        onBeginLearn: { if !homeDrawer && !homeImport { beginOpen = true } }
+                        onSchoolChange: { homeSchool = $0 },
+                        onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { beginOpen = true } }
                     )
                 case .live:
                     LiveHomePage(accessToken: accessToken)
@@ -90,7 +92,7 @@ struct RootView: View {
             } else if let openedPack, !accessToken.isEmpty {
                 PackPage(accessToken: accessToken, packId: openedPack, onLeave: { self.openedPack = nil })
             }
-            if beginOpen && tab == .home && (packId == nil || accessToken.isEmpty) && openedPack == nil {
+            if beginOpen && tab == .home && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil {
                 BeginLearnSheet(
                     expanded: beginExpanded,
                     mode: learnMode,
@@ -104,7 +106,7 @@ struct RootView: View {
             if beginNotice && beginOpen {
                 PendingToast(message: ShellCopy.notStarted)
             }
-            if !homeDrawer && !homeImport && (packId == nil || accessToken.isEmpty) && openedPack == nil && !hidesDock {
+            if !homeDrawer && !homeImport && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil && !hidesDock {
                 tabFooter
             }
         }
@@ -116,6 +118,9 @@ struct RootView: View {
             if open { beginOpen = false }
         }
         .onChange(of: homeImport) { _, open in
+            if open { beginOpen = false }
+        }
+        .onChange(of: homeSchool) { _, open in
             if open { beginOpen = false }
         }
         .onOpenURL { url in

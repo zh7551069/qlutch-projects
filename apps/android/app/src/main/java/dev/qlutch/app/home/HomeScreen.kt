@@ -80,6 +80,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.qlutch.app.ApiConfig
+import dev.qlutch.app.shell.PendingToast
 import dev.qlutch.app.splash.ReduceMotion
 import dev.qlutch.contract.QlutchClient
 import kotlinx.coroutines.isActive
@@ -131,11 +132,13 @@ fun HomeScreen(
     bottomInset: Dp = 0.dp,
     onDrawerChange: (Boolean) -> Unit = {},
     onImportChange: (Boolean) -> Unit = {},
+    onSchoolChange: (Boolean) -> Unit = {},
     onBeginLearn: () -> Unit = {},
 ) {
     var live by remember { mutableStateOf(HomeRules.unavailable()) }
     var preview by remember { mutableIntStateOf(-1) }
     var drawer by remember { mutableStateOf(false) }
+    var schoolOpen by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
     var importEntry by remember { mutableStateOf<ImportEntry?>(null) }
     var knownPacks by remember { mutableStateOf<List<KnownPack>>(emptyList()) }
@@ -145,7 +148,8 @@ fun HomeScreen(
     LaunchedEffect(view.frameId) { drawer = view.drawer }
     LaunchedEffect(drawer) { onDrawerChange(drawer) }
     LaunchedEffect(importEntry != null) { onImportChange(importEntry != null) }
-    DisposableEffect(Unit) { onDispose { onDrawerChange(false); onImportChange(false) } }
+    LaunchedEffect(schoolOpen) { onSchoolChange(schoolOpen) }
+    DisposableEffect(Unit) { onDispose { onDrawerChange(false); onImportChange(false); onSchoolChange(false) } }
     DisposableEffect(accessToken) {
         val worker = Thread {
             val next = loadHome(accessToken)
@@ -170,8 +174,13 @@ fun HomeScreen(
                 preview = if (preview < 0) 0 else (preview + 1) % frames.size
             },
             onLive = { preview = -1 },
+            onOpenSchool = {
+                schoolOpen = true
+                onSchoolChange(true)
+            },
+            onPending = { notice = SchoolBoard.pending },
         )
-        if (!drawer) {
+        if (!drawer && !schoolOpen) {
             HomeDock(bottomInset, { notice = it }, onBeginLearn)
         }
         if (drawer) {
@@ -200,6 +209,20 @@ fun HomeScreen(
                     importEntry = null
                 },
             )
+        }
+        if (schoolOpen) {
+            SchoolLockedPage(
+                onBack = {
+                    schoolOpen = false
+                    onSchoolChange(false)
+                },
+                onPending = { notice = SchoolBoard.pending },
+            )
+        }
+        if (notice == SchoolBoard.pending) {
+            Box(Modifier.align(Alignment.Center).clickable { notice = "" }) {
+                PendingToast(SchoolBoard.pending)
+            }
         }
     }
 }
@@ -231,6 +254,8 @@ private fun HomeColumn(
     onImport: (ImportEntry) -> Unit,
     onPreview: () -> Unit,
     onLive: () -> Unit,
+    onOpenSchool: () -> Unit,
+    onPending: () -> Unit,
 ) {
     val scroll = rememberScrollState()
     val continueScroll = rememberScrollState()
@@ -280,6 +305,7 @@ private fun HomeColumn(
             Text(HomeRules.TITLE_ONLINE, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             view.invites.forEach { InviteCardView(it) { onEntry("接受邀约只留入口，应战不在本包") } }
         }
+        SchoolHomeBlock(onOpenSchool, onPending)
         SectionTitle(HomeRules.TITLE_PK, true) { onEntry("查看全部只留入口，落地页不在本包") }
         if (view.pkEmpty != null) {
             EmptyCopy(view.pkEmpty)
@@ -778,7 +804,7 @@ private fun SlotGlyph(art: String, size: Dp, x: Dp, y: Dp) {
 }
 
 @Composable
-private fun HomeAsset(name: String, modifier: Modifier, crop: Boolean = false) {
+internal fun HomeAsset(name: String, modifier: Modifier, crop: Boolean = false) {
     val context = LocalContext.current
     val bitmap = remember(name) { decodeAsset(context, name) }
     if (bitmap != null) {
