@@ -60,6 +60,7 @@ struct RootView: View {
     @State private var beginOpen = false
     @State private var beginExpanded = false
     @State private var learnMode = LearnMode.memory
+    @State private var hidesDock = false
 
     private var shell: some View {
         ZStack(alignment: .bottom) {
@@ -72,8 +73,10 @@ struct RootView: View {
                         onImportChange: { homeImport = $0 },
                         onBeginLearn: { if !homeDrawer && !homeImport { beginOpen = true } }
                     )
-                case .live, .profile:
-                    PendingSlot()
+                case .live:
+                    LiveHomePage(accessToken: accessToken)
+                case .profile:
+                    MeHomePage(accessToken: accessToken, hidesDock: $hidesDock)
                 case .packs:
                     PackHomePage(onLive: { tab = .live }, onOpenPack: { openedPack = $0 })
                 case .friends:
@@ -97,12 +100,13 @@ struct RootView: View {
                     onDismiss: { beginOpen = false }
                 )
             }
-            if !homeDrawer && !homeImport && (packId == nil || accessToken.isEmpty) && openedPack == nil {
+            if !homeDrawer && !homeImport && (packId == nil || accessToken.isEmpty) && openedPack == nil && !hidesDock {
                 tabFooter
             }
         }
         .onChange(of: tab) { _, next in
             if next != .home { beginOpen = false }
+            if next != .profile { hidesDock = false }
         }
         .onChange(of: homeDrawer) { _, open in
             if open { beginOpen = false }

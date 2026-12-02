@@ -48,8 +48,9 @@ import dev.qlutch.app.home.bridgeDropShadow
 import dev.qlutch.app.shell.BeginLearnSheet
 import dev.qlutch.app.shell.FriendsPage
 import dev.qlutch.app.shell.LearnMode
+import dev.qlutch.app.shell.LiveHomePage
+import dev.qlutch.app.shell.MeHomePage
 import dev.qlutch.app.shell.PackHomePage
-import dev.qlutch.app.shell.PendingSlot
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -101,9 +102,11 @@ private fun Shell(accessToken: String) {
     var beginExpanded by remember { mutableStateOf(false) }
     var learnMode by remember { mutableStateOf(LearnMode.Memory) }
     var openedPack by remember { mutableStateOf<String?>(null) }
+    var hideDock by remember { mutableStateOf(false) }
     val linked = PackLink.packId
     LaunchedEffect(homeDrawer, homeImport, selected) {
         if (homeDrawer || homeImport || selected != 0) beginOpen = false
+        if (selected != 4) hideDock = false
     }
     val density = LocalDensity.current
     val threeButton = WindowInsets.tappableElement.getBottom(density) > 0
@@ -125,8 +128,16 @@ private fun Shell(accessToken: String) {
                 onImportChange = { homeImport = it },
                 onBeginLearn = { if (!homeDrawer && !homeImport) beginOpen = true },
             )
-        } else if (selected == 1 || selected == 4) {
-            PendingSlot(bottomInset)
+        } else if (selected == 1) {
+            LiveHomePage(accessToken, bottomInset)
+        } else if (selected == 4) {
+            MeHomePage(
+                accessToken = accessToken,
+                bottomInset = bottomInset,
+                versionName = BuildConfig.VERSION_NAME,
+                versionCode = BuildConfig.VERSION_CODE.toString(),
+                onDockHidden = { hideDock = it },
+            )
         } else if (selected == 2) {
             PackHomePage(bottomInset, onLive = { selected = 1 }, onOpenPack = { id ->
                 if (id.isNotEmpty()) openedPack = id
@@ -145,7 +156,7 @@ private fun Shell(accessToken: String) {
                 onDismiss = { beginOpen = false },
             )
         }
-        if (!homeDrawer && !homeImport && linked.isNullOrEmpty() && openedPack.isNullOrEmpty()) {
+        if (!homeDrawer && !homeImport && linked.isNullOrEmpty() && openedPack.isNullOrEmpty() && !hideDock) {
             TabFooter(selected, bottomInset) { selected = it }
         }
     }
