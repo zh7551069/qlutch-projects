@@ -4,6 +4,7 @@ struct HomeScreen: View {
     let accessToken: String
     var onDrawerChange: (Bool) -> Void = { _ in }
     var onImportChange: (Bool) -> Void = { _ in }
+    var onBeginLearn: () -> Void = {}
     @State private var live = HomeRules.unavailable()
     @State private var preview = -1
     @State private var drawer = false
@@ -174,16 +175,14 @@ struct HomeScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             HStack {
                 Spacer()
-                Button {
-                    notice = "对局入口已留，对局页不在本包"
-                } label: {
+                Button(action: onBeginLearn) {
                     HomeAsset(name: HomeArt.fabGamepad)
                         .frame(width: 40, height: 40)
                         .frame(width: 56, height: 56)
                         .background(HomeTone.ink, in: Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("PK")
+                .accessibilityLabel("开始学习")
             }
             .padding(.trailing, 16)
         }
