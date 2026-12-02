@@ -153,7 +153,7 @@ internal fun PackHomePage(bottomInset: Dp, accessToken: String, onLive: () -> Un
     }
 
     fun open(next: PackOverlay) {
-        notice = false
+        notice = ""
         overlay = next
     }
 
