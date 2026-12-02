@@ -31,6 +31,20 @@ var messages = map[string]string{
 	"IDEMPOTENCY_KEY_MISMATCH":         "幂等键与请求体不一致",
 	"RATE_LIMITED":                     "操作过于频繁",
 	"INTERNAL":                         "服务暂时不可用",
+	"FEATURE_NOT_STARTED":              "功能待开始",
+	"PRACTICE_MAP_NOT_READY":           "知识地图还没准备好",
+	"PRACTICE_QUOTA_EXHAUSTED":         "今日免费练习次数已用完",
+	"PRACTICE_NO_CURRENT_NODE":         "当前没有要攻克的知识点",
+	"PRACTICE_NODE_NOT_CURRENT":        "这不是当前要攻克的知识点",
+	"PRACTICE_NO_CARDS":                "这个知识点下还没有题卡",
+	"PRACTICE_FOCUS_COOLDOWN":          "专注冷却还没结束",
+	"PRACTICE_HINT_EXHAUSTED":          "今日免费提示次数已用完",
+	"PRACTICE_SOLUTION_EXHAUSTED":      "今日免费解答次数已用完",
+	"PRACTICE_SELECTION_REQUIRED":      "请先选择答案",
+	"PRACTICE_ACTION_MISMATCH":         "这一题不能用这个按钮",
+	"PRACTICE_CARD_NOT_CURRENT":        "这不是当前这一题",
+	"PRACTICE_SESSION_NOT_ACTIVE":      "这组练习已经不能继续作答",
+	"PRACTICE_SESSION_NOT_COMPLETED":   "这组练习还没有收卷",
 }
 
 var statuses = map[string]int{
@@ -48,6 +62,20 @@ var statuses = map[string]int{
 	"IDEMPOTENCY_KEY_MISMATCH":         http.StatusConflict,
 	"RATE_LIMITED":                     http.StatusTooManyRequests,
 	"INTERNAL":                         http.StatusInternalServerError,
+	"FEATURE_NOT_STARTED":              http.StatusForbidden,
+	"PRACTICE_MAP_NOT_READY":           http.StatusConflict,
+	"PRACTICE_QUOTA_EXHAUSTED":         http.StatusConflict,
+	"PRACTICE_NO_CURRENT_NODE":         http.StatusConflict,
+	"PRACTICE_NODE_NOT_CURRENT":        http.StatusConflict,
+	"PRACTICE_NO_CARDS":                http.StatusConflict,
+	"PRACTICE_FOCUS_COOLDOWN":          http.StatusConflict,
+	"PRACTICE_HINT_EXHAUSTED":          http.StatusConflict,
+	"PRACTICE_SOLUTION_EXHAUSTED":      http.StatusConflict,
+	"PRACTICE_SELECTION_REQUIRED":      http.StatusBadRequest,
+	"PRACTICE_ACTION_MISMATCH":         http.StatusBadRequest,
+	"PRACTICE_CARD_NOT_CURRENT":        http.StatusBadRequest,
+	"PRACTICE_SESSION_NOT_ACTIVE":      http.StatusConflict,
+	"PRACTICE_SESSION_NOT_COMPLETED":   http.StatusConflict,
 }
 
 func codeErr(code string) *Error {

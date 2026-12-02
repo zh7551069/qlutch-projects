@@ -1,0 +1,325 @@
+package knowledge
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+	"time"
+)
+
+const (
+	practiceDailyLimit    = 5
+	practiceFocusStart    = 15
+	practiceFocusCooldown = 30 * time.Minute
+	practiceModeLabel     = "强化记忆"
+	opPracticeGen         = "practice_gen"
+	opPracticeStart       = "practice_start"
+	opPracticeAnswer      = "practice_answer"
+	opPracticeHint        = "practice_hint"
+	opPracticeSolution    = "practice_solution"
+	opPracticeFollowup    = "practice_followup"
+)
+
+type practiceOption struct {
+	ID   string `json:"option_id"`
+	Text string `json:"text"`
+}
+
+type practiceCard struct {
+	ID         string           `json:"card_id"`
+	PackID     string           `json:"pack_id"`
+	NodeID     string           `json:"node_id"`
+	Position   int              `json:"position"`
+	Type       string           `json:"card_type"`
+	TypeLabel  string           `json:"type_label"`
+	Stem       string           `json:"stem"`
+	Options    []practiceOption `json:"options"`
+	CorrectIDs []string         `json:"correct_option_ids"`
+	Title      string           `json:"title,omitempty"`
+}
+
+type practiceNodeCount struct {
+	NodeID            string `json:"node_id"`
+	ExamPointCount    int    `json:"exam_point_count"`
+	PracticeCardCount int    `json:"practice_card_count"`
+}
+
+type practiceGenJob struct {
+	ID             string              `json:"job_id"`
+	PackID         string              `json:"pack_id"`
+	UserID         string              `json:"user_id"`
+	Status         string              `json:"status"`
+	NodeFilter     string              `json:"node_filter"`
+	Counts         []practiceNodeCount `json:"node_counts"`
+	FailureCode    string              `json:"failure_code"`
+	FailureMessage string              `json:"failure_message"`
+	CreatedAt      time.Time           `json:"created_at"`
+}
+
+type practiceVerdict struct {
+	OptionID  string `json:"option_id"`
+	Selected  bool   `json:"selected"`
+	IsCorrect bool   `json:"is_correct"`
+}
+
+type practiceAnswer struct {
+	CardID     string            `json:"card_id"`
+	Selected   []string          `json:"selected_option_ids"`
+	Correct    bool              `json:"correct"`
+	CorrectIDs []string          `json:"correct_option_ids"`
+	Verdicts   []practiceVerdict `json:"option_verdicts"`
+}
+
+type practiceSession struct {
+	ID           string            `json:"session_id"`
+	UserID       string            `json:"user_id"`
+	PackID       string            `json:"pack_id"`
+	NodeID       string            `json:"node_id"`
+	Status       string            `json:"status"`
+	Focus        int               `json:"focus_remaining"`
+	Combo        int               `json:"combo"`
+	MaxCombo     int               `json:"max_combo"`
+	ElapsedMs    int64             `json:"elapsed_ms"`
+	StartedAt    time.Time         `json:"started_at"`
+	Cards        []practiceCard    `json:"cards"`
+	Answers      []practiceAnswer  `json:"answers"`
+	Hints        map[string]string `json:"hints"`
+	Solutions    map[string]string `json:"solutions"`
+	CooldownEnds *time.Time        `json:"cooldown_ends,omitempty"`
+	CoinsEarned  int               `json:"coins_earned"`
+	CheckIn      bool              `json:"check_in"`
+	Crystal      string            `json:"crystal_state,omitempty"`
+}
+
+type practiceQuota struct {
+	Practice int
+	Hint     int
+	Solution int
+}
+
+type practiceIdem struct {
+	Hash    [32]byte
+	Status  int
+	Body    []byte
+	Expires time.Time
+	UserID  string
+	Op      string
+	Key     string
+}
+
+func examClauses(title string) []string {
+	parts := strings.FieldsFunc(title, func(r rune) bool {
+		switch r {
+		case '、', '，', ',', '；', ';', '／', '/':
+			return true
+		default:
+			return false
+		}
+	})
+	out := make([]string, 0, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part != "" {
+			out = append(out, part)
+		}
+	}
+	base := strings.TrimSpace(title)
+	if len(out) == 0 && base != "" {
+		out = append(out, base)
+	}
+	if base == "" && len(out) > 0 {
+		base = out[0]
+	}
+	// A single phrase still has three angles so single, multiple, and true/false all appear.
+	// Longer titles keep one card per clause, which is how a long set can spend the 15 focus.
+	for len(out) < 3 && base != "" {
+		out = append(out, base)
+	}
+	return out
+}
+
+func buildPracticeCards(packID, nodeID, title string) []practiceCard {
+	clauses := examClauses(title)
+	cards := make([]practiceCard, 0, len(clauses))
+	kinds := []string{"single_choice", "multiple_choice", "true_false"}
+	for i, clause := range clauses {
+		cards = append(cards, buildPracticeCard(packID, nodeID, title, clause, i, kinds[i%3]))
+	}
+	return cards
+}
+
+func buildPracticeCard(packID, nodeID, title, clause string, index int, kind string) practiceCard {
+	card := practiceCard{
+		ID:       newID("card_"),
+		PackID:   packID,
+		NodeID:   nodeID,
+		Position: index,
+		Type:     kind,
+		Title:    fmt.Sprintf("考点%d", index+1),
+	}
+	switch kind {
+	case "multiple_choice":
+		card.TypeLabel = "多选题"
+		card.Stem = fmt.Sprintf("多选题：关于「%s」的「%s」，哪些说法站得住？", title, clause)
+		card.Options = []practiceOption{
+			{ID: "a", Text: fmt.Sprintf("「%s」属于「%s」要记住的范围", clause, title)},
+			{ID: "b", Text: fmt.Sprintf("「%s」可以整段忽略", clause)},
+			{ID: "c", Text: fmt.Sprintf("考查「%s」时要看清「%s」", title, clause)},
+			{ID: "d", Text: fmt.Sprintf("「%s」和本知识点相反", clause)},
+		}
+		card.CorrectIDs = []string{"a", "c"}
+	case "true_false":
+		card.TypeLabel = "判断题"
+		card.Options = []practiceOption{{ID: "opt_right", Text: "正确"}, {ID: "opt_wrong", Text: "错误"}}
+		if index%2 == 0 {
+			card.Stem = fmt.Sprintf("「%s」是「%s」里需要掌握的内容。", clause, title)
+			card.CorrectIDs = []string{"opt_right"}
+		} else {
+			card.Stem = fmt.Sprintf("「%s」和「%s」毫无关系。", clause, title)
+			card.CorrectIDs = []string{"opt_wrong"}
+		}
+	default:
+		card.Type = "single_choice"
+		card.TypeLabel = "单选题"
+		card.Stem = fmt.Sprintf("关于「%s」，哪一项是在考查「%s」？", title, clause)
+		card.Options = []practiceOption{
+			{ID: "a", Text: fmt.Sprintf("要掌握「%s」里的「%s」", title, clause)},
+			{ID: "b", Text: fmt.Sprintf("「%s」和「%s」无关", title, clause)},
+			{ID: "c", Text: fmt.Sprintf("可以跳过「%s」", clause)},
+			{ID: "d", Text: fmt.Sprintf("「%s」不是这个知识点的内容", clause)},
+		}
+		card.CorrectIDs = []string{"a"}
+	}
+	return card
+}
+
+func practiceHintText(card practiceCard) string {
+	text := "先回到这个知识点本身，看选项有没有把范围说窄、说反，或扯到无关的内容。提示只帮你缩小范围。"
+	if card.Type == "true_false" {
+		text = "先判断这句话和知识点是否一致，再在「正确」和「错误」里选。提示不会替你宣布结果。"
+	}
+	for _, opt := range card.Options {
+		if text == opt.Text {
+			text += "请自己判断。"
+		}
+	}
+	text = strings.ReplaceAll(text, "正确答案是", "提示")
+	return text
+}
+
+func practiceSolutionText(card practiceCard) string {
+	correct := map[string]bool{}
+	for _, id := range card.CorrectIDs {
+		correct[id] = true
+	}
+	parts := make([]string, 0, len(card.CorrectIDs))
+	for _, opt := range card.Options {
+		if correct[opt.ID] {
+			parts = append(parts, opt.Text)
+		}
+	}
+	return "小松鼠把这题摊开：" + strings.Join(parts, "；") + "。其余说法把范围说窄、说反，或和这个知识点无关。"
+}
+
+func practiceFollowupText(previous, question string) string {
+	return previous + "\n\n追问：" + question + "\n小松鼠：还是抓住同一处，用更直白的话说，上面要记的内容不变。"
+}
+
+func gradePracticeCard(card practiceCard, selected []string) (bool, []practiceVerdict) {
+	correct := map[string]bool{}
+	for _, id := range card.CorrectIDs {
+		correct[id] = true
+	}
+	chosen := map[string]bool{}
+	for _, id := range selected {
+		chosen[id] = true
+	}
+	ok := len(chosen) == len(correct)
+	if ok {
+		for id := range chosen {
+			if !correct[id] {
+				ok = false
+				break
+			}
+		}
+	}
+	verdicts := make([]practiceVerdict, 0, len(card.Options))
+	for _, opt := range card.Options {
+		verdicts = append(verdicts, practiceVerdict{OptionID: opt.ID, Selected: chosen[opt.ID], IsCorrect: correct[opt.ID]})
+	}
+	return ok, verdicts
+}
+
+func (s *practiceSession) answerFor(cardID string) (practiceAnswer, bool) {
+	for _, answer := range s.Answers {
+		if answer.CardID == cardID {
+			return answer, true
+		}
+	}
+	return practiceAnswer{}, false
+}
+
+func (s *practiceSession) currentCard() (practiceCard, bool) {
+	for _, card := range s.Cards {
+		if _, done := s.answerFor(card.ID); !done {
+			return card, true
+		}
+	}
+	if len(s.Cards) == 0 {
+		return practiceCard{}, false
+	}
+	return s.Cards[len(s.Cards)-1], true
+}
+
+func (s *practiceSession) cardByID(id string) (practiceCard, bool) {
+	for _, card := range s.Cards {
+		if card.ID == id {
+			return card, true
+		}
+	}
+	return practiceCard{}, false
+}
+
+func clonePracticeSession(in *practiceSession) *practiceSession {
+	if in == nil {
+		return nil
+	}
+	raw, err := json.Marshal(in)
+	if err != nil {
+		return nil
+	}
+	var out practiceSession
+	if json.Unmarshal(raw, &out) != nil {
+		return nil
+	}
+	if out.Hints == nil {
+		out.Hints = map[string]string{}
+	}
+	if out.Solutions == nil {
+		out.Solutions = map[string]string{}
+	}
+	return &out
+}
+
+func clonePracticeCards(in []practiceCard) []practiceCard {
+	if in == nil {
+		return []practiceCard{}
+	}
+	raw, err := json.Marshal(in)
+	if err != nil {
+		return []practiceCard{}
+	}
+	var out []practiceCard
+	if json.Unmarshal(raw, &out) != nil || out == nil {
+		return []practiceCard{}
+	}
+	return out
+}
+
+func practiceRemaining(used int) int {
+	left := practiceDailyLimit - used
+	if left < 0 {
+		return 0
+	}
+	return left
+}

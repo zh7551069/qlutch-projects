@@ -189,3 +189,85 @@ CREATE TABLE IF NOT EXISTS knowledge_recording_idempotency (
     CHECK (op = 'notes'),
     CHECK (octet_length(body_hash) = 32)
 );
+
+-- qh-12 practice cards, generation jobs, sessions, daily limits, and focus cooldown.
+-- These tables are not the read-only practice-cards list schema and do not store
+-- next-review fields.
+
+CREATE TABLE IF NOT EXISTS knowledge_practice_cards (
+    card_id TEXT PRIMARY KEY,
+    pack_id TEXT NOT NULL REFERENCES knowledge_packs (pack_id),
+    node_id TEXT NOT NULL,
+    position INT NOT NULL,
+    card_type TEXT NOT NULL,
+    type_label TEXT NOT NULL,
+    stem TEXT NOT NULL,
+    options JSONB NOT NULL,
+    correct_option_ids JSONB NOT NULL,
+    CHECK (card_type IN ('single_choice', 'multiple_choice', 'true_false')),
+    CHECK (position >= 0),
+    CHECK (char_length(stem) > 0)
+);
+
+CREATE INDEX IF NOT EXISTS knowledge_practice_cards_node
+    ON knowledge_practice_cards (pack_id, node_id, position, card_id);
+
+CREATE TABLE IF NOT EXISTS knowledge_practice_gen_jobs (
+    job_id TEXT PRIMARY KEY,
+    pack_id TEXT NOT NULL REFERENCES knowledge_packs (pack_id),
+    user_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    node_filter TEXT NOT NULL DEFAULT '',
+    node_counts JSONB NOT NULL,
+    failure_code TEXT,
+    failure_message TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (status IN ('accepted', 'running', 'succeeded', 'failed_retryable', 'failed_terminal'))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS knowledge_practice_gen_one_active
+    ON knowledge_practice_gen_jobs (pack_id)
+    WHERE status IN ('accepted', 'running');
+
+CREATE TABLE IF NOT EXISTS knowledge_practice_sessions (
+    session_id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    pack_id TEXT NOT NULL,
+    node_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    payload JSONB NOT NULL,
+    CHECK (status IN ('in_progress', 'focus_exhausted', 'completed'))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS knowledge_practice_sessions_one_open
+    ON knowledge_practice_sessions (user_id)
+    WHERE status <> 'completed';
+
+CREATE TABLE IF NOT EXISTS knowledge_practice_quota (
+    user_id TEXT NOT NULL,
+    day_key TEXT NOT NULL,
+    practice_used INT NOT NULL DEFAULT 0,
+    hint_used INT NOT NULL DEFAULT 0,
+    solution_used INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, day_key),
+    CHECK (practice_used >= 0),
+    CHECK (hint_used >= 0),
+    CHECK (solution_used >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS knowledge_practice_focus (
+    user_id TEXT PRIMARY KEY,
+    ends_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS knowledge_practice_idem (
+    user_id TEXT NOT NULL,
+    op TEXT NOT NULL,
+    idem_key TEXT NOT NULL,
+    body_hash BYTEA NOT NULL,
+    status_code INT NOT NULL,
+    response JSONB NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (user_id, op, idem_key),
+    CHECK (octet_length(body_hash) = 32)
+);

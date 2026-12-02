@@ -24,6 +24,7 @@ struct PackNodeView: Identifiable {
     let crystal: String?
     let cardCount: Int
     let isCurrent: Bool
+    var parentId: String = ""
 }
 
 enum PackPageLogic {
@@ -81,6 +82,8 @@ enum PackPageLogic {
         if title.isEmpty { return "开始刷题" }
         return "攻克「\(title)」· 开始刷题"
     }
+
+    static func cardLine(_ count: Int) -> String { "\(count) 张题卡" }
 
     static func sheetPacks(packId: String, title: String) -> [KnownPack] {
         guard !packId.isEmpty else { return [] }
@@ -210,10 +213,15 @@ struct PackPage: View {
                 ReadingLayer(accessToken: accessToken, item: reading, onLeave: { self.reading = nil })
             }
             if practice {
-                PracticeExit(label: label, packId: packId, nodeId: current?.id, onLeave: { practice = false })
+                PracticeFlow(accessToken: accessToken, packId: packId, nodes: snap.nodes, onLeave: { practice = false })
             }
         }
-        .task(id: packId) { snap = await loadPack(accessToken: accessToken, packId: packId) }
+        .task(id: packId) {
+            snap = await loadPack(accessToken: accessToken, packId: packId)
+            if await PracticeRemote.generate(accessToken: accessToken, packId: packId) {
+                snap = await loadPack(accessToken: accessToken, packId: packId)
+            }
+        }
         .onChange(of: toast) { _, shown in
             if shown {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { toast = false }
@@ -285,7 +293,7 @@ struct PackPage: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(Array(points.enumerated()), id: \.element.id) { index, node in
-                        nodeRow(node.title, "\(node.cardCount) 张刷题卡", PackPageLogic.gemAsset(node.crystal), PackPageLogic.pad(mode, index), PackPageLogic.gemSize(mode, current: node.isCurrent), node.isCurrent && mode == .progress, node.crystal == "mastered" || node.isCurrent)
+                        nodeRow(node.title, PackPageLogic.cardLine(node.cardCount), PackPageLogic.gemAsset(node.crystal), PackPageLogic.pad(mode, index), PackPageLogic.gemSize(mode, current: node.isCurrent), node.isCurrent && mode == .progress, node.crystal == "mastered" || node.isCurrent)
                             .id(node.id)
                     }
                     nodeRow(PackPageLogic.manualTitle, PackPageLogic.manualMeta, PackPageLogic.gemManual, PackPageLogic.pad(mode, points.count), 56, false, false)
@@ -529,30 +537,6 @@ private struct ReadingLayer: View {
     }
 }
 
-private struct PracticeExit: View {
-    let label: String
-    let packId: String
-    let nodeId: String?
-    let onLeave: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Button(action: onLeave) {
-                Image(systemName: "chevron.left").frame(width: 40, height: 40).background(Color.white, in: Circle())
-            }
-            Text(label).font(qlutchFont("NotoSansSC-SemiBold", 18)).padding(.top, 24)
-            Text(packId).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(Color(red: 146 / 255, green: 152 / 255, blue: 188 / 255))
-            if let nodeId, !nodeId.isEmpty {
-                Text(nodeId).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(Color(red: 146 / 255, green: 152 / 255, blue: 188 / 255))
-            }
-            Spacer()
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(red: 246 / 255, green: 248 / 255, blue: 1).ignoresSafeArea())
-    }
-}
-
 private enum PackImage {
     static func uiImage(_ name: String) -> UIImage? {
         if let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "PackAssets") {
@@ -569,7 +553,7 @@ private func loadPack(accessToken: String, packId: String) async -> PackSnapshot
     }
     let map = try? await api.getKnowledgePackMap(pack_id: packId, bearer: accessToken)
     let nodes = (map?.body.nodes ?? []).map { node in
-        PackNodeView(id: node.node_id, kind: node.kind, title: node.title, crystal: node.crystal_state, cardCount: node.practice_card_count ?? 0, isCurrent: node.is_current == true)
+        PackNodeView(id: node.node_id, kind: node.kind, title: node.title, crystal: node.crystal_state, cardCount: node.practice_card_count ?? 0, isCurrent: node.is_current == true, parentId: node.parent_id ?? "")
     }
     let materials = (try? await api.listKnowledgePackMaterials(pack_id: packId, bearer: accessToken))?.body.items ?? []
     let cards = (try? await api.listKnowledgePackPracticeCards(pack_id: packId, bearer: accessToken))?.body.items ?? []

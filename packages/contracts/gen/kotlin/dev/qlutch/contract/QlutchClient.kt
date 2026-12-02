@@ -153,6 +153,39 @@ object ChatGiftKindValues {
     const val ChatGiftKindSuperHeart: String = "super_heart"
 }
 
+typealias PracticeCardGenerationStatus = String
+
+object PracticeCardGenerationStatusValues {
+    const val PracticeCardGenerationStatusAccepted: String = "accepted"
+    const val PracticeCardGenerationStatusRunning: String = "running"
+    const val PracticeCardGenerationStatusSucceeded: String = "succeeded"
+    const val PracticeCardGenerationStatusFailedRetryable: String = "failed_retryable"
+    const val PracticeCardGenerationStatusFailedTerminal: String = "failed_terminal"
+}
+
+typealias PracticeSessionStatus = String
+
+object PracticeSessionStatusValues {
+    const val PracticeSessionStatusInProgress: String = "in_progress"
+    const val PracticeSessionStatusFocusExhausted: String = "focus_exhausted"
+    const val PracticeSessionStatusCompleted: String = "completed"
+}
+
+typealias PracticeCardType = String
+
+object PracticeCardTypeValues {
+    const val PracticeCardTypeSingleChoice: String = "single_choice"
+    const val PracticeCardTypeMultipleChoice: String = "multiple_choice"
+    const val PracticeCardTypeTrueFalse: String = "true_false"
+}
+
+typealias PracticeAnswerAction = String
+
+object PracticeAnswerActionValues {
+    const val PracticeAnswerActionNext: String = "next"
+    const val PracticeAnswerActionSubmit: String = "submit"
+}
+
 class HealthStatus(
     val status: String
 ) {
@@ -2582,6 +2615,622 @@ fun parseChatGiftObject(root: JSONObject): ChatGift {
     )
 }
 
+class PracticeCardGenerationRequest(
+    val node_id: String?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        if (node_id != null) out.put("node_id", node_id)
+        return out
+    }
+}
+
+fun parsePracticeCardGenerationRequest(text: String): PracticeCardGenerationRequest {
+    return parsePracticeCardGenerationRequestObject(JSONObject(text))
+}
+
+fun parsePracticeCardGenerationRequestObject(root: JSONObject): PracticeCardGenerationRequest {
+    return PracticeCardGenerationRequest(
+        if (root.has("node_id") && !root.isNull("node_id")) root.getString("node_id") else null
+    )
+}
+
+class PracticeNodeCardCount(
+    val node_id: String,
+    val exam_point_count: Long,
+    val practice_card_count: Long
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("node_id", node_id)
+    out.put("exam_point_count", exam_point_count)
+    out.put("practice_card_count", practice_card_count)
+        return out
+    }
+}
+
+fun parsePracticeNodeCardCount(text: String): PracticeNodeCardCount {
+    return parsePracticeNodeCardCountObject(JSONObject(text))
+}
+
+fun parsePracticeNodeCardCountObject(root: JSONObject): PracticeNodeCardCount {
+    return PracticeNodeCardCount(
+        root.getString("node_id"),
+        root.getLong("exam_point_count"),
+        root.getLong("practice_card_count")
+    )
+}
+
+class PracticeCardGenerationJob(
+    val job_id: String,
+    val pack_id: String,
+    val status: String,
+    val node_counts: List<PracticeNodeCardCount>,
+    val failure_code: String?,
+    val failure_message: String?,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("job_id", job_id)
+    out.put("pack_id", pack_id)
+    out.put("status", status)
+    out.put("node_counts", node_counts)
+    if (failure_code != null) out.put("failure_code", failure_code)
+    if (failure_message != null) out.put("failure_message", failure_message)
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parsePracticeCardGenerationJob(text: String): PracticeCardGenerationJob {
+    return parsePracticeCardGenerationJobObject(JSONObject(text))
+}
+
+fun parsePracticeCardGenerationJobObject(root: JSONObject): PracticeCardGenerationJob {
+    return PracticeCardGenerationJob(
+        root.getString("job_id"),
+        root.getString("pack_id"),
+        root.getString("status"),
+        readPracticeNodeCardCountArray(root, "node_counts"),
+        if (root.has("failure_code") && !root.isNull("failure_code")) root.getString("failure_code") else null,
+        if (root.has("failure_message") && !root.isNull("failure_message")) root.getString("failure_message") else null,
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
+class PracticeSessionCreateRequest(
+    val node_id: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("node_id", node_id)
+        return out
+    }
+}
+
+fun parsePracticeSessionCreateRequest(text: String): PracticeSessionCreateRequest {
+    return parsePracticeSessionCreateRequestObject(JSONObject(text))
+}
+
+fun parsePracticeSessionCreateRequestObject(root: JSONObject): PracticeSessionCreateRequest {
+    return PracticeSessionCreateRequest(
+        root.getString("node_id")
+    )
+}
+
+class PracticeOption(
+    val option_id: String,
+    val text: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("option_id", option_id)
+    out.put("text", text)
+        return out
+    }
+}
+
+fun parsePracticeOption(text: String): PracticeOption {
+    return parsePracticeOptionObject(JSONObject(text))
+}
+
+fun parsePracticeOptionObject(root: JSONObject): PracticeOption {
+    return PracticeOption(
+        root.getString("option_id"),
+        root.getString("text")
+    )
+}
+
+class PracticeOptionVerdict(
+    val option_id: String,
+    val selected: Boolean,
+    val is_correct: Boolean
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("option_id", option_id)
+    out.put("selected", selected)
+    out.put("is_correct", is_correct)
+        return out
+    }
+}
+
+fun parsePracticeOptionVerdict(text: String): PracticeOptionVerdict {
+    return parsePracticeOptionVerdictObject(JSONObject(text))
+}
+
+fun parsePracticeOptionVerdictObject(root: JSONObject): PracticeOptionVerdict {
+    return PracticeOptionVerdict(
+        root.getString("option_id"),
+        root.getBoolean("selected"),
+        root.getBoolean("is_correct")
+    )
+}
+
+class PracticeSessionCard(
+    val card_id: String,
+    val node_id: String,
+    val position: Long,
+    val type: String,
+    val type_label: String?,
+    val stem: String,
+    val options: List<PracticeOption>,
+    val is_last: Boolean,
+    val selected_option_ids: List<String>?,
+    val correct: Boolean?,
+    val correct_option_ids: List<String>?,
+    val option_verdicts: List<PracticeOptionVerdict>?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("card_id", card_id)
+    out.put("node_id", node_id)
+    out.put("position", position)
+    out.put("type", type)
+    if (type_label != null) out.put("type_label", type_label)
+    out.put("stem", stem)
+    out.put("options", options)
+    out.put("is_last", is_last)
+    if (selected_option_ids != null) out.put("selected_option_ids", JSONArray(selected_option_ids))
+    if (correct != null) out.put("correct", correct)
+    if (correct_option_ids != null) out.put("correct_option_ids", JSONArray(correct_option_ids))
+    if (option_verdicts != null) out.put("option_verdicts", JSONArray(option_verdicts))
+        return out
+    }
+}
+
+fun parsePracticeSessionCard(text: String): PracticeSessionCard {
+    return parsePracticeSessionCardObject(JSONObject(text))
+}
+
+fun parsePracticeSessionCardObject(root: JSONObject): PracticeSessionCard {
+    return PracticeSessionCard(
+        root.getString("card_id"),
+        root.getString("node_id"),
+        root.getLong("position"),
+        root.getString("type"),
+        if (root.has("type_label") && !root.isNull("type_label")) root.getString("type_label") else null,
+        root.getString("stem"),
+        readPracticeOptionArray(root, "options"),
+        root.getBoolean("is_last"),
+        if (root.has("selected_option_ids") && !root.isNull("selected_option_ids")) readValueArray(root, "selected_option_ids") else null,
+        if (root.has("correct") && !root.isNull("correct")) root.getBoolean("correct") else null,
+        if (root.has("correct_option_ids") && !root.isNull("correct_option_ids")) readValueArray(root, "correct_option_ids") else null,
+        if (root.has("option_verdicts") && !root.isNull("option_verdicts")) readPracticeOptionVerdictArray(root, "option_verdicts") else null
+    )
+}
+
+class PracticeSession(
+    val session_id: String,
+    val pack_id: String,
+    val node_id: String,
+    val status: String,
+    val mode_label: String,
+    val focus_remaining: Long,
+    val combo: Long,
+    val max_combo: Long,
+    val elapsed_ms: Long,
+    val answered_count: Long,
+    val total_count: Long,
+    val current_card_id: String,
+    val hint_remaining_today: Long,
+    val solution_remaining_today: Long,
+    val practice_remaining_today: Long,
+    val experience: Long,
+    val cards: List<PracticeSessionCard>,
+    val focus_cooldown_ends_at: String?,
+    val wallet: WalletSummary,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("session_id", session_id)
+    out.put("pack_id", pack_id)
+    out.put("node_id", node_id)
+    out.put("status", status)
+    out.put("mode_label", mode_label)
+    out.put("focus_remaining", focus_remaining)
+    out.put("combo", combo)
+    out.put("max_combo", max_combo)
+    out.put("elapsed_ms", elapsed_ms)
+    out.put("answered_count", answered_count)
+    out.put("total_count", total_count)
+    out.put("current_card_id", current_card_id)
+    out.put("hint_remaining_today", hint_remaining_today)
+    out.put("solution_remaining_today", solution_remaining_today)
+    out.put("practice_remaining_today", practice_remaining_today)
+    out.put("experience", experience)
+    out.put("cards", cards)
+    if (focus_cooldown_ends_at != null) out.put("focus_cooldown_ends_at", focus_cooldown_ends_at)
+    out.put("wallet", wallet.toJSON())
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parsePracticeSession(text: String): PracticeSession {
+    return parsePracticeSessionObject(JSONObject(text))
+}
+
+fun parsePracticeSessionObject(root: JSONObject): PracticeSession {
+    return PracticeSession(
+        root.getString("session_id"),
+        root.getString("pack_id"),
+        root.getString("node_id"),
+        root.getString("status"),
+        root.getString("mode_label"),
+        root.getLong("focus_remaining"),
+        root.getLong("combo"),
+        root.getLong("max_combo"),
+        root.getLong("elapsed_ms"),
+        root.getLong("answered_count"),
+        root.getLong("total_count"),
+        root.getString("current_card_id"),
+        root.getLong("hint_remaining_today"),
+        root.getLong("solution_remaining_today"),
+        root.getLong("practice_remaining_today"),
+        root.getLong("experience"),
+        readPracticeSessionCardArray(root, "cards"),
+        if (root.has("focus_cooldown_ends_at") && !root.isNull("focus_cooldown_ends_at")) root.getString("focus_cooldown_ends_at") else null,
+        parseWalletSummaryObject(root.getJSONObject("wallet")),
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
+class PracticeActiveSessionResponse(
+    val pack_id: String,
+    val session: PracticeSession?,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("pack_id", pack_id)
+    if (session != null) out.put("session", session.toJSON())
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parsePracticeActiveSessionResponse(text: String): PracticeActiveSessionResponse {
+    return parsePracticeActiveSessionResponseObject(JSONObject(text))
+}
+
+fun parsePracticeActiveSessionResponseObject(root: JSONObject): PracticeActiveSessionResponse {
+    return PracticeActiveSessionResponse(
+        root.getString("pack_id"),
+        if (root.has("session") && !root.isNull("session")) parsePracticeSessionObject(root.getJSONObject("session")) else null,
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
+class PracticeAnswerRequest(
+    val card_id: String,
+    val selected_option_ids: List<String>,
+    val action: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("card_id", card_id)
+    out.put("selected_option_ids", selected_option_ids)
+    out.put("action", action)
+        return out
+    }
+}
+
+fun parsePracticeAnswerRequest(text: String): PracticeAnswerRequest {
+    return parsePracticeAnswerRequestObject(JSONObject(text))
+}
+
+fun parsePracticeAnswerRequestObject(root: JSONObject): PracticeAnswerRequest {
+    return PracticeAnswerRequest(
+        root.getString("card_id"),
+        readValueArray(root, "selected_option_ids"),
+        root.getString("action")
+    )
+}
+
+class PracticeSessionResult(
+    val session_id: String,
+    val pack_id: String,
+    val node_id: String,
+    val correct_count: Long,
+    val wrong_count: Long,
+    val total_count: Long,
+    val elapsed_ms: Long,
+    val coins_earned: Long,
+    val experience: Long,
+    val max_combo: Long,
+    val crystal_state: String,
+    val check_in_feedback: Boolean,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("session_id", session_id)
+    out.put("pack_id", pack_id)
+    out.put("node_id", node_id)
+    out.put("correct_count", correct_count)
+    out.put("wrong_count", wrong_count)
+    out.put("total_count", total_count)
+    out.put("elapsed_ms", elapsed_ms)
+    out.put("coins_earned", coins_earned)
+    out.put("experience", experience)
+    out.put("max_combo", max_combo)
+    out.put("crystal_state", crystal_state)
+    out.put("check_in_feedback", check_in_feedback)
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parsePracticeSessionResult(text: String): PracticeSessionResult {
+    return parsePracticeSessionResultObject(JSONObject(text))
+}
+
+fun parsePracticeSessionResultObject(root: JSONObject): PracticeSessionResult {
+    return PracticeSessionResult(
+        root.getString("session_id"),
+        root.getString("pack_id"),
+        root.getString("node_id"),
+        root.getLong("correct_count"),
+        root.getLong("wrong_count"),
+        root.getLong("total_count"),
+        root.getLong("elapsed_ms"),
+        root.getLong("coins_earned"),
+        root.getLong("experience"),
+        root.getLong("max_combo"),
+        root.getString("crystal_state"),
+        root.getBoolean("check_in_feedback"),
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
+class PracticeAnswerResponse(
+    val session_id: String,
+    val card_id: String,
+    val correct: Boolean,
+    val selected_option_ids: List<String>,
+    val correct_option_ids: List<String>,
+    val option_verdicts: List<PracticeOptionVerdict>,
+    val is_last: Boolean,
+    val action: String,
+    val focus_remaining: Long,
+    val combo: Long,
+    val max_combo: Long,
+    val combo_hit_3: Boolean,
+    val experience: Long,
+    val experience_delta: Long,
+    val coins_delta: Long,
+    val answered_count: Long,
+    val total_count: Long,
+    val session_status: String,
+    val elapsed_ms: Long,
+    val result: PracticeSessionResult?,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("session_id", session_id)
+    out.put("card_id", card_id)
+    out.put("correct", correct)
+    out.put("selected_option_ids", selected_option_ids)
+    out.put("correct_option_ids", correct_option_ids)
+    out.put("option_verdicts", option_verdicts)
+    out.put("is_last", is_last)
+    out.put("action", action)
+    out.put("focus_remaining", focus_remaining)
+    out.put("combo", combo)
+    out.put("max_combo", max_combo)
+    out.put("combo_hit_3", combo_hit_3)
+    out.put("experience", experience)
+    out.put("experience_delta", experience_delta)
+    out.put("coins_delta", coins_delta)
+    out.put("answered_count", answered_count)
+    out.put("total_count", total_count)
+    out.put("session_status", session_status)
+    out.put("elapsed_ms", elapsed_ms)
+    if (result != null) out.put("result", result.toJSON())
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parsePracticeAnswerResponse(text: String): PracticeAnswerResponse {
+    return parsePracticeAnswerResponseObject(JSONObject(text))
+}
+
+fun parsePracticeAnswerResponseObject(root: JSONObject): PracticeAnswerResponse {
+    return PracticeAnswerResponse(
+        root.getString("session_id"),
+        root.getString("card_id"),
+        root.getBoolean("correct"),
+        readValueArray(root, "selected_option_ids"),
+        readValueArray(root, "correct_option_ids"),
+        readPracticeOptionVerdictArray(root, "option_verdicts"),
+        root.getBoolean("is_last"),
+        root.getString("action"),
+        root.getLong("focus_remaining"),
+        root.getLong("combo"),
+        root.getLong("max_combo"),
+        root.getBoolean("combo_hit_3"),
+        root.getLong("experience"),
+        root.getLong("experience_delta"),
+        root.getLong("coins_delta"),
+        root.getLong("answered_count"),
+        root.getLong("total_count"),
+        root.getString("session_status"),
+        root.getLong("elapsed_ms"),
+        if (root.has("result") && !root.isNull("result")) parsePracticeSessionResultObject(root.getJSONObject("result")) else null,
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
+class PracticeCardRefRequest(
+    val card_id: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("card_id", card_id)
+        return out
+    }
+}
+
+fun parsePracticeCardRefRequest(text: String): PracticeCardRefRequest {
+    return parsePracticeCardRefRequestObject(JSONObject(text))
+}
+
+fun parsePracticeCardRefRequestObject(root: JSONObject): PracticeCardRefRequest {
+    return PracticeCardRefRequest(
+        root.getString("card_id")
+    )
+}
+
+class PracticeHintResponse(
+    val card_id: String,
+    val hint_text: String,
+    val hint_remaining_today: Long,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("card_id", card_id)
+    out.put("hint_text", hint_text)
+    out.put("hint_remaining_today", hint_remaining_today)
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parsePracticeHintResponse(text: String): PracticeHintResponse {
+    return parsePracticeHintResponseObject(JSONObject(text))
+}
+
+fun parsePracticeHintResponseObject(root: JSONObject): PracticeHintResponse {
+    return PracticeHintResponse(
+        root.getString("card_id"),
+        root.getString("hint_text"),
+        root.getLong("hint_remaining_today"),
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
+class PracticeSolutionFollowupRequest(
+    val card_id: String,
+    val question: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("card_id", card_id)
+    out.put("question", question)
+        return out
+    }
+}
+
+fun parsePracticeSolutionFollowupRequest(text: String): PracticeSolutionFollowupRequest {
+    return parsePracticeSolutionFollowupRequestObject(JSONObject(text))
+}
+
+fun parsePracticeSolutionFollowupRequestObject(root: JSONObject): PracticeSolutionFollowupRequest {
+    return PracticeSolutionFollowupRequest(
+        root.getString("card_id"),
+        root.getString("question")
+    )
+}
+
+class PracticeSolutionResponse(
+    val card_id: String,
+    val attribution: String,
+    val body: String,
+    val solution_remaining_today: Long,
+    val account: AccountSummary,
+    val next_step: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("card_id", card_id)
+    out.put("attribution", attribution)
+    out.put("body", body)
+    out.put("solution_remaining_today", solution_remaining_today)
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
+        return out
+    }
+}
+
+fun parsePracticeSolutionResponse(text: String): PracticeSolutionResponse {
+    return parsePracticeSolutionResponseObject(JSONObject(text))
+}
+
+fun parsePracticeSolutionResponseObject(root: JSONObject): PracticeSolutionResponse {
+    return PracticeSolutionResponse(
+        root.getString("card_id"),
+        root.getString("attribution"),
+        root.getString("body"),
+        root.getLong("solution_remaining_today"),
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
+    )
+}
+
+class PracticeFocusSkipRequest(
+    val method: String
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("method", method)
+        return out
+    }
+}
+
+fun parsePracticeFocusSkipRequest(text: String): PracticeFocusSkipRequest {
+    return parsePracticeFocusSkipRequestObject(JSONObject(text))
+}
+
+fun parsePracticeFocusSkipRequestObject(root: JSONObject): PracticeFocusSkipRequest {
+    return PracticeFocusSkipRequest(
+        root.getString("method")
+    )
+}
+
 class ErrorBody(
     val error: ErrorBodyError,
     val request_id: String
@@ -3107,6 +3756,111 @@ class QlutchClient(private val baseUrl: String) {
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
 
+    fun createPracticeCardGeneration(pack_id: String, idempotencyKey: String, body: PracticeCardGenerationRequest, requestId: String = "", bearer: String = ""): ApiResponse<PracticeCardGenerationJob> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/practice-card-generations", body.toJSON().toString(), headers)
+        val parsed = parsePracticeCardGenerationJob(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun getPracticeCardGenerationJob(job_id: String, requestId: String = "", bearer: String = ""): ApiResponse<PracticeCardGenerationJob> {
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", "/v1/knowledge/practice-card-generation-jobs/" + java.net.URLEncoder.encode(job_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "", null, headers)
+        val parsed = parsePracticeCardGenerationJob(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createPracticeSession(pack_id: String, idempotencyKey: String, body: PracticeSessionCreateRequest, requestId: String = "", bearer: String = ""): ApiResponse<PracticeSession> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/practice-sessions", body.toJSON().toString(), headers)
+        val parsed = parsePracticeSession(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun getActivePracticeSession(pack_id: String, requestId: String = "", bearer: String = ""): ApiResponse<PracticeActiveSessionResponse> {
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/practice-sessions/active", null, headers)
+        val parsed = parsePracticeActiveSessionResponse(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun getPracticeSession(session_id: String, requestId: String = "", bearer: String = ""): ApiResponse<PracticeSession> {
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "", null, headers)
+        val parsed = parsePracticeSession(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun submitPracticeAnswer(session_id: String, idempotencyKey: String, body: PracticeAnswerRequest, requestId: String = "", bearer: String = ""): ApiResponse<PracticeAnswerResponse> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/answers", body.toJSON().toString(), headers)
+        val parsed = parsePracticeAnswerResponse(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createPracticeHint(session_id: String, idempotencyKey: String, body: PracticeCardRefRequest, requestId: String = "", bearer: String = ""): ApiResponse<PracticeHintResponse> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/hints", body.toJSON().toString(), headers)
+        val parsed = parsePracticeHintResponse(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createPracticeSolution(session_id: String, idempotencyKey: String, body: PracticeCardRefRequest, requestId: String = "", bearer: String = ""): ApiResponse<PracticeSolutionResponse> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/solutions", body.toJSON().toString(), headers)
+        val parsed = parsePracticeSolutionResponse(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createPracticeSolutionFollowup(session_id: String, idempotencyKey: String, body: PracticeSolutionFollowupRequest, requestId: String = "", bearer: String = ""): ApiResponse<PracticeSolutionResponse> {
+        val headers = linkedMapOf<String, String>()
+        headers["Idempotency-Key"] = idempotencyKey
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/solution-followups", body.toJSON().toString(), headers)
+        val parsed = parsePracticeSolutionResponse(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun getPracticeSessionResult(session_id: String, requestId: String = "", bearer: String = ""): ApiResponse<PracticeSessionResult> {
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("GET", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/result", null, headers)
+        val parsed = parsePracticeSessionResult(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createPracticeFocusSkip(session_id: String, body: PracticeFocusSkipRequest, requestId: String = "", bearer: String = ""): ApiResponse<Empty> {
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/focus-skips", body.toJSON().toString(), headers)
+        val parsed = Empty()
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
     private fun request(method: String, path: String, body: String? = null, headers: Map<String, String> = emptyMap()): RawResponse {
         val connection = (URI(baseUrl.trimEnd('/') + path).toURL().openConnection() as HttpURLConnection)
         try {
@@ -3289,6 +4043,46 @@ private fun readChatMessageArray(root: JSONObject, name: String): List<ChatMessa
     val out = ArrayList<ChatMessage>()
     for (i in 0 until arr.length()) {
         out.add(parseChatMessageObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readPracticeNodeCardCountArray(root: JSONObject, name: String): List<PracticeNodeCardCount> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<PracticeNodeCardCount>()
+    for (i in 0 until arr.length()) {
+        out.add(parsePracticeNodeCardCountObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readPracticeOptionArray(root: JSONObject, name: String): List<PracticeOption> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<PracticeOption>()
+    for (i in 0 until arr.length()) {
+        out.add(parsePracticeOptionObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readPracticeOptionVerdictArray(root: JSONObject, name: String): List<PracticeOptionVerdict> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<PracticeOptionVerdict>()
+    for (i in 0 until arr.length()) {
+        out.add(parsePracticeOptionVerdictObject(arr.getJSONObject(i)))
+    }
+    return out
+}
+
+private fun readPracticeSessionCardArray(root: JSONObject, name: String): List<PracticeSessionCard> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<PracticeSessionCard>()
+    for (i in 0 until arr.length()) {
+        out.add(parsePracticeSessionCardObject(arr.getJSONObject(i)))
     }
     return out
 }

@@ -49,6 +49,8 @@ android {
     androidResources {
         noCompress += "mp4"
         noCompress += "gif"
+        noCompress += "webm"
+        noCompress += "webp"
     }
 
     testOptions {

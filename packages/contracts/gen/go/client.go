@@ -792,6 +792,229 @@ type ChatGift struct {
 	Coins_spent int64        `json:"coins_spent"`
 }
 
+type PracticeCardGenerationRequest struct {
+	Node_id *string `json:"node_id,omitempty"`
+}
+
+type PracticeCardGenerationStatus string
+
+const (
+	PracticeCardGenerationStatusAccepted        PracticeCardGenerationStatus = "accepted"
+	PracticeCardGenerationStatusRunning         PracticeCardGenerationStatus = "running"
+	PracticeCardGenerationStatusSucceeded       PracticeCardGenerationStatus = "succeeded"
+	PracticeCardGenerationStatusFailedRetryable PracticeCardGenerationStatus = "failed_retryable"
+	PracticeCardGenerationStatusFailedTerminal  PracticeCardGenerationStatus = "failed_terminal"
+)
+
+type PracticeNodeCardCount struct {
+	Node_id             string `json:"node_id"`
+	Exam_point_count    int64  `json:"exam_point_count"`
+	Practice_card_count int64  `json:"practice_card_count"`
+}
+
+type PracticeCardGenerationJob struct {
+	Job_id          string                       `json:"job_id"`
+	Pack_id         string                       `json:"pack_id"`
+	Status          PracticeCardGenerationStatus `json:"status"`
+	Node_counts     []PracticeNodeCardCount      `json:"node_counts"`
+	Failure_code    *string                      `json:"failure_code"`
+	Failure_message *string                      `json:"failure_message"`
+	Account         AccountSummary               `json:"account"`
+	Next_step       NextStep                     `json:"next_step"`
+}
+
+type PracticeSessionCreateRequest struct {
+	Node_id string `json:"node_id"`
+}
+
+type PracticeSessionStatus string
+
+const (
+	PracticeSessionStatusInProgress     PracticeSessionStatus = "in_progress"
+	PracticeSessionStatusFocusExhausted PracticeSessionStatus = "focus_exhausted"
+	PracticeSessionStatusCompleted      PracticeSessionStatus = "completed"
+)
+
+type PracticeCardType string
+
+const (
+	PracticeCardTypeSingleChoice   PracticeCardType = "single_choice"
+	PracticeCardTypeMultipleChoice PracticeCardType = "multiple_choice"
+	PracticeCardTypeTrueFalse      PracticeCardType = "true_false"
+)
+
+type PracticeOption struct {
+	Option_id string `json:"option_id"`
+	Text      string `json:"text"`
+}
+
+type PracticeOptionVerdict struct {
+	Option_id  string `json:"option_id"`
+	Selected   bool   `json:"selected"`
+	Is_correct bool   `json:"is_correct"`
+}
+
+type PracticeSessionCard struct {
+	Card_id             string                  `json:"card_id"`
+	Node_id             string                  `json:"node_id"`
+	Position            int64                   `json:"position"`
+	Type                PracticeCardType        `json:"type"`
+	Type_label          *string                 `json:"type_label,omitempty"`
+	Stem                string                  `json:"stem"`
+	Options             []PracticeOption        `json:"options"`
+	Is_last             bool                    `json:"is_last"`
+	Selected_option_ids []string                `json:"selected_option_ids,omitempty"`
+	Correct             *bool                   `json:"correct,omitempty"`
+	Correct_option_ids  []string                `json:"correct_option_ids,omitempty"`
+	Option_verdicts     []PracticeOptionVerdict `json:"option_verdicts,omitempty"`
+}
+
+type PracticeSession struct {
+	Session_id               string                `json:"session_id"`
+	Pack_id                  string                `json:"pack_id"`
+	Node_id                  string                `json:"node_id"`
+	Status                   PracticeSessionStatus `json:"status"`
+	Mode_label               string                `json:"mode_label"`
+	Focus_remaining          int64                 `json:"focus_remaining"`
+	Combo                    int64                 `json:"combo"`
+	Max_combo                int64                 `json:"max_combo"`
+	Elapsed_ms               int64                 `json:"elapsed_ms"`
+	Answered_count           int64                 `json:"answered_count"`
+	Total_count              int64                 `json:"total_count"`
+	Current_card_id          string                `json:"current_card_id"`
+	Hint_remaining_today     int64                 `json:"hint_remaining_today"`
+	Solution_remaining_today int64                 `json:"solution_remaining_today"`
+	Practice_remaining_today int64                 `json:"practice_remaining_today"`
+	Experience               int64                 `json:"experience"`
+	Cards                    []PracticeSessionCard `json:"cards"`
+	Focus_cooldown_ends_at   *string               `json:"focus_cooldown_ends_at,omitempty"`
+	Wallet                   WalletSummary         `json:"wallet"`
+	Account                  AccountSummary        `json:"account"`
+	Next_step                NextStep              `json:"next_step"`
+}
+
+const (
+	PracticeSessionMode_labelValue  = "强化记忆"
+	PracticeSessionExperienceValue0 = "0"
+)
+
+type PracticeActiveSessionResponse struct {
+	Pack_id   string           `json:"pack_id"`
+	Session   *PracticeSession `json:"session"`
+	Account   AccountSummary   `json:"account"`
+	Next_step NextStep         `json:"next_step"`
+}
+
+type PracticeAnswerRequest struct {
+	Card_id             string   `json:"card_id"`
+	Selected_option_ids []string `json:"selected_option_ids"`
+	Action              string   `json:"action"`
+}
+
+const (
+	PracticeAnswerRequestActionNext   = "next"
+	PracticeAnswerRequestActionSubmit = "submit"
+)
+
+type PracticeAnswerAction string
+
+const (
+	PracticeAnswerActionNext   PracticeAnswerAction = "next"
+	PracticeAnswerActionSubmit PracticeAnswerAction = "submit"
+)
+
+type PracticeSessionResult struct {
+	Session_id        string         `json:"session_id"`
+	Pack_id           string         `json:"pack_id"`
+	Node_id           string         `json:"node_id"`
+	Correct_count     int64          `json:"correct_count"`
+	Wrong_count       int64          `json:"wrong_count"`
+	Total_count       int64          `json:"total_count"`
+	Elapsed_ms        int64          `json:"elapsed_ms"`
+	Coins_earned      int64          `json:"coins_earned"`
+	Experience        int64          `json:"experience"`
+	Max_combo         int64          `json:"max_combo"`
+	Crystal_state     string         `json:"crystal_state"`
+	Check_in_feedback bool           `json:"check_in_feedback"`
+	Account           AccountSummary `json:"account"`
+	Next_step         NextStep       `json:"next_step"`
+}
+
+const (
+	PracticeSessionResultExperienceValue0         = "0"
+	PracticeSessionResultCrystal_stateHalfCleared = "half_cleared"
+	PracticeSessionResultCrystal_stateMastered    = "mastered"
+)
+
+type PracticeAnswerResponse struct {
+	Session_id          string                  `json:"session_id"`
+	Card_id             string                  `json:"card_id"`
+	Correct             bool                    `json:"correct"`
+	Selected_option_ids []string                `json:"selected_option_ids"`
+	Correct_option_ids  []string                `json:"correct_option_ids"`
+	Option_verdicts     []PracticeOptionVerdict `json:"option_verdicts"`
+	Is_last             bool                    `json:"is_last"`
+	Action              PracticeAnswerAction    `json:"action"`
+	Focus_remaining     int64                   `json:"focus_remaining"`
+	Combo               int64                   `json:"combo"`
+	Max_combo           int64                   `json:"max_combo"`
+	Combo_hit_3         bool                    `json:"combo_hit_3"`
+	Experience          int64                   `json:"experience"`
+	Experience_delta    int64                   `json:"experience_delta"`
+	Coins_delta         int64                   `json:"coins_delta"`
+	Answered_count      int64                   `json:"answered_count"`
+	Total_count         int64                   `json:"total_count"`
+	Session_status      PracticeSessionStatus   `json:"session_status"`
+	Elapsed_ms          int64                   `json:"elapsed_ms"`
+	Result              *PracticeSessionResult  `json:"result,omitempty"`
+	Account             AccountSummary          `json:"account"`
+	Next_step           NextStep                `json:"next_step"`
+}
+
+const (
+	PracticeAnswerResponseExperienceValue0       = "0"
+	PracticeAnswerResponseExperience_deltaValue0 = "0"
+)
+
+type PracticeCardRefRequest struct {
+	Card_id string `json:"card_id"`
+}
+
+type PracticeHintResponse struct {
+	Card_id              string         `json:"card_id"`
+	Hint_text            string         `json:"hint_text"`
+	Hint_remaining_today int64          `json:"hint_remaining_today"`
+	Account              AccountSummary `json:"account"`
+	Next_step            NextStep       `json:"next_step"`
+}
+
+type PracticeSolutionFollowupRequest struct {
+	Card_id  string `json:"card_id"`
+	Question string `json:"question"`
+}
+
+type PracticeSolutionResponse struct {
+	Card_id                  string         `json:"card_id"`
+	Attribution              string         `json:"attribution"`
+	Body                     string         `json:"body"`
+	Solution_remaining_today int64          `json:"solution_remaining_today"`
+	Account                  AccountSummary `json:"account"`
+	Next_step                NextStep       `json:"next_step"`
+}
+
+const (
+	PracticeSolutionResponseAttributionQlutch = "Qlutch"
+)
+
+type PracticeFocusSkipRequest struct {
+	Method string `json:"method"`
+}
+
+const (
+	PracticeFocusSkipRequestMethodCoins = "coins"
+	PracticeFocusSkipRequestMethodVip   = "vip"
+)
+
 type ErrorBody struct {
 	Error      ErrorBodyError `json:"error"`
 	Request_id string         `json:"request_id"`
@@ -832,6 +1055,20 @@ const (
 	ErrorBodyErrorCodeWALLETINSUFFICIENTCOINS       = "WALLET_INSUFFICIENT_COINS"
 	ErrorBodyErrorCodeIDEMPOTENCYKEYMISMATCH        = "IDEMPOTENCY_KEY_MISMATCH"
 	ErrorBodyErrorCodeRATELIMITED                   = "RATE_LIMITED"
+	ErrorBodyErrorCodeFEATURENOTSTARTED             = "FEATURE_NOT_STARTED"
+	ErrorBodyErrorCodePRACTICEMAPNOTREADY           = "PRACTICE_MAP_NOT_READY"
+	ErrorBodyErrorCodePRACTICEQUOTAEXHAUSTED        = "PRACTICE_QUOTA_EXHAUSTED"
+	ErrorBodyErrorCodePRACTICENOCURRENTNODE         = "PRACTICE_NO_CURRENT_NODE"
+	ErrorBodyErrorCodePRACTICENODENOTCURRENT        = "PRACTICE_NODE_NOT_CURRENT"
+	ErrorBodyErrorCodePRACTICENOCARDS               = "PRACTICE_NO_CARDS"
+	ErrorBodyErrorCodePRACTICEFOCUSCOOLDOWN         = "PRACTICE_FOCUS_COOLDOWN"
+	ErrorBodyErrorCodePRACTICEHINTEXHAUSTED         = "PRACTICE_HINT_EXHAUSTED"
+	ErrorBodyErrorCodePRACTICESOLUTIONEXHAUSTED     = "PRACTICE_SOLUTION_EXHAUSTED"
+	ErrorBodyErrorCodePRACTICESELECTIONREQUIRED     = "PRACTICE_SELECTION_REQUIRED"
+	ErrorBodyErrorCodePRACTICEACTIONMISMATCH        = "PRACTICE_ACTION_MISMATCH"
+	ErrorBodyErrorCodePRACTICECARDNOTCURRENT        = "PRACTICE_CARD_NOT_CURRENT"
+	ErrorBodyErrorCodePRACTICESESSIONNOTACTIVE      = "PRACTICE_SESSION_NOT_ACTIVE"
+	ErrorBodyErrorCodePRACTICESESSIONNOTCOMPLETED   = "PRACTICE_SESSION_NOT_COMPLETED"
 	ErrorBodyErrorCodeINTERNAL                      = "INTERNAL"
 )
 
@@ -1177,6 +1414,61 @@ func (c *Client) UpsertChatDailyQuiz(ctx context.Context, conversation_id string
 func (c *Client) CreateChatGift(ctx context.Context, conversation_id string, idempotencyKey string, body ChatGiftCreateRequest, meta CallMeta) (APIResponse[ChatGift], error) {
 	payload := any(body)
 	return doJSON[ChatGift](ctx, c, http.MethodPost, strings.Replace("/v1/chats/{conversation_id}/gifts", "{conversation_id}", url.PathEscape(conversation_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreatePracticeCardGeneration(ctx context.Context, pack_id string, idempotencyKey string, body PracticeCardGenerationRequest, meta CallMeta) (APIResponse[PracticeCardGenerationJob], error) {
+	payload := any(body)
+	return doJSON[PracticeCardGenerationJob](ctx, c, http.MethodPost, strings.Replace("/v1/knowledge/packs/{pack_id}/practice-card-generations", "{pack_id}", url.PathEscape(pack_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) GetPracticeCardGenerationJob(ctx context.Context, job_id string, meta CallMeta) (APIResponse[PracticeCardGenerationJob], error) {
+	var payload any
+	return doJSON[PracticeCardGenerationJob](ctx, c, http.MethodGet, strings.Replace("/v1/knowledge/practice-card-generation-jobs/{job_id}", "{job_id}", url.PathEscape(job_id), 1), payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreatePracticeSession(ctx context.Context, pack_id string, idempotencyKey string, body PracticeSessionCreateRequest, meta CallMeta) (APIResponse[PracticeSession], error) {
+	payload := any(body)
+	return doJSON[PracticeSession](ctx, c, http.MethodPost, strings.Replace("/v1/knowledge/packs/{pack_id}/practice-sessions", "{pack_id}", url.PathEscape(pack_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) GetActivePracticeSession(ctx context.Context, pack_id string, meta CallMeta) (APIResponse[PracticeActiveSessionResponse], error) {
+	var payload any
+	return doJSON[PracticeActiveSessionResponse](ctx, c, http.MethodGet, strings.Replace("/v1/knowledge/packs/{pack_id}/practice-sessions/active", "{pack_id}", url.PathEscape(pack_id), 1), payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) GetPracticeSession(ctx context.Context, session_id string, meta CallMeta) (APIResponse[PracticeSession], error) {
+	var payload any
+	return doJSON[PracticeSession](ctx, c, http.MethodGet, strings.Replace("/v1/knowledge/practice-sessions/{session_id}", "{session_id}", url.PathEscape(session_id), 1), payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) SubmitPracticeAnswer(ctx context.Context, session_id string, idempotencyKey string, body PracticeAnswerRequest, meta CallMeta) (APIResponse[PracticeAnswerResponse], error) {
+	payload := any(body)
+	return doJSON[PracticeAnswerResponse](ctx, c, http.MethodPost, strings.Replace("/v1/knowledge/practice-sessions/{session_id}/answers", "{session_id}", url.PathEscape(session_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreatePracticeHint(ctx context.Context, session_id string, idempotencyKey string, body PracticeCardRefRequest, meta CallMeta) (APIResponse[PracticeHintResponse], error) {
+	payload := any(body)
+	return doJSON[PracticeHintResponse](ctx, c, http.MethodPost, strings.Replace("/v1/knowledge/practice-sessions/{session_id}/hints", "{session_id}", url.PathEscape(session_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreatePracticeSolution(ctx context.Context, session_id string, idempotencyKey string, body PracticeCardRefRequest, meta CallMeta) (APIResponse[PracticeSolutionResponse], error) {
+	payload := any(body)
+	return doJSON[PracticeSolutionResponse](ctx, c, http.MethodPost, strings.Replace("/v1/knowledge/practice-sessions/{session_id}/solutions", "{session_id}", url.PathEscape(session_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreatePracticeSolutionFollowup(ctx context.Context, session_id string, idempotencyKey string, body PracticeSolutionFollowupRequest, meta CallMeta) (APIResponse[PracticeSolutionResponse], error) {
+	payload := any(body)
+	return doJSON[PracticeSolutionResponse](ctx, c, http.MethodPost, strings.Replace("/v1/knowledge/practice-sessions/{session_id}/solution-followups", "{session_id}", url.PathEscape(session_id), 1), payload, idempotencyKey, meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) GetPracticeSessionResult(ctx context.Context, session_id string, meta CallMeta) (APIResponse[PracticeSessionResult], error) {
+	var payload any
+	return doJSON[PracticeSessionResult](ctx, c, http.MethodGet, strings.Replace("/v1/knowledge/practice-sessions/{session_id}/result", "{session_id}", url.PathEscape(session_id), 1), payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CreatePracticeFocusSkip(ctx context.Context, session_id string, body PracticeFocusSkipRequest, meta CallMeta) (APIResponse[Empty], error) {
+	payload := any(body)
+	return doJSON[Empty](ctx, c, http.MethodPost, strings.Replace("/v1/knowledge/practice-sessions/{session_id}/focus-skips", "{session_id}", url.PathEscape(session_id), 1), payload, "", meta.RequestID, meta.Bearer)
 }
 
 func doJSON[T any](ctx context.Context, client *Client, method, path string, body any, idempotencyKey, requestID, bearer string) (APIResponse[T], error) {

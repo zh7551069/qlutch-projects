@@ -34,6 +34,14 @@ export type ChatAttachmentKind = "file" | "image"
 
 export type ChatGiftKind = "super_heart"
 
+export type PracticeCardGenerationStatus = "accepted" | "running" | "succeeded" | "failed_retryable" | "failed_terminal"
+
+export type PracticeSessionStatus = "in_progress" | "focus_exhausted" | "completed"
+
+export type PracticeCardType = "single_choice" | "multiple_choice" | "true_false"
+
+export type PracticeAnswerAction = "next" | "submit"
+
 export interface HealthStatus {
   status: string
 }
@@ -615,6 +623,166 @@ export interface ChatGift {
   coins_spent: number
 }
 
+export interface PracticeCardGenerationRequest {
+  node_id?: string
+}
+
+export interface PracticeNodeCardCount {
+  node_id: string
+  exam_point_count: number
+  practice_card_count: number
+}
+
+export interface PracticeCardGenerationJob {
+  job_id: string
+  pack_id: string
+  status: PracticeCardGenerationStatus
+  node_counts: PracticeNodeCardCount[]
+  failure_code?: string | null
+  failure_message?: string | null
+  account: AccountSummary
+  next_step: NextStep
+}
+
+export interface PracticeSessionCreateRequest {
+  node_id: string
+}
+
+export interface PracticeOption {
+  option_id: string
+  text: string
+}
+
+export interface PracticeOptionVerdict {
+  option_id: string
+  selected: boolean
+  is_correct: boolean
+}
+
+export interface PracticeSessionCard {
+  card_id: string
+  node_id: string
+  position: number
+  type: PracticeCardType
+  type_label?: string
+  stem: string
+  options: PracticeOption[]
+  is_last: boolean
+  selected_option_ids?: string[]
+  correct?: boolean
+  correct_option_ids?: string[]
+  option_verdicts?: PracticeOptionVerdict[]
+}
+
+export interface PracticeSession {
+  session_id: string
+  pack_id: string
+  node_id: string
+  status: PracticeSessionStatus
+  mode_label: string
+  focus_remaining: number
+  combo: number
+  max_combo: number
+  elapsed_ms: number
+  answered_count: number
+  total_count: number
+  current_card_id: string
+  hint_remaining_today: number
+  solution_remaining_today: number
+  practice_remaining_today: number
+  experience: number
+  cards: PracticeSessionCard[]
+  focus_cooldown_ends_at?: string
+  wallet: WalletSummary
+  account: AccountSummary
+  next_step: NextStep
+}
+
+export interface PracticeActiveSessionResponse {
+  pack_id: string
+  session: PracticeSession | null
+  account: AccountSummary
+  next_step: NextStep
+}
+
+export interface PracticeAnswerRequest {
+  card_id: string
+  selected_option_ids: string[]
+  action: string
+}
+
+export interface PracticeSessionResult {
+  session_id: string
+  pack_id: string
+  node_id: string
+  correct_count: number
+  wrong_count: number
+  total_count: number
+  elapsed_ms: number
+  coins_earned: number
+  experience: number
+  max_combo: number
+  crystal_state: string
+  check_in_feedback: boolean
+  account: AccountSummary
+  next_step: NextStep
+}
+
+export interface PracticeAnswerResponse {
+  session_id: string
+  card_id: string
+  correct: boolean
+  selected_option_ids: string[]
+  correct_option_ids: string[]
+  option_verdicts: PracticeOptionVerdict[]
+  is_last: boolean
+  action: PracticeAnswerAction
+  focus_remaining: number
+  combo: number
+  max_combo: number
+  combo_hit_3: boolean
+  experience: number
+  experience_delta: number
+  coins_delta: number
+  answered_count: number
+  total_count: number
+  session_status: PracticeSessionStatus
+  elapsed_ms: number
+  result?: PracticeSessionResult
+  account: AccountSummary
+  next_step: NextStep
+}
+
+export interface PracticeCardRefRequest {
+  card_id: string
+}
+
+export interface PracticeHintResponse {
+  card_id: string
+  hint_text: string
+  hint_remaining_today: number
+  account: AccountSummary
+  next_step: NextStep
+}
+
+export interface PracticeSolutionFollowupRequest {
+  card_id: string
+  question: string
+}
+
+export interface PracticeSolutionResponse {
+  card_id: string
+  attribution: string
+  body: string
+  solution_remaining_today: number
+  account: AccountSummary
+  next_step: NextStep
+}
+
+export interface PracticeFocusSkipRequest {
+  method: string
+}
+
 export interface ErrorBody {
   error: ErrorBodyError
   request_id: string
@@ -833,6 +1001,50 @@ export class QlutchClient {
 
   createChatGift(conversation_id: string, idempotencyKey: string, body: ChatGiftCreateRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<ChatGift>> {
     return this.request<ChatGift>('POST', `/v1/chats/${encodeURIComponent(conversation_id)}/gifts`, { ...init, idempotencyKey, body })
+  }
+
+  createPracticeCardGeneration(pack_id: string, idempotencyKey: string, body: PracticeCardGenerationRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<PracticeCardGenerationJob>> {
+    return this.request<PracticeCardGenerationJob>('POST', `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/practice-card-generations`, { ...init, idempotencyKey, body })
+  }
+
+  getPracticeCardGenerationJob(job_id: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<PracticeCardGenerationJob>> {
+    return this.request<PracticeCardGenerationJob>('GET', `/v1/knowledge/practice-card-generation-jobs/${encodeURIComponent(job_id)}`, { ...init })
+  }
+
+  createPracticeSession(pack_id: string, idempotencyKey: string, body: PracticeSessionCreateRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<PracticeSession>> {
+    return this.request<PracticeSession>('POST', `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/practice-sessions`, { ...init, idempotencyKey, body })
+  }
+
+  getActivePracticeSession(pack_id: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<PracticeActiveSessionResponse>> {
+    return this.request<PracticeActiveSessionResponse>('GET', `/v1/knowledge/packs/${encodeURIComponent(pack_id)}/practice-sessions/active`, { ...init })
+  }
+
+  getPracticeSession(session_id: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<PracticeSession>> {
+    return this.request<PracticeSession>('GET', `/v1/knowledge/practice-sessions/${encodeURIComponent(session_id)}`, { ...init })
+  }
+
+  submitPracticeAnswer(session_id: string, idempotencyKey: string, body: PracticeAnswerRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<PracticeAnswerResponse>> {
+    return this.request<PracticeAnswerResponse>('POST', `/v1/knowledge/practice-sessions/${encodeURIComponent(session_id)}/answers`, { ...init, idempotencyKey, body })
+  }
+
+  createPracticeHint(session_id: string, idempotencyKey: string, body: PracticeCardRefRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<PracticeHintResponse>> {
+    return this.request<PracticeHintResponse>('POST', `/v1/knowledge/practice-sessions/${encodeURIComponent(session_id)}/hints`, { ...init, idempotencyKey, body })
+  }
+
+  createPracticeSolution(session_id: string, idempotencyKey: string, body: PracticeCardRefRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<PracticeSolutionResponse>> {
+    return this.request<PracticeSolutionResponse>('POST', `/v1/knowledge/practice-sessions/${encodeURIComponent(session_id)}/solutions`, { ...init, idempotencyKey, body })
+  }
+
+  createPracticeSolutionFollowup(session_id: string, idempotencyKey: string, body: PracticeSolutionFollowupRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<PracticeSolutionResponse>> {
+    return this.request<PracticeSolutionResponse>('POST', `/v1/knowledge/practice-sessions/${encodeURIComponent(session_id)}/solution-followups`, { ...init, idempotencyKey, body })
+  }
+
+  getPracticeSessionResult(session_id: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<PracticeSessionResult>> {
+    return this.request<PracticeSessionResult>('GET', `/v1/knowledge/practice-sessions/${encodeURIComponent(session_id)}/result`, { ...init })
+  }
+
+  createPracticeFocusSkip(session_id: string, body: PracticeFocusSkipRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<Empty>> {
+    return this.request<Empty>('POST', `/v1/knowledge/practice-sessions/${encodeURIComponent(session_id)}/focus-skips`, { ...init, body })
   }
 
   private async request<T>(method: string, path: string, init?: CallInit & { body?: unknown; idempotencyKey?: string }): Promise<ApiResponse<T>> {
