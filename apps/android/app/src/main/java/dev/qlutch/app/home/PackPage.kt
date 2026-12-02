@@ -259,7 +259,7 @@ private fun NavRow(onBack: () -> Unit, onShare: () -> Unit, onMore: () -> Unit) 
 }
 
 @Composable
-private fun CircleButton(onClick: () -> Unit, ringed: Boolean = true, icon: @Composable () -> Unit = { Text("‹", color = ink, fontSize = 22.sp) }) {
+internal fun CircleButton(onClick: () -> Unit, ringed: Boolean = true, icon: @Composable () -> Unit = { Text("‹", color = ink, fontSize = 22.sp) }) {
     Box(
         Modifier
             .size(40.dp)
