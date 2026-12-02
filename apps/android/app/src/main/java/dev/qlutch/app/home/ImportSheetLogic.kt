@@ -64,7 +64,12 @@ internal sealed class ImportEvent {
     data class SelectKnown(val id: String) : ImportEvent()
     data object TogglePacks : ImportEvent()
     data class Search(val query: String) : ImportEvent()
-    data class Finished(val ok: Boolean) : ImportEvent()
+    data class Finished(
+        val ok: Boolean,
+        val jobId: String = "",
+        val packId: String = "",
+        val materialId: String = "",
+    ) : ImportEvent()
     data object PickCancelled : ImportEvent()
 }
 
@@ -77,6 +82,7 @@ internal sealed class ImportCommand {
     data class Submit(val source: String) : ImportCommand()
     data object Failed : ImportCommand()
     data class OpenRecording(val packId: String, val title: String) : ImportCommand()
+    data class OpenMining(val jobId: String, val packId: String, val materialId: String) : ImportCommand()
 }
 
 internal object ImportSheetLogic {
@@ -244,7 +250,7 @@ internal object ImportSheetLogic {
                 if (event.title in samplePacks) state.copy(selectedPack = event.title) to null else state to null
             }
             is ImportEvent.Search -> state.copy(packQuery = event.query) to null
-            is ImportEvent.Finished -> onFinished(state, event.ok)
+            is ImportEvent.Finished -> onFinished(state, event)
         }
     }
 
@@ -339,8 +345,15 @@ internal object ImportSheetLogic {
         }
     }
 
-    private fun onFinished(state: ImportState, ok: Boolean): Pair<ImportState, ImportCommand?> {
-        if (ok) return state.copy(presented = false, busy = false, menu = false) to ImportCommand.Dismiss
+    private fun onFinished(state: ImportState, event: ImportEvent.Finished): Pair<ImportState, ImportCommand?> {
+        if (event.ok && event.jobId.isNotEmpty()) {
+            return state.copy(presented = false, busy = false, menu = false) to ImportCommand.OpenMining(
+                event.jobId,
+                event.packId,
+                event.materialId,
+            )
+        }
+        if (event.ok) return state.copy(presented = false, busy = false, menu = false) to ImportCommand.Dismiss
         val frame = if (state.frame == ImportFrame.PhotoUploading) ImportFrame.PhotoReady else state.frame
         return state.copy(frame = frame, busy = false) to ImportCommand.Failed
     }

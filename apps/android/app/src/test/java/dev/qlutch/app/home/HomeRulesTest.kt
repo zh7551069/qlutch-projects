@@ -29,6 +29,24 @@ import kotlin.math.min
 
 class HomeRulesTest {
     @Test
+    fun boardUnitsScaleWithThePhoneAndASavedSchoolMustBeOnTheSettingsList() {
+        assertEquals(294f, HomeRules.boardUnit(382f, 294f), 0.01f)
+        assertEquals(144f, HomeRules.boardUnit(382f, 144f), 0.01f)
+        assertEquals(588f, HomeRules.boardUnit(764f, 294f), 0.01f)
+        assertEquals(8f, HomeRules.boardUnit(382f, 8f), 0.01f)
+        assertEquals(0f, HomeRules.boardUnit(0f, 48f), 0.01f)
+        assertEquals("星河中学", SavedSchoolRules.keep("星河中学"))
+        assertEquals("星河中学", SavedSchoolRules.keep(" 星河中学 "))
+        assertEquals("", SavedSchoolRules.keep("星河大学"))
+        assertEquals("", SavedSchoolRules.keep(""))
+        val home = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt").readText()
+        assertFalse(home.contains("稿面对照"))
+        assertTrue(home.contains("WaitScreen("))
+        assertTrue(home.contains("schoolName.isNotEmpty()"))
+        assertTrue(home.contains("OpenMining"))
+    }
+
+    @Test
     fun serverZerosStayZerosAndEmptyListsUseTheEmptyFrame() {
         val view = HomeRules.fromSnapshot(emptySnapshot())
         assertEquals(HomeRules.ORIGIN_SERVER, view.origin)

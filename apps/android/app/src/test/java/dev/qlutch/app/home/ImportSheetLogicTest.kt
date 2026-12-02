@@ -97,6 +97,28 @@ class ImportSheetLogicTest {
     }
 
     @Test
+    fun aSuccessfulImportOpensMiningAndAFailureStaysOnTheSheet() {
+        val uploading = ImportSheetLogic.reduce(
+            ImportSheetLogic.reduce(
+                ImportSheetLogic.start(ImportEntry.Photo),
+                ImportEvent.Picked(ImportSheetLogic.SOURCE_CAMERA),
+            ).first,
+            ImportEvent.Continue,
+        ).first
+        assertEquals(ImportFrame.PhotoUploading, uploading.frame)
+        val opened = ImportSheetLogic.reduce(uploading, ImportEvent.Finished(true, "job_1", "pack_1", "mat_1"))
+        assertFalse(opened.first.presented)
+        val mining = opened.second as ImportCommand.OpenMining
+        assertEquals("job_1", mining.jobId)
+        assertEquals("pack_1", mining.packId)
+        assertEquals("mat_1", mining.materialId)
+        val failed = ImportSheetLogic.reduce(uploading, ImportEvent.Finished(false))
+        assertEquals(ImportFrame.PhotoReady, failed.first.frame)
+        assertTrue(failed.second is ImportCommand.Failed)
+        assertTrue(failed.first.presented)
+    }
+
+    @Test
     fun closingEveryThumbnailReturnsToTheEmptyPhotoFrame() {
         var state = ImportSheetLogic.reduce(
             ImportSheetLogic.start(ImportEntry.Photo),

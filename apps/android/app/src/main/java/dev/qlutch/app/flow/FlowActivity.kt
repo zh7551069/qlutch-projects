@@ -1607,7 +1607,7 @@ private fun PasteScreen(
 }
 
 @Composable
-private fun WaitScreen(
+internal fun WaitScreen(
     jobId: String,
     generation: Int,
     error: String,

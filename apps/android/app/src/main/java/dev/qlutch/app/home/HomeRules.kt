@@ -29,6 +29,8 @@ object HomeRules {
     const val FLOAT_AMPLITUDE_PX = 20
     const val CANVAS_WIDTH = 1920f
     const val CANVAS_HEIGHT = 1080f
+    /** Bridge board width for 接着练 / 线上挑战. Sizes scale with the phone width. */
+    const val BOARD_WIDTH = 382f
     const val STUDY_SLOT_WIDTH = 358f
     const val CONTINUE_SHIFT_PX = 198
     const val TRACK_PX = 358f
@@ -52,6 +54,12 @@ object HomeRules {
     const val GLYPH_PARENT_FRACTION = 0.5f
 
     fun glyphHeight(parent: Float): Float = parent * GLYPH_PARENT_FRACTION
+
+    /** Design pixels on the 382-wide Bridge board, scaled to the phone width. */
+    fun boardUnit(screenWidthDp: Float, designPx: Float): Float {
+        if (screenWidthDp <= 0f || designPx == 0f) return designPx
+        return designPx * screenWidthDp / BOARD_WIDTH
+    }
 
     fun inviteFill(remainingSeconds: Int): Float {
         val left = remainingSeconds.coerceAtLeast(0)
@@ -421,10 +429,10 @@ object HomeArt {
     const val map = "a1a5b23c12d3a9077a13a2e4ad15888e99059b2e"
     const val character = "e2ca6590a03c2884b849e71577e903d5dbe1ac86"
     const val lettering = "f11531856037986e6a614d743e06c457965813d9"
-    const val crystalQuantum = "97641af6a8dd95a41dd81cdee52837f8d46b1225"
-    const val crystalVocab = "f1eed52a46d70ccba7077bea639c23d90cbaf277"
+    const val crystalQuantum = "8fda5b37ab4cea088a3bb278ff101b75efbcfa91"
+    const val crystalVocab = "8e27e2bc92a59d61ae581f6988f90af1c493646c"
     const val avatarAnan = "f6e3537bc60f2c3496ebba88a5c7294ee1bdc27a"
-    const val joystick = "7dd9771bb137758099adc74ad2c5accc148c7ce8"
+    const val joystick = "3bca0c12ba8e9ac14cd1b9e2518ab589e3ad942a"
     const val avatarLin = "462e1707b824012d5a551e5295da2c21475360a9"
     const val avatarZhou = "8ba9bd54ced9c250776c8d22fedc215cf13d8231"
     const val pack = "eb337d8e347cf13157181645938a8b3f4affba08"

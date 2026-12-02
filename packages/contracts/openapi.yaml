@@ -814,6 +814,11 @@ paths:
       operationId: getHome
       tags: [Home]
       summary: 读取首页聚合
+      description: |
+        成功时 knowledge_packs 为该学习者已有知识包的摘要，没有包时 items 为空数组。
+        study_continue 只包含已有练习进度的包：progress_percent 来自知识点晶石状态。
+        若该包有进行中且已作答的练习场次，并且已作答比例更高，则改用该比例。没有练习进度时不返回接着练卡片。
+        字段集合与 HomeSnapshot 不变。
       parameters:
         - $ref: "#/components/parameters/XRequestId"
       responses:

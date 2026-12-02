@@ -111,6 +111,7 @@ internal fun ImportSheetHost(
     onDismiss: () -> Unit,
     onToast: (String) -> Unit,
     onOpenRecording: (String, String) -> Unit,
+    onOpenMining: (String, String, String) -> Unit = { _, _, _ -> onDismiss() },
     appendPackId: String = "",
     includeRecording: Boolean = false,
 ) {
@@ -169,9 +170,13 @@ internal fun ImportSheetHost(
                 if (bytes == null || bytes.isEmpty() || !allowedSource(command.source)) {
                     bridge.dispatch(ImportEvent.Finished(false))
                 } else {
-                    submitExisting(accessToken, command.source, type, bytes, name, appendPackId) { ok ->
+                    submitExisting(accessToken, command.source, type, bytes, name, appendPackId) { job ->
                         if (captured != bridge.session) return@submitExisting
-                        bridge.dispatch(ImportEvent.Finished(ok))
+                        if (job == null) {
+                            bridge.dispatch(ImportEvent.Finished(false))
+                        } else {
+                            bridge.dispatch(ImportEvent.Finished(true, job.jobId, job.packId, job.materialId))
+                        }
                     }
                 }
             }
@@ -183,6 +188,10 @@ internal fun ImportSheetHost(
                 bridge.session += 1
                 onOpenRecording(command.packId, command.title)
                 onDismiss()
+            }
+            is ImportCommand.OpenMining -> {
+                bridge.session += 1
+                onOpenMining(command.jobId, command.packId, command.materialId)
             }
             null -> Unit
         }
@@ -993,6 +1002,8 @@ private fun allowedSource(source: String): Boolean {
     return source == ImportSheetLogic.SOURCE_CAMERA || source == ImportSheetLogic.SOURCE_FILE || source == ImportSheetLogic.SOURCE_NOTE
 }
 
+private data class UploadedJob(val jobId: String, val packId: String, val materialId: String)
+
 private fun submitExisting(
     accessToken: String,
     source: String,
@@ -1000,28 +1011,29 @@ private fun submitExisting(
     bytes: ByteArray,
     filename: String?,
     appendPackId: String,
-    onDone: (Boolean) -> Unit,
+    onDone: (UploadedJob?) -> Unit,
 ) {
     Thread {
-        val ok = upload(accessToken, source, contentType, bytes, filename, appendPackId)
-        Handler(Looper.getMainLooper()).post { onDone(ok) }
+        val job = upload(accessToken, source, contentType, bytes, filename, appendPackId)
+        Handler(Looper.getMainLooper()).post { onDone(job) }
     }.start()
 }
 
-private fun upload(accessToken: String, source: String, contentType: String, bytes: ByteArray, filename: String?, appendPackId: String): Boolean {
-    if (accessToken.isEmpty() || bytes.isEmpty() || !allowedSource(source)) return false
+private fun upload(accessToken: String, source: String, contentType: String, bytes: ByteArray, filename: String?, appendPackId: String): UploadedJob? {
+    if (accessToken.isEmpty() || bytes.isEmpty() || !allowedSource(source)) return null
     val api = HttpIdentityApi(ApiConfig.BASE_URL)
     val packId = if (PackPageLogic.usesExistingPack(appendPackId)) {
         appendPackId
     } else {
         val pack = api.createPack(accessToken)
-        if (pack !is ApiOutcome.Ok) return false
+        if (pack !is ApiOutcome.Ok) return null
         pack.value.pack_id
     }
     val upload = api.createUploadUrl(accessToken, packId, source, contentType, bytes.size.toLong(), filename)
-    if (upload !is ApiOutcome.Ok) return false
+    if (upload !is ApiOutcome.Ok) return null
     val put = api.putMaterial(upload.value.upload_url, upload.value.upload_method, upload.value.upload_headers, bytes)
-    if (put !is ApiOutcome.Ok) return false
+    if (put !is ApiOutcome.Ok) return null
     val job = api.createImport(FlowLogic.newIdempotencyKey(), accessToken, upload.value.pack_id, upload.value.material_id)
-    return job is ApiOutcome.Ok
+    if (job !is ApiOutcome.Ok) return null
+    return UploadedJob(job.value.job_id, job.value.pack_id, job.value.material_id)
 }

@@ -11,6 +11,7 @@ import (
 	qlutchapi "github.com/zh7551069/qlutch-projects/packages/contracts/gen/go"
 
 	"github.com/zh7551069/qlutch-projects/services/api/internal/home"
+	"github.com/zh7551069/qlutch-projects/services/api/internal/knowledge"
 )
 
 func TestHomeAggregateRead(t *testing.T) {
@@ -200,6 +201,61 @@ func TestHomeInviteClockStartsOnFirstReadAndServerRelaysAfterTimeout(t *testing.
 	}
 	if quiet.Body.Wallet.Coins != 0 || len(quiet.Body.Friend_pk.Items) != 0 {
 		t.Fatal("invite relay changed the empty wallet or friend pk list")
+	}
+}
+
+func TestHomeListsOwnedPacksAndContinueProgress(t *testing.T) {
+	h := newIdentity(t)
+	userID, access := h.readyHomeUser(t, "13800010951", "小树")
+	know := h.api.Knowledge()
+	practiced, err := know.CreateOwnedPack(context.Background(), userID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fresh, err := know.CreateOwnedPack(context.Background(), userID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := know.TestingSeedMap(context.Background(), practiced, []knowledge.SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "量子力学入门", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "力学", Position: 1},
+		{ID: "pt-a", ParentID: "ch", Kind: "point", Title: "已掌握", Position: 2, Crystal: "mastered"},
+		{ID: "pt-b", ParentID: "ch", Kind: "point", Title: "进行中", Position: 3, Crystal: "half_cleared"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := know.CreateOwnedPack(context.Background(), userID); err != nil {
+		t.Fatal(err)
+	}
+
+	got := h.homeOK(t, access)
+	if len(got.Body.Knowledge_packs.Items) != 3 {
+		t.Fatalf("packs = %+v", got.Body.Knowledge_packs.Items)
+	}
+	var seen bool
+	for _, pack := range got.Body.Knowledge_packs.Items {
+		if pack.Pack_id == practiced {
+			seen = pack.Title == "量子力学入门" && pack.Map_ready && pack.Exam_point_count == 2
+		}
+		if pack.Pack_id == fresh && (pack.Map_ready || pack.Exam_point_count != 0) {
+			t.Fatalf("empty pack looked ready: %+v", pack)
+		}
+	}
+	if !seen {
+		t.Fatalf("practiced pack missing: %+v", got.Body.Knowledge_packs.Items)
+	}
+	if len(got.Body.Study_continue.Items) != 1 {
+		t.Fatalf("continue = %+v", got.Body.Study_continue.Items)
+	}
+	card := got.Body.Study_continue.Items[0]
+	if card.Pack_id != practiced || card.Progress_percent != 75 || card.Activity_label == nil || *card.Activity_label != "练习 · 力学" {
+		t.Fatalf("continue card = %+v", card)
+	}
+	if card.Crystal_state == nil || *card.Crystal_state != qlutchapi.CrystalStateHalfCleared {
+		t.Fatalf("crystal = %+v", card.Crystal_state)
+	}
+	if strings.Contains(string(got.Raw), "星河大学") {
+		t.Fatal("home snapshot invented a school")
 	}
 }
 

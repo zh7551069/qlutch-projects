@@ -60,8 +60,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -80,6 +83,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.qlutch.app.ApiConfig
+import dev.qlutch.app.flow.ApiOutcome
+import dev.qlutch.app.flow.FlowLogic
+import dev.qlutch.app.flow.HttpIdentityApi
+import dev.qlutch.app.flow.WaitScreen
 import dev.qlutch.app.shell.PendingToast
 import dev.qlutch.app.splash.ReduceMotion
 import dev.qlutch.contract.QlutchClient
@@ -135,31 +142,53 @@ fun HomeScreen(
     onSchoolChange: (Boolean) -> Unit = {},
     onBeginLearn: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     var live by remember { mutableStateOf(HomeRules.unavailable()) }
-    var preview by remember { mutableIntStateOf(-1) }
+    var reload by remember { mutableIntStateOf(0) }
     var drawer by remember { mutableStateOf(false) }
     var schoolOpen by remember { mutableStateOf(false) }
+    var schoolName by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf("") }
     var importEntry by remember { mutableStateOf<ImportEntry?>(null) }
     var knownPacks by remember { mutableStateOf<List<KnownPack>>(emptyList()) }
     var recording by remember { mutableStateOf<KnownPack?>(null) }
-    val frames = remember { HomeRules.bridgeFrames() }
-    val view = if (preview >= 0) frames[preview] else live
+    var mining by remember { mutableStateOf<MiningJob?>(null) }
+    var miningError by remember { mutableStateOf("") }
+    var miningBusy by remember { mutableStateOf(false) }
+    val view = live
     LaunchedEffect(view.frameId) { drawer = view.drawer }
     LaunchedEffect(drawer) { onDrawerChange(drawer) }
-    LaunchedEffect(importEntry != null) { onImportChange(importEntry != null) }
+    LaunchedEffect(importEntry != null || mining != null) { onImportChange(importEntry != null || mining != null) }
     LaunchedEffect(schoolOpen) { onSchoolChange(schoolOpen) }
     DisposableEffect(Unit) { onDispose { onDrawerChange(false); onImportChange(false); onSchoolChange(false) } }
-    DisposableEffect(accessToken) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) reload += 1
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(accessToken) { reload += 1 }
+    DisposableEffect(accessToken, reload) {
+        if (reload == 0) return@DisposableEffect onDispose {}
+        val requested = reload
+        var current = true
         val worker = Thread {
             val next = loadHome(accessToken)
+            val saved = SavedSchool.read(context, accessToken)
             Handler(Looper.getMainLooper()).post {
+                if (!current || requested != reload) return@post
                 live = next.presentation
                 knownPacks = next.packs
+                schoolName = saved
             }
         }
         worker.start()
-        onDispose { worker.interrupt() }
+        onDispose {
+            current = false
+            worker.interrupt()
+        }
     }
     Box(Modifier.fillMaxSize().background(page)) {
         HomeColumn(
@@ -170,10 +199,7 @@ fun HomeScreen(
             onOpenMenu = { drawer = true },
             onEntry = { notice = it },
             onImport = { importEntry = it },
-            onPreview = {
-                preview = if (preview < 0) 0 else (preview + 1) % frames.size
-            },
-            onLive = { preview = -1 },
+            schoolName = schoolName,
             onOpenSchool = {
                 schoolOpen = true
                 onSchoolChange(true)
@@ -208,10 +234,45 @@ fun HomeScreen(
                     recording = KnownPack(id, title)
                     importEntry = null
                 },
+                onOpenMining = { jobId, packId, materialId ->
+                    importEntry = null
+                    miningError = ""
+                    miningBusy = false
+                    mining = MiningJob(jobId, packId, materialId, 0)
+                },
             )
         }
-        if (schoolOpen) {
+        val digging = mining
+        if (digging != null) {
+            Box(Modifier.fillMaxSize().background(page)) {
+                WaitScreen(
+                    jobId = digging.jobId,
+                    generation = digging.generation,
+                    error = miningError,
+                    busy = miningBusy,
+                    onBack = {
+                        mining = null
+                        miningError = ""
+                        reload += 1
+                    },
+                    onPoll = { HttpIdentityApi(ApiConfig.BASE_URL).getJob(accessToken, digging.jobId) },
+                    onReady = {
+                        mining = null
+                        miningError = ""
+                        reload += 1
+                    },
+                    onPollError = { miningError = it },
+                    onRetry = { retryMining(accessToken, digging) { next, busy, error ->
+                        miningBusy = busy
+                        miningError = error
+                        if (next != null) mining = next
+                    } },
+                )
+            }
+        }
+        if (schoolOpen && schoolName.isNotEmpty()) {
             SchoolLockedPage(
+                schoolName = schoolName,
                 onBack = {
                     schoolOpen = false
                     onSchoolChange(false)
@@ -225,6 +286,35 @@ fun HomeScreen(
             }
         }
     }
+}
+
+private data class MiningJob(val jobId: String, val packId: String, val materialId: String, val generation: Int)
+
+private fun retryMining(accessToken: String, current: MiningJob, onResult: (MiningJob?, Boolean, String) -> Unit) {
+    onResult(null, true, "")
+    Thread {
+        val job = HttpIdentityApi(ApiConfig.BASE_URL).createImport(
+            FlowLogic.newIdempotencyKey(),
+            accessToken,
+            current.packId,
+            current.materialId,
+        )
+        val next = when (job) {
+            is ApiOutcome.Ok -> current.copy(
+                jobId = job.value.job_id,
+                packId = job.value.pack_id,
+                materialId = job.value.material_id,
+                generation = current.generation + 1,
+            )
+            else -> null
+        }
+        val error = when (job) {
+            is ApiOutcome.Err -> job.code
+            is ApiOutcome.Transport -> job.reason
+            else -> ""
+        }
+        Handler(Looper.getMainLooper()).post { onResult(next, false, error) }
+    }.start()
 }
 
 private data class HomeLoad(val presentation: HomePresentation, val packs: List<KnownPack>)
@@ -252,8 +342,7 @@ private fun HomeColumn(
     onOpenMenu: () -> Unit,
     onEntry: (String) -> Unit,
     onImport: (ImportEntry) -> Unit,
-    onPreview: () -> Unit,
-    onLive: () -> Unit,
+    schoolName: String,
     onOpenSchool: () -> Unit,
     onPending: () -> Unit,
 ) {
@@ -274,14 +363,6 @@ private fun HomeColumn(
     ) {
         if (view.banner.isNotEmpty()) {
             Text(view.banner, color = brand, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(end = 16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("稿面对照", color = ink, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onPreview))
-                if (view.origin == HomeRules.ORIGIN_BRIDGE) {
-                    Text("回到首页数据", color = muted, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onLive))
-                }
-            }
-        } else {
-            Text("稿面对照", color = muted, fontSize = 12.sp, modifier = Modifier.clickable(onClick = onPreview))
         }
         TopBar(view, onOpenMenu)
         StudyFloat()
@@ -293,7 +374,7 @@ private fun HomeColumn(
         } else {
             Row(
                 Modifier.horizontalScroll(continueScroll),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(HomeRules.boardUnit(LocalConfiguration.current.screenWidthDp.toFloat(), 8f).dp),
             ) {
                 view.continues.forEach { card ->
                     ContinueCardView(card)
@@ -305,7 +386,9 @@ private fun HomeColumn(
             Text(HomeRules.TITLE_ONLINE, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             view.invites.forEach { InviteCardView(it) { onEntry("接受邀约只留入口，应战不在本包") } }
         }
-        SchoolHomeBlock(onOpenSchool, onPending)
+        if (schoolName.isNotEmpty()) {
+            SchoolHomeBlock(schoolName, onOpenSchool)
+        }
         SectionTitle(HomeRules.TITLE_PK, true) { onEntry("查看全部只留入口，落地页不在本包") }
         if (view.pkEmpty != null) {
             EmptyCopy(view.pkEmpty)
@@ -511,15 +594,22 @@ private fun EmptyCopy(text: String) {
 
 @Composable
 private fun ContinueCardView(card: ContinueCard) {
+    val screen = LocalConfiguration.current.screenWidthDp.toFloat()
+    fun unit(px: Float) = HomeRules.boardUnit(screen, px).dp
     Row(
-        Modifier.width(280.dp).height(80.dp).clip(RoundedCornerShape(22.dp)).background(cardColor()).padding(horizontal = 12.dp),
+        Modifier
+            .width(unit(294f))
+            .height(unit(84f))
+            .clip(RoundedCornerShape(unit(22f)))
+            .background(cardColor())
+            .padding(start = unit(12f), end = unit(16f), top = unit(12f), bottom = unit(12f)),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(unit(12f)),
     ) {
-        CrystalMark(card.percent, card.state, card.image)
-        Column {
-            Text(card.title, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            if (card.activity.isNotEmpty()) Text(card.activity, color = muted, fontSize = 12.sp)
+        CrystalMark(card.percent, card.state, card.image, unit(48f))
+        Column(verticalArrangement = Arrangement.spacedBy(unit(4f))) {
+            Text(card.title, color = ink, fontSize = unit(14f).value.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            if (card.activity.isNotEmpty()) Text(card.activity, color = muted, fontSize = unit(12f).value.sp, maxLines = 1)
         }
     }
 }
@@ -529,30 +619,78 @@ private fun cardColor() = paper
 
 @Composable
 private fun InviteCardView(card: InviteCard, onAccept: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(end = 16.dp).clip(RoundedCornerShape(22.dp)).background(paper),
+    val screen = LocalConfiguration.current.screenWidthDp.toFloat()
+    fun unit(px: Float) = HomeRules.boardUnit(screen, px).dp
+    val shape = RoundedCornerShape(unit(26f))
+    val nameInk = Color(0xFF131925)
+    val packInk = Color(0xFF37424B)
+    val hairline = Color(0xFFE5E7EB)
+    val buttonLine = Color(0xFFE3E7EC)
+    Box(
+        Modifier
+            .width(unit(294f))
+            .height(unit(144f))
+            .dropShadow(
+                shape = shape,
+                shadow = Shadow(
+                    radius = unit(12f),
+                    spread = 0.dp,
+                    offset = DpOffset(0.dp, unit(4f)),
+                    color = Color(0xFF1A1F2E).copy(alpha = 0.06f),
+                ),
+            )
+            .clip(shape)
+            .background(paper)
+            .border(unit(1f), hairline, shape),
     ) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("邀请挑战", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(topEnd = 13.dp, bottomEnd = 13.dp)).background(badge).padding(horizontal = 12.dp, vertical = 4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                HomeAsset(card.avatar, Modifier.size(48.dp).clip(CircleShape), crop = true)
-                Column {
-                    Text(card.name, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text(card.title, color = slate, fontSize = 14.sp)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(start = unit(16f), end = unit(16f), top = unit(24f), bottom = unit(16f)),
+            verticalArrangement = Arrangement.spacedBy(unit(12f)),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().height(unit(50f)),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(unit(12f)),
+            ) {
+                HomeAsset(card.avatar, Modifier.size(unit(50f)).clip(RoundedCornerShape(unit(24f))), crop = true)
+                Column(verticalArrangement = Arrangement.spacedBy(unit(3f))) {
+                    Text(card.name, color = nameInk, fontSize = unit(16f).value.sp, fontWeight = FontWeight.Bold, lineHeight = unit(22f).value.sp)
+                    Text(card.title, color = packInk, fontSize = unit(14f).value.sp, lineHeight = unit(20f).value.sp)
                 }
             }
             Row(
-                Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(paper).clickable(onClick = onAccept),
-                horizontalArrangement = Arrangement.Center,
+                Modifier
+                    .fillMaxWidth()
+                    .height(unit(40f))
+                    .clip(RoundedCornerShape(unit(20f)))
+                    .background(paper)
+                    .border(unit(2f), buttonLine, RoundedCornerShape(unit(20f)))
+                    .clickable(onClick = onAccept),
+                horizontalArrangement = Arrangement.spacedBy(unit(7f), Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                HomeAsset(HomeArt.joystick, Modifier.size(40.dp))
-                Text(HomeRules.CTA_PREVIEW, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                HomeAsset(HomeArt.joystick, Modifier.size(unit(32f)))
+                Text(HomeRules.CTA_PREVIEW, color = nameInk, fontSize = unit(16f).value.sp, fontWeight = FontWeight.Bold, lineHeight = unit(22f).value.sp)
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Box(Modifier.fillMaxWidth().height(8.dp).background(inviteTrack)) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(card.fill.coerceIn(0f, 1f)).background(brand))
+        Row(
+            Modifier
+                .align(Alignment.TopStart)
+                .offset(x = unit(8f))
+                .height(unit(20f))
+                .clip(RoundedCornerShape(bottomStart = unit(16f), bottomEnd = unit(16f)))
+                .background(badge)
+                .padding(horizontal = unit(12f)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(unit(6f)),
+        ) {
+            Box(Modifier.size(unit(6f)).clip(CircleShape).background(paper))
+            Text("邀请挑战", color = paper, fontSize = unit(12f).value.sp, fontWeight = FontWeight.Bold, lineHeight = unit(16f).value.sp)
+        }
+        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(unit(4f)).background(inviteTrack)) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(card.fill.coerceIn(0f, 1f)).background(badge))
         }
     }
 }
@@ -644,22 +782,45 @@ private fun TalkCardView(card: TalkCard, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CrystalMark(percent: Int, state: String?, image: String) {
+private fun CrystalMark(percent: Int, state: String?, image: String, box: Dp) {
+    val context = LocalContext.current
+    val bitmap = remember(image) { decodeAsset(context, image) }
     val colorHex = HomeRules.crystalArcColor(state, percent)
-    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+    val clamped = percent.coerceIn(0, 100)
+    Box(Modifier.size(box).clip(RoundedCornerShape(box * 14f / 48f))) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = size.minDimension * 0.131f
+            val stroke = size.minDimension * 0.16f
             val inset = stroke / 2f
             val arcSize = Size(size.width - stroke, size.height - stroke)
             val topLeft = Offset(inset, inset)
-            drawArc(ringTrack, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Butt))
-            if (colorHex != null && percent > 0) {
-                val sweep = percent.coerceAtMost(100) / 100f * 360f
-                val cap = if (percent >= 100) StrokeCap.Butt else StrokeCap.Round
-                drawArc(Color(android.graphics.Color.parseColor(colorHex)), -90f, sweep, false, topLeft, arcSize, style = Stroke(stroke, cap = cap))
+            val progress = colorHex?.let { Color(android.graphics.Color.parseColor(it)) }
+            if (clamped <= 0 || progress == null) {
+                drawArc(ringTrack, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Butt))
+            } else if (clamped >= 100) {
+                drawArc(progress, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Butt))
+            } else {
+                drawArc(ringTrack, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Butt))
+                drawArc(progress, -90f, clamped / 100f * 360f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+            }
+            if (bitmap != null && bitmap.width > 0 && bitmap.height > 0) {
+                // The Bridge PNG bakes a ring around the gem. Crop to the gem
+                // so the drawn progress arc is the only ring.
+                val srcLeft = (bitmap.width * 0.37f).toInt()
+                val srcTop = (bitmap.height * 0.28f).toInt()
+                val srcWidth = (bitmap.width * 0.26f).toInt().coerceAtLeast(1)
+                val srcHeight = (bitmap.height * 0.44f).toInt().coerceAtLeast(1)
+                val hole = (size.minDimension - stroke * 2.6f).coerceAtLeast(1f)
+                val dstH = hole * 0.78f
+                val dstW = dstH * srcWidth / srcHeight.toFloat()
+                drawImage(
+                    bitmap,
+                    srcOffset = IntOffset(srcLeft, srcTop),
+                    srcSize = IntSize(srcWidth, srcHeight),
+                    dstOffset = IntOffset(((size.width - dstW) / 2f).toInt(), ((size.height - dstH) / 2f).toInt()),
+                    dstSize = IntSize(dstW.toInt().coerceAtLeast(1), dstH.toInt().coerceAtLeast(1)),
+                )
             }
         }
-        HomeAsset(image, Modifier.size(28.dp))
     }
 }
 

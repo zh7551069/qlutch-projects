@@ -58,6 +58,7 @@ func newServer(checks []ready.Pinger, sessions *identity.Service, know *knowledg
 	}
 	next := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
 	homeSvc := home.New(sessions, nil)
+	homeSvc.UseKnowledge(know)
 	eng, err := engage.New(engage.Options{
 		Identity:  sessions,
 		Knowledge: know,
@@ -84,6 +85,14 @@ func (s *Server) Engage() *engage.Service {
 		return nil
 	}
 	return s.engage
+}
+
+// Knowledge is the learner pack service mounted on this process.
+func (s *Server) Knowledge() *knowledge.Service {
+	if s == nil {
+		return nil
+	}
+	return s.know
 }
 
 // Home is the process-local homepage reader. Tests seed invite offers on it.
