@@ -3293,6 +3293,16 @@ private fun readChatMessageArray(root: JSONObject, name: String): List<ChatMessa
     return out
 }
 
+private fun readValueArray(root: JSONObject, name: String): List<String> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<String>()
+    for (i in 0 until arr.length()) {
+        out.add(arr.getString(i))
+    }
+    return out
+}
+
 private fun readStringMap(root: JSONObject, name: String): Map<String, String>? {
     if (!root.has(name) || root.isNull(name)) return null
     val obj = root.getJSONObject(name)

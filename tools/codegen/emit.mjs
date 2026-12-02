@@ -623,7 +623,7 @@ ${methods}
     }
 }
 
-${kotlinArrayReaders(model)}private fun readStringMap(root: JSONObject, name: String): Map<String, String>? {
+${kotlinArrayReaders(model)}${kotlinValueArrayReader(model)}private fun readStringMap(root: JSONObject, name: String): Map<String, String>? {
     if (!root.has(name) || root.isNull(name)) return null
     val obj = root.getJSONObject(name)
     val out = linkedMapOf<String, String>()
@@ -724,6 +724,31 @@ function kotlinArrayReaders(model) {
 `,
     )
     .join('')
+}
+
+function kotlinValueArrayReader(model) {
+  const kinds = new Set()
+  for (const schema of model.schemas) {
+    if (schema.kind !== 'object') continue
+    for (const field of schema.fields) {
+      if (field.type.kind === 'array' && field.type.item.kind !== 'ref') kinds.add(field.type.item.kind)
+    }
+  }
+  if (kinds.size === 0) return ''
+  if (kinds.size !== 1 || !kinds.has('string')) {
+    throw new Error(`unsupported Kotlin value array kinds ${[...kinds].join(',')}`)
+  }
+  return `private fun readValueArray(root: JSONObject, name: String): List<String> {
+    if (!root.has(name) || root.isNull(name)) return emptyList()
+    val arr = root.getJSONArray(name)
+    val out = ArrayList<String>()
+    for (i in 0 until arr.length()) {
+        out.add(arr.getString(i))
+    }
+    return out
+}
+
+`
 }
 
 function kotlinRequiredRead(model, field) {

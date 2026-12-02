@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -182,7 +183,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
         go(FriendsSurface.Chat)
     }
 
-    fun submit(path: String, json: String, onOk: () -> Unit, onFail: (String, String) -> Unit = { _, message -> notice = message.ifBlank { "服务暂时不可用" } }) {
+    fun submit(path: String, json: String, onFail: (String, String) -> Unit = { _, message -> notice = message.ifBlank { "服务暂时不可用" } }, onOk: () -> Unit) {
         val key = writeKey.ifBlank { remote.freshKey().also { writeKey = it } }
         scope.launch {
             val result = withContext(Dispatchers.IO) { remote.post(path, key, accessToken, json) }
