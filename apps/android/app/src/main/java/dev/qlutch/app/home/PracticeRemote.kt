@@ -144,7 +144,7 @@ internal object PracticeRemote {
         return runCatching { JSONObject(text).getJSONObject("error").getString("message") }.getOrDefault("服务暂时不可用")
     }
 
-    private fun encode(value: String): String = java.net.URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
+    private fun encode(value: String): String = dev.qlutch.app.encodeQuery(value)
 
     private fun key(): String = UUID.randomUUID().toString()
 }

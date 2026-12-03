@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.qlutch.app.ApiConfig
 import dev.qlutch.app.R
+import dev.qlutch.app.encodeQuery
 import dev.qlutch.app.parseApiProblem
 import dev.qlutch.app.ui.ClosedToast
 import dev.qlutch.app.wireRequest
@@ -56,6 +57,7 @@ import dev.qlutch.contract.KnowledgeMaterialItem
 import dev.qlutch.contract.KnowledgePackLeaderboardEntry
 import dev.qlutch.contract.QlutchClient
 import dev.qlutch.contract.parseKnowledgePackDetail
+import dev.qlutch.contract.parseKnowledgePackMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -82,6 +84,7 @@ private data class PackSnapshot(
     val cards: List<Pair<String, String>> = emptyList(),
     val board: List<KnowledgePackLeaderboardEntry> = emptyList(),
     val missing: Boolean = false,
+    val failure: String = "",
     val authMessage: String? = null,
 )
 
@@ -101,7 +104,9 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
     val scope = rememberCoroutineScope()
     LaunchedEffect(packId, accessToken) {
         val loaded = withContext(Dispatchers.IO) {
-            runCatching { loadPack(accessToken, packId) }.getOrElse { PackSnapshot(missing = true) }
+            runCatching { loadPack(accessToken, packId) }.getOrElse {
+                PackSnapshot(failure = PackPageLogic.LOAD_FAILED)
+            }
         }
         val expired = loaded.authMessage
         if (!expired.isNullOrEmpty()) {
@@ -109,7 +114,7 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
             return@LaunchedEffect
         }
         snap = loaded
-        if (loaded.missing) return@LaunchedEffect
+        if (loaded.missing || loaded.failure.isNotEmpty()) return@LaunchedEffect
         val generated = withContext(Dispatchers.IO) {
             runCatching { PracticeRemote.generate(accessToken, packId) }.getOrDefault(false)
         }
@@ -133,11 +138,16 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
         menu = false
         importing = true
     }
+    val blocked = when {
+        snap.missing -> PackPageLogic.NOT_FOUND
+        snap.failure.isNotEmpty() -> snap.failure
+        else -> ""
+    }
     Box(Modifier.fillMaxSize().background(page)) {
-        if (snap.missing) {
+        if (blocked.isNotEmpty()) {
             Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
                 CircleButton(onLeave)
-                Text(PackPageLogic.NOT_FOUND, color = ink, fontFamily = semi, fontSize = 16.sp, modifier = Modifier.padding(top = 24.dp))
+                Text(blocked, color = ink, fontFamily = semi, fontSize = 16.sp, modifier = Modifier.padding(top = 24.dp))
             }
         } else {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -522,30 +532,55 @@ private fun decodePackBitmap(stream: java.io.InputStream): androidx.compose.ui.g
 }
 
 private fun loadPack(accessToken: String, packId: String): PackSnapshot {
-    val detail = wireRequest(
-        ApiConfig.BASE_URL,
-        "GET",
-        "/v1/knowledge/packs/${encodePack(packId)}",
-        accessToken,
-    ) ?: return PackSnapshot(missing = true)
-    if (detail.status != 200) {
-        val problem = parseApiProblem(detail.status, detail.text)
-        if (problem.authExpired) return PackSnapshot(authMessage = problem.displayMessage)
-        return PackSnapshot(missing = true)
+    val packPath = "/v1/knowledge/packs/${encodeQuery(packId)}"
+    val detail = wireRequest(ApiConfig.BASE_URL, "GET", packPath, accessToken)
+    val detailProblem = detail?.let { parseApiProblem(it.status, it.text) }
+    val parsed = if (detail != null && detail.status == 200) {
+        runCatching { parseKnowledgePackDetail(detail.text) }.getOrNull()
+    } else {
+        null
     }
-    val parsed = runCatching { parseKnowledgePackDetail(detail.text) }.getOrNull() ?: return PackSnapshot(missing = true)
-    if (!parsed.owned_by_me) return PackSnapshot(missing = true)
+    val decision = PackPageLogic.decidePackOpen(
+        detail?.status,
+        detailProblem?.code.orEmpty(),
+        detailProblem?.displayMessage.orEmpty(),
+        parsed != null,
+        parsed?.owned_by_me == true,
+    )
+    when (decision.kind) {
+        PackOpen.Missing -> return PackSnapshot(missing = true)
+        PackOpen.AuthExpired -> return PackSnapshot(authMessage = decision.message)
+        PackOpen.Failed -> return PackSnapshot(failure = decision.message)
+        PackOpen.Ready -> Unit
+    }
+    val pack = parsed ?: return PackSnapshot(failure = PackPageLogic.LOAD_FAILED)
+    val mapRaw = wireRequest(ApiConfig.BASE_URL, "GET", "$packPath/map", accessToken)
+    val mapProblem = mapRaw?.let { parseApiProblem(it.status, it.text) }
+    val map = if (mapRaw != null && mapRaw.status == 200) {
+        runCatching { parseKnowledgePackMap(mapRaw.text) }.getOrNull()
+    } else {
+        null
+    }
+    val mapDecision = PackPageLogic.decidePackOpen(
+        mapRaw?.status,
+        mapProblem?.code.orEmpty(),
+        mapProblem?.displayMessage.orEmpty(),
+        map != null,
+        true,
+    )
+    when (mapDecision.kind) {
+        PackOpen.Missing -> return PackSnapshot(missing = true)
+        PackOpen.AuthExpired -> return PackSnapshot(authMessage = mapDecision.message)
+        PackOpen.Failed -> return PackSnapshot(failure = mapDecision.message)
+        PackOpen.Ready -> Unit
+    }
+    val nodes = map?.nodes.orEmpty().map { it.toView() }
     val api = QlutchClient(ApiConfig.BASE_URL)
-    val map = runCatching { api.getKnowledgePackMap(packId, bearer = accessToken) }.getOrNull()
-    val nodes = map?.body?.nodes.orEmpty().map { it.toView() }
     val materials = runCatching { api.listKnowledgePackMaterials(packId, bearer = accessToken) }.getOrNull()?.body?.items.orEmpty()
     val cards = runCatching { api.listKnowledgePackPracticeCards(packId, bearer = accessToken) }.getOrNull()?.body?.items.orEmpty().map { it.card_id to (it.title ?: "") }
     val board = runCatching { api.getKnowledgePackLeaderboard(packId, bearer = accessToken) }.getOrNull()?.body?.items.orEmpty()
-    return PackSnapshot(parsed.title, parsed.owned_by_me, nodes, materials, cards, board, false)
+    return PackSnapshot(pack.title, pack.owned_by_me, nodes, materials, cards, board)
 }
-
-private fun encodePack(value: String): String =
-    java.net.URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
 
 private fun KnowledgeMapNode.toView() = PackNodeView(
     id = node_id,

@@ -577,7 +577,7 @@ internal fun PhoneField(
             decorationBox = { inner ->
                 Box {
                     if (digits.isEmpty()) {
-                        Text("138 0013 8000", style = qlutchText(16, QlutchTone.ink, regular, FontWeight.Normal, TextAlign.Start))
+                        Text("请输入手机号", style = qlutchText(16, QlutchTone.ink, regular, FontWeight.Normal, TextAlign.Start))
                     }
                     inner()
                 }

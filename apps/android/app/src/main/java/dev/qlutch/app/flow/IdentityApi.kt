@@ -122,7 +122,7 @@ internal class HttpIdentityApi(private val baseUrl: String) : IdentityApi {
     }
 
     override fun getJob(bearer: String, jobId: String): ApiOutcome<KnowledgeJob> {
-        val encoded = java.net.URLEncoder.encode(jobId, Charsets.UTF_8).replace("+", "%20")
+        val encoded = dev.qlutch.app.encodeQuery(jobId)
         return call("GET", "/v1/knowledge/jobs/$encoded", null, "", bearer, ::parseKnowledgeJob)
     }
 

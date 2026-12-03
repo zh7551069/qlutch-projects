@@ -3385,7 +3385,7 @@ class QlutchClient(private val baseUrl: String) {
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("GET", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "", null, headers)
+        val raw = request("GET", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, "UTF-8").replace("+", "%20") + "", null, headers)
         val parsed = parseKnowledgePackDetail(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3395,7 +3395,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("PATCH", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "", body.toJSON().toString(), headers)
+        val raw = request("PATCH", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, "UTF-8").replace("+", "%20") + "", body.toJSON().toString(), headers)
         val parsed = parseCatalogPack(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3404,7 +3404,7 @@ class QlutchClient(private val baseUrl: String) {
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("GET", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/map", null, headers)
+        val raw = request("GET", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, "UTF-8").replace("+", "%20") + "/map", null, headers)
         val parsed = parseKnowledgePackMap(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3412,8 +3412,8 @@ class QlutchClient(private val baseUrl: String) {
     fun listKnowledgePackMaterials(pack_id: String, limit: Int? = null, cursor: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<KnowledgeMaterialList> {
         val queryParts = mutableListOf<String>()
         if (limit != null) queryParts += "limit=" + limit
-        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
-        val path = "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/materials" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, "UTF-8").replace("+", "%20")
+        val path = "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, "UTF-8").replace("+", "%20") + "/materials" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
@@ -3426,7 +3426,7 @@ class QlutchClient(private val baseUrl: String) {
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("GET", "/v1/knowledge/materials/" + java.net.URLEncoder.encode(material_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/read-url", null, headers)
+        val raw = request("GET", "/v1/knowledge/materials/" + java.net.URLEncoder.encode(material_id, "UTF-8").replace("+", "%20") + "/read-url", null, headers)
         val parsed = parseKnowledgeMaterialReadUrlResponse(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3434,9 +3434,9 @@ class QlutchClient(private val baseUrl: String) {
     fun listKnowledgePackPracticeCards(pack_id: String, limit: Int? = null, cursor: String? = null, node_id: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<KnowledgePracticeCardList> {
         val queryParts = mutableListOf<String>()
         if (limit != null) queryParts += "limit=" + limit
-        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
-        if (!node_id.isNullOrEmpty()) queryParts += "node_id=" + java.net.URLEncoder.encode(node_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
-        val path = "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/practice-cards" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, "UTF-8").replace("+", "%20")
+        if (!node_id.isNullOrEmpty()) queryParts += "node_id=" + java.net.URLEncoder.encode(node_id, "UTF-8").replace("+", "%20")
+        val path = "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, "UTF-8").replace("+", "%20") + "/practice-cards" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
@@ -3448,8 +3448,8 @@ class QlutchClient(private val baseUrl: String) {
     fun getKnowledgePackLeaderboard(pack_id: String, limit: Int? = null, cursor: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<KnowledgePackLeaderboard> {
         val queryParts = mutableListOf<String>()
         if (limit != null) queryParts += "limit=" + limit
-        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
-        val path = "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/leaderboard" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, "UTF-8").replace("+", "%20")
+        val path = "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, "UTF-8").replace("+", "%20") + "/leaderboard" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
@@ -3481,7 +3481,7 @@ class QlutchClient(private val baseUrl: String) {
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("GET", "/v1/knowledge/jobs/" + java.net.URLEncoder.encode(id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "", null, headers)
+        val raw = request("GET", "/v1/knowledge/jobs/" + java.net.URLEncoder.encode(id, "UTF-8").replace("+", "%20") + "", null, headers)
         val parsed = parseKnowledgeJob(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3519,7 +3519,7 @@ class QlutchClient(private val baseUrl: String) {
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("GET", "/v1/knowledge/recording-jobs/" + java.net.URLEncoder.encode(id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "", null, headers)
+        val raw = request("GET", "/v1/knowledge/recording-jobs/" + java.net.URLEncoder.encode(id, "UTF-8").replace("+", "%20") + "", null, headers)
         val parsed = parseRecordingNotesJob(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3536,7 +3536,7 @@ class QlutchClient(private val baseUrl: String) {
     fun listMyKnowledgeCatalog(limit: Int? = null, cursor: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<CatalogPackList> {
         val queryParts = mutableListOf<String>()
         if (limit != null) queryParts += "limit=" + limit
-        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, "UTF-8").replace("+", "%20")
         val path = "/v1/knowledge/catalog/mine" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
@@ -3549,10 +3549,10 @@ class QlutchClient(private val baseUrl: String) {
     fun listPublicKnowledgeCatalog(limit: Int? = null, cursor: String? = null, level_id: String? = null, subject_id: String? = null, school_id: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<CatalogPackList> {
         val queryParts = mutableListOf<String>()
         if (limit != null) queryParts += "limit=" + limit
-        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
-        if (!level_id.isNullOrEmpty()) queryParts += "level_id=" + java.net.URLEncoder.encode(level_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
-        if (!subject_id.isNullOrEmpty()) queryParts += "subject_id=" + java.net.URLEncoder.encode(subject_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
-        if (!school_id.isNullOrEmpty()) queryParts += "school_id=" + java.net.URLEncoder.encode(school_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, "UTF-8").replace("+", "%20")
+        if (!level_id.isNullOrEmpty()) queryParts += "level_id=" + java.net.URLEncoder.encode(level_id, "UTF-8").replace("+", "%20")
+        if (!subject_id.isNullOrEmpty()) queryParts += "subject_id=" + java.net.URLEncoder.encode(subject_id, "UTF-8").replace("+", "%20")
+        if (!school_id.isNullOrEmpty()) queryParts += "school_id=" + java.net.URLEncoder.encode(school_id, "UTF-8").replace("+", "%20")
         val path = "/v1/knowledge/catalog/public" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
@@ -3565,7 +3565,7 @@ class QlutchClient(private val baseUrl: String) {
     fun listOfficialKnowledgeCatalog(limit: Int? = null, cursor: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<CatalogPackList> {
         val queryParts = mutableListOf<String>()
         if (limit != null) queryParts += "limit=" + limit
-        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, "UTF-8").replace("+", "%20")
         val path = "/v1/knowledge/catalog/official" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
@@ -3589,7 +3589,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/shares", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, "UTF-8").replace("+", "%20") + "/shares", body.toJSON().toString(), headers)
         val parsed = parseKnowledgePackShare(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3599,7 +3599,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/moves", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, "UTF-8").replace("+", "%20") + "/moves", body.toJSON().toString(), headers)
         val parsed = parseKnowledgePackMove(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3609,7 +3609,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/copies", null, headers)
+        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, "UTF-8").replace("+", "%20") + "/copies", null, headers)
         val parsed = parseCatalogPack(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3619,7 +3619,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/archive", null, headers)
+        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, "UTF-8").replace("+", "%20") + "/archive", null, headers)
         val parsed = parseKnowledgePackArchive(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3666,7 +3666,7 @@ class QlutchClient(private val baseUrl: String) {
     fun listChats(limit: Int? = null, cursor: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<ChatList> {
         val queryParts = mutableListOf<String>()
         if (limit != null) queryParts += "limit=" + limit
-        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, "UTF-8").replace("+", "%20")
         val path = "/v1/chats" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
@@ -3679,8 +3679,8 @@ class QlutchClient(private val baseUrl: String) {
     fun listChatMessages(conversation_id: String, limit: Int? = null, cursor: String? = null, requestId: String = "", bearer: String = ""): ApiResponse<ChatMessageList> {
         val queryParts = mutableListOf<String>()
         if (limit != null) queryParts += "limit=" + limit
-        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")
-        val path = "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/messages" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
+        if (!cursor.isNullOrEmpty()) queryParts += "cursor=" + java.net.URLEncoder.encode(cursor, "UTF-8").replace("+", "%20")
+        val path = "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, "UTF-8").replace("+", "%20") + "/messages" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
@@ -3694,7 +3694,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/messages", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, "UTF-8").replace("+", "%20") + "/messages", body.toJSON().toString(), headers)
         val parsed = parseChatMessage(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3704,7 +3704,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/quizzes", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, "UTF-8").replace("+", "%20") + "/quizzes", body.toJSON().toString(), headers)
         val parsed = parseChatQuiz(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3714,7 +3714,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/pack-shares", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, "UTF-8").replace("+", "%20") + "/pack-shares", body.toJSON().toString(), headers)
         val parsed = parseChatPackShare(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3724,7 +3724,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/attachments/upload-url", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, "UTF-8").replace("+", "%20") + "/attachments/upload-url", body.toJSON().toString(), headers)
         val parsed = parseChatAttachmentUpload(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3734,7 +3734,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/attachments", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, "UTF-8").replace("+", "%20") + "/attachments", body.toJSON().toString(), headers)
         val parsed = parseChatAttachmentAttached(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3744,7 +3744,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/daily-quizzes", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, "UTF-8").replace("+", "%20") + "/daily-quizzes", body.toJSON().toString(), headers)
         val parsed = parseChatDailyQuiz(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3754,7 +3754,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/gifts", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/chats/" + java.net.URLEncoder.encode(conversation_id, "UTF-8").replace("+", "%20") + "/gifts", body.toJSON().toString(), headers)
         val parsed = parseChatGift(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3764,7 +3764,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/practice-card-generations", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, "UTF-8").replace("+", "%20") + "/practice-card-generations", body.toJSON().toString(), headers)
         val parsed = parsePracticeCardGenerationJob(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3773,7 +3773,7 @@ class QlutchClient(private val baseUrl: String) {
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("GET", "/v1/knowledge/practice-card-generation-jobs/" + java.net.URLEncoder.encode(job_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "", null, headers)
+        val raw = request("GET", "/v1/knowledge/practice-card-generation-jobs/" + java.net.URLEncoder.encode(job_id, "UTF-8").replace("+", "%20") + "", null, headers)
         val parsed = parsePracticeCardGenerationJob(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3783,7 +3783,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/practice-sessions", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, "UTF-8").replace("+", "%20") + "/practice-sessions", body.toJSON().toString(), headers)
         val parsed = parsePracticeSession(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3792,7 +3792,7 @@ class QlutchClient(private val baseUrl: String) {
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("GET", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/practice-sessions/active", null, headers)
+        val raw = request("GET", "/v1/knowledge/packs/" + java.net.URLEncoder.encode(pack_id, "UTF-8").replace("+", "%20") + "/practice-sessions/active", null, headers)
         val parsed = parsePracticeActiveSessionResponse(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3801,7 +3801,7 @@ class QlutchClient(private val baseUrl: String) {
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("GET", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "", null, headers)
+        val raw = request("GET", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, "UTF-8").replace("+", "%20") + "", null, headers)
         val parsed = parsePracticeSession(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3811,7 +3811,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/answers", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, "UTF-8").replace("+", "%20") + "/answers", body.toJSON().toString(), headers)
         val parsed = parsePracticeAnswerResponse(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3821,7 +3821,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/hints", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, "UTF-8").replace("+", "%20") + "/hints", body.toJSON().toString(), headers)
         val parsed = parsePracticeHintResponse(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3831,7 +3831,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/solutions", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, "UTF-8").replace("+", "%20") + "/solutions", body.toJSON().toString(), headers)
         val parsed = parsePracticeSolutionResponse(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3841,7 +3841,7 @@ class QlutchClient(private val baseUrl: String) {
         headers["Idempotency-Key"] = idempotencyKey
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/solution-followups", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, "UTF-8").replace("+", "%20") + "/solution-followups", body.toJSON().toString(), headers)
         val parsed = parsePracticeSolutionResponse(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3850,7 +3850,7 @@ class QlutchClient(private val baseUrl: String) {
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("GET", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/result", null, headers)
+        val raw = request("GET", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, "UTF-8").replace("+", "%20") + "/result", null, headers)
         val parsed = parsePracticeSessionResult(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
@@ -3859,7 +3859,7 @@ class QlutchClient(private val baseUrl: String) {
         val headers = linkedMapOf<String, String>()
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
-        val raw = request("POST", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "/focus-skips", body.toJSON().toString(), headers)
+        val raw = request("POST", "/v1/knowledge/practice-sessions/" + java.net.URLEncoder.encode(session_id, "UTF-8").replace("+", "%20") + "/focus-skips", body.toJSON().toString(), headers)
         val parsed = Empty()
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
