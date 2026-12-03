@@ -59,19 +59,18 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -96,7 +95,8 @@ private val ink = Color(0xFF0F172A)
 private val muted = Color(0xFF7C848F)
 private val slate = Color(0xFF64748B)
 private val paper = Color(0xFFFFFFFF)
-private val brand = Color(0xFF6C5CE7)
+internal val tabSelectedMark = Color(0xFF6C5CE7)
+private val brand = tabSelectedMark
 private val badge = Color(0xFF7C38E8)
 private val inviteTrack = Color(0xFFEEE9FE)
 private val line = Color(0xFFE1E8F0)
@@ -104,14 +104,17 @@ private val ringTrack = Color(0xFFF1F5F9)
 internal val tabShadow = Color(0xFF0F172A).copy(alpha = 0.08f)
 
 internal object HomeDockMetrics {
-    val footerTop = 18.dp
-    val footerBottom = 16.dp
-    val islandHeight = 68.dp
-    val footerHeight = footerTop + islandHeight + footerBottom
     val fabGap = 12.dp
     val fabSize = 56.dp
-    val aboveFooter = footerHeight + fabGap
-    val clearance = aboveFooter + fabSize
+
+    @Composable
+    fun footerHeight(): Dp = tabDesignDp(TabBarSpec.frameHeight, LocalConfiguration.current.screenWidthDp.toFloat()).dp
+
+    @Composable
+    fun aboveFooter(): Dp = footerHeight() + fabGap
+
+    @Composable
+    fun clearance(): Dp = aboveFooter() + fabSize
 }
 
 internal enum class TabKind {
@@ -371,7 +374,7 @@ private fun HomeColumn(
     LaunchedEffect(view.frameId, view.continueOffset) {
         continueScroll.scrollTo(with(density) { view.continueOffset.dp.roundToPx() })
     }
-    val bottomPad = if (drawer) 16.dp else HomeDockMetrics.clearance + bottomInset + 20.dp
+    val bottomPad = if (drawer) 16.dp else HomeDockMetrics.clearance() + bottomInset + 20.dp
     Column(
         Modifier
             .fillMaxSize()
@@ -458,7 +461,7 @@ private fun BoxScope.HomeDock(bottomInset: Dp, onEntry: (String) -> Unit, onBegi
     Box(
         Modifier
             .align(Alignment.BottomCenter)
-            .padding(bottom = HomeDockMetrics.aboveFooter + bottomInset)
+            .padding(bottom = HomeDockMetrics.aboveFooter() + bottomInset)
             .fillMaxWidth()
             .height(HomeDockMetrics.fabSize),
     ) {
@@ -899,23 +902,24 @@ internal fun BridgeTab(
     selected: Boolean,
     kind: TabKind,
     onClick: () -> Unit,
+    contentWidthDp: Float,
     modifier: Modifier = Modifier,
 ) {
-    val lifted = kind == TabKind.Center
-    val width = if (lifted) TabIconLayout.centerSlot.dp else TabIconLayout.sideSlot.dp
+    val center = kind == TabKind.Center
+    val index = kind.ordinal
+    val px = { design: Float -> tabDesignDp(design, contentWidthDp).dp }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     Box(
         modifier
-            .then(if (lifted) Modifier.offset(y = (-20).dp) else Modifier)
-            .size(width, if (lifted) 88.dp else TabIconLayout.slotHeight.dp)
+            .size(px(TabBarSpec.slotWidth(index)), px(TabBarSpec.islandHeight))
             .semantics {
                 role = Role.Tab
                 contentDescription = title
                 this.selected = selected
             }
             .then(
-                if (lifted) {
+                if (center) {
                     Modifier.clickable(onClick = onClick)
                 } else {
                     // The default ripple is a rectangle of this slot. Side glyphs
@@ -930,52 +934,44 @@ internal fun BridgeTab(
                 },
             ),
     ) {
-        if (pressed && !lifted) {
+        if (pressed && !center) {
             Box(
                 Modifier
                     .align(Alignment.Center)
-                    .requiredSize(TabIconLayout.pressDiameter.dp)
+                    .requiredSize(px(TabIconLayout.pressDiameter))
                     .background(line, CircleShape),
             )
         }
-        when (kind) {
-            // requiredSize keeps the bridge box, which is wider than the 36dp slot.
-            // SlotGlyph places that box once at the HTML offset. Pairing the same
-            // offset with Modifier.offset shifted every side glyph left a second time.
-            TabKind.Home -> SlotGlyph(art, 47.67.dp, (-5.83).dp, 10.67.dp)
-            TabKind.Practice -> SlotGlyph(art, 59.33.dp, (-11.67).dp, 5.dp)
-            TabKind.Center -> Box(
+        if (!center) {
+            HomeAsset(
+                art,
                 Modifier
-                    .size(70.dp)
-                    .bridgeDropShadow(CircleShape, 10.dp, 2.dp)
-                    .background(Color.White, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                HomeAsset(art, Modifier.requiredSize(62.dp))
-            }
-            TabKind.Friends -> SlotGlyph(art, 58.67.dp, (-11.33).dp, 5.67.dp)
-            TabKind.Profile -> SlotGlyph(art, 60.48.dp, (-12.24).dp, (16 - 11.74).dp)
-        }
-        if (selected) {
-            val barX = (width - 16.dp) / 2
-            Box(
-                Modifier
-                    .offset(x = barX, y = if (lifted) 74.dp else 54.dp)
-                    .size(16.dp, 3.dp)
-                    .background(brand, RoundedCornerShape(1.5.dp)),
+                    .offset(x = px(TabBarSpec.glyphX[index]), y = px(TabBarSpec.glyphY[index]))
+                    .requiredSize(px(TabBarSpec.glyphSize[index])),
             )
         }
     }
 }
 
 @Composable
-private fun SlotGlyph(art: String, size: Dp, x: Dp, y: Dp) {
-    Layout(content = { HomeAsset(art, Modifier.requiredSize(size)) }) { measurables, _ ->
-        val px = size.roundToPx()
-        val child = measurables[0].measure(Constraints.fixed(px, px))
-        layout(TabIconLayout.sideSlot.dp.roundToPx(), TabIconLayout.slotHeight.dp.roundToPx()) {
-            child.place(x.roundToPx(), y.roundToPx())
-        }
+internal fun TabCenterBump(contentWidthDp: Float, onClick: () -> Unit) {
+    val px = { design: Float -> tabDesignDp(design, contentWidthDp).dp }
+    Box(
+        Modifier
+            .offset(y = px(TabBarSpec.bumpY))
+            .size(px(TabBarSpec.bumpDiameter))
+            .bridgeDropShadow(CircleShape, px(TabBarSpec.bumpShadowRadius), px(TabBarSpec.bumpShadowY))
+            .background(Color.White, CircleShape)
+            .clickable(onClick = onClick)
+            .clearAndSetSemantics { },
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        HomeAsset(
+            HomeArt.tabPk,
+            Modifier
+                .padding(top = px(TabBarSpec.bumpIconTop))
+                .requiredSize(px(TabBarSpec.bumpIcon)),
+        )
     }
 }
 

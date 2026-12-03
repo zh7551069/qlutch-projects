@@ -12,14 +12,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -33,22 +36,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import dev.qlutch.app.flow.FlowActivity
 import dev.qlutch.app.flow.FlowLogic
 import dev.qlutch.app.home.BridgeTab
 import dev.qlutch.app.home.HomeArt
 import dev.qlutch.app.home.PackLink
 import dev.qlutch.app.home.PackPage
-import dev.qlutch.app.home.HomeDockMetrics
 import dev.qlutch.app.home.HomeScreen
-import dev.qlutch.app.home.TabIconLayout
+import dev.qlutch.app.home.TabBarSpec
+import dev.qlutch.app.home.TabCenterBump
 import dev.qlutch.app.home.TabKind
 import dev.qlutch.app.home.bridgeDropShadow
+import dev.qlutch.app.home.tabDesignDp
+import dev.qlutch.app.home.tabSelectedMark
 import dev.qlutch.app.shell.BeginLearnSheet
 import dev.qlutch.app.shell.FriendsPage
 import dev.qlutch.app.shell.LearnMode
@@ -194,29 +201,57 @@ private fun Shell(accessToken: String) {
 
 @Composable
 private fun BoxScope.TabFooter(selected: Int, bottomInset: Dp, onSelect: (Int) -> Unit) {
-    val island = RoundedCornerShape(34.dp)
+    val contentWidth = LocalConfiguration.current.screenWidthDp.toFloat()
+    val px = { design: Float -> tabDesignDp(design, contentWidth).dp }
+    val island = RoundedCornerShape(px(TabBarSpec.islandRadius))
     Box(
         Modifier
             .align(Alignment.BottomCenter)
+            .fillMaxWidth()
             .padding(bottom = bottomInset)
-            .requiredWidth(TabIconLayout.barWidth.dp)
-            .height(HomeDockMetrics.footerHeight),
+            .height(px(TabBarSpec.frameHeight)),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier
-                .offset(y = HomeDockMetrics.footerTop)
-                .requiredSize(width = TabIconLayout.barWidth.dp, height = TabIconLayout.slotHeight.dp)
-                .bridgeDropShadow(island, 20.dp, 6.dp)
-                .background(Color.White, island),
-        )
-        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-            val y = HomeDockMetrics.footerTop
-            val slot = TabIconLayout.slotX
-            BridgeTab("首页", HomeArt.tabHome, selected == 0, TabKind.Home, { onSelect(0) }, Modifier.offset(x = slot[0].dp, y = y))
-            BridgeTab("Live", HomeArt.tabPractice, selected == 1, TabKind.Practice, { onSelect(1) }, Modifier.offset(x = slot[1].dp, y = y))
-            BridgeTab("知识包", HomeArt.tabPk, selected == 2, TabKind.Center, { onSelect(2) }, Modifier.offset(x = slot[2].dp, y = y))
-            BridgeTab("好友", HomeArt.tabFriends, selected == 3, TabKind.Friends, { onSelect(3) }, Modifier.offset(x = slot[3].dp, y = y))
-            BridgeTab("我的", HomeArt.tabMe, selected == 4, TabKind.Profile, { onSelect(4) }, Modifier.offset(x = slot[4].dp, y = y))
+        Box(Modifier.width(px(TabBarSpec.frameWidth)).height(px(TabBarSpec.frameHeight))) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = px(TabBarSpec.islandX))
+                    .padding(top = px(TabBarSpec.islandY), bottom = px(TabBarSpec.componentBottom)),
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .bridgeDropShadow(island, px(TabBarSpec.islandShadowRadius), px(TabBarSpec.islandShadowY))
+                        .background(Color.White, island),
+                )
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                    Row(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = px(TabBarSpec.islandPad)),
+                        horizontalArrangement = Arrangement.spacedBy(px(TabBarSpec.slotGap)),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BridgeTab("首页", HomeArt.tabHome, selected == 0, TabKind.Home, { onSelect(0) }, contentWidth)
+                        BridgeTab("Live", HomeArt.tabPractice, selected == 1, TabKind.Practice, { onSelect(1) }, contentWidth)
+                        BridgeTab("知识包", HomeArt.tabPk, selected == 2, TabKind.Center, { onSelect(2) }, contentWidth)
+                        BridgeTab("好友", HomeArt.tabFriends, selected == 3, TabKind.Friends, { onSelect(3) }, contentWidth)
+                        BridgeTab("我的", HomeArt.tabMe, selected == 4, TabKind.Profile, { onSelect(4) }, contentWidth)
+                    }
+                }
+            }
+            Box(Modifier.align(Alignment.TopCenter).zIndex(1f)) {
+                TabCenterBump(contentWidth, { onSelect(2) })
+            }
+            Box(
+                Modifier
+                    .zIndex(2f)
+                    .align(Alignment.BottomStart)
+                    .offset(x = px(TabBarSpec.markLeftFor(selected)), y = -px(TabBarSpec.markBottomInset()))
+                    .size(px(TabBarSpec.markWidth), px(TabBarSpec.markHeight))
+                    .background(tabSelectedMark, RoundedCornerShape(px(TabBarSpec.markRadius))),
+            )
         }
     }
 }

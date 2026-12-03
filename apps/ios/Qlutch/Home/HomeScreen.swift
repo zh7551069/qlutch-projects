@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct HomeScreen: View {
+    @Environment(\.tabContentWidth) private var tabContentWidth
+    @Environment(\.tabSafeBottom) private var tabSafeBottom
     let accessToken: String
     var onDrawerChange: (Bool) -> Void = { _ in }
     var onImportChange: (Bool) -> Void = { _ in }
@@ -209,7 +211,7 @@ struct HomeScreen: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 56)
-        .padding(.bottom, 114)
+        .padding(.bottom, TabBarMetrics.px(TabBarMetrics.frameHeight, tabContentWidth) + tabSafeBottom + 12)
     }
 
     @ViewBuilder private var banner: some View {
@@ -647,7 +649,15 @@ private struct Sidebar: View {
 enum BridgeSlot {
     case home, practice, center, friends, profile
 
-    var width: CGFloat { self == .center ? 70 : 36 }
+    var index: Int {
+        switch self {
+        case .home: return 0
+        case .practice: return 1
+        case .center: return 2
+        case .friends: return 3
+        case .profile: return 4
+        }
+    }
 }
 
 struct BridgeTab: View {
@@ -655,48 +665,52 @@ struct BridgeTab: View {
     let art: String
     let selected: Bool
     let slot: BridgeSlot
+    let contentWidth: CGFloat
     let action: () -> Void
+
+    private func px(_ design: CGFloat) -> CGFloat { TabBarMetrics.px(design, contentWidth) }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            icon
-            if selected {
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill(HomeTone.brand)
-                    .frame(width: 16, height: 3)
-                    .offset(x: (slot.width - 16) / 2, y: slot == .center ? 74 : 54)
+            if slot != .center {
+                HomeAsset(name: art)
+                    .frame(width: px(TabBarMetrics.glyphSize[slot.index]), height: px(TabBarMetrics.glyphSize[slot.index]))
+                    .offset(x: px(TabBarMetrics.glyphX[slot.index]), y: px(TabBarMetrics.glyphY[slot.index]))
             }
         }
-        .frame(width: slot.width, height: slot == .center ? 88 : 68, alignment: .topLeading)
+        .frame(
+            width: px(slot == .center ? TabBarMetrics.centerSlot : TabBarMetrics.sideSlot),
+            height: px(TabBarMetrics.islandHeight),
+            alignment: .topLeading
+        )
         .contentShape(Rectangle())
-        .offset(y: slot == .center ? -20 : 0)
         .onTapGesture(perform: action)
         .accessibilityLabel(title)
         .accessibilityAddTraits(.isButton)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
+}
 
-    @ViewBuilder private var icon: some View {
-        switch slot {
-        case .home:
-            HomeAsset(name: art).frame(width: 47.67, height: 47.67).offset(x: -5.83, y: 10.67)
-        case .practice:
-            HomeAsset(name: art).frame(width: 59.33, height: 59.33).offset(x: -11.67, y: 5)
-        case .center:
-            Circle()
-                .fill(Color.white)
-                .frame(width: 70, height: 70)
-                .shadow(color: HomeTone.tabShadow, radius: 10, x: 0, y: 2)
-                .overlay {
-                    HomeAsset(name: art).frame(width: 62, height: 62)
-                }
-        case .friends:
-            HomeAsset(name: art).frame(width: 58.67, height: 58.67).offset(x: -11.33, y: 5.67)
-        case .profile:
-            HomeAsset(name: art)
-                .frame(width: 60.48, height: 60.48)
-                .offset(x: -12.24, y: 16 - 11.74)
-        }
+struct TabCenterBump: View {
+    let contentWidth: CGFloat
+    let action: () -> Void
+
+    private func px(_ design: CGFloat) -> CGFloat { TabBarMetrics.px(design, contentWidth) }
+
+    var body: some View {
+        Circle()
+            .fill(Color.white)
+            .frame(width: px(TabBarMetrics.bumpDiameter), height: px(TabBarMetrics.bumpDiameter))
+            .shadow(color: HomeTone.tabShadow, radius: px(TabBarMetrics.bumpShadowRadius), x: 0, y: px(TabBarMetrics.bumpShadowY))
+            .overlay(alignment: .top) {
+                HomeAsset(name: HomeArt.tabPk)
+                    .frame(width: px(TabBarMetrics.bumpIcon), height: px(TabBarMetrics.bumpIcon))
+                    .offset(y: px(TabBarMetrics.bumpIconTop))
+            }
+            .offset(y: px(TabBarMetrics.bumpY))
+            .contentShape(Circle())
+            .onTapGesture(perform: action)
+            .accessibilityHidden(true)
     }
 }
 

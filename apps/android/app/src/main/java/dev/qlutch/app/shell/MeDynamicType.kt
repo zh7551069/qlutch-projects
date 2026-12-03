@@ -109,8 +109,8 @@ internal object MeDynamicSpec {
     const val profileTrailDp = 18
     const val cardTopGapDp = 12
     const val dockIslandWidthDp = 358
-    const val dockIslandHeightDp = 68
-    const val dockIslandRadiusDp = 34
+    const val dockIslandHeightDp = 54.4f
+    const val dockIslandRadiusDp = 27.2f
     const val inviteHeightDp = 175
     const val inviteRadiusDp = 22
     const val inviteWidthAt390Dp = designWidthDp - pageInsetDp * 2

@@ -129,7 +129,7 @@ internal fun PackHomePage(
     var writeKey by rememberSaveable { mutableStateOf("") }
     val remote = remember { ShellRemote(ApiConfig.BASE_URL) }
     val scope = rememberCoroutineScope()
-    val dock = HomeDockMetrics.footerHeight + bottomInset
+    val dock = HomeDockMetrics.footerHeight() + bottomInset
 
     fun reload() {
         if (accessToken.isEmpty()) return

@@ -394,32 +394,73 @@ private fun ConversationItem.toCard(nowIso: String) = TalkCard(
 )
 
 /**
- * Bottom bar from home-20261130 `bar-tab-icons`: 358 wide, px 24, gap 24,
- * slots 36 / 36 / 70 / 36 / 36. Leading inset equals trailing inset, and the
- * gap on either side of the raised center slot is the same 24.
+ * Shared bottom tab, design width 390, from the nav-bottom-tab bridge.
+ * [tabDesignDp] is the only conversion: design px × min(contentWidth, 430) / 390.
+ * Slot x is island-relative. The center slot stays empty; the white disc is an overlay.
  *
- * Side icons share one pressed circle. The default clickable ripple filled
- * the 36×68 slot, a rectangle as tall as the bar and narrower than the
- * glyphs that spill out of that slot. [pressDiameter] is one value for
- * Home, Practice, Friends, and Me: it wraps the widest visible ink with
- * padding, stays inside the 68-tall bar, and stays clear of the center slot.
+ * Side icons share one pressed circle. It wraps the widest visible ink, stays
+ * inside the 54.4 island, and stays clear of the center slot.
  */
-internal object TabIconLayout {
-    const val barWidth = 358f
-    const val sideSlot = 36f
-    const val centerSlot = 70f
-    const val gap = 24f
-    const val inset = 24f
-    const val slotHeight = 68f
-    const val pressDiameter = 64f
+internal object TabBarSpec {
+    const val designWidth = 390f
+    const val scaleCap = 430f
+    const val frameWidth = 390f
+    const val frameHeight = 81.6f
+    const val islandWidth = 358f
+    const val islandHeight = 54.4f
+    const val islandX = 16f
+    const val islandY = 14.4f
+    const val islandRadius = 27.2f
+    const val componentBottom = 12.8f
+    const val islandPad = 27.6f
+    const val slotGap = 33.7f
+    const val sideSlot = 28.8f
+    const val centerSlot = 52.8f
+    const val islandShadowRadius = 20f
+    const val islandShadowY = 6f
+    const val bumpDiameter = 56f
+    const val bumpY = 1.6f
+    const val bumpShadowRadius = 10f
+    const val bumpShadowY = 2f
+    const val bumpIcon = 49.6f
+    const val bumpIconTop = 8.8f
+    const val markWidth = 16f
+    const val markHeight = 2.4f
+    const val markRadius = 1.2f
+    const val markY = 57.6f
+    const val markAboveIslandBottom = 8.8f
+    val slotX = floatArrayOf(27.6f, 90.1f, 152.6f, 239.1f, 301.6f)
+    val markLeft = floatArrayOf(50f, 112.5f, 187f, 261.5f, 324f)
+    val glyphSize = floatArrayOf(38.13f, 47.47f, 0f, 46.93f, 48.38f)
+    val glyphX = floatArrayOf(-4.67f, -9.33f, 0f, -9.07f, -9.79f)
+    val glyphY = floatArrayOf(8.53f, 4f, 0f, 4.53f, 3.41f)
 
-    val slotX = floatArrayOf(
-        inset,
-        inset + sideSlot + gap,
-        inset + (sideSlot + gap) * 2,
-        inset + (sideSlot + gap) * 2 + centerSlot + gap,
-        inset + (sideSlot + gap) * 2 + centerSlot + gap + sideSlot + gap,
-    )
+    fun slotWidth(index: Int): Float = if (index == 2) centerSlot else sideSlot
+
+    /** Component-relative left of the 16-wide mark, centered on slot [index]. */
+    fun markLeftFor(index: Int): Float = islandX + slotX[index] + slotWidth(index) / 2f - markWidth / 2f
+
+    /**
+     * Distance from the component bottom to the mark bottom. Same for every
+     * slot, so the center disc cannot lift the mark.
+     */
+    fun markBottomInset(): Float = componentBottom + markAboveIslandBottom
+
+    fun markTop(index: Int): Float {
+        require(index in 0..4)
+        return markY
+    }
+}
+
+internal object TabIconLayout {
+    const val barWidth = TabBarSpec.islandWidth
+    const val sideSlot = TabBarSpec.sideSlot
+    const val centerSlot = TabBarSpec.centerSlot
+    const val gap = TabBarSpec.slotGap
+    const val inset = TabBarSpec.islandPad
+    const val slotHeight = TabBarSpec.islandHeight
+    const val pressDiameter = 53.6f
+    val slotX = TabBarSpec.slotX
 
     fun leadingInset(): Float = slotX[0]
 
@@ -435,6 +476,20 @@ internal object TabIconLayout {
 
     fun pressCircleTop(): Float = (slotHeight - pressDiameter) / 2f
 }
+
+/**
+ * The only design-pixel conversion for the shared bottom tab.
+ * factor = min(contentWidth, 430) / 390. At 390 wide, 1 design pixel = 1 dp.
+ * A non-positive width uses 390 so the first frame does not collapse.
+ * Do not multiply the result by density or a font scale.
+ */
+internal fun tabScale(contentWidthDp: Float): Float {
+    val safe = if (contentWidthDp.isFinite() && contentWidthDp > 0f) contentWidthDp else TabBarSpec.designWidth
+    val capped = if (safe > TabBarSpec.scaleCap) TabBarSpec.scaleCap else safe
+    return capped / TabBarSpec.designWidth
+}
+
+internal fun tabDesignDp(designPx: Float, contentWidthDp: Float): Float = designPx * tabScale(contentWidthDp)
 
 object HomeArt {
     const val coin = "82df80522c20b06fd7988e3da2e4c2ec4d78f139"

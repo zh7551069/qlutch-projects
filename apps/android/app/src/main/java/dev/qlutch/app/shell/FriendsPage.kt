@@ -141,7 +141,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
     val remote = remember { ShellRemote(ApiConfig.BASE_URL) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val dock = HomeDockMetrics.footerHeight + bottomInset
+    val dock = HomeDockMetrics.footerHeight() + bottomInset
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null || conversationId.isEmpty()) return@rememberLauncherForActivityResult
         scope.launch {
