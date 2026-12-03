@@ -31,8 +31,13 @@ class MeDynamicTypeTest {
         assertEquals(16, MeDynamicSpec.tabFontSp)
         assertEquals(22, MeDynamicSpec.tabLineSp)
         assertEquals(12, MeDynamicSpec.cardTopGapDp)
+        assertEquals(14, MeDynamicSpec.inviteButtonBottomDp)
+        assertEquals(18, MeDynamicSpec.profileTrailDp)
+        assertEquals(430f, MeDynamicSpec.scaleCapDp, 0f)
+        assertEquals(8.67f, MeDynamicSpec.friendCardGapDp, 0.001f)
         assertEquals(168, MeDynamicSpec.friendCardWidthDp)
         assertEquals(139, MeDynamicSpec.friendCardHeightDp)
+        assertEquals(13, MeDynamicSpec.friendCardPadBottomDp)
         assertEquals(358, MeDynamicSpec.dockIslandWidthDp)
         assertEquals(68, MeDynamicSpec.dockIslandHeightDp)
         assertEquals(700, MeDynamicSpec.boldWeight)
@@ -48,11 +53,16 @@ class MeDynamicTypeTest {
         val school = slice(page, "SchoolTab")
         val settings = slice(page, "SettingsBody")
         assertTrue(header.contains("MeDynamicType.nick"))
-        assertTrue(header.contains("requiredSize(MeDynamicSpec.avatarDp.dp)"))
+        assertTrue(header.contains("requiredSize(px(MeDynamicSpec.avatarDp.toFloat()))"))
         assertTrue(header.contains("MeDynamicSpec.avatarDp"))
+        assertTrue(header.contains("meDesignDp"))
         assertTrue(header.contains("requiredSize"))
         assertTrue(header.contains("MeFindFriendsButton"))
         assertTrue(header.contains("MeDynamicSpec.roundButtonDp"))
+        assertTrue(header.contains("if (school.isNotEmpty())"))
+        assertTrue(header.contains("if (follow.isNotEmpty())"))
+        assertFalse(header.contains("林小夏"))
+        assertFalse(header.contains("星河中学"))
         assertFalse(header.contains("shellBold"))
         assertFalse(header.contains("22.sp"))
         assertFalse(header.contains("72.dp"))
@@ -63,9 +73,12 @@ class MeDynamicTypeTest {
         assertFalse(tabs.contains("shellBold"))
         assertTrue(activity.contains("MeInviteCard"))
         assertTrue(activity.contains("MeFriendCard"))
+        assertTrue(activity.contains("profileTrailDp"))
+        assertTrue(activity.contains("cardTopGapDp"))
         assertTrue(activity.contains("好友（1）"))
         assertTrue(activity.contains("查看全部"))
         assertTrue(activity.contains("排行榜"))
+        assertTrue(activity.contains("开打") || type.contains("开打"))
         assertFalse(activity.contains("ShellPrimaryButton"))
         assertFalse(activity.contains("ShellTone.mint"))
         assertFalse(activity.contains("shellBold"))
@@ -91,8 +104,19 @@ class MeDynamicTypeTest {
         assertTrue(type.contains("R.font.me_noto_sans_sc"))
         assertTrue(type.contains("R.font.me_noto_sans_italic"))
         assertTrue(type.contains("0.45f to MeDynamicTone.inviteMid"))
-        assertTrue(type.contains("Math.toRadians(103.0)"))
-        assertTrue(type.contains("requiredSize(width = MeDynamicSpec.friendCardWidthDp.dp, height = MeDynamicSpec.friendCardHeightDp.dp)"))
+        assertTrue(type.contains("Math.toRadians(135.0)"))
+        assertTrue(type.contains("fun meDesignDp"))
+        assertFalse(type.contains("Modifier.scale"))
+        assertFalse(type.contains("LocalDensity"))
+        assertTrue(type.contains("MeDynamicSpec.friendCardWidthDp.toFloat()"))
+        assertTrue(type.contains("MeDynamicSpec.friendCardHeightDp.toFloat()"))
+        assertTrue(type.contains("inviteButtonBottomDp"))
+        val card = sliceFun(type, "MeInviteCard")
+        assertTrue(card.contains("padding(bottom = px(MeDynamicSpec.inviteButtonBottomDp.toFloat()))"))
+        assertTrue(card.contains(".weight(1f)"))
+        assertFalse(card.contains("19.dp"))
+        assertTrue(type.contains("开打"))
+        assertFalse(page.contains("Modifier.scale"))
         val footer = source("src/main/java/dev/qlutch/app/MainActivity.kt")
         val island = footer.substringAfter("private fun BoxScope.TabFooter")
         assertTrue(island.contains("requiredWidth(TabIconLayout.barWidth.dp)"))
@@ -106,6 +130,31 @@ class MeDynamicTypeTest {
         assertTrue(gradle.contains("versionCode = 100"))
         val api = source("src/main/java/dev/qlutch/app/ApiConfig.kt")
         assertTrue(api.contains("BuildConfig.API_BASE_URL"))
+    }
+
+    @Test
+    fun designPixelConvertsOnceAndInviteGapScalesWithContentWidth() {
+        assertEquals(1f, meDesignDp(1f, 390f), 0.0001f)
+        assertEquals(14f, meDesignDp(MeDynamicSpec.inviteButtonBottomDp.toFloat(), 390f), 0.0001f)
+        assertEquals(80f, meDesignDp(MeDynamicSpec.avatarDp.toFloat(), 390f), 0.0001f)
+        assertEquals(175f, meDesignDp(MeDynamicSpec.inviteHeightDp.toFloat(), 390f), 0.0001f)
+        val narrow = 360f
+        assertEquals(80f * narrow / 390f, meDesignDp(80f, narrow), 0.0001f)
+        assertEquals(80f / 390f, meDesignDp(80f, narrow) / narrow, 0.0001f)
+        val wide = 420f
+        val inviteGap = meDesignDp(MeDynamicSpec.inviteButtonBottomDp.toFloat(), wide)
+        assertEquals(14f * wide / 390f, inviteGap, 0.0001f)
+        assertEquals(14f / 390f, inviteGap / wide, 0.0001f)
+        assertEquals(390f, meDesignDp(390f, 390f), 0.0001f)
+        assertEquals(420f, meDesignDp(390f, wide), 0.0001f)
+        assertEquals(430f, meDesignDp(390f, 430f), 0.0001f)
+        assertEquals(430f, meDesignDp(390f, 800f), 0.0001f)
+        assertEquals(14f * 430f / 390f, meDesignDp(14f, 800f), 0.0001f)
+        assertEquals(meDesignDp(14f, 800f), meDesignDp(14f, 430f), 0.0001f)
+        val capped = meDesignDp(390f, 800f)
+        assertEquals(80f / 390f, meDesignDp(80f, capped) / capped, 0.0001f)
+        assertEquals(14f, meDesignDp(14f, 0f), 0.0001f)
+        assertEquals(14f, meDesignDp(14f, -20f), 0.0001f)
     }
 
     @Test
@@ -188,10 +237,16 @@ class MeDynamicTypeTest {
         assertTrue(repoFile("design/bridge-export/me-home-dynamic/svgs").isDirectory)
     }
 
-    private fun slice(text: String, name: String): String {
-        val start = text.indexOf("private fun $name(")
+    private fun slice(text: String, name: String): String = sliceFun(text, name)
+
+    private fun sliceFun(text: String, name: String): String {
+        val privateStart = text.indexOf("private fun $name(")
+        val anyStart = text.indexOf("fun $name(")
+        val start = if (privateStart >= 0) privateStart else anyStart
         assertTrue("$name missing", start >= 0)
-        val next = text.indexOf("\nprivate fun ", start + 1)
+        val internalNext = text.indexOf("\ninternal fun ", start + 1)
+        val privateNext = text.indexOf("\nprivate fun ", start + 1)
+        val next = listOf(internalNext, privateNext).filter { it >= 0 }.minOrNull() ?: -1
         return text.substring(start, if (next < 0) text.length else next)
     }
 
