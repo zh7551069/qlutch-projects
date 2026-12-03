@@ -229,6 +229,7 @@ internal data class ShellAccount(
     val age: String,
     val locale: String,
     val regionCode: String,
+    val authMessage: String? = null,
 ) {
     companion object {
         fun empty() = ShellAccount(null, "", "", null, "", "", "")

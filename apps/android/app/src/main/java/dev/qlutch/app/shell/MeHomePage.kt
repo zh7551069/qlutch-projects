@@ -55,6 +55,7 @@ internal fun MeHomePage(
     versionName: String,
     versionCode: String,
     onDockHidden: (Boolean) -> Unit,
+    onAuthExpired: (String) -> Unit = {},
 ) {
     var account by remember { mutableStateOf(ShellAccount.empty()) }
     var tab by remember { mutableStateOf(MeTab.Activity) }
@@ -84,6 +85,11 @@ internal fun MeHomePage(
         val worker = Thread {
             val next = loadShellAccount(accessToken)
             Handler(Looper.getMainLooper()).post {
+                val expired = next.authMessage
+                if (!expired.isNullOrEmpty()) {
+                    onAuthExpired(expired)
+                    return@post
+                }
                 account = next
                 if (!localeTouched) locale = next.locale
             }

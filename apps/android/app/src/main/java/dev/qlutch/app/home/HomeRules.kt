@@ -190,7 +190,10 @@ object HomeRules {
         val continues = snapshot.study_continue.items.map { it.toCard() }
         val pk = snapshot.friend_pk.items.map { it.toCard() }
         val recent = snapshot.friends_recent.items.map { it.toCard() }
-        val packs = snapshot.knowledge_packs.items.map { it.toCard() }
+        val progress = snapshot.study_continue.items.associate { item ->
+            item.pack_id to item.progress_percent.toInt().coerceIn(0, 100)
+        }
+        val packs = snapshot.knowledge_packs.items.map { it.toCard(progress[it.pack_id] ?: 0) }
         val talks = snapshot.conversations.items.map { it.toCard(snapshot.server_time) }
         return HomePresentation(
             origin = ORIGIN_SERVER,
@@ -259,7 +262,7 @@ object HomeRules {
                 PkCard("小周", "量子力学入门", HomeArt.avatarZhou),
             ),
             recent = listOf(RecentCard("碳水化合物与脂质", "小周", 55, HomeArt.avatarZhou)),
-            packs = listOf(PackCard("量子力学入门", "18 考点", true, HomeArt.pack)),
+            packs = listOf(PackCard("pack_bridge", "量子力学入门", "18 考点", true, PACK_BAR_DEFAULT, 0)),
             talks = listOf(TalkCard("讲解「量子力学入门」", "2天前", HomeArt.chat)),
             continueOffset = shift,
             userLabel = "小树",
@@ -323,7 +326,14 @@ data class PkCard(val name: String, val title: String, val avatar: String)
 
 data class RecentCard(val title: String, val name: String, val percent: Int, val avatar: String)
 
-data class PackCard(val title: String, val points: String, val mapReady: Boolean, val image: String)
+data class PackCard(
+    val packId: String,
+    val title: String,
+    val points: String,
+    val mapReady: Boolean,
+    val colorHex: String,
+    val progressPercent: Int,
+)
 
 data class TalkCard(val title: String, val whenLabel: String, val image: String)
 
@@ -368,11 +378,13 @@ private fun FriendsRecentItem.toCard() = RecentCard(
     HomeArt.avatarZhou,
 )
 
-private fun KnowledgePackSummary.toCard() = PackCard(
+private fun KnowledgePackSummary.toCard(progress: Int) = PackCard(
+    pack_id,
     title.ifBlank { "未命名知识包" },
-    "$exam_point_count 考点",
+    examPointLabel(exam_point_count),
     map_ready,
-    HomeArt.pack,
+    PACK_BAR_DEFAULT,
+    progress.coerceIn(0, 100),
 )
 
 private fun ConversationItem.toCard(nowIso: String) = TalkCard(

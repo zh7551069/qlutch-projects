@@ -48,11 +48,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.qlutch.app.ApiConfig
 import dev.qlutch.app.R
+import dev.qlutch.app.parseApiProblem
 import dev.qlutch.app.ui.ClosedToast
+import dev.qlutch.app.wireRequest
 import dev.qlutch.contract.KnowledgeMapNode
 import dev.qlutch.contract.KnowledgeMaterialItem
 import dev.qlutch.contract.KnowledgePackLeaderboardEntry
 import dev.qlutch.contract.QlutchClient
+import dev.qlutch.contract.parseKnowledgePackDetail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -79,10 +82,11 @@ private data class PackSnapshot(
     val cards: List<Pair<String, String>> = emptyList(),
     val board: List<KnowledgePackLeaderboardEntry> = emptyList(),
     val missing: Boolean = false,
+    val authMessage: String? = null,
 )
 
 @Composable
-internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit) {
+internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, onAuthExpired: (String) -> Unit = {}) {
     var tab by remember { mutableStateOf(PackTab.MAP) }
     var mode by remember { mutableStateOf(MapMode.PROGRESS) }
     var menu by remember { mutableStateOf(false) }
@@ -96,10 +100,25 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit) 
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     LaunchedEffect(packId, accessToken) {
-        snap = withContext(Dispatchers.IO) { loadPack(accessToken, packId) }
-        if (PracticeRemote.generate(accessToken, packId)) {
-            snap = withContext(Dispatchers.IO) { loadPack(accessToken, packId) }
+        val loaded = withContext(Dispatchers.IO) {
+            runCatching { loadPack(accessToken, packId) }.getOrElse { PackSnapshot(missing = true) }
         }
+        val expired = loaded.authMessage
+        if (!expired.isNullOrEmpty()) {
+            onAuthExpired(expired)
+            return@LaunchedEffect
+        }
+        snap = loaded
+        if (loaded.missing) return@LaunchedEffect
+        val generated = withContext(Dispatchers.IO) {
+            runCatching { PracticeRemote.generate(accessToken, packId) }.getOrDefault(false)
+        }
+        if (!generated) return@LaunchedEffect
+        val refreshed = withContext(Dispatchers.IO) {
+            runCatching { loadPack(accessToken, packId) }.getOrNull()
+        } ?: return@LaunchedEffect
+        val again = refreshed.authMessage
+        if (!again.isNullOrEmpty()) onAuthExpired(again) else snap = refreshed
     }
     LaunchedEffect(toast) {
         if (toast) {
@@ -314,7 +333,7 @@ private fun TabChip(label: String, active: Boolean, onClick: () -> Unit) {
 @Composable
 private fun MapBody(nodes: List<PackNodeView>, mode: MapMode, state: LazyListState, onManual: () -> Unit) {
     LazyColumn(state = state, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        itemsIndexed(nodes.filter { it.kind == "point" }, key = { _, node -> node.id }) { index, node ->
+        itemsIndexed(nodes.filter { it.kind == "point" }, key = { index, node -> "point:$index:${node.id}" }) { index, node ->
             NodeRow(node.title, PackPageLogic.cardLine(node.cardCount), PackPageLogic.gemAsset(node.crystal), PackPageLogic.pad(mode, index), PackPageLogic.gemSize(mode, node.isCurrent), node.isCurrent && mode == MapMode.PROGRESS, node.crystal == "mastered" || node.isCurrent)
         }
         item("manual") {
@@ -397,7 +416,7 @@ private fun MaterialsBody(
         }
         item { Text("刷题卡（${cards.size}）", color = ink, fontFamily = semi, fontSize = 16.sp) }
         item { Text(PackPageLogic.CARD_HINT, color = muted, fontFamily = regular, fontSize = 12.sp) }
-        itemsIndexed(cards, key = { _, card -> card.first }) { _, card ->
+        itemsIndexed(cards, key = { index, card -> "card:$index:${card.first}" }) { _, card ->
             Text(card.second.ifEmpty { card.first }, color = ink, fontFamily = medium, fontSize = 15.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).padding(16.dp))
         }
     }
@@ -484,25 +503,49 @@ private fun PackAsset(name: String, modifier: Modifier) {
     val context = LocalContext.current
     val bitmap = remember(name) {
         runCatching {
-            context.assets.open("pack/$name.png").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+            context.assets.open("pack/$name.png").use { decodePackBitmap(it) }
         }.getOrNull()
     }
     if (bitmap != null) Image(bitmap, contentDescription = null, modifier = modifier)
     else Box(modifier.clip(RoundedCornerShape(8.dp)).background(line))
 }
 
+private fun decodePackBitmap(stream: java.io.InputStream): androidx.compose.ui.graphics.ImageBitmap? {
+    val bytes = stream.readBytes()
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    val edge = maxOf(bounds.outWidth, bounds.outHeight)
+    var sample = 1
+    while (edge / sample > 512 && sample < 16) sample *= 2
+    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
+}
+
 private fun loadPack(accessToken: String, packId: String): PackSnapshot {
+    val detail = wireRequest(
+        ApiConfig.BASE_URL,
+        "GET",
+        "/v1/knowledge/packs/${encodePack(packId)}",
+        accessToken,
+    ) ?: return PackSnapshot(missing = true)
+    if (detail.status != 200) {
+        val problem = parseApiProblem(detail.status, detail.text)
+        if (problem.authExpired) return PackSnapshot(authMessage = problem.displayMessage)
+        return PackSnapshot(missing = true)
+    }
+    val parsed = runCatching { parseKnowledgePackDetail(detail.text) }.getOrNull() ?: return PackSnapshot(missing = true)
+    if (!parsed.owned_by_me) return PackSnapshot(missing = true)
     val api = QlutchClient(ApiConfig.BASE_URL)
-    val detail = runCatching { api.getKnowledgePack(packId, bearer = accessToken) }.getOrNull()
-    if (detail == null || detail.statusCode == 404 || !detail.body.owned_by_me) return PackSnapshot(missing = true)
-    if (detail.statusCode != 200) return PackSnapshot(missing = true)
     val map = runCatching { api.getKnowledgePackMap(packId, bearer = accessToken) }.getOrNull()
     val nodes = map?.body?.nodes.orEmpty().map { it.toView() }
     val materials = runCatching { api.listKnowledgePackMaterials(packId, bearer = accessToken) }.getOrNull()?.body?.items.orEmpty()
     val cards = runCatching { api.listKnowledgePackPracticeCards(packId, bearer = accessToken) }.getOrNull()?.body?.items.orEmpty().map { it.card_id to (it.title ?: "") }
     val board = runCatching { api.getKnowledgePackLeaderboard(packId, bearer = accessToken) }.getOrNull()?.body?.items.orEmpty()
-    return PackSnapshot(detail.body.title, detail.body.owned_by_me, nodes, materials, cards, board, false)
+    return PackSnapshot(parsed.title, parsed.owned_by_me, nodes, materials, cards, board, false)
 }
+
+private fun encodePack(value: String): String =
+    java.net.URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
 
 private fun KnowledgeMapNode.toView() = PackNodeView(
     id = node_id,

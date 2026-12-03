@@ -156,9 +156,9 @@ class Qh10HomeRulesTest {
             assertFalse(text.contains("abc12def"))
             assertFalse(text.contains("紫龙"))
         }
-        assertTrue(android.contains("getHome"))
-        assertTrue(android.contains("getIdentityOnboarding"))
-        assertTrue(android.contains("getIdentityProfile"))
+        assertTrue(android.contains("\"/v1/home\""))
+        assertTrue(android.contains("\"/v1/identity/onboarding\""))
+        assertTrue(android.contains("\"/v1/identity/profile\""))
         assertTrue(android.contains("LiveHomePage"))
         assertTrue(android.contains("MeHomePage"))
         assertTrue(ios.contains("getHome"))

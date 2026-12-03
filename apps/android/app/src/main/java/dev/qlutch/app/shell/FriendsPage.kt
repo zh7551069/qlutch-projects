@@ -40,6 +40,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import dev.qlutch.app.ApiConfig
+import dev.qlutch.app.relayFailure
 import dev.qlutch.app.home.HomeArt
 import dev.qlutch.app.home.HomeDockMetrics
 import dev.qlutch.contract.CatalogPack
@@ -106,7 +107,7 @@ private val emojiBoard = listOf(
  * Demo numbers stay on screen and are not account data.
  */
 @Composable
-internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Unit) {
+internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Unit, onAuthExpired: (String) -> Unit = {}) {
     var surface by rememberSaveable { mutableStateOf(FriendsSurface.Entry) }
     var query by rememberSaveable { mutableStateOf("") }
     var keyboard by rememberSaveable { mutableStateOf(true) }
@@ -145,7 +146,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
         if (uri == null || conversationId.isEmpty()) return@rememberLauncherForActivityResult
         scope.launch {
             val sent = withContext(Dispatchers.IO) { uploadAttachment(context, remote, accessToken, conversationId, uri) }
-            notice = if (sent) "" else "服务暂时不可用"
+            if (sent.ok) notice = "" else relayFailure(sent.code, sent.message, onAuthExpired) { notice = it }
         }
     }
 
@@ -157,9 +158,10 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                 chats = loaded.value.orEmpty().map {
                     ChatPreview(it.conversation_id, it.title, it.preview, ShellRules.clockLabel(it.updated_at), HomeArt.avatarLin)
                 }
-            } else notice = loaded.message
+            } else relayFailure(loaded.code, loaded.message, onAuthExpired) { notice = it }
             val catalog = withContext(Dispatchers.IO) { remote.mine(accessToken) }
             if (catalog.ok) packs = catalog.value.orEmpty()
+            else if (catalog.code == "AUTH_EXPIRED") onAuthExpired(catalog.message.ifBlank { "登录已失效" })
         }
     }
 
@@ -178,12 +180,12 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
         conversationTitle = chat.name
         scope.launch {
             val loaded = withContext(Dispatchers.IO) { remote.messages(accessToken, chat.id) }
-            if (loaded.ok) messages = loaded.value.orEmpty() else notice = loaded.message
+            if (loaded.ok) messages = loaded.value.orEmpty() else relayFailure(loaded.code, loaded.message, onAuthExpired) { notice = it }
         }
         go(FriendsSurface.Chat)
     }
 
-    fun submit(path: String, json: String, onFail: (String, String) -> Unit = { _, message -> notice = message.ifBlank { "服务暂时不可用" } }, onOk: () -> Unit) {
+    fun submit(path: String, json: String, onFail: (String, String) -> Unit = { code, message -> relayFailure(code, message, onAuthExpired) { notice = it } }, onOk: () -> Unit) {
         val key = writeKey.ifBlank { remote.freshKey().also { writeKey = it } }
         scope.launch {
             val result = withContext(Dispatchers.IO) { remote.post(path, key, accessToken, json) }
@@ -232,7 +234,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                     scope.launch {
                         val link = withContext(Dispatchers.IO) { remote.inviteLink(accessToken) }
                         if (!link.ok || link.value == null) {
-                            notice = link.message.ifBlank { "服务暂时不可用" }
+                            relayFailure(link.code, link.message, onAuthExpired) { notice = it }
                             return@launch
                         }
                         qr = link.value.qr_payload
@@ -242,7 +244,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                     scope.launch {
                         val link = withContext(Dispatchers.IO) { remote.inviteLink(accessToken) }
                         val url = link.value?.url
-                        if (!link.ok || url.isNullOrEmpty()) notice = link.message.ifBlank { "服务暂时不可用" }
+                        if (!link.ok || url.isNullOrEmpty()) relayFailure(link.code, link.message, onAuthExpired) { notice = it }
                         else {
                             val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
                             clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("invite", url))
@@ -253,7 +255,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                     scope.launch {
                         val link = withContext(Dispatchers.IO) { remote.inviteLink(accessToken) }
                         val url = link.value?.url
-                        if (!link.ok || url.isNullOrEmpty()) notice = link.message.ifBlank { "服务暂时不可用" }
+                        if (!link.ok || url.isNullOrEmpty()) relayFailure(link.code, link.message, onAuthExpired) { notice = it }
                         else context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).putExtra("sms_body", url))
                     }
                 },
@@ -261,7 +263,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                     scope.launch {
                         val link = withContext(Dispatchers.IO) { remote.inviteLink(accessToken) }
                         val url = link.value?.url
-                        if (!link.ok || url.isNullOrEmpty()) notice = link.message.ifBlank { "服务暂时不可用" }
+                        if (!link.ok || url.isNullOrEmpty()) relayFailure(link.code, link.message, onAuthExpired) { notice = it }
                         else context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url), "分享到"))
                     }
                 },
@@ -295,6 +297,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                 onGift = {
                     scope.launch {
                         val wallet = withContext(Dispatchers.IO) { remote.coins(accessToken) }
+                        if (!wallet.ok) relayFailure(wallet.code, wallet.message, onAuthExpired) { }
                         coins = if (wallet.ok) wallet.value else null
                         giftShort = false
                         go(FriendsSurface.Gift)
@@ -414,7 +417,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                         onOk = { go(FriendsSurface.Chat) },
                         onFail = { code, message ->
                             giftShort = ShellRules.insufficientCoins(code)
-                            if (!giftShort) notice = message.ifBlank { "服务暂时不可用" }
+                            if (!giftShort) relayFailure(code, message, onAuthExpired) { notice = it }
                         },
                     )
                 },
@@ -947,11 +950,11 @@ private fun uploadAttachment(
     bearer: String,
     conversationId: String,
     uri: Uri,
-): Boolean {
+): ShellLoad<Unit> {
     val resolver = context.contentResolver
-    val type = resolver.getType(uri) ?: return false
-    val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: return false
-    if (bytes.isEmpty()) return false
+    val type = resolver.getType(uri) ?: return ShellLoad(ok = false, message = "服务暂时不可用")
+    val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: return ShellLoad(ok = false, message = "服务暂时不可用")
+    if (bytes.isEmpty()) return ShellLoad(ok = false, message = "服务暂时不可用")
     val kind = if (type.startsWith("image/")) "image" else "file"
     val ticket = remote.post(
         "/v1/chats/$conversationId/attachments/upload-url",
@@ -959,17 +962,18 @@ private fun uploadAttachment(
         bearer,
         JSONObject().put("kind", kind).put("content_type", type).put("byte_size", bytes.size).toString(),
     )
-    if (!ticket.ok || ticket.value.isNullOrEmpty()) return false
+    if (!ticket.ok || ticket.value.isNullOrEmpty()) return ShellLoad(ok = false, code = ticket.code, message = ticket.message)
     val json = JSONObject(ticket.value)
     val headers = json.optJSONObject("upload_headers")
     val map = mutableMapOf<String, String>()
     headers?.keys()?.forEach { name -> map[name] = headers.optString(name) }
-    if (!remote.putBytes(json.optString("upload_url"), map, bytes)) return false
-    val attached = remote.post(
+    if (!remote.putBytes(json.optString("upload_url"), map, bytes)) return ShellLoad(ok = false, message = "服务暂时不可用")
+    return remote.post(
         "/v1/chats/$conversationId/attachments",
         remote.freshKey(),
         bearer,
         JSONObject().put("attachment_id", json.optString("attachment_id")).toString(),
-    )
-    return attached.ok
+    ).let { attached ->
+        if (attached.ok) ShellLoad(Unit, true) else ShellLoad(ok = false, code = attached.code, message = attached.message)
+    }
 }

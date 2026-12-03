@@ -9,6 +9,19 @@ import org.junit.Test
 
 class PackPageLogicTest {
     @Test
+    fun openingTheMapDoesNotNetworkOnTheMainThread() {
+        val packPage = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/PackPage.kt").readText()
+        val generate = packPage.indexOf("PracticeRemote.generate")
+        assertTrue(generate > 0)
+        val io = packPage.lastIndexOf("Dispatchers.IO", generate)
+        assertTrue(io >= 0)
+        assertTrue(generate - io < 180)
+        assertTrue(packPage.contains("authMessage"))
+        assertTrue(packPage.contains("inSampleSize"))
+        assertFalse(packPage.contains("PracticeRemote.generate(accessToken, packId))\n"))
+    }
+
+    @Test
     fun deepLinkReadsPackId() {
         assertEquals("pack_abc", PackPageLogic.parsePackId("qlutch://pack/pack_abc"))
         assertNull(PackPageLogic.parsePackId("qlutch://home/pack_abc"))

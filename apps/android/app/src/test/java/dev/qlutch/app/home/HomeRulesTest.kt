@@ -9,7 +9,9 @@ import dev.qlutch.contract.ItemListFriendsRecent
 import dev.qlutch.contract.ItemListKnowledgePacks
 import dev.qlutch.contract.ItemListOnlineChallenges
 import dev.qlutch.contract.ItemListStudyContinue
+import dev.qlutch.contract.KnowledgePackSummary
 import dev.qlutch.contract.OnlineChallengeItem
+import dev.qlutch.contract.StudyContinueItem
 import dev.qlutch.contract.PersonSummary
 import dev.qlutch.contract.PracticeSummary
 import dev.qlutch.contract.SocialSummary
@@ -44,6 +46,39 @@ class HomeRulesTest {
         assertTrue(home.contains("WaitScreen("))
         assertTrue(home.contains("schoolName.isNotEmpty()"))
         assertTrue(home.contains("OpenMining"))
+    }
+
+    @Test
+    fun myPackCardsUseExamPointsAndContinueProgress() {
+        val snap = snapshot(
+            ItemListOnlineChallenges(emptyList()),
+            continues = ItemListStudyContinue(
+                listOf(StudyContinueItem("pack_a", "第1章 绪论", "练习", 40L, "half_cleared", null)),
+            ),
+            packs = ItemListKnowledgePacks(
+                listOf(
+                    KnowledgePackSummary("pack_a", "第1章 绪论", 7L, true),
+                    KnowledgePackSummary("pack_b", "", 15L, false),
+                ),
+            ),
+        )
+        val view = HomeRules.fromSnapshot(snap)
+        assertEquals("pack_a", view.packs[0].packId)
+        assertEquals("7 考点", view.packs[0].points)
+        assertEquals(40, view.packs[0].progressPercent)
+        assertEquals(PACK_BAR_DEFAULT, view.packs[0].colorHex)
+        assertEquals("未命名知识包", view.packs[1].title)
+        assertEquals("15 考点", view.packs[1].points)
+        assertEquals(0, view.packs[1].progressPercent)
+        assertFalse(view.packs[1].points.contains("张"))
+        val home = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt").readText()
+        val packs = repoFile("apps/android/app/src/main/java/dev/qlutch/app/shell/PackHomePage.kt").readText()
+        assertTrue(home.contains("MyPackCard("))
+        assertTrue(home.contains("onOpenPack(pack.packId)"))
+        assertFalse(home.contains("地图出口已留，地图页不在本包"))
+        assertTrue(packs.contains("MyPackCard("))
+        assertTrue(packs.contains("examPointLabel"))
+        assertTrue(packs.contains("sheetCount"))
     }
 
     @Test
@@ -512,18 +547,20 @@ class HomeRulesTest {
         challenges: ItemListOnlineChallenges,
         friendPk: ItemListFriendPk = ItemListFriendPk(emptyList()),
         serverTime: String = "2026-11-29T00:00:00Z",
+        continues: ItemListStudyContinue = ItemListStudyContinue(emptyList()),
+        packs: ItemListKnowledgePacks = ItemListKnowledgePacks(emptyList()),
     ): HomeSnapshot {
         return HomeSnapshot(
             serverTime,
             WalletSummary(0L),
             PracticeSummary(0L),
             SocialSummary(0L),
-            ItemListStudyContinue(emptyList()),
+            continues,
             challenges,
             friendPk,
             ItemListFriendsRecent(emptyList()),
             ItemListConversations(emptyList()),
-            ItemListKnowledgePacks(emptyList()),
+            packs,
             AccountSummary("usr", false, true, true),
             "READY_HOME",
         )

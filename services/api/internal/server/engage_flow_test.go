@@ -9,6 +9,7 @@ import (
 	qlutchapi "github.com/zh7551069/qlutch-projects/packages/contracts/gen/go"
 
 	"github.com/zh7551069/qlutch-projects/services/api/internal/engage"
+	"github.com/zh7551069/qlutch-projects/services/api/internal/knowledge"
 )
 
 func TestEngageCatalogPackWritesAndChat(t *testing.T) {
@@ -40,8 +41,23 @@ func TestEngageCatalogPackWritesAndChat(t *testing.T) {
 		t.Fatalf("mine = %v %d %s", err, listed.StatusCode, listed.Raw)
 	}
 	row := listed.Body.Items[0]
-	if row.Pack_id != packID || row.Card_count != 0 || row.Color != "#6C5CE7" || row.Pack_id == "" {
+	if row.Pack_id != packID || row.Card_count != 0 || row.Exam_point_count != 0 || row.Color != "#6C5CE7" || row.Pack_id == "" {
 		t.Fatalf("row = %+v", row)
+	}
+	if err := h.know.TestingSeedMap(context.Background(), packID, []knowledge.SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "第1章 绪论", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "章", Position: 1},
+		{ID: "p1", ParentID: "ch", Kind: "point", Title: "点1", Position: 2},
+		{ID: "p2", ParentID: "ch", Kind: "point", Title: "点2", Position: 3, PracticeCardCount: 0},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	counted, err := h.client.ListMyKnowledgeCatalog(context.Background(), nil, nil, meta)
+	if err != nil || counted.StatusCode != http.StatusOK || len(counted.Body.Items) != 1 {
+		t.Fatalf("counted catalog = %v %d %s", err, counted.StatusCode, counted.Raw)
+	}
+	if counted.Body.Items[0].Exam_point_count != 2 || counted.Body.Items[0].Card_count != 0 || counted.Body.Items[0].Title != "第1章 绪论" {
+		t.Fatalf("exam points = %+v", counted.Body.Items[0])
 	}
 
 	updated, err := h.client.UpdateKnowledgePack(context.Background(), packID, "edit-1", qlutchapi.KnowledgePackUpdateRequest{
@@ -139,7 +155,7 @@ func TestEngageCatalogPackWritesAndChat(t *testing.T) {
 	}
 	subject := "biology"
 	public, err := h.client.ListPublicKnowledgeCatalog(context.Background(), nil, nil, nil, &subject, nil, meta)
-	if err != nil || public.StatusCode != http.StatusOK || len(public.Body.Items) != 1 || public.Body.Items[0].Card_count != 4 {
+	if err != nil || public.StatusCode != http.StatusOK || len(public.Body.Items) != 1 || public.Body.Items[0].Card_count != 4 || public.Body.Items[0].Exam_point_count != 0 {
 		t.Fatalf("public = %v %d %+v", err, public.StatusCode, public.Body.Items)
 	}
 	otherSubject := "chemistry"

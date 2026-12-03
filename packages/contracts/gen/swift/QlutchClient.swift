@@ -578,6 +578,7 @@ public struct CatalogPack: Codable, Sendable {
     public let title: String
     public let color: String
     public let card_count: Int
+    public let exam_point_count: Int
     public let badges: [String]?
 }
 

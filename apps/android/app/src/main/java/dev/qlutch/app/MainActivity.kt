@@ -1,5 +1,6 @@
 package dev.qlutch.app
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -32,10 +33,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.qlutch.app.flow.FlowActivity
+import dev.qlutch.app.flow.FlowLogic
 import dev.qlutch.app.home.BridgeTab
 import dev.qlutch.app.home.HomeArt
 import dev.qlutch.app.home.PackLink
@@ -107,6 +111,23 @@ private fun Shell(accessToken: String) {
     var learnMode by remember { mutableStateOf(LearnMode.Memory) }
     var openedPack by remember { mutableStateOf<String?>(null) }
     var hideDock by remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val onAuthExpired: (String) -> Unit = { message ->
+        if (!leaving) {
+            leaving = true
+            val text = message.ifBlank { "登录已失效" }
+            context.startActivity(
+                FlowActivity.intent(context, FlowLogic.PURPOSE_LOGIN)
+                    .putExtra(FlowActivity.EXTRA_NOTICE, text)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+            )
+            (context as? Activity)?.finish()
+        }
+    }
+    val openPack: (String) -> Unit = { id ->
+        if (id.isNotEmpty()) openedPack = id
+    }
     val linked = PackLink.packId
     LaunchedEffect(homeDrawer, homeImport, homeSchool, selected) {
         if (homeDrawer || homeImport || homeSchool || selected != 0) beginOpen = false
@@ -121,9 +142,9 @@ private fun Shell(accessToken: String) {
     }
     Box(Modifier.fillMaxSize().background(colorResource(R.color.page_background))) {
         if (!linked.isNullOrEmpty() && accessToken.isNotEmpty()) {
-            PackPage(accessToken, linked, onLeave = { PackLink.clear() })
+            PackPage(accessToken, linked, onLeave = { PackLink.clear() }, onAuthExpired = onAuthExpired)
         } else if (!openedPack.isNullOrEmpty() && accessToken.isNotEmpty()) {
-            PackPage(accessToken, openedPack.orEmpty(), onLeave = { openedPack = null })
+            PackPage(accessToken, openedPack.orEmpty(), onLeave = { openedPack = null }, onAuthExpired = onAuthExpired)
         } else if (selected == 0) {
             HomeScreen(
                 accessToken = accessToken,
@@ -132,9 +153,11 @@ private fun Shell(accessToken: String) {
                 onImportChange = { homeImport = it },
                 onSchoolChange = { homeSchool = it },
                 onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) beginOpen = true },
+                onOpenPack = openPack,
+                onAuthExpired = onAuthExpired,
             )
         } else if (selected == 1) {
-            LiveHomePage(accessToken, bottomInset)
+            LiveHomePage(accessToken, bottomInset, onAuthExpired)
         } else if (selected == 4) {
             MeHomePage(
                 accessToken = accessToken,
@@ -142,13 +165,12 @@ private fun Shell(accessToken: String) {
                 versionName = BuildConfig.VERSION_NAME,
                 versionCode = BuildConfig.VERSION_CODE.toString(),
                 onDockHidden = { hideDock = it },
+                onAuthExpired = onAuthExpired,
             )
         } else if (selected == 2) {
-            PackHomePage(bottomInset, accessToken, onLive = { selected = 1 }, onOpenPack = { id ->
-                if (id.isNotEmpty()) openedPack = id
-            })
+            PackHomePage(bottomInset, accessToken, onLive = { selected = 1 }, onOpenPack = openPack, onAuthExpired = onAuthExpired)
         } else if (selected == 3) {
-            FriendsPage(bottomInset, accessToken, onLive = { selected = 1 })
+            FriendsPage(bottomInset, accessToken, onLive = { selected = 1 }, onAuthExpired = onAuthExpired)
         }
         if (beginOpen && selected == 0 && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty()) {
             BeginLearnSheet(

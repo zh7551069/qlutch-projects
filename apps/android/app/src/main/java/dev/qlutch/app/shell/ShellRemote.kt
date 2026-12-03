@@ -1,12 +1,19 @@
 package dev.qlutch.app.shell
 
+import dev.qlutch.app.encodeQuery
+import dev.qlutch.app.parseApiProblem
+import dev.qlutch.app.wireRequest
 import dev.qlutch.contract.CatalogFilters
 import dev.qlutch.contract.CatalogPack
 import dev.qlutch.contract.ChatMessage
 import dev.qlutch.contract.ChatSummary
-import dev.qlutch.contract.QlutchClient
 import dev.qlutch.contract.SocialInviteLink
-import org.json.JSONObject
+import dev.qlutch.contract.parseCatalogFilters
+import dev.qlutch.contract.parseCatalogPackList
+import dev.qlutch.contract.parseChatList
+import dev.qlutch.contract.parseChatMessageList
+import dev.qlutch.contract.parseHomeSnapshot
+import dev.qlutch.contract.parseSocialInviteLink
 import java.net.HttpURLConnection
 import java.net.URI
 import java.util.UUID
@@ -22,62 +29,48 @@ internal data class ShellLoad<T>(
  * Calls the qh-9 paths. A failed read does not invent demo rows.
  */
 internal class ShellRemote(baseUrl: String) {
-    private val api = QlutchClient(baseUrl)
-
     fun freshKey(): String = UUID.randomUUID().toString()
 
-    fun mine(bearer: String): ShellLoad<List<CatalogPack>> = catalog { cursor ->
-        api.listMyKnowledgeCatalog(cursor = cursor, bearer = bearer)
+    fun mine(bearer: String): ShellLoad<List<CatalogPack>> = catalog(bearer) { cursor ->
+        queryPath("/v1/knowledge/catalog/mine", cursor)
     }
 
-    fun public(bearer: String, levelId: String, subjectId: String, schoolId: String): ShellLoad<List<CatalogPack>> = catalog { cursor ->
-        api.listPublicKnowledgeCatalog(
-            cursor = cursor,
-            level_id = levelId.ifBlank { null },
-            subject_id = subjectId.ifBlank { null },
-            school_id = schoolId.ifBlank { null },
-            bearer = bearer,
-        )
+    fun public(bearer: String, levelId: String, subjectId: String, schoolId: String): ShellLoad<List<CatalogPack>> = catalog(bearer) { cursor ->
+        val parts = ArrayList<String>()
+        if (!cursor.isNullOrEmpty()) parts += "cursor=" + encodeQuery(cursor)
+        if (levelId.isNotBlank()) parts += "level_id=" + encodeQuery(levelId)
+        if (subjectId.isNotBlank()) parts += "subject_id=" + encodeQuery(subjectId)
+        if (schoolId.isNotBlank()) parts += "school_id=" + encodeQuery(schoolId)
+        "/v1/knowledge/catalog/public" + if (parts.isEmpty()) "" else "?" + parts.joinToString("&")
     }
 
-    fun official(bearer: String): ShellLoad<List<CatalogPack>> = catalog { cursor ->
-        api.listOfficialKnowledgeCatalog(cursor = cursor, bearer = bearer)
+    fun official(bearer: String): ShellLoad<List<CatalogPack>> = catalog(bearer) { cursor ->
+        queryPath("/v1/knowledge/catalog/official", cursor)
     }
 
-    fun filters(bearer: String): ShellLoad<CatalogFilters> {
-        val response = runCatching { api.listKnowledgeCatalogFilters(bearer = bearer) }.getOrNull()
-            ?: return failed("服务暂时不可用")
-        if (response.statusCode != 200) return errorBody(response.statusCode, "")
-        return ShellLoad(response.body, true)
-    }
+    fun filters(bearer: String): ShellLoad<CatalogFilters> = read(bearer, "/v1/knowledge/catalog/filters", ::parseCatalogFilters)
 
     fun coins(bearer: String): ShellLoad<Long> {
-        val response = runCatching { api.getHome(bearer = bearer) }.getOrNull()
-            ?: return failed("服务暂时不可用")
-        if (response.statusCode != 200) return errorBody(response.statusCode, "")
-        return ShellLoad(response.body.wallet.coins, true)
+        val raw = get(bearer, "/v1/home")
+        if (!raw.ok) return ShellLoad(null, false, raw.code, raw.message)
+        val snap = runCatching { parseHomeSnapshot(raw.value.orEmpty()) }.getOrNull() ?: return failed("服务暂时不可用")
+        return ShellLoad(snap.wallet.coins, true)
     }
 
     fun chats(bearer: String): ShellLoad<List<ChatSummary>> {
-        val response = runCatching { api.listChats(bearer = bearer) }.getOrNull()
-            ?: return failed("服务暂时不可用")
-        if (response.statusCode != 200) return errorBody(response.statusCode, "")
-        return ShellLoad(response.body.items, true)
+        val loaded = read(bearer, "/v1/chats", ::parseChatList)
+        if (!loaded.ok) return ShellLoad(null, false, loaded.code, loaded.message)
+        return ShellLoad(loaded.value?.items, true)
     }
 
     fun messages(bearer: String, conversationId: String): ShellLoad<List<ChatMessage>> {
-        val response = runCatching { api.listChatMessages(conversationId, bearer = bearer) }.getOrNull()
-            ?: return failed("服务暂时不可用")
-        if (response.statusCode != 200) return errorBody(response.statusCode, "")
-        return ShellLoad(response.body.items, true)
+        val path = "/v1/chats/${encodeQuery(conversationId)}/messages"
+        val loaded = read(bearer, path, ::parseChatMessageList)
+        if (!loaded.ok) return ShellLoad(null, false, loaded.code, loaded.message)
+        return ShellLoad(loaded.value?.items, true)
     }
 
-    fun inviteLink(bearer: String): ShellLoad<SocialInviteLink> {
-        val response = runCatching { api.getSocialInviteLink(bearer = bearer) }.getOrNull()
-            ?: return failed("服务暂时不可用")
-        if (response.statusCode != 200) return errorBody(response.statusCode, "")
-        return ShellLoad(response.body, true)
-    }
+    fun inviteLink(bearer: String): ShellLoad<SocialInviteLink> = read(bearer, "/v1/social/invite-link", ::parseSocialInviteLink)
 
     fun post(path: String, key: String, bearer: String, json: String): ShellLoad<String> =
         send("POST", path, key, bearer, json)
@@ -102,25 +95,46 @@ internal class ShellRemote(baseUrl: String) {
         }.getOrDefault(false)
     }
 
-    private fun catalog(load: (String?) -> dev.qlutch.contract.ApiResponse<dev.qlutch.contract.CatalogPackList>): ShellLoad<List<CatalogPack>> {
+    private fun catalog(bearer: String, pathFor: (String?) -> String): ShellLoad<List<CatalogPack>> {
         val rows = ArrayList<CatalogPack>()
         var cursor: String? = null
         repeat(5) {
-            val response = runCatching { load(cursor) }.getOrNull() ?: return failed("服务暂时不可用")
-            if (response.statusCode != 200) return errorBody(response.statusCode, "")
-            rows.addAll(response.body.items)
-            val next = response.body.next_cursor
-            if (next.isBlank()) return ShellLoad(rows, true)
-            cursor = next
+            val loaded = read(bearer, pathFor(cursor), ::parseCatalogPackList)
+            if (!loaded.ok) return ShellLoad(null, false, loaded.code, loaded.message)
+            val page = loaded.value ?: return failed("服务暂时不可用")
+            rows.addAll(page.items)
+            if (page.next_cursor.isBlank()) return ShellLoad(rows, true)
+            cursor = page.next_cursor
         }
         return ShellLoad(rows, true)
+    }
+
+    private fun queryPath(path: String, cursor: String?): String {
+        if (cursor.isNullOrEmpty()) return path
+        return path + "?cursor=" + encodeQuery(cursor)
+    }
+
+    private fun <T> read(bearer: String, path: String, parse: (String) -> T): ShellLoad<T> {
+        val raw = get(bearer, path)
+        if (!raw.ok) return ShellLoad(null, false, raw.code, raw.message)
+        val parsed = runCatching { parse(raw.value.orEmpty()) }.getOrNull() ?: return failed("服务暂时不可用")
+        return ShellLoad(parsed, true)
+    }
+
+    private fun get(bearer: String, path: String): ShellLoad<String> {
+        val raw = wireRequest(apiBaseUrl, "GET", path, bearer) ?: return failed("服务暂时不可用")
+        if (raw.status != 200) {
+            val problem = parseApiProblem(raw.status, raw.text)
+            return ShellLoad(null, false, problem.code, problem.displayMessage)
+        }
+        return ShellLoad(raw.text, true)
     }
 
     private fun send(method: String, path: String, key: String, bearer: String, json: String): ShellLoad<String> {
         val raw = http(method, path, json, key, bearer) ?: return failed("服务暂时不可用")
         if (raw.status in 200..299) return ShellLoad(raw.text, true)
-        val parsed = parseError(raw.text)
-        return ShellLoad(null, false, parsed.first, parsed.second.ifBlank { "服务暂时不可用" })
+        val problem = parseApiProblem(raw.status, raw.text)
+        return ShellLoad(null, false, problem.code, problem.displayMessage)
     }
 
     private fun http(method: String, path: String, body: String?, key: String, bearer: String): Raw? {
@@ -153,18 +167,6 @@ internal class ShellRemote(baseUrl: String) {
     private val apiBaseUrl: String = baseUrl
 
     private fun <T> failed(message: String) = ShellLoad<T>(ok = false, message = message)
-
-    private fun <T> errorBody(status: Int, text: String): ShellLoad<T> {
-        val parsed = parseError(text)
-        return ShellLoad(null, false, parsed.first, parsed.second.ifBlank { "服务暂时不可用" })
-    }
-
-    private fun parseError(text: String): Pair<String, String> {
-        return runCatching {
-            val error = JSONObject(text).getJSONObject("error")
-            error.optString("code") to error.optString("message")
-        }.getOrDefault("" to "")
-    }
 
     private data class Raw(val status: Int, val text: String)
 }

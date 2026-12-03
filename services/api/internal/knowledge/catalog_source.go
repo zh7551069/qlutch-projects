@@ -11,11 +11,13 @@ func IsNotFound(err error) bool {
 }
 
 // CatalogSource is the owned-pack row the catalog can project.
-// CardCount is the sum of stored practice card counts. It is not exam_point_count.
+// CardCount is the sum of stored practice card counts.
+// ExamPointCount is the number of map nodes whose kind is point.
 type CatalogSource struct {
-	PackID    string
-	Title     string
-	CardCount int
+	PackID         string
+	Title          string
+	CardCount      int
+	ExamPointCount int
 }
 
 // ListCatalogSources returns the learner's packs in stable id order.
@@ -78,10 +80,14 @@ func (s *Service) catalogSourceLocked(ctx context.Context, packID string) (Catal
 		return CatalogSource{}, err
 	}
 	count := 0
+	points := 0
 	for _, node := range nodes {
+		if node.Kind == "point" {
+			points++
+		}
 		if node.PracticeCardCount > 0 {
 			count += node.PracticeCardCount
 		}
 	}
-	return CatalogSource{PackID: packID, Title: packTitle(nodes), CardCount: count}, nil
+	return CatalogSource{PackID: packID, Title: packTitle(nodes), CardCount: count, ExamPointCount: points}, nil
 }

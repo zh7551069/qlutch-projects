@@ -39,6 +39,9 @@ import androidx.compose.ui.unit.sp
 import dev.qlutch.app.ApiConfig
 import dev.qlutch.app.home.HomeArt
 import dev.qlutch.app.home.HomeDockMetrics
+import dev.qlutch.app.home.MyPackCard
+import dev.qlutch.app.home.examPointLabel
+import dev.qlutch.app.relayFailure
 import dev.qlutch.contract.CatalogFilters
 import dev.qlutch.contract.CatalogPack
 import dev.qlutch.contract.CatalogSchoolOption
@@ -69,13 +72,23 @@ private enum class PackOverlay {
  * read, is the only value that may open PackPage. This page does not read
  * GET /v1/home knowledge_packs and does not POST /v1/knowledge/packs.
  */
-private data class DemoDeck(val title: String, val sheets: String, val bar: Color, val packId: String, val badges: List<String> = emptyList())
+private data class DemoDeck(
+    val title: String,
+    val sheets: String,
+    val points: String,
+    val bar: Color,
+    val packId: String,
+    val progress: Int,
+    val badges: List<String> = emptyList(),
+)
 
 private fun deckOf(pack: CatalogPack) = DemoDeck(
     pack.title,
     ShellRules.sheetCount(pack.card_count),
+    examPointLabel(pack.exam_point_count),
     ShellRules.barColor(pack.color),
     pack.pack_id,
+    0,
     pack.badges.orEmpty(),
 )
 
@@ -86,7 +99,13 @@ private val packPlusRows = listOf(
 )
 
 @Composable
-internal fun PackHomePage(bottomInset: Dp, accessToken: String, onLive: () -> Unit, onOpenPack: (String) -> Unit) {
+internal fun PackHomePage(
+    bottomInset: Dp,
+    accessToken: String,
+    onLive: () -> Unit,
+    onOpenPack: (String) -> Unit,
+    onAuthExpired: (String) -> Unit = {},
+) {
     var tab by rememberSaveable { mutableStateOf(PackTab.Mine) }
     var overlay by rememberSaveable { mutableStateOf(PackOverlay.None) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -122,10 +141,14 @@ internal fun PackHomePage(bottomInset: Dp, accessToken: String, onLive: () -> Un
                 )
             }
             val filterLoad = withContext(Dispatchers.IO) { remote.filters(accessToken) }
-            if (loaded.first.ok) mine = loaded.first.value.orEmpty().map(::deckOf) else notice = loaded.first.message
-            if (loaded.second.ok) publicRows = loaded.second.value.orEmpty().map(::deckOf) else notice = loaded.second.message
-            if (loaded.third.ok) officialRows = loaded.third.value.orEmpty().map(::deckOf) else notice = loaded.third.message
+            if (loaded.first.ok) mine = loaded.first.value.orEmpty().map(::deckOf)
+            else relayFailure(loaded.first.code, loaded.first.message, onAuthExpired) { notice = it }
+            if (loaded.second.ok) publicRows = loaded.second.value.orEmpty().map(::deckOf)
+            else relayFailure(loaded.second.code, loaded.second.message, onAuthExpired) { notice = it }
+            if (loaded.third.ok) officialRows = loaded.third.value.orEmpty().map(::deckOf)
+            else relayFailure(loaded.third.code, loaded.third.message, onAuthExpired) { notice = it }
             if (filterLoad.ok) filters = filterLoad.value
+            else if (filterLoad.code == "AUTH_EXPIRED") onAuthExpired(filterLoad.message.ifBlank { "登录已失效" })
         }
     }
 
@@ -147,7 +170,7 @@ internal fun PackHomePage(bottomInset: Dp, accessToken: String, onLive: () -> Un
                 onOk()
                 reload()
             } else {
-                notice = result.message.ifBlank { "服务暂时不可用" }
+                relayFailure(result.code, result.message, onAuthExpired) { notice = it }
             }
         }
     }
@@ -187,15 +210,21 @@ internal fun PackHomePage(bottomInset: Dp, accessToken: String, onLive: () -> Un
             if (tab == PackTab.Mine) {
                 val shown = mine.filter { query.isBlank() || overlay != PackOverlay.Search || it.title.contains(query, ignoreCase = true) }
                 shown.forEach { deck ->
-                    DeckRow(deck, onOpen = {
-                        if (ShellRules.canOpenPack(deck.packId)) onOpenPack(deck.packId)
-                    }, onMore = {
+                    MyPackCard(
+                        title = deck.title,
+                        pointsLabel = deck.points,
+                        bar = deck.bar,
+                        progressPercent = deck.progress,
+                        onOpen = { if (ShellRules.canOpenPack(deck.packId)) onOpenPack(deck.packId) },
+                        onMenu = {
                         selectedId = deck.packId
                         editName = deck.title
                         editColor = ShellRules.swatches.indexOfFirst { ShellRules.barColor(it) == deck.bar }.let { if (it < 0) 1 else it }
                         copyName = ShellRules.copyTitle(deck.title)
                         open(PackOverlay.Menu)
-                    })
+                    },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
+                    )
                 }
             } else {
                 FilterRow(
@@ -264,7 +293,7 @@ internal fun PackHomePage(bottomInset: Dp, accessToken: String, onLive: () -> Un
                         writeKey = ""
                         open(PackOverlay.None)
                         reload()
-                    } else notice = result.message.ifBlank { "服务暂时不可用" }
+                    } else relayFailure(result.code, result.message, onAuthExpired) { notice = it }
                 }
             }, onDismiss = { open(PackOverlay.None) })
         }

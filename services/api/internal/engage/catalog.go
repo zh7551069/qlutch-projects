@@ -74,10 +74,11 @@ func (s *Service) listDirectory(ctx context.Context, official bool, levelID, sub
 			continue
 		}
 		item := qlutchapi.CatalogPack{
-			Pack_id:    row.PackID,
-			Title:      row.Title,
-			Color:      row.Color,
-			Card_count: int64(row.CardCount),
+			Pack_id:          row.PackID,
+			Title:            row.Title,
+			Color:            row.Color,
+			Card_count:       int64(row.CardCount),
+			Exam_point_count: 0,
 		}
 		if len(row.Badges) > 0 {
 			item.Badges = append([]string(nil), row.Badges...)
@@ -264,7 +265,7 @@ func (s *Service) CopyPack(ctx context.Context, accessToken, key, packID string,
 		return Result{Err: codeErr("INTERNAL")}
 	}
 	return s.remember(ctx, account.UserID, "pack-copy", key, hash, s.marshal(http.StatusCreated, qlutchapi.CatalogPack{
-		Pack_id: created, Title: title, Color: current.Color, Card_count: 0,
+		Pack_id: created, Title: title, Color: current.Color, Card_count: 0, Exam_point_count: 0,
 	}))
 }
 
