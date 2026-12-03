@@ -12,8 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -226,23 +224,15 @@ private fun BoxScope.TabFooter(selected: Int, bottomInset: Dp, onSelect: (Int) -
                         .background(Color.White, island),
                 )
                 CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-                    Row(
-                        Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = px(TabBarSpec.islandPad)),
-                        horizontalArrangement = Arrangement.spacedBy(px(TabBarSpec.slotGap)),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        BridgeTab("首页", HomeArt.tabHome, selected == 0, TabKind.Home, { onSelect(0) }, contentWidth)
-                        BridgeTab("Live", HomeArt.tabPractice, selected == 1, TabKind.Practice, { onSelect(1) }, contentWidth)
-                        BridgeTab("知识包", HomeArt.tabPk, selected == 2, TabKind.Center, { onSelect(2) }, contentWidth)
-                        BridgeTab("好友", HomeArt.tabFriends, selected == 3, TabKind.Friends, { onSelect(3) }, contentWidth)
-                        BridgeTab("我的", HomeArt.tabMe, selected == 4, TabKind.Profile, { onSelect(4) }, contentWidth)
-                    }
+                    BridgeTab("首页", HomeArt.tabHome, selected == 0, TabKind.Home, { onSelect(0) }, contentWidth)
+                    BridgeTab("Live", HomeArt.tabPractice, selected == 1, TabKind.Practice, { onSelect(1) }, contentWidth)
+                    BridgeTab("知识包", HomeArt.tabPk, selected == 2, TabKind.Center, { onSelect(2) }, contentWidth)
+                    BridgeTab("好友", HomeArt.tabFriends, selected == 3, TabKind.Friends, { onSelect(3) }, contentWidth)
+                    BridgeTab("我的", HomeArt.tabMe, selected == 4, TabKind.Profile, { onSelect(4) }, contentWidth)
                 }
             }
             Box(Modifier.align(Alignment.TopCenter).zIndex(1f)) {
-                TabCenterBump(contentWidth, { onSelect(2) })
+                TabCenterBump(contentWidth, selected == 2) { onSelect(2) }
             }
             Box(
                 Modifier

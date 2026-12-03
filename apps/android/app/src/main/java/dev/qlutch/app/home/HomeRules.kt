@@ -394,12 +394,16 @@ private fun ConversationItem.toCard(nowIso: String) = TalkCard(
 )
 
 /**
- * Shared bottom tab, design width 390, from the nav-bottom-tab bridge.
+ * Shared bottom tab, design width 390.
  * [tabDesignDp] is the only conversion: design px × min(contentWidth, 430) / 390.
- * Slot x is island-relative. The center slot stays empty; the white disc is an overlay.
  *
- * Side icons share one pressed circle. It wraps the widest visible ink, stays
- * inside the 54.4 island, and stays clear of the center slot.
+ * The white disc stays centered on the island. Side icons are placed by the
+ * tight alpha bounds of each cutout (alpha > 16 on the locked 1024² PNG), so
+ * the four gaps between visible edges match and the two side margins match.
+ * The center edge is the 56 disc, not the book glyph inside it.
+ *
+ * The selected mark sits [markGap] below the lowest of those bottoms (the disc
+ * bottom counts for the center). Every state uses that same y.
  */
 internal object TabBarSpec {
     const val designWidth = 390f
@@ -412,10 +416,6 @@ internal object TabBarSpec {
     const val islandY = 14.4f
     const val islandRadius = 27.2f
     const val componentBottom = 12.8f
-    const val islandPad = 27.6f
-    const val slotGap = 33.7f
-    const val sideSlot = 28.8f
-    const val centerSlot = 52.8f
     const val islandShadowRadius = 20f
     const val islandShadowY = 6f
     const val bumpDiameter = 56f
@@ -427,54 +427,99 @@ internal object TabBarSpec {
     const val markWidth = 16f
     const val markHeight = 2.4f
     const val markRadius = 1.2f
-    const val markY = 57.6f
-    const val markAboveIslandBottom = 8.8f
-    val slotX = floatArrayOf(27.6f, 90.1f, 152.6f, 239.1f, 301.6f)
-    val markLeft = floatArrayOf(50f, 112.5f, 187f, 261.5f, 324f)
+    const val markGap = 4f
+    const val source = 1024f
     val glyphSize = floatArrayOf(38.13f, 47.47f, 0f, 46.93f, 48.38f)
-    val glyphX = floatArrayOf(-4.67f, -9.33f, 0f, -9.07f, -9.79f)
     val glyphY = floatArrayOf(8.53f, 4f, 0f, 4.53f, 3.41f)
 
-    fun slotWidth(index: Int): Float = if (index == 2) centerSlot else sideSlot
+    // Exclusive pixel bounds of opaque ink. Center is unused; the disc is the edge.
+    val inkLeft = intArrayOf(82, 107, 0, 109, 173)
+    val inkTop = intArrayOf(100, 182, 0, 184, 108)
+    val inkRight = intArrayOf(943, 916, 0, 917, 852)
+    val inkBottom = intArrayOf(924, 842, 0, 841, 917)
 
-    /** Component-relative left of the 16-wide mark, centered on slot [index]. */
-    fun markLeftFor(index: Int): Float = islandX + slotX[index] + slotWidth(index) / 2f - markWidth / 2f
+    fun visibleWidth(index: Int): Float {
+        if (index == 2) return bumpDiameter
+        return (inkRight[index] - inkLeft[index]) * glyphSize[index] / source
+    }
+
+    private fun freeLeft(): Float =
+        islandWidth / 2f - bumpDiameter / 2f - visibleWidth(0) - visibleWidth(1)
+
+    private fun freeRight(): Float =
+        islandWidth / 2f - bumpDiameter / 2f - visibleWidth(3) - visibleWidth(4)
+
+    /** Island-relative inset from either inner edge to the outer visible ink. */
+    fun sideMargin(): Float = (freeLeft() + freeRight()) / 6f
+
+    fun gapLeft(): Float = (freeLeft() - sideMargin()) / 2f
+
+    fun gapRight(): Float = (freeRight() - sideMargin()) / 2f
+
+    /** Island-relative left of the visible edge. Index 2 is the white disc. */
+    fun visibleLeft(index: Int): Float {
+        val circleLeft = (islandWidth - bumpDiameter) / 2f
+        return when (index) {
+            0 -> sideMargin()
+            1 -> sideMargin() + visibleWidth(0) + gapLeft()
+            2 -> circleLeft
+            3 -> circleLeft + bumpDiameter + gapRight()
+            4 -> circleLeft + bumpDiameter + gapRight() + visibleWidth(3) + gapRight()
+            else -> error("tab $index")
+        }
+    }
+
+    /** Island-relative left of the cutout box. The transparent padding sits left of the ink. */
+    fun imageLeft(index: Int): Float {
+        require(index != 2)
+        return visibleLeft(index) - inkLeft[index] * glyphSize[index] / source
+    }
+
+    /** Component-relative bottom of the visible edge. Index 2 is the disc bottom. */
+    fun visibleBottom(index: Int): Float {
+        if (index == 2) return bumpY + bumpDiameter
+        return islandY + glyphY[index] + inkBottom[index] * glyphSize[index] / source
+    }
+
+    /** Component-relative center of the visible edge. */
+    fun visibleCenter(index: Int): Float =
+        islandX + visibleLeft(index) + visibleWidth(index) / 2f
+
+    fun lowestVisibleBottom(): Float = (0..4).maxOf { visibleBottom(it) }
+
+    /** Component-relative left of the 16-wide mark, centered on the visible icon. */
+    fun markLeftFor(index: Int): Float = visibleCenter(index) - markWidth / 2f
 
     /**
      * Distance from the component bottom to the mark bottom. Same for every
      * slot, so the center disc cannot lift the mark.
      */
-    fun markBottomInset(): Float = componentBottom + markAboveIslandBottom
+    fun markBottomInset(): Float = frameHeight - markTop(0) - markHeight
 
     fun markTop(index: Int): Float {
         require(index in 0..4)
-        return markY
+        return lowestVisibleBottom() + markGap
     }
+
+    /** Gap from the visible right of [left] to the visible left of [right]. */
+    fun edgeGap(left: Int, right: Int): Float =
+        visibleLeft(right) - (visibleLeft(left) + visibleWidth(left))
 }
 
 internal object TabIconLayout {
-    const val barWidth = TabBarSpec.islandWidth
-    const val sideSlot = TabBarSpec.sideSlot
-    const val centerSlot = TabBarSpec.centerSlot
-    const val gap = TabBarSpec.slotGap
-    const val inset = TabBarSpec.islandPad
-    const val slotHeight = TabBarSpec.islandHeight
     const val pressDiameter = 53.6f
-    val slotX = TabBarSpec.slotX
 
-    fun leadingInset(): Float = slotX[0]
+    fun imageCenterX(index: Int): Float =
+        TabBarSpec.imageLeft(index) + TabBarSpec.glyphSize[index] / 2f
 
-    fun trailingInset(): Float = barWidth - (slotX[4] + sideSlot)
+    fun imageCenterY(index: Int): Float =
+        TabBarSpec.glyphY[index] + TabBarSpec.glyphSize[index] / 2f
 
-    fun slotGap(left: Int, right: Int, leftWidth: Float): Float = slotX[right] - (slotX[left] + leftWidth)
+    fun pressCircleLeft(index: Int): Float = imageCenterX(index) - pressDiameter / 2f
 
-    fun sideCenterX(index: Int): Float = slotX[index] + sideSlot / 2f
+    fun pressCircleRight(index: Int): Float = imageCenterX(index) + pressDiameter / 2f
 
-    fun pressCircleLeft(index: Int): Float = sideCenterX(index) - pressDiameter / 2f
-
-    fun pressCircleRight(index: Int): Float = sideCenterX(index) + pressDiameter / 2f
-
-    fun pressCircleTop(): Float = (slotHeight - pressDiameter) / 2f
+    fun pressCircleTop(index: Int): Float = imageCenterY(index) - pressDiameter / 2f
 }
 
 /**
