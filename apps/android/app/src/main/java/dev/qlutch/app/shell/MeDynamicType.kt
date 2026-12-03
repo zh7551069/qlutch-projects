@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -98,7 +100,10 @@ internal object MeDynamicSpec {
     const val tabUnderlineHeightDp = 2.5f
     const val tabUnderlineDropDp = 1.5f
     const val tabUnderlineRadiusDp = 2
-    const val cardTopGapDp = 30
+    const val cardTopGapDp = 12
+    const val dockIslandWidthDp = 358
+    const val dockIslandHeightDp = 68
+    const val dockIslandRadiusDp = 34
     const val inviteHeightDp = 175
     const val inviteRadiusDp = 22
     const val inviteWidthAt390Dp = designWidthDp - pageInsetDp * 2
@@ -246,7 +251,7 @@ private fun Modifier.meHairline(shape: Shape, color: Color): Modifier = dropShad
 internal fun MeRoundIconButton(icon: Int, sizeDp: Int, description: String, onClick: () -> Unit) {
     Box(
         rememberQuietClick(onClick)
-            .size(sizeDp.dp)
+            .requiredSize(sizeDp.dp)
             .meHairline(CircleShape, MeDynamicTone.hairline)
             .clip(CircleShape)
             .background(Color.White)
@@ -265,7 +270,7 @@ internal fun MeRoundIconButton(icon: Int, sizeDp: Int, description: String, onCl
 internal fun MeFindFriendsButton(onClick: () -> Unit) {
     Row(
         rememberQuietClick(onClick)
-            .size(width = MeDynamicSpec.findWidthDp.dp, height = MeDynamicSpec.findHeightDp.dp)
+            .requiredSize(width = MeDynamicSpec.findWidthDp.dp, height = MeDynamicSpec.findHeightDp.dp)
             .clip(RoundedCornerShape(MeDynamicSpec.findRadiusDp.dp))
             .background(ShellTone.button)
             .padding(start = MeDynamicSpec.findPadStartDp.dp, end = MeDynamicSpec.findPadEndDp.dp),
@@ -287,7 +292,7 @@ internal fun MeInviteCard(onInvite: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
-            .height(MeDynamicSpec.inviteHeightDp.dp)
+            .requiredHeight(MeDynamicSpec.inviteHeightDp.dp)
             .clip(shape)
             .meInviteGradient(),
     ) {
@@ -305,7 +310,7 @@ internal fun MeInviteCard(onInvite: () -> Unit) {
             Box(
                 rememberQuietClick(onInvite)
                     .fillMaxWidth()
-                    .height(MeDynamicSpec.inviteButtonHeightDp.dp)
+                    .requiredHeight(MeDynamicSpec.inviteButtonHeightDp.dp)
                     .clip(RoundedCornerShape(MeDynamicSpec.findRadiusDp.dp))
                     .background(Color.White),
                 contentAlignment = Alignment.Center,
@@ -352,7 +357,7 @@ internal fun MeFriendCard(onPlay: () -> Unit) {
     val shape = RoundedCornerShape(MeDynamicSpec.friendCardRadiusDp.dp)
     Box(
         Modifier
-            .size(width = MeDynamicSpec.friendCardWidthDp.dp, height = MeDynamicSpec.friendCardHeightDp.dp)
+            .requiredSize(width = MeDynamicSpec.friendCardWidthDp.dp, height = MeDynamicSpec.friendCardHeightDp.dp)
             .meHairline(shape, MeDynamicTone.cardHairline)
             .clip(shape)
             .background(Color.White),

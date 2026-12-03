@@ -13,13 +13,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.tappableElement
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -199,14 +199,13 @@ private fun BoxScope.TabFooter(selected: Int, bottomInset: Dp, onSelect: (Int) -
         Modifier
             .align(Alignment.BottomCenter)
             .padding(bottom = bottomInset)
-            .width(358.dp)
+            .requiredWidth(TabIconLayout.barWidth.dp)
             .height(HomeDockMetrics.footerHeight),
     ) {
         Box(
             Modifier
                 .offset(y = HomeDockMetrics.footerTop)
-                .fillMaxWidth()
-                .height(HomeDockMetrics.islandHeight)
+                .requiredSize(width = TabIconLayout.barWidth.dp, height = TabIconLayout.slotHeight.dp)
                 .bridgeDropShadow(island, 20.dp, 6.dp)
                 .background(Color.White, island),
         )

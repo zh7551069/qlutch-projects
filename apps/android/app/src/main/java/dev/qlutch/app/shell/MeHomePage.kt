@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -110,7 +112,7 @@ internal fun MeHomePage(
                     .padding(bottom = dockPad + if (MeHomeRules.showsPlus(place)) 88.dp else 24.dp),
             ) {
                 when (place) {
-                    MePlace.Root -> RootBody(account, tab, { tab = it }, { place = MePlace.Notice }, { place = MePlace.Edit }, { place = MePlace.Settings }, pending)
+                    MePlace.Root -> RootBody(account, accessToken, tab, { tab = it }, { place = MePlace.Notice }, { place = MePlace.Edit }, { place = MePlace.Settings }, pending)
                     MePlace.Notice -> NoticeBody({ place = MePlace.Root }, pending)
                     MePlace.Edit -> EditBody(
                         account,
@@ -204,6 +206,7 @@ private fun CompositionScale(density: Density, scale: Float, content: @Composabl
 @Composable
 private fun RootBody(
     account: ShellAccount,
+    accessToken: String,
     tab: MeTab,
     onTab: (MeTab) -> Unit,
     onNotice: () -> Unit,
@@ -211,7 +214,15 @@ private fun RootBody(
     onSettings: () -> Unit,
     onPending: () -> Unit,
 ) {
-    Header(account, onNotice, onSettings, onEdit, onPending)
+    val context = LocalContext.current
+    val remembered = SavedMeAvatar.read(context, accessToken)
+    val face = MeHomeRules.displayedAvatar(account.avatarSlug, account.userId, remembered)
+    LaunchedEffect(account.userId, account.avatarSlug, accessToken) {
+        if (account.userId.isNotEmpty() && MeHomeRules.knownAvatarSlug(account.avatarSlug) == null) {
+            SavedMeAvatar.remember(context, accessToken, MeHomeRules.assignedAvatar(account.userId))
+        }
+    }
+    Header(account, face, onNotice, onSettings, onEdit, onPending)
     Tabs(tab, onTab)
     when (tab) {
         MeTab.Activity -> ActivityTab(onPending)
@@ -224,6 +235,7 @@ private fun RootBody(
 @Composable
 private fun Header(
     account: ShellAccount,
+    face: String,
     onNotice: () -> Unit,
     onSettings: () -> Unit,
     onEdit: () -> Unit,
@@ -253,8 +265,8 @@ private fun Header(
         }
     }
     Row(Modifier.padding(start = MeDynamicSpec.pageInsetDp.dp, top = MeDynamicSpec.avatarTopGapDp.dp)) {
-        Box(Modifier.size(MeDynamicSpec.avatarDp.dp)) {
-            ZooFace(account.avatarSlug, MeDynamicSpec.avatarDp.dp, rememberQuietClick(onEdit))
+        Box(Modifier.requiredSize(MeDynamicSpec.avatarDp.dp)) {
+            ZooFace(face, MeDynamicSpec.avatarDp.dp, rememberQuietClick(onEdit))
             Box(
                 Modifier
                     .align(Alignment.TopStart)
@@ -293,7 +305,7 @@ private fun Tabs(tab: MeTab, onTab: (MeTab) -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = MeDynamicSpec.pageInsetDp.dp)
             .padding(top = MeDynamicSpec.tabTopGapDp.dp)
-            .height(MeDynamicSpec.tabRowHeightDp.dp),
+            .requiredHeight(MeDynamicSpec.tabRowHeightDp.dp),
     ) {
         listOf(MeTab.Activity, MeTab.Data, MeTab.Packs, MeTab.School).forEachIndexed { index, item ->
             val selected = item == tab
@@ -307,7 +319,7 @@ private fun Tabs(tab: MeTab, onTab: (MeTab) -> Unit) {
                         Modifier
                             .align(Alignment.BottomCenter)
                             .offset(y = MeDynamicSpec.tabUnderlineDropDp.dp)
-                            .size(width = MeDynamicSpec.tabUnderlineWidthDp.dp, height = MeDynamicSpec.tabUnderlineHeightDp.dp)
+                            .requiredSize(width = MeDynamicSpec.tabUnderlineWidthDp.dp, height = MeDynamicSpec.tabUnderlineHeightDp.dp)
                             .clip(RoundedCornerShape(MeDynamicSpec.tabUnderlineRadiusDp.dp))
                             .background(ShellTone.ink),
                     )
