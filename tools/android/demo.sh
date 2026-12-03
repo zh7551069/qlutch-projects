@@ -5,6 +5,10 @@
 # 所以 ANDROID_HOME / JAVA_HOME 都得自己找，不能指望调用者的环境。
 set -euo pipefail
 
+# macOS 自带 bash 3.2。UTF-8 下 isalnum() 会把 $VAR 后面紧贴的非 ASCII
+# 首字节算进变量名，set -u 就报 "VAR?: unbound variable"（变量其实已赋值）。
+# 全角标点紧挨着的展开必须写成 ${VAR}。
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ANDROID_DIR="$REPO_ROOT/apps/android"
 APP_ID="dev.qlutch.app"
@@ -28,7 +32,7 @@ usage() {
   cat <<USAGE
 用法: tools/android/demo.sh [选项]
 
-  --avd NAME    指定 AVD（默认 $DEFAULT_AVD），--list 可看全部
+  --avd NAME    指定 AVD（默认 ${DEFAULT_AVD}），--list 可看全部
   --cold        冷启动模拟器（已在跑则重启，且不加载快照）
   --welcome     直接进欢迎页（跳过启动动画）
   --splash      只走启动页（默认）
@@ -62,7 +66,7 @@ done
 
 # ---------- 定位 SDK / JDK ----------
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
-[ -d "$SDK" ] || die "找不到 Android SDK：$SDK（可设 ANDROID_HOME）"
+[ -d "$SDK" ] || die "找不到 Android SDK：${SDK}（可设 ANDROID_HOME）"
 EMULATOR="$SDK/emulator/emulator"
 ADB="$SDK/platform-tools/adb"
 [ -x "$ADB" ] || die "找不到 adb：$ADB"
@@ -112,7 +116,7 @@ start_emulator() {
     info "冷启动（不加载快照）"
   fi
 
-  info "启动模拟器 $AVD …（日志 $EMU_LOG）"
+  info "启动模拟器 $AVD …（日志 ${EMU_LOG}）"
   nohup "$EMULATOR" "${args[@]}" >"$EMU_LOG" 2>&1 &
   disown 2>/dev/null || true
 }
@@ -174,7 +178,7 @@ fi
 pkg_installed() {
   "$ADB" -s "$DEVICE" shell pm list packages 2>/dev/null | tr -d '\r' | grep -qx "package:$APP_ID"
 }
-pkg_installed || die "设备上没有 $APP_ID，去掉 --no-build 重新来一次"
+pkg_installed || die "设备上没有 ${APP_ID}，去掉 --no-build 重新来一次"
 
 # ---------- 等前台稳定 ----------
 top_activity() {
