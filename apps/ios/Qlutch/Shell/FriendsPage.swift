@@ -38,6 +38,8 @@ private let emojiBoard = ["😀","😁","😂","🤣","😊","😍","😘","😎
 
 /// Friends frames 01–16. Read-only: no messages, groups, shares, gifts, or friend writes.
 struct FriendsPage: View {
+    @Environment(\.tabContentWidth) private var tabContentWidth
+    @Environment(\.tabSafeBottom) private var tabSafeBottom
     var accessToken: String = ""
     var onLive: () -> Void
     @State private var surface = FriendsSurface.entry
@@ -449,7 +451,7 @@ struct FriendsPage: View {
                         }
                 }
             }
-            .padding(.horizontal, 12).padding(.vertical, 8).padding(.bottom, 102).background(ShellTone.page)
+            .padding(.horizontal, 12).padding(.vertical, 8).padding(.bottom, TabBarMetrics.px(TabBarMetrics.frameHeight, tabContentWidth) + tabSafeBottom).background(ShellTone.page)
         }
     }
 

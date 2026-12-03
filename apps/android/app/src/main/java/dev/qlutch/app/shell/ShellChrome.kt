@@ -160,7 +160,7 @@ internal fun PendingSlot(bottomInset: Dp) {
         Modifier
             .fillMaxSize()
             .background(ShellTone.page)
-            .padding(bottom = HomeDockMetrics.footerHeight + bottomInset),
+            .padding(bottom = HomeDockMetrics.footerHeight() + bottomInset),
         contentAlignment = Alignment.Center,
     ) {
         PendingToast()

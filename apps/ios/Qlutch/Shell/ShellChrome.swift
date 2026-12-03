@@ -87,10 +87,13 @@ struct PendingToast: View {
 }
 
 struct PendingSlot: View {
+    @Environment(\.tabContentWidth) private var tabContentWidth
+    @Environment(\.tabSafeBottom) private var tabSafeBottom
+
     var body: some View {
         PendingToast()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.bottom, 102)
+            .padding(.bottom, TabBarMetrics.px(TabBarMetrics.frameHeight, tabContentWidth) + tabSafeBottom)
             .background(ShellTone.page)
     }
 }

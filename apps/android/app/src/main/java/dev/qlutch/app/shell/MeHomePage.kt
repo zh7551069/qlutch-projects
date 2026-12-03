@@ -86,7 +86,7 @@ internal fun MeHomePage(
     var showWordmark by remember { mutableStateOf(true) }
     var deleteText by remember { mutableStateOf("") }
     val density = LocalDensity.current
-    val dockPad = if (MeHomeRules.hidesDock(place)) bottomInset else HomeDockMetrics.footerHeight + bottomInset
+    val dockPad = if (MeHomeRules.hidesDock(place)) bottomInset else HomeDockMetrics.footerHeight() + bottomInset
     LaunchedEffect(place) { onDockHidden(MeHomeRules.hidesDock(place)) }
     DisposableEffect(Unit) { onDispose { onDockHidden(false) } }
     DisposableEffect(accessToken) {

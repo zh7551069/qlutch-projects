@@ -46,7 +46,7 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
     var span by remember { mutableStateOf(BoardSpan.Week) }
     var expanded by remember { mutableIntStateOf(-1) }
     var toast by remember { mutableStateOf(false) }
-    val dock = HomeDockMetrics.footerHeight + bottomInset
+    val dock = HomeDockMetrics.footerHeight() + bottomInset
     DisposableEffect(accessToken) {
         val worker = Thread {
             val account = loadShellAccount(accessToken)
