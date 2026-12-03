@@ -31,13 +31,53 @@ internal object MeHomeRules {
 
     fun headerFollowLine(): String = ""
 
+    /**
+     * A completed onboarding answer, as a slug or as one of the ten Chinese names.
+     * Anything else, including a pending step, is not an avatar.
+     */
+    fun knownAvatarSlug(answer: String?): String? {
+        val raw = answer?.trim().orEmpty()
+        if (raw.isEmpty()) return null
+        if (raw in avatarSlugs) return raw
+        val index = avatarLabels.indexOf(raw)
+        return if (index >= 0) avatarSlugs[index] else null
+    }
+
+    /**
+     * Stable face for an account that has no onboarding avatar.
+     * The same account id always maps to the same one of the ten zoo faces.
+     */
+    fun assignedAvatar(accountId: String): String = avatarSlugs[stableAvatarIndex(accountId)]
+
+    /**
+     * Existing onboarding avatar wins, including a Chinese name such as 熊猫.
+     * With no onboarding avatar, the account id picks one of the ten faces.
+     * Before that id is loaded, [remembered] is the face stored for this login
+     * so a return visit does not flash a different animal.
+     */
+    fun displayedAvatar(stored: String?, accountId: String, remembered: String?): String {
+        knownAvatarSlug(stored)?.let { return it }
+        if (accountId.isNotBlank()) return assignedAvatar(accountId)
+        knownAvatarSlug(remembered)?.let { return it }
+        return assignedAvatar("qlutch-me")
+    }
+
+    fun stableAvatarIndex(accountId: String): Int {
+        val basis = accountId.trim().ifEmpty { "qlutch-me" }
+        var hash = 0
+        for (ch in basis) hash = hash * 31 + ch.code
+        val size = avatarSlugs.size
+        val mod = hash % size
+        return if (mod < 0) mod + size else mod
+    }
+
     fun profile(nickname: String?, steps: List<StepFill>): ProfileFill {
         val name = nickname?.trim().orEmpty()
         val avatar = steps.firstOrNull { it.stepId == "avatar" && it.status == "completed" }?.answer
         val age = steps.firstOrNull { it.stepId == "age" && it.status == "completed" }?.answer?.trim().orEmpty()
         return ProfileFill(
             nickname = name,
-            avatarSlug = avatar?.takeIf { it in avatarSlugs },
+            avatarSlug = knownAvatarSlug(avatar),
             age = age,
         )
     }
