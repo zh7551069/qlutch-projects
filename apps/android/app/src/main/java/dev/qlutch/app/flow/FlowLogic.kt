@@ -140,7 +140,7 @@ internal object FlowLogic {
         return body.chunked(4).joinToString(" ")
     }
 
-    /** +86 stays 3-4-4 for the whole entry, matching the 138 0013 8000 placeholder. */
+    /** +86 stays 3-4-4 for the whole entry. */
     private fun formatMainlandPhone(digits: String): String {
         if (digits.length <= 3) return digits
         if (digits.length <= 7) return digits.substring(0, 3) + " " + digits.substring(3)

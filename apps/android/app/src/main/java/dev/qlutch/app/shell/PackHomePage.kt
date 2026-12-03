@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -394,7 +395,7 @@ private fun DeckRow(deck: DemoDeck, onOpen: () -> Unit, onMore: () -> Unit) {
     ) {
         Box(Modifier.padding(vertical = 24.dp).width(6.dp).height(46.dp).clip(RoundedCornerShape(topEnd = 6.dp, bottomEnd = 6.dp)).background(deck.bar))
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
-            Text(deck.title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
+            Text(deck.title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(deck.sheets, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
         }
         Box(rememberQuietClick(onMore).size(40.dp), contentAlignment = Alignment.Center) {
@@ -426,7 +427,7 @@ private fun OfficialBody(
             Column(
                 rememberQuietClick { onOpen(deck.packId) }.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(20.dp)).background(ShellTone.white).padding(16.dp),
             ) {
-                Text(deck.title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
+                Text(deck.title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(deck.sheets, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
                 if (deck.badges.isNotEmpty()) {
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -37,8 +37,13 @@ internal fun relayFailure(
     else onNotice(message.ifBlank { "服务暂时不可用" })
 }
 
+/**
+ * Percent-encode a query or path segment.
+ * [URLEncoder.encode] with a [java.nio.charset.Charset] is API 33. minSdk is 28,
+ * and the string overload has been there since API 1.
+ */
 internal fun encodeQuery(value: String): String =
-    URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
+    URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 
 internal fun wireRequest(
     baseUrl: String,

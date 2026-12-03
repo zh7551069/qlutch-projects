@@ -1261,9 +1261,9 @@ function kotlinQueryLines(operation) {
       if (param.required) lines.push(`queryParts += "${param.name}=" + ${param.name}`)
       else lines.push(`if (${param.name} != null) queryParts += "${param.name}=" + ${param.name}`)
     } else if (param.required) {
-      lines.push(`if (${param.name}.isNotEmpty()) queryParts += "${param.name}=" + java.net.URLEncoder.encode(${param.name}, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")`)
+      lines.push(`if (${param.name}.isNotEmpty()) queryParts += "${param.name}=" + java.net.URLEncoder.encode(${param.name}, "UTF-8").replace("+", "%20")`)
     } else {
-      lines.push(`if (!${param.name}.isNullOrEmpty()) queryParts += "${param.name}=" + java.net.URLEncoder.encode(${param.name}, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20")`)
+      lines.push(`if (!${param.name}.isNullOrEmpty()) queryParts += "${param.name}=" + java.net.URLEncoder.encode(${param.name}, "UTF-8").replace("+", "%20")`)
     }
   }
   lines.push(`val path = ${kotlinPathExpr(operation)} + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&")`)
@@ -1338,7 +1338,7 @@ function kotlinPathExpr(operation) {
   const params = operation.pathParams ?? []
   if (params.length === 0) return `"${operation.path}"`
   const [head, tail] = operation.path.split(`{${params[0].name}}`)
-  return `"${head}" + java.net.URLEncoder.encode(${params[0].name}, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20") + "${tail}"`
+  return `"${head}" + java.net.URLEncoder.encode(${params[0].name}, "UTF-8").replace("+", "%20") + "${tail}"`
 }
 
 function arkPathExpr(operation) {

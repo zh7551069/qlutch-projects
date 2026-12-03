@@ -1,5 +1,6 @@
 package dev.qlutch.app.home
 
+import dev.qlutch.app.encodeQuery
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,6 +20,52 @@ class PackPageLogicTest {
         assertTrue(packPage.contains("authMessage"))
         assertTrue(packPage.contains("inSampleSize"))
         assertFalse(packPage.contains("PracticeRemote.generate(accessToken, packId))\n"))
+    }
+
+    @Test
+    fun ownedPackOpensAndOtherFailuresAreNotMissing() {
+        val ready = PackPageLogic.decidePackOpen(200, "", "", parsed = true, owned = true)
+        assertEquals(PackOpen.Ready, ready.kind)
+        val missing = PackPageLogic.decidePackOpen(404, "NOT_FOUND", "找不到对应内容", parsed = false, owned = false)
+        assertEquals(PackOpen.Missing, missing.kind)
+        val codeOnly = PackPageLogic.decidePackOpen(400, "NOT_FOUND", "找不到对应内容", parsed = false, owned = false)
+        assertEquals(PackOpen.Missing, codeOnly.kind)
+        val notMine = PackPageLogic.decidePackOpen(200, "", "", parsed = true, owned = false)
+        assertEquals(PackOpen.Missing, notMine.kind)
+        val offline = PackPageLogic.decidePackOpen(null, "", "", parsed = false, owned = false)
+        assertEquals(PackOpen.Failed, offline.kind)
+        assertEquals(PackPageLogic.LOAD_FAILED, offline.message)
+        assertFalse(offline.message == PackPageLogic.NOT_FOUND)
+        val broken = PackPageLogic.decidePackOpen(200, "", "", parsed = false, owned = false)
+        assertEquals(PackOpen.Failed, broken.kind)
+        assertEquals(PackPageLogic.LOAD_FAILED, broken.message)
+        val server = PackPageLogic.decidePackOpen(500, "INTERNAL", "服务暂时不可用", parsed = false, owned = false)
+        assertEquals(PackOpen.Failed, server.kind)
+        assertEquals("服务暂时不可用", server.message)
+        val expired = PackPageLogic.decidePackOpen(401, "AUTH_EXPIRED", "登录已失效", parsed = false, owned = false)
+        assertEquals(PackOpen.AuthExpired, expired.kind)
+        assertEquals("登录已失效", expired.message)
+        val blankAuth = PackPageLogic.decidePackOpen(401, "AUTH_EXPIRED", "", parsed = false, owned = false)
+        assertEquals("登录已失效", blankAuth.message)
+        val otherAuth = PackPageLogic.decidePackOpen(401, "AUTH_REQUIRED", "需要登录", parsed = false, owned = false)
+        assertEquals(PackOpen.Failed, otherAuth.kind)
+        assertEquals("需要登录", otherAuth.message)
+
+        val packPage = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/PackPage.kt").readText()
+        assertTrue(packPage.contains("decidePackOpen"))
+        assertTrue(packPage.contains("packPath/map"))
+        assertTrue(packPage.contains("encodeQuery(packId)"))
+        assertFalse(packPage.contains("PackSnapshot(missing = true) }"))
+        assertFalse(packPage.contains("Charsets.UTF_8"))
+        assertFalse(packPage.contains("StandardCharsets"))
+        val wire = repoFile("apps/android/app/src/main/java/dev/qlutch/app/ApiWire.kt").readText()
+        assertTrue(wire.contains("URLEncoder.encode(value, \"UTF-8\")"))
+        assertFalse(wire.contains("URLEncoder.encode(value, Charsets.UTF_8)"))
+        val client = repoFile("apps/android/app/src/main/java/dev/qlutch/contract/QlutchClient.kt").readText()
+        assertTrue(client.contains("URLEncoder.encode(pack_id, \"UTF-8\")"))
+        assertFalse(client.contains("StandardCharsets.UTF_8"))
+        assertEquals("pack_ea5775ec664f916da5fa649d45b22ecf", encodeQuery("pack_ea5775ec664f916da5fa649d45b22ecf"))
+        assertEquals("a%20b", encodeQuery("a b"))
     }
 
     @Test

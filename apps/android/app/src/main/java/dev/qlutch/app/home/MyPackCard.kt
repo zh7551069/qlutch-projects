@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.qlutch.app.R
@@ -84,7 +85,14 @@ internal fun MyPackCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(title, color = cardInk, fontFamily = cardSemi, fontSize = 16.sp)
+                    Text(
+                        title,
+                        color = cardInk,
+                        fontFamily = cardSemi,
+                        fontSize = 16.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Text(pointsLabel, color = cardMeta, fontFamily = cardRegular, fontSize = 13.sp)
                 }
                 Column(

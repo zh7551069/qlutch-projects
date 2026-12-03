@@ -7,6 +7,10 @@ import androidx.compose.runtime.setValue
 
 internal enum class PackTab { MAP, MATERIALS, LEADERBOARD }
 
+internal enum class PackOpen { Ready, Missing, Failed, AuthExpired }
+
+internal data class PackOpenDecision(val kind: PackOpen, val message: String = "")
+
 internal enum class MapMode { PROGRESS, LIST }
 
 internal data class PackNodeView(
@@ -47,6 +51,30 @@ internal object PackPageLogic {
     const val PREV_PAGE = "上一页"
     const val NEXT_PAGE = "下一页"
     const val NOT_FOUND = "找不到对应内容"
+    const val LOAD_FAILED = "暂时无法打开这个知识包"
+
+    /**
+     * Only a real 404 / NOT_FOUND, or a parsed pack the learner does not own, is missing.
+     * A request that never completes, a parse failure, and any other status stay off that copy.
+     * 401 AUTH_EXPIRED keeps the login-expired line.
+     */
+    fun decidePackOpen(
+        status: Int?,
+        code: String,
+        serverMessage: String,
+        parsed: Boolean,
+        owned: Boolean,
+    ): PackOpenDecision {
+        if (status == null) return PackOpenDecision(PackOpen.Failed, LOAD_FAILED)
+        if (status == 401 && code == "AUTH_EXPIRED") {
+            return PackOpenDecision(PackOpen.AuthExpired, serverMessage.ifBlank { "登录已失效" })
+        }
+        if (status == 404 || code == "NOT_FOUND") return PackOpenDecision(PackOpen.Missing)
+        if (status != 200) return PackOpenDecision(PackOpen.Failed, serverMessage.ifBlank { LOAD_FAILED })
+        if (!parsed) return PackOpenDecision(PackOpen.Failed, LOAD_FAILED)
+        if (!owned) return PackOpenDecision(PackOpen.Missing)
+        return PackOpenDecision(PackOpen.Ready)
+    }
     const val MARK = "49de48c16b816206a89237b46541430db82d6b7e"
     const val GEM_MASTERED = "16a7aa4d138db9897ed2b60afe244b6c5f0badbc"
     const val GEM_HALF = "8fda5b37ab4cea088a3bb278ff101b75efbcfa91"
