@@ -150,7 +150,7 @@ struct RootView: View {
         let px = { (design: CGFloat) in TabBarMetrics.px(design, width) }
         let index = TabBarMetrics.index(tab)
         return ZStack(alignment: .top) {
-            ZStack {
+            ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: px(TabBarMetrics.islandRadius))
                     .fill(Color.white)
                     .shadow(
@@ -159,20 +159,18 @@ struct RootView: View {
                         x: 0,
                         y: px(TabBarMetrics.islandShadowY)
                     )
-                HStack(spacing: px(TabBarMetrics.slotGap)) {
-                    BridgeTab(title: "首页", art: HomeArt.tabHome, selected: tab == .home, slot: .home, contentWidth: width) { tab = .home }
-                    BridgeTab(title: "Live", art: HomeArt.tabPractice, selected: tab == .live, slot: .practice, contentWidth: width) { tab = .live }
-                    BridgeTab(title: "知识包", art: HomeArt.tabPk, selected: tab == .packs, slot: .center, contentWidth: width) { tab = .packs }
-                    BridgeTab(title: "好友", art: HomeArt.tabFriends, selected: tab == .friends, slot: .friends, contentWidth: width) { tab = .friends }
-                    BridgeTab(title: "我的", art: HomeArt.tabMe, selected: tab == .profile, slot: .profile, contentWidth: width) { tab = .profile }
-                }
-                .padding(.horizontal, px(TabBarMetrics.islandPad))
+                BridgeTab(title: "首页", art: HomeArt.tabHome, selected: tab == .home, slot: .home, contentWidth: width) { tab = .home }
+                BridgeTab(title: "Live", art: HomeArt.tabPractice, selected: tab == .live, slot: .practice, contentWidth: width) { tab = .live }
+                BridgeTab(title: "知识包", art: HomeArt.tabPk, selected: tab == .packs, slot: .center, contentWidth: width) { tab = .packs }
+                BridgeTab(title: "好友", art: HomeArt.tabFriends, selected: tab == .friends, slot: .friends, contentWidth: width) { tab = .friends }
+                BridgeTab(title: "我的", art: HomeArt.tabMe, selected: tab == .profile, slot: .profile, contentWidth: width) { tab = .profile }
             }
             .padding(.horizontal, px(TabBarMetrics.islandX))
             .padding(.top, px(TabBarMetrics.islandY))
             .padding(.bottom, px(TabBarMetrics.componentBottom))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            TabCenterBump(contentWidth: width) { tab = .packs }
+            TabBumpShadow(contentWidth: width)
+            TabCenterBump(contentWidth: width, selected: tab == .packs) { tab = .packs }
             RoundedRectangle(cornerRadius: px(TabBarMetrics.markRadius))
                 .fill(HomeTone.brand)
                 .frame(width: px(TabBarMetrics.markWidth), height: px(TabBarMetrics.markHeight))
@@ -211,10 +209,6 @@ enum TabBarMetrics {
     static let islandY: CGFloat = 14.4
     static let islandRadius: CGFloat = 27.2
     static let componentBottom: CGFloat = 12.8
-    static let islandPad: CGFloat = 27.6
-    static let slotGap: CGFloat = 33.7
-    static let sideSlot: CGFloat = 28.8
-    static let centerSlot: CGFloat = 52.8
     static let islandShadowRadius: CGFloat = 20
     static let islandShadowY: CGFloat = 6
     static let bumpDiameter: CGFloat = 56
@@ -226,15 +220,14 @@ enum TabBarMetrics {
     static let markWidth: CGFloat = 16
     static let markHeight: CGFloat = 2.4
     static let markRadius: CGFloat = 1.2
-    static let markY: CGFloat = 57.6
-    static let markAboveIslandBottom: CGFloat = 8.8
-    static let slotX: [CGFloat] = [27.6, 90.1, 152.6, 239.1, 301.6]
-    static let markLeft: [CGFloat] = [50, 112.5, 187, 261.5, 324]
+    static let markGap: CGFloat = 4
+    static let source: CGFloat = 1024
     static let glyphSize: [CGFloat] = [38.13, 47.47, 0, 46.93, 48.38]
-    static let glyphX: [CGFloat] = [-4.67, -9.33, 0, -9.07, -9.79]
     static let glyphY: [CGFloat] = [8.53, 4, 0, 4.53, 3.41]
-
-    static var markBottomInset: CGFloat { componentBottom + markAboveIslandBottom }
+    // Exclusive pixel bounds of opaque ink (alpha > 16). Center is unused.
+    static let inkLeft: [CGFloat] = [82, 107, 0, 109, 173]
+    static let inkRight: [CGFloat] = [943, 916, 0, 917, 852]
+    static let inkBottom: [CGFloat] = [924, 842, 0, 841, 917]
 
     static func scale(for contentWidth: CGFloat) -> CGFloat {
         let safe = contentWidth.isFinite && contentWidth > 0 ? contentWidth : designWidth
@@ -255,14 +248,64 @@ enum TabBarMetrics {
         }
     }
 
-    static func markLeftFor(_ index: Int) -> CGFloat {
-        let slotW = index == 2 ? centerSlot : sideSlot
-        return islandX + slotX[index] + slotW / 2 - markWidth / 2
+    static func visibleWidth(_ index: Int) -> CGFloat {
+        if index == 2 { return bumpDiameter }
+        return (inkRight[index] - inkLeft[index]) * glyphSize[index] / source
     }
+
+    private static func freeLeft() -> CGFloat {
+        islandWidth / 2 - bumpDiameter / 2 - visibleWidth(0) - visibleWidth(1)
+    }
+
+    private static func freeRight() -> CGFloat {
+        islandWidth / 2 - bumpDiameter / 2 - visibleWidth(3) - visibleWidth(4)
+    }
+
+    static func sideMargin() -> CGFloat { (freeLeft() + freeRight()) / 6 }
+
+    static func gapLeft() -> CGFloat { (freeLeft() - sideMargin()) / 2 }
+
+    static func gapRight() -> CGFloat { (freeRight() - sideMargin()) / 2 }
+
+    static func visibleLeft(_ index: Int) -> CGFloat {
+        let circleLeft = (islandWidth - bumpDiameter) / 2
+        switch index {
+        case 0: return sideMargin()
+        case 1: return sideMargin() + visibleWidth(0) + gapLeft()
+        case 2: return circleLeft
+        case 3: return circleLeft + bumpDiameter + gapRight()
+        case 4: return circleLeft + bumpDiameter + gapRight() + visibleWidth(3) + gapRight()
+        default:
+            preconditionFailure("tab \(index)")
+        }
+    }
+
+    static func imageLeft(_ index: Int) -> CGFloat {
+        visibleLeft(index) - inkLeft[index] * glyphSize[index] / source
+    }
+
+    static func visibleBottom(_ index: Int) -> CGFloat {
+        if index == 2 { return bumpY + bumpDiameter }
+        return islandY + glyphY[index] + inkBottom[index] * glyphSize[index] / source
+    }
+
+    static func visibleCenter(_ index: Int) -> CGFloat {
+        islandX + visibleLeft(index) + visibleWidth(index) / 2
+    }
+
+    static func lowestVisibleBottom() -> CGFloat {
+        (0...4).map { visibleBottom($0) }.max() ?? 0
+    }
+
+    static func markLeftFor(_ index: Int) -> CGFloat {
+        visibleCenter(index) - markWidth / 2
+    }
+
+    static var markBottomInset: CGFloat { frameHeight - markTop(0) - markHeight }
 
     static func markTop(_ index: Int) -> CGFloat {
         precondition((0...4).contains(index))
-        return markY
+        return lowestVisibleBottom() + markGap
     }
 }
 

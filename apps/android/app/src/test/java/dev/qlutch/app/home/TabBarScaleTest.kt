@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.security.MessageDigest
+import javax.imageio.ImageIO
 
 class TabBarScaleTest {
     @Test
@@ -51,42 +52,112 @@ class TabBarScaleTest {
             0.001f,
         )
         assertEquals(TabBarSpec.islandHeight / 2f, TabBarSpec.islandRadius, 0.001f)
-        val slots = TabBarSpec.islandPad * 2 +
-            TabBarSpec.sideSlot * 4 +
-            TabBarSpec.centerSlot +
-            TabBarSpec.slotGap * 4
-        assertEquals(TabBarSpec.islandWidth, slots, 0.05f)
+        assertTrue(TabBarSpec.sideMargin() > 0f)
+        assertTrue(TabBarSpec.gapLeft() > 0f)
+        assertTrue(TabBarSpec.gapRight() > 0f)
     }
 
     @Test
-    fun selectedMarkStaysAtTheSameYAndCentersOnEachSlot() {
-        val expectedLeft = floatArrayOf(50f, 112.5f, 187f, 261.5f, 324f)
-        for (index in 0..4) {
-            assertEquals(expectedLeft[index], TabBarSpec.markLeft[index], 0.001f)
-            assertEquals(expectedLeft[index], TabBarSpec.markLeftFor(index), 0.02f)
-            assertEquals(57.6f, TabBarSpec.markTop(index), 0.001f)
-            assertEquals(16f, TabBarSpec.markWidth, 0.001f)
-            assertEquals(2.4f, TabBarSpec.markHeight, 0.001f)
-            assertEquals(1.2f, TabBarSpec.markRadius, 0.001f)
-        }
-        assertEquals(TabBarSpec.markTop(0), TabBarSpec.markTop(2), 0f)
-        assertEquals(21.6f, TabBarSpec.markBottomInset(), 0.001f)
-        assertEquals(
-            TabBarSpec.markY,
-            TabBarSpec.frameHeight - TabBarSpec.markBottomInset() - TabBarSpec.markHeight,
-            0.02f,
+    fun iconsShareVisibleGapsAndTheMarkClearsTheLowestInk() {
+        val widths = floatArrayOf(
+            TabBarSpec.visibleWidth(0),
+            TabBarSpec.visibleWidth(1),
+            TabBarSpec.bumpDiameter,
+            TabBarSpec.visibleWidth(3),
+            TabBarSpec.visibleWidth(4),
         )
-        assertEquals(8.8f, TabBarSpec.islandHeight - (TabBarSpec.markY - TabBarSpec.islandY) - TabBarSpec.markHeight, 0.02f)
+        assertEquals(56f, widths[2], 0.001f)
+        assertTrue(widths[0] > 20f && widths[0] < 56f)
+        assertTrue(widths[1] > 20f && widths[1] < 56f)
+        assertTrue(widths[3] > 20f && widths[3] < 56f)
+        assertTrue(widths[4] > 20f && widths[4] < 56f)
+
+        val gaps = floatArrayOf(
+            TabBarSpec.edgeGap(0, 1),
+            TabBarSpec.edgeGap(1, 2),
+            TabBarSpec.edgeGap(2, 3),
+            TabBarSpec.edgeGap(3, 4),
+        )
+        val margin = TabBarSpec.sideMargin()
+        val right = TabBarSpec.islandWidth - (TabBarSpec.visibleLeft(4) + TabBarSpec.visibleWidth(4))
+        assertEquals(margin, TabBarSpec.visibleLeft(0), 0.02f)
+        assertEquals(margin, right, 0.02f)
+        for (width in floatArrayOf(360f, 390f, 400f, 430f, 800f)) {
+            val scale = tabScale(width)
+            for (gap in gaps) {
+                assertTrue(kotlin.math.abs(gap - gaps[0]) * scale <= 2f)
+                assertTrue(kotlin.math.abs(gap - gaps[3]) * scale <= 2f)
+            }
+            assertTrue(kotlin.math.abs(margin - right) * scale <= 2f)
+            assertTrue(kotlin.math.abs(gaps[0] - gaps[1]) * scale <= 2f)
+            assertTrue(kotlin.math.abs(gaps[2] - gaps[3]) * scale <= 2f)
+        }
+        assertEquals(TabBarSpec.islandWidth / 2f, TabBarSpec.visibleLeft(2) + TabBarSpec.bumpDiameter / 2f, 0.001f)
+        assertEquals(TabBarSpec.frameWidth / 2f, TabBarSpec.visibleCenter(2), 0.001f)
+
+        val lowest = (0..4).maxOf { TabBarSpec.visibleBottom(it) }
+        assertEquals(lowest, TabBarSpec.lowestVisibleBottom(), 0f)
+        val islandBottom = TabBarSpec.islandY + TabBarSpec.islandHeight
+        for (index in 0..4) {
+            assertEquals(TabBarSpec.markTop(0), TabBarSpec.markTop(index), 0f)
+            assertTrue(TabBarSpec.markTop(index) + 0.001f >= TabBarSpec.visibleBottom(index) + TabBarSpec.markGap)
+            assertEquals(TabBarSpec.visibleCenter(index) - TabBarSpec.markWidth / 2f, TabBarSpec.markLeftFor(index), 0.001f)
+            assertTrue(markInsideIsland(TabBarSpec.markLeftFor(index), TabBarSpec.markTop(index)))
+            assertTrue(
+                markInsideIsland(
+                    TabBarSpec.markLeftFor(index) + TabBarSpec.markWidth,
+                    TabBarSpec.markTop(index) + TabBarSpec.markHeight,
+                ),
+            )
+        }
+        assertEquals(16f, TabBarSpec.markWidth, 0.001f)
+        assertEquals(2.4f, TabBarSpec.markHeight, 0.001f)
+        assertEquals(1.2f, TabBarSpec.markRadius, 0.001f)
+        assertTrue(TabBarSpec.markTop(0) + TabBarSpec.markHeight <= islandBottom)
+        assertEquals(
+            TabBarSpec.markTop(0),
+            TabBarSpec.frameHeight - TabBarSpec.markBottomInset() - TabBarSpec.markHeight,
+            0.001f,
+        )
+        assertTrue(TabBarSpec.markTop(0) > TabBarSpec.bumpY + TabBarSpec.bumpDiameter)
         assertTrue(TabBarSpec.bumpY < TabBarSpec.islandY)
         assertEquals(56f, TabBarSpec.bumpDiameter, 0.001f)
-        assertEquals(57.6f, TabBarSpec.bumpY + TabBarSpec.bumpDiameter, 0.02f)
         val narrow = 320f
         assertEquals(2.4f * narrow / 390f, tabDesignDp(TabBarSpec.markHeight, narrow), 0.001f)
         assertEquals(1.2f * narrow / 390f, tabDesignDp(TabBarSpec.markRadius, narrow), 0.001f)
-        assertEquals(57.6f * narrow / 390f, tabDesignDp(TabBarSpec.markY, narrow), 0.001f)
-        assertEquals(50f * 430f / 390f, tabDesignDp(TabBarSpec.markLeftFor(0), 900f), 0.02f)
-        assertEquals(187f * 430f / 390f, tabDesignDp(TabBarSpec.markLeftFor(2), 900f), 0.02f)
-        assertEquals(tabDesignDp(TabBarSpec.markTop(2), 900f), tabDesignDp(TabBarSpec.markTop(0), 900f), 0.001f)
+        assertEquals(4f * narrow / 390f, tabDesignDp(TabBarSpec.markGap, narrow), 0.001f)
+        assertEquals(
+            tabDesignDp(TabBarSpec.markTop(2), 900f),
+            tabDesignDp(TabBarSpec.markTop(0), 900f),
+            0.001f,
+        )
+        assertEquals(
+            tabDesignDp(TabBarSpec.markLeftFor(2), 900f),
+            tabDesignDp(TabBarSpec.visibleCenter(2) - 8f, 900f),
+            0.02f,
+        )
+    }
+
+    private fun markInsideIsland(x: Float, y: Float): Boolean {
+        val localX = x - TabBarSpec.islandX
+        val localY = y - TabBarSpec.islandY
+        val width = TabBarSpec.islandWidth
+        val height = TabBarSpec.islandHeight
+        val radius = TabBarSpec.islandRadius
+        if (localX < -0.05f || localY < -0.05f || localX > width + 0.05f || localY > height + 0.05f) return false
+        val cornerX = when {
+            localX < radius -> radius
+            localX > width - radius -> width - radius
+            else -> localX
+        }
+        val cornerY = when {
+            localY < radius -> radius
+            localY > height - radius -> height - radius
+            else -> localY
+        }
+        val dx = localX - cornerX
+        val dy = localY - cornerY
+        return dx * dx + dy * dy <= radius * radius + 0.05f
     }
 
     @Test
@@ -109,8 +180,27 @@ class TabBarScaleTest {
         assertTrue(androidFooter.contains("y = -px(TabBarSpec.markBottomInset())"))
         assertFalse(androidFooter.contains("bumpY"))
         assertTrue(bump.contains("TabBarSpec.bumpY"))
+        assertTrue(bump.contains("BlendMode.DstOut"))
+        assertTrue(bump.contains("CompositingStrategy.Offscreen"))
+        assertTrue(bump.contains("bridgeDropShadow(CircleShape, blur, drop)"))
+        assertTrue(bump.contains("TabBarSpec.bumpShadowRadius"))
+        assertTrue(bump.contains("TabBarSpec.islandRadius"))
         assertFalse(bump.contains("markBottomInset"))
         assertFalse(bump.contains("markY"))
+        val iosShadow = repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText()
+            .substringAfter("struct TabBumpShadow")
+            .substringBefore("struct TabCenterBump")
+        assertTrue(iosShadow.contains(".destinationOut"))
+        assertTrue(iosShadow.contains("bumpShadowRadius"))
+        assertTrue(iosShadow.contains("bumpShadowY"))
+        assertTrue(iosShadow.contains("islandRadius"))
+        val iosBump = repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText()
+            .substringAfter("struct TabCenterBump")
+            .substringBefore("enum HomeTone")
+        assertFalse(iosBump.contains(".shadow("))
+        val rules = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeRules.kt").readText()
+        assertFalse(rules.contains("50f, 112.5f, 187f, 261.5f, 324f"))
+        assertFalse(rules.contains("const val markY"))
         assertFalse(androidFooter.contains("Modifier.scale"))
         assertFalse(androidFooter.contains("scaleX"))
         assertFalse(androidTab.contains("Modifier.scale"))
@@ -128,7 +218,9 @@ class TabBarScaleTest {
         assertFalse(iosBridge.contains("-20"))
         assertTrue(ios.contains("static let markHeight: CGFloat = 2.4"))
         assertTrue(ios.contains("static let markRadius: CGFloat = 1.2"))
-        assertTrue(ios.contains("static let markY: CGFloat = 57.6"))
+        assertTrue(ios.contains("static let markGap: CGFloat = 4"))
+        assertFalse(ios.contains("static let markY: CGFloat = 57.6"))
+        assertFalse(ios.contains("[50, 112.5, 187, 261.5, 324]"))
         assertTrue(ios.contains("static func px(_ designPx: CGFloat, _ contentWidth: CGFloat) -> CGFloat"))
         assertTrue(ios.contains("designPx * scale(for: contentWidth)"))
         assertFalse(ios.contains("func px(_ designPx: CGFloat, _ contentWidth: CGFloat) -> CGFloat {\n        designPx * scale(for: contentWidth) * "))
@@ -165,9 +257,65 @@ class TabBarScaleTest {
         assertTrue(html.contains("h-[81.6px]"))
         assertFalse(html.contains("figma.com"))
         assertFalse(styles.readText().contains("figma.com"))
+        val home = opaqueBounds(File(root, "images/8ea0508bbe1f6e1f0647d5777ed87cb5667e5d53.png"))
+        val live = opaqueBounds(File(root, "images/acca67e209a08a73d66cb1e2a49bbda6db496dd9.png"))
+        val friends = opaqueBounds(File(root, "images/c8db8e573889665fad2420d3a6588512bfea8498.png"))
+        val me = opaqueBounds(File(root, "images/464f6ee06cbf30d6aca59a0926319f0b390af797.png"))
+        assertEquals(82, home[0])
+        assertEquals(100, home[1])
+        assertEquals(943, home[2])
+        assertEquals(924, home[3])
+        assertEquals(107, live[0])
+        assertEquals(182, live[1])
+        assertEquals(916, live[2])
+        assertEquals(842, live[3])
+        assertEquals(109, friends[0])
+        assertEquals(184, friends[1])
+        assertEquals(917, friends[2])
+        assertEquals(841, friends[3])
+        assertEquals(173, me[0])
+        assertEquals(108, me[1])
+        assertEquals(852, me[2])
+        assertEquals(917, me[3])
+        assertEquals(home[0], TabBarSpec.inkLeft[0])
+        assertEquals(home[1], TabBarSpec.inkTop[0])
+        assertEquals(home[2], TabBarSpec.inkRight[0])
+        assertEquals(home[3], TabBarSpec.inkBottom[0])
+        assertEquals(live[0], TabBarSpec.inkLeft[1])
+        assertEquals(live[1], TabBarSpec.inkTop[1])
+        assertEquals(live[2], TabBarSpec.inkRight[1])
+        assertEquals(live[3], TabBarSpec.inkBottom[1])
+        assertEquals(friends[0], TabBarSpec.inkLeft[3])
+        assertEquals(friends[1], TabBarSpec.inkTop[3])
+        assertEquals(friends[2], TabBarSpec.inkRight[3])
+        assertEquals(friends[3], TabBarSpec.inkBottom[3])
+        assertEquals(me[0], TabBarSpec.inkLeft[4])
+        assertEquals(me[1], TabBarSpec.inkTop[4])
+        assertEquals(me[2], TabBarSpec.inkRight[4])
+        assertEquals(me[3], TabBarSpec.inkBottom[4])
         val gradle = repoFile("apps/android/app/build.gradle.kts").readText()
         assertTrue(gradle.contains("versionName = \"0.1.0\""))
         assertTrue(gradle.contains("versionCode = 100"))
+    }
+
+    private fun opaqueBounds(file: File): IntArray {
+        val image = ImageIO.read(file)
+        var minX = image.width
+        var minY = image.height
+        var maxX = -1
+        var maxY = -1
+        for (y in 0 until image.height) {
+            for (x in 0 until image.width) {
+                val alpha = image.getRGB(x, y) ushr 24 and 0xff
+                if (alpha > 16) {
+                    if (x < minX) minX = x
+                    if (y < minY) minY = y
+                    if (x > maxX) maxX = x
+                    if (y > maxY) maxY = y
+                }
+            }
+        }
+        return intArrayOf(minX, minY, maxX + 1, maxY + 1)
     }
 
     private fun sha256(file: File): String {
