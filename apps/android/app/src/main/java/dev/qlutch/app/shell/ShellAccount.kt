@@ -1,58 +1,74 @@
 package dev.qlutch.app.shell
 
 import dev.qlutch.app.ApiConfig
-import dev.qlutch.contract.QlutchClient
+import dev.qlutch.app.parseApiProblem
+import dev.qlutch.app.wireRequest
+import dev.qlutch.contract.parseHomeSnapshot
+import dev.qlutch.contract.parseIdentityProfile
+import dev.qlutch.contract.parseOnboardingState
 
 /**
  * The only network calls for Live and Me. Three existing reads.
  * Coins come from wallet.coins. A failed home read leaves coins null.
+ * AUTH_EXPIRED keeps the server copy so the shell can return to login.
  */
 internal fun loadShellAccount(accessToken: String): ShellAccount {
     if (accessToken.isEmpty()) return ShellAccount.empty()
-    val client = QlutchClient(ApiConfig.BASE_URL)
-    val home = readHome(client, accessToken)
-    val filled = readOnboarding(client, accessToken)
-    val identity = readIdentity(client, accessToken)
+    val home = readHome(accessToken)
+    if (home.auth != null) return ShellAccount.empty().copy(authMessage = home.auth)
+    val filled = readOnboarding(accessToken)
+    if (filled.auth != null) return ShellAccount.empty().copy(coins = home.coins, userId = home.userId, authMessage = filled.auth)
+    val identity = readIdentity(accessToken)
+    if (identity.auth != null) {
+        return ShellAccount(home.coins, home.userId, filled.value.nickname, filled.value.avatarSlug, filled.value.age, "", "", identity.auth)
+    }
     return ShellAccount(
-        coins = home.first,
-        userId = home.second,
-        nickname = filled.nickname,
-        avatarSlug = filled.avatarSlug,
-        age = filled.age,
-        locale = identity.first,
-        regionCode = identity.second,
+        coins = home.coins,
+        userId = home.userId,
+        nickname = filled.value.nickname,
+        avatarSlug = filled.value.avatarSlug,
+        age = filled.value.age,
+        locale = identity.locale,
+        regionCode = identity.region,
     )
 }
 
-private fun readHome(client: QlutchClient, token: String): Pair<Long?, String> {
-    return try {
-        val response = client.getHome(bearer = token)
-        if (response.statusCode != 200) return null to ""
-        response.body.wallet.coins to response.body.account.user_id
-    } catch (_: Exception) {
-        null to ""
-    }
+private data class HomeRead(val coins: Long?, val userId: String, val auth: String?)
+
+private data class OnboardingRead(val value: ProfileFill, val auth: String?)
+
+private data class IdentityRead(val locale: String, val region: String, val auth: String?)
+
+private fun readHome(token: String): HomeRead {
+    val raw = wireRequest(ApiConfig.BASE_URL, "GET", "/v1/home", token) ?: return HomeRead(null, "", null)
+    if (raw.status != 200) return HomeRead(null, "", authOf(raw.status, raw.text))
+    return runCatching {
+        val body = parseHomeSnapshot(raw.text)
+        HomeRead(body.wallet.coins, body.account.user_id, null)
+    }.getOrDefault(HomeRead(null, "", null))
 }
 
-private fun readOnboarding(client: QlutchClient, token: String): ProfileFill {
-    return try {
-        val response = client.getIdentityOnboarding(bearer = token)
-        if (response.statusCode != 200) return ProfileFill("", null, "")
-        val steps = response.body.steps.map { step ->
-            StepFill(step.step_id, step.status, step.answer)
-        }
-        MeHomeRules.profile(response.body.nickname, steps)
-    } catch (_: Exception) {
-        ProfileFill("", null, "")
-    }
+private fun readOnboarding(token: String): OnboardingRead {
+    val empty = ProfileFill("", null, "")
+    val raw = wireRequest(ApiConfig.BASE_URL, "GET", "/v1/identity/onboarding", token) ?: return OnboardingRead(empty, null)
+    if (raw.status != 200) return OnboardingRead(empty, authOf(raw.status, raw.text))
+    return runCatching {
+        val body = parseOnboardingState(raw.text)
+        val steps = body.steps.map { step -> StepFill(step.step_id, step.status, step.answer) }
+        OnboardingRead(MeHomeRules.profile(body.nickname, steps), null)
+    }.getOrDefault(OnboardingRead(empty, null))
 }
 
-private fun readIdentity(client: QlutchClient, token: String): Pair<String, String> {
-    return try {
-        val response = client.getIdentityProfile(bearer = token)
-        if (response.statusCode != 200) return "" to ""
-        MeHomeRules.keptLocale(response.body.locale) to MeHomeRules.keptRegion(response.body.region_code)
-    } catch (_: Exception) {
-        "" to ""
-    }
+private fun readIdentity(token: String): IdentityRead {
+    val raw = wireRequest(ApiConfig.BASE_URL, "GET", "/v1/identity/profile", token) ?: return IdentityRead("", "", null)
+    if (raw.status != 200) return IdentityRead("", "", authOf(raw.status, raw.text))
+    return runCatching {
+        val body = parseIdentityProfile(raw.text)
+        IdentityRead(MeHomeRules.keptLocale(body.locale), MeHomeRules.keptRegion(body.region_code), null)
+    }.getOrDefault(IdentityRead("", "", null))
+}
+
+private fun authOf(status: Int, text: String): String? {
+    val problem = parseApiProblem(status, text)
+    return if (problem.authExpired) problem.displayMessage else null
 }

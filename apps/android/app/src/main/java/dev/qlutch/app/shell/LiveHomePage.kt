@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.sp
 import dev.qlutch.app.home.HomeDockMetrics
 
 @Composable
-internal fun LiveHomePage(accessToken: String, bottomInset: Dp) {
+internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (String) -> Unit = {}) {
     var coins by remember { mutableStateOf<Long?>(null) }
     var opponent by remember { mutableStateOf(Opponent.Zhou) }
     var span by remember { mutableStateOf(BoardSpan.Week) }
@@ -50,7 +50,10 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp) {
     DisposableEffect(accessToken) {
         val worker = Thread {
             val account = loadShellAccount(accessToken)
-            Handler(Looper.getMainLooper()).post { coins = account.coins }
+            Handler(Looper.getMainLooper()).post {
+                coins = account.coins
+                account.authMessage?.let(onAuthExpired)
+            }
         }
         worker.start()
         onDispose { worker.interrupt() }

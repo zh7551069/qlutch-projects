@@ -428,6 +428,7 @@ export interface CatalogPack {
   title: string
   color: string
   card_count: number
+  exam_point_count: number
   badges?: string[]
 }
 

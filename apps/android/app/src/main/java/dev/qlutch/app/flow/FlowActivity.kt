@@ -130,9 +130,11 @@ class FlowActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val purpose = intent.getStringExtra(EXTRA_PURPOSE) ?: FlowLogic.PURPOSE_REGISTER
+        val notice = intent.getStringExtra(EXTRA_NOTICE).orEmpty()
         setContent {
             NewUserFlow(
                 purpose = purpose,
+                initialError = notice,
                 api = HttpIdentityApi(ApiConfig.BASE_URL),
                 onHome = { token ->
                     startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_ACCESS, token))
@@ -145,6 +147,7 @@ class FlowActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_PURPOSE = "purpose"
+        const val EXTRA_NOTICE = "auth_notice"
 
         fun intent(context: android.content.Context, purpose: String): Intent {
             return Intent(context, FlowActivity::class.java).putExtra(EXTRA_PURPOSE, purpose)
@@ -158,6 +161,7 @@ private fun NewUserFlow(
     api: IdentityApi,
     onHome: (String) -> Unit,
     onLeave: () -> Unit,
+    initialError: String = "",
 ) {
     var place by remember { mutableStateOf(FlowPlace(FlowRoute.AUTH)) }
     var backStack by remember { mutableStateOf(listOf<FlowPlace>()) }
@@ -178,7 +182,7 @@ private fun NewUserFlow(
     var notices by remember { mutableStateOf(true) }
     var permissionsSeen by remember { mutableStateOf(false) }
     var bearer by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf(initialError) }
     var busy by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }

@@ -89,7 +89,6 @@ import dev.qlutch.app.flow.HttpIdentityApi
 import dev.qlutch.app.flow.WaitScreen
 import dev.qlutch.app.shell.PendingToast
 import dev.qlutch.app.splash.ReduceMotion
-import dev.qlutch.contract.QlutchClient
 import kotlinx.coroutines.isActive
 
 private val page = Color(0xFFF2F5F7)
@@ -141,6 +140,8 @@ fun HomeScreen(
     onImportChange: (Boolean) -> Unit = {},
     onSchoolChange: (Boolean) -> Unit = {},
     onBeginLearn: () -> Unit = {},
+    onOpenPack: (String) -> Unit = {},
+    onAuthExpired: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     var live by remember { mutableStateOf(HomeRules.unavailable()) }
@@ -179,8 +180,14 @@ fun HomeScreen(
             val saved = SavedSchool.read(context, accessToken)
             Handler(Looper.getMainLooper()).post {
                 if (!current || requested != reload) return@post
-                live = next.presentation
-                knownPacks = next.packs
+                when (next) {
+                    is HomeFetch.Expired -> onAuthExpired(next.message)
+                    is HomeFetch.Ready -> {
+                        live = next.presentation
+                        knownPacks = next.packs
+                    }
+                    is HomeFetch.Down -> live = next.presentation
+                }
                 schoolName = saved
             }
         }
@@ -205,6 +212,7 @@ fun HomeScreen(
                 onSchoolChange(true)
             },
             onPending = { notice = SchoolBoard.pending },
+            onOpenPack = onOpenPack,
         )
         if (!drawer && !schoolOpen) {
             HomeDock(bottomInset, { notice = it }, onBeginLearn)
@@ -317,19 +325,29 @@ private fun retryMining(accessToken: String, current: MiningJob, onResult: (Mini
     }.start()
 }
 
-private data class HomeLoad(val presentation: HomePresentation, val packs: List<KnownPack>)
+private sealed class HomeFetch {
+    data class Ready(val presentation: HomePresentation, val packs: List<KnownPack>) : HomeFetch()
+    data class Expired(val message: String) : HomeFetch()
+    data class Down(val presentation: HomePresentation) : HomeFetch()
+}
 
-private fun loadHome(accessToken: String): HomeLoad {
-    if (accessToken.isEmpty()) return HomeLoad(HomeRules.unavailable(), emptyList())
+private fun loadHome(accessToken: String): HomeFetch {
+    if (accessToken.isEmpty()) return HomeFetch.Down(HomeRules.unavailable())
+    val raw = dev.qlutch.app.wireRequest(ApiConfig.BASE_URL, "GET", "/v1/home", accessToken)
+        ?: return HomeFetch.Down(HomeRules.unavailable())
+    if (raw.status != 200) {
+        val problem = dev.qlutch.app.parseApiProblem(raw.status, raw.text)
+        if (problem.authExpired) return HomeFetch.Expired(problem.displayMessage)
+        return HomeFetch.Down(HomeRules.unavailable())
+    }
     return try {
-        val result = QlutchClient(ApiConfig.BASE_URL).getHome(bearer = accessToken)
-        if (result.statusCode != 200) return HomeLoad(HomeRules.unavailable(), emptyList())
-        val packs = result.body.knowledge_packs.items.map { item ->
+        val body = dev.qlutch.contract.parseHomeSnapshot(raw.text)
+        val packs = body.knowledge_packs.items.map { item ->
             KnownPack(item.pack_id, item.title.ifBlank { "未命名知识包" })
         }
-        HomeLoad(HomeRules.fromSnapshot(result.body), packs)
+        HomeFetch.Ready(HomeRules.fromSnapshot(body), packs)
     } catch (_: Exception) {
-        HomeLoad(HomeRules.unavailable(), emptyList())
+        HomeFetch.Down(HomeRules.unavailable())
     }
 }
 
@@ -345,6 +363,7 @@ private fun HomeColumn(
     schoolName: String,
     onOpenSchool: () -> Unit,
     onPending: () -> Unit,
+    onOpenPack: (String) -> Unit,
 ) {
     val scroll = rememberScrollState()
     val continueScroll = rememberScrollState()
@@ -407,9 +426,20 @@ private fun HomeColumn(
         }
         PackHeader { onImport(ImportEntry.PackPlus) }
         if (view.packsEmpty != null) EmptyCopy(view.packsEmpty) else {
-            view.packs.forEach { pack ->
-                PackCardView(pack) {
-                    onEntry(if (pack.mapReady) "地图出口已留，地图页不在本包" else "这份知识包还不能进地图")
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                view.packs.forEach { pack ->
+                    val open = {
+                        if (pack.packId.isNotEmpty()) onOpenPack(pack.packId)
+                    }
+                    MyPackCard(
+                        title = pack.title,
+                        pointsLabel = pack.points,
+                        bar = packBarColor(pack.colorHex),
+                        progressPercent = pack.progressPercent,
+                        onOpen = open,
+                        onMenu = open,
+                        modifier = Modifier.padding(end = 16.dp),
+                    )
                 }
             }
         }
@@ -747,21 +777,6 @@ private fun RecentCardView(card: RecentCard) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HomeAsset(card.avatar, Modifier.size(28.dp).clip(CircleShape), crop = true)
             Text(card.name, color = slate, fontSize = 12.sp)
-        }
-    }
-}
-
-@Composable
-private fun PackCardView(card: PackCard, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(end = 16.dp).clip(RoundedCornerShape(22.dp)).background(paper).clickable(onClick = onClick).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        HomeAsset(card.image, Modifier.size(36.dp))
-        Column(Modifier.weight(1f)) {
-            Text(card.title, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Text(card.points, color = muted, fontSize = 12.sp)
         }
     }
 }

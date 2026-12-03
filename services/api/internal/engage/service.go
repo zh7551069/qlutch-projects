@@ -215,11 +215,16 @@ func (s *Service) project(ctx context.Context, userID string, source knowledge.C
 	if count < 0 {
 		count = 0
 	}
+	points := source.ExamPointCount
+	if points < 0 {
+		points = 0
+	}
 	return qlutchapi.CatalogPack{
-		Pack_id:    source.PackID,
-		Title:      title,
-		Color:      color,
-		Card_count: int64(count),
+		Pack_id:          source.PackID,
+		Title:            title,
+		Color:            color,
+		Card_count:       int64(count),
+		Exam_point_count: int64(points),
 	}, nil
 }
 

@@ -3137,7 +3137,7 @@ components:
     CatalogPack:
       type: object
       additionalProperties: false
-      required: [pack_id, title, color, card_count]
+      required: [pack_id, title, color, card_count, exam_point_count]
       properties:
         pack_id:
           type: string
@@ -3152,7 +3152,13 @@ components:
         card_count:
           type: integer
           minimum: 0
-          description: 本页「N 张」只许用这个字段。
+          description: 已存题卡张数之和。不是考点数。公共目录卡片仍可用它显示「N 张」。
+        exam_point_count:
+          type: integer
+          minimum: 0
+          description: |
+            地图里 kind 为 point 的节点数。我的知识包卡片副标题「N 考点」只用这个字段。
+            公共目录和官方目录没有对应地图时为 0。
         badges:
           type: array
           items:

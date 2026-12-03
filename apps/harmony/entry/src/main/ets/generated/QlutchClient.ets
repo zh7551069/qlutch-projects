@@ -521,6 +521,7 @@ export class CatalogPack {
   title: string = ''
   color: string = ''
   card_count: number = 0
+  exam_point_count: number = 0
   badges: Array<string> = []
 }
 
@@ -4479,6 +4480,12 @@ function readCatalogPack(parsed: Record<string, Object>): CatalogPack {
     body.card_count = 0
   } else if (card_countValue !== undefined) {
     body.card_count = card_countValue as number
+  }
+  const exam_point_countValue = parsed['exam_point_count']
+  if (exam_point_countValue === null) {
+    body.exam_point_count = 0
+  } else if (exam_point_countValue !== undefined) {
+    body.exam_point_count = exam_point_countValue as number
   }
   const badgesValue = parsed['badges']
   if (badgesValue === null) {

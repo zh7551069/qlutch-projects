@@ -590,11 +590,12 @@ const (
 )
 
 type CatalogPack struct {
-	Pack_id    string   `json:"pack_id"`
-	Title      string   `json:"title"`
-	Color      string   `json:"color"`
-	Card_count int64    `json:"card_count"`
-	Badges     []string `json:"badges,omitempty"`
+	Pack_id          string   `json:"pack_id"`
+	Title            string   `json:"title"`
+	Color            string   `json:"color"`
+	Card_count       int64    `json:"card_count"`
+	Exam_point_count int64    `json:"exam_point_count"`
+	Badges           []string `json:"badges,omitempty"`
 }
 
 type CatalogPackList struct {

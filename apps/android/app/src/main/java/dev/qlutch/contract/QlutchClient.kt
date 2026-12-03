@@ -1746,6 +1746,7 @@ class CatalogPack(
     val title: String,
     val color: String,
     val card_count: Long,
+    val exam_point_count: Long,
     val badges: List<String>?
 ) {
     fun toJSON(): JSONObject {
@@ -1754,6 +1755,7 @@ class CatalogPack(
     out.put("title", title)
     out.put("color", color)
     out.put("card_count", card_count)
+    out.put("exam_point_count", exam_point_count)
     if (badges != null) out.put("badges", JSONArray(badges))
         return out
     }
@@ -1769,6 +1771,7 @@ fun parseCatalogPackObject(root: JSONObject): CatalogPack {
         root.getString("title"),
         root.getString("color"),
         root.getLong("card_count"),
+        root.getLong("exam_point_count"),
         if (root.has("badges") && !root.isNull("badges")) readValueArray(root, "badges") else null
     )
 }
