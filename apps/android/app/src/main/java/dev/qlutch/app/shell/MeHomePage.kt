@@ -7,9 +7,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
@@ -222,13 +226,25 @@ private fun RootBody(
             SavedMeAvatar.remember(context, accessToken, MeHomeRules.assignedAvatar(account.userId))
         }
     }
-    Header(account, face, onNotice, onSettings, onEdit, onPending)
-    Tabs(tab, onTab)
-    when (tab) {
-        MeTab.Activity -> ActivityTab(onPending)
-        MeTab.Data -> DataTab(account.coins, onPending)
-        MeTab.Packs -> PacksTab(onPending)
-        MeTab.School -> SchoolTab()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val rawWidth = maxWidth.value
+        val contentWidth = meDesignDp(MeDynamicSpec.designWidthDp.toFloat(), rawWidth)
+        // Within the 430 cap, use the parent width so float rounding cannot overflow it.
+        val columnWidth = if (contentWidth + 0.05f >= rawWidth) maxWidth else contentWidth.dp
+        Column(
+            Modifier
+                .width(columnWidth)
+                .align(Alignment.TopCenter),
+        ) {
+            Header(account, face, contentWidth, onNotice, onSettings, onEdit, onPending)
+            Tabs(tab, onTab, contentWidth)
+            when (tab) {
+                MeTab.Activity -> ActivityTab(onPending, contentWidth)
+                MeTab.Data -> DataTab(account.coins, onPending)
+                MeTab.Packs -> PacksTab(onPending)
+                MeTab.School -> SchoolTab()
+            }
+        }
     }
 }
 
@@ -236,91 +252,122 @@ private fun RootBody(
 private fun Header(
     account: ShellAccount,
     face: String,
+    contentWidthDp: Float,
     onNotice: () -> Unit,
     onSettings: () -> Unit,
     onEdit: () -> Unit,
     onPending: () -> Unit,
 ) {
-    Box(
+    fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
+    Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = MeDynamicSpec.pageInsetDp.dp)
-            .padding(top = MeDynamicSpec.nickTopDp.dp)
-            .height(MeDynamicSpec.iconButtonDp.dp),
+            .padding(horizontal = px(MeDynamicSpec.pageInsetDp.toFloat()))
+            .padding(top = px(MeDynamicSpec.nickTopDp.toFloat()))
+            .height(px(MeDynamicSpec.iconButtonDp.toFloat())),
+        verticalAlignment = Alignment.Bottom,
     ) {
         Text(
             account.nickname,
-            style = MeDynamicType.nick,
+            style = MeDynamicType.nick(contentWidthDp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = MeDynamicSpec.nickTextNudgeDp.dp, end = MeDynamicSpec.nickEndPadDp.dp),
+            modifier = Modifier.weight(1f).padding(end = px(MeDynamicSpec.iconGapDp.toFloat())),
         )
-        Row(
-            Modifier.align(Alignment.CenterEnd),
-            horizontalArrangement = Arrangement.spacedBy(MeDynamicSpec.iconGapDp.dp),
-        ) {
-            MeRoundIconButton(R.drawable.me_icon_search, MeDynamicSpec.iconButtonDp, "查找", onPending)
-            MeRoundIconButton(R.drawable.me_icon_bell, MeDynamicSpec.iconButtonDp, "通知", onNotice)
-            MeRoundIconButton(R.drawable.me_icon_gear, MeDynamicSpec.iconButtonDp, "设置", onSettings)
-        }
-    }
-    Row(Modifier.padding(start = MeDynamicSpec.pageInsetDp.dp, top = MeDynamicSpec.avatarTopGapDp.dp)) {
-        Box(Modifier.requiredSize(MeDynamicSpec.avatarDp.dp)) {
-            ZooFace(face, MeDynamicSpec.avatarDp.dp, rememberQuietClick(onEdit))
-            Box(
-                Modifier
-                    .align(Alignment.TopStart)
-                    .offset(x = MeDynamicSpec.avatarDotXDp.dp, y = MeDynamicSpec.avatarDotYDp.dp)
-                    .size(MeDynamicSpec.avatarDotDp.dp)
-                    .clip(CircleShape)
-                    .background(MeDynamicTone.dot)
-                    .border(MeDynamicSpec.avatarDotRingDp.dp, ShellTone.page, CircleShape),
-            )
-        }
-        Column(
-            Modifier.padding(start = MeDynamicSpec.metaStartDp.dp, top = MeDynamicSpec.metaTopDp.dp),
-            verticalArrangement = Arrangement.spacedBy(MeDynamicSpec.metaGapDp.dp),
-        ) {
-            val school = MeHomeRules.headerSchoolLine()
-            val follow = MeHomeRules.headerFollowLine()
-            if (school.isNotEmpty()) Text(school, style = MeDynamicType.school)
-            if (follow.isNotEmpty()) Text(follow, style = MeDynamicType.follow)
+        Row(horizontalArrangement = Arrangement.spacedBy(px(MeDynamicSpec.iconGapDp.toFloat()))) {
+            MeRoundIconButton(R.drawable.me_icon_search, MeDynamicSpec.iconButtonDp.toFloat(), contentWidthDp, "查找", onPending)
+            MeRoundIconButton(R.drawable.me_icon_bell, MeDynamicSpec.iconButtonDp.toFloat(), contentWidthDp, "通知", onNotice)
+            MeRoundIconButton(R.drawable.me_icon_gear, MeDynamicSpec.iconButtonDp.toFloat(), contentWidthDp, "设置", onSettings)
         }
     }
     Row(
-        Modifier.padding(start = MeDynamicSpec.pageInsetDp.dp, top = MeDynamicSpec.actionTopGapDp.dp),
-        horizontalArrangement = Arrangement.spacedBy(MeDynamicSpec.actionGapDp.dp),
+        Modifier.padding(
+            start = px(MeDynamicSpec.pageInsetDp.toFloat()),
+            top = px(MeDynamicSpec.avatarTopGapDp.toFloat()),
+        ),
+    ) {
+        Box(Modifier.requiredSize(px(MeDynamicSpec.avatarDp.toFloat()))) {
+            ZooFace(face, px(MeDynamicSpec.avatarDp.toFloat()), rememberQuietClick(onEdit))
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .offset(
+                        x = px(MeDynamicSpec.avatarDotXDp.toFloat()),
+                        y = px(MeDynamicSpec.avatarDotYDp.toFloat()),
+                    )
+                    .size(px(MeDynamicSpec.avatarDotDp.toFloat()))
+                    .clip(CircleShape)
+                    .background(MeDynamicTone.dot)
+                    .border(px(MeDynamicSpec.avatarDotRingDp.toFloat()), ShellTone.page, CircleShape),
+            )
+        }
+        Column(
+            Modifier.padding(
+                start = px(MeDynamicSpec.metaStartDp.toFloat()),
+                top = px(MeDynamicSpec.metaTopDp.toFloat()),
+            ),
+            verticalArrangement = Arrangement.spacedBy(px(MeDynamicSpec.metaGapDp.toFloat())),
+        ) {
+            val school = MeHomeRules.headerSchoolLine()
+            val follow = MeHomeRules.headerFollowLine()
+            if (school.isNotEmpty()) Text(school, style = MeDynamicType.school(contentWidthDp))
+            if (follow.isNotEmpty()) Text(follow, style = MeDynamicType.follow(contentWidthDp))
+        }
+    }
+    Row(
+        Modifier.padding(
+            start = px(MeDynamicSpec.pageInsetDp.toFloat()),
+            top = px(MeDynamicSpec.actionTopGapDp.toFloat()),
+        ),
+        horizontalArrangement = Arrangement.spacedBy(px(MeDynamicSpec.actionGapDp.toFloat())),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MeFindFriendsButton(onPending)
-        MeRoundIconButton(R.drawable.me_icon_pencil, MeDynamicSpec.roundButtonDp, "编辑", onEdit)
-        MeRoundIconButton(R.drawable.me_icon_share, MeDynamicSpec.roundButtonDp, "分享", onPending)
+        MeFindFriendsButton(contentWidthDp, onPending)
+        MeRoundIconButton(R.drawable.me_icon_pencil, MeDynamicSpec.roundButtonDp.toFloat(), contentWidthDp, "编辑", onEdit)
+        MeRoundIconButton(R.drawable.me_icon_share, MeDynamicSpec.roundButtonDp.toFloat(), contentWidthDp, "分享", onPending)
     }
 }
 
 @Composable
-private fun Tabs(tab: MeTab, onTab: (MeTab) -> Unit) {
+private fun Tabs(tab: MeTab, onTab: (MeTab) -> Unit, contentWidthDp: Float) {
+    fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = MeDynamicSpec.pageInsetDp.dp)
-            .padding(top = MeDynamicSpec.tabTopGapDp.dp)
-            .requiredHeight(MeDynamicSpec.tabRowHeightDp.dp),
+            .padding(horizontal = px(MeDynamicSpec.pageInsetDp.toFloat()))
+            .padding(top = px(MeDynamicSpec.tabTopGapDp.toFloat()))
+            .height(px(MeDynamicSpec.tabRowHeightDp.toFloat()))
+            .drawBehind {
+                val stroke = px(MeDynamicSpec.tabDividerDp.toFloat()).toPx()
+                drawLine(
+                    color = ShellTone.line,
+                    start = Offset(0f, size.height - stroke / 2f),
+                    end = Offset(size.width, size.height - stroke / 2f),
+                    strokeWidth = stroke,
+                )
+            }
+            .padding(horizontal = px(MeDynamicSpec.tabStripPadDp.toFloat())),
     ) {
         listOf(MeTab.Activity, MeTab.Data, MeTab.Packs, MeTab.School).forEachIndexed { index, item ->
             val selected = item == tab
             Box(
-                rememberQuietClick { onTab(item) }.weight(1f).height(MeDynamicSpec.tabRowHeightDp.dp),
+                rememberQuietClick { onTab(item) }.weight(1f).fillMaxHeight(),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(MeHomeRules.tabs[index], style = if (selected) MeDynamicType.tabOn else MeDynamicType.tabOff)
+                Text(
+                    MeHomeRules.tabs[index],
+                    style = if (selected) MeDynamicType.tabOn(contentWidthDp) else MeDynamicType.tabOff(contentWidthDp),
+                )
                 if (selected) {
                     Box(
                         Modifier
                             .align(Alignment.BottomCenter)
-                            .offset(y = MeDynamicSpec.tabUnderlineDropDp.dp)
-                            .requiredSize(width = MeDynamicSpec.tabUnderlineWidthDp.dp, height = MeDynamicSpec.tabUnderlineHeightDp.dp)
-                            .clip(RoundedCornerShape(MeDynamicSpec.tabUnderlineRadiusDp.dp))
+                            .offset(y = px(MeDynamicSpec.tabUnderlineDropDp))
+                            .requiredSize(
+                                width = px(MeDynamicSpec.tabUnderlineWidthDp.toFloat()),
+                                height = px(MeDynamicSpec.tabUnderlineHeightDp),
+                            )
+                            .clip(RoundedCornerShape(px(MeDynamicSpec.tabUnderlineRadiusDp.toFloat())))
                             .background(ShellTone.ink),
                     )
                 }
@@ -330,24 +377,38 @@ private fun Tabs(tab: MeTab, onTab: (MeTab) -> Unit) {
 }
 
 @Composable
-private fun ActivityTab(onPending: () -> Unit) {
-    Column(Modifier.padding(horizontal = MeDynamicSpec.pageInsetDp.dp)) {
-        Spacer(Modifier.height(MeDynamicSpec.cardTopGapDp.dp))
-        MeInviteCard(onPending)
-        Spacer(Modifier.height(MeDynamicSpec.sectionGapDp.dp))
-        Row(
-            Modifier.fillMaxWidth().height(MeDynamicSpec.sectionHeightDp.dp),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.SpaceBetween,
+private fun ActivityTab(onPending: () -> Unit, contentWidthDp: Float) {
+    fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = px(MeDynamicSpec.profileTrailDp.toFloat())),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = px(MeDynamicSpec.pageInsetDp.toFloat()))
+                .padding(top = px(MeDynamicSpec.cardTopGapDp.toFloat())),
         ) {
-            Text("好友（1）", style = MeDynamicType.section)
-            Text("查看全部", style = MeDynamicType.more, modifier = rememberQuietClick(onPending))
-        }
-        Spacer(Modifier.height(MeDynamicSpec.friendCardGapDp.dp))
-        MeFriendCard(onPending)
-        Spacer(Modifier.height(MeDynamicSpec.sectionGapDp.dp))
-        Row(Modifier.fillMaxWidth().height(MeDynamicSpec.sectionHeightDp.dp), verticalAlignment = Alignment.Top) {
-            Text("排行榜", style = MeDynamicType.section, modifier = rememberQuietClick(onPending))
+            MeInviteCard(contentWidthDp, onPending)
+            Spacer(Modifier.height(px(MeDynamicSpec.sectionGapDp.toFloat())))
+            Row(
+                Modifier.fillMaxWidth().height(px(MeDynamicSpec.sectionHeightDp.toFloat())),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("好友（1）", style = MeDynamicType.section(contentWidthDp))
+                Text("查看全部", style = MeDynamicType.more(contentWidthDp), modifier = rememberQuietClick(onPending))
+            }
+            Spacer(Modifier.height(px(MeDynamicSpec.friendCardGapDp)))
+            MeFriendCard(contentWidthDp, onPending)
+            Spacer(Modifier.height(px(MeDynamicSpec.sectionGapDp.toFloat())))
+            Row(
+                Modifier.fillMaxWidth().height(px(MeDynamicSpec.sectionHeightDp.toFloat())),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Text("排行榜", style = MeDynamicType.section(contentWidthDp), modifier = rememberQuietClick(onPending))
+            }
         }
     }
 }
