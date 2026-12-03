@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -40,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -227,54 +229,89 @@ private fun Header(
     onEdit: () -> Unit,
     onPending: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(account.nickname, color = ShellTone.ink, fontFamily = shellBold, fontSize = 22.sp, modifier = Modifier.weight(1f))
-        IconButton("⌕", onPending)
-        Spacer(Modifier.width(8.dp))
-        IconButton("铃", onNotice)
-        Spacer(Modifier.width(8.dp))
-        IconButton("⚙", onSettings)
-    }
-    Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        ZooFace(account.avatarSlug, 72.dp, rememberQuietClick(onEdit))
-        Column(Modifier.padding(start = 12.dp)) {
-            val school = MeHomeRules.headerSchoolLine()
-            val follow = MeHomeRules.headerFollowLine()
-            if (school.isNotEmpty()) Text(school, color = ShellTone.ink, fontFamily = shellSemi, fontSize = 13.sp)
-            if (follow.isNotEmpty()) Text(follow, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MeDynamicSpec.pageInsetDp.dp)
+            .padding(top = MeDynamicSpec.nickTopDp.dp)
+            .height(MeDynamicSpec.iconButtonDp.dp),
+    ) {
+        Text(
+            account.nickname,
+            style = MeDynamicType.nick,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = MeDynamicSpec.nickTextNudgeDp.dp, end = MeDynamicSpec.nickEndPadDp.dp),
+        )
+        Row(
+            Modifier.align(Alignment.CenterEnd),
+            horizontalArrangement = Arrangement.spacedBy(MeDynamicSpec.iconGapDp.dp),
+        ) {
+            MeRoundIconButton(R.drawable.me_icon_search, MeDynamicSpec.iconButtonDp, "查找", onPending)
+            MeRoundIconButton(R.drawable.me_icon_bell, MeDynamicSpec.iconButtonDp, "通知", onNotice)
+            MeRoundIconButton(R.drawable.me_icon_gear, MeDynamicSpec.iconButtonDp, "设置", onSettings)
         }
     }
-    Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { ShellPrimaryButton("查找好友", onPending) }
-        Spacer(Modifier.width(8.dp))
-        IconButton("✎", onEdit)
-        Spacer(Modifier.width(8.dp))
-        IconButton("↗", onPending)
+    Row(Modifier.padding(start = MeDynamicSpec.pageInsetDp.dp, top = MeDynamicSpec.avatarTopGapDp.dp)) {
+        Box(Modifier.size(MeDynamicSpec.avatarDp.dp)) {
+            ZooFace(account.avatarSlug, MeDynamicSpec.avatarDp.dp, rememberQuietClick(onEdit))
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .offset(x = MeDynamicSpec.avatarDotXDp.dp, y = MeDynamicSpec.avatarDotYDp.dp)
+                    .size(MeDynamicSpec.avatarDotDp.dp)
+                    .clip(CircleShape)
+                    .background(MeDynamicTone.dot)
+                    .border(MeDynamicSpec.avatarDotRingDp.dp, ShellTone.page, CircleShape),
+            )
+        }
+        Column(
+            Modifier.padding(start = MeDynamicSpec.metaStartDp.dp, top = MeDynamicSpec.metaTopDp.dp),
+            verticalArrangement = Arrangement.spacedBy(MeDynamicSpec.metaGapDp.dp),
+        ) {
+            val school = MeHomeRules.headerSchoolLine()
+            val follow = MeHomeRules.headerFollowLine()
+            if (school.isNotEmpty()) Text(school, style = MeDynamicType.school)
+            if (follow.isNotEmpty()) Text(follow, style = MeDynamicType.follow)
+        }
+    }
+    Row(
+        Modifier.padding(start = MeDynamicSpec.pageInsetDp.dp, top = MeDynamicSpec.actionTopGapDp.dp),
+        horizontalArrangement = Arrangement.spacedBy(MeDynamicSpec.actionGapDp.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MeFindFriendsButton(onPending)
+        MeRoundIconButton(R.drawable.me_icon_pencil, MeDynamicSpec.roundButtonDp, "编辑", onEdit)
+        MeRoundIconButton(R.drawable.me_icon_share, MeDynamicSpec.roundButtonDp, "分享", onPending)
     }
 }
 
 @Composable
 private fun Tabs(tab: MeTab, onTab: (MeTab) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MeDynamicSpec.pageInsetDp.dp)
+            .padding(top = MeDynamicSpec.tabTopGapDp.dp)
+            .height(MeDynamicSpec.tabRowHeightDp.dp),
+    ) {
         listOf(MeTab.Activity, MeTab.Data, MeTab.Packs, MeTab.School).forEachIndexed { index, item ->
             val selected = item == tab
-            Column(
-                rememberQuietClick { onTab(item) }.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Box(
+                rememberQuietClick { onTab(item) }.weight(1f).height(MeDynamicSpec.tabRowHeightDp.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    MeHomeRules.tabs[index],
-                    color = if (selected) ShellTone.ink else ShellTone.muted,
-                    fontFamily = if (selected) shellBold else shellRegular,
-                    fontSize = 15.sp,
-                )
-                Box(
-                    Modifier
-                        .padding(top = 6.dp)
-                        .size(width = 18.dp, height = 3.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(if (selected) ShellTone.brand else Color.Transparent),
-                )
+                Text(MeHomeRules.tabs[index], style = if (selected) MeDynamicType.tabOn else MeDynamicType.tabOff)
+                if (selected) {
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .offset(y = MeDynamicSpec.tabUnderlineDropDp.dp)
+                            .size(width = MeDynamicSpec.tabUnderlineWidthDp.dp, height = MeDynamicSpec.tabUnderlineHeightDp.dp)
+                            .clip(RoundedCornerShape(MeDynamicSpec.tabUnderlineRadiusDp.dp))
+                            .background(ShellTone.ink),
+                    )
+                }
             }
         }
     }
@@ -282,43 +319,24 @@ private fun Tabs(tab: MeTab, onTab: (MeTab) -> Unit) {
 
 @Composable
 private fun ActivityTab(onPending: () -> Unit) {
-    Column(Modifier.padding(horizontal = 16.dp)) {
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ShellTone.mint).padding(16.dp),
+    Column(Modifier.padding(horizontal = MeDynamicSpec.pageInsetDp.dp)) {
+        Spacer(Modifier.height(MeDynamicSpec.cardTopGapDp.dp))
+        MeInviteCard(onPending)
+        Spacer(Modifier.height(MeDynamicSpec.sectionGapDp.dp))
+        Row(
+            Modifier.fillMaxWidth().height(MeDynamicSpec.sectionHeightDp.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("邀请好友", color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
-            Text("1,000", color = ShellTone.ink, fontFamily = shellBold, fontSize = 28.sp)
-            Text("每次邀请一位好友，即可获得 1,000 枚免费金币", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
-            Spacer(Modifier.height(8.dp))
-            ShellPrimaryButton("邀请好友", onPending)
+            Text("好友（1）", style = MeDynamicType.section)
+            Text("查看全部", style = MeDynamicType.more, modifier = rememberQuietClick(onPending))
         }
-        Spacer(Modifier.height(16.dp))
-        Row {
-            Text("好友（1）", color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp, modifier = Modifier.weight(1f))
-            Text("查看全部", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp, modifier = rememberQuietClick(onPending))
+        Spacer(Modifier.height(MeDynamicSpec.friendCardGapDp.dp))
+        MeFriendCard(onPending)
+        Spacer(Modifier.height(MeDynamicSpec.sectionGapDp.dp))
+        Row(Modifier.fillMaxWidth().height(MeDynamicSpec.sectionHeightDp.dp), verticalAlignment = Alignment.Top) {
+            Text("排行榜", style = MeDynamicType.section, modifier = rememberQuietClick(onPending))
         }
-        Spacer(Modifier.height(8.dp))
-        Column(
-            Modifier.width(168.dp).clip(RoundedCornerShape(18.dp)).background(ShellTone.white).padding(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ShellImage("742500dca9c0576cf9cc83fb6cdced388988a72e", Modifier.size(36.dp).clip(CircleShape), crop = true)
-                Text("阿哲", color = ShellTone.ink, fontFamily = shellBold, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
-            }
-            Spacer(Modifier.height(10.dp))
-            Box(
-                rememberQuietClick(onPending)
-                    .fillMaxWidth()
-                    .height(36.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .border(1.5.dp, ShellTone.line, RoundedCornerShape(18.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("开打", color = ShellTone.ink, fontFamily = shellBold, fontSize = 14.sp)
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        Text("排行榜", color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp, modifier = rememberQuietClick(onPending))
     }
 }
 

@@ -1,0 +1,26 @@
+Noto fonts for the Android「我的 · 动态」page. Both files are the official
+binaries, unmodified. They are not a hand-cut glyph subset.
+
+Noto Sans SC variable — res/font/me_noto_sans_sc.ttf
+  SHA-256 a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da
+  17,772,300 bytes, 31,036 glyphs, wght axis 100–900 (default instance is Thin 100)
+  SIL Open Font License 1.1 — OFL-NotoSansSC.txt
+  File: google/fonts ofl/notosanssc/NotoSansSC[wght].ttf
+  Commit: 2894aab31764f10f29c421bdfd2340d3b382d384
+  https://github.com/google/fonts/blob/2894aab31764f10f29c421bdfd2340d3b382d384/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf
+  Upstream: notofonts/noto-cjk Sans 2.004
+  Sans/Variable/TTF/Subset/NotoSansSC-VF.ttf
+  at 523d033d6cb47f4a80c58a35753646f5c3608a78
+  This is the complete regional Noto Sans SC (Simplified Chinese repertoire),
+  the same family the Bridge page loads from fonts.googleapis.com.
+  The app sets the wght axis to 400, 500, 600, and 700. Bold is 700.
+
+Noto Sans Italic variable — res/font/me_noto_sans_italic.ttf
+  SHA-256 58e6e0ebd1931b29a365aa2d3e2ee9a9e831a3af7cf3ad1462d4e72154f0b291
+  2,322,640 bytes, wght 100–900, wdth 62.5–100
+  SIL Open Font License 1.1 — OFL-NotoSans.txt
+  File: google/fonts ofl/notosans/NotoSans-Italic[wdth,wght].ttf
+  Commit: 2984c575fdce412ee02b2baaba67672b9a9434d8 (Noto Sans 2.015)
+  https://github.com/google/fonts/blob/2984c575fdce412ee02b2baaba67672b9a9434d8/ofl/notosans/NotoSans-Italic%5Bwdth%2Cwght%5D.ttf
+  Used only for the invite figure "1,000" at italic wght 700, wdth 100.
+  CJK text stays on Noto Sans SC. This file has no CJK glyphs.
