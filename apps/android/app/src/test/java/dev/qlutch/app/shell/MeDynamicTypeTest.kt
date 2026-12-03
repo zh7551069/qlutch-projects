@@ -31,6 +31,9 @@ class MeDynamicTypeTest {
         assertEquals(16, MeDynamicSpec.tabFontSp)
         assertEquals(22, MeDynamicSpec.tabLineSp)
         assertEquals(12, MeDynamicSpec.cardTopGapDp)
+        assertEquals(18, MeDynamicSpec.profileTailDp)
+        assertEquals(4, MeDynamicSpec.tabInsetDp)
+        assertEquals(8.67f, MeDynamicSpec.friendCardGapDp)
         assertEquals(168, MeDynamicSpec.friendCardWidthDp)
         assertEquals(139, MeDynamicSpec.friendCardHeightDp)
         assertEquals(358, MeDynamicSpec.dockIslandWidthDp)
@@ -61,6 +64,7 @@ class MeDynamicTypeTest {
         assertTrue(tabs.contains("MeDynamicType.tabOff"))
         assertFalse(tabs.contains("15.sp"))
         assertFalse(tabs.contains("shellBold"))
+        assertTrue(activity.contains("MeDynamicSpec.profileTailDp"))
         assertTrue(activity.contains("MeInviteCard"))
         assertTrue(activity.contains("MeFriendCard"))
         assertTrue(activity.contains("好友（1）"))
@@ -91,7 +95,16 @@ class MeDynamicTypeTest {
         assertTrue(type.contains("R.font.me_noto_sans_sc"))
         assertTrue(type.contains("R.font.me_noto_sans_italic"))
         assertTrue(type.contains("0.45f to MeDynamicTone.inviteMid"))
-        assertTrue(type.contains("Math.toRadians(103.0)"))
+        assertTrue(type.contains("Math.toRadians(135.0)"))
+        assertTrue(type.contains("R.drawable.me_mcp_coin"))
+        assertTrue(type.contains("R.drawable.me_mcp_friend"))
+        assertTrue(type.contains("R.drawable.me_mcp_gamepad"))
+        assertTrue(type.contains("R.drawable.me_icon_fab_plus"))
+        assertFalse(type.contains("39c2e44e"))
+        assertFalse(type.contains("TransformOrigin(0f, 0f)"))
+        assertFalse(page.contains("林小夏"))
+        assertFalse(page.contains("星河中学"))
+        assertTrue(page.contains("if (tab == MeTab.Activity) MeActivityFab(pending) else PageFab(pending)"))
         assertTrue(type.contains("requiredSize(width = MeDynamicSpec.friendCardWidthDp.dp, height = MeDynamicSpec.friendCardHeightDp.dp)"))
         val footer = source("src/main/java/dev/qlutch/app/MainActivity.kt")
         val island = footer.substringAfter("private fun BoxScope.TabFooter")
@@ -174,6 +187,23 @@ class MeDynamicTypeTest {
             sha256(File(fontDir, "noto_sans_sc_regular.ttf").readBytes()),
             sha256(iosSubset.readBytes()),
         )
+    }
+
+    @Test
+    fun mcpReferencePackKeepsLocalAssetsAndDropsFigmaUrls() {
+        val root = repoFile("design/figma-mcp/me-home-dynamic-20261203")
+        assertTrue(root.isDirectory)
+        val jsx = File(root, "mcp-reference-01-动态-默认.jsx").readText()
+        assertTrue(jsx.contains("const assetPathPrefix = \"./assets\";"))
+        assertTrue(jsx.contains("开打"))
+        assertFalse(jsx.contains("figma.com"))
+        assertFalse(jsx.contains("https://"))
+        val note = File(root, "说明.md").readText()
+        assertTrue(note.contains("431:5"))
+        assertFalse(note.contains("figma.com"))
+        assertFalse(note.contains("http"))
+        assertTrue(File(root, "assets/86ad6.png").isFile)
+        assertTrue(File(root, "figma-screenshot-431-5-390x844.png").isFile)
     }
 
     @Test

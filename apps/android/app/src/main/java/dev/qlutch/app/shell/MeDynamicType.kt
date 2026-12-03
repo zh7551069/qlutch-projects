@@ -29,6 +29,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -53,8 +54,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Locked measures from Bridge frame「01 动态-默认」, design width 390.
- * Wide screens grow the content column only. These sizes stay fixed.
+ * Measures transcribed from the MCP JSX for node 431:5「手机 · 01 动态-默认」.
+ * Design width is 390. One design pixel is one dp. Wide screens grow the
+ * content column only; these sizes stay fixed. The mock status bar is not drawn.
  */
 internal object MeDynamicSpec {
     const val designWidthDp = 390
@@ -93,6 +95,8 @@ internal object MeDynamicSpec {
     const val findLineSp = 22
     const val roundButtonDp = 44
     const val tabTopGapDp = 18
+    /** Inner inset of the tab labels. The hairline still spans the full row. */
+    const val tabInsetDp = 4
     const val tabRowHeightDp = 43
     const val tabFontSp = 16
     const val tabLineSp = 22
@@ -101,6 +105,8 @@ internal object MeDynamicSpec {
     const val tabUnderlineDropDp = 1.5f
     const val tabUnderlineRadiusDp = 2
     const val cardTopGapDp = 12
+    /** Empty tail of the 291dp profile frame, below the 43dp tab row. */
+    const val profileTailDp = 18
     const val dockIslandWidthDp = 358
     const val dockIslandHeightDp = 68
     const val dockIslandRadiusDp = 34
@@ -123,7 +129,7 @@ internal object MeDynamicSpec {
     const val sectionLineSp = 22
     const val moreFontSp = 13
     const val moreLineSp = 18
-    const val friendCardGapDp = 9
+    const val friendCardGapDp = 8.67f
     const val friendCardWidthDp = 168
     const val friendCardHeightDp = 139
     const val friendCardRadiusDp = 18
@@ -132,9 +138,10 @@ internal object MeDynamicSpec {
     const val playFontSp = 14
     const val playLineSp = 20
     const val boldWeight = 700
-    const val coin = "39c2e44eaa789c72289aea0e185702ddc750a606"
-    const val friendFace = "742500dca9c0576cf9cc83fb6cdced388988a72e"
-    const val gamepad = "bf95226a365a1b8d5e995f5a7b2bbff831ed46c1"
+    const val fabSizeDp = 56
+    const val fabIconDp = 24
+    const val fabEndDp = 16
+    const val fabAboveDockDp = 12
 }
 
 internal object MeDynamicTone {
@@ -146,6 +153,7 @@ internal object MeDynamicTone {
     val white95 = Color.White.copy(alpha = 0.95f)
     val hairline = Color(0x050F172A)
     val cardHairline = Color(0x080F172A)
+    val fabShadow = Color(0xFF0F172A).copy(alpha = 0.22f)
 }
 
 /**
@@ -219,7 +227,8 @@ private fun meStyle(
 )
 
 internal fun Modifier.meInviteGradient(): Modifier = drawBehind {
-    val rad = Math.toRadians(103.0)
+    // CSS linear-gradient(135deg): 0deg points up and angles grow clockwise.
+    val rad = Math.toRadians(135.0)
     val dx = sin(rad).toFloat()
     val dy = (-cos(rad)).toFloat()
     val half = (abs(dx) * size.width + abs(dy) * size.height) / 2f
@@ -296,9 +305,10 @@ internal fun MeInviteCard(onInvite: () -> Unit) {
             .clip(shape)
             .meInviteGradient(),
     ) {
-        InviteCoin(end = false, x = (-12).dp, y = 16.dp, size = 56.dp, imageX = (-6.63).dp, imageY = 8.8.dp, rotation = -16f, alpha = 0.95f)
-        InviteCoin(end = true, x = (-70).dp, y = 8.dp, size = 44.dp, imageX = (-2.85).dp, imageY = 3.28.dp, rotation = -8f, alpha = 0.85f)
-        InviteCoin(end = true, x = 8.dp, y = (-10).dp, size = 72.dp, imageX = 12.89.dp, imageY = (-9.36).dp, rotation = 18f, alpha = 1f)
+        // Slots from the JSX. Each coin rotates around the center of that slot.
+        InviteCoin(x = (-12).dp, y = 16.dp, size = 56.dp, rotation = -16f, alpha = 0.95f)
+        InviteCoin(x = 244.dp, y = 8.dp, size = 44.dp, rotation = -8f, alpha = 0.85f)
+        InviteCoin(x = 294.dp, y = (-10).dp, size = 72.dp, rotation = 18f, alpha = 1f)
         Column(Modifier.fillMaxWidth().padding(horizontal = MeDynamicSpec.inviteInsetDp.dp)) {
             Spacer(Modifier.height(16.dp))
             Text("邀请好友", style = MeDynamicType.kicker, modifier = Modifier.fillMaxWidth())
@@ -322,34 +332,21 @@ internal fun MeInviteCard(onInvite: () -> Unit) {
 }
 
 @Composable
-private fun BoxScope.InviteCoin(
-    end: Boolean,
-    x: Dp,
-    y: Dp,
-    size: Dp,
-    imageX: Dp,
-    imageY: Dp,
-    rotation: Float,
-    alpha: Float,
-) {
-    Box(
-        Modifier
-            .align(if (end) Alignment.TopEnd else Alignment.TopStart)
+private fun BoxScope.InviteCoin(x: Dp, y: Dp, size: Dp, rotation: Float, alpha: Float) {
+    Image(
+        painterResource(R.drawable.me_mcp_coin),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        modifier = Modifier
+            .align(Alignment.TopStart)
             .offset(x = x, y = y)
             .size(size)
-            .graphicsLayer { this.alpha = alpha },
-    ) {
-        ShellImage(
-            MeDynamicSpec.coin,
-            Modifier
-                .offset(x = imageX, y = imageY)
-                .graphicsLayer {
-                    rotationZ = rotation
-                    transformOrigin = TransformOrigin(0f, 0f)
-                }
-                .size(size),
-        )
-    }
+            .graphicsLayer {
+                rotationZ = rotation
+                this.alpha = alpha
+                transformOrigin = TransformOrigin.Center
+            },
+    )
 }
 
 @Composable
@@ -366,11 +363,25 @@ internal fun MeFriendCard(onPlay: () -> Unit) {
             Modifier
                 .offset(x = 12.dp, y = 14.dp)
                 .size(width = 144.dp, height = 64.dp)
+                .drawBehind {
+                    val stroke = 1.dp.toPx()
+                    drawLine(
+                        color = ShellTone.line,
+                        start = Offset(0f, size.height - stroke / 2f),
+                        end = Offset(size.width, size.height - stroke / 2f),
+                        strokeWidth = stroke,
+                    )
+                }
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ShellImage(MeDynamicSpec.friendFace, Modifier.size(36.dp).clip(CircleShape), crop = true)
+            Image(
+                painterResource(R.drawable.me_mcp_friend),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(36.dp).clip(CircleShape),
+            )
             Text("阿哲", style = MeDynamicType.friend)
         }
         Row(
@@ -379,12 +390,45 @@ internal fun MeFriendCard(onPlay: () -> Unit) {
                 .then(rememberQuietClick(onPlay))
                 .size(width = 144.dp, height = 36.dp)
                 .clip(RoundedCornerShape(18.dp))
+                .background(Color.White)
                 .border(1.5.dp, ShellTone.line, RoundedCornerShape(18.dp)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
-            ShellImage(MeDynamicSpec.gamepad, Modifier.size(18.dp))
+            Image(
+                painterResource(R.drawable.me_mcp_gamepad),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(18.dp),
+            )
             Text("开打", style = MeDynamicType.play)
         }
+    }
+}
+
+/** Page-local plus. The shared PageFab stays as it is for the friends tab. */
+@Composable
+internal fun MeActivityFab(onClick: () -> Unit) {
+    Box(
+        rememberQuietClick(onClick)
+            .requiredSize(MeDynamicSpec.fabSizeDp.dp)
+            .dropShadow(
+                shape = CircleShape,
+                shadow = Shadow(
+                    radius = 10.dp,
+                    spread = 0.dp,
+                    offset = DpOffset(0.dp, 8.dp),
+                    color = MeDynamicTone.fabShadow,
+                ),
+            )
+            .clip(CircleShape)
+            .background(ShellTone.button),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painterResource(R.drawable.me_icon_fab_plus),
+            contentDescription = "添加",
+            modifier = Modifier.size(MeDynamicSpec.fabIconDp.dp),
+        )
     }
 }

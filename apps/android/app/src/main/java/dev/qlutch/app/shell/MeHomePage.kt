@@ -161,8 +161,12 @@ internal fun MeHomePage(
                 }
             }
             if (MeHomeRules.showsPlus(place)) {
-                Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = dockPad + 12.dp)) {
-                    PageFab(pending)
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = MeDynamicSpec.fabEndDp.dp, bottom = dockPad + MeDynamicSpec.fabAboveDockDp.dp),
+                ) {
+                    if (tab == MeTab.Activity) MeActivityFab(pending) else PageFab(pending)
                 }
             }
             if (sheet != MeSheet.None) {
@@ -300,29 +304,43 @@ private fun Header(
 
 @Composable
 private fun Tabs(tab: MeTab, onTab: (MeTab) -> Unit) {
-    Row(
+    Box(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = MeDynamicSpec.pageInsetDp.dp)
             .padding(top = MeDynamicSpec.tabTopGapDp.dp)
             .requiredHeight(MeDynamicSpec.tabRowHeightDp.dp),
     ) {
-        listOf(MeTab.Activity, MeTab.Data, MeTab.Packs, MeTab.School).forEachIndexed { index, item ->
-            val selected = item == tab
-            Box(
-                rememberQuietClick { onTab(item) }.weight(1f).height(MeDynamicSpec.tabRowHeightDp.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(MeHomeRules.tabs[index], style = if (selected) MeDynamicType.tabOn else MeDynamicType.tabOff)
-                if (selected) {
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .offset(y = MeDynamicSpec.tabUnderlineDropDp.dp)
-                            .requiredSize(width = MeDynamicSpec.tabUnderlineWidthDp.dp, height = MeDynamicSpec.tabUnderlineHeightDp.dp)
-                            .clip(RoundedCornerShape(MeDynamicSpec.tabUnderlineRadiusDp.dp))
-                            .background(ShellTone.ink),
-                    )
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .requiredHeight(1.dp)
+                .background(ShellTone.line),
+        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = MeDynamicSpec.tabInsetDp.dp)
+                .requiredHeight(MeDynamicSpec.tabRowHeightDp.dp),
+        ) {
+            listOf(MeTab.Activity, MeTab.Data, MeTab.Packs, MeTab.School).forEachIndexed { index, item ->
+                val selected = item == tab
+                Box(
+                    rememberQuietClick { onTab(item) }.weight(1f).height(MeDynamicSpec.tabRowHeightDp.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(MeHomeRules.tabs[index], style = if (selected) MeDynamicType.tabOn else MeDynamicType.tabOff)
+                    if (selected) {
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .offset(y = MeDynamicSpec.tabUnderlineDropDp.dp)
+                                .requiredSize(width = MeDynamicSpec.tabUnderlineWidthDp.dp, height = MeDynamicSpec.tabUnderlineHeightDp.dp)
+                                .clip(RoundedCornerShape(MeDynamicSpec.tabUnderlineRadiusDp.dp))
+                                .background(ShellTone.ink),
+                        )
+                    }
                 }
             }
         }
@@ -332,6 +350,7 @@ private fun Tabs(tab: MeTab, onTab: (MeTab) -> Unit) {
 @Composable
 private fun ActivityTab(onPending: () -> Unit) {
     Column(Modifier.padding(horizontal = MeDynamicSpec.pageInsetDp.dp)) {
+        Spacer(Modifier.height(MeDynamicSpec.profileTailDp.dp))
         Spacer(Modifier.height(MeDynamicSpec.cardTopGapDp.dp))
         MeInviteCard(onPending)
         Spacer(Modifier.height(MeDynamicSpec.sectionGapDp.dp))
