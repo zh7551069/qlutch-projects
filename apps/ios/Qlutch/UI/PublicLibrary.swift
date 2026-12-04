@@ -5,8 +5,9 @@ import UIKit
 /// These views multiply design pixels by that factor and do not read the screen.
 ///
 /// Written API matches Android `PublicLibrary` / `PublicCards`:
-/// CircleIconStyle Default/Ghost, CircleIconButton, SearchCapsule, SectionTrailing,
-/// SectionHeader, ActionButtonType, ActionButton, ResourceChipKind, ResourceChip,
+/// CircleIconStyle Default/Ghost, CircleIconButton (showEdge default true on Default),
+/// SearchCapsule (width default 318, showEdge default true), SectionTrailing,
+/// SectionHeader, ActionButtonType, ActionButton (showEdge default true on Secondary), ResourceChipKind, ResourceChip,
 /// AvatarShape, AvatarSize, PublicAvatar, RankEntryCard, PackLayout, PackOwner,
 /// KnowledgePack, ChallengeCard (cta default 开打), EmptyKind, EmptyState,
 /// ContinueTone, ContinueLearnCard, TalkTone, RecentTalkCard, ListRowKind,
@@ -161,6 +162,7 @@ struct CircleIconButton<Icon: View>: View {
     var badge = false
     var diameter: CGFloat = 40
     var scale: CGFloat = 1
+    var showEdge = true
     let action: () -> Void
     @ViewBuilder var icon: () -> Icon
 
@@ -168,10 +170,12 @@ struct CircleIconButton<Icon: View>: View {
         let side = diameter * scale
         Button(action: action) {
             ZStack {
-                if style == .Default {
+                if style == .Default && showEdge {
                     Circle().fill(PublicTone.white)
                         .overlay(Circle().stroke(PublicTone.line, lineWidth: 1.5 * scale))
                         .shadow(color: PublicTone.navy.opacity(0.06), radius: 1 * scale, y: 1 * scale)
+                } else if style == .Default {
+                    Circle().fill(PublicTone.white)
                 } else {
                     Circle().fill(PublicTone.ghost)
                 }
@@ -197,6 +201,9 @@ struct SearchCapsule: View {
     var onClear: () -> Void
     var showClear = true
     var scale: CGFloat = 1
+    var widthPx: CGFloat = 318
+    var showEdge = true
+    var onDone: (() -> Void)? = nil
 
     var body: some View {
         let typed = !text.isEmpty
@@ -205,6 +212,7 @@ struct SearchCapsule: View {
             TextField("", text: Binding(get: { text }, set: onChange), prompt: Text(placeholder).foregroundStyle(PublicTone.placeholder))
                 .font(qlutchFont("NotoSansSC-Regular", 14 * scale))
                 .foregroundStyle(typed ? PublicTone.ink : PublicTone.placeholder)
+                .onSubmit { onDone?() }
             if showClear {
                 Button(action: onClear) {
                     PublicIconMark(icon: .Close, tint: PublicTone.placeholder).frame(width: 16 * scale, height: 16 * scale)
@@ -213,9 +221,13 @@ struct SearchCapsule: View {
             }
         }
         .padding(.horizontal, 16 * scale)
-        .frame(width: 318 * scale, height: 44 * scale)
+        .frame(width: widthPx * scale, height: 44 * scale)
         .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 22 * scale))
-        .overlay(RoundedRectangle(cornerRadius: 22 * scale).stroke(PublicTone.line, lineWidth: 1.5 * scale))
+        .overlay {
+            if showEdge {
+                RoundedRectangle(cornerRadius: 22 * scale).stroke(PublicTone.line, lineWidth: 1.5 * scale)
+            }
+        }
     }
 }
 
@@ -263,6 +275,7 @@ struct ActionButton<Icon: View>: View {
     var enabled = true
     var scale: CGFloat = 1
     var widthPx: CGFloat? = nil
+    var showEdge = true
     let action: () -> Void
     let showsIcon: Bool
     @ViewBuilder var icon: () -> Icon
@@ -273,6 +286,7 @@ struct ActionButton<Icon: View>: View {
         enabled: Bool = true,
         scale: CGFloat = 1,
         widthPx: CGFloat? = nil,
+        showEdge: Bool = true,
         action: @escaping () -> Void,
         @ViewBuilder icon: @escaping () -> Icon
     ) {
@@ -281,6 +295,7 @@ struct ActionButton<Icon: View>: View {
         self.enabled = enabled
         self.scale = scale
         self.widthPx = widthPx
+        self.showEdge = showEdge
         self.action = action
         self.showsIcon = true
         self.icon = icon
@@ -301,7 +316,7 @@ struct ActionButton<Icon: View>: View {
             .frame(width: resolvedWidth.map { $0 * scale }, height: height)
             .background(fill, in: Capsule())
             .overlay {
-                if type == .Secondary {
+                if type == .Secondary && showEdge {
                     Capsule().stroke(PublicTone.line, lineWidth: 1.5 * scale)
                 }
             }
@@ -326,12 +341,13 @@ struct ActionButton<Icon: View>: View {
 }
 
 extension ActionButton where Icon == EmptyView {
-    init(type: ActionButtonType, label: String, enabled: Bool = true, scale: CGFloat = 1, widthPx: CGFloat? = nil, action: @escaping () -> Void) {
+    init(type: ActionButtonType, label: String, enabled: Bool = true, scale: CGFloat = 1, widthPx: CGFloat? = nil, showEdge: Bool = true, action: @escaping () -> Void) {
         self.type = type
         self.label = label
         self.enabled = enabled
         self.scale = scale
         self.widthPx = widthPx
+        self.showEdge = showEdge
         self.action = action
         self.showsIcon = false
         self.icon = { EmptyView() }

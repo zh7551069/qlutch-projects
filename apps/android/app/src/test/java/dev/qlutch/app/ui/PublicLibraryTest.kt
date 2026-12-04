@@ -1,5 +1,8 @@
 package dev.qlutch.app.ui
 
+import dev.qlutch.app.home.homeImportCapsuleWidthPx
+import dev.qlutch.app.home.homeImportContentDesign
+import dev.qlutch.app.home.homeImportQuickWidthPx
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,6 +25,87 @@ class PublicLibraryTest {
     }
 
     @Test
+    fun showEdgeAndCapsuleWidthDefaultToTheExistingLook() {
+        val library = source("PublicLibrary.kt")
+        val ios = repoFile("apps/ios/Qlutch/UI/PublicLibrary.swift").readText()
+        assertEquals(3, count(library, "showEdge: Boolean = true"))
+        assertTrue(library.contains("widthPx: Float = 318f"))
+        assertTrue(library.contains("widthPx: Float? = if (type == ActionButtonType.Text) null else 358f"))
+        assertTrue(library.contains("val height = d(52f)"))
+        assertTrue(ios.contains("var showEdge = true"))
+        assertTrue(ios.contains("showEdge: Bool = true"))
+        assertTrue(ios.contains("var widthPx: CGFloat = 318"))
+        assertTrue(ios.contains("widthPx: CGFloat? = nil"))
+        assertTrue(ios.contains("let height = 52 * scale"))
+        val primary = library.substring(
+            library.indexOf("ActionButtonType.Primary ->"),
+            library.indexOf("ActionButtonType.Secondary ->"),
+        )
+        assertTrue(primary.contains(".shadow("))
+        assertFalse(primary.contains("showEdge"))
+        assertTrue(ios.contains("type == .Primary && enabled"))
+        assertTrue(ios.contains("type == .Secondary && showEdge"))
+        assertEquals(1, count(library, "fun publicContentScale("))
+        for (relative in listOf(
+            "apps/android/app/src/main/java/dev/qlutch/app/home/ImportSheet.kt",
+            "apps/android/app/src/main/java/dev/qlutch/app/shell/ShellChrome.kt",
+            "apps/android/app/src/main/java/dev/qlutch/app/ui/QlutchUi.kt",
+            "apps/android/app/src/main/java/dev/qlutch/app/ui/PublicCards.kt",
+            "apps/android/app/src/main/java/dev/qlutch/app/home/SchoolBoard.kt",
+            "apps/ios/Qlutch/Home/ImportSheet.swift",
+            "apps/ios/Qlutch/Shell/ShellChrome.swift",
+            "apps/ios/Qlutch/UI/Controls.swift",
+            "apps/ios/Qlutch/UI/PublicCards.swift",
+            "apps/ios/Qlutch/Home/SchoolBoard.swift",
+        )) {
+            assertFalse(relative, repoFile(relative).readText().contains("showEdge"))
+        }
+        val cards = source("PublicCards.kt")
+        assertTrue(cards.contains("widthPx = 326f"))
+        assertTrue(repoFile("apps/ios/Qlutch/UI/PublicCards.swift").readText().contains("widthPx: 326"))
+    }
+
+    @Test
+    fun homeImportRowsPassOneScaleAndTurnTheEdgeOff() {
+        assertEquals(358f, homeImportContentDesign(390f - 16f - 16f, publicContentScale(390f)), 0.001f)
+        assertEquals(310f, homeImportCapsuleWidthPx(358f), 0.001f)
+        assertEquals(114f, homeImportQuickWidthPx(358f), 0.001f)
+        val wide = publicContentScale(800f)
+        val row = 800f - 32f
+        val content = homeImportContentDesign(row, wide)
+        assertEquals(row, (40f + 8f + homeImportCapsuleWidthPx(content)) * wide, 0.05f)
+        assertEquals(row, (homeImportQuickWidthPx(content) * 3f + 8f * 2f) * wide, 0.05f)
+        assertEquals(0f, homeImportContentDesign(358f, 0f), 0.001f)
+
+        val home = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt").readText()
+        val ios = repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText()
+        assertEquals(1, count(home, "publicContentScale("))
+        assertEquals(1, count(ios, "let importScale = PublicScale.of(tabContentWidth)"))
+        assertEquals(3, count(home, "showEdge = false"))
+        assertEquals(3, count(ios, "showEdge: false"))
+        assertTrue(home.contains("homeImportCapsuleWidthPx(contentDesign)"))
+        assertTrue(home.contains("homeImportQuickWidthPx("))
+        assertTrue(home.contains("ActionButtonType.Secondary"))
+        assertTrue(ios.contains("type: .Secondary"))
+        assertTrue(ios.contains("homeImportCapsuleWidthPx(contentDesign)"))
+        assertTrue(ios.contains("widthPx: homeImportCapsuleWidthPx(contentDesign)"))
+        assertTrue(home.contains("ImportEntry.Plus"))
+        assertTrue(home.contains("ImportEntry.File"))
+        assertTrue(home.contains("ImportEntry.Photo"))
+        assertTrue(home.contains("ImportEntry.More"))
+        assertTrue(home.contains("我想学入口已留，搜索结果页不在本包"))
+        assertTrue(ios.contains("importEntry = .plus"))
+        assertTrue(ios.contains("ImportEntry.file"))
+        assertTrue(ios.contains("ImportEntry.photo"))
+        assertTrue(ios.contains("ImportEntry.more"))
+        assertTrue(ios.contains("importEntry = item.1"))
+        assertTrue(ios.contains("我想学入口已留，搜索结果页不在本包"))
+        assertFalse(home.contains("Modifier.scale"))
+        assertFalse(home.contains("scaleEffect"))
+        assertFalse(ios.contains("scaleEffect"))
+    }
+
+    @Test
     fun publicSourcesDoNotRescaleOrHardcodeManuscriptNames() {
         val library = source("PublicLibrary.kt")
         val cards = source("PublicCards.kt")
@@ -40,10 +124,35 @@ class PublicLibraryTest {
         assertFalse(cards.contains("drawArc"))
     }
 
+    private fun count(text: String, needle: String): Int {
+        var found = 0
+        var from = 0
+        while (true) {
+            val at = text.indexOf(needle, from)
+            if (at < 0) return found
+            found += 1
+            from = at + needle.length
+        }
+    }
+
+    private fun repoFile(relative: String): File {
+        var dir = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        var remaining = 8
+        while (remaining > 0) {
+            remaining -= 1
+            val candidate = File(dir, relative)
+            if (candidate.exists()) return candidate
+            dir = dir.parentFile ?: return candidate
+        }
+        error("Missing $relative")
+    }
+
     private fun source(name: String): String {
         val relative = "apps/android/app/src/main/java/dev/qlutch/app/ui/$name"
         var dir = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        repeat(8) {
+        var remaining = 8
+        while (remaining > 0) {
+            remaining -= 1
             val candidate = File(dir, relative)
             if (candidate.exists()) return candidate.readText()
             val module = File(dir, "src/main/java/dev/qlutch/app/ui/$name")

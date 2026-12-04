@@ -16,6 +16,7 @@ struct HomeScreen: View {
     @State private var importEntry: ImportEntry?
     @State private var knownPacks: [KnownPack] = []
     @State private var recording: KnownPack?
+    @State private var learnQuery = ""
     private let frames = HomeRules.bridgeFrames()
 
     private var view: HomePresentation {
@@ -88,13 +89,14 @@ struct HomeScreen: View {
     }
 
     private var column: some View {
-        ScrollView {
+        let importScale = PublicScale.of(tabContentWidth)
+        return ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 banner
                 topBar
                 StudyFloat()
-                wantRow
-                quickRow
+                wantRow(scale: importScale)
+                quickRow(scale: importScale)
                 section("接着练", seeAll: true)
                 if let empty = view.continueEmpty {
                     emptyText(empty)
@@ -247,33 +249,47 @@ struct HomeScreen: View {
         .padding(.trailing, 16)
     }
 
-    private var wantRow: some View {
-        HStack(spacing: 8) {
-            CircleIconButton(scale: PublicScale.of(tabContentWidth), action: { importEntry = .plus }) {
-                PublicIconMark(icon: .Plus)
+    private func wantRow(scale: CGFloat) -> some View {
+        GeometryReader { proxy in
+            let contentDesign = homeImportContentDesign(proxy.size.width, scale)
+            HStack(spacing: homeImportGapPx * scale) {
+                CircleIconButton(scale: scale, showEdge: false, action: { importEntry = .plus }) {
+                    PublicIconMark(icon: .Plus)
+                }
+                .accessibilityLabel("+")
+                SearchCapsule(
+                    text: learnQuery,
+                    placeholder: "我想学…",
+                    onChange: { learnQuery = $0 },
+                    onClear: { learnQuery = "" },
+                    scale: scale,
+                    widthPx: homeImportCapsuleWidthPx(contentDesign),
+                    showEdge: false,
+                    onDone: { notice = "我想学入口已留，搜索结果页不在本包" }
+                )
             }
-            .accessibilityLabel("+")
-            Button { notice = "我想学入口已留，搜索结果页不在本包" } label: {
-                Text("我想学…").foregroundStyle(HomeTone.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 16)
-                    .frame(height: 50)
-                    .background(HomeTone.card, in: Capsule())
-            }
-            .buttonStyle(.plain)
         }
+        .frame(height: 44 * scale)
         .padding(.trailing, 16)
     }
 
-    private var quickRow: some View {
-        HStack(spacing: 8) {
-            ForEach([("文件", ImportEntry.file), ("照片", ImportEntry.photo), ("更多", ImportEntry.more)], id: \.0) { item in
-                Button(item.0) { importEntry = item.1 }
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(HomeTone.ink)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(HomeTone.card, in: Capsule())
+    private func quickRow(scale: CGFloat) -> some View {
+        GeometryReader { proxy in
+            let widthPx = homeImportQuickWidthPx(homeImportContentDesign(proxy.size.width, scale))
+            HStack(spacing: homeImportGapPx * scale) {
+                ForEach([("文件", ImportEntry.file), ("照片", ImportEntry.photo), ("更多", ImportEntry.more)], id: \.0) { item in
+                    ActionButton(
+                        type: .Secondary,
+                        label: item.0,
+                        scale: scale,
+                        widthPx: widthPx,
+                        showEdge: false,
+                        action: { importEntry = item.1 }
+                    )
+                }
             }
         }
+        .frame(height: 52 * scale)
         .padding(.trailing, 16)
     }
 
@@ -695,6 +711,22 @@ enum HomeTone {
     static let line = Color(red: 225 / 255, green: 232 / 255, blue: 240 / 255)
     static let ringTrack = Color(red: 241 / 255, green: 245 / 255, blue: 249 / 255)
     static let tabShadow = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.08)
+}
+
+private let homeImportCirclePx: CGFloat = 40
+private let homeImportGapPx: CGFloat = 8
+
+private func homeImportContentDesign(_ rowWidth: CGFloat, _ scale: CGFloat) -> CGFloat {
+    guard rowWidth.isFinite, rowWidth > 0, scale.isFinite, scale > 0 else { return 0 }
+    return rowWidth / scale
+}
+
+private func homeImportCapsuleWidthPx(_ contentWidthDesign: CGFloat) -> CGFloat {
+    contentWidthDesign - homeImportCirclePx - homeImportGapPx
+}
+
+private func homeImportQuickWidthPx(_ contentWidthDesign: CGFloat) -> CGFloat {
+    (contentWidthDesign - homeImportGapPx * 2) / 3
 }
 
 private extension Color {
