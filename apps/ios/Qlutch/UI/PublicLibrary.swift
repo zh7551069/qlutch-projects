@@ -5,9 +5,11 @@ import UIKit
 /// These views multiply design pixels by that factor and do not read the screen.
 ///
 /// Written API matches Android `PublicLibrary` / `PublicCards`:
-/// CircleIconStyle Default/Ghost, CircleIconButton (showEdge default true on Default),
-/// SearchCapsule (width default 318, showEdge default true), SectionTrailing,
-/// SectionHeader, ActionButtonType, ActionButton (showEdge default true on Secondary), ResourceChipKind, ResourceChip,
+/// CircleIconStyle Default/Ghost, CircleIconButton (iconSize default 18, showEdge default true on Default),
+/// SearchCapsule (width default 318, height 44, showEdge default true; clear control only when text is non-empty;
+/// empty caret stays at offset 0 and the placeholder is not the value),
+/// SectionTrailing, SectionHeader, ActionButtonType,
+/// ActionButton (iconSize default 24, heightPx default 52, showEdge default true on Secondary), ResourceChipKind, ResourceChip,
 /// AvatarShape, AvatarSize, PublicAvatar, RankEntryCard, PackLayout, PackOwner,
 /// KnowledgePack, ChallengeCard (cta default 开打), EmptyKind, EmptyState,
 /// ContinueTone, ContinueLearnCard, TalkTone, RecentTalkCard, ListRowKind,
@@ -163,6 +165,7 @@ struct CircleIconButton<Icon: View>: View {
     var diameter: CGFloat = 40
     var scale: CGFloat = 1
     var showEdge = true
+    var iconSize: CGFloat = 18
     let action: () -> Void
     @ViewBuilder var icon: () -> Icon
 
@@ -179,7 +182,7 @@ struct CircleIconButton<Icon: View>: View {
                 } else {
                     Circle().fill(PublicTone.ghost)
                 }
-                icon().frame(width: 18 * scale, height: 18 * scale)
+                icon().frame(width: iconSize * scale, height: iconSize * scale)
             }
             .frame(width: side, height: side)
         }
@@ -206,14 +209,11 @@ struct SearchCapsule: View {
     var onDone: (() -> Void)? = nil
 
     var body: some View {
-        let typed = !text.isEmpty
         HStack(spacing: 8 * scale) {
             PublicIconMark(icon: .Search, tint: PublicTone.placeholder).frame(width: 16 * scale, height: 16 * scale)
-            TextField("", text: Binding(get: { text }, set: onChange), prompt: Text(placeholder).foregroundStyle(PublicTone.placeholder))
-                .font(qlutchFont("NotoSansSC-Regular", 14 * scale))
-                .foregroundStyle(typed ? PublicTone.ink : PublicTone.placeholder)
-                .onSubmit { onDone?() }
-            if showClear {
+            SearchCapsuleField(text: text, placeholder: placeholder, fontSize: 14 * scale, onChange: onChange, onDone: onDone)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            if showClear && !text.isEmpty {
                 Button(action: onClear) {
                     PublicIconMark(icon: .Close, tint: PublicTone.placeholder).frame(width: 16 * scale, height: 16 * scale)
                 }
@@ -229,6 +229,107 @@ struct SearchCapsule: View {
             }
         }
     }
+}
+
+/// Placeholder stays on the field, never as the value. An empty field keeps the caret at the start.
+private struct SearchCapsuleField: UIViewRepresentable {
+    var text: String
+    var placeholder: String
+    var fontSize: CGFloat
+    var onChange: (String) -> Void
+    var onDone: (() -> Void)?
+
+    func makeUIView(context: Context) -> UITextField {
+        let field = UITextField()
+        field.borderStyle = .none
+        field.backgroundColor = .clear
+        field.textAlignment = .left
+        field.contentVerticalAlignment = .center
+        field.tintColor = SearchCapsuleInk.ink
+        field.textColor = SearchCapsuleInk.ink
+        field.autocorrectionType = .default
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        field.delegate = context.coordinator
+        field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
+        apply(text, placeholder: placeholder, fontSize: fontSize, onDone: onDone, to: field)
+        return field
+    }
+
+    func updateUIView(_ field: UITextField, context: Context) {
+        context.coordinator.onChange = onChange
+        context.coordinator.onDone = onDone
+        apply(text, placeholder: placeholder, fontSize: fontSize, onDone: onDone, to: field)
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextField, context: Context) -> CGSize? {
+        CGSize(
+            width: proposal.width ?? UIView.layoutFittingExpandedSize.width,
+            height: proposal.height ?? uiView.intrinsicContentSize.height
+        )
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onChange: onChange, onDone: onDone)
+    }
+
+    private func apply(_ text: String, placeholder: String, fontSize: CGFloat, onDone: (() -> Void)?, to field: UITextField) {
+        let font = UIFont(name: "NotoSansSC-Regular", size: fontSize) ?? .systemFont(ofSize: fontSize)
+        field.font = font
+        field.returnKeyType = onDone == nil ? .default : .done
+        field.attributedPlaceholder = NSAttributedString(
+            string: placeholder,
+            attributes: [
+                .foregroundColor: SearchCapsuleInk.placeholder,
+                .font: font,
+            ]
+        )
+        let parentCleared = text.isEmpty
+        let idle = !field.isFirstResponder && field.markedTextRange == nil
+        if field.text != text && (parentCleared || idle) {
+            field.text = text
+        }
+        if text.isEmpty {
+            let start = field.beginningOfDocument
+            field.selectedTextRange = field.textRange(from: start, to: start)
+        }
+    }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var onChange: (String) -> Void
+        var onDone: (() -> Void)?
+
+        init(onChange: @escaping (String) -> Void, onDone: (() -> Void)?) {
+            self.onChange = onChange
+            self.onDone = onDone
+        }
+
+        @objc func changed(_ field: UITextField) {
+            let next = field.text ?? ""
+            if next.isEmpty {
+                let start = field.beginningOfDocument
+                field.selectedTextRange = field.textRange(from: start, to: start)
+            }
+            onChange(next)
+        }
+
+        func textFieldDidBeginEditing(_ textField: UITextField) {
+            guard (textField.text ?? "").isEmpty else { return }
+            let start = textField.beginningOfDocument
+            textField.selectedTextRange = textField.textRange(from: start, to: start)
+        }
+
+        func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+            onDone?()
+            if onDone != nil { textField.resignFirstResponder() }
+            return true
+        }
+    }
+}
+
+private enum SearchCapsuleInk {
+    static let ink = UIColor(red: 32 / 255, green: 36 / 255, blue: 74 / 255, alpha: 1)
+    static let placeholder = UIColor(red: 146 / 255, green: 152 / 255, blue: 188 / 255, alpha: 1)
 }
 
 enum SectionTrailing { case ViewAll, Plus, None }
@@ -276,6 +377,8 @@ struct ActionButton<Icon: View>: View {
     var scale: CGFloat = 1
     var widthPx: CGFloat? = nil
     var showEdge = true
+    var iconSize: CGFloat = 24
+    var heightPx: CGFloat = 52
     let action: () -> Void
     let showsIcon: Bool
     @ViewBuilder var icon: () -> Icon
@@ -287,6 +390,8 @@ struct ActionButton<Icon: View>: View {
         scale: CGFloat = 1,
         widthPx: CGFloat? = nil,
         showEdge: Bool = true,
+        iconSize: CGFloat = 24,
+        heightPx: CGFloat = 52,
         action: @escaping () -> Void,
         @ViewBuilder icon: @escaping () -> Icon
     ) {
@@ -296,23 +401,28 @@ struct ActionButton<Icon: View>: View {
         self.scale = scale
         self.widthPx = widthPx
         self.showEdge = showEdge
+        self.iconSize = iconSize
+        self.heightPx = heightPx
         self.action = action
         self.showsIcon = true
         self.icon = icon
     }
 
     var body: some View {
-        let height = 52 * scale
+        let height = heightPx * scale
         let resolvedWidth = widthPx ?? (type == .Text ? nil : 358)
+        let designWidth = resolvedWidth ?? 358
+        // Wide buttons keep the 28 inset. A narrow icon button (the home 114 row) uses 12 so the label is not clipped.
+        let insetDesign: CGFloat = type == .Text ? 12 : (showsIcon && designWidth < 200 ? 12 : 28)
         Button(action: { if enabled { action() } }) {
             HStack(spacing: 8 * scale) {
-                if showsIcon { icon().frame(width: 24 * scale, height: 24 * scale) }
+                if showsIcon { icon().frame(width: iconSize * scale, height: iconSize * scale) }
                 Text(label)
                     .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
                     .foregroundStyle(textColor)
                     .lineLimit(1)
             }
-            .padding(.horizontal, type == .Text ? 12 * scale : 28 * scale)
+            .padding(.horizontal, insetDesign * scale)
             .frame(width: resolvedWidth.map { $0 * scale }, height: height)
             .background(fill, in: Capsule())
             .overlay {
@@ -341,13 +451,15 @@ struct ActionButton<Icon: View>: View {
 }
 
 extension ActionButton where Icon == EmptyView {
-    init(type: ActionButtonType, label: String, enabled: Bool = true, scale: CGFloat = 1, widthPx: CGFloat? = nil, showEdge: Bool = true, action: @escaping () -> Void) {
+    init(type: ActionButtonType, label: String, enabled: Bool = true, scale: CGFloat = 1, widthPx: CGFloat? = nil, showEdge: Bool = true, iconSize: CGFloat = 24, heightPx: CGFloat = 52, action: @escaping () -> Void) {
         self.type = type
         self.label = label
         self.enabled = enabled
         self.scale = scale
         self.widthPx = widthPx
         self.showEdge = showEdge
+        self.iconSize = iconSize
+        self.heightPx = heightPx
         self.action = action
         self.showsIcon = false
         self.icon = { EmptyView() }

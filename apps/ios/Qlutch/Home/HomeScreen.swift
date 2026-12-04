@@ -253,8 +253,8 @@ struct HomeScreen: View {
         GeometryReader { proxy in
             let contentDesign = homeImportContentDesign(proxy.size.width, scale)
             HStack(spacing: homeImportGapPx * scale) {
-                CircleIconButton(scale: scale, showEdge: false, action: { importEntry = .plus }) {
-                    PublicIconMark(icon: .Plus)
+                CircleIconButton(scale: scale, showEdge: false, iconSize: 20, action: { importEntry = .plus }) {
+                    HomeImportPlusMark()
                 }
                 .accessibilityLabel("+")
                 SearchCapsule(
@@ -262,6 +262,7 @@ struct HomeScreen: View {
                     placeholder: "我想学…",
                     onChange: { learnQuery = $0 },
                     onClear: { learnQuery = "" },
+                    showClear: !learnQuery.isEmpty,
                     scale: scale,
                     widthPx: homeImportCapsuleWidthPx(contentDesign),
                     showEdge: false,
@@ -277,19 +278,27 @@ struct HomeScreen: View {
         GeometryReader { proxy in
             let widthPx = homeImportQuickWidthPx(homeImportContentDesign(proxy.size.width, scale))
             HStack(spacing: homeImportGapPx * scale) {
-                ForEach([("文件", ImportEntry.file), ("照片", ImportEntry.photo), ("更多", ImportEntry.more)], id: \.0) { item in
+                ForEach([
+                    ("文件", ImportEntry.file, HomeQuickIcon.File),
+                    ("照片", ImportEntry.photo, HomeQuickIcon.Photo),
+                    ("更多", ImportEntry.more, HomeQuickIcon.More),
+                ], id: \.0) { item in
                     ActionButton(
                         type: .Secondary,
                         label: item.0,
                         scale: scale,
                         widthPx: widthPx,
                         showEdge: false,
+                        iconSize: 18,
+                        heightPx: 42,
                         action: { importEntry = item.1 }
-                    )
+                    ) {
+                        HomeQuickIconMark(kind: item.2)
+                    }
                 }
             }
         }
-        .frame(height: 52 * scale)
+        .frame(height: 42 * scale)
         .padding(.trailing, 16)
     }
 

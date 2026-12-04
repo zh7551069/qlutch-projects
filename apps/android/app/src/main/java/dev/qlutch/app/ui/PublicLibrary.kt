@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -26,7 +27,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,7 +53,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -68,9 +74,11 @@ import dev.qlutch.app.R
  *
  * Written API (both clients use the same names and defaults):
  * - [CircleIconStyle] Default / Ghost. [CircleIconButton]: style, icon, badge (default off),
- *   diameter (default 40), onClick, scale, showEdge (default true, Default only).
+ *   diameter (default 40), iconSize (default 18), onClick, scale, showEdge (default true, Default only).
  * - [SearchCapsule]: text, placeholder, onChange, onClear, showClear (default on),
  *   width (default 318), height 44, showEdge (default true).
+ *   The clear control is mounted only when showClear is on and the text is non-empty.
+ *   An empty field keeps the caret at offset 0. The placeholder is an overlay, not the value.
  * - [SectionTrailing] ViewAll / Plus / None. [SectionHeader]: title, trailing,
  *   viewAllLabel default "查看全部", onAction. Row is 358 by 24.
  * - [ResourceChipKind] Friends / Coins / Streak / StreakZero / Live.
@@ -79,8 +87,8 @@ import dev.qlutch.app.R
  *   [PublicAvatar]: shape, size, image, badge, edit, onEdit, onClick.
  *   Faces come from the locked 10 zoo slugs via [zooFaceRes].
  * - [ActionButtonType] Primary / Secondary / Text. [ActionButton]: type, label,
- *   enabled (default true), optional icon (Secondary default none), onClick,
- *   showEdge (default true, Secondary only).
+ *   enabled (default true), optional icon (Secondary default none), iconSize (default 24),
+ *   heightPx (default 52), onClick, showEdge (default true, Secondary only).
  *   Primary and Secondary default 358 by 52. Text height 52, width follows the label.
  *
  * showEdge true keeps the current outer stroke and outer shadow. false drops both and
@@ -291,6 +299,7 @@ internal fun CircleIconButton(
     diameter: Float = 40f,
     scale: Float = 1f,
     showEdge: Boolean = true,
+    iconSize: Float = 18f,
     icon: @Composable () -> Unit,
 ) {
     val d = { px: Float -> designDp(px, scale) }
@@ -315,7 +324,7 @@ internal fun CircleIconButton(
             ),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(d(18f)), contentAlignment = Alignment.Center) { icon() }
+            Box(Modifier.size(d(iconSize)), contentAlignment = Alignment.Center) { icon() }
         }
         if (badge) {
             Box(
@@ -329,6 +338,14 @@ internal fun CircleIconButton(
         }
     }
 }
+
+/** Clear control is absent whenever the field has no characters, even if [showClear] is on. */
+internal fun searchCapsuleMountsClear(showClear: Boolean, text: String): Boolean =
+    showClear && text.isNotEmpty()
+
+/** Empty text always reports caret offset 0. A non-empty selection stays inside the text. */
+internal fun searchCapsuleCursor(text: String, selectionEnd: Int): Int =
+    if (text.isEmpty()) 0 else selectionEnd.coerceIn(0, text.length)
 
 @Composable
 internal fun SearchCapsule(
@@ -346,7 +363,24 @@ internal fun SearchCapsule(
     val d = { px: Float -> designDp(px, scale) }
     val shape = RoundedCornerShape(d(22f))
     val typed = text.isNotEmpty()
+    var field by remember {
+        mutableStateOf(TextFieldValue(text, TextRange(searchCapsuleCursor(text, text.length))))
+    }
+    if (text.isEmpty()) {
+        val cursor = searchCapsuleCursor(text, field.selection.end)
+        val pinned = TextFieldValue("", TextRange(cursor))
+        if (field != pinned) field = pinned
+    } else if (field.text != text) {
+        field = TextFieldValue(
+            text,
+            TextRange(
+                field.selection.start.coerceIn(0, text.length),
+                searchCapsuleCursor(text, field.selection.end),
+            ),
+        )
+    }
     val edge = if (showEdge) Modifier.border(d(1.5f), PublicTone.line, shape) else Modifier
+    val fieldStyle = publicText(14f * scale, PublicTone.ink, PublicRegular, TextAlign.Start)
     Row(
         modifier
             .width(d(widthPx))
@@ -360,24 +394,37 @@ internal fun SearchCapsule(
     ) {
         PublicIconMark(PublicIcon.Search, Modifier.size(d(16f)), PublicTone.placeholder)
         BasicTextField(
-            value = text,
-            onValueChange = onChange,
+            value = field,
+            onValueChange = { next ->
+                val resolved = if (next.text.isEmpty()) {
+                    TextFieldValue("", TextRange(searchCapsuleCursor(next.text, next.selection.end)))
+                } else {
+                    next
+                }
+                field = resolved
+                if (resolved.text != text) onChange(resolved.text)
+            },
             singleLine = true,
-            textStyle = publicText(14f * scale, if (typed) PublicTone.ink else PublicTone.placeholder, PublicRegular),
+            textStyle = fieldStyle,
             cursorBrush = SolidColor(PublicTone.ink),
             keyboardOptions = KeyboardOptions(imeAction = if (onDone == null) ImeAction.Default else ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             decorationBox = { inner ->
-                Box(contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                     if (!typed && placeholder.isNotEmpty()) {
-                        Text(placeholder, style = publicText(14f * scale, PublicTone.placeholder, PublicRegular), maxLines = 1)
+                        Text(
+                            placeholder,
+                            style = publicText(14f * scale, PublicTone.placeholder, PublicRegular, TextAlign.Start),
+                            maxLines = 1,
+                            modifier = Modifier.matchParentSize(),
+                        )
                     }
-                    inner()
+                    Box(Modifier.fillMaxWidth()) { inner() }
                 }
             },
         )
-        if (showClear) {
+        if (searchCapsuleMountsClear(showClear, text)) {
             Box(
                 Modifier
                     .size(d(16f))
@@ -460,9 +507,11 @@ internal fun ActionButton(
     scale: Float = 1f,
     widthPx: Float? = if (type == ActionButtonType.Text) null else 358f,
     showEdge: Boolean = true,
+    iconSize: Float = 24f,
+    heightPx: Float = 52f,
 ) {
     val d = { px: Float -> designDp(px, scale) }
-    val height = d(52f)
+    val height = d(heightPx)
     val shape = RoundedCornerShape(height / 2)
     val textColor = when {
         type == ActionButtonType.Primary -> PublicTone.white
@@ -496,7 +545,7 @@ internal fun ActionButton(
         horizontalArrangement = Arrangement.spacedBy(d(8f), Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) Box(Modifier.size(d(24f)), contentAlignment = Alignment.Center) { icon() }
+        if (icon != null) Box(Modifier.size(d(iconSize)), contentAlignment = Alignment.Center) { icon() }
         Text(label, style = publicText(16f * scale, textColor, PublicBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

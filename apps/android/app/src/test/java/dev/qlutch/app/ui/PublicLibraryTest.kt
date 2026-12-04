@@ -31,12 +31,19 @@ class PublicLibraryTest {
         assertEquals(3, count(library, "showEdge: Boolean = true"))
         assertTrue(library.contains("widthPx: Float = 318f"))
         assertTrue(library.contains("widthPx: Float? = if (type == ActionButtonType.Text) null else 358f"))
-        assertTrue(library.contains("val height = d(52f)"))
+        assertTrue(library.contains("heightPx: Float = 52f"))
+        assertTrue(library.contains("iconSize: Float = 24f"))
+        assertTrue(library.contains("iconSize: Float = 18f"))
+        assertTrue(library.contains("val height = d(heightPx)"))
         assertTrue(ios.contains("var showEdge = true"))
         assertTrue(ios.contains("showEdge: Bool = true"))
         assertTrue(ios.contains("var widthPx: CGFloat = 318"))
         assertTrue(ios.contains("widthPx: CGFloat? = nil"))
-        assertTrue(ios.contains("let height = 52 * scale"))
+        assertTrue(ios.contains("var heightPx: CGFloat = 52"))
+        assertTrue(ios.contains("heightPx: CGFloat = 52"))
+        assertTrue(ios.contains("var iconSize: CGFloat = 24"))
+        assertTrue(ios.contains("var iconSize: CGFloat = 18"))
+        assertTrue(ios.contains("let height = heightPx * scale"))
         val primary = library.substring(
             library.indexOf("ActionButtonType.Primary ->"),
             library.indexOf("ActionButtonType.Secondary ->"),
@@ -103,6 +110,112 @@ class PublicLibraryTest {
         assertFalse(home.contains("Modifier.scale"))
         assertFalse(home.contains("scaleEffect"))
         assertFalse(ios.contains("scaleEffect"))
+    }
+
+    @Test
+    fun homeImportIconsUseManuscriptGeometryAndKeepPublicDefaults() {
+        val home = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt").readText()
+        val ios = repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText()
+        val library = source("PublicLibrary.kt")
+        val iosLibrary = repoFile("apps/ios/Qlutch/UI/PublicLibrary.swift").readText()
+        val want = home.substring(home.indexOf("private fun WantRow"), home.indexOf("private fun QuickRow"))
+        val quick = home.substring(home.indexOf("private fun QuickRow"), home.indexOf("internal const val HOME_IMPORT_CIRCLE_PX"))
+        val iosWant = ios.substring(ios.indexOf("private func wantRow"), ios.indexOf("private func quickRow"))
+        val iosQuick = ios.substring(ios.indexOf("private func quickRow"), ios.indexOf("private func section"))
+
+        assertTrue(want.contains("iconSize = 20f"))
+        assertTrue(want.contains("HomeImportPlusMark"))
+        assertTrue(want.contains("ImportEntry.Plus"))
+        assertTrue(want.contains("showClear = query.isNotEmpty()"))
+        assertTrue(want.contains("placeholder = \"我想学…\""))
+        assertFalse(want.contains("PublicIcon.Plus"))
+        assertFalse(want.contains("mutableStateOf(\"我想学"))
+        assertTrue(quick.contains("iconSize = 18f"))
+        assertTrue(quick.contains("heightPx = 42f"))
+        assertTrue(quick.contains("HomeQuickIcon.File"))
+        assertTrue(quick.contains("HomeQuickIcon.Photo"))
+        assertTrue(quick.contains("HomeQuickIcon.More"))
+        assertTrue(quick.contains("ImportEntry.File"))
+        assertTrue(quick.contains("ImportEntry.Photo"))
+        assertTrue(quick.contains("ImportEntry.More"))
+        assertFalse(quick.contains("PublicIcon.More"))
+        assertFalse(quick.contains("PublicIcon.Plus"))
+
+        assertTrue(iosWant.contains("iconSize: 20"))
+        assertTrue(iosWant.contains("HomeImportPlusMark()"))
+        assertTrue(iosWant.contains("importEntry = .plus"))
+        assertTrue(iosWant.contains("showClear: !learnQuery.isEmpty"))
+        assertTrue(iosWant.contains("placeholder: \"我想学…\""))
+        assertTrue(iosWant.contains(".frame(height: 44 * scale)"))
+        assertFalse(iosWant.contains("PublicIconMark(icon: .Plus)"))
+        assertFalse(iosWant.contains("learnQuery = \"我想学"))
+        assertTrue(iosQuick.contains("iconSize: 18"))
+        assertTrue(iosQuick.contains("heightPx: 42"))
+        assertTrue(iosQuick.contains("HomeQuickIcon.File"))
+        assertTrue(iosQuick.contains("HomeQuickIcon.Photo"))
+        assertTrue(iosQuick.contains("HomeQuickIcon.More"))
+        assertTrue(iosQuick.contains(".frame(height: 42 * scale)"))
+        assertFalse(iosQuick.contains("PublicIconMark(icon: .More)"))
+
+        val plus = library.substring(library.indexOf("PublicIcon.Plus ->"), library.indexOf("PublicIcon.Search ->"))
+        assertTrue(plus.contains("p(12f, 5f)"))
+        assertTrue(plus.contains("p(12f, 19f)"))
+        assertTrue(plus.contains("p(5f, 12f)"))
+        assertTrue(plus.contains("p(19f, 12f)"))
+        assertTrue(library.contains("s * (1.5f / 24f)"))
+        assertTrue(iosLibrary.contains("case .Plus:"))
+        assertTrue(iosLibrary.contains("p(12, 5)"))
+        assertTrue(iosLibrary.contains("s * 1.5 / 24"))
+        val glyph = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeImportGlyph.kt").readText()
+        val iosGlyph = repoFile("apps/ios/Qlutch/Home/HomeImportGlyph.swift").readText()
+        assertFalse(glyph.contains("1.5f / 24f"))
+        assertFalse(iosGlyph.contains("1.5 / 24"))
+        for (relative in listOf(
+            "apps/android/app/src/main/java/dev/qlutch/app/home/ImportSheet.kt",
+            "apps/android/app/src/main/java/dev/qlutch/app/shell/ShellChrome.kt",
+            "apps/android/app/src/main/java/dev/qlutch/app/ui/QlutchUi.kt",
+            "apps/android/app/src/main/java/dev/qlutch/app/ui/PublicCards.kt",
+            "apps/android/app/src/main/java/dev/qlutch/app/home/SchoolBoard.kt",
+            "apps/ios/Qlutch/Home/ImportSheet.swift",
+            "apps/ios/Qlutch/Shell/ShellChrome.swift",
+            "apps/ios/Qlutch/UI/Controls.swift",
+            "apps/ios/Qlutch/UI/PublicCards.swift",
+            "apps/ios/Qlutch/Home/SchoolBoard.swift",
+        )) {
+            val text = repoFile(relative).readText()
+            assertFalse(relative, text.contains("iconSize"))
+            assertFalse(relative, text.contains("heightPx"))
+        }
+    }
+
+    @Test
+    fun searchCapsuleKeepsEmptyCaretAtZeroAndHidesClearWithoutText() {
+        assertEquals(0, searchCapsuleCursor("", 8))
+        assertEquals(0, searchCapsuleCursor("", 0))
+        assertEquals(2, searchCapsuleCursor("数学", 2))
+        assertEquals(2, searchCapsuleCursor("数学", 9))
+        assertFalse(searchCapsuleMountsClear(true, ""))
+        assertFalse(searchCapsuleMountsClear(false, "数学"))
+        assertTrue(searchCapsuleMountsClear(true, "数学"))
+
+        val library = source("PublicLibrary.kt")
+        val capsule = library.substring(library.indexOf("fun SearchCapsule("), library.indexOf("internal enum class SectionTrailing"))
+        assertTrue(capsule.contains("TextAlign.Start"))
+        assertTrue(capsule.contains("matchParentSize()"))
+        assertTrue(capsule.contains("Modifier.fillMaxWidth()"))
+        assertTrue(capsule.contains("searchCapsuleCursor("))
+        assertTrue(capsule.contains("searchCapsuleMountsClear(showClear, text)"))
+        assertTrue(capsule.contains("TextRange(searchCapsuleCursor("))
+        assertFalse(capsule.contains("value = placeholder"))
+        val ios = repoFile("apps/ios/Qlutch/UI/PublicLibrary.swift").readText()
+        assertTrue(ios.contains("textAlignment = .left"))
+        assertTrue(ios.contains("beginningOfDocument"))
+        assertTrue(ios.contains("attributedPlaceholder"))
+        assertTrue(ios.contains("showClear && !text.isEmpty"))
+        assertTrue(ios.contains(".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)"))
+        assertFalse(ios.contains("text = placeholder"))
+        assertTrue(ios.contains("height: 44 * scale"))
+        assertTrue(ios.contains("PublicIcon.Search") || ios.contains("icon: .Search"))
     }
 
     @Test
