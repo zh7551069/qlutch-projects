@@ -82,8 +82,23 @@ class HomeRulesTest {
         val card = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/MyPackCard.kt").readText()
         assertTrue(card.contains("maxLines = 1"))
         assertTrue(card.contains("TextOverflow.Ellipsis"))
+        assertTrue(card.contains("ProgressRing("))
+        assertTrue(card.contains("ProgressRingProgress.percent"))
+        assertFalse(card.contains("private fun ProgressRing"))
+        assertFalse(card.contains("2.5.dp"))
+        assertFalse(card.contains("0xFFE2E8F0"))
+        assertTrue(home.contains("tabDesignDp(PackRingSpec.homeDiameter, contentWidth)"))
+        assertTrue(home.contains("tabDesignDp(PackRingSpec.homeStroke, contentWidth)"))
+        assertTrue(home.contains("PackRingSpec.homeTrack"))
+        assertTrue(home.contains("PackRingSpec.homeProgress"))
         assertTrue(packs.contains("maxLines = 1"))
         assertTrue(packs.contains("TextOverflow.Ellipsis"))
+        assertTrue(packs.contains("progressPercent = deck.progress"))
+        assertTrue(packs.contains("tabDesignDp(PackRingSpec.mineDiameter, contentWidth)"))
+        assertTrue(packs.contains("tabDesignDp(PackRingSpec.mineStroke, contentWidth)"))
+        assertTrue(packs.contains("PackRingSpec.mineTrack"))
+        assertTrue(packs.contains("PackRingSpec.mineProgress"))
+        assertFalse(packs.substringAfter("private fun DeckRow").contains("ProgressRing"))
     }
 
     @Test

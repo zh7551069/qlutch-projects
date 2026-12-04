@@ -23,19 +23,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.qlutch.app.R
+import dev.qlutch.app.ui.ProgressRing
+import dev.qlutch.app.ui.ProgressRingProgress
 
 internal const val PACK_BAR_DEFAULT = "#6C5CE7"
 
@@ -43,9 +43,23 @@ private val cardShape = RoundedCornerShape(22.dp)
 private val cardInk = Color(0xFF000000)
 private val cardMeta = Color(0xFF64748B)
 private val cardLine = Color(0xFFE1E8F0)
-private val ringTrack = Color(0xFFE2E8F0)
 private val cardRegular = FontFamily(Font(R.font.noto_sans_sc_regular))
 private val cardSemi = FontFamily(Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold))
+
+/**
+ * Design-pixel ring specs at width 390. Callers convert diameter and stroke
+ * once, then pass the logical pixels into [ProgressRing].
+ */
+internal object PackRingSpec {
+    const val homeDiameter = 28f
+    const val homeStroke = 3.1f
+    val homeTrack = Color(0xFFE2E3E7)
+    val homeProgress = Color(0xFF6C5CE7)
+    const val mineDiameter = 36f
+    const val mineStroke = 3.4f
+    val mineTrack = Color(0xFFE4E8F5)
+    val mineProgress = Color(0xFF00BFA6)
+}
 
 /** Subtitle for card-my-pack. The count is exam points, not practice sheets. */
 internal fun examPointLabel(count: Long): String = "$count 考点"
@@ -57,6 +71,8 @@ internal fun packBarColor(hex: String): Color = runCatching {
 /**
  * Shared「我的知识包」card. Geometry is the 2026-12-03 card-my-pack export:
  * 22 radius, full-height 16-wide bar, 16/13 type, 11/16/8 padding, menu, ring.
+ * The ring size and colors come from the caller. Home and pack-home pass
+ * different specs.
  */
 @Composable
 internal fun MyPackCard(
@@ -66,6 +82,10 @@ internal fun MyPackCard(
     progressPercent: Int,
     onOpen: () -> Unit,
     onMenu: () -> Unit,
+    ringDiameter: Dp,
+    ringStroke: Dp,
+    ringTrack: Color,
+    ringProgress: Color,
     modifier: Modifier = Modifier,
 ) {
     val openSource = remember { MutableInteractionSource() }
@@ -96,7 +116,7 @@ internal fun MyPackCard(
                     Text(pointsLabel, color = cardMeta, fontFamily = cardRegular, fontSize = 13.sp)
                 }
                 Column(
-                    Modifier.width(28.dp),
+                    Modifier.width(maxOf(ringDiameter, 20.dp)),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -109,7 +129,13 @@ internal fun MyPackCard(
                     ) {
                         MenuDots(Modifier.size(20.dp))
                     }
-                    ProgressRing(progressPercent, bar, Modifier.size(28.dp))
+                    ProgressRing(
+                        progress = ProgressRingProgress.percent(progressPercent),
+                        diameter = ringDiameter,
+                        strokeWidth = ringStroke,
+                        trackColor = ringTrack,
+                        progressColor = ringProgress,
+                    )
                 }
             }
         },
@@ -132,26 +158,6 @@ private fun MenuDots(modifier: Modifier) {
         val cx = size.width / 2f
         listOf(5f, 10f, 15f).forEach { mark ->
             drawCircle(cardInk, radius, Offset(cx, mark / 20f * size.height))
-        }
-    }
-}
-
-@Composable
-private fun ProgressRing(percent: Int, color: Color, modifier: Modifier) {
-    val clamped = percent.coerceIn(0, 100)
-    Canvas(modifier) {
-        val stroke = 2.5.dp.toPx()
-        val outer = size.minDimension * (23.7f / 28f)
-        val diameter = (outer - stroke).coerceAtLeast(1f)
-        val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
-        val arc = Size(diameter, diameter)
-        if (clamped >= 100) {
-            drawArc(color, 0f, 360f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Butt))
-        } else {
-            drawArc(ringTrack, 0f, 360f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Butt))
-            if (clamped > 0) {
-                drawArc(color, -90f, clamped / 100f * 360f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
-            }
         }
     }
 }

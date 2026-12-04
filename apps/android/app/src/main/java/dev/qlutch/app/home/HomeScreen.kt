@@ -433,6 +433,9 @@ private fun HomeColumn(
         }
         PackHeader { onImport(ImportEntry.PackPlus) }
         if (view.packsEmpty != null) EmptyCopy(view.packsEmpty) else {
+            val contentWidth = LocalConfiguration.current.screenWidthDp.toFloat()
+            val ringDiameter = tabDesignDp(PackRingSpec.homeDiameter, contentWidth).dp
+            val ringStroke = tabDesignDp(PackRingSpec.homeStroke, contentWidth).dp
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 view.packs.forEach { pack ->
                     val open = {
@@ -445,6 +448,10 @@ private fun HomeColumn(
                         progressPercent = pack.progressPercent,
                         onOpen = open,
                         onMenu = open,
+                        ringDiameter = ringDiameter,
+                        ringStroke = ringStroke,
+                        ringTrack = PackRingSpec.homeTrack,
+                        ringProgress = PackRingSpec.homeProgress,
                         modifier = Modifier.padding(end = 16.dp),
                     )
                 }
