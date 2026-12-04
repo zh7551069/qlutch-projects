@@ -70,6 +70,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -702,12 +703,14 @@ private fun EntryRow(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun SearchField(value: String, onChange: (String) -> Unit) {
+    val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
     SearchCapsule(
         text = value,
         placeholder = "搜索知识包",
         onChange = onChange,
         onClear = { onChange("") },
         showClear = value.isNotEmpty(),
+        scale = scale,
     )
 }
 
@@ -728,7 +731,12 @@ private fun Privacy(size: Int) {
 
 @Composable
 private fun CloseButton(onClick: () -> Unit) {
-    CircleIconButton(onClick = onClick, icon = { PublicIconMark(PublicIcon.Close, Modifier.fillMaxSize()) })
+    val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    CircleIconButton(
+        onClick = onClick,
+        scale = scale,
+        icon = { PublicIconMark(PublicIcon.Close, Modifier.fillMaxSize()) },
+    )
 }
 
 @Composable

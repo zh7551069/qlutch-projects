@@ -100,15 +100,18 @@ enum SchoolMedal {
 
 struct SchoolCardSection: View {
     let onOpen: () -> Void
+    @Environment(\.tabContentWidth) private var tabContentWidth
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            SectionHeader(title: SchoolBoard.title, trailing: .None)
+        let scale = PublicScale.of(tabContentWidth)
+        return VStack(alignment: .leading, spacing: 13) {
+            SectionHeader(title: SchoolBoard.title, trailing: .None, scale: scale)
             RankEntryCard(
                 schoolName: SchoolBoard.school,
                 subtitle: SchoolBoard.subtitle,
                 countText: SchoolBoard.count,
                 unitText: SchoolBoard.classmates,
+                scale: scale,
                 onClick: onOpen
             ) {
                 SchoolCrest(side: 48)

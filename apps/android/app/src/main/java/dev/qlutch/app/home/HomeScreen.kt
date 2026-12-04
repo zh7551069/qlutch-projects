@@ -465,6 +465,7 @@ private fun HomeColumn(
                         onOpen = open,
                         onMenu = open,
                         modifier = Modifier.padding(end = 16.dp),
+                        scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat()),
                     )
                 }
             }

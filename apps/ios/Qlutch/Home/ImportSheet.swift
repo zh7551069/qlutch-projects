@@ -383,6 +383,7 @@ struct ImportSheetHost: View {
     @State private var capturing = false
     @State private var cameraHandle = ImportCameraHandle()
     @State private var armedFile: Bool
+    @Environment(\.tabContentWidth) private var tabContentWidth
 
     var appendPackId: String = ""
     var includeRecording = false
@@ -843,12 +844,14 @@ struct ImportSheetHost: View {
     }
 
     private var searchField: some View {
-        SearchCapsule(
+        let scale = PublicScale.of(tabContentWidth)
+        return SearchCapsule(
             text: state.packQuery,
             placeholder: "搜索知识包",
             onChange: { dispatch(.search($0)) },
             onClear: { dispatch(.search("")) },
-            showClear: !state.packQuery.isEmpty
+            showClear: !state.packQuery.isEmpty,
+            scale: scale
         )
     }
 
@@ -872,7 +875,7 @@ struct ImportSheetHost: View {
     }
 
     private func closeButton(_ action: @escaping () -> Void) -> some View {
-        CircleIconButton(action: action) {
+        CircleIconButton(scale: PublicScale.of(tabContentWidth), action: action) {
             PublicIconMark(icon: .Close)
         }
     }

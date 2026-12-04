@@ -71,6 +71,7 @@ internal fun MyPackCard(
     onOpen: () -> Unit,
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
+    scale: Float = 1f,
 ) {
     KnowledgePack(
         layout = PackLayout.ListRow,
@@ -82,6 +83,7 @@ internal fun MyPackCard(
         onMenu = onMenu,
         progressPercent = progressPercent,
         modifier = modifier,
+        scale = scale,
     )
 }
 
