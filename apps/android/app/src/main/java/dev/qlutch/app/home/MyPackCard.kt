@@ -81,7 +81,6 @@ internal fun MyPackCard(
         onOpen = onOpen,
         onMenu = onMenu,
         progressPercent = progressPercent,
-        progressRing = { percent -> ProgressRing(percent, bar, Modifier.size(28.dp)) },
         modifier = modifier,
     )
 }
@@ -97,6 +96,7 @@ private fun MenuDots(modifier: Modifier) {
     }
 }
 
+/** Previous mine-card ring. Left unchanged and not called. The public row only reserves the slot. */
 @Composable
 private fun ProgressRing(percent: Int, color: Color, modifier: Modifier) {
     val clamped = percent.coerceIn(0, 100)
