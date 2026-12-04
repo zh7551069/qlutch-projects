@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -41,7 +42,9 @@ import dev.qlutch.app.ApiConfig
 import dev.qlutch.app.home.HomeArt
 import dev.qlutch.app.home.HomeDockMetrics
 import dev.qlutch.app.home.MyPackCard
+import dev.qlutch.app.home.PackRingSpec
 import dev.qlutch.app.home.examPointLabel
+import dev.qlutch.app.home.tabDesignDp
 import dev.qlutch.app.relayFailure
 import dev.qlutch.contract.CatalogFilters
 import dev.qlutch.contract.CatalogPack
@@ -209,6 +212,9 @@ internal fun PackHomePage(
                 if (next == PackTab.Public) open(PackOverlay.None)
             }
             if (tab == PackTab.Mine) {
+                val contentWidth = LocalConfiguration.current.screenWidthDp.toFloat()
+                val ringDiameter = tabDesignDp(PackRingSpec.mineDiameter, contentWidth).dp
+                val ringStroke = tabDesignDp(PackRingSpec.mineStroke, contentWidth).dp
                 val shown = mine.filter { query.isBlank() || overlay != PackOverlay.Search || it.title.contains(query, ignoreCase = true) }
                 shown.forEach { deck ->
                     MyPackCard(
@@ -224,6 +230,10 @@ internal fun PackHomePage(
                         copyName = ShellRules.copyTitle(deck.title)
                         open(PackOverlay.Menu)
                     },
+                        ringDiameter = ringDiameter,
+                        ringStroke = ringStroke,
+                        ringTrack = PackRingSpec.mineTrack,
+                        ringProgress = PackRingSpec.mineProgress,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
                     )
                 }

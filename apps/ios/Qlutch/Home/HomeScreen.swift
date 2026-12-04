@@ -484,9 +484,12 @@ private struct RecentCardView: View {
 }
 
 private struct PackCardView: View {
+    @Environment(\.tabContentWidth) private var contentWidth
     let card: PackCard
     let onClick: () -> Void
     var body: some View {
+        let diameter = TabBarMetrics.px(PackRingSpec.homeDiameter, contentWidth)
+        let stroke = TabBarMetrics.px(PackRingSpec.homeStroke, contentWidth)
         Button(action: onClick) {
             HStack {
                 HomeAsset(name: card.image).frame(width: 36, height: 36)
@@ -495,6 +498,13 @@ private struct PackCardView: View {
                     Text(card.points).font(.system(size: 12)).foregroundStyle(HomeTone.muted)
                 }
                 Spacer()
+                ProgressRing(
+                    percent: Double(card.progressPercent),
+                    diameter: diameter,
+                    strokeWidth: stroke,
+                    trackColor: PackRingSpec.homeTrack,
+                    progressColor: PackRingSpec.homeProgress
+                )
             }
             .padding(14)
             .background(HomeTone.card, in: RoundedRectangle(cornerRadius: 22))
