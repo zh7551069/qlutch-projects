@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -51,6 +52,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.qlutch.app.R
 import dev.qlutch.app.home.HomeDockMetrics
+import dev.qlutch.app.ui.ActionButton
+import dev.qlutch.app.ui.ActionButtonType
+import dev.qlutch.app.ui.CircleIconButton
+import dev.qlutch.app.ui.PublicIcon
+import dev.qlutch.app.ui.PublicIconMark
+import dev.qlutch.app.ui.ResourceChip
+import dev.qlutch.app.ui.ResourceChipKind
+import dev.qlutch.app.ui.SearchCapsule
+import dev.qlutch.app.ui.publicContentScale
 
 internal object ShellTone {
     val page = Color(0xFFF6F8FF)
@@ -169,31 +179,14 @@ internal fun PendingSlot(bottomInset: Dp) {
 
 @Composable
 internal fun ShellPrimaryButton(label: String, onClick: () -> Unit) {
-    Box(
-        rememberQuietClick(onClick)
-            .fillMaxWidth()
-            .height(52.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(ShellTone.button),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, color = ShellTone.white, fontFamily = shellBold, fontSize = 17.sp)
-    }
+    val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    ActionButton(ActionButtonType.Primary, label, onClick, scale = scale)
 }
 
 @Composable
 internal fun ShellSecondaryButton(label: String, onClick: () -> Unit) {
-    Box(
-        rememberQuietClick(onClick)
-            .fillMaxWidth()
-            .height(52.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(ShellTone.white)
-            .border(1.5.dp, ShellTone.line, RoundedCornerShape(26.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp)
-    }
+    val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    ActionButton(ActionButtonType.Secondary, label, onClick, scale = scale)
 }
 
 @Composable
@@ -203,30 +196,15 @@ internal fun ShellSearchField(
     onValueChange: (String) -> Unit,
     onDone: (() -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(22.dp)
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        textStyle = TextStyle(color = ShellTone.ink, fontFamily = shellRegular, fontSize = 15.sp),
-        cursorBrush = SolidColor(ShellTone.ink),
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = if (onDone == null) ImeAction.Default else ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(44.dp)
-            .clip(shape)
-            .background(ShellTone.white)
-            .border(1.5.dp, ShellTone.line, shape)
-            .padding(horizontal = 16.dp),
-        decorationBox = { inner ->
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) {
-                    Text(placeholder, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 15.sp)
-                }
-                inner()
-            }
-        },
+    val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    SearchCapsule(
+        text = value,
+        placeholder = placeholder,
+        onChange = onValueChange,
+        onClear = { onValueChange("") },
+        showClear = value.isNotEmpty(),
+        onDone = onDone,
+        scale = scale,
     )
 }
 
@@ -442,48 +420,28 @@ internal fun FilterChip(label: String, onClick: () -> Unit) {
 
 @Composable
 internal fun LiveChip(label: String, art: String, onClick: () -> Unit) {
-    Row(
-        rememberQuietClick(onClick)
-            .height(40.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(ShellTone.white)
-            .border(1.5.dp, ShellTone.line, RoundedCornerShape(20.dp))
-            .padding(start = 8.dp, end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        ShellImage(art, Modifier.size(22.dp))
-        Text(label, color = ShellTone.ink, fontFamily = shellBold, fontSize = 14.sp)
-    }
+    ResourceChip(
+        kind = ResourceChipKind.Live,
+        value = label,
+        onClick = onClick,
+        icon = { ShellImage(art, Modifier.fillMaxSize()) },
+    )
 }
 
 /** Cooldown has no OpenAPI field. The chip stays, and the number stays empty. */
 @Composable
 internal fun CooldownChip() {
-    Row(
-        Modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(ShellTone.white)
-            .border(1.5.dp, ShellTone.line, RoundedCornerShape(20.dp))
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ShellImage(ShellArt.torch, Modifier.size(26.dp))
-    }
+    ResourceChip(
+        kind = ResourceChipKind.StreakZero,
+        value = "",
+        onClick = {},
+        icon = { ShellImage(ShellArt.torch, Modifier.fillMaxSize()) },
+    )
 }
 
 @Composable
 internal fun IconButton(mark: String, onClick: () -> Unit) {
-    Box(
-        rememberQuietClick(onClick)
-            .size(40.dp)
-            .shadow(2.dp, CircleShape)
-            .clip(CircleShape)
-            .background(ShellTone.white)
-            .border(1.5.dp, ShellTone.line, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
+    CircleIconButton(onClick = onClick) {
         Text(mark, color = ShellTone.ink, fontSize = 16.sp)
     }
 }

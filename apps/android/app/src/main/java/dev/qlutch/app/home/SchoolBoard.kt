@@ -43,48 +43,47 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.qlutch.app.ui.ActionButton
+import dev.qlutch.app.ui.ActionButtonType
+import dev.qlutch.app.ui.PageTopBar
+import dev.qlutch.app.ui.PublicIcon
+import dev.qlutch.app.ui.PublicIconMark
+import dev.qlutch.app.ui.PublicRasterImage
+import dev.qlutch.app.ui.PublicRaster
+import dev.qlutch.app.ui.RankEntryCard
+import dev.qlutch.app.ui.RankKind
+import dev.qlutch.app.ui.RankRow
+import dev.qlutch.app.ui.SectionHeader
+import dev.qlutch.app.ui.SectionTrailing
 
 private fun tone(argb: Int) = Color(argb)
 
 @Composable
 fun SchoolHomeBlock(schoolName: String, onOpenSchool: () -> Unit) {
     if (schoolName.isEmpty()) return
+    val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
     Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        Text(
-            SchoolBoard.title,
-            color = tone(SchoolBoard.ink),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(end = 16.dp),
+        SectionHeader(title = SchoolBoard.title, trailing = SectionTrailing.None, scale = scale)
+        RankEntryCard(
+            schoolName = schoolName,
+            subtitle = SchoolBoard.subtitle,
+            countText = SchoolBoard.count,
+            unitText = SchoolBoard.classmates,
+            onClick = onOpenSchool,
+            scale = scale,
+            emblem = { SchoolCrest((48f * scale).dp) },
         )
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(end = 16.dp)
-                .height(84.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(tone(SchoolBoard.white))
-                .clickable(onClick = onOpenSchool)
-                .padding(horizontal = 16.dp)
-                .semantics { contentDescription = schoolName },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SchoolCrest(48.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(schoolName, color = tone(SchoolBoard.ink), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(SchoolBoard.subtitle, color = tone(SchoolBoard.muted), fontSize = 13.sp)
-            }
-        }
     }
 }
 
 @Composable
 fun SchoolLockedPage(schoolName: String, onBack: () -> Unit, onPending: () -> Unit) {
     val eat = remember { MutableInteractionSource() }
+    val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
     Column(
         Modifier
             .fillMaxSize()
@@ -95,27 +94,12 @@ fun SchoolLockedPage(schoolName: String, onBack: () -> Unit, onPending: () -> Un
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.fillMaxWidth().height(40.dp)) {
-            Text(
-                SchoolBoard.title,
-                color = tone(SchoolBoard.ink),
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.Center),
-            )
-            Box(
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(tone(SchoolBoard.white))
-                    .clickable(onClick = onBack)
-                    .semantics { contentDescription = SchoolBoard.back },
-                contentAlignment = Alignment.Center,
-            ) {
-                BackChevron()
-            }
-        }
+        PageTopBar(
+            title = SchoolBoard.title,
+            onLeadingClick = onBack,
+            scale = scale,
+            leading = { PublicIconMark(PublicIcon.Back, Modifier.fillMaxSize()) },
+        )
         Column(
             Modifier
                 .weight(1f)
@@ -159,32 +143,14 @@ fun SchoolLockedPage(schoolName: String, onBack: () -> Unit, onPending: () -> Un
                 Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(tone(SchoolBoard.ink))
-                        .clickable(onClick = onPending),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(SchoolBoard.invite, color = tone(SchoolBoard.white), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                }
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .clip(RoundedCornerShape(26.dp))
-                        .border(1.5.dp, tone(SchoolBoard.buttonLine), RoundedCornerShape(26.dp))
-                        .background(tone(SchoolBoard.white))
-                        .clickable(onClick = onPending),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    HomeAsset(SchoolBoard.coin, Modifier.size(22.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(SchoolBoard.coinUnlock, color = tone(SchoolBoard.ink), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                }
+                ActionButton(ActionButtonType.Primary, SchoolBoard.invite, onPending, scale = scale)
+                ActionButton(
+                    ActionButtonType.Secondary,
+                    SchoolBoard.coinUnlock,
+                    onPending,
+                    scale = scale,
+                    icon = { HomeAsset(SchoolBoard.coin, Modifier.fillMaxSize()) },
+                )
             }
             BlurredBoard(Modifier.weight(1f).fillMaxWidth())
             YouRow()
@@ -201,7 +167,7 @@ private fun BlurredBoard(modifier: Modifier) {
     ) {
         val rows = @Composable {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp)) {
-                SchoolBoard.ranks.forEach { BlurredRankRow(it) }
+                SchoolBoard.ranks.forEachIndexed { index, rank -> BlurredRankRow(rank, index + 1) }
             }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -216,76 +182,31 @@ private fun BlurredBoard(modifier: Modifier) {
 }
 
 @Composable
-private fun BlurredRankRow(rank: BlurredRank) {
-    Row(
-        Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        if (rank.medalOuter != null && rank.medalInner != null) {
-            Medal(rank.medalOuter, rank.medalInner)
-        } else {
-            Spacer(Modifier.size(28.dp))
-        }
-        HomeAsset(rank.avatar, Modifier.size(36.dp).clip(CircleShape), crop = true)
-        Text(
-            rank.name,
-            color = tone(SchoolBoard.ink),
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f),
-        )
-        Box(
-            Modifier
-                .height(26.dp)
-                .clip(RoundedCornerShape(13.dp))
-                .background(tone(SchoolBoard.xpWash))
-                .padding(horizontal = 10.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(rank.experience, color = tone(SchoolBoard.xpInk), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        }
+private fun BlurredRankRow(rank: BlurredRank, place: Int) {
+    val kind = when (rank.medalOuter) {
+        SchoolBoard.goldOuter -> RankKind.Medal1
+        SchoolBoard.silverOuter -> RankKind.Medal2
+        SchoolBoard.bronzeOuter -> RankKind.Medal3
+        else -> RankKind.Rank
     }
+    RankRow(
+        kind = kind,
+        name = rank.name,
+        experience = rank.experience,
+        rankLabel = place.toString(),
+        avatar = { HomeAsset(rank.avatar, Modifier.fillMaxSize(), crop = true) },
+    )
 }
 
 @Composable
 private fun YouRow() {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .background(tone(SchoolBoard.xpWash))
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            SchoolBoard.youRank,
-            color = tone(SchoolBoard.youRankInk),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(22.dp),
-        )
-        HomeAsset(SchoolBoard.youAvatar, Modifier.size(36.dp).clip(CircleShape), crop = true)
-        Text(
-            SchoolBoard.you,
-            color = tone(SchoolBoard.ink),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f),
-        )
-        Box(
-            Modifier
-                .height(28.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(tone(SchoolBoard.barChapter))
-                .padding(horizontal = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(SchoolBoard.youExperience, color = tone(SchoolBoard.white), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        }
-    }
+    RankRow(
+        kind = RankKind.Self,
+        name = SchoolBoard.you,
+        experience = SchoolBoard.youExperience,
+        rankLabel = SchoolBoard.youRank,
+        avatar = { HomeAsset(SchoolBoard.youAvatar, Modifier.fillMaxSize(), crop = true) },
+    )
 }
 
 @Composable

@@ -36,6 +36,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.qlutch.app.R
+import dev.qlutch.app.ui.KnowledgePack
+import dev.qlutch.app.ui.PackLayout
+import dev.qlutch.app.ui.PackOwner
+import dev.qlutch.app.ui.knowledgePackMeta
 
 internal const val PACK_BAR_DEFAULT = "#6C5CE7"
 
@@ -48,7 +52,7 @@ private val cardRegular = FontFamily(Font(R.font.noto_sans_sc_regular))
 private val cardSemi = FontFamily(Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold))
 
 /** Subtitle for card-my-pack. The count is exam points, not practice sheets. */
-internal fun examPointLabel(count: Long): String = "$count 考点"
+internal fun examPointLabel(count: Long): String = knowledgePackMeta(count)
 
 internal fun packBarColor(hex: String): Color = runCatching {
     Color(android.graphics.Color.parseColor(hex))
@@ -67,62 +71,20 @@ internal fun MyPackCard(
     onOpen: () -> Unit,
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
+    scale: Float = 1f,
 ) {
-    val openSource = remember { MutableInteractionSource() }
-    val menuSource = remember { MutableInteractionSource() }
-    Layout(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(cardShape)
-            .background(Color.White)
-            .border(1.dp, cardLine, cardShape)
-            .clickable(interactionSource = openSource, indication = null, onClick = onOpen),
-        content = {
-            Box(Modifier.background(bar))
-            Row(
-                Modifier.padding(start = 16.dp, top = 11.dp, end = 8.dp, bottom = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        title,
-                        color = cardInk,
-                        fontFamily = cardSemi,
-                        fontSize = 16.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(pointsLabel, color = cardMeta, fontFamily = cardRegular, fontSize = 13.sp)
-                }
-                Column(
-                    Modifier.width(28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Box(
-                        Modifier
-                            .size(20.dp)
-                            .clickable(interactionSource = menuSource, indication = null, onClick = onMenu)
-                            .semantics { contentDescription = "更多" },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        MenuDots(Modifier.size(20.dp))
-                    }
-                    ProgressRing(progressPercent, bar, Modifier.size(28.dp))
-                }
-            }
-        },
-    ) { measurables, constraints ->
-        val barWidth = 16.dp.roundToPx()
-        val bodyWidth = (constraints.maxWidth - barWidth).coerceAtLeast(0)
-        val body = measurables[1].measure(Constraints(bodyWidth, bodyWidth, 0, constraints.maxHeight))
-        val stripe = measurables[0].measure(Constraints.fixed(barWidth, body.height))
-        layout(constraints.maxWidth, body.height) {
-            stripe.place(0, 0)
-            body.place(barWidth, 0)
-        }
-    }
+    KnowledgePack(
+        layout = PackLayout.ListRow,
+        owner = PackOwner.Mine,
+        title = title,
+        meta = pointsLabel,
+        accent = bar,
+        onOpen = onOpen,
+        onMenu = onMenu,
+        progressPercent = progressPercent,
+        modifier = modifier,
+        scale = scale,
+    )
 }
 
 @Composable
@@ -136,6 +98,7 @@ private fun MenuDots(modifier: Modifier) {
     }
 }
 
+/** Previous mine-card ring. Left unchanged and not called. The public row only reserves the slot. */
 @Composable
 private fun ProgressRing(percent: Int, color: Color, modifier: Modifier) {
     val clamped = percent.coerceIn(0, 100)

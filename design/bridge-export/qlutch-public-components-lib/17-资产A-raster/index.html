@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+
+  <head>
+    <meta charset="utf-8" />
+    <title>Exported Content</title>
+    <link
+      rel="stylesheet"
+      href="styles.css"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100vw;
+        min-height: 100vh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        background: #f0f0f0;
+      }
+
+      .viewport {
+        width: 936px;
+        min-height: 96px;
+        transform-origin: top center;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="viewport">
+      <div class="content-layer">
+        <div
+          class="frame assets-raster absolute box-border flex gap-[24px] items-start left-[0px] overflow-hidden top-[0px]"
+          style="width:auto;height:auto;"
+        >
+          <div
+            class="frame asset-coin h-[64px] overflow-hidden relative w-[64px]"
+            style="background-image:url('images/947de9dd7d01ad439148390852dea33eab92a99c.png');background-position:center;background-size:contain;background-repeat:no-repeat;"
+          ></div>
+          <div
+            class="frame asset-gamepad h-[64px] overflow-hidden relative w-[64px]"
+            style="background-image:url('images/f1b18cc2f8c18b8481bd05f15617e00192ce2b57.png');background-position:center;background-size:contain;background-repeat:no-repeat;"
+          ></div>
+          <div
+            class="frame asset-avatar-panda h-[64px] overflow-hidden relative w-[64px]"
+            style="background-image:url('images/468104d27a7a4993980843aeab5fc13fffe07bcf.png');background-position:center;background-size:contain;background-repeat:no-repeat;"
+          ></div>
+          <div
+            class="frame asset-avatar-penguin h-[64px] overflow-hidden relative w-[64px]"
+            style="background-image:url('images/9ca6294f925fb6d803b941b44af91e397a942f6d.png');background-position:center;background-size:contain;background-repeat:no-repeat;"
+          ></div>
+          <div
+            class="frame asset-avatar-lion h-[64px] overflow-hidden relative w-[64px]"
+            style="background-image:url('images/4ad5e493bbeee8170dad03f730beb0330654c2b7.png');background-position:center;background-size:contain;background-repeat:no-repeat;"
+          ></div>
+          <div
+            class="frame asset-avatar-monkey h-[64px] overflow-hidden relative w-[64px]"
+            style="background-image:url('images/1786304c7a55a45ac611eb595c64bf156e86d20e.png');background-position:center;background-size:contain;background-repeat:no-repeat;"
+          ></div>
+          <div
+            class="frame asset-joystick h-[64px] overflow-hidden relative w-[64px]"
+            style="background-image:url('images/6a59276adc6eb80b42f4d27b4205f659f03be8e1.png');background-position:center;background-size:contain;background-repeat:no-repeat;"
+          ></div>
+          <div
+            class="frame asset-sprout h-[88px] overflow-hidden relative w-[88px]"
+            style="background-image:url('images/4d0c813626267b1b420266dd906d4853e73d403b.png');background-position:center;background-size:contain;background-repeat:no-repeat;"
+          ></div>
+          <div
+            class="frame asset-chat-bubbles h-[88px] overflow-hidden relative w-[88px]"
+            style="background-image:url('images/97cb77c95f999139d98a0b2fe7f12d5b18bd6e81.png');background-position:center;background-size:contain;background-repeat:no-repeat;"
+          ></div>
+          <div
+            class="frame asset-study-group h-[88px] overflow-hidden relative w-[88px]"
+            style="background-image:url('images/357aa5b7569a27ddaea2cf13fa8b40c65e00dc0a.png');background-position:center;background-size:contain;background-repeat:no-repeat;"
+          ></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.addEventListener('DOMContentLoaded', function() {
+        var baseWidth = 936;
+
+        function fit() {
+          var viewport = document.querySelector('.viewport');
+          if (!viewport) return;
+          var scale = window.innerWidth / baseWidth;
+          viewport.style.transform = 'scale(' + scale + ')';
+        }
+        fit();
+        window.addEventListener('resize', fit);
+      });
+    </script>
+  </body>
+
+</html>
