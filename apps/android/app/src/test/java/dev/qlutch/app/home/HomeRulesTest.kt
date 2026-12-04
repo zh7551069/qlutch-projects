@@ -79,9 +79,10 @@ class HomeRulesTest {
         assertTrue(packs.contains("MyPackCard("))
         assertTrue(packs.contains("examPointLabel"))
         assertTrue(packs.contains("sheetCount"))
-        val card = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/MyPackCard.kt").readText()
+        val card = repoFile("apps/android/app/src/main/java/dev/qlutch/app/ui/PublicCards.kt").readText()
         assertTrue(card.contains("maxLines = 1"))
         assertTrue(card.contains("TextOverflow.Ellipsis"))
+        assertTrue(repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/MyPackCard.kt").readText().contains("KnowledgePack("))
         assertTrue(packs.contains("maxLines = 1"))
         assertTrue(packs.contains("TextOverflow.Ellipsis"))
     }

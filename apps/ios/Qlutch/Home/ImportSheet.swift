@@ -843,14 +843,13 @@ struct ImportSheetHost: View {
     }
 
     private var searchField: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(HomeTone.slate)
-            TextField("搜索知识包", text: searchBinding)
-                .font(qlutchFont("NotoSansSC-Regular", 15))
-        }
-        .padding(.horizontal, 16)
-        .frame(height: 44)
-        .background(HomeTone.page, in: Capsule())
+        SearchCapsule(
+            text: state.packQuery,
+            placeholder: "搜索知识包",
+            onChange: { dispatch(.search($0)) },
+            onClear: { dispatch(.search("")) },
+            showClear: !state.packQuery.isEmpty
+        )
     }
 
     private func playButton(_ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
@@ -873,12 +872,8 @@ struct ImportSheetHost: View {
     }
 
     private func closeButton(_ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: "xmark")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(HomeTone.ink)
-                .frame(width: 40, height: 40)
-                .background(Color.white, in: Circle())
+        CircleIconButton(action: action) {
+            PublicIconMark(icon: .Close)
         }
     }
 

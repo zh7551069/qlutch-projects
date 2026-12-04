@@ -101,50 +101,34 @@ struct PendingSlot: View {
 struct ShellPrimaryButton: View {
     let label: String
     let action: () -> Void
+    @Environment(\.tabContentWidth) private var tabContentWidth
     var body: some View {
-        Button(action: action) {
-            Text(label)
-                .font(qlutchFont("NotoSansSC-ExtraBold", 17))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(ShellTone.button)
-                .clipShape(RoundedRectangle(cornerRadius: 26))
-        }
-        .buttonStyle(.plain)
+        ActionButton(type: .Primary, label: label, scale: PublicScale.of(tabContentWidth), action: action)
     }
 }
 
 struct ShellSecondaryButton: View {
     let label: String
     let action: () -> Void
+    @Environment(\.tabContentWidth) private var tabContentWidth
     var body: some View {
-        Button(action: action) {
-            Text(label)
-                .font(qlutchFont("NotoSansSC-ExtraBold", 17))
-                .foregroundStyle(ShellTone.ink)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 26))
-                .overlay(RoundedRectangle(cornerRadius: 26).stroke(ShellTone.line, lineWidth: 1.5))
-        }
-        .buttonStyle(.plain)
+        ActionButton(type: .Secondary, label: label, scale: PublicScale.of(tabContentWidth), action: action)
     }
 }
 
 struct ShellSearchField: View {
     let placeholder: String
     @Binding var text: String
+    @Environment(\.tabContentWidth) private var tabContentWidth
     var body: some View {
-        TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(ShellTone.muted))
-            .font(qlutchFont("NotoSansSC-Regular", 15))
-            .foregroundStyle(ShellTone.ink)
-            .padding(.horizontal, 16)
-            .frame(height: 44)
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 22))
-            .overlay(RoundedRectangle(cornerRadius: 22).stroke(ShellTone.line, lineWidth: 1.5))
+        SearchCapsule(
+            text: text,
+            placeholder: placeholder,
+            onChange: { text = $0 },
+            onClear: { text = "" },
+            showClear: !text.isEmpty,
+            scale: PublicScale.of(tabContentWidth)
+        )
     }
 }
 
@@ -333,32 +317,18 @@ struct LiveChip: View {
     let art: String
     var action: () -> Void
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                ShellAsset(name: art).frame(width: 22, height: 22)
-                Text(label).font(qlutchFont("NotoSansSC-ExtraBold", 14)).foregroundStyle(ShellTone.ink)
-            }
-            .padding(.leading, 8)
-            .padding(.trailing, 12)
-            .frame(height: 40)
-            .background(Color.white)
-            .clipShape(Capsule())
-            .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
+        ResourceChip(kind: .Live, value: label, action: action) {
+            ShellAsset(name: art)
         }
-        .buttonStyle(.plain)
     }
 }
 
 struct CooldownChip: View {
     var body: some View {
-        ShellAsset(name: ShellArt.torch)
-            .frame(width: 26, height: 26)
-            .padding(.horizontal, 8)
-            .frame(height: 40)
-            .background(Color.white)
-            .clipShape(Capsule())
-            .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
-            .accessibilityLabel("冷却")
+        ResourceChip(kind: .StreakZero, value: "", action: {}) {
+            ShellAsset(name: ShellArt.torch)
+        }
+        .accessibilityLabel("冷却")
     }
 }
 
@@ -366,16 +336,9 @@ struct IconButton: View {
     let mark: String
     var action: () -> Void
     var body: some View {
-        Button(action: action) {
-            Text(mark)
-                .font(.system(size: 16))
-                .foregroundStyle(ShellTone.ink)
-                .frame(width: 40, height: 40)
-                .background(Color.white)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(ShellTone.line, lineWidth: 1.5))
+        CircleIconButton(action: action) {
+            Text(mark).font(.system(size: 16)).foregroundStyle(PublicTone.ink)
         }
-        .buttonStyle(.plain)
     }
 }
 

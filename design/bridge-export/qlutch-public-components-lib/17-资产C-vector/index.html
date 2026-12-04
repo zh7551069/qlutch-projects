@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+
+  <head>
+    <meta charset="utf-8" />
+    <title>Exported Content</title>
+    <link
+      rel="stylesheet"
+      href="styles.css"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100vw;
+        min-height: 100vh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        background: #f0f0f0;
+      }
+
+      .viewport {
+        width: 300px;
+        min-height: 72px;
+        transform-origin: top center;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="viewport">
+      <div class="content-layer">
+        <div
+          class="frame assets-vector absolute box-border flex gap-[24px] items-start left-[0px] overflow-hidden top-[0px]"
+          style="width:auto;height:auto;"
+        >
+          <div class="frame asset-crest-xinghe h-[64px] overflow-hidden relative w-[64px]">
+            <div
+              class="svg-container z-[1]"
+              style="position:absolute;left:0;top:0;width:36px;height:55px;"
+            ><img
+                src="svgs/1tc9934.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+            <div
+              class="svg-container opacity-[0.9] z-[2]"
+              style="position:absolute;left:0;top:0;width:32.03px;height:49.97px;"
+            ><img
+                src="svgs/wqlvdm.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+            <div
+              class="svg-container z-[3]"
+              style="position:absolute;left:0;top:0;width:26.67px;height:26.67px;"
+            ><img
+                src="svgs/1mskely.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+            <div
+              class="svg-container opacity-[0.55] z-[4]"
+              style="position:absolute;left:0;top:0;width:16.8px;height:18.67px;"
+            ><img
+                src="svgs/1nz0qc7.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+          </div>
+          <div class="frame asset-medal-gold h-[28px] overflow-hidden relative w-[28px]">
+            <div
+              class="svg-container z-[1]"
+              style="position:absolute;left:0;top:0;width:24px;height:24px;"
+            ><img
+                src="svgs/1s0yrh4.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+            <div
+              class="svg-container z-[2]"
+              style="position:absolute;left:0;top:0;width:19.2px;height:19.2px;"
+            ><img
+                src="svgs/1fgnfzd.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+          </div>
+          <div class="frame asset-medal-silver h-[28px] overflow-hidden relative w-[28px]">
+            <div
+              class="svg-container z-[1]"
+              style="position:absolute;left:0;top:0;width:24px;height:24px;"
+            ><img
+                src="svgs/1nrh4jh.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+            <div
+              class="svg-container z-[2]"
+              style="position:absolute;left:0;top:0;width:19.2px;height:19.2px;"
+            ><img
+                src="svgs/1wb0yhw.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+          </div>
+          <div class="frame asset-medal-bronze h-[28px] overflow-hidden relative w-[28px]">
+            <div
+              class="svg-container z-[1]"
+              style="position:absolute;left:0;top:0;width:24px;height:24px;"
+            ><img
+                src="svgs/vrjgyi.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+            <div
+              class="svg-container z-[2]"
+              style="position:absolute;left:0;top:0;width:19.2px;height:19.2px;"
+            ><img
+                src="svgs/1vl9cpj.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+          </div>
+          <div class="frame illustration-pack h-[48px] overflow-hidden relative w-[48px]">
+            <div
+              class="shape rect asset-pack z-[1]"
+              style="position:absolute;left:0;top:0;width:48px;height:48px;background-image:url('images/7465d51806674c722eedf10446465411c3af8ac7.png');background-position:center;background-size:contain;background-repeat:no-repeat;"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.addEventListener('DOMContentLoaded', function() {
+        var baseWidth = 300;
+
+        function fit() {
+          var viewport = document.querySelector('.viewport');
+          if (!viewport) return;
+          var scale = window.innerWidth / baseWidth;
+          viewport.style.transform = 'scale(' + scale + ')';
+        }
+        fit();
+        window.addEventListener('resize', fit);
+      });
+    </script>
+  </body>
+
+</html>

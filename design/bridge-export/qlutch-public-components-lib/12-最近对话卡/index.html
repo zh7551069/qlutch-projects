@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+
+  <head>
+    <meta charset="utf-8" />
+    <title>Exported Content</title>
+    <link
+      rel="preconnect"
+      href="https://fonts.googleapis.com"
+    >
+    <link
+      rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin
+    >
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@100;200;300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    >
+    <link
+      rel="stylesheet"
+      href="styles.css"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100vw;
+        min-height: 100vh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        background: #f0f0f0;
+      }
+
+      .viewport {
+        width: 748px;
+        min-height: 76px;
+        transform-origin: top center;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="viewport">
+      <div class="content-layer">
+        <div class="frame absolute h-[68px] left-[0px] overflow-hidden rounded-[5px] top-[0px] w-[740px]">
+          <div
+            class="frame tonelavender absolute box-border flex gap-[12px] items-center left-[0px] overflow-hidden pb-[14px] pl-[14px] pr-[16px] pt-[14px] rounded-[22px] top-[0px] w-[358px] z-[1]"
+            style="height:auto;background:rgb(255,255,255);box-shadow:0 4px 15px 0 rgba(20,28,48,0.06),0 0 3px 1px rgba(20,28,48,0.12);"
+          >
+            <div
+              class="frame lead box-border flex h-[40px] items-center justify-center overflow-hidden relative rounded-[14px] w-[40px]"
+              style="background:rgb(237,233,254);"
+            >
+              <div class="frame illustration-pack h-[32px] overflow-hidden relative w-[32px]">
+                <div
+                  class="shape rect asset-pack z-[1]"
+                  style="position:absolute;left:0;top:0;width:32px;height:32px;background-image:url('images/7465d51806674c722eedf10446465411c3af8ac7.png');background-position:center;background-size:contain;background-repeat:no-repeat;"
+                ></div>
+              </div>
+            </div>
+            <div
+              class="frame copy box-border flex flex-col gap-[4px] grow h-[35px] items-start min-h-0 min-w-0 overflow-hidden relative w-[276px]"
+              style="flex-basis:276px;"
+            >
+              <div
+                class="text title relative text-left w-[276px] whitespace-pre-wrap"
+                style="height:auto;"
+              ><span
+                  class="font-bold text-[14px] text-[rgb(32,36,74)]"
+                  style="font-family:'Noto Sans SC', sans-serif;"
+                >讲解「量子力学入门」</span></div>
+              <div
+                class="text meta relative text-left whitespace-pre"
+                style="width:auto;height:auto;"
+              ><span
+                  class="font-normal text-[12px] text-[rgb(91,97,133)]"
+                  style="font-family:'Noto Sans SC', sans-serif;"
+                >2天前</span></div>
+            </div>
+          </div>
+          <div
+            class="frame toneteal absolute box-border flex gap-[12px] items-center left-[382px] overflow-hidden pb-[14px] pl-[14px] pr-[16px] pt-[14px] rounded-[22px] top-[0px] w-[358px] z-[2]"
+            style="height:auto;background:rgb(255,255,255);box-shadow:0 4px 15px 0 rgba(20,28,48,0.06),0 0 3px 1px rgba(20,28,48,0.12);"
+          >
+            <div
+              class="frame lead box-border flex h-[40px] items-center justify-center overflow-hidden relative rounded-[14px] w-[40px]"
+              style="background:rgb(216,248,243);"
+            >
+              <div
+                class="frame asset-chat-bubbles h-[32px] overflow-hidden relative w-[32px]"
+                style="background-image:url('images/97cb77c95f999139d98a0b2fe7f12d5b18bd6e81.png');background-position:center;background-size:contain;background-repeat:no-repeat;"
+              ></div>
+            </div>
+            <div
+              class="frame copy box-border flex flex-col gap-[4px] grow h-[35px] items-start min-h-0 min-w-0 overflow-hidden relative w-[276px]"
+              style="flex-basis:276px;"
+            >
+              <div
+                class="text title relative text-left w-[276px] whitespace-pre-wrap"
+                style="height:auto;"
+              ><span
+                  class="font-bold text-[14px] text-[rgb(32,36,74)]"
+                  style="font-family:'Noto Sans SC', sans-serif;"
+                >讲解「量子力学入门」</span></div>
+              <div
+                class="text meta relative text-left whitespace-pre"
+                style="width:auto;height:auto;"
+              ><span
+                  class="font-normal text-[12px] text-[rgb(91,97,133)]"
+                  style="font-family:'Noto Sans SC', sans-serif;"
+                >2天前</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.addEventListener('DOMContentLoaded', function() {
+        var baseWidth = 748;
+
+        function fit() {
+          var viewport = document.querySelector('.viewport');
+          if (!viewport) return;
+          var scale = window.innerWidth / baseWidth;
+          viewport.style.transform = 'scale(' + scale + ')';
+        }
+        fit();
+        window.addEventListener('resize', fit);
+      });
+    </script>
+  </body>
+
+</html>

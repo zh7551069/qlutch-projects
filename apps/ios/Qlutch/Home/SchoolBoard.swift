@@ -103,30 +103,17 @@ struct SchoolCardSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            Text(SchoolBoard.title)
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(HomeTone.ink)
-            Button(action: onOpen) {
-                HStack(spacing: 12) {
-                    SchoolCrest(side: 48)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(SchoolBoard.school).font(.system(size: 16, weight: .bold)).foregroundStyle(HomeTone.ink)
-                        Text(SchoolBoard.subtitle).font(.system(size: 13)).foregroundStyle(HomeTone.muted)
-                    }
-                    Spacer(minLength: 0)
-                    VStack(alignment: .trailing, spacing: 1) {
-                        Text(SchoolBoard.count).font(.system(size: 20, weight: .bold)).foregroundStyle(HomeTone.ink)
-                        Text(SchoolBoard.classmates).font(.system(size: 11)).foregroundStyle(HomeTone.muted)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .frame(maxWidth: .infinity)
-                .frame(height: 84)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 22))
+            SectionHeader(title: SchoolBoard.title, trailing: .None)
+            RankEntryCard(
+                schoolName: SchoolBoard.school,
+                subtitle: SchoolBoard.subtitle,
+                countText: SchoolBoard.count,
+                unitText: SchoolBoard.classmates,
+                onClick: onOpen
+            ) {
+                SchoolCrest(side: 48)
             }
-            .buttonStyle(.plain)
             .accessibilityLabel(SchoolBoard.school)
-            .padding(.trailing, 16)
         }
     }
 }
@@ -257,8 +244,8 @@ struct SchoolLockedPage: View {
                 ZStack(alignment: .top) {
                     SchoolBoard.blurWash
                     VStack(spacing: 0) {
-                        ForEach(SchoolBoard.ranks) { rank in
-                            BlurredRankRow(rank: rank)
+                        ForEach(Array(SchoolBoard.ranks.enumerated()), id: \.element.id) { index, rank in
+                            BlurredRankRow(rank: rank, place: index + 1)
                         }
                     }
                     .padding(.horizontal, 16)
@@ -284,58 +271,26 @@ struct SchoolLockedPage: View {
 
 private struct BlurredRankRow: View {
     let rank: BlurredRank
+    let place: Int
 
     var body: some View {
-        HStack(spacing: 10) {
-            if let medal = rank.medal {
-                MedalMark(medal: medal)
-            } else {
-                Color.clear.frame(width: 28, height: 28)
-            }
-            HomeAsset(name: rank.avatar, crop: true)
-                .frame(width: 36, height: 36)
-                .clipShape(Circle())
-            Text(rank.name)
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(HomeTone.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(rank.experience)
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(SchoolBoard.xpInk)
-                .padding(.horizontal, 10)
-                .frame(height: 26)
-                .background(SchoolBoard.xpWash, in: RoundedRectangle(cornerRadius: 13))
+        let kind: RankKind = switch rank.medal {
+        case .gold: .Medal1
+        case .silver: .Medal2
+        case .bronze: .Medal3
+        case nil: .Rank
         }
-        .padding(.horizontal, 4)
-        .frame(height: 52)
+        RankRow(kind: kind, name: rank.name, experience: rank.experience, rankLabel: "\(place)") {
+            HomeAsset(name: rank.avatar, crop: true)
+        }
     }
 }
 
 private struct YouRankRow: View {
     var body: some View {
-        HStack(spacing: 10) {
-            Text(SchoolBoard.youRank)
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(SchoolBoard.youRankInk)
-                .frame(width: 22)
+        RankRow(kind: .Self, name: SchoolBoard.you, experience: SchoolBoard.youExperience, rankLabel: SchoolBoard.youRank) {
             HomeAsset(name: SchoolBoard.youAvatar, crop: true)
-                .frame(width: 36, height: 36)
-                .clipShape(Circle())
-            Text(SchoolBoard.you)
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(HomeTone.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(SchoolBoard.youExperience)
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(Color.white)
-                .padding(.horizontal, 12)
-                .frame(height: 28)
-                .background(SchoolBoard.barChapter, in: RoundedRectangle(cornerRadius: 14))
         }
-        .padding(.horizontal, 16)
-        .frame(height: 64)
-        .frame(maxWidth: .infinity)
-        .background(SchoolBoard.xpWash)
     }
 }
 

@@ -82,6 +82,10 @@ import dev.qlutch.app.R
 import dev.qlutch.app.flow.ApiOutcome
 import dev.qlutch.app.flow.FlowLogic
 import dev.qlutch.app.flow.HttpIdentityApi
+import dev.qlutch.app.ui.CircleIconButton
+import dev.qlutch.app.ui.PublicIcon
+import dev.qlutch.app.ui.PublicIconMark
+import dev.qlutch.app.ui.SearchCapsule
 import dev.qlutch.app.welcome.WelcomeType
 import kotlinx.coroutines.delay
 
@@ -698,26 +702,13 @@ private fun EntryRow(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun SearchField(value: String, onChange: (String) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp)).background(well).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Glyph("搜索", Modifier.size(20.dp))
-        BasicTextField(
-            value = value,
-            onValueChange = onChange,
-            textStyle = TextStyle(color = ink, fontSize = 15.sp, fontFamily = regular),
-            cursorBrush = SolidColor(play),
-            modifier = Modifier.weight(1f),
-            decorationBox = { inner ->
-                Box {
-                    if (value.isEmpty()) Text("搜索知识包", color = slate, fontSize = 15.sp, fontFamily = regular)
-                    inner()
-                }
-            },
-        )
-    }
+    SearchCapsule(
+        text = value,
+        placeholder = "搜索知识包",
+        onChange = onChange,
+        onClear = { onChange("") },
+        showClear = value.isNotEmpty(),
+    )
 }
 
 @Composable
@@ -737,9 +728,7 @@ private fun Privacy(size: Int) {
 
 @Composable
 private fun CloseButton(onClick: () -> Unit) {
-    Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White).quietClick(onClick), contentAlignment = Alignment.Center) {
-        CloseMark(Modifier.size(12.dp))
-    }
+    CircleIconButton(onClick = onClick, icon = { PublicIconMark(PublicIcon.Close, Modifier.fillMaxSize()) })
 }
 
 @Composable

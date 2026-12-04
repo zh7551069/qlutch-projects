@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+
+  <head>
+    <meta charset="utf-8" />
+    <title>Exported Content</title>
+    <link
+      rel="preconnect"
+      href="https://fonts.googleapis.com"
+    >
+    <link
+      rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin
+    >
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@100;200;300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    >
+    <link
+      rel="stylesheet"
+      href="styles.css"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100vw;
+        min-height: 100vh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        background: #f0f0f0;
+      }
+
+      .viewport {
+        width: 381px;
+        min-height: 104px;
+        transform-origin: top center;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="viewport">
+      <div class="content-layer">
+        <div
+          class="frame absolute box-border flex gap-[12px] h-[84px] items-center justify-center left-[0px] overflow-hidden px-[16px] rounded-[22px] top-[0px] w-[358px]"
+          style="background:rgb(255,255,255);box-shadow:0 4px 15px 0 rgba(20,28,48,0.06),0 0 3px 1px rgba(20,28,48,0.12);"
+        >
+          <div class="frame crest h-[48px] overflow-hidden relative w-[48px]">
+            <div
+              class="svg-container z-[1]"
+              style="position:absolute;left:0;top:0;width:27px;height:41.25px;"
+            ><img
+                src="svgs/sdn50m.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+            <div
+              class="svg-container opacity-[0.9] z-[2]"
+              style="position:absolute;left:0;top:0;width:24.3px;height:37.75px;"
+            ><img
+                src="svgs/1b8m1fl.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+            <div
+              class="svg-container z-[3]"
+              style="position:absolute;left:0;top:0;width:20px;height:20px;"
+            ><img
+                src="svgs/rtu2ba.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+            <div
+              class="svg-container opacity-[0.55] z-[4]"
+              style="position:absolute;left:0;top:0;width:12.6px;height:14px;"
+            ><img
+                src="svgs/ftg8x.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+          </div>
+          <div
+            class="frame mid box-border flex flex-col gap-[1px] grow items-start min-h-0 min-w-0 overflow-hidden relative w-[218px]"
+            style="height:auto;flex-basis:218px;"
+          >
+            <div
+              class="text school relative text-left whitespace-pre"
+              style="width:auto;height:auto;"
+            ><span
+                class="font-bold leading-[22px] text-[16px] text-[rgb(32,36,74)]"
+                style="font-family:'Noto Sans SC', sans-serif;"
+              >星河大学</span></div>
+            <div
+              class="text subtitle relative text-left whitespace-pre"
+              style="width:auto;height:auto;"
+            ><span
+                class="font-normal leading-[18px] text-[13px] text-[rgb(91,97,133)]"
+                style="font-family:'Noto Sans SC', sans-serif;"
+              >看看你排第几</span></div>
+          </div>
+          <div
+            class="frame count-col box-border flex flex-col gap-[1px] items-end overflow-hidden relative"
+            style="width:auto;height:auto;"
+          >
+            <div
+              class="text count relative text-right whitespace-pre"
+              style="width:auto;height:auto;"
+            ><span
+                class="font-bold leading-[24px] text-[20px] text-[rgb(32,36,74)]"
+                style="font-family:'Noto Sans SC', sans-serif;"
+              >850</span></div>
+            <div
+              class="text count-label relative text-right whitespace-pre"
+              style="width:auto;height:auto;"
+            ><span
+                class="font-normal leading-[14px] text-[11px] text-[rgb(91,97,133)]"
+                style="font-family:'Noto Sans SC', sans-serif;"
+              >位同学</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.addEventListener('DOMContentLoaded', function() {
+        var baseWidth = 381;
+
+        function fit() {
+          var viewport = document.querySelector('.viewport');
+          if (!viewport) return;
+          var scale = window.innerWidth / baseWidth;
+          viewport.style.transform = 'scale(' + scale + ')';
+        }
+        fit();
+        window.addEventListener('resize', fit);
+      });
+    </script>
+  </body>
+
+</html>

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+
+  <head>
+    <meta charset="utf-8" />
+    <title>Exported Content</title>
+    <link
+      rel="preconnect"
+      href="https://fonts.googleapis.com"
+    >
+    <link
+      rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin
+    >
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@100;200;300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    >
+    <link
+      rel="stylesheet"
+      href="styles.css"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100vw;
+        min-height: 100vh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        background: #f0f0f0;
+      }
+
+      .viewport {
+        width: 1130px;
+        min-height: 104px;
+        transform-origin: top center;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="viewport">
+      <div class="content-layer">
+        <div class="frame absolute h-[96px] left-[0px] overflow-hidden rounded-[5px] top-[0px] w-[1122px]">
+          <div
+            class="frame trailingviewall absolute box-border flex items-center justify-between left-[0px] top-[0px] w-[358px] z-[1]"
+            style="height:auto;"
+          >
+            <div
+              class="text title basis-auto grow min-h-0 min-w-0 relative text-left w-[306px] whitespace-pre-wrap"
+              style="height:auto;"
+            ><span
+                class="font-bold leading-[24px] text-[17px] text-[rgb(32,36,74)]"
+                style="font-family:'Noto Sans SC', sans-serif;"
+              >继续学习</span></div>
+            <div
+              class="text action relative text-left whitespace-pre"
+              style="width:auto;height:auto;"
+            ><span
+                class="font-normal text-[13px] text-[rgb(91,97,133)]"
+                style="font-family:'Noto Sans SC', sans-serif;"
+              >查看全部</span></div>
+          </div>
+          <div
+            class="frame trailingplus absolute box-border flex items-center justify-between left-[382px] top-[0px] w-[358px] z-[2]"
+            style="height:auto;"
+          >
+            <div
+              class="text title basis-auto grow min-h-0 min-w-0 relative text-left w-[330px] whitespace-pre-wrap"
+              style="height:auto;"
+            ><span
+                class="font-bold leading-[24px] text-[17px] text-[rgb(32,36,74)]"
+                style="font-family:'Noto Sans SC', sans-serif;"
+              >继续学习</span></div>
+            <div class="frame plus-hit box-border flex h-[28px] items-center justify-center overflow-hidden relative w-[28px]">
+              <div class="frame plus h-[18px] overflow-hidden relative w-[18px]">
+                <div
+                  class="svg-container z-[1]"
+                  style="position:absolute;left:0;top:0;width:0.75px;height:11.25px;"
+                ><img
+                    src="svgs/j2b817.svg"
+                    alt=""
+                    style="display:block;width:100%;height:100%;"
+                  /></div>
+                <div
+                  class="svg-container z-[2]"
+                  style="position:absolute;left:0;top:0;width:11.25px;height:0.75px;"
+                ><img
+                    src="svgs/19tcun1.svg"
+                    alt=""
+                    style="display:block;width:100%;height:100%;"
+                  /></div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="frame trailingnone absolute box-border flex items-center justify-between left-[764px] top-[0px] w-[358px] z-[3]"
+            style="height:auto;"
+          >
+            <div
+              class="text title basis-auto grow min-h-0 min-w-0 relative text-left w-[358px] whitespace-pre-wrap"
+              style="height:auto;"
+            ><span
+                class="font-bold leading-[24px] text-[17px] text-[rgb(32,36,74)]"
+                style="font-family:'Noto Sans SC', sans-serif;"
+              >继续学习</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.addEventListener('DOMContentLoaded', function() {
+        var baseWidth = 1130;
+
+        function fit() {
+          var viewport = document.querySelector('.viewport');
+          if (!viewport) return;
+          var scale = window.innerWidth / baseWidth;
+          viewport.style.transform = 'scale(' + scale + ')';
+        }
+        fit();
+        window.addEventListener('resize', fit);
+      });
+    </script>
+  </body>
+
+</html>

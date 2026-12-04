@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+
+  <head>
+    <meta charset="utf-8" />
+    <title>Exported Content</title>
+    <link
+      rel="stylesheet"
+      href="styles.css"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100vw;
+        min-height: 100vh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        background: #f0f0f0;
+      }
+
+      .viewport {
+        width: 112px;
+        min-height: 48px;
+        transform-origin: top center;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="viewport">
+      <div class="content-layer">
+        <div class="frame absolute h-[40px] left-[0px] overflow-hidden rounded-[5px] top-[0px] w-[104px]">
+          <div
+            class="frame styledefault absolute box-border flex h-[40px] items-center justify-center left-[0px] overflow-hidden rounded-[20px] top-[0px] w-[40px] z-[1]"
+            style="background:rgb(255,255,255);box-shadow:0 1px 0 0 rgba(15,23,42,0.06),inset 0 0 0 1.5px rgb(228,232,245);"
+            data-layer-id="797:200"
+          >
+            <div class="frame icon h-[18px] overflow-hidden relative w-[18px]">
+              <div
+                class="svg-container z-[1]"
+                style="position:absolute;left:0;top:0;width:10.13px;height:10.13px;"
+              ><img
+                  src="svgs/1eq6wen.svg"
+                  alt=""
+                  style="display:block;width:100%;height:100%;"
+                /></div>
+              <div
+                class="svg-container z-[2]"
+                style="position:absolute;left:0;top:0;width:3.82px;height:3.83px;"
+              ><img
+                  src="svgs/1wzadbx.svg"
+                  alt=""
+                  style="display:block;width:100%;height:100%;"
+                /></div>
+            </div>
+            <div
+              class="svg-container badge overflow-hidden"
+              style="position:absolute;left:28px;top:2px;width:8px;height:8px;border-radius:50%;"
+            ><img
+                src="svgs/72ret4.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+          </div>
+          <div
+            class="frame styleghost absolute box-border flex h-[40px] items-center justify-center left-[64px] overflow-hidden rounded-[20px] top-[0px] w-[40px] z-[2]"
+            style="background:rgb(244,246,251);"
+          >
+            <div class="frame icon h-[18px] overflow-hidden relative w-[18px]">
+              <div
+                class="svg-container z-[1]"
+                style="position:absolute;left:0;top:0;width:10.13px;height:10.13px;"
+              ><img
+                  src="svgs/1eq6wen.svg"
+                  alt=""
+                  style="display:block;width:100%;height:100%;"
+                /></div>
+              <div
+                class="svg-container z-[2]"
+                style="position:absolute;left:0;top:0;width:3.82px;height:3.83px;"
+              ><img
+                  src="svgs/1wzadbx.svg"
+                  alt=""
+                  style="display:block;width:100%;height:100%;"
+                /></div>
+            </div>
+            <div
+              class="svg-container badge overflow-hidden"
+              style="position:absolute;left:28px;top:2px;width:8px;height:8px;border-radius:50%;"
+            ><img
+                src="svgs/72ret4.svg"
+                alt=""
+                style="display:block;width:100%;height:100%;"
+              /></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.addEventListener('DOMContentLoaded', function() {
+        var baseWidth = 112;
+
+        function fit() {
+          var viewport = document.querySelector('.viewport');
+          if (!viewport) return;
+          var scale = window.innerWidth / baseWidth;
+          viewport.style.transform = 'scale(' + scale + ')';
+        }
+        fit();
+        window.addEventListener('resize', fit);
+      });
+    </script>
+  </body>
+
+</html>
