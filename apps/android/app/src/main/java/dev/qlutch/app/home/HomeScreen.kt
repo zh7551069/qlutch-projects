@@ -622,13 +622,15 @@ private fun WantRow(onEntry: (String) -> Unit, onImport: (ImportEntry) -> Unit, 
                 onClick = { onImport(ImportEntry.Plus) },
                 scale = scale,
                 showEdge = false,
-                icon = { PublicIconMark(PublicIcon.Plus, Modifier.fillMaxSize()) },
+                iconSize = 20f,
+                icon = { HomeImportPlusMark(Modifier.fillMaxSize()) },
             )
             SearchCapsule(
                 text = query,
                 placeholder = "我想学…",
                 onChange = { query = it },
                 onClear = { query = "" },
+                showClear = query.isNotEmpty(),
                 onDone = { onEntry("我想学入口已留，搜索结果页不在本包") },
                 scale = scale,
                 widthPx = homeImportCapsuleWidthPx(contentDesign),
@@ -646,14 +648,21 @@ private fun QuickRow(onImport: (ImportEntry) -> Unit, scale: Float) {
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(designDp(HOME_IMPORT_GAP_PX, scale)),
         ) {
-            listOf("文件" to ImportEntry.File, "照片" to ImportEntry.Photo, "更多" to ImportEntry.More).forEach { (label, entry) ->
+            listOf(
+                Triple("文件", ImportEntry.File, HomeQuickIcon.File),
+                Triple("照片", ImportEntry.Photo, HomeQuickIcon.Photo),
+                Triple("更多", ImportEntry.More, HomeQuickIcon.More),
+            ).forEach { (label, entry, icon) ->
                 ActionButton(
                     type = ActionButtonType.Secondary,
                     label = label,
                     onClick = { onImport(entry) },
+                    icon = { HomeQuickIconMark(icon, Modifier.fillMaxSize()) },
                     scale = scale,
                     widthPx = widthPx,
                     showEdge = false,
+                    iconSize = 18f,
+                    heightPx = 42f,
                 )
             }
         }
