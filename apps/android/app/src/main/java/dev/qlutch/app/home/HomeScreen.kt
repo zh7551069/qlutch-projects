@@ -91,6 +91,8 @@ import dev.qlutch.app.flow.FlowLogic
 import dev.qlutch.app.flow.HttpIdentityApi
 import dev.qlutch.app.flow.WaitScreen
 import dev.qlutch.app.shell.PendingToast
+import dev.qlutch.app.ui.ActionButton
+import dev.qlutch.app.ui.ActionButtonType
 import dev.qlutch.app.ui.ChallengeCard
 import dev.qlutch.app.ui.CircleIconButton
 import dev.qlutch.app.ui.CircleIconStyle
@@ -106,10 +108,13 @@ import dev.qlutch.app.ui.PublicSidebar
 import dev.qlutch.app.ui.RecentTalkCard
 import dev.qlutch.app.ui.ResourceChip
 import dev.qlutch.app.ui.ResourceChipKind
+import dev.qlutch.app.ui.SearchCapsule
 import dev.qlutch.app.ui.SectionHeader
 import dev.qlutch.app.ui.SectionTrailing
 import dev.qlutch.app.ui.SidebarEntry
 import dev.qlutch.app.ui.TalkTone
+import dev.qlutch.app.ui.designDp
+import dev.qlutch.app.ui.publicContentScale
 import dev.qlutch.app.splash.ReduceMotion
 import kotlinx.coroutines.isActive
 
@@ -398,6 +403,7 @@ private fun HomeColumn(
         continueScroll.scrollTo(with(density) { view.continueOffset.dp.roundToPx() })
     }
     val bottomPad = if (drawer) 16.dp else HomeDockMetrics.clearance() + bottomInset + 20.dp
+    val importScale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
     Column(
         Modifier
             .fillMaxSize()
@@ -411,8 +417,8 @@ private fun HomeColumn(
         }
         TopBar(view, onOpenMenu)
         StudyFloat()
-        WantRow(onEntry, onImport)
-        QuickRow(onImport)
+        WantRow(onEntry, onImport, importScale)
+        QuickRow(onImport, importScale)
         SectionTitle("接着练", true) { onEntry("查看全部只留入口，落地页不在本包") }
         if (view.continueEmpty != null) {
             EmptyCopy(view.continueEmpty)
@@ -603,33 +609,75 @@ private fun rememberStudyCharacterDy(slotWidth: Float): Dp {
 }
 
 @Composable
-private fun WantRow(onEntry: (String) -> Unit, onImport: (ImportEntry) -> Unit) {
-    val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
-    Row(Modifier.fillMaxWidth().padding(end = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        CircleIconButton(
-            onClick = { onImport(ImportEntry.Plus) },
-            scale = scale,
-            icon = { PublicIconMark(PublicIcon.Plus, Modifier.fillMaxSize()) },
-        )
-        Box(Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(25.dp)).background(paper).clickable { onEntry("我想学入口已留，搜索结果页不在本包") }, contentAlignment = Alignment.CenterStart) {
-            Text("我想学…", color = muted, fontSize = 15.sp, modifier = Modifier.padding(start = 16.dp))
+private fun WantRow(onEntry: (String) -> Unit, onImport: (ImportEntry) -> Unit, scale: Float) {
+    var query by remember { mutableStateOf("") }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(end = 16.dp)) {
+        val contentDesign = homeImportContentDesign(maxWidth.value, scale)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(designDp(HOME_IMPORT_GAP_PX, scale)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CircleIconButton(
+                onClick = { onImport(ImportEntry.Plus) },
+                scale = scale,
+                showEdge = false,
+                icon = { PublicIconMark(PublicIcon.Plus, Modifier.fillMaxSize()) },
+            )
+            SearchCapsule(
+                text = query,
+                placeholder = "我想学…",
+                onChange = { query = it },
+                onClear = { query = "" },
+                onDone = { onEntry("我想学入口已留，搜索结果页不在本包") },
+                scale = scale,
+                widthPx = homeImportCapsuleWidthPx(contentDesign),
+                showEdge = false,
+            )
         }
     }
 }
 
 @Composable
-private fun QuickRow(onImport: (ImportEntry) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(end = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("文件" to ImportEntry.File, "照片" to ImportEntry.Photo, "更多" to ImportEntry.More).forEach { (label, entry) ->
-            Row(
-                Modifier.weight(1f).clip(RoundedCornerShape(25.dp)).background(paper).clickable { onImport(entry) }.padding(vertical = 12.dp),
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Text(label, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+private fun QuickRow(onImport: (ImportEntry) -> Unit, scale: Float) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(end = 16.dp)) {
+        val widthPx = homeImportQuickWidthPx(homeImportContentDesign(maxWidth.value, scale))
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(designDp(HOME_IMPORT_GAP_PX, scale)),
+        ) {
+            listOf("文件" to ImportEntry.File, "照片" to ImportEntry.Photo, "更多" to ImportEntry.More).forEach { (label, entry) ->
+                ActionButton(
+                    type = ActionButtonType.Secondary,
+                    label = label,
+                    onClick = { onImport(entry) },
+                    scale = scale,
+                    widthPx = widthPx,
+                    showEdge = false,
+                )
             }
         }
     }
 }
+
+/** Circle diameter on the home import row, in design pixels. */
+internal const val HOME_IMPORT_CIRCLE_PX = 40f
+
+/** Gap between the circle and the capsule, and between the quick entries. */
+internal const val HOME_IMPORT_GAP_PX = 8f
+
+internal fun homeImportContentDesign(rowWidthDp: Float, scale: Float): Float {
+    if (!rowWidthDp.isFinite() || rowWidthDp <= 0f || !scale.isFinite() || scale <= 0f) return 0f
+    return rowWidthDp / scale
+}
+
+/** Capsule design width: row content width minus the 40 circle and the gap. */
+internal fun homeImportCapsuleWidthPx(contentWidthDesign: Float): Float =
+    contentWidthDesign - HOME_IMPORT_CIRCLE_PX - HOME_IMPORT_GAP_PX
+
+/** Equal design width for the three secondary quick entries, after two gaps. */
+internal fun homeImportQuickWidthPx(contentWidthDesign: Float): Float =
+    (contentWidthDesign - HOME_IMPORT_GAP_PX * 2f) / 3f
 
 @Composable
 private fun SectionTitle(title: String, seeAll: Boolean, onSeeAll: () -> Unit) {

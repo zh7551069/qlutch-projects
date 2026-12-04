@@ -68,9 +68,9 @@ import dev.qlutch.app.R
  *
  * Written API (both clients use the same names and defaults):
  * - [CircleIconStyle] Default / Ghost. [CircleIconButton]: style, icon, badge (default off),
- *   diameter (default 40), onClick, scale.
+ *   diameter (default 40), onClick, scale, showEdge (default true, Default only).
  * - [SearchCapsule]: text, placeholder, onChange, onClear, showClear (default on),
- *   width 318, height 44.
+ *   width (default 318), height 44, showEdge (default true).
  * - [SectionTrailing] ViewAll / Plus / None. [SectionHeader]: title, trailing,
  *   viewAllLabel default "查看全部", onAction. Row is 358 by 24.
  * - [ResourceChipKind] Friends / Coins / Streak / StreakZero / Live.
@@ -79,8 +79,13 @@ import dev.qlutch.app.R
  *   [PublicAvatar]: shape, size, image, badge, edit, onEdit, onClick.
  *   Faces come from the locked 10 zoo slugs via [zooFaceRes].
  * - [ActionButtonType] Primary / Secondary / Text. [ActionButton]: type, label,
- *   enabled (default true), optional icon (Secondary default none), onClick.
+ *   enabled (default true), optional icon (Secondary default none), onClick,
+ *   showEdge (default true, Secondary only).
  *   Primary and Secondary default 358 by 52. Text height 52, width follows the label.
+ *
+ * showEdge true keeps the current outer stroke and outer shadow. false drops both and
+ * keeps the white fill. Ghost and Primary ignore it, so a caller cannot turn the
+ * primary shadow off through this flag.
  */
 
 internal object PublicTone {
@@ -285,20 +290,21 @@ internal fun CircleIconButton(
     badge: Boolean = false,
     diameter: Float = 40f,
     scale: Float = 1f,
+    showEdge: Boolean = true,
     icon: @Composable () -> Unit,
 ) {
     val d = { px: Float -> designDp(px, scale) }
     Box(modifier.size(d(diameter))) {
         val shape = CircleShape
-        val plate = if (style == CircleIconStyle.Default) {
-            Modifier
+        val plate = when {
+            style != CircleIconStyle.Default -> Modifier.fillMaxSize().clip(shape).background(PublicTone.ghost)
+            showEdge -> Modifier
                 .fillMaxSize()
                 .shadow(d(1f), shape, ambientColor = PublicTone.primaryShadow, spotColor = PublicTone.primaryShadow)
                 .clip(shape)
                 .background(PublicTone.white)
                 .border(d(1.5f), PublicTone.line, shape)
-        } else {
-            Modifier.fillMaxSize().clip(shape).background(PublicTone.ghost)
+            else -> Modifier.fillMaxSize().clip(shape).background(PublicTone.white)
         }
         Box(
             plate.clickable(
@@ -334,17 +340,20 @@ internal fun SearchCapsule(
     showClear: Boolean = true,
     onDone: (() -> Unit)? = null,
     scale: Float = 1f,
+    widthPx: Float = 318f,
+    showEdge: Boolean = true,
 ) {
     val d = { px: Float -> designDp(px, scale) }
     val shape = RoundedCornerShape(d(22f))
     val typed = text.isNotEmpty()
+    val edge = if (showEdge) Modifier.border(d(1.5f), PublicTone.line, shape) else Modifier
     Row(
         modifier
-            .width(d(318f))
+            .width(d(widthPx))
             .height(d(44f))
             .clip(shape)
             .background(PublicTone.white)
-            .border(d(1.5f), PublicTone.line, shape)
+            .then(edge)
             .padding(horizontal = d(16f)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(d(8f)),
@@ -450,6 +459,7 @@ internal fun ActionButton(
     icon: (@Composable () -> Unit)? = null,
     scale: Float = 1f,
     widthPx: Float? = if (type == ActionButtonType.Text) null else 358f,
+    showEdge: Boolean = true,
 ) {
     val d = { px: Float -> designDp(px, scale) }
     val height = d(52f)
@@ -469,7 +479,10 @@ internal fun ActionButton(
                 .clip(shape)
                 .background(fill)
         }
-        ActionButtonType.Secondary -> plate.clip(shape).background(PublicTone.white).border(d(1.5f), PublicTone.line, shape)
+        ActionButtonType.Secondary -> {
+            val filled = plate.clip(shape).background(PublicTone.white)
+            if (showEdge) filled.border(d(1.5f), PublicTone.line, shape) else filled
+        }
         ActionButtonType.Text -> plate
     }
     Row(
