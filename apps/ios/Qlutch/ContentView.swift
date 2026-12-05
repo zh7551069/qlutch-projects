@@ -72,7 +72,7 @@ struct RootView: View {
             Group {
                 switch tab {
                 case .home:
-                    HomeEditionSwitch(
+                    HomeScreen(
                         accessToken: accessToken,
                         onDrawerChange: { homeDrawer = $0 },
                         onImportChange: { homeImport = $0 },
