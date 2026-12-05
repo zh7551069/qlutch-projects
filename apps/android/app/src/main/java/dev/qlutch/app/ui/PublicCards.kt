@@ -635,7 +635,6 @@ internal data class SidebarEntry(
     val icon: @Composable () -> Unit,
 )
 
-@Composable
 /**
  * Pixels of a system inset that are still inside this view.
  * [edgeOnScreenPx] is how far the view's edge already sits inside the screen,
@@ -644,6 +643,7 @@ internal data class SidebarEntry(
 internal fun sidebarSafeExtra(systemInsetPx: Int, edgeOnScreenPx: Int): Int =
     (systemInsetPx - edgeOnScreenPx.coerceAtLeast(0)).coerceAtLeast(0)
 
+@Composable
 internal fun PublicSidebar(
     accountName: String,
     onSearch: () -> Unit,
