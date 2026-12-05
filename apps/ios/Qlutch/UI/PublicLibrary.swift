@@ -90,7 +90,7 @@ func publicRasterUIImage(_ name: String) -> UIImage? {
     return UIImage(named: name)
 }
 
-enum PublicIcon { case Back, Close, Menu, Plus, Search, Chevron, More, Edit, People, Flame }
+enum PublicIcon { case Back, Close, Menu, Plus, Search, Chevron, More, Edit, People, Flame, Settings, Message, Note }
 
 struct PublicIconMark: View {
     let icon: PublicIcon
@@ -152,9 +152,90 @@ struct PublicIconMark: View {
                 path.addCurve(to: p(12, 3), control1: p(6, 10), control2: p(12, 3))
                 path.closeSubpath()
                 context.fill(path, with: .color(tint))
+            case .Settings:
+                context.stroke(settingsGear(s), with: .color(tint), style: stroke)
+                let hole = s * 5.4 / 24
+                let origin = (s - hole) / 2
+                context.stroke(Path(ellipseIn: CGRect(x: origin, y: origin, width: hole, height: hole)), with: .color(tint), style: stroke)
+            case .Message:
+                context.stroke(messageBubble(s), with: .color(tint), style: stroke)
+            case .Note:
+                context.stroke(noteGlyph(s), with: .color(tint), style: stroke)
             }
         }
     }
+}
+
+private func settingsGear(_ s: CGFloat) -> Path {
+    var path = Path()
+    let cx = s / 2
+    let cy = s / 2
+    let teeth = 8
+    let valley = s * 6.35 / 24
+    let peak = s * 9.2 / 24
+    let step = Double.pi * 2 / Double(teeth)
+    let shoulder = step * 0.16
+    var moved = false
+    for i in 0..<teeth {
+        let mid = -Double.pi / 2 + Double(i) * step
+        let samples: [(Double, CGFloat)] = [
+            (mid - step / 2 + shoulder, valley),
+            (mid - shoulder, valley),
+            (mid - shoulder, peak),
+            (mid + shoulder, peak),
+            (mid + shoulder, valley),
+            (mid + step / 2 - shoulder, valley),
+        ]
+        for (angle, radius) in samples {
+            let point = CGPoint(x: cx + CGFloat(cos(angle)) * radius, y: cy + CGFloat(sin(angle)) * radius)
+            if !moved {
+                path.move(to: point)
+                moved = true
+            } else {
+                path.addLine(to: point)
+            }
+        }
+    }
+    path.closeSubpath()
+    return path
+}
+
+private func messageBubble(_ s: CGFloat) -> Path {
+    func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x / 24 * s, y: y / 24 * s) }
+    var path = Path()
+    path.move(to: q(7.2, 4.6))
+    path.addLine(to: q(16.8, 4.6))
+    path.addQuadCurve(to: q(20.8, 8.4), control: q(20.8, 4.6))
+    path.addLine(to: q(20.8, 12.4))
+    path.addQuadCurve(to: q(16.8, 16.2), control: q(20.8, 16.2))
+    path.addLine(to: q(12.4, 16.2))
+    path.addLine(to: q(8.2, 19.4))
+    path.addLine(to: q(9.4, 16.2))
+    path.addLine(to: q(7.2, 16.2))
+    path.addQuadCurve(to: q(3.2, 12.4), control: q(3.2, 16.2))
+    path.addLine(to: q(3.2, 8.4))
+    path.addQuadCurve(to: q(7.2, 4.6), control: q(3.2, 4.6))
+    path.closeSubpath()
+    return path
+}
+
+private func noteGlyph(_ s: CGFloat) -> Path {
+    func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x / 24 * s, y: y / 24 * s) }
+    var path = Path()
+    path.move(to: q(6.5, 4.5))
+    path.addLine(to: q(14, 4.5))
+    path.addLine(to: q(18, 8.5))
+    path.addLine(to: q(18, 19.5))
+    path.addLine(to: q(6.5, 19.5))
+    path.closeSubpath()
+    path.move(to: q(14, 4.5))
+    path.addLine(to: q(14, 8.5))
+    path.addLine(to: q(18, 8.5))
+    path.move(to: q(9.2, 12.4))
+    path.addLine(to: q(15.4, 12.4))
+    path.move(to: q(9.2, 15.8))
+    path.addLine(to: q(13.2, 15.8))
+    return path
 }
 
 enum CircleIconStyle { case Default, Ghost }

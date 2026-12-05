@@ -27,6 +27,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -63,9 +66,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.semantics.Role
@@ -109,6 +114,7 @@ import dev.qlutch.app.ui.RecentTalkCard
 import dev.qlutch.app.ui.ResourceChip
 import dev.qlutch.app.ui.ResourceChipKind
 import dev.qlutch.app.ui.SearchCapsule
+import dev.qlutch.app.ui.sidebarSafeExtra
 import dev.qlutch.app.ui.SectionHeader
 import dev.qlutch.app.ui.SectionTrailing
 import dev.qlutch.app.ui.SidebarEntry
@@ -249,8 +255,17 @@ fun HomeScreen(
             HomeDock(bottomInset, { notice = it }, onBeginLearn)
         }
         if (drawer) {
+            val density = LocalDensity.current
+            val statusTopPx = WindowInsets.statusBars.getTop(density)
+            val navBottomPx = WindowInsets.navigationBars.getBottom(density)
             Popup(properties = PopupProperties(focusable = true)) {
-                Sidebar(view.userLabel, onClose = { drawer = false }, onEntry = { notice = it })
+                Sidebar(
+                    view.userLabel,
+                    statusTopPx = statusTopPx,
+                    navBottomPx = navBottomPx,
+                    onClose = { drawer = false },
+                    onEntry = { notice = it },
+                )
             }
         }
         val openRecording = recording
@@ -999,23 +1014,47 @@ private fun decodeAsset(context: android.content.Context, name: String): ImageBi
 }
 
 @Composable
-private fun Sidebar(userLabel: String, onClose: () -> Unit, onEntry: (String) -> Unit) {
+private fun Sidebar(
+    userLabel: String,
+    statusTopPx: Int,
+    navBottomPx: Int,
+    onClose: () -> Unit,
+    onEntry: (String) -> Unit,
+) {
     val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
-    PublicSidebar(
-        accountName = userLabel,
-        onSearch = { onEntry("搜索入口已留，结果页不在本包") },
-        onClose = onClose,
-        scale = scale,
-        avatar = { HomeAsset(HomeArt.sidebarAvatar, Modifier.fillMaxSize(), crop = true) },
-        wordmark = { PublicRasterImage(PublicRaster.Wordmark, Modifier.fillMaxSize()) },
-        items = listOf(
-            SidebarEntry("邀请好友", "把 Qlutch 推荐给同学或同事", { onEntry("邀请好友只留入口，分享链路不在本包"); onClose() }, { PublicIconMark(PublicIcon.People, Modifier.fillMaxSize()) }),
-            SidebarEntry("设置", null, { onEntry("设置入口已留，设置页不在本包"); onClose() }, { PublicIconMark(PublicIcon.Menu, Modifier.fillMaxSize()) }),
-        ),
-        historyTitle = "历史",
-        history = listOf(
-            SidebarEntry("错题复习", "逐步讲解", { onEntry("错题复习入口已留"); onClose() }, { PublicIconMark(PublicIcon.Edit, Modifier.fillMaxSize()) }),
-            SidebarEntry("最近对话", "对话", { onEntry("最近对话入口已留"); onClose() }, { PublicIconMark(PublicIcon.More, Modifier.fillMaxSize()) }),
-        ),
-    )
+    val density = LocalDensity.current
+    val view = LocalView.current
+    var safeTop by remember { mutableStateOf(with(density) { statusTopPx.toDp() }) }
+    var safeBottom by remember { mutableStateOf(with(density) { navBottomPx.toDp() }) }
+    Box(
+        Modifier.fillMaxSize().onGloballyPositioned {
+            val pos = IntArray(2)
+            view.getLocationOnScreen(pos)
+            val topExtra = sidebarSafeExtra(statusTopPx, pos[1])
+            val bottomGap = (view.rootView.height - (pos[1] + view.height)).coerceAtLeast(0)
+            val bottomExtra = sidebarSafeExtra(navBottomPx, bottomGap)
+            safeTop = with(density) { topExtra.toDp() }
+            safeBottom = with(density) { bottomExtra.toDp() }
+        },
+    ) {
+        PublicSidebar(
+            accountName = userLabel,
+            onSearch = { onEntry("搜索入口已留，结果页不在本包") },
+            onClose = onClose,
+            scale = scale,
+            safeTop = safeTop,
+            safeBottom = safeBottom,
+            avatar = { HomeAsset(HomeArt.sidebarAvatar, Modifier.fillMaxSize(), crop = true) },
+            wordmark = { PublicRasterImage(PublicRaster.Wordmark, Modifier.fillMaxSize()) },
+            items = listOf(
+                SidebarEntry("邀请好友", "把 Qlutch 推荐给同学或同事", { onEntry("邀请好友只留入口，分享链路不在本包"); onClose() }, { PublicIconMark(PublicIcon.People, Modifier.fillMaxSize()) }),
+                SidebarEntry("设置", null, { onEntry("设置入口已留，设置页不在本包"); onClose() }, { PublicIconMark(PublicIcon.Settings, Modifier.fillMaxSize()) }),
+            ),
+            historyTitle = "历史",
+            history = listOf(
+                SidebarEntry("错题复习", "逐步讲解", { onEntry("错题复习入口已留"); onClose() }, { PublicIconMark(PublicIcon.Note, Modifier.fillMaxSize()) }),
+                SidebarEntry("最近对话", "对话", { onEntry("最近对话入口已留"); onClose() }, { PublicIconMark(PublicIcon.Message, Modifier.fillMaxSize()) }),
+            ),
+        )
+    }
 }

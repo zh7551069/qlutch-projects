@@ -37,6 +37,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -202,7 +204,9 @@ internal fun ZooFace(slug: String?, modifier: Modifier = Modifier) {
     }
 }
 
-internal enum class PublicIcon { Back, Close, Menu, Plus, Search, Chevron, More, Edit, People, Flame }
+internal enum class PublicIcon {
+    Back, Close, Menu, Plus, Search, Chevron, More, Edit, People, Flame, Settings, Message, Note,
+}
 
 @Composable
 internal fun PublicIconMark(icon: PublicIcon, modifier: Modifier = Modifier, tint: Color = PublicTone.ink) {
@@ -284,7 +288,92 @@ internal fun PublicIconMark(icon: PublicIcon, modifier: Modifier = Modifier, tin
                 }
                 drawPath(path, tint)
             }
+            PublicIcon.Settings -> {
+                drawPath(settingsGear(s), tint, style = stroke)
+                drawCircle(tint, radius = s * (2.7f / 24f), center = p(12f, 12f), style = stroke)
+            }
+            PublicIcon.Message -> drawPath(messageBubble(s), tint, style = stroke)
+            PublicIcon.Note -> drawPath(noteGlyph(s), tint, style = stroke)
         }
+    }
+}
+
+/** Outer cog of the line settings icon: one outline, inner hole drawn separately. */
+private fun settingsGear(s: Float): Path {
+    val path = Path()
+    val cx = s / 2f
+    val cy = s / 2f
+    val teeth = 8
+    val valley = s * (6.35f / 24f)
+    val peak = s * (9.2f / 24f)
+    val step = (Math.PI * 2.0 / teeth).toFloat()
+    val shoulder = step * 0.16f
+    var moved = false
+    for (i in 0 until teeth) {
+        val mid = -Math.PI.toFloat() / 2f + i * step
+        val samples = arrayOf(
+            mid - step / 2f + shoulder to valley,
+            mid - shoulder to valley,
+            mid - shoulder to peak,
+            mid + shoulder to peak,
+            mid + shoulder to valley,
+            mid + step / 2f - shoulder to valley,
+        )
+        for ((angle, radius) in samples) {
+            val x = cx + cos(angle) * radius
+            val y = cy + sin(angle) * radius
+            if (!moved) {
+                path.moveTo(x, y)
+                moved = true
+            } else {
+                path.lineTo(x, y)
+            }
+        }
+    }
+    path.close()
+    return path
+}
+
+/** Single speech-bubble contour. Bounds follow the line message icon, about 17.6 by 14.7 in a 24 box. */
+private fun messageBubble(s: Float): Path {
+    fun q(x: Float, y: Float) = Offset(x / 24f * s, y / 24f * s)
+    return Path().apply {
+        moveTo(q(7.2f, 4.6f).x, q(7.2f, 4.6f).y)
+        lineTo(q(16.8f, 4.6f).x, q(16.8f, 4.6f).y)
+        quadraticTo(q(20.8f, 4.6f).x, q(20.8f, 4.6f).y, q(20.8f, 8.4f).x, q(20.8f, 8.4f).y)
+        lineTo(q(20.8f, 12.4f).x, q(20.8f, 12.4f).y)
+        quadraticTo(q(20.8f, 16.2f).x, q(20.8f, 16.2f).y, q(16.8f, 16.2f).x, q(16.8f, 16.2f).y)
+        lineTo(q(12.4f, 16.2f).x, q(12.4f, 16.2f).y)
+        lineTo(q(8.2f, 19.4f).x, q(8.2f, 19.4f).y)
+        lineTo(q(9.4f, 16.2f).x, q(9.4f, 16.2f).y)
+        lineTo(q(7.2f, 16.2f).x, q(7.2f, 16.2f).y)
+        quadraticTo(q(3.2f, 16.2f).x, q(3.2f, 16.2f).y, q(3.2f, 12.4f).x, q(3.2f, 12.4f).y)
+        lineTo(q(3.2f, 8.4f).x, q(3.2f, 8.4f).y)
+        quadraticTo(q(3.2f, 4.6f).x, q(3.2f, 4.6f).y, q(7.2f, 4.6f).x, q(7.2f, 4.6f).y)
+        close()
+    }
+}
+
+/**
+ * Note page, folded corner, and two writing lines.
+ * The drawer export stacks three vectors for this glyph and does not name a line icon.
+ */
+private fun noteGlyph(s: Float): Path {
+    fun q(x: Float, y: Float) = Offset(x / 24f * s, y / 24f * s)
+    return Path().apply {
+        moveTo(q(6.5f, 4.5f).x, q(6.5f, 4.5f).y)
+        lineTo(q(14f, 4.5f).x, q(14f, 4.5f).y)
+        lineTo(q(18f, 8.5f).x, q(18f, 8.5f).y)
+        lineTo(q(18f, 19.5f).x, q(18f, 19.5f).y)
+        lineTo(q(6.5f, 19.5f).x, q(6.5f, 19.5f).y)
+        close()
+        moveTo(q(14f, 4.5f).x, q(14f, 4.5f).y)
+        lineTo(q(14f, 8.5f).x, q(14f, 8.5f).y)
+        lineTo(q(18f, 8.5f).x, q(18f, 8.5f).y)
+        moveTo(q(9.2f, 12.4f).x, q(9.2f, 12.4f).y)
+        lineTo(q(15.4f, 12.4f).x, q(15.4f, 12.4f).y)
+        moveTo(q(9.2f, 15.8f).x, q(9.2f, 15.8f).y)
+        lineTo(q(13.2f, 15.8f).x, q(13.2f, 15.8f).y)
     }
 }
 

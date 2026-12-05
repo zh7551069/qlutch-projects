@@ -580,17 +580,16 @@ private struct Sidebar: View {
             onClose: onClose,
             items: [
                 SidebarEntry(title: "邀请好友", subtitle: "把 Qlutch 推荐给同学或同事", onClick: { onEntry("邀请好友只留入口，分享链路不在本包"); onClose() }, icon: AnyView(PublicIconMark(icon: .People))),
-                SidebarEntry(title: "设置", onClick: { onEntry("设置入口已留，设置页不在本包"); onClose() }, icon: AnyView(PublicIconMark(icon: .Menu))),
+                SidebarEntry(title: "设置", onClick: { onEntry("设置入口已留，设置页不在本包"); onClose() }, icon: AnyView(PublicIconMark(icon: .Settings))),
             ],
             historyTitle: "历史",
             history: [
-                SidebarEntry(title: "错题复习", subtitle: "逐步讲解", onClick: { onEntry("错题复习入口已留"); onClose() }, icon: AnyView(PublicIconMark(icon: .Edit))),
-                SidebarEntry(title: "最近对话", subtitle: "对话", onClick: { onEntry("最近对话入口已留"); onClose() }, icon: AnyView(PublicIconMark(icon: .More))),
+                SidebarEntry(title: "错题复习", subtitle: "逐步讲解", onClick: { onEntry("错题复习入口已留"); onClose() }, icon: AnyView(PublicIconMark(icon: .Note))),
+                SidebarEntry(title: "最近对话", subtitle: "对话", onClick: { onEntry("最近对话入口已留"); onClose() }, icon: AnyView(PublicIconMark(icon: .Message))),
             ],
             avatar: { HomeAsset(name: HomeArt.sidebarAvatar, crop: true) },
             wordmark: { PublicRasterImage(asset: .wordmark) }
         )
-        .ignoresSafeArea()
     }
 }
 
