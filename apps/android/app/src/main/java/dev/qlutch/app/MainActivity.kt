@@ -47,7 +47,7 @@ import dev.qlutch.app.home.BridgeTab
 import dev.qlutch.app.home.HomeArt
 import dev.qlutch.app.home.PackLink
 import dev.qlutch.app.home.PackPage
-import dev.qlutch.app.home.HomeScreen
+import dev.qlutch.app.home.HomeEditionHost
 import dev.qlutch.app.home.TabBarSpec
 import dev.qlutch.app.home.TabCenterBump
 import dev.qlutch.app.home.TabKind
@@ -151,7 +151,7 @@ private fun Shell(accessToken: String) {
         } else if (!openedPack.isNullOrEmpty() && accessToken.isNotEmpty()) {
             PackPage(accessToken, openedPack.orEmpty(), onLeave = { openedPack = null }, onAuthExpired = onAuthExpired)
         } else if (selected == 0) {
-            HomeScreen(
+            HomeEditionHost(
                 accessToken = accessToken,
                 bottomInset = bottomInset,
                 onDrawerChange = { homeDrawer = it },
