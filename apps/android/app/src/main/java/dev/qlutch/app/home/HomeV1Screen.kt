@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -219,7 +220,7 @@ internal fun HomeV1Screen(
     var notice by remember { mutableStateOf("") }
     var importEntry by remember { mutableStateOf<ImportEntry?>(null) }
     var recording by remember { mutableStateOf<KnownPack?>(null) }
-    var mining by remember { mutableStateOf<MiningJob?>(null) }
+    var mining by remember { mutableStateOf<MiningJobV1?>(null) }
     var miningError by remember { mutableStateOf("") }
     var miningBusy by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -389,7 +390,7 @@ internal fun HomeV1Screen(
                     importEntry = null
                     miningError = ""
                     miningBusy = false
-                    mining = MiningJob(jobId, packId, materialId, 0)
+                    mining = MiningJobV1(jobId, packId, materialId, 0)
                 },
             )
         }
@@ -929,9 +930,9 @@ private fun PlusMark(modifier: Modifier) {
 private fun CrystalRing(modifier: Modifier) {
     Canvas(modifier) {
         val unit = size.minDimension / 26f
-        drawCrystal(0.73f, 0.1f, 24.54f, 25.8f, 25f, 26f, CRYSTAL_TRACK, unit, 1f)
-        drawCrystal(3.16f, 2.65f, 19.69f, 20.7f, 20f, 21f, CRYSTAL_INNER, unit, 1f)
-        drawCrystal(13f, 0.1f, 12.27f, 24.57f, 13f, 25f, CRYSTAL_FILL, unit, 1f)
+        drawCrystal(0.73f, 0.1f, 24.54f, 25.8f, 25f, 26f, crystalTrack, unit, 1f)
+        drawCrystal(3.16f, 2.65f, 19.69f, 20.7f, 20f, 21f, crystalInner, unit, 1f)
+        drawCrystal(13f, 0.1f, 12.27f, 24.57f, 13f, 25f, crystalFill, unit, 1f)
         drawCrystal(13f, 2.85f, 9.65f, 19.33f, 10f, 20f, Color(0xFF0F172A), unit, 0.14f)
     }
 }
@@ -1042,7 +1043,7 @@ private fun packRows(view: HomePresentation): List<V1Pack> {
     }
 }
 
-private data class MiningJob(val jobId: String, val packId: String, val materialId: String, val generation: Int)
+private data class MiningJobV1(val jobId: String, val packId: String, val materialId: String, val generation: Int)
 
 private sealed class HomeV1Fetch {
     data class Ready(val presentation: HomePresentation, val packs: List<KnownPack>) : HomeV1Fetch()
@@ -1070,7 +1071,7 @@ private fun loadHomeV1(accessToken: String): HomeV1Fetch {
     }
 }
 
-private fun retryMiningV1(accessToken: String, current: MiningJob, onResult: (MiningJob?, Boolean, String) -> Unit) {
+private fun retryMiningV1(accessToken: String, current: MiningJobV1, onResult: (MiningJobV1?, Boolean, String) -> Unit) {
     onResult(null, true, "")
     Thread {
         val job = HttpIdentityApi(ApiConfig.BASE_URL).createImport(
