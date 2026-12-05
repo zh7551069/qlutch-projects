@@ -571,10 +571,10 @@ private fun Chip(image: String?, label: String) {
 }
 
 @Composable
-private fun StudyFloat() {
-    BoxWithConstraints(Modifier.width(HomeRules.STUDY_SLOT_WIDTH.dp).background(page)) {
-        val slotWidth = min(maxWidth.value, HomeRules.STUDY_SLOT_WIDTH)
-        val place = HomeRules.studyPlacement(slotWidth)
+internal fun StudyFloat(slotWidth: Float = HomeRules.STUDY_SLOT_WIDTH) {
+    BoxWithConstraints(Modifier.width(slotWidth.dp).background(page)) {
+        val fitted = min(maxWidth.value, slotWidth)
+        val place = HomeRules.studyPlacement(fitted)
         val dy = rememberStudyCharacterDy(place.slotWidth)
         Box(Modifier.size(place.slotWidth.dp, place.slotHeight.dp)) {
             HomeAsset(HomeArt.map, Modifier.size(place.slotWidth.dp, place.slotHeight.dp))

@@ -349,11 +349,12 @@ struct HomeScreen: View {
     }
 }
 
-private struct StudyFloat: View {
+struct StudyFloat: View {
+    var slotWidth: Double = HomeRules.studySlotWidth
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let place = HomeRules.studyPlacement(slotWidth: HomeRules.studySlotWidth)
+        let place = HomeRules.studyPlacement(slotWidth: slotWidth)
         TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { timeline in
             let dy = reduceMotion ? 0 : HomeRules.floatOffset(
                 elapsed: timeline.date.timeIntervalSinceReferenceDate,
