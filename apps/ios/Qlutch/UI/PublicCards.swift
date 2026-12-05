@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum PackLayout { case HorizontalCard, ListRow, ChatPreview }
 enum PackOwner { case Mine, Others }
@@ -345,28 +346,32 @@ struct PublicListRow<Icon: View>: View {
     @ViewBuilder var icon: () -> Icon
 
     var body: some View {
-        let height: CGFloat = (kind == .ChevronSub || !(subtitle ?? "").isEmpty) ? 68 : 66
         Button(action: onClick) {
             HStack(spacing: 12 * scale) {
                 icon().frame(width: 18 * scale, height: 18 * scale)
                     .frame(width: 36 * scale, height: 36 * scale)
                     .background(PublicTone.ghost, in: Circle())
                 VStack(alignment: .leading, spacing: 2 * scale) {
-                    Text(title).font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
+                    Text(title)
+                        .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                        .foregroundStyle(PublicTone.ink)
+                        .lineLimit(1)
+                        .frame(height: 22 * scale, alignment: .center)
                     if kind == .ChevronSub, let subtitle, !subtitle.isEmpty {
                         Text(subtitle).font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)
                 if showChevron {
-                    PublicIconMark(icon: .Chevron, tint: PublicTone.muted.opacity(0.5)).frame(width: 16 * scale, height: 16 * scale)
+                    PublicIconMark(icon: .Chevron, tint: PublicTone.ink.opacity(0.5)).frame(width: 16 * scale, height: 16 * scale)
                 }
             }
             .padding(.horizontal, 16 * scale)
+            .padding(.vertical, 14 * scale)
             .frame(maxWidth: matchParentWidth ? .infinity : nil)
-            .frame(width: matchParentWidth ? nil : 358 * scale, height: height * scale)
+            .frame(width: matchParentWidth ? nil : 358 * scale)
             .background(PublicTone.white)
-            .overlay(RoundedRectangle(cornerRadius: 0).stroke(PublicTone.line, lineWidth: 1 * scale))
+            .overlay(Rectangle().strokeBorder(PublicTone.line, lineWidth: 1 * scale))
         }
         .buttonStyle(.plain)
     }
@@ -488,45 +493,61 @@ struct PublicSidebar<Face: View, Mark: View>: View {
     @ViewBuilder var wordmark: () -> Mark
 
     var body: some View {
-        HStack(spacing: 0) {
+        let insets = keyWindowSafeInsets()
+        ZStack(alignment: .leading) {
+            Color.black.opacity(0.4)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onClose)
             VStack(alignment: .leading, spacing: 8 * scale) {
-                wordmark().frame(width: 111 * scale, height: 28 * scale)
+                wordmark().frame(width: 111 * scale, height: 28 * scale, alignment: .leading)
                 ForEach(Array(items.enumerated()), id: \.offset) { _, entry in
                     row(entry)
                 }
-                HStack {
-                    Text(historyTitle).font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale)).foregroundStyle(PublicTone.ink)
-                    Spacer()
+                HStack(spacing: 8 * scale) {
+                    Text(historyTitle)
+                        .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                        .foregroundStyle(PublicTone.ink)
+                        .fixedSize(horizontal: true, vertical: false)
                     CircleIconButton(style: .Ghost, scale: scale, action: onSearch) {
                         PublicIconMark(icon: .Search)
                     }
+                    Spacer(minLength: 0)
                 }
-                .frame(height: 40 * scale)
+                .padding(.top, 8 * scale)
                 ForEach(Array(history.enumerated()), id: \.offset) { _, entry in
                     row(entry)
                 }
                 Spacer(minLength: 0)
-                HStack(spacing: 8 * scale) {
-                    avatar().frame(width: 28 * scale, height: 28 * scale).clipShape(Circle())
-                    Text(accountName).font(qlutchFont("NotoSansSC-ExtraBold", 14 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
+                HStack(spacing: 0) {
+                    HStack(spacing: 8 * scale) {
+                        avatar().frame(width: 28 * scale, height: 28 * scale).clipShape(Circle()).layoutPriority(1)
+                        Text(accountName)
+                            .font(qlutchFont("NotoSansSC-ExtraBold", 14 * scale))
+                            .foregroundStyle(PublicTone.ink)
+                            .lineLimit(1)
+                    }
+                    .padding(.leading, 8 * scale)
+                    .padding(.trailing, 14 * scale)
+                    .padding(.vertical, 8 * scale)
+                    .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 22 * scale))
+                    .overlay(RoundedRectangle(cornerRadius: 22 * scale).strokeBorder(PublicTone.line, lineWidth: 1.5 * scale))
+                    .shadow(color: PublicTone.navy.opacity(0.08), radius: 12 * scale, x: 0, y: 4 * scale)
+                    .layoutPriority(1)
+                    Spacer(minLength: 0)
                 }
-                .padding(.leading, 8 * scale)
-                .padding(.trailing, 14 * scale)
-                .padding(.vertical, 8 * scale)
-                .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 22 * scale))
-                .overlay(RoundedRectangle(cornerRadius: 22 * scale).stroke(PublicTone.line, lineWidth: 1.5 * scale))
             }
             .padding(.leading, 16 * scale)
             .padding(.trailing, 12 * scale)
-            .padding(.vertical, 20 * scale)
-            .frame(width: 300 * scale, alignment: .leading)
-            .frame(maxHeight: .infinity)
+            .padding(.top, 20 * scale + insets.top)
+            .padding(.bottom, 20 * scale + insets.bottom)
+            .frame(width: 300 * scale, alignment: .topLeading)
+            .frame(maxHeight: .infinity, alignment: .top)
             .background(PublicTone.white)
-            .shadow(color: PublicTone.navy.opacity(0.16), radius: 12 * scale, x: 8 * scale)
-            Color.black.opacity(0.4)
-                .contentShape(Rectangle())
-                .onTapGesture(perform: onClose)
+            .shadow(color: PublicTone.navy.opacity(0.16), radius: 24 * scale, x: 8 * scale, y: 0)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .ignoresSafeArea()
     }
 
     private func row(_ entry: SidebarEntry) -> some View {
@@ -541,4 +562,10 @@ struct PublicSidebar<Face: View, Mark: View>: View {
             entry.icon
         }
     }
+}
+
+private func keyWindowSafeInsets() -> UIEdgeInsets {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow)
+    return window?.safeAreaInsets ?? .zero
 }

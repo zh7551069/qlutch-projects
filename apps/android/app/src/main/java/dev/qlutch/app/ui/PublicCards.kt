@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -25,11 +26,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 
 /**
@@ -471,19 +482,26 @@ internal fun PublicListRow(
     scale: Float = 1f,
 ) {
     val d = { px: Float -> designDp(px, scale) }
-    val height = if (kind == ListRowKind.ChevronSub || !subtitle.isNullOrEmpty()) 68f else 66f
     val sized = if (matchParentWidth) modifier.fillMaxWidth() else modifier.width(d(358f))
     Row(
         sized
-            .requiredHeight(d(height))
-            .border(d(1f), PublicTone.line, RoundedCornerShape(d(0f)))
             .background(PublicTone.white)
+            .drawWithContent {
+                drawContent()
+                val stroke = d(1f).toPx()
+                drawRect(
+                    color = PublicTone.line,
+                    topLeft = Offset(stroke / 2f, stroke / 2f),
+                    size = Size(size.width - stroke, size.height - stroke),
+                    style = Stroke(width = stroke),
+                )
+            }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick,
             )
-            .padding(horizontal = d(16f)),
+            .padding(horizontal = d(16f), vertical = d(14f)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(d(12f)),
     ) {
@@ -500,7 +518,7 @@ internal fun PublicListRow(
             }
         }
         if (showChevron) {
-            PublicIconMark(PublicIcon.Chevron, Modifier.size(d(16f)), PublicTone.muted.copy(alpha = 0.5f))
+            PublicIconMark(PublicIcon.Chevron, Modifier.size(d(16f)), PublicTone.ink.copy(alpha = 0.5f))
         }
     }
 }
@@ -618,6 +636,14 @@ internal data class SidebarEntry(
 )
 
 @Composable
+/**
+ * Pixels of a system inset that are still inside this view.
+ * [edgeOnScreenPx] is how far the view's edge already sits inside the screen,
+ * so a view that starts below the status bar does not pad that inset again.
+ */
+internal fun sidebarSafeExtra(systemInsetPx: Int, edgeOnScreenPx: Int): Int =
+    (systemInsetPx - edgeOnScreenPx.coerceAtLeast(0)).coerceAtLeast(0)
+
 internal fun PublicSidebar(
     accountName: String,
     onSearch: () -> Unit,
@@ -629,17 +655,41 @@ internal fun PublicSidebar(
     history: List<SidebarEntry>,
     modifier: Modifier = Modifier,
     scale: Float = 1f,
+    safeTop: Dp = 0.dp,
+    safeBottom: Dp = 0.dp,
 ) {
     val d = { px: Float -> designDp(px, scale) }
-    Row(modifier.fillMaxSize()) {
+    val chipShape = RoundedCornerShape(d(22f))
+    Box(modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color(0x660F172A))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onClose,
+                ),
+        )
         Column(
             Modifier
+                .align(Alignment.CenterStart)
                 .width(d(300f))
                 .fillMaxHeight()
-                .shadow(d(8f))
+                .dropShadow(
+                    RectangleShape,
+                    Shadow(
+                        radius = d(24f),
+                        spread = 0.dp,
+                        offset = DpOffset(d(8f), 0.dp),
+                        color = PublicTone.navy,
+                        alpha = 0.16f,
+                    ),
+                )
                 .background(PublicTone.white)
-                .padding(start = d(16f), end = d(12f), top = d(20f), bottom = d(20f)),
+                .padding(start = d(16f), end = d(12f), top = d(20f) + safeTop, bottom = d(20f) + safeBottom),
             verticalArrangement = Arrangement.spacedBy(d(8f)),
+            horizontalAlignment = Alignment.Start,
         ) {
             Box(Modifier.height(d(28f)).width(d(111f))) { wordmark() }
             items.forEach { entry ->
@@ -654,9 +704,9 @@ internal fun PublicSidebar(
                 )
             }
             Row(
-                Modifier.fillMaxWidth().height(d(40f)),
+                Modifier.padding(top = d(8f)),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(d(8f)),
             ) {
                 Text(historyTitle, style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start))
                 CircleIconButton(
@@ -680,27 +730,43 @@ internal fun PublicSidebar(
             Spacer(Modifier.weight(1f))
             Row(
                 Modifier
-                    .clip(RoundedCornerShape(d(22f)))
-                    .background(PublicTone.white)
-                    .border(d(1.5f), PublicTone.line, RoundedCornerShape(d(22f)))
+                    .wrapContentWidth(Alignment.Start)
+                    .dropShadow(
+                        chipShape,
+                        Shadow(
+                            radius = d(12f),
+                            spread = 0.dp,
+                            offset = DpOffset(0.dp, d(4f)),
+                            color = PublicTone.navy,
+                            alpha = 0.08f,
+                        ),
+                    )
+                    .background(PublicTone.white, chipShape)
+                    .drawWithContent {
+                        drawContent()
+                        val stroke = d(1.5f).toPx()
+                        val inset = stroke / 2f
+                        drawRoundRect(
+                            color = PublicTone.line,
+                            topLeft = Offset(inset, inset),
+                            size = Size(size.width - stroke, size.height - stroke),
+                            cornerRadius = CornerRadius((d(22f).toPx() - inset).coerceAtLeast(0f)),
+                            style = Stroke(width = stroke),
+                        )
+                    }
                     .padding(start = d(8f), end = d(14f), top = d(8f), bottom = d(8f)),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(d(8f)),
             ) {
                 Box(Modifier.size(d(28f)).clip(CircleShape)) { avatar() }
-                Text(accountName, style = publicText(14f * scale, PublicTone.ink, PublicBold, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    accountName,
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = publicText(14f * scale, PublicTone.ink, PublicBold, TextAlign.Start),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
-        Box(
-            Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .background(Color(0x660F172A))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onClose,
-                ),
-        )
     }
 }
