@@ -105,45 +105,17 @@ struct PublicIconMark: View {
             case .Back:
                 path.move(to: p(14.5, 5)); path.addLine(to: p(8, 12)); path.addLine(to: p(14.5, 19))
                 context.stroke(path, with: .color(tint), style: stroke)
-            case .Close:
-                path.move(to: p(6, 6)); path.addLine(to: p(18, 18))
-                var other = Path(); other.move(to: p(18, 6)); other.addLine(to: p(6, 18))
-                context.stroke(path, with: .color(tint), style: stroke)
-                context.stroke(other, with: .color(tint), style: stroke)
-            case .Menu:
-                for y in [7.0, 12.0, 17.0] {
-                    var line = Path(); line.move(to: p(5, y)); line.addLine(to: p(19, y))
-                    context.stroke(line, with: .color(tint), style: stroke)
-                }
-            case .Plus:
-                path.move(to: p(12, 5)); path.addLine(to: p(12, 19))
-                var bar = Path(); bar.move(to: p(5, 12)); bar.addLine(to: p(19, 12))
-                context.stroke(path, with: .color(tint), style: stroke)
-                context.stroke(bar, with: .color(tint), style: stroke)
-            case .Search:
-                let rect = CGRect(x: p(4, 4).x, y: p(4, 4).y, width: s * 13 / 24, height: s * 13 / 24)
-                context.stroke(Path(ellipseIn: rect), with: .color(tint), style: stroke)
-                var handle = Path(); handle.move(to: p(15.2, 15.2)); handle.addLine(to: p(19, 19))
-                context.stroke(handle, with: .color(tint), style: stroke)
-            case .Chevron:
-                path.move(to: p(9, 6)); path.addLine(to: p(15, 12)); path.addLine(to: p(9, 18))
-                context.stroke(path, with: .color(tint), style: stroke)
-            case .More:
-                for y in [6.5, 12.0, 17.5] {
-                    let dot = CGRect(x: p(12, y).x - s * 1.6 / 24, y: p(12, y).y - s * 1.6 / 24, width: s * 3.2 / 24, height: s * 3.2 / 24)
-                    context.fill(Path(ellipseIn: dot), with: .color(tint))
-                }
+            case .Close: phosphorFill(context, .x, tint, size)
+            case .Menu: phosphorFill(context, .list, tint, size)
+            case .Plus: phosphorFill(context, .plus, tint, size)
+            case .Search: phosphorFill(context, .magnifyingGlass, tint, size)
+            case .Chevron: phosphorFill(context, .caretRight, tint, size)
+            case .More: phosphorFill(context, .dotsThreeVertical, tint, size)
             case .Edit:
                 path.move(to: p(14, 5)); path.addLine(to: p(19, 10)); path.addLine(to: p(9, 20))
                 path.addLine(to: p(4, 20)); path.addLine(to: p(4, 15)); path.closeSubpath()
                 context.stroke(path, with: .color(tint), style: stroke)
-            case .People:
-                context.stroke(Path(ellipseIn: CGRect(x: p(5.8, 4.8).x, y: p(5.8, 4.8).y, width: s * 6.4 / 24, height: s * 6.4 / 24)), with: .color(tint), style: stroke)
-                context.stroke(Path(ellipseIn: CGRect(x: p(13.4, 6.4).x, y: p(13.4, 6.4).y, width: s * 5.2 / 24, height: s * 5.2 / 24)), with: .color(tint), style: stroke)
-                var body = Path(); body.move(to: p(3.5, 19)); body.addQuadCurve(to: p(14, 19), control: p(9, 13.5))
-                var second = Path(); second.move(to: p(13, 19)); second.addQuadCurve(to: p(21.5, 19), control: p(17, 14.5))
-                context.stroke(body, with: .color(tint), style: stroke)
-                context.stroke(second, with: .color(tint), style: stroke)
+            case .People: phosphorFill(context, .users, tint, size)
             case .Flame:
                 path.move(to: p(12, 3))
                 path.addCurve(to: p(16, 15), control1: p(12, 3), control2: p(18.5, 9))
@@ -152,90 +124,20 @@ struct PublicIconMark: View {
                 path.addCurve(to: p(12, 3), control1: p(6, 10), control2: p(12, 3))
                 path.closeSubpath()
                 context.fill(path, with: .color(tint))
-            case .Settings:
-                context.stroke(settingsGear(s), with: .color(tint), style: stroke)
-                let hole = s * 5.4 / 24
-                let origin = (s - hole) / 2
-                context.stroke(Path(ellipseIn: CGRect(x: origin, y: origin, width: hole, height: hole)), with: .color(tint), style: stroke)
-            case .Message:
-                context.stroke(messageBubble(s), with: .color(tint), style: stroke)
-            case .Note:
-                context.stroke(noteGlyph(s), with: .color(tint), style: stroke)
+            case .Settings: phosphorFill(context, .gear, tint, size)
+            case .Message: phosphorFill(context, .chatCircle, tint, size)
+            case .Note: phosphorFill(context, .note, tint, size)
             }
         }
     }
 }
 
-private func settingsGear(_ s: CGFloat) -> Path {
-    var path = Path()
-    let cx = s / 2
-    let cy = s / 2
-    let teeth = 8
-    let valley = s * 6.35 / 24
-    let peak = s * 9.2 / 24
-    let step = Double.pi * 2 / Double(teeth)
-    let shoulder = step * 0.16
-    var moved = false
-    for i in 0..<teeth {
-        let mid = -Double.pi / 2 + Double(i) * step
-        let samples: [(Double, CGFloat)] = [
-            (mid - step / 2 + shoulder, valley),
-            (mid - shoulder, valley),
-            (mid - shoulder, peak),
-            (mid + shoulder, peak),
-            (mid + shoulder, valley),
-            (mid + step / 2 - shoulder, valley),
-        ]
-        for (angle, radius) in samples {
-            let point = CGPoint(x: cx + CGFloat(cos(angle)) * radius, y: cy + CGFloat(sin(angle)) * radius)
-            if !moved {
-                path.move(to: point)
-                moved = true
-            } else {
-                path.addLine(to: point)
-            }
-        }
-    }
-    path.closeSubpath()
-    return path
-}
-
-private func messageBubble(_ s: CGFloat) -> Path {
-    func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x / 24 * s, y: y / 24 * s) }
-    var path = Path()
-    path.move(to: q(7.2, 4.6))
-    path.addLine(to: q(16.8, 4.6))
-    path.addQuadCurve(to: q(20.8, 8.4), control: q(20.8, 4.6))
-    path.addLine(to: q(20.8, 12.4))
-    path.addQuadCurve(to: q(16.8, 16.2), control: q(20.8, 16.2))
-    path.addLine(to: q(12.4, 16.2))
-    path.addLine(to: q(8.2, 19.4))
-    path.addLine(to: q(9.4, 16.2))
-    path.addLine(to: q(7.2, 16.2))
-    path.addQuadCurve(to: q(3.2, 12.4), control: q(3.2, 16.2))
-    path.addLine(to: q(3.2, 8.4))
-    path.addQuadCurve(to: q(7.2, 4.6), control: q(3.2, 4.6))
-    path.closeSubpath()
-    return path
-}
-
-private func noteGlyph(_ s: CGFloat) -> Path {
-    func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x / 24 * s, y: y / 24 * s) }
-    var path = Path()
-    path.move(to: q(6.5, 4.5))
-    path.addLine(to: q(14, 4.5))
-    path.addLine(to: q(18, 8.5))
-    path.addLine(to: q(18, 19.5))
-    path.addLine(to: q(6.5, 19.5))
-    path.closeSubpath()
-    path.move(to: q(14, 4.5))
-    path.addLine(to: q(14, 8.5))
-    path.addLine(to: q(18, 8.5))
-    path.move(to: q(9.2, 12.4))
-    path.addLine(to: q(15.4, 12.4))
-    path.move(to: q(9.2, 15.8))
-    path.addLine(to: q(13.2, 15.8))
-    return path
+private func phosphorFill(_ context: GraphicsContext, _ icon: PhosphorIcon, _ tint: Color, _ size: CGSize) {
+    let side = min(size.width, size.height)
+    let scale = side / PhosphorRegular.view
+    let path = phosphorOutline(PhosphorRegular.spec(icon), sx: scale, sy: scale)
+        .applying(CGAffineTransform(translationX: (size.width - side) / 2, y: (size.height - side) / 2))
+    context.fill(path, with: .color(tint))
 }
 
 enum CircleIconStyle { case Default, Ghost }

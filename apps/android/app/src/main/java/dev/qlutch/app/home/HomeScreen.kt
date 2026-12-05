@@ -60,9 +60,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.ContentScale
@@ -104,8 +102,10 @@ import dev.qlutch.app.ui.CircleIconStyle
 import dev.qlutch.app.ui.ContinueLearnCard
 import dev.qlutch.app.ui.ContinueTone
 import dev.qlutch.app.ui.ListRowKind
+import dev.qlutch.app.ui.PhosphorIcon
 import dev.qlutch.app.ui.PublicIcon
 import dev.qlutch.app.ui.PublicIconMark
+import dev.qlutch.app.ui.drawPhosphor
 import dev.qlutch.app.ui.PublicListRow
 import dev.qlutch.app.ui.PublicRaster
 import dev.qlutch.app.ui.PublicRasterImage
@@ -826,50 +826,10 @@ private fun TalkCardView(card: TalkCard, tone: TalkTone, onClick: () -> Unit) {
 }
 
 @Composable
-private fun MenuMark() {
-    Canvas(Modifier.size(14.dp, 10.dp)) {
-        val y = listOf(1f, size.height / 2f, size.height - 1f)
-        y.forEach { lineY ->
-            drawLine(ink, Offset(0f, lineY), Offset(size.width, lineY), strokeWidth = 2f)
-        }
-    }
-}
-
-@Composable
-private fun AddMark(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val stroke = size.minDimension * 0.12f
-        val inset = stroke / 2f
-        val center = Offset(size.width / 2f, size.height / 2f)
-        drawLine(ink, Offset(inset, center.y), Offset(size.width - inset, center.y), strokeWidth = stroke, cap = StrokeCap.Round)
-        drawLine(ink, Offset(center.x, inset), Offset(center.x, size.height - inset), strokeWidth = stroke, cap = StrokeCap.Round)
-    }
-}
-
-@Composable
 private fun SearchMark() {
-    // Bridge icon-search is a 16-unit mark. Drawn at half the search chip so the
-    // glyph height is 50% of that parent. Glass sits at (2.05, 2.05) sized 10.3
-    // from an 11 viewBox; the handle sits at (10.05, 10.05) sized 4.3.
+    // Same slot as before: half the search chip. The mark is Phosphor Regular.
     Canvas(Modifier.size(HomeRules.glyphHeight(HomeRules.SEARCH_PARENT).dp)) {
-        val unit = size.minDimension / 16f
-        val circleScale = 10.3f / 11f
-        val circleCenter = (2.05f + 5.15f * circleScale) * unit
-        drawCircle(
-            slate,
-            radius = 4.4f * circleScale * unit,
-            center = Offset(circleCenter, circleCenter),
-            style = Stroke(width = 1.5f * circleScale * unit),
-        )
-        val handleScale = 4.3f / 5f
-        val handleOrigin = 10.05f * unit
-        drawLine(
-            slate,
-            Offset(handleOrigin + 0.75f * handleScale * unit, handleOrigin + 0.75f * handleScale * unit),
-            Offset(handleOrigin + 3.55f * handleScale * unit, handleOrigin + 3.55f * handleScale * unit),
-            strokeWidth = 1.5f * handleScale * unit,
-            cap = StrokeCap.Round,
-        )
+        drawPhosphor(PhosphorIcon.MagnifyingGlass, slate)
     }
 }
 

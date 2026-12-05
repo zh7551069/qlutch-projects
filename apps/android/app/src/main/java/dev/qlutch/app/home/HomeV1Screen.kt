@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -77,7 +78,9 @@ import dev.qlutch.app.shell.PendingToast
 import dev.qlutch.app.ui.ActionButton
 import dev.qlutch.app.ui.ActionButtonType
 import dev.qlutch.app.ui.CircleIconButton
+import dev.qlutch.app.ui.PhosphorIcon
 import dev.qlutch.app.ui.PublicIcon
+import dev.qlutch.app.ui.drawPhosphor
 import dev.qlutch.app.ui.PublicIconMark
 import dev.qlutch.app.ui.PublicRaster
 import dev.qlutch.app.ui.PublicRasterImage
@@ -109,6 +112,9 @@ private val badgePurple = Color(0xFF7B3BEA)
 private val fabGround = Color(0xFF10172A)
 private val hairline = Color(0xFFE5E8ED)
 private val dotInk = Color(0xFF121729)
+private val liveTitleInk = Color(0xFF10152B)
+private val liveMetaInk = Color(0xFF6C7580)
+private val liveDot = Color(0xFF17A34C)
 private val crystalTrack = Color(0xFFE4E8F5)
 private val crystalInner = Color(0xFFF4F6FB)
 private val crystalFill = Color(0xFF20C45C)
@@ -273,7 +279,12 @@ internal fun HomeV1Screen(
                 .verticalScroll(scroll),
             contentAlignment = Alignment.TopCenter,
         ) {
-            Box(Modifier.width(d(HomeV1Spec.WIDTH))) {
+            Box(
+                Modifier
+                    .width(d(HomeV1Spec.WIDTH))
+                    .heightIn(min = d(HomeV1Spec.FAB_TOP_IN_CONTENT + HomeV1Spec.FAB_SIZE + 17f + 81.6f) + bottomInset),
+            ) {
+            val personalEmpty = HomeV1Spec.personalEmpty(continues.size, packs.size, talks.size)
             Column(
                 Modifier.width(d(HomeV1Spec.WIDTH)),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -284,56 +295,69 @@ internal fun HomeV1Screen(
                 Gap(19.2f, scale)
                 LearnBand(scale, query, { query = it }, { notice = LEARN_NOTE }) { importEntry = ImportEntry.Plus }
                 QuickBand(scale) { importEntry = it }
-                Gap(22f, scale)
-                SectionBand("接着学", scale) { notice = SEE_ALL }
-                Gap(13f, scale)
-                SlideBand(HomeV1Spec.CONTINUE_ROW_H, HomeV1Spec.CONTINUE_GAP, scale, continues.size) { index ->
-                    val slide = continues[index]
-                    MediaCard(HomeV1Spec.CONTINUE_CARD_W, HomeV1Spec.CONTINUE_CARD_H, 16f, 50.5f, 50.5f, 8f, 6f, slide, scale)
-                }
-                Gap(20f, scale)
-                SectionBand("好友挑战", scale, trailing = false) {}
-                Gap(20f, scale)
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(d(HomeV1Spec.CHALLENGE_ROW_H)),
-                    contentAlignment = Alignment.TopStart,
-                ) {
-                    ChallengeBand(scale) { notice = JOIN_NOTE }
-                }
-                Gap(20f, scale)
-                SectionBand("学校排行榜", scale, trailing = false) {}
-                Gap(22f, scale)
-                SchoolBand(scale) {
-                    if (schoolName.isNotEmpty()) schoolOpen = true else notice = SchoolBoard.pending
-                }
-                Gap(34f, scale)
-                SectionBand("英皇书院的热门卡组", scale) { notice = SEE_ALL }
-                Gap(18f, scale)
-                SlideBand(HomeV1Spec.HOT_ROW_H, HomeV1Spec.HOT_GAP, scale, 2) { index ->
-                    if (index == 0) {
-                        HotCard("第 5 部分", "40 张卡片", "soki", HomeV1Art.hotFace, blush, 16.1f, scale)
-                    } else {
-                        HotCard(HomeV1Spec.HOT_CLIPPED_TITLE, HomeV1Spec.HOT_CLIPPED_META, "", HomeV1Art.hotFace2, lime, 16.1f, scale)
+                if (personalEmpty) {
+                    Gap(HomeV1Spec.LIVE_GAP, scale)
+                    LiveEntry(scale) { notice = JOIN_NOTE }
+                    Gap(HomeV1Spec.LIVE_SEARCH_GAP, scale)
+                    SearchEntry(scale) { notice = SEARCH_NOTE }
+                } else {
+                    if (continues.isNotEmpty()) {
+                        Gap(22f, scale)
+                        SectionBand("接着学", scale) { notice = SEE_ALL }
+                        Gap(13f, scale)
+                        SlideBand(HomeV1Spec.CONTINUE_ROW_H, HomeV1Spec.CONTINUE_GAP, scale, continues.size) { index ->
+                            val slide = continues[index]
+                            MediaCard(HomeV1Spec.CONTINUE_CARD_W, HomeV1Spec.CONTINUE_CARD_H, 16f, 50.5f, 50.5f, 8f, 6f, slide, scale)
+                        }
                     }
+                    Gap(if (continues.isEmpty()) 22f else 20f, scale)
+                    SectionBand("好友挑战", scale, trailing = false) {}
+                    Gap(20f, scale)
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(d(HomeV1Spec.CHALLENGE_ROW_H)),
+                        contentAlignment = Alignment.TopStart,
+                    ) {
+                        ChallengeBand(scale) { notice = JOIN_NOTE }
+                    }
+                    Gap(20f, scale)
+                    SectionBand("学校排行榜", scale, trailing = false) {}
+                    Gap(22f, scale)
+                    SchoolBand(scale) {
+                        if (schoolName.isNotEmpty()) schoolOpen = true else notice = SchoolBoard.pending
+                    }
+                    Gap(34f, scale)
+                    SectionBand("英皇书院的热门卡组", scale) { notice = SEE_ALL }
+                    Gap(18f, scale)
+                    SlideBand(HomeV1Spec.HOT_ROW_H, HomeV1Spec.HOT_GAP, scale, 2) { index ->
+                        if (index == 0) {
+                            HotCard("第 5 部分", "40 张卡片", "soki", HomeV1Art.hotFace, blush, 16.1f, scale)
+                        } else {
+                            HotCard(HomeV1Spec.HOT_CLIPPED_TITLE, HomeV1Spec.HOT_CLIPPED_META, "", HomeV1Art.hotFace2, lime, 16.1f, scale)
+                        }
+                    }
+                    if (packs.isNotEmpty()) {
+                        Gap(15f, scale)
+                        MineHeader(scale) { importEntry = ImportEntry.PackPlus }
+                        Gap(16f, scale)
+                        packs.forEachIndexed { index, pack ->
+                            if (index > 0) Gap(12.4f, scale)
+                            MineCard(pack, scale) { if (pack.id.isNotEmpty()) onOpenPack(pack.id) else notice = SEE_ALL }
+                        }
+                    }
+                    if (talks.isNotEmpty()) {
+                        Gap(35f, scale)
+                        SectionBand("最近聊天", scale) { notice = SEE_ALL }
+                        Gap(11f, scale)
+                        SlideBand(HomeV1Spec.RECENT_ROW_H, HomeV1Spec.RECENT_GAP, scale, talks.size) { index ->
+                            val slide = talks[index]
+                            MediaCard(HomeV1Spec.RECENT_CARD_W, HomeV1Spec.RECENT_CARD_H, 16f, 49.2f, 48.6f, 8f, 6f, slide, scale)
+                        }
+                    }
+                    Gap(17f, scale)
+                    SearchEntry(scale) { notice = SEARCH_NOTE }
                 }
-                Gap(15f, scale)
-                MineHeader(scale) { importEntry = ImportEntry.PackPlus }
-                Gap(16f, scale)
-                packs.forEachIndexed { index, pack ->
-                    if (index > 0) Gap(12.4f, scale)
-                    MineCard(pack, scale, { if (pack.id.isNotEmpty()) onOpenPack(pack.id) else notice = SEE_ALL })
-                }
-                Gap(35f, scale)
-                SectionBand("最近聊天", scale) { notice = SEE_ALL }
-                Gap(11f, scale)
-                SlideBand(HomeV1Spec.RECENT_ROW_H, HomeV1Spec.RECENT_GAP, scale, talks.size) { index ->
-                    val slide = talks[index]
-                    MediaCard(HomeV1Spec.RECENT_CARD_W, HomeV1Spec.RECENT_CARD_H, 16f, 49.2f, 48.6f, 8f, 6f, slide, scale)
-                }
-                Gap(17f, scale)
-                SearchEntry(scale) { notice = SEARCH_NOTE }
                 Spacer(Modifier.height(d(17f + 81.6f) + bottomInset))
             }
             FabButton(
@@ -355,12 +379,12 @@ internal fun HomeV1Screen(
                 wordmark = { PublicRasterImage(PublicRaster.Wordmark, Modifier.fillMaxSize()) },
                 items = listOf(
                     SidebarEntry("邀请好友", "把 Qlutch 推荐给同学或同事", { notice = "邀请好友只留入口，分享链路不在本包"; drawer = false }, { PublicIconMark(PublicIcon.People, Modifier.fillMaxSize()) }),
-                    SidebarEntry("设置", null, { notice = "设置入口已留，设置页不在本包"; drawer = false }, { PublicIconMark(PublicIcon.Menu, Modifier.fillMaxSize()) }),
+                    SidebarEntry("设置", null, { notice = "设置入口已留，设置页不在本包"; drawer = false }, { PublicIconMark(PublicIcon.Settings, Modifier.fillMaxSize()) }),
                 ),
                 historyTitle = "历史",
                 history = listOf(
-                    SidebarEntry("错题复习", "逐步讲解", { notice = "错题复习入口已留"; drawer = false }, { PublicIconMark(PublicIcon.Edit, Modifier.fillMaxSize()) }),
-                    SidebarEntry("最近对话", "对话", { notice = "最近对话入口已留"; drawer = false }, { PublicIconMark(PublicIcon.More, Modifier.fillMaxSize()) }),
+                    SidebarEntry("错题复习", "逐步讲解", { notice = "错题复习入口已留"; drawer = false }, { PublicIconMark(PublicIcon.Note, Modifier.fillMaxSize()) }),
+                    SidebarEntry("最近对话", "对话", { notice = "最近对话入口已留"; drawer = false }, { PublicIconMark(PublicIcon.Message, Modifier.fillMaxSize()) }),
                 ),
             )
         }
@@ -604,7 +628,7 @@ private fun MineHeader(scale: Float, onPlus: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text("我的卡组", style = v1Type(18f, scale, ink, semi))
-        Box(Modifier.size(d(17f)).quietClick(onPlus), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(d(HomeV1Spec.DECK_PLUS)).quietClick(onPlus), contentAlignment = Alignment.Center) {
             PlusMark(Modifier.fillMaxSize())
         }
     }
@@ -845,7 +869,7 @@ private fun MineCard(pack: V1Pack, scale: Float, onOpen: () -> Unit) {
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                MenuDots(Modifier.size(d(4f), d(16f)))
+                MenuDots(Modifier.size(d(HomeV1Spec.OVERFLOW_SLOT)))
                 CrystalRing(Modifier.size(d(26f)))
             }
         }
@@ -890,25 +914,40 @@ private fun FabButton(modifier: Modifier, scale: Float, onClick: () -> Unit) {
 }
 
 @Composable
-private fun MenuDots(modifier: Modifier) {
-    Canvas(modifier) {
-        val radius = size.width * (3f / 4f) / 2f
-        val cx = size.width / 2f
-        listOf(0.5f + 1.5f, 6.5f + 1.5f, 12.5f + 1.5f).forEach { mark ->
-            drawCircle(dotInk, radius, androidx.compose.ui.geometry.Offset(cx, mark / 16f * size.height))
+private fun LiveEntry(scale: Float, onClick: () -> Unit) {
+    val d = { px: Float -> (px * scale).dp }
+    val shape = RoundedCornerShape(d(16f))
+    Row(
+        Modifier
+            .padding(horizontal = d(16f))
+            .width(d(358f))
+            .shadow(d(10f), shape, ambientColor = cardShadow.copy(alpha = 0.10f), spotColor = cardShadow.copy(alpha = 0.10f))
+            .clip(shape)
+            .background(paper)
+            .quietClick(onClick)
+            .padding(horizontal = d(16f), vertical = d(12f)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(d(12f)),
+    ) {
+        HomeV1Asset(HomeV1Art.joystick, Modifier.size(d(40f)), crop = true)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(6f))) {
+            Text(HomeV1Spec.LIVE_TITLE, style = v1Type(17f, scale, liveTitleInk, semi, line = 22f), maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(6f))) {
+                Box(Modifier.size(d(8f)).clip(CircleShape).background(liveDot))
+                Text(HomeV1Spec.LIVE_PLAYERS, style = v1Type(14f, scale, liveMetaInk, medium, line = 18f), maxLines = 1)
+            }
         }
     }
 }
 
 @Composable
+private fun MenuDots(modifier: Modifier) {
+    Canvas(modifier) { drawPhosphor(PhosphorIcon.DotsThreeVertical, dotInk) }
+}
+
+@Composable
 private fun PlusMark(modifier: Modifier) {
-    Canvas(modifier) {
-        val inset = size.minDimension * (1f / 17f)
-        val stroke = size.minDimension * (2f / 17f)
-        val mid = size.minDimension / 2f
-        drawLine(dotInk, androidx.compose.ui.geometry.Offset(mid, inset), androidx.compose.ui.geometry.Offset(mid, size.height - inset), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(dotInk, androidx.compose.ui.geometry.Offset(inset, mid), androidx.compose.ui.geometry.Offset(size.width - inset, mid), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
-    }
+    Canvas(modifier) { drawPhosphor(PhosphorIcon.Plus, dotInk) }
 }
 
 @Composable
@@ -972,11 +1011,11 @@ private fun Modifier.quietClick(onClick: () -> Unit): Modifier = clickable(
     onClick = onClick,
 )
 
-private fun v1Type(size: Float, scale: Float, color: Color, family: FontFamily, align: TextAlign = TextAlign.Start) = TextStyle(
+private fun v1Type(size: Float, scale: Float, color: Color, family: FontFamily, align: TextAlign = TextAlign.Start, line: Float = size) = TextStyle(
     color = color,
     fontFamily = family,
     fontSize = (size * scale).sp,
-    lineHeight = (size * scale).sp,
+    lineHeight = (line * scale).sp,
     textAlign = align,
     platformStyle = PlatformTextStyle(includeFontPadding = false),
 )
@@ -998,35 +1037,16 @@ private fun decodeHomeV1(context: android.content.Context, name: String): ImageB
     null
 }
 
-private fun continueSlides(view: HomePresentation): List<V1Slide> {
-    val live = view.continues.map { V1Slide(it.title, it.activity, HomeV1Art.cover) }
-    if (live.isNotEmpty()) return live
-    return listOf(
-        V1Slide("自上而下表达与结论先行", "测验 · 金字塔原理", HomeV1Art.cover),
-        V1Slide("", "", HomeV1Art.cover),
-    )
-}
+private fun continueSlides(view: HomePresentation): List<V1Slide> =
+    view.continues.map { V1Slide(it.title, it.activity, HomeV1Art.cover) }
 
-private fun talkSlides(view: HomePresentation): List<V1Slide> {
-    val live = view.talks.map { V1Slide(it.title, it.whenLabel, HomeV1Art.chat) }
-    if (live.isNotEmpty()) return live
-    return listOf(
-        V1Slide("金字塔几何", "5 天", HomeV1Art.chat),
-        V1Slide("", "", HomeV1Art.chat),
-    )
-}
+private fun talkSlides(view: HomePresentation): List<V1Slide> =
+    view.talks.map { V1Slide(it.title, it.whenLabel, HomeV1Art.chat) }
 
-private fun packRows(view: HomePresentation): List<V1Pack> {
-    if (view.packs.isEmpty()) {
-        return listOf(
-            V1Pack("", "金字塔原理", "71 张卡片", lime),
-            V1Pack("", "智能体即工具架构", "105 张卡片", indigo),
-        )
-    }
-    return view.packs.mapIndexed { index, pack ->
+private fun packRows(view: HomePresentation): List<V1Pack> =
+    view.packs.mapIndexed { index, pack ->
         V1Pack(pack.packId, pack.title, pack.points, if (index % 2 == 0) lime else indigo)
     }
-}
 
 private data class MiningJobV1(val jobId: String, val packId: String, val materialId: String, val generation: Int)
 

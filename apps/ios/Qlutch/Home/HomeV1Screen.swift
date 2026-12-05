@@ -112,6 +112,10 @@ struct HomeV1Screen: View {
                         .offset(x: HomeV1Spec.fabLeft * scale, y: HomeV1Spec.fabTopInContent * scale)
                 }
                 .frame(width: frame)
+                .frame(
+                    minHeight: (HomeV1Spec.fabTopInContent + HomeV1Spec.fabSize + 17 + 81.6) * scale + tabSafeBottom,
+                    alignment: .top
+                )
                 .frame(maxWidth: .infinity)
             }
             if drawer { sidebar }
@@ -164,48 +168,61 @@ struct HomeV1Screen: View {
             gap(19.2, s)
             learnBand(s)
             quickBand(s)
-            gap(22, s)
-            section("接着学", s) { notice = HomeV1Copy.seeAll }
-            gap(13, s)
-            slideRow(HomeV1Spec.continueRow, HomeV1Spec.continueGap, s) {
-                ForEach(Array(continues.enumerated()), id: \.offset) { _, slide in
-                    mediaCard(HomeV1Spec.continueCardW, HomeV1Spec.continueCardH, 16, 50.5, 50.5, 8, 6, slide, s)
+            if personalEmpty {
+                gap(HomeV1Spec.liveGap, s)
+                liveEntry(s)
+                gap(HomeV1Spec.liveSearchGap, s)
+                searchEntry(s)
+            } else {
+                if !continues.isEmpty {
+                    gap(22, s)
+                    section("接着学", s) { notice = HomeV1Copy.seeAll }
+                    gap(13, s)
+                    slideRow(HomeV1Spec.continueRow, HomeV1Spec.continueGap, s) {
+                        ForEach(Array(continues.enumerated()), id: \.offset) { _, slide in
+                            mediaCard(HomeV1Spec.continueCardW, HomeV1Spec.continueCardH, 16, 50.5, 50.5, 8, 6, slide, s)
+                        }
+                    }
                 }
-            }
-            gap(20, s)
-            section("好友挑战", s, trailing: false) {}
-            gap(20, s)
-            challenge(s)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            gap(20, s)
-            section("学校排行榜", s, trailing: false) {}
-            gap(22, s)
-            schoolCard(s)
-            gap(34, s)
-            section("英皇书院的热门卡组", s) { notice = HomeV1Copy.seeAll }
-            gap(18, s)
-            slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
-                hotCard("第 5 部分", "40 张卡片", "soki", HomeV1Art.hotFace, HomeV1Tone.blush, 16.1, s)
-                hotCard(HomeV1Spec.hotClippedTitle, HomeV1Spec.hotClippedMeta, "", HomeV1Art.hotFace2, HomeV1Tone.lime, 16.1, s)
-            }
-            gap(15, s)
-            mineHeader(s)
-            gap(16, s)
-            VStack(spacing: 12.4 * s) {
-                ForEach(Array(packs.enumerated()), id: \.offset) { _, pack in
-                    mineCard(pack, s)
+                gap(continues.isEmpty ? 22.0 : 20.0, s)
+                section("好友挑战", s, trailing: false) {}
+                gap(20, s)
+                challenge(s)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                gap(20, s)
+                section("学校排行榜", s, trailing: false) {}
+                gap(22, s)
+                schoolCard(s)
+                gap(34, s)
+                section("英皇书院的热门卡组", s) { notice = HomeV1Copy.seeAll }
+                gap(18, s)
+                slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
+                    hotCard("第 5 部分", "40 张卡片", "soki", HomeV1Art.hotFace, HomeV1Tone.blush, 16.1, s)
+                    hotCard(HomeV1Spec.hotClippedTitle, HomeV1Spec.hotClippedMeta, "", HomeV1Art.hotFace2, HomeV1Tone.lime, 16.1, s)
                 }
-            }
-            gap(35, s)
-            section("最近聊天", s) { notice = HomeV1Copy.seeAll }
-            gap(11, s)
-            slideRow(HomeV1Spec.recentRow, HomeV1Spec.recentGap, s) {
-                ForEach(Array(talks.enumerated()), id: \.offset) { _, slide in
-                    mediaCard(HomeV1Spec.recentCardW, HomeV1Spec.recentCardH, 16, 49.2, 48.6, 8, 6, slide, s)
+                if !packs.isEmpty {
+                    gap(15, s)
+                    mineHeader(s)
+                    gap(16, s)
+                    VStack(spacing: 12.4 * s) {
+                        ForEach(Array(packs.enumerated()), id: \.offset) { _, pack in
+                            mineCard(pack, s)
+                        }
+                    }
                 }
+                if !talks.isEmpty {
+                    gap(35, s)
+                    section("最近聊天", s) { notice = HomeV1Copy.seeAll }
+                    gap(11, s)
+                    slideRow(HomeV1Spec.recentRow, HomeV1Spec.recentGap, s) {
+                        ForEach(Array(talks.enumerated()), id: \.offset) { _, slide in
+                            mediaCard(HomeV1Spec.recentCardW, HomeV1Spec.recentCardH, 16, 49.2, 48.6, 8, 6, slide, s)
+                        }
+                    }
+                }
+                gap(17, s)
+                searchEntry(s)
             }
-            gap(17, s)
-            searchEntry(s)
             gap(17 + 81.6, s)
             Color.clear.frame(height: tabSafeBottom)
         }
@@ -213,33 +230,21 @@ struct HomeV1Screen: View {
     }
 
     private var continues: [HomeV1Slide] {
-        let live = live.continues.map { HomeV1Slide(title: $0.title, meta: $0.activity, image: HomeV1Art.cover) }
-        if !live.isEmpty { return live }
-        return [
-            HomeV1Slide(title: "自上而下表达与结论先行", meta: "测验 · 金字塔原理", image: HomeV1Art.cover),
-            HomeV1Slide(title: "", meta: "", image: HomeV1Art.cover),
-        ]
+        live.continues.map { HomeV1Slide(title: $0.title, meta: $0.activity, image: HomeV1Art.cover) }
     }
 
     private var talks: [HomeV1Slide] {
-        let rows = live.talks.map { HomeV1Slide(title: $0.title, meta: $0.whenLabel, image: HomeV1Art.chat) }
-        if !rows.isEmpty { return rows }
-        return [
-            HomeV1Slide(title: "金字塔几何", meta: "5 天", image: HomeV1Art.chat),
-            HomeV1Slide(title: "", meta: "", image: HomeV1Art.chat),
-        ]
+        live.talks.map { HomeV1Slide(title: $0.title, meta: $0.whenLabel, image: HomeV1Art.chat) }
     }
 
     private var packs: [HomeV1Pack] {
-        if live.packs.isEmpty {
-            return [
-                HomeV1Pack(title: "金字塔原理", meta: "71 张卡片", bar: HomeV1Tone.lime),
-                HomeV1Pack(title: "智能体即工具架构", meta: "105 张卡片", bar: HomeV1Tone.indigo),
-            ]
-        }
-        return live.packs.enumerated().map { index, pack in
+        live.packs.enumerated().map { index, pack in
             HomeV1Pack(title: pack.title, meta: pack.points, bar: index % 2 == 0 ? HomeV1Tone.lime : HomeV1Tone.indigo)
         }
+    }
+
+    private var personalEmpty: Bool {
+        HomeV1Spec.personalEmpty(continues: continues.count, packs: packs.count, talks: talks.count)
     }
 
     private var coins: String {
@@ -352,7 +357,8 @@ struct HomeV1Screen: View {
             Text("我的卡组").font(qlutchFont("NotoSansSC-SemiBold", 18 * s)).foregroundStyle(HomeV1Tone.ink)
             Spacer()
             Button(action: { importEntry = .packPlus }) {
-                HomeV1Plus().frame(width: 17 * s, height: 17 * s)
+                PhosphorMark(icon: .plus, tint: HomeV1Tone.ink)
+                    .frame(width: HomeV1Spec.deckPlus * s, height: HomeV1Spec.deckPlus * s)
             }
             .buttonStyle(.plain)
         }
@@ -503,7 +509,8 @@ struct HomeV1Screen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing) {
-                HomeV1Dots().frame(width: 4 * s, height: 16 * s)
+                PhosphorMark(icon: .dotsThreeVertical, tint: HomeV1Tone.ink)
+                    .frame(width: HomeV1Spec.overflowSlot * s, height: HomeV1Spec.overflowSlot * s)
                 Spacer(minLength: 0)
                 HomeV1Crystal().frame(width: 26 * s, height: 26 * s)
             }
@@ -522,6 +529,38 @@ struct HomeV1Screen: View {
         .clipShape(RoundedRectangle(cornerRadius: 16 * s))
         .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
         .padding(.horizontal, HomeV1Spec.pad * s)
+    }
+
+    private func liveEntry(_ s: CGFloat) -> some View {
+        Button(action: { notice = HomeV1Copy.join }) {
+            HStack(spacing: 12 * s) {
+                HomeV1Image(name: HomeV1Art.joystick, crop: true)
+                    .frame(width: 40 * s, height: 40 * s)
+                VStack(alignment: .leading, spacing: 6 * s) {
+                    Text(HomeV1Spec.liveTitle)
+                        .font(qlutchFont("NotoSansSC-SemiBold", 17 * s))
+                        .foregroundStyle(Color(red: 16 / 255, green: 21 / 255, blue: 43 / 255))
+                        .lineLimit(1)
+                    HStack(spacing: 6 * s) {
+                        Circle()
+                            .fill(Color(red: 23 / 255, green: 163 / 255, blue: 76 / 255))
+                            .frame(width: 8 * s, height: 8 * s)
+                        Text(HomeV1Spec.livePlayers)
+                            .font(qlutchFont("NotoSansSC-Medium", 14 * s))
+                            .foregroundStyle(Color(red: 108 / 255, green: 117 / 255, blue: 128 / 255))
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16 * s)
+            .padding(.vertical, 12 * s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.white, in: RoundedRectangle(cornerRadius: 16 * s))
+            .shadow(color: HomeV1Tone.shadow, radius: 10 * s, y: 3 * s)
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 16 * s)
     }
 
     private func searchEntry(_ s: CGFloat) -> some View {
@@ -561,12 +600,12 @@ struct HomeV1Screen: View {
             onClose: { setDrawer(false) },
             items: [
                 SidebarEntry(title: "邀请好友", subtitle: "把 Qlutch 推荐给同学或同事", onClick: { notice = "邀请好友只留入口，分享链路不在本包"; setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .People))),
-                SidebarEntry(title: "设置", onClick: { notice = "设置入口已留，设置页不在本包"; setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .Menu))),
+                SidebarEntry(title: "设置", onClick: { notice = "设置入口已留，设置页不在本包"; setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .Settings))),
             ],
             historyTitle: "历史",
             history: [
-                SidebarEntry(title: "错题复习", subtitle: "逐步讲解", onClick: { notice = "错题复习入口已留"; setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .Edit))),
-                SidebarEntry(title: "最近对话", subtitle: "对话", onClick: { notice = "最近对话入口已留"; setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .More))),
+                SidebarEntry(title: "错题复习", subtitle: "逐步讲解", onClick: { notice = "错题复习入口已留"; setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .Note))),
+                SidebarEntry(title: "最近对话", subtitle: "对话", onClick: { notice = "最近对话入口已留"; setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .Message))),
             ]
         ) {
             HomeAsset(name: HomeArt.sidebarAvatar, crop: true)
@@ -671,6 +710,17 @@ enum HomeV1Spec {
     static let coinPlaceholder = "796"
     static let streakPlaceholder = "0"
     static let liveLabel = "直播"
+    static let liveTitle = "玩 Qlutch Live"
+    static let livePlayers = "10,880,155 位玩家"
+    static let liveGap: CGFloat = 41
+    static let liveSearchGap: CGFloat = 23
+    static let overflowSlot: CGFloat = 16
+    static let deckPlus: CGFloat = 17
+
+    /// 接着学、我的卡组、最近聊天 are the only personal modules.
+    static func personalEmpty(continues: Int, packs: Int, talks: Int) -> Bool {
+        continues == 0 && packs == 0 && talks == 0
+    }
 
     static func learnCapsuleWidth() -> CGFloat { width - pad * 2 - learnCircle - learnGap }
     static func quickWidth() -> CGFloat { (width - pad * 2 - learnGap * 2) / 3 }
@@ -755,37 +805,6 @@ private enum HomeV1BadgePath {
     static let spec =
         "M14.55 0C6.51 0 0 2.77 0 6.19C0 13.88 6.51 20.12 14.55 20.12H50.5" +
         "C54.3456 20.12 58.0338 18.5923 60.753 15.873C63.4723 13.1538 65 9.46564 65 5.62V0H14.55Z"
-}
-
-private struct HomeV1Dots: View {
-    var body: some View {
-        Canvas { context, size in
-            let radius = size.width * (3 / 4) / 2
-            let cx = size.width / 2
-            for mark in [0.5 + 1.5, 6.5 + 1.5, 12.5 + 1.5] {
-                let y = mark / 16 * size.height
-                let rect = CGRect(x: cx - radius, y: y - radius, width: radius * 2, height: radius * 2)
-                context.fill(Path(ellipseIn: rect), with: .color(HomeV1Tone.ink))
-            }
-        }
-    }
-}
-
-private struct HomeV1Plus: View {
-    var body: some View {
-        Canvas { context, size in
-            let inset = size.width / 17
-            let stroke = StrokeStyle(lineWidth: size.width * 2 / 17, lineCap: .round)
-            var vertical = Path()
-            vertical.move(to: CGPoint(x: size.width / 2, y: inset))
-            vertical.addLine(to: CGPoint(x: size.width / 2, y: size.height - inset))
-            var horizontal = Path()
-            horizontal.move(to: CGPoint(x: inset, y: size.height / 2))
-            horizontal.addLine(to: CGPoint(x: size.width - inset, y: size.height / 2))
-            context.stroke(vertical, with: .color(HomeV1Tone.ink), style: stroke)
-            context.stroke(horizontal, with: .color(HomeV1Tone.ink), style: stroke)
-        }
-    }
 }
 
 private struct HomeV1Crystal: View {

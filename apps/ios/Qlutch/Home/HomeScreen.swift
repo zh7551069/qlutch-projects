@@ -511,47 +511,13 @@ private struct TalkCardView: View {
     }
 }
 
-private struct HomePlusMark: View {
-    var body: some View {
-        Canvas { context, size in
-            let stroke = size.width * 0.12
-            var vertical = Path()
-            vertical.move(to: CGPoint(x: size.width / 2, y: stroke / 2))
-            vertical.addLine(to: CGPoint(x: size.width / 2, y: size.height - stroke / 2))
-            var horizontal = Path()
-            horizontal.move(to: CGPoint(x: stroke / 2, y: size.height / 2))
-            horizontal.addLine(to: CGPoint(x: size.width - stroke / 2, y: size.height / 2))
-            let style = StrokeStyle(lineWidth: stroke, lineCap: .round)
-            context.stroke(vertical, with: .color(HomeTone.ink), style: style)
-            context.stroke(horizontal, with: .color(HomeTone.ink), style: style)
-        }
-    }
-}
-
 private struct SearchMark: View {
     var body: some View {
-        Canvas { context, size in
-            let unit = size.width / 16
-            let circleScale = 10.3 / 11
-            let center = (2.05 + 5.15 * circleScale) * unit
-            let radius = 4.4 * circleScale * unit
-            let circle = Path(ellipseIn: CGRect(x: center - radius, y: center - radius, width: radius * 2, height: radius * 2))
-            context.stroke(circle, with: .color(HomeTone.slate), lineWidth: 1.5 * circleScale * unit)
-            let handleScale = 4.3 / 5
-            let origin = 10.05 * unit
-            var handle = Path()
-            handle.move(to: CGPoint(x: origin + 0.75 * handleScale * unit, y: origin + 0.75 * handleScale * unit))
-            handle.addLine(to: CGPoint(x: origin + 3.55 * handleScale * unit, y: origin + 3.55 * handleScale * unit))
-            context.stroke(
-                handle,
-                with: .color(HomeTone.slate),
-                style: StrokeStyle(lineWidth: 1.5 * handleScale * unit, lineCap: .round)
+        PhosphorMark(icon: .magnifyingGlass, tint: HomeTone.slate)
+            .frame(
+                width: HomeRules.glyphHeight(HomeRules.searchParent),
+                height: HomeRules.glyphHeight(HomeRules.searchParent)
             )
-        }
-        .frame(
-            width: HomeRules.glyphHeight(HomeRules.searchParent),
-            height: HomeRules.glyphHeight(HomeRules.searchParent)
-        )
     }
 }
 

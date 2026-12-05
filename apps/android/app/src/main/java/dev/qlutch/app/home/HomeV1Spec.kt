@@ -60,6 +60,16 @@ internal object HomeV1Spec {
     const val COIN_PLACEHOLDER = "796"
     const val STREAK_PLACEHOLDER = "0"
     const val LIVE_LABEL = "直播"
+    const val LIVE_TITLE = "玩 Qlutch Live"
+    const val LIVE_PLAYERS = "10,880,155 位玩家"
+    const val LIVE_GAP = 41f
+    const val LIVE_SEARCH_GAP = 23f
+    const val OVERFLOW_SLOT = 16f
+    const val DECK_PLUS = 17f
+
+    /** 接着学、我的卡组、最近聊天 are the only personal modules. */
+    fun personalEmpty(continues: Int, packs: Int, talks: Int): Boolean =
+        continues == 0 && packs == 0 && talks == 0
 
     /** Badge bottom to avatar top, locked by the card's top padding. */
     const val BADGE_TO_AVATAR = CHALLENGE_PAD_TOP - BADGE_H
