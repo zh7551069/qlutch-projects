@@ -37,8 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import kotlin.math.cos
-import kotlin.math.sin
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -223,35 +221,12 @@ internal fun PublicIconMark(icon: PublicIcon, modifier: Modifier = Modifier, tin
                 }
                 drawPath(path, tint, style = stroke)
             }
-            PublicIcon.Close -> {
-                drawLine(tint, p(6f, 6f), p(18f, 18f), stroke.width, StrokeCap.Round)
-                drawLine(tint, p(18f, 6f), p(6f, 18f), stroke.width, StrokeCap.Round)
-            }
-            PublicIcon.Menu -> {
-                listOf(7f, 12f, 17f).forEach { y ->
-                    drawLine(tint, p(5f, y), p(19f, y), stroke.width, StrokeCap.Round)
-                }
-            }
-            PublicIcon.Plus -> {
-                drawLine(tint, p(12f, 5f), p(12f, 19f), stroke.width, StrokeCap.Round)
-                drawLine(tint, p(5f, 12f), p(19f, 12f), stroke.width, StrokeCap.Round)
-            }
-            PublicIcon.Search -> {
-                drawCircle(tint, radius = s * (6.5f / 24f), center = p(10.5f, 10.5f), style = stroke)
-                drawLine(tint, p(15.2f, 15.2f), p(19f, 19f), stroke.width, StrokeCap.Round)
-            }
-            PublicIcon.Chevron -> {
-                val path = Path().apply {
-                    moveTo(p(9f, 6f).x, p(9f, 6f).y)
-                    lineTo(p(15f, 12f).x, p(15f, 12f).y)
-                    lineTo(p(9f, 18f).x, p(9f, 18f).y)
-                }
-                drawPath(path, tint, style = stroke)
-            }
-            PublicIcon.More -> {
-                val r = s * (1.6f / 24f)
-                listOf(6.5f, 12f, 17.5f).forEach { y -> drawCircle(tint, r, p(12f, y)) }
-            }
+            PublicIcon.Close -> drawPhosphor(PhosphorIcon.X, tint)
+            PublicIcon.Menu -> drawPhosphor(PhosphorIcon.List, tint)
+            PublicIcon.Plus -> drawPhosphor(PhosphorIcon.Plus, tint)
+            PublicIcon.Search -> drawPhosphor(PhosphorIcon.MagnifyingGlass, tint)
+            PublicIcon.Chevron -> drawPhosphor(PhosphorIcon.CaretRight, tint)
+            PublicIcon.More -> drawPhosphor(PhosphorIcon.DotsThreeVertical, tint)
             PublicIcon.Edit -> {
                 val path = Path().apply {
                     moveTo(p(14f, 5f).x, p(14f, 5f).y)
@@ -263,20 +238,7 @@ internal fun PublicIconMark(icon: PublicIcon, modifier: Modifier = Modifier, tin
                 }
                 drawPath(path, tint, style = stroke)
             }
-            PublicIcon.People -> {
-                drawCircle(tint, radius = s * (3.2f / 24f), center = p(9f, 8f), style = stroke)
-                drawCircle(tint, radius = s * (2.6f / 24f), center = p(16f, 9f), style = stroke)
-                val body = Path().apply {
-                    moveTo(p(3.5f, 19f).x, p(3.5f, 19f).y)
-                    quadraticTo(p(9f, 13.5f).x, p(9f, 13.5f).y, p(14f, 19f).x, p(14f, 19f).y)
-                }
-                drawPath(body, tint, style = stroke)
-                val second = Path().apply {
-                    moveTo(p(13f, 19f).x, p(13f, 19f).y)
-                    quadraticTo(p(17f, 14.5f).x, p(17f, 14.5f).y, p(21.5f, 19f).x, p(21.5f, 19f).y)
-                }
-                drawPath(second, tint, style = stroke)
-            }
+            PublicIcon.People -> drawPhosphor(PhosphorIcon.Users, tint)
             PublicIcon.Flame -> {
                 val path = Path().apply {
                     moveTo(p(12f, 3f).x, p(12f, 3f).y)
@@ -288,92 +250,10 @@ internal fun PublicIconMark(icon: PublicIcon, modifier: Modifier = Modifier, tin
                 }
                 drawPath(path, tint)
             }
-            PublicIcon.Settings -> {
-                drawPath(settingsGear(s), tint, style = stroke)
-                drawCircle(tint, radius = s * (2.7f / 24f), center = p(12f, 12f), style = stroke)
-            }
-            PublicIcon.Message -> drawPath(messageBubble(s), tint, style = stroke)
-            PublicIcon.Note -> drawPath(noteGlyph(s), tint, style = stroke)
+            PublicIcon.Settings -> drawPhosphor(PhosphorIcon.Gear, tint)
+            PublicIcon.Message -> drawPhosphor(PhosphorIcon.ChatCircle, tint)
+            PublicIcon.Note -> drawPhosphor(PhosphorIcon.Note, tint)
         }
-    }
-}
-
-/** Outer cog of the line settings icon: one outline, inner hole drawn separately. */
-private fun settingsGear(s: Float): Path {
-    val path = Path()
-    val cx = s / 2f
-    val cy = s / 2f
-    val teeth = 8
-    val valley = s * (6.35f / 24f)
-    val peak = s * (9.2f / 24f)
-    val step = (Math.PI * 2.0 / teeth).toFloat()
-    val shoulder = step * 0.16f
-    var moved = false
-    for (i in 0 until teeth) {
-        val mid = -Math.PI.toFloat() / 2f + i * step
-        val samples = arrayOf(
-            mid - step / 2f + shoulder to valley,
-            mid - shoulder to valley,
-            mid - shoulder to peak,
-            mid + shoulder to peak,
-            mid + shoulder to valley,
-            mid + step / 2f - shoulder to valley,
-        )
-        for ((angle, radius) in samples) {
-            val x = cx + cos(angle) * radius
-            val y = cy + sin(angle) * radius
-            if (!moved) {
-                path.moveTo(x, y)
-                moved = true
-            } else {
-                path.lineTo(x, y)
-            }
-        }
-    }
-    path.close()
-    return path
-}
-
-/** Single speech-bubble contour. Bounds follow the line message icon, about 17.6 by 14.7 in a 24 box. */
-private fun messageBubble(s: Float): Path {
-    fun q(x: Float, y: Float) = Offset(x / 24f * s, y / 24f * s)
-    return Path().apply {
-        moveTo(q(7.2f, 4.6f).x, q(7.2f, 4.6f).y)
-        lineTo(q(16.8f, 4.6f).x, q(16.8f, 4.6f).y)
-        quadraticTo(q(20.8f, 4.6f).x, q(20.8f, 4.6f).y, q(20.8f, 8.4f).x, q(20.8f, 8.4f).y)
-        lineTo(q(20.8f, 12.4f).x, q(20.8f, 12.4f).y)
-        quadraticTo(q(20.8f, 16.2f).x, q(20.8f, 16.2f).y, q(16.8f, 16.2f).x, q(16.8f, 16.2f).y)
-        lineTo(q(12.4f, 16.2f).x, q(12.4f, 16.2f).y)
-        lineTo(q(8.2f, 19.4f).x, q(8.2f, 19.4f).y)
-        lineTo(q(9.4f, 16.2f).x, q(9.4f, 16.2f).y)
-        lineTo(q(7.2f, 16.2f).x, q(7.2f, 16.2f).y)
-        quadraticTo(q(3.2f, 16.2f).x, q(3.2f, 16.2f).y, q(3.2f, 12.4f).x, q(3.2f, 12.4f).y)
-        lineTo(q(3.2f, 8.4f).x, q(3.2f, 8.4f).y)
-        quadraticTo(q(3.2f, 4.6f).x, q(3.2f, 4.6f).y, q(7.2f, 4.6f).x, q(7.2f, 4.6f).y)
-        close()
-    }
-}
-
-/**
- * Note page, folded corner, and two writing lines.
- * The drawer export stacks three vectors for this glyph and does not name a line icon.
- */
-private fun noteGlyph(s: Float): Path {
-    fun q(x: Float, y: Float) = Offset(x / 24f * s, y / 24f * s)
-    return Path().apply {
-        moveTo(q(6.5f, 4.5f).x, q(6.5f, 4.5f).y)
-        lineTo(q(14f, 4.5f).x, q(14f, 4.5f).y)
-        lineTo(q(18f, 8.5f).x, q(18f, 8.5f).y)
-        lineTo(q(18f, 19.5f).x, q(18f, 19.5f).y)
-        lineTo(q(6.5f, 19.5f).x, q(6.5f, 19.5f).y)
-        close()
-        moveTo(q(14f, 4.5f).x, q(14f, 4.5f).y)
-        lineTo(q(14f, 8.5f).x, q(14f, 8.5f).y)
-        lineTo(q(18f, 8.5f).x, q(18f, 8.5f).y)
-        moveTo(q(9.2f, 12.4f).x, q(9.2f, 12.4f).y)
-        lineTo(q(15.4f, 12.4f).x, q(15.4f, 12.4f).y)
-        moveTo(q(9.2f, 15.8f).x, q(9.2f, 15.8f).y)
-        lineTo(q(13.2f, 15.8f).x, q(13.2f, 15.8f).y)
     }
 }
 
