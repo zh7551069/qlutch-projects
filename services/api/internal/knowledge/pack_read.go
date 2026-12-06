@@ -27,6 +27,7 @@ type mapNodeView struct {
 	CrystalState      string `json:"crystal_state,omitempty"`
 	PracticeCardCount *int   `json:"practice_card_count,omitempty"`
 	IsCurrent         *bool  `json:"is_current,omitempty"`
+	ProgressPercent   *int   `json:"progress_percent,omitempty"`
 }
 
 type packMapView struct {
@@ -154,6 +155,22 @@ func (s *Service) PackMap(ctx context.Context, accessToken, packID string) Resul
 	}
 	sortMapNodes(nodes)
 	current := currentPointID(nodes)
+	cards, err := s.store.ListPracticeCards(ctx, packID, "")
+	if err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	sessions, err := s.store.ListPracticeSessionsForPack(ctx, account.UserID, packID)
+	if err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	cardIDs := map[string][]string{}
+	for _, card := range cards {
+		cardIDs[card.NodeID] = append(cardIDs[card.NodeID], card.ID)
+	}
+	sessionsByNode := map[string][]practiceSession{}
+	for _, session := range sessions {
+		sessionsByNode[session.NodeID] = append(sessionsByNode[session.NodeID], session)
+	}
 	view := packMapView{
 		PackID:    packID,
 		CurrentID: current,
@@ -171,14 +188,12 @@ func (s *Service) PackMap(ctx context.Context, accessToken, packID string) Resul
 		}
 		if node.Kind == "point" {
 			state := crystalOrUnlearned(node)
-			count := node.PracticeCardCount
-			if count < 0 {
-				count = 0
-			}
+			count, progress := nodeProgressPercent(node.Kind, state, cardIDs[node.ID], sessionsByNode[node.ID])
 			currentFlag := node.ID == current && current != ""
 			item.CrystalState = state
 			item.PracticeCardCount = &count
 			item.IsCurrent = &currentFlag
+			item.ProgressPercent = progress
 		}
 		view.Nodes = append(view.Nodes, item)
 	}

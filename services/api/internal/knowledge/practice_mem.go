@@ -99,6 +99,23 @@ func (m *memoryStore) SavePracticeGen(_ context.Context, job practiceGenJob, car
 	return m.savePracticeIdemLocked(idem)
 }
 
+func (m *memoryStore) ListPracticeSessionsForPack(_ context.Context, userID, packID string) ([]practiceSession, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]practiceSession, 0)
+	for _, session := range m.psessions {
+		if session == nil || session.UserID != userID || session.PackID != packID {
+			continue
+		}
+		cloned := clonePracticeSession(session)
+		if cloned == nil {
+			continue
+		}
+		out = append(out, *cloned)
+	}
+	return out, nil
+}
+
 func (m *memoryStore) ActivePracticeSession(_ context.Context, userID string) (*practiceSession, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

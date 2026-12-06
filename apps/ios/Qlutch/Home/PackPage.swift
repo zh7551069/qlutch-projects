@@ -25,6 +25,7 @@ struct PackNodeView: Identifiable {
     let cardCount: Int
     let isCurrent: Bool
     var parentId: String = ""
+    let progress: Int? = nil
 }
 
 enum PackPageLogic {
@@ -60,7 +61,9 @@ enum PackPageLogic {
     static let notFound = "找不到对应内容"
     static let noteSource = "paste_note"
     static let cardPreview = 3
+    static let progressRing = "progress-ring"
     static let pathIndents = [0, 24, 73, 93, 73, 24]
+    static let progressTiers = [0, 25, 50, 75, 90]
 
     static func pathIndent(_ index: Int) -> Int { pathIndents[index % pathIndents.count] }
 
@@ -68,17 +71,37 @@ enum PackPageLogic {
         nodes.first { $0.kind == "point" && $0.isCurrent }
     }
 
+    /// Current wins over the ring and the check. Half-cleared and dusty nodes
+    /// that are not current use the ring. Unlearned stays the muted sprout.
     static func pathFace(_ crystal: String?, current: Bool) -> PathFace {
+        if current { return .sprout }
         if crystal == "mastered" { return .done }
-        if crystal == "half_cleared" || current { return .progress }
-        if crystal == "dusty" { return .sproutMuted }
-        return .sprout
+        if crystal == "half_cleared" || crystal == "dusty" { return .progress }
+        return .sproutMuted
     }
 
-    /// Map nodes carry crystal and current, not a percent. The frame's 91 is never filled in.
-    static func nodePercent(_ crystal: String?, current: Bool) -> Int? {
-        if crystal == nil && !current { return nil }
-        return nil
+    /// Highest tier that does not exceed the server percent. Missing stays on the 0 tier.
+    static func progressTier(_ percent: Int?) -> Int {
+        let value = min(100, max(0, percent ?? 0))
+        var chosen = 0
+        for step in progressTiers where step <= value {
+            chosen = step
+        }
+        return chosen
+    }
+
+    /// Dev stage: every tier shares the one sample ring.
+    static func progressRingAsset(_ tier: Int) -> String {
+        switch tier {
+        case 0, 25, 50, 75, 90: return progressRing
+        default: return progressRing
+        }
+    }
+
+    /// Nil means the map omitted the field: draw the ring and leave the center blank.
+    static func ringLabel(_ progress: Int?) -> String? {
+        guard let progress else { return nil }
+        return "\(min(100, max(0, progress)))%"
     }
 
     static func questionLine(_ count: Int) -> String { "\(count) 题" }
@@ -120,6 +143,9 @@ struct PackPage: View {
     @State private var sheetPacks: [KnownPack] = []
     @State private var practice = false
     @State private var toast = false
+    @State private var beginLearn = false
+    @State private var beginExpanded = false
+    @State private var learnMode = LearnMode.memory
     @State private var cardsExpanded = false
     @State private var ready = false
     @State private var snap = PackSnapshot()
@@ -161,6 +187,24 @@ struct PackPage: View {
                         onToast: { _ in toast = true }
                     )
                 }
+                if beginLearn {
+                    BeginLearnSheet(
+                        expanded: beginExpanded,
+                        mode: learnMode,
+                        onMode: { learnMode = $0 },
+                        onExpand: { beginExpanded = true },
+                        onStart: {
+                            if learnMode == .memory {
+                                beginLearn = false
+                                practice = true
+                            } else {
+                                toast = true
+                            }
+                        },
+                        onLive: { toast = true },
+                        onDismiss: { beginLearn = false }
+                    )
+                }
                 if practice {
                     PracticeFlow(accessToken: accessToken, packId: packId, nodes: snap.nodes, onLeave: { practice = false })
                 }
@@ -192,7 +236,7 @@ struct PackPage: View {
             titleRow(scale)
             if snap.owned { ownerChip(scale) }
             tabs(scale)
-            ZStack(alignment: .bottomTrailing) {
+            ZStack(alignment: .bottom) {
                 Group {
                     switch tab {
                     case .path: pathList(scale, points)
@@ -201,20 +245,8 @@ struct PackPage: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if tab == .path {
-                    Button { knowledge = true } label: {
-                        glyph(.plus, .white)
-                            .frame(width: px(23.83, scale), height: px(23.83, scale))
-                            .frame(width: px(63.76, scale), height: px(63.76, scale))
-                            .background(titleInk, in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.trailing, px(16, scale))
-                    .padding(.bottom, px(16, scale))
-                }
+                learnBar(scale)
             }
-            if tab == .path { pathFooter(scale) }
-            if tab == .board && ready && friends.isEmpty { shareButton(scale) }
         }
     }
 
@@ -292,22 +324,26 @@ struct PackPage: View {
                 ForEach(Array(points.enumerated()), id: \.element.id) { index, node in
                     pathNode(scale, node, PackPageLogic.pathIndent(index))
                 }
+                addPointNode(scale, PackPageLogic.pathIndent(points.count))
             }
             .padding(.horizontal, px(16, scale))
             .padding(.top, px(24, scale))
-            .padding(.bottom, px(96, scale))
+            .padding(.bottom, px(128, scale))
         }
     }
 
     private func pathNode(_ scale: CGFloat, _ node: PackNodeView, _ indent: Int) -> some View {
-        HStack(alignment: .center, spacing: px(12, scale)) {
-            nodeArt(scale, PackPageLogic.pathFace(node.crystal, current: node.isCurrent), PackPageLogic.nodePercent(node.crystal, current: node.isCurrent))
-            VStack(alignment: .leading, spacing: px(4, scale)) {
-                Text(node.title).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(titleInk).lineLimit(2)
-                Text(PackPageLogic.questionLine(node.cardCount)).font(qlutchFont("NotoSansSC-Regular", px(12, scale))).foregroundStyle(tabMuted)
+        Button { openBegin() } label: {
+            HStack(alignment: .center, spacing: px(12, scale)) {
+                nodeArt(scale, PackPageLogic.pathFace(node.crystal, current: node.isCurrent), node.progress)
+                VStack(alignment: .leading, spacing: px(4, scale)) {
+                    Text(node.title).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(titleInk).lineLimit(2)
+                    Text(PackPageLogic.questionLine(node.cardCount)).font(qlutchFont("NotoSansSC-Regular", px(12, scale))).foregroundStyle(tabMuted)
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
         }
+        .buttonStyle(.plain)
         .padding(.leading, px(CGFloat(indent), scale))
     }
 
@@ -324,30 +360,39 @@ struct PackPage: View {
             case .sproutMuted:
                 detailImage("sprout-muted").frame(width: side, height: side)
             case .progress:
-                progressRing(scale, percent)
+                stereoRing(scale, percent)
             }
         }
         .frame(width: side, height: side)
     }
 
-    private func progressRing(_ scale: CGFloat, _ percent: Int?) -> some View {
-        let sweep: CGFloat = if let percent { CGFloat(min(100, max(0, percent))) / 100 } else { 0.78 }
+    private func stereoRing(_ scale: CGFloat, _ percent: Int?) -> some View {
+        let tier = PackPageLogic.progressTier(percent)
         return ZStack {
-            Circle().stroke(ringTrack, lineWidth: px(10, scale))
-            Circle()
-                .trim(from: 0, to: sweep)
-                .stroke(ringGreen, style: StrokeStyle(lineWidth: px(10, scale), lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            if let percent {
-                Text("\(percent)%").font(qlutchFont("NotoSansSC-SemiBold", px(12, scale))).foregroundStyle(titleInk)
+            detailImage(PackPageLogic.progressRingAsset(tier))
+                .frame(width: px(68.4, scale), height: px(68.4, scale))
+            if let label = PackPageLogic.ringLabel(percent) {
+                Text(label).font(qlutchFont("NotoSansSC-SemiBold", px(12, scale))).foregroundStyle(titleInk)
             }
         }
-        .frame(width: px(69, scale), height: px(69, scale))
+        .frame(width: px(68.4, scale), height: px(68.4, scale))
     }
 
-    private func pathFooter(_ scale: CGFloat) -> some View {
-        VStack(spacing: px(4, scale)) {
-            Button { practice = true } label: {
+    private func addPointNode(_ scale: CGFloat, _ indent: Int) -> some View {
+        Button { knowledge = true } label: {
+            HStack(spacing: px(12, scale)) {
+                detailImage("plus-node").frame(width: px(68.4, scale), height: px(68.4, scale))
+                Text(PackPageLogic.addPoint).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(titleInk)
+                Spacer(minLength: 0)
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, px(CGFloat(indent), scale))
+    }
+
+    private func learnBar(_ scale: CGFloat) -> some View {
+        HStack(alignment: .center, spacing: px(12, scale)) {
+            Button { openBegin() } label: {
                 HStack(spacing: px(8, scale)) {
                     detailImage("deck").frame(width: px(25.38, scale), height: px(16.71, scale))
                     Text(PackPageLogic.start).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(.white)
@@ -358,17 +403,22 @@ struct PackPage: View {
             }
             .buttonStyle(.plain)
             Button { knowledge = true } label: {
-                HStack(spacing: px(4, scale)) {
-                    detailImage("plus-node").frame(width: px(68.4, scale), height: px(68.4, scale))
-                    Text(PackPageLogic.addPoint).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(titleInk)
-                    Spacer(minLength: 0)
-                }
-                .padding(.leading, px(33, scale))
+                glyph(.plus, .white)
+                    .frame(width: px(23.83, scale), height: px(23.83, scale))
+                    .frame(width: px(63.76, scale), height: px(63.76, scale))
+                    .background(titleInk, in: Circle())
             }
             .buttonStyle(.plain)
         }
         .padding(.horizontal, px(16, scale))
-        .padding(.vertical, px(8, scale))
+        .padding(.bottom, px(16, scale))
+        .frame(maxWidth: .infinity)
+    }
+
+    private func openBegin() {
+        learnMode = .memory
+        beginExpanded = false
+        beginLearn = true
     }
 
     private func materialsList(_ scale: CGFloat, _ notes: [KnowledgeMaterialItem], _ imports: [KnowledgeMaterialItem]) -> some View {
@@ -425,7 +475,8 @@ struct PackPage: View {
                 }
             }
             .padding(.horizontal, px(16, scale))
-            .padding(.vertical, px(16, scale))
+            .padding(.top, px(16, scale))
+            .padding(.bottom, px(128, scale))
         }
     }
 
@@ -531,6 +582,7 @@ struct PackPage: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.top, px(36, scale))
+                        shareButton(scale)
                     }
                 } else {
                     ForEach(friends, id: \.user_id) { friend in
@@ -539,7 +591,8 @@ struct PackPage: View {
                 }
             }
             .padding(.horizontal, px(16, scale))
-            .padding(.vertical, px(16, scale))
+            .padding(.top, px(16, scale))
+            .padding(.bottom, px(128, scale))
         }
     }
 
@@ -609,7 +662,6 @@ struct PackPage: View {
             .overlay(RoundedRectangle(cornerRadius: px(26, scale)).stroke(shareLine, lineWidth: px(1.5, scale)))
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, px(16, scale))
         .padding(.vertical, px(8, scale))
     }
 
@@ -697,8 +749,6 @@ struct PackPage: View {
     private var shareInk: Color { Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255) }
     private var shareLine: Color { Color(red: 228 / 255, green: 232 / 255, blue: 245 / 255) }
     private var liveLine: Color { Color(red: 209 / 255, green: 213 / 255, blue: 219 / 255) }
-    private var ringGreen: Color { Color(red: 46 / 255, green: 190 / 255, blue: 106 / 255) }
-    private var ringTrack: Color { Color(red: 215 / 255, green: 245 / 255, blue: 227 / 255) }
     private var gold: Color { Color(red: 245 / 255, green: 196 / 255, blue: 81 / 255) }
     private var goldInk: Color { Color(red: 138 / 255, green: 90 / 255, blue: 0 / 255) }
     private var well: Color { Color(red: 241 / 255, green: 244 / 255, blue: 249 / 255) }
@@ -771,7 +821,7 @@ private func loadPack(accessToken: String, packId: String) async -> PackSnapshot
     }
     let map = try? await api.getKnowledgePackMap(pack_id: packId, bearer: accessToken)
     let nodes = (map?.body.nodes ?? []).map { node in
-        PackNodeView(id: node.node_id, kind: node.kind, title: node.title, crystal: node.crystal_state, cardCount: node.practice_card_count ?? 0, isCurrent: node.is_current == true, parentId: node.parent_id ?? "")
+        PackNodeView(id: node.node_id, kind: node.kind, title: node.title, crystal: node.crystal_state, cardCount: node.practice_card_count ?? 0, isCurrent: node.is_current == true, parentId: node.parent_id ?? "", progress: node.progress_percent)
     }
     let materials = (try? await api.listKnowledgePackMaterials(pack_id: packId, bearer: accessToken))?.body.items ?? []
     let cards = (try? await api.listKnowledgePackPracticeCards(pack_id: packId, bearer: accessToken))?.body.items ?? []

@@ -497,6 +497,7 @@ public struct KnowledgeMapNode: Codable, Sendable {
     public let crystal_state: CrystalState?
     public let practice_card_count: Int?
     public let is_current: Bool?
+    public let progress_percent: Int?
 }
 
 public struct KnowledgePackMap: Codable, Sendable {
