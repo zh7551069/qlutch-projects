@@ -68,6 +68,18 @@ internal object PackPageLogic {
 
     private val pathIndents = intArrayOf(0, 24, 73, 93, 73, 24)
 
+    /** Manuscript positions on the 390 frame. Callers scale these once. */
+    const val LOGIC_RELATION_LEFT = 177f
+    const val LOGIC_RELATION_TOP = 704.48f
+    const val ADD_POINT_LEFT = 137.52f
+    const val ADD_POINT_TOP = 799.38f
+
+    private const val PATH_EDGE = 16f
+    private const val NODE_ICON = 68.4f
+    private const val TITLE_GAP = 12f
+    private const val ADD_POINT_TOP_WAS = 792.38f
+    private const val ADD_ICON_TOP = 771.33f
+
     /**
      * Only a real 404 / NOT_FOUND, or a parsed pack the learner does not own, is missing.
      * A request that never completes, a parse failure, and any other status stay off that copy.
@@ -101,6 +113,27 @@ internal object PackPageLogic {
     }
 
     fun pathIndent(index: Int): Int = pathIndents[index.mod(pathIndents.size)]
+
+    /**
+     * Gap after the node icon. The fifth sample title lands on [LOGIC_RELATION_LEFT].
+     * Its top stays [LOGIC_RELATION_TOP]; [logicRelationTitleDrop] is zero.
+     */
+    fun nodeTitleGap(index: Int): Float {
+        if (index != 4) return TITLE_GAP
+        return LOGIC_RELATION_LEFT - PATH_EDGE - pathIndent(4) - NODE_ICON
+    }
+
+    /** Gap that places 「添加知识点」 on [ADD_POINT_LEFT] beside the sample plus frame. */
+    fun addPointTitleGap(): Float = ADD_POINT_LEFT - PATH_EDGE - pathIndent(5) - NODE_ICON
+
+    /** Manuscript moved 792.38 → [ADD_POINT_TOP], a 7px drop. */
+    fun addPointTitleDrop(): Float = ADD_POINT_TOP - ADD_POINT_TOP_WAS
+
+    /** Top of 「添加知识点」 measured from the plus frame at 771.33. */
+    fun addPointTitleTopInset(): Float = ADD_POINT_TOP - ADD_ICON_TOP
+
+    /** 「纵向与横向逻辑关系」 keeps manuscript top [LOGIC_RELATION_TOP]. */
+    fun logicRelationTitleDrop(): Float = LOGIC_RELATION_TOP - 704.48f
 
     fun currentNode(nodes: List<PackNodeView>): PackNodeView? {
         return nodes.firstOrNull { it.kind == "point" && it.isCurrent }

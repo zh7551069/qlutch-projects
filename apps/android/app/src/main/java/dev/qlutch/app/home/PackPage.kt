@@ -368,14 +368,14 @@ private fun PathList(scale: Float, points: List<PackNodeView>, onOpen: () -> Uni
         verticalArrangement = Arrangement.spacedBy(d(26f, scale)),
     ) {
         points.forEachIndexed { index, node ->
-            PathNode(scale, node, PackPageLogic.pathIndent(index), onOpen)
+            PathNode(scale, node, PackPageLogic.pathIndent(index), PackPageLogic.nodeTitleGap(index), onOpen)
         }
         AddPointNode(scale, PackPageLogic.pathIndent(points.size), onAdd)
     }
 }
 
 @Composable
-private fun PathNode(scale: Float, node: PackNodeView, indent: Int, onOpen: () -> Unit) {
+private fun PathNode(scale: Float, node: PackNodeView, indent: Int, titleGap: Float, onOpen: () -> Unit) {
     val face = PackPageLogic.pathFace(node.crystal, node.isCurrent)
     Row(
         Modifier
@@ -385,7 +385,7 @@ private fun PathNode(scale: Float, node: PackNodeView, indent: Int, onOpen: () -
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NodeArt(scale, face, node.progress)
-        Column(Modifier.padding(start = d(12f, scale)).weight(1f)) {
+        Column(Modifier.padding(start = d(titleGap, scale)).weight(1f)) {
             Text(node.title, color = titleInk, fontFamily = semi, fontSize = (14f * scale).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 PackPageLogic.questionLine(node.cardCount),
@@ -433,7 +433,7 @@ private fun AddPointNode(scale: Float, indent: Int, onAdd: () -> Unit) {
             .fillMaxWidth()
             .padding(start = d(indent.toFloat(), scale))
             .clickable(onClick = onAdd),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
         DetailImage("plus-node", Modifier.size(d(68.4f, scale)))
         Text(
@@ -441,7 +441,10 @@ private fun AddPointNode(scale: Float, indent: Int, onAdd: () -> Unit) {
             color = titleInk,
             fontFamily = semi,
             fontSize = (14f * scale).sp,
-            modifier = Modifier.padding(start = d(12f, scale)),
+            modifier = Modifier.padding(
+                start = d(PackPageLogic.addPointTitleGap(), scale),
+                top = d(PackPageLogic.addPointTitleTopInset(), scale),
+            ),
         )
     }
 }
