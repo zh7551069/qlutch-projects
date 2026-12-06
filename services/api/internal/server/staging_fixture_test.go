@@ -209,7 +209,7 @@ func TestFixtureCodeStaysOffClientContractAndProcessLogs(t *testing.T) {
 			if walkErr != nil {
 				return walkErr
 			}
-			if entry.IsDir() {
+			if entry.IsDir() || skipFixtureBinary(path) {
 				return nil
 			}
 			body, readErr := os.ReadFile(path)
@@ -224,6 +224,18 @@ func TestFixtureCodeStaysOffClientContractAndProcessLogs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// skipFixtureBinary keeps the fixture gate on source and generated text.
+// Font and image bytes are not a written secret. The baseline Noto file
+// already contains the digit sequence inside its binary tables.
+func skipFixtureBinary(path string) bool {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".ttf", ".otf", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".pdf", ".mp3", ".mp4", ".wav", ".woff", ".woff2":
+		return true
+	default:
+		return false
 	}
 }
 
