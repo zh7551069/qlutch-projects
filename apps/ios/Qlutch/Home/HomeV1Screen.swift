@@ -513,20 +513,17 @@ struct HomeV1Screen: View {
                 Text(pack.meta).font(qlutchFont("NotoSansSC-Regular", 14 * s)).foregroundStyle(HomeV1Tone.meta).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing) {
+            VStack(alignment: .trailing, spacing: 0) {
                 PhosphorMark(icon: .dotsThreeVertical, tint: HomeV1Tone.ink)
                     .frame(width: HomeV1Spec.overflowSlot * s, height: HomeV1Spec.overflowSlot * s)
                 Spacer(minLength: 0)
-                ProgressRing(
-                    percent: Double(pack.progressPercent),
-                    diameter: PackRingSpec.homeDiameter * s,
-                    strokeWidth: PackRingSpec.homeStroke * s,
-                    trackColor: PackRingSpec.homeTrack,
-                    progressColor: PackRingSpec.homeProgress
+                FacetedProgressRing(
+                    size: CGFloat(FacetedProgressRingMath.homeDesignDiameter) * s,
+                    progress: pack.progressPercent
                 )
             }
-            .padding(.top, 13 * s)
-            .padding(.bottom, 8 * s)
+            .padding(.top, 4 * s)
+            .padding(.bottom, 2 * s)
             .frame(maxHeight: .infinity, alignment: .trailing)
         }
         .padding(.leading, 22 * s)

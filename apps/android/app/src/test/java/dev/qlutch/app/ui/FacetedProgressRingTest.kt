@@ -1,0 +1,284 @@
+package dev.qlutch.app.ui
+
+import dev.qlutch.app.home.tabDesignDp
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import kotlin.math.abs
+
+class FacetedProgressRingTest {
+    @Test
+    fun progressSamplesMatchTheArcAndTheCenterLabel() {
+        val side = 230f
+        val samples = intArrayOf(0, 1, 50, 91, 100)
+        val sweeps = doubleArrayOf(0.0, 3.6, 180.0, 327.6, 360.0)
+        val faces = intArrayOf(20, 30, 50, 66, 60)
+        val green = intArrayOf(0, 8, 38, 62, 60)
+        val caps = intArrayOf(0, 2, 2, 2, 0)
+        for (index in samples.indices) {
+            val progress = samples[index]
+            val model = FacetedProgressRingMath.project(progress, side)
+            assertEquals(progress, model.progress)
+            assertEquals(sweeps[index], model.sweepDegrees, 1e-6)
+            assertEquals(faces[index], model.faces.size)
+            assertEquals(green[index], model.faces.count { it.progress })
+            assertEquals(caps[index], model.faces.count { it.kind == FacetedFaceKind.Cap })
+            assertEquals("$progress%", FacetedProgressRingMath.centerLabel(progress, showsLabel = true, label = ""))
+            assertNull(FacetedProgressRingMath.centerLabel(progress, showsLabel = false, label = ""))
+            assertNull(FacetedProgressRingMath.centerLabel(progress, showsLabel = false, label = "完成"))
+            assertEquals("进度 $progress%", FacetedProgressRingMath.accessibilityLabel(progress))
+        }
+
+        val one = FacetedProgressRingMath.project(1, side)
+        val full = FacetedProgressRingMath.project(100, side)
+        assertEquals(3.6, one.sweepDegrees, 1e-6)
+        assertEquals(360.0, full.sweepDegrees, 1e-6)
+        assertNotEquals(one.sweepDegrees, full.sweepDegrees, 1.0)
+        assertTrue(one.faces.any { it.kind == FacetedFaceKind.Cap })
+        assertTrue(full.faces.none { it.kind == FacetedFaceKind.Cap })
+        assertTrue(one.faces.none { it.progress } || one.sweepDegrees < 10.0)
+        assertEquals("1%", FacetedProgressRingMath.displayLabel(1, ""))
+        assertEquals("100%", FacetedProgressRingMath.displayLabel(100, ""))
+        assertEquals("完成", FacetedProgressRingMath.centerLabel(91, showsLabel = true, label = "完成"))
+        assertEquals("91%", FacetedProgressRingMath.centerLabel(91, showsLabel = true, label = ""))
+    }
+
+    @Test
+    fun illegalPercentsClampAndDoNotUseAFractionEntry() {
+        val side = 230f
+        assertEquals(0, FacetedProgressRingMath.clampProgress(-1))
+        assertEquals(0, FacetedProgressRingMath.clampProgress(Int.MIN_VALUE))
+        assertEquals(100, FacetedProgressRingMath.clampProgress(101))
+        assertEquals(100, FacetedProgressRingMath.clampProgress(Int.MAX_VALUE))
+        assertEquals(0, FacetedProgressRingMath.project(-20, side).progress)
+        assertEquals(0.0, FacetedProgressRingMath.project(-20, side).sweepDegrees, 0.0)
+        assertEquals(20, FacetedProgressRingMath.project(-20, side).faces.size)
+        assertEquals(0, FacetedProgressRingMath.project(-20, side).faces.count { it.progress })
+        assertEquals(100, FacetedProgressRingMath.project(140, side).progress)
+        assertEquals(360.0, FacetedProgressRingMath.project(140, side).sweepDegrees, 1e-6)
+        assertEquals(60, FacetedProgressRingMath.project(140, side).faces.size)
+        assertEquals("0%", FacetedProgressRingMath.displayLabel(-4, ""))
+        assertEquals("100%", FacetedProgressRingMath.displayLabel(180, ""))
+        assertEquals("进度 0%", FacetedProgressRingMath.accessibilityLabel(-4))
+        assertEquals("进度 100%", FacetedProgressRingMath.accessibilityLabel(180))
+        assertNull(FacetedProgressRingMath.centerLabel(-4, showsLabel = false, label = "9%"))
+        assertEquals("9%", FacetedProgressRingMath.centerLabel(-4, showsLabel = true, label = "9%"))
+    }
+
+    @Test
+    fun ninetyOneMatchesTheRectangularCutAndStaysOffThePurpleRing() {
+        val side = 230f
+        val model = FacetedProgressRingMath.project(91, side)
+        val caps = model.faces.filter { it.kind == FacetedFaceKind.Cap }
+        assertEquals(2, caps.size)
+        assertTrue(caps.all { it.points.size == 6 && it.progress })
+        val centroids = caps.map { face ->
+            face.points.map { it.x }.average() to face.points.map { it.y }.average()
+        }
+        assertTrue(centroids.any { abs(it.first - 76.38) < 0.05 && abs(it.second - 60.31) < 0.05 })
+        assertTrue(centroids.any { abs(it.first - 115.00) < 0.05 && abs(it.second - 51.59) < 0.05 })
+        assertRgb(average(model, FacetedFaceKind.Top, progress = true), 45, 191, 120)
+        assertRgb(average(model, FacetedFaceKind.Top, progress = false), 218, 226, 236)
+        assertRgb(average(model, FacetedFaceKind.Body, progress = true), 26, 163, 93)
+        val xs = model.faces.flatMap { it.points.map { point -> point.x } }
+        val ys = model.faces.flatMap { it.points.map { point -> point.y } }
+        assertEquals(16.24f, xs.minOrNull()!!, 0.05f)
+        assertEquals(17.69f, ys.minOrNull()!!, 0.05f)
+        assertEquals(213.76f, xs.maxOrNull()!!, 0.05f)
+        assertEquals(208.21f, ys.maxOrNull()!!, 0.05f)
+        assertTrue(xs.all { it in -0.5f..side + 0.5f })
+        assertTrue(ys.all { it in -0.5f..side + 0.5f })
+        val gray = model.faces.filter { !it.progress }.flatMap { it.points }
+        assertTrue(gray.map { it.y }.average() < side * 0.40)
+        assertTrue(gray.map { it.x }.average() < side * 0.50)
+        assertTrue(model.faces.filter { it.progress }.all { greenOf(it.argb) > redOf(it.argb) && greenOf(it.argb) > blueOf(it.argb) })
+        assertTrue(model.faces.none { redOf(it.argb) in 90..140 && greenOf(it.argb) in 70..120 && blueOf(it.argb) > 200 })
+
+        val half = FacetedProgressRingMath.project(50, side)
+        val greenX = half.faces.filter { it.progress }.flatMap { it.points }.map { it.x }.average()
+        val trackX = half.faces.filter { !it.progress }.flatMap { it.points }.map { it.x }.average()
+        assertTrue(greenX > side / 2.0)
+        assertTrue(trackX < side / 2.0)
+
+        val sliver = FacetedProgressRingMath.project(1, side)
+        val sliverY = sliver.faces.filter { it.progress }.flatMap { it.points }.map { it.y }.average()
+        assertTrue(sliverY < side * 0.40)
+        assertEquals(0, FacetedProgressRingMath.project(0, side).faces.count { it.progress })
+        assertTrue(FacetedProgressRingMath.project(100, side).faces.all { it.progress })
+    }
+
+    @Test
+    fun lockedConstantsAndHomeDiameterStayInsideTheComponent() {
+        assertEquals(0.64, FacetedProgressRingMath.H, 0.0)
+        assertEquals(0.47, FacetedProgressRingMath.W, 0.0)
+        assertEquals(0.0, FacetedProgressRingMath.CH_OUT, 0.0)
+        assertEquals(0.040, FacetedProgressRingMath.CH_IN, 0.0)
+        assertEquals(22.0, FacetedProgressRingMath.CAP_BIAS, 0.0)
+        assertEquals(-32.0, FacetedProgressRingMath.TILT, 0.0)
+        assertEquals(0.0, FacetedProgressRingMath.AZIMUTH, 0.0)
+        assertEquals(18.0, FacetedProgressRingMath.PHASE, 0.0)
+        assertEquals(10, FacetedProgressRingMath.N)
+        assertEquals(52f, FacetedProgressRingMath.HOME_DESIGN_DIAMETER, 0f)
+        assertEquals(0.255, FacetedProgressRingMath.LABEL_FRACTION, 0.0)
+        assertEquals(18, FacetedProgressRingMath.LABEL_RED)
+        assertEquals(23, FacetedProgressRingMath.LABEL_GREEN)
+        assertEquals(39, FacetedProgressRingMath.LABEL_BLUE)
+        assertEquals(52f, tabDesignDp(FacetedProgressRingMath.HOME_DESIGN_DIAMETER, 390f), 0.001f)
+        assertEquals(52f * 360f / 390f, tabDesignDp(FacetedProgressRingMath.HOME_DESIGN_DIAMETER, 360f), 0.001f)
+        assertEquals(52f * 430f / 390f, tabDesignDp(FacetedProgressRingMath.HOME_DESIGN_DIAMETER, 800f), 0.001f)
+
+        val view = repoFile("apps/android/app/src/main/java/dev/qlutch/app/ui/FacetedProgressRing.kt").readText()
+        assertTrue(view.contains("fun FacetedProgressRing("))
+        assertTrue(view.contains("progress: Int"))
+        assertTrue(view.contains("showsLabel: Boolean = true"))
+        assertTrue(view.contains("label: String = \"\""))
+        assertTrue(view.contains("requiredSize(box)"))
+        assertTrue(view.contains("FacetedProgressRingMath.project(progress, size.minDimension)"))
+        assertTrue(view.contains("FacetedProgressRingMath.centerLabel"))
+        assertTrue(view.contains("Text("))
+        assertTrue(view.contains("Canvas("))
+        assertTrue(view.contains("accessibilityLabel(progress)"))
+        val math = repoFile("apps/android/app/src/main/java/dev/qlutch/app/ui/FacetedProgressRingMath.kt").readText()
+        assertTrue(math.contains("\"进度 "))
+        assertFalse(view.contains("progress: Float"))
+        assertFalse(view.contains("progress: Double"))
+        assertFalse(view.contains("tabDesignDp"))
+        assertFalse(view.contains("/ 390"))
+        assertFalse(view.contains("Modifier.scale"))
+        assertFalse(view.contains("\"91%\""))
+        assertFalse(view.contains("6C5CE7"))
+        assertFalse(view.contains("drawText"))
+
+        val ios = repoFile("apps/ios/Qlutch/UI/FacetedProgressRing.swift").readText()
+        assertTrue(ios.contains("struct FacetedProgressRing"))
+        assertTrue(ios.contains("progress: Int"))
+        assertTrue(ios.contains("showsLabel: Bool = true"))
+        assertTrue(ios.contains("label: String = \"\""))
+        assertTrue(ios.contains("Canvas {"))
+        assertTrue(ios.contains("Text(shown)"))
+        assertTrue(ios.contains("FacetedProgressRingMath.project"))
+        assertTrue(ios.contains("FacetedProgressRingMath.centerLabel"))
+        assertTrue(ios.contains(".frame(width: side, height: side)"))
+        assertTrue(ios.contains("accessibilityLabel(progress: progress)"))
+        assertFalse(ios.contains("progress: Double"))
+        assertFalse(ios.contains("progress: CGFloat"))
+        assertFalse(ios.contains("scaleEffect"))
+        assertFalse(ios.contains("UIScreen"))
+        assertFalse(ios.contains("/ 390"))
+        assertFalse(ios.contains("\"91%\""))
+
+        val iosMath = repoFile("apps/ios/Qlutch/UI/FacetedProgressRingMath.swift").readText()
+        assertTrue(iosMath.contains("static let H = 0.64"))
+        assertTrue(iosMath.contains("static let W = 0.47"))
+        assertTrue(iosMath.contains("static let CH_OUT = 0.0"))
+        assertTrue(iosMath.contains("static let CH_IN = 0.040"))
+        assertTrue(iosMath.contains("static let CAP_BIAS = 22.0"))
+        assertTrue(iosMath.contains("static let TILT = -32.0"))
+        assertTrue(iosMath.contains("static let AZIMUTH = 0.0"))
+        assertTrue(iosMath.contains("static let PHASE = 18.0"))
+        assertTrue(iosMath.contains("static let N = 10"))
+        assertTrue(iosMath.contains("static let homeDesignDiameter = 52.0"))
+        assertTrue(iosMath.contains("\"进度 "))
+        assertTrue(iosMath.contains("func clampProgress"))
+        assertTrue(iosMath.contains("showsLabel ?"))
+        assertFalse(iosMath.contains("UIScreen"))
+        assertFalse(iosMath.contains("/ 390"))
+    }
+
+    @Test
+    fun homeV1MineCardUsesTheRingOnceAndTheHollowRingStays() {
+        val android = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeV1Screen.kt").readText()
+        val mine = android.substringAfter("private fun MineCard").substringBefore("private fun SearchEntry")
+        assertTrue(mine.contains("FacetedProgressRing("))
+        assertTrue(mine.contains("size = d(FacetedProgressRingMath.HOME_DESIGN_DIAMETER)"))
+        assertTrue(mine.contains("progress = pack.progressPercent"))
+        assertFalse(mine.replace("FacetedProgressRing", "").contains("ProgressRing"))
+        assertFalse(mine.contains("PackRingSpec"))
+        assertFalse(mine.contains("showsLabel = false"))
+        assertEquals(1, count(mine, "FacetedProgressRing("))
+
+        val iosHome = repoFile("apps/ios/Qlutch/Home/HomeV1Screen.swift").readText()
+        val card = iosHome.substringAfter("func mineCard").substringBefore("func liveEntry")
+        assertTrue(card.contains("FacetedProgressRing("))
+        assertTrue(card.contains("CGFloat(FacetedProgressRingMath.homeDesignDiameter) * s"))
+        assertTrue(card.contains("progress: pack.progressPercent"))
+        assertFalse(card.replace("FacetedProgressRing", "").contains("ProgressRing"))
+        assertFalse(card.contains("PackRingSpec"))
+        assertFalse(card.contains("showsLabel: false"))
+        assertEquals(1, count(card, "FacetedProgressRing("))
+
+        val legacy = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt").readText()
+        val iosLegacy = repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText()
+        val packHome = repoFile("apps/android/app/src/main/java/dev/qlutch/app/shell/PackHomePage.kt").readText()
+        val iosPack = repoFile("apps/ios/Qlutch/Shell/PackHomePage.swift").readText()
+        assertFalse(legacy.contains("FacetedProgressRing"))
+        assertFalse(iosLegacy.contains("FacetedProgressRing"))
+        assertFalse(packHome.contains("FacetedProgressRing"))
+        assertFalse(iosPack.contains("FacetedProgressRing"))
+        assertTrue(packHome.contains("MyPackCard("))
+        val sharedPack = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/MyPackCard.kt").readText()
+        assertTrue(sharedPack.contains("ProgressRing("))
+        assertFalse(sharedPack.contains("FacetedProgressRing"))
+        assertFalse(iosPack.contains("ProgressRing"))
+        assertFalse(legacy.contains("ProgressRing("))
+
+        val hollow = repoFile("apps/android/app/src/main/java/dev/qlutch/app/ui/ProgressRing.kt").readText()
+        val iosHollow = repoFile("apps/ios/Qlutch/UI/ProgressRing.swift").readText()
+        assertTrue(hollow.contains("internal fun ProgressRing("))
+        assertTrue(hollow.contains("fun percent(value: Int)"))
+        assertTrue(hollow.contains("fun fraction(value: Double)"))
+        assertTrue(hollow.contains("drawCircle"))
+        assertFalse(hollow.contains("FacetedProgressRing"))
+        assertFalse(hollow.contains("CAP_BIAS"))
+        assertTrue(iosHollow.contains("struct ProgressRing: View"))
+        assertTrue(iosHollow.contains("init(percent:"))
+        assertTrue(iosHollow.contains("init(fraction:"))
+        assertTrue(iosHollow.contains("static let homeDiameter: CGFloat = 28"))
+        assertFalse(iosHollow.contains("FacetedProgressRing"))
+        assertFalse(iosHollow.contains("CAP_BIAS"))
+    }
+
+    private fun average(model: FacetedRingModel, kind: FacetedFaceKind, progress: Boolean): Triple<Int, Int, Int> {
+        val faces = model.faces.filter { it.kind == kind && it.progress == progress }
+        assertTrue(faces.isNotEmpty())
+        val red = faces.map { redOf(it.argb) }.average().let { kotlin.math.round(it).toInt() }
+        val green = faces.map { greenOf(it.argb) }.average().let { kotlin.math.round(it).toInt() }
+        val blue = faces.map { blueOf(it.argb) }.average().let { kotlin.math.round(it).toInt() }
+        return Triple(red, green, blue)
+    }
+
+    private fun assertRgb(actual: Triple<Int, Int, Int>, red: Int, green: Int, blue: Int) {
+        assertEquals(red, actual.first)
+        assertEquals(green, actual.second)
+        assertEquals(blue, actual.third)
+    }
+
+    private fun redOf(argb: Int) = (argb shr 16) and 0xFF
+    private fun greenOf(argb: Int) = (argb shr 8) and 0xFF
+    private fun blueOf(argb: Int) = argb and 0xFF
+
+    private fun count(text: String, needle: String): Int {
+        var found = 0
+        var at = 0
+        while (true) {
+            val next = text.indexOf(needle, at)
+            if (next < 0) return found
+            found += 1
+            at = next + needle.length
+        }
+    }
+
+    private fun repoFile(relative: String): File {
+        var dir = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        repeat(8) {
+            val candidate = File(dir, relative)
+            if (candidate.exists()) return candidate
+            dir = dir.parentFile ?: return candidate
+        }
+        error("Missing $relative")
+    }
+}
