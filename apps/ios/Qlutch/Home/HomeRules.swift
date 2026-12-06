@@ -167,7 +167,19 @@ enum HomeRules {
         let continues = snapshot.study_continue.items.map { ContinueCard(title: $0.title, activity: $0.activity_label ?? "", percent: min(100, max(0, $0.progress_percent)), state: $0.crystal_state, image: HomeArt.crystalQuantum) }
         let pk = snapshot.friend_pk.items.map { PkCard(name: $0.peer.display_name, title: $0.title, avatar: HomeArt.avatarLin) }
         let recent = snapshot.friends_recent.items.map { RecentCard(title: $0.title, name: $0.peer.display_name, percent: min(100, max(0, $0.progress_percent ?? 0)), avatar: HomeArt.avatarZhou) }
-        let packs = snapshot.knowledge_packs.items.map { PackCard(title: $0.title.isEmpty ? "未命名知识包" : $0.title, points: "\($0.exam_point_count) 考点", mapReady: $0.map_ready, image: HomeArt.pack) }
+        let progressByPack = snapshot.study_continue.items.reduce(into: [String: Int]()) { map, item in
+            map[item.pack_id] = min(100, max(0, item.progress_percent))
+        }
+        let packs = snapshot.knowledge_packs.items.map { item in
+            PackCard(
+                packId: item.pack_id,
+                title: item.title.isEmpty ? "未命名知识包" : item.title,
+                points: "\(item.exam_point_count) 考点",
+                mapReady: item.map_ready,
+                image: HomeArt.pack,
+                progressPercent: progressByPack[item.pack_id] ?? 0
+            )
+        }
         let talks = snapshot.conversations.items.map { TalkCard(title: $0.title, whenLabel: relativeLabel(lastIso: $0.last_activity_at, nowIso: snapshot.server_time), image: HomeArt.chat) }
         return HomePresentation(
             origin: originServer,
@@ -322,11 +334,13 @@ struct RecentCard: Identifiable {
 }
 
 struct PackCard: Identifiable {
-    var id: String { title }
+    var packId: String = ""
     var title: String
     var points: String
     var mapReady: Bool
     var image: String
+    var progressPercent: Int = 0
+    var id: String { packId.isEmpty ? title : packId }
 }
 
 struct TalkCard: Identifiable {

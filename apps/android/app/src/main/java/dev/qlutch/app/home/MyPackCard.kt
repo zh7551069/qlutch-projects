@@ -1,55 +1,32 @@
 package dev.qlutch.app.home
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import dev.qlutch.app.R
+import androidx.compose.ui.unit.Dp
 import dev.qlutch.app.ui.KnowledgePack
 import dev.qlutch.app.ui.PackLayout
 import dev.qlutch.app.ui.PackOwner
+import dev.qlutch.app.ui.ProgressRing
+import dev.qlutch.app.ui.ProgressRingProgress
 import dev.qlutch.app.ui.knowledgePackMeta
 
 internal const val PACK_BAR_DEFAULT = "#6C5CE7"
 
-private val cardShape = RoundedCornerShape(22.dp)
-private val cardInk = Color(0xFF000000)
-private val cardMeta = Color(0xFF64748B)
-private val cardLine = Color(0xFFE1E8F0)
-private val ringTrack = Color(0xFFE2E8F0)
-private val cardRegular = FontFamily(Font(R.font.noto_sans_sc_regular))
-private val cardSemi = FontFamily(Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold))
+/**
+ * Design-pixel ring specs at width 390. Callers convert diameter and stroke
+ * once, then pass the logical pixels into [ProgressRing].
+ */
+internal object PackRingSpec {
+    const val homeDiameter = 28f
+    const val homeStroke = 3.1f
+    val homeTrack = Color(0xFFE2E3E7)
+    val homeProgress = Color(0xFF6C5CE7)
+    const val mineDiameter = 36f
+    const val mineStroke = 3.4f
+    val mineTrack = Color(0xFFE4E8F5)
+    val mineProgress = Color(0xFF00BFA6)
+}
 
 /** Subtitle for card-my-pack. The count is exam points, not practice sheets. */
 internal fun examPointLabel(count: Long): String = knowledgePackMeta(count)
@@ -59,8 +36,8 @@ internal fun packBarColor(hex: String): Color = runCatching {
 }.getOrDefault(Color(0xFF6C5CE7))
 
 /**
- * Shared「我的知识包」card. Geometry is the 2026-12-03 card-my-pack export:
- * 22 radius, full-height 16-wide bar, 16/13 type, 11/16/8 padding, menu, ring.
+ * Shared「我的知识包」row. The row is [KnowledgePack]. The hollow ring is
+ * optional: the old homepage leaves it unset, and pack-home passes the green spec.
  */
 @Composable
 internal fun MyPackCard(
@@ -72,7 +49,15 @@ internal fun MyPackCard(
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
     scale: Float = 1f,
+    ringDiameter: Dp? = null,
+    ringStroke: Dp? = null,
+    ringTrack: Color? = null,
+    ringProgress: Color? = null,
 ) {
+    val diameter = ringDiameter
+    val stroke = ringStroke
+    val track = ringTrack
+    val progress = ringProgress
     KnowledgePack(
         layout = PackLayout.ListRow,
         owner = PackOwner.Mine,
@@ -82,39 +67,20 @@ internal fun MyPackCard(
         onOpen = onOpen,
         onMenu = onMenu,
         progressPercent = progressPercent,
+        progressRing = if (diameter != null && stroke != null && track != null && progress != null) {
+            { percent ->
+                ProgressRing(
+                    progress = ProgressRingProgress.percent(percent),
+                    diameter = diameter,
+                    strokeWidth = stroke,
+                    trackColor = track,
+                    progressColor = progress,
+                )
+            }
+        } else {
+            null
+        },
         modifier = modifier,
         scale = scale,
     )
-}
-
-@Composable
-private fun MenuDots(modifier: Modifier) {
-    Canvas(modifier) {
-        val radius = size.minDimension * (2.33f / 20f) / 2f
-        val cx = size.width / 2f
-        listOf(5f, 10f, 15f).forEach { mark ->
-            drawCircle(cardInk, radius, Offset(cx, mark / 20f * size.height))
-        }
-    }
-}
-
-/** Previous mine-card ring. Left unchanged and not called. The public row only reserves the slot. */
-@Composable
-private fun ProgressRing(percent: Int, color: Color, modifier: Modifier) {
-    val clamped = percent.coerceIn(0, 100)
-    Canvas(modifier) {
-        val stroke = 2.5.dp.toPx()
-        val outer = size.minDimension * (23.7f / 28f)
-        val diameter = (outer - stroke).coerceAtLeast(1f)
-        val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
-        val arc = Size(diameter, diameter)
-        if (clamped >= 100) {
-            drawArc(color, 0f, 360f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Butt))
-        } else {
-            drawArc(ringTrack, 0f, 360f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Butt))
-            if (clamped > 0) {
-                drawArc(color, -90f, clamped / 100f * 360f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
-            }
-        }
-    }
 }

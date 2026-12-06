@@ -47,7 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -79,6 +78,8 @@ import dev.qlutch.app.ui.ActionButton
 import dev.qlutch.app.ui.ActionButtonType
 import dev.qlutch.app.ui.CircleIconButton
 import dev.qlutch.app.ui.PhosphorIcon
+import dev.qlutch.app.ui.ProgressRing
+import dev.qlutch.app.ui.ProgressRingProgress
 import dev.qlutch.app.ui.PublicIcon
 import dev.qlutch.app.ui.drawPhosphor
 import dev.qlutch.app.ui.PublicIconMark
@@ -115,9 +116,6 @@ private val dotInk = Color(0xFF121729)
 private val liveTitleInk = Color(0xFF10152B)
 private val liveMetaInk = Color(0xFF6C7580)
 private val liveDot = Color(0xFF17A34C)
-private val crystalTrack = Color(0xFFE4E8F5)
-private val crystalInner = Color(0xFFF4F6FB)
-private val crystalFill = Color(0xFF20C45C)
 private val toolGround = Color(0xFF10172A)
 private val toolMark = Color(0xFFFFC857)
 
@@ -132,7 +130,7 @@ private const val JOIN_NOTE = "加入游戏只留入口，对局不在本包"
 
 private data class V1Slide(val title: String, val meta: String, val image: String, val id: String = "")
 
-private data class V1Pack(val id: String, val title: String, val meta: String, val bar: Color)
+private data class V1Pack(val id: String, val title: String, val meta: String, val bar: Color, val progressPercent: Int)
 
 @Composable
 internal fun HomeEditionHost(
@@ -870,7 +868,13 @@ private fun MineCard(pack: V1Pack, scale: Float, onOpen: () -> Unit) {
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 MenuDots(Modifier.size(d(HomeV1Spec.OVERFLOW_SLOT)))
-                CrystalRing(Modifier.size(d(26f)))
+                ProgressRing(
+                    progress = ProgressRingProgress.percent(pack.progressPercent),
+                    diameter = d(PackRingSpec.homeDiameter),
+                    strokeWidth = d(PackRingSpec.homeStroke),
+                    trackColor = PackRingSpec.homeTrack,
+                    progressColor = PackRingSpec.homeProgress,
+                )
             }
         }
         Box(Modifier.align(Alignment.CenterStart).width(d(16.4f)).fillMaxHeight().background(pack.bar))
@@ -951,51 +955,6 @@ private fun PlusMark(modifier: Modifier) {
 }
 
 @Composable
-private fun CrystalRing(modifier: Modifier) {
-    Canvas(modifier) {
-        val unit = size.minDimension / 26f
-        drawCrystal(0.73f, 0.1f, 24.54f, 25.8f, 25f, 26f, crystalTrack, unit, 1f)
-        drawCrystal(3.16f, 2.65f, 19.69f, 20.7f, 20f, 21f, crystalInner, unit, 1f)
-        drawCrystal(13f, 0.1f, 12.27f, 24.57f, 13f, 25f, crystalFill, unit, 1f)
-        drawCrystal(13f, 2.85f, 9.65f, 19.33f, 10f, 20f, Color(0xFF0F172A), unit, 0.14f)
-    }
-}
-
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCrystal(
-    left: Float,
-    top: Float,
-    width: Float,
-    height: Float,
-    viewW: Float,
-    viewH: Float,
-    color: Color,
-    unit: Float,
-    alpha: Float,
-) {
-    val specs = when (color) {
-        crystalTrack -> CRYSTAL_TRACK_PATH
-        crystalInner -> CRYSTAL_INNER_PATH
-        crystalFill -> CRYSTAL_FILL_PATH
-        else -> CRYSTAL_SHADE_PATH
-    }
-    val path = v1DesignPath(specs, unit * width / viewW, unit * height / viewH, evenOdd = true)
-    translate(left * unit, top * unit) {
-        drawPath(path, color.copy(alpha = alpha))
-    }
-}
-
-private const val CRYSTAL_TRACK_PATH =
-    "M12.269 0L19.851 2.464L24.538 8.914V16.886L19.851 23.336L12.269 25.8L4.687 23.336L0 16.886V8.914L4.687 2.464L12.269 0Z" +
-        "M12.269 5.3L16.736 6.751L19.497 10.551V15.249L16.736 19.049L12.269 20.5L7.802 19.049L5.041 15.249V10.551L7.802 6.751L12.269 5.3Z"
-private const val CRYSTAL_INNER_PATH =
-    "M9.843 0L15.927 1.977L19.686 7.152V13.548L15.927 18.723L9.843 20.7L3.759 18.723L0 13.548V7.152L3.759 1.977L9.843 0Z" +
-        "M9.843 2.75L14.31 4.201L17.071 8.001V12.699L14.31 16.499L9.843 17.95L5.376 16.499L2.615 12.699V8.001L5.376 4.201L9.843 2.75Z"
-private const val CRYSTAL_FILL_PATH =
-    "M0 0L7.582 2.464L12.269 8.914V16.886L7.582 23.336L3.791 24.568L2.234 19.774L4.467 19.049L7.228 15.249V10.551L4.467 6.751L0 5.3V0Z"
-private const val CRYSTAL_SHADE_PATH =
-    "M0 0L5.966 1.938L9.653 7.013V13.287L5.966 18.362L2.983 19.331L2.234 17.024L4.467 16.299L7.228 12.499V7.801L4.467 4.001L0 2.55V0Z"
-
-@Composable
 private fun cardPlate(shape: Shape, scale: Float): Modifier {
     val d = { px: Float -> (px * scale).dp }
     return Modifier
@@ -1045,7 +1004,7 @@ private fun talkSlides(view: HomePresentation): List<V1Slide> =
 
 private fun packRows(view: HomePresentation): List<V1Pack> =
     view.packs.mapIndexed { index, pack ->
-        V1Pack(pack.packId, pack.title, pack.points, if (index % 2 == 0) lime else indigo)
+        V1Pack(pack.packId, pack.title, pack.points, if (index % 2 == 0) lime else indigo, pack.progressPercent)
     }
 
 private data class MiningJobV1(val jobId: String, val packId: String, val materialId: String, val generation: Int)

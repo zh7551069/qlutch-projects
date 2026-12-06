@@ -239,7 +239,12 @@ struct HomeV1Screen: View {
 
     private var packs: [HomeV1Pack] {
         live.packs.enumerated().map { index, pack in
-            HomeV1Pack(title: pack.title, meta: pack.points, bar: index % 2 == 0 ? HomeV1Tone.lime : HomeV1Tone.indigo)
+            HomeV1Pack(
+                title: pack.title,
+                meta: pack.points,
+                bar: index % 2 == 0 ? HomeV1Tone.lime : HomeV1Tone.indigo,
+                progressPercent: pack.progressPercent
+            )
         }
     }
 
@@ -512,7 +517,13 @@ struct HomeV1Screen: View {
                 PhosphorMark(icon: .dotsThreeVertical, tint: HomeV1Tone.ink)
                     .frame(width: HomeV1Spec.overflowSlot * s, height: HomeV1Spec.overflowSlot * s)
                 Spacer(minLength: 0)
-                HomeV1Crystal().frame(width: 26 * s, height: 26 * s)
+                ProgressRing(
+                    percent: Double(pack.progressPercent),
+                    diameter: PackRingSpec.homeDiameter * s,
+                    strokeWidth: PackRingSpec.homeStroke * s,
+                    trackColor: PackRingSpec.homeTrack,
+                    progressColor: PackRingSpec.homeProgress
+                )
             }
             .padding(.top, 13 * s)
             .padding(.bottom, 8 * s)
@@ -657,6 +668,7 @@ private struct HomeV1Pack {
     var title: String
     var meta: String
     var bar: Color
+    var progressPercent: Int = 0
 }
 
 private enum HomeV1Copy {
@@ -805,43 +817,6 @@ private enum HomeV1BadgePath {
     static let spec =
         "M14.55 0C6.51 0 0 2.77 0 6.19C0 13.88 6.51 20.12 14.55 20.12H50.5" +
         "C54.3456 20.12 58.0338 18.5923 60.753 15.873C63.4723 13.1538 65 9.46564 65 5.62V0H14.55Z"
-}
-
-private struct HomeV1Crystal: View {
-    var body: some View {
-        Canvas { context, size in
-            let unit = size.width / 26
-            draw(&context, unit, 0.73, 0.1, 24.54, 25.8, 25, 26, HomeV1CrystalPath.track, HomeV1Tone.crystalTrack, 1)
-            draw(&context, unit, 3.16, 2.65, 19.69, 20.7, 20, 21, HomeV1CrystalPath.inner, HomeV1Tone.crystalInner, 1)
-            draw(&context, unit, 13, 0.1, 12.27, 24.57, 13, 25, HomeV1CrystalPath.fill, HomeV1Tone.crystalFill, 1)
-            draw(&context, unit, 13, 2.85, 9.65, 19.33, 10, 20, HomeV1CrystalPath.shade, Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.14), 1)
-        }
-    }
-
-    private func draw(_ context: inout GraphicsContext, _ unit: CGFloat, _ left: CGFloat, _ top: CGFloat, _ width: CGFloat, _ height: CGFloat, _ viewW: CGFloat, _ viewH: CGFloat, _ spec: String, _ color: Color, _ alpha: CGFloat) {
-        let path = v1DesignPath(spec, sx: unit * width / viewW, sy: unit * height / viewH)
-            .applying(CGAffineTransform(translationX: left * unit, y: top * unit))
-        context.fill(path, with: .color(color.opacity(alpha)), style: FillStyle(eoFill: true))
-    }
-}
-
-private enum HomeV1CrystalPath {
-    static let track =
-        "M12.269 0L19.851 2.464L24.538 8.914V16.886L19.851 23.336L12.269 25.8L4.687 23.336L0 16.886V8.914L4.687 2.464L12.269 0Z" +
-        "M12.269 5.3L16.736 6.751L19.497 10.551V15.249L16.736 19.049L12.269 20.5L7.802 19.049L5.041 15.249V10.551L7.802 6.751L12.269 5.3Z"
-    static let inner =
-        "M9.843 0L15.927 1.977L19.686 7.152V13.548L15.927 18.723L9.843 20.7L3.759 18.723L0 13.548V7.152L3.759 1.977L9.843 0Z" +
-        "M9.843 2.75L14.31 4.201L17.071 8.001V12.699L14.31 16.499L9.843 17.95L5.376 16.499L2.615 12.699V8.001L5.376 4.201L9.843 2.75Z"
-    static let fill =
-        "M0 0L7.582 2.464L12.269 8.914V16.886L7.582 23.336L3.791 24.568L2.234 19.774L4.467 19.049L7.228 15.249V10.551L4.467 6.751L0 5.3V0Z"
-    static let shade =
-        "M0 0L5.966 1.938L9.653 7.013V13.287L5.966 18.362L2.983 19.331L2.234 17.024L4.467 16.299L7.228 12.499V7.801L4.467 4.001L0 2.55V0Z"
-}
-
-private extension HomeV1Tone {
-    static let crystalTrack = Color(red: 228 / 255, green: 232 / 255, blue: 245 / 255)
-    static let crystalInner = Color(red: 244 / 255, green: 246 / 255, blue: 251 / 255)
-    static let crystalFill = Color(red: 32 / 255, green: 196 / 255, blue: 92 / 255)
 }
 
 private func v1DesignPath(_ spec: String, sx: CGFloat, sy: CGFloat) -> Path {
