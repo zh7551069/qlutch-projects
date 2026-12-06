@@ -78,8 +78,8 @@ import dev.qlutch.app.ui.ActionButton
 import dev.qlutch.app.ui.ActionButtonType
 import dev.qlutch.app.ui.CircleIconButton
 import dev.qlutch.app.ui.PhosphorIcon
-import dev.qlutch.app.ui.ProgressRing
-import dev.qlutch.app.ui.ProgressRingProgress
+import dev.qlutch.app.ui.FacetedProgressRing
+import dev.qlutch.app.ui.FacetedProgressRingMath
 import dev.qlutch.app.ui.PublicIcon
 import dev.qlutch.app.ui.drawPhosphor
 import dev.qlutch.app.ui.PublicIconMark
@@ -863,17 +863,14 @@ private fun MineCard(pack: V1Pack, scale: Float, onOpen: () -> Unit) {
                 Text(pack.meta, style = v1Type(14f, scale, meta, regular), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(
-                Modifier.fillMaxHeight().padding(top = d(13f), bottom = d(8f)),
+                Modifier.fillMaxHeight().padding(top = d(4f), bottom = d(2f)),
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 MenuDots(Modifier.size(d(HomeV1Spec.OVERFLOW_SLOT)))
-                ProgressRing(
-                    progress = ProgressRingProgress.percent(pack.progressPercent),
-                    diameter = d(PackRingSpec.homeDiameter),
-                    strokeWidth = d(PackRingSpec.homeStroke),
-                    trackColor = PackRingSpec.homeTrack,
-                    progressColor = PackRingSpec.homeProgress,
+                FacetedProgressRing(
+                    size = d(FacetedProgressRingMath.HOME_DESIGN_DIAMETER),
+                    progress = pack.progressPercent,
                 )
             }
         }
