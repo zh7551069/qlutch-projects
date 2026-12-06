@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -161,41 +162,33 @@ internal fun PrimaryButton(
     container: Long = 0xFF0F172A,
     onClick: () -> Unit,
 ) {
-    QlutchButton(
-        label = label,
-        container = container,
-        labelColor = 0xFFFFFFFF,
-        borderColor = null,
-        borderDp = 0,
-        widthDp = 358,
-        heightDp = 50,
-        radiusDp = 25,
-        textSizeSp = 16,
-        fontFamily = semi,
-        fontWeight = FontWeight.SemiBold,
-        enabled = enabled,
-        onClick = onClick,
-    )
+    if (container == 0xFF0F172A) {
+        val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
+        ActionButton(ActionButtonType.Primary, label, onClick, enabled = enabled, scale = scale)
+    } else {
+        QlutchButton(
+            label = label,
+            container = container,
+            labelColor = 0xFFFFFFFF,
+            borderColor = null,
+            borderDp = 0,
+            widthDp = 358,
+            heightDp = 50,
+            radiusDp = 25,
+            textSizeSp = 16,
+            fontFamily = semi,
+            fontWeight = FontWeight.SemiBold,
+            enabled = enabled,
+            onClick = onClick,
+        )
+    }
 }
 
 /** U02 outlined capsule. */
 @Composable
 internal fun SecondaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    QlutchButton(
-        label = label,
-        container = 0xFFFFFFFF,
-        labelColor = 0xFF0F172A,
-        borderColor = 0xFFE1E8F0,
-        borderDp = 1,
-        widthDp = 358,
-        heightDp = 50,
-        radiusDp = 25,
-        textSizeSp = 16,
-        fontFamily = semi,
-        fontWeight = FontWeight.SemiBold,
-        enabled = enabled,
-        onClick = onClick,
-    )
+    val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    ActionButton(ActionButtonType.Secondary, label, onClick, enabled = enabled, scale = scale)
 }
 
 /** U03 text action. Same metrics as the outlined button when the frame uses a full-width control. */
@@ -207,28 +200,7 @@ internal fun TextAction(label: String, onClick: () -> Unit) {
 /** U04 back control. */
 @Composable
 internal fun BackButton(onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .shadow(0.dp, CircleShape)
-            .clip(CircleShape)
-            .background(QlutchTone.white)
-            .border(1.dp, QlutchTone.backRing, CircleShape)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(20.dp)) {
-            val paint = QlutchTone.ink
-            val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
-            drawLine(paint, Offset(size.width * 0.62f, size.height * 0.22f), Offset(size.width * 0.34f, size.height * 0.5f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-            drawLine(paint, Offset(size.width * 0.34f, size.height * 0.5f), Offset(size.width * 0.62f, size.height * 0.78f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-        }
-    }
+    CircleIconButton(onClick = onClick, icon = { PublicIconMark(PublicIcon.Back, Modifier.fillMaxSize()) })
 }
 
 /** Nav / Progress 8. Permissions and P04 do not use this bar. */

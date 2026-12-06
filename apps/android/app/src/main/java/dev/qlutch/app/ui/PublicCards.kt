@@ -1,0 +1,772 @@
+package dev.qlutch.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+
+/**
+ * Cards and rows. Same scale rule as [publicContentScale]: the caller passes [scale].
+ *
+ * - [RankEntryCard]: emblem, schoolName, subtitle, countText, unitText, onClick. 358 by 84.
+ * - [PackLayout] HorizontalCard / ListRow / ChatPreview. [PackOwner] Mine / Others.
+ *   [KnowledgePack]: layout, owner, title, meta, accent, author, onOpen, onMenu, onClose,
+ *   progressPercent. The ring is only a reference for ListRow + Mine. See
+ *   [KnowledgePackProgressReference]. Meta is the caller's string; use [knowledgePackMeta].
+ * - [ChallengeCard]: badge, progress, progressValue, name, packName, avatar, ctaLabel
+ *   default "开打", onCta. Badge on is 180 tall, both off is 154, before scale.
+ * - [EmptyKind] Friends / SingleAction / TitleOnly. [EmptyState]: kind, title, subtitle,
+ *   illustration, primary and secondary labels and clicks. Stacked in a 358 column.
+ * - [ContinueTone] Teal / Green / Lemon. [ContinueLearnCard]: tone, title, meta, cover, onClick.
+ *   Default cover is the sprout cutout. 280 by 80.
+ * - [TalkTone] Lavender / Teal. [RecentTalkCard]: tone, title, meta, illustration, onClick. 358 by 68.
+ * - [ListRowKind] Chevron / ChevronSub. [PublicListRow]: kind, icon, title, subtitle, showChevron, onClick.
+ * - [PageTopBar]: title, leading circle button, trailing 40 slot. 358 by 56.
+ * - [RankKind] Medal1 / Medal2 / Medal3 / Rank / Self. [RankRow]: kind, name, experience,
+ *   avatar, rankLabel, onClick. Self is 64 tall on a lavender ground; the others are 52.
+ * - [PublicSidebar]: accountName, avatar, items, historyTitle, history items, onSearch, onClose.
+ */
+
+internal enum class PackLayout { HorizontalCard, ListRow, ChatPreview }
+
+internal enum class PackOwner { Mine, Others }
+
+/**
+ * Reference point for the shared progress ring.
+ * That composable is not on this branch. This function does not draw one.
+ * Only ListRow + Mine calls it, and only when the caller supplies [ring].
+ */
+@Composable
+internal fun KnowledgePackProgressReference(
+    progressPercent: Int?,
+    ring: (@Composable (Int) -> Unit)?,
+) {
+    val percent = progressPercent ?: return
+    if (ring != null) ring(percent)
+}
+
+@Composable
+internal fun RankEntryCard(
+    schoolName: String,
+    subtitle: String,
+    countText: String,
+    unitText: String,
+    onClick: () -> Unit,
+    emblem: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    scale: Float = 1f,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    val shape = RoundedCornerShape(d(22f))
+    Row(
+        modifier
+            .width(d(358f))
+            .requiredHeight(d(84f))
+            .shadow(d(4f), shape, ambientColor = PublicTone.cardShadow, spotColor = PublicTone.cardShadow)
+            .clip(shape)
+            .background(PublicTone.white)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = d(16f)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(d(12f)),
+    ) {
+        Box(Modifier.size(d(48f)), contentAlignment = Alignment.Center) { emblem() }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(1f))) {
+            Text(schoolName, style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start, 22f * scale), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = publicText(13f * scale, PublicTone.muted, PublicRegular, TextAlign.Start, 18f * scale), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(d(1f))) {
+            Text(countText, style = publicText(20f * scale, PublicTone.ink, PublicBold, TextAlign.End, 24f * scale), maxLines = 1)
+            Text(unitText, style = publicText(11f * scale, PublicTone.muted, PublicRegular, TextAlign.End, 14f * scale), maxLines = 1)
+        }
+    }
+}
+
+@Composable
+internal fun KnowledgePack(
+    layout: PackLayout,
+    owner: PackOwner,
+    title: String,
+    meta: String,
+    accent: Color,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    authorName: String? = null,
+    authorAvatar: (@Composable () -> Unit)? = null,
+    onMenu: () -> Unit = {},
+    onClose: () -> Unit = {},
+    progressPercent: Int? = null,
+    progressRing: (@Composable (Int) -> Unit)? = null,
+    scale: Float = 1f,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    val width = if (layout == PackLayout.HorizontalCard) 280f else 358f
+    val height = when (layout) {
+        PackLayout.HorizontalCard -> 96f
+        PackLayout.ListRow -> 78f
+        PackLayout.ChatPreview -> 64f
+    }
+    val radius = if (layout == PackLayout.ChatPreview) 20f else 24f
+    val shape = RoundedCornerShape(d(radius))
+    val titleSize = if (layout == PackLayout.ChatPreview) 15f else 17f
+    val titleLine = if (layout == PackLayout.ChatPreview) 19f else 23f
+    val metaSize = if (layout == PackLayout.ChatPreview) 13f else 14f
+    val metaLine = if (layout == PackLayout.ChatPreview) 17f else 19f
+    Row(
+        modifier
+            .width(d(width))
+            .requiredHeight(d(height))
+            .shadow(d(4f), shape, ambientColor = PublicTone.cardShadow, spotColor = PublicTone.cardShadow)
+            .clip(shape)
+            .background(PublicTone.white)
+            .border(d(1f), PublicTone.line, shape)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onOpen,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(d(16f)).fillMaxHeight().background(accent))
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(start = d(16f), end = d(8f), top = d(8f), bottom = d(8f)),
+            verticalArrangement = Arrangement.spacedBy(d(2f)),
+        ) {
+            Text(
+                title,
+                style = publicText(titleSize * scale, PublicTone.ink, PublicBold, TextAlign.Start, titleLine * scale),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                meta,
+                style = publicText(metaSize * scale, PublicTone.muted, PublicRegular, TextAlign.Start, metaLine * scale),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (owner == PackOwner.Others && layout != PackLayout.ChatPreview && !authorName.isNullOrEmpty()) {
+                Row(
+                    Modifier.padding(top = d(6f)),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(d(6f)),
+                ) {
+                    if (authorAvatar != null) {
+                        Box(Modifier.size(d(if (layout == PackLayout.HorizontalCard) 22f else 18f)).clip(CircleShape)) {
+                            authorAvatar()
+                        }
+                    }
+                    Text(
+                        authorName,
+                        style = publicText(12f * scale, PublicTone.muted, PublicRegular, TextAlign.Start, 16f * scale),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        when {
+            layout == PackLayout.ListRow && owner == PackOwner.Mine -> Column(
+                Modifier.padding(end = d(12f)).width(d(26f)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(d(8f)),
+            ) {
+                Box(
+                    Modifier
+                        .size(d(20f))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onMenu,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PublicIconMark(PublicIcon.More, Modifier.size(d(20f)))
+                }
+                Box(Modifier.size(d(26f)), contentAlignment = Alignment.Center) {
+                    KnowledgePackProgressReference(progressPercent, progressRing)
+                }
+            }
+            layout == PackLayout.ChatPreview -> Box(
+                Modifier
+                    .padding(end = d(12f))
+                    .size(d(16f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onClose,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                PublicIconMark(PublicIcon.Close, Modifier.size(d(16f)), PublicTone.muted)
+            }
+            else -> Spacer(Modifier.width(d(8f)))
+        }
+    }
+}
+
+@Composable
+internal fun ChallengeCard(
+    name: String,
+    packName: String,
+    onCta: () -> Unit,
+    avatar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    badge: Boolean = true,
+    badgeLabel: String = "",
+    progress: Boolean = true,
+    progressValue: Float = 0f,
+    ctaLabel: String = "开打",
+    scale: Float = 1f,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    val shape = RoundedCornerShape(d(24f))
+    val top = if (badge) 36f else 16f
+    Column(
+        modifier
+            .width(d(358f))
+            .shadow(d(4f), shape, ambientColor = PublicTone.cardShadow, spotColor = PublicTone.cardShadow)
+            .clip(shape)
+            .background(PublicTone.white),
+    ) {
+        Box(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = d(16f), end = d(16f), top = d(top), bottom = d(16f)),
+                verticalArrangement = Arrangement.spacedBy(d(14f)),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(d(12f)),
+                ) {
+                    Box(Modifier.size(d(56f)).clip(CircleShape)) { avatar() }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(4f))) {
+                        Text(name, style = publicText(18f * scale, PublicTone.ink, PublicBold, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(packName, style = publicText(15f * scale, PublicTone.muted, PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                ActionButton(
+                    type = ActionButtonType.Secondary,
+                    label = ctaLabel,
+                    onClick = onCta,
+                    scale = scale,
+                    widthPx = 326f,
+                    icon = { PublicRasterImage(PublicRaster.Joystick, Modifier.fillMaxSize()) },
+                )
+            }
+            if (badge) {
+                Row(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .height(d(28f))
+                        .clip(RoundedCornerShape(bottomEnd = d(16f), topEnd = d(16f)))
+                        .background(PublicTone.brand)
+                        .padding(start = d(10f), end = d(14f)),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(d(6f)),
+                ) {
+                    Box(Modifier.size(d(8f)).clip(CircleShape).background(PublicTone.white))
+                    if (badgeLabel.isNotEmpty()) {
+                        Text(badgeLabel, style = publicText(11f * scale, PublicTone.white, PublicBold))
+                    }
+                }
+            }
+        }
+        if (progress) {
+            Box(Modifier.fillMaxWidth().height(d(6f)).background(PublicTone.progressTrack)) {
+                Box(
+                    Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(progressValue.coerceIn(0f, 1f))
+                        .background(PublicTone.brand),
+                )
+            }
+        }
+    }
+}
+
+internal enum class EmptyKind { Friends, SingleAction, TitleOnly }
+
+@Composable
+internal fun EmptyState(
+    kind: EmptyKind,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    illustration: PublicRaster? = null,
+    primaryLabel: String = "",
+    onPrimary: () -> Unit = {},
+    secondaryLabel: String = "",
+    onSecondary: () -> Unit = {},
+    scale: Float = 1f,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    val art = illustration ?: when (kind) {
+        EmptyKind.Friends -> PublicRaster.StudyGroup
+        EmptyKind.SingleAction -> PublicRaster.ChatBubbles
+        EmptyKind.TitleOnly -> PublicRaster.Pack
+    }
+    Column(
+        modifier.width(d(358f)).padding(top = d(24f), bottom = d(8f)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(d(12f)),
+    ) {
+        Box(
+            Modifier.size(d(96f)).clip(CircleShape).background(PublicTone.ghost),
+            contentAlignment = Alignment.Center,
+        ) {
+            PublicRasterImage(art, Modifier.size(d(72f)))
+        }
+        Text(title, style = publicText(28f * scale, PublicTone.ink, PublicBold), textAlign = TextAlign.Center)
+        Text(subtitle, style = publicText(15f * scale, PublicTone.muted, PublicRegular), textAlign = TextAlign.Center)
+        if (kind != EmptyKind.TitleOnly && primaryLabel.isNotEmpty()) {
+            ActionButton(ActionButtonType.Primary, primaryLabel, onPrimary, scale = scale)
+        }
+        if (kind == EmptyKind.Friends && secondaryLabel.isNotEmpty()) {
+            ActionButton(ActionButtonType.Secondary, secondaryLabel, onSecondary, scale = scale)
+        }
+    }
+}
+
+internal enum class ContinueTone(val ground: Color) {
+    Teal(PublicTone.teal),
+    Green(PublicTone.green),
+    Lemon(PublicTone.lemon),
+}
+
+@Composable
+internal fun ContinueLearnCard(
+    tone: ContinueTone,
+    title: String,
+    meta: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    cover: PublicRaster = PublicRaster.Sprout,
+    scale: Float = 1f,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    val shape = RoundedCornerShape(d(22f))
+    Row(
+        modifier
+            .width(d(280f))
+            .requiredHeight(d(80f))
+            .shadow(d(4f), shape, ambientColor = PublicTone.cardShadow, spotColor = PublicTone.cardShadow)
+            .clip(shape)
+            .background(PublicTone.white)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(start = d(12f), end = d(16f), top = d(12f), bottom = d(12f)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(d(12f)),
+    ) {
+        Box(
+            Modifier.size(d(48f)).clip(RoundedCornerShape(d(16f))).background(tone.ground),
+            contentAlignment = Alignment.Center,
+        ) {
+            PublicRasterImage(cover, Modifier.size(d(36f)))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(4f))) {
+            Text(title, style = publicText(14f * scale, PublicTone.ink, PublicBold, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(meta, style = publicText(12f * scale, PublicTone.muted, PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+internal enum class TalkTone(val ground: Color) {
+    Lavender(PublicTone.lavender),
+    Teal(PublicTone.talkTeal),
+}
+
+@Composable
+internal fun RecentTalkCard(
+    tone: TalkTone,
+    title: String,
+    meta: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    illustration: PublicRaster = PublicRaster.Pack,
+    scale: Float = 1f,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    val shape = RoundedCornerShape(d(22f))
+    Row(
+        modifier
+            .width(d(358f))
+            .requiredHeight(d(68f))
+            .shadow(d(4f), shape, ambientColor = PublicTone.cardShadow, spotColor = PublicTone.cardShadow)
+            .clip(shape)
+            .background(PublicTone.white)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(start = d(14f), end = d(16f), top = d(14f), bottom = d(14f)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(d(12f)),
+    ) {
+        Box(
+            Modifier.size(d(40f)).clip(RoundedCornerShape(d(14f))).background(tone.ground),
+            contentAlignment = Alignment.Center,
+        ) {
+            PublicRasterImage(illustration, Modifier.size(d(32f)))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(4f))) {
+            Text(title, style = publicText(14f * scale, PublicTone.ink, PublicBold, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(meta, style = publicText(12f * scale, PublicTone.muted, PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+internal enum class ListRowKind { Chevron, ChevronSub }
+
+@Composable
+internal fun PublicListRow(
+    kind: ListRowKind,
+    title: String,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    showChevron: Boolean = true,
+    matchParentWidth: Boolean = false,
+    scale: Float = 1f,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    val sized = if (matchParentWidth) modifier.fillMaxWidth() else modifier.width(d(358f))
+    Row(
+        sized
+            .background(PublicTone.white)
+            .drawWithContent {
+                drawContent()
+                val stroke = d(1f).toPx()
+                drawRect(
+                    color = PublicTone.line,
+                    topLeft = Offset(stroke / 2f, stroke / 2f),
+                    size = Size(size.width - stroke, size.height - stroke),
+                    style = Stroke(width = stroke),
+                )
+            }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = d(16f), vertical = d(14f)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(d(12f)),
+    ) {
+        Box(
+            Modifier.size(d(36f)).clip(CircleShape).background(PublicTone.ghost),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(d(18f))) { icon() }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(2f))) {
+            Text(title, style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start, 22f * scale), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (kind == ListRowKind.ChevronSub && !subtitle.isNullOrEmpty()) {
+                Text(subtitle, style = publicText(12f * scale, PublicTone.muted, PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (showChevron) {
+            PublicIconMark(PublicIcon.Chevron, Modifier.size(d(16f)), PublicTone.ink.copy(alpha = 0.5f))
+        }
+    }
+}
+
+@Composable
+internal fun PageTopBar(
+    title: String,
+    onLeadingClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingStyle: CircleIconStyle = CircleIconStyle.Ghost,
+    leading: @Composable () -> Unit = { PublicIconMark(PublicIcon.Back, Modifier.fillMaxSize()) },
+    trailing: @Composable () -> Unit = {},
+    scale: Float = 1f,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    Row(
+        modifier.width(d(358f)).height(d(56f)).padding(horizontal = d(16f)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(d(8f)),
+    ) {
+        CircleIconButton(onClick = onLeadingClick, style = leadingStyle, scale = scale, icon = leading)
+        Text(
+            title,
+            style = publicText(17f * scale, PublicTone.ink, PublicBold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+        )
+        Box(Modifier.size(d(40f)), contentAlignment = Alignment.Center) { trailing() }
+    }
+}
+
+internal enum class RankKind { Medal1, Medal2, Medal3, Rank, Self }
+
+@Composable
+internal fun RankRow(
+    kind: RankKind,
+    name: String,
+    experience: String,
+    avatar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    rankLabel: String = "",
+    onClick: (() -> Unit)? = null,
+    scale: Float = 1f,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    val self = kind == RankKind.Self
+    var row = modifier
+        .width(d(358f))
+        .requiredHeight(d(if (self) 64f else 52f))
+        .background(if (self) PublicTone.xpWash else PublicTone.white)
+        .padding(horizontal = d(16f))
+    if (onClick != null) {
+        row = row.clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            onClick = onClick,
+        )
+    }
+    Row(
+        row,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(d(10f)),
+    ) {
+        Box(Modifier.size(d(28f)), contentAlignment = Alignment.Center) {
+            when (kind) {
+                RankKind.Medal1 -> MedalMark(Color(0xFFF4C430), Color(0xFFFFE58A), Modifier.size(d(28f)))
+                RankKind.Medal2 -> MedalMark(Color(0xFFC5CCD6), Color(0xFFE8EDF3), Modifier.size(d(28f)))
+                RankKind.Medal3 -> MedalMark(Color(0xFFD4924A), Color(0xFFF0C08A), Modifier.size(d(28f)))
+                RankKind.Rank, RankKind.Self -> Text(
+                    rankLabel,
+                    style = publicText(16f * scale, if (self) PublicTone.muted else PublicTone.muted, PublicBold),
+                )
+            }
+        }
+        Box(Modifier.size(d(36f)).clip(CircleShape)) { avatar() }
+        Text(
+            name,
+            style = publicText((if (self) 16f else 15f) * scale, PublicTone.ink, PublicBold, TextAlign.Start),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Box(
+            Modifier
+                .height(d(if (self) 28f else 26f))
+                .clip(RoundedCornerShape(d(13f)))
+                .background(if (self) PublicTone.brand else PublicTone.xpWash)
+                .padding(horizontal = d(if (self) 12f else 10f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                experience,
+                style = publicText(13f * scale, if (self) PublicTone.white else PublicTone.xpInk, PublicBold),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MedalMark(outer: Color, inner: Color, modifier: Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize(0.86f).clip(CircleShape).background(outer))
+        Box(Modifier.fillMaxSize(0.5f).clip(CircleShape).background(inner))
+    }
+}
+
+internal data class SidebarEntry(
+    val title: String,
+    val subtitle: String? = null,
+    val onClick: () -> Unit,
+    val icon: @Composable () -> Unit,
+)
+
+/**
+ * Pixels of a system inset that are still inside this view.
+ * [edgeOnScreenPx] is how far the view's edge already sits inside the screen,
+ * so a view that starts below the status bar does not pad that inset again.
+ */
+internal fun sidebarSafeExtra(systemInsetPx: Int, edgeOnScreenPx: Int): Int =
+    (systemInsetPx - edgeOnScreenPx.coerceAtLeast(0)).coerceAtLeast(0)
+
+@Composable
+internal fun PublicSidebar(
+    accountName: String,
+    onSearch: () -> Unit,
+    onClose: () -> Unit,
+    avatar: @Composable () -> Unit,
+    wordmark: @Composable () -> Unit,
+    items: List<SidebarEntry>,
+    historyTitle: String,
+    history: List<SidebarEntry>,
+    modifier: Modifier = Modifier,
+    scale: Float = 1f,
+    safeTop: Dp = 0.dp,
+    safeBottom: Dp = 0.dp,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    val chipShape = RoundedCornerShape(d(22f))
+    Box(modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color(0x660F172A))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onClose,
+                ),
+        )
+        Column(
+            Modifier
+                .align(Alignment.CenterStart)
+                .width(d(300f))
+                .fillMaxHeight()
+                .dropShadow(
+                    RectangleShape,
+                    Shadow(
+                        radius = d(24f),
+                        spread = 0.dp,
+                        offset = DpOffset(d(8f), 0.dp),
+                        color = PublicTone.navy,
+                        alpha = 0.16f,
+                    ),
+                )
+                .background(PublicTone.white)
+                .padding(start = d(16f), end = d(12f), top = d(20f) + safeTop, bottom = d(20f) + safeBottom),
+            verticalArrangement = Arrangement.spacedBy(d(8f)),
+            horizontalAlignment = Alignment.Start,
+        ) {
+            Box(Modifier.height(d(28f)).width(d(111f))) { wordmark() }
+            items.forEach { entry ->
+                PublicListRow(
+                    kind = if (entry.subtitle.isNullOrEmpty()) ListRowKind.Chevron else ListRowKind.ChevronSub,
+                    title = entry.title,
+                    subtitle = entry.subtitle,
+                    onClick = entry.onClick,
+                    icon = entry.icon,
+                    scale = scale,
+                    matchParentWidth = true,
+                )
+            }
+            Row(
+                Modifier.padding(top = d(8f)),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(d(8f)),
+            ) {
+                Text(historyTitle, style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start))
+                CircleIconButton(
+                    onClick = onSearch,
+                    style = CircleIconStyle.Ghost,
+                    scale = scale,
+                    icon = { PublicIconMark(PublicIcon.Search, Modifier.fillMaxSize(), PublicTone.ink) },
+                )
+            }
+            history.forEach { entry ->
+                PublicListRow(
+                    kind = if (entry.subtitle.isNullOrEmpty()) ListRowKind.Chevron else ListRowKind.ChevronSub,
+                    title = entry.title,
+                    subtitle = entry.subtitle,
+                    onClick = entry.onClick,
+                    icon = entry.icon,
+                    scale = scale,
+                    matchParentWidth = true,
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            Row(
+                Modifier
+                    .wrapContentWidth(Alignment.Start)
+                    .dropShadow(
+                        chipShape,
+                        Shadow(
+                            radius = d(12f),
+                            spread = 0.dp,
+                            offset = DpOffset(0.dp, d(4f)),
+                            color = PublicTone.navy,
+                            alpha = 0.08f,
+                        ),
+                    )
+                    .background(PublicTone.white, chipShape)
+                    .drawWithContent {
+                        drawContent()
+                        val stroke = d(1.5f).toPx()
+                        val inset = stroke / 2f
+                        drawRoundRect(
+                            color = PublicTone.line,
+                            topLeft = Offset(inset, inset),
+                            size = Size(size.width - stroke, size.height - stroke),
+                            cornerRadius = CornerRadius((d(22f).toPx() - inset).coerceAtLeast(0f)),
+                            style = Stroke(width = stroke),
+                        )
+                    }
+                    .padding(start = d(8f), end = d(14f), top = d(8f), bottom = d(8f)),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(d(8f)),
+            ) {
+                Box(Modifier.size(d(28f)).clip(CircleShape)) { avatar() }
+                Text(
+                    accountName,
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = publicText(14f * scale, PublicTone.ink, PublicBold, TextAlign.Start),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}

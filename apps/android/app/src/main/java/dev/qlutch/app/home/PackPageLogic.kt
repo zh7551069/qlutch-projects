@@ -5,13 +5,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-internal enum class PackTab { MAP, MATERIALS, LEADERBOARD }
+internal enum class PackTab { PATH, MATERIALS, BOARD }
 
 internal enum class PackOpen { Ready, Missing, Failed, AuthExpired }
 
 internal data class PackOpenDecision(val kind: PackOpen, val message: String = "")
 
-internal enum class MapMode { PROGRESS, LIST }
+internal enum class PathFace { PROGRESS, DONE, SPROUT, SPROUT_MUTED }
 
 internal data class PackNodeView(
     val id: String,
@@ -22,36 +22,51 @@ internal data class PackNodeView(
     val cardCount: Int,
     val isCurrent: Boolean,
     val parentId: String = "",
+    val progress: Int? = null,
 )
 
 internal object PackPageLogic {
     const val TOAST_CLOSED = "功能尚未开放"
-    const val OWNED = "由我创建"
-    const val TAB_MAP = "知识地图"
-    const val TAB_MATERIALS = "材料原件"
-    const val TAB_BOARD = "好友排行榜"
-    const val MANUAL_TITLE = "手动新增知识点"
-    const val MANUAL_META = "加到这条学习路径"
-    const val BACK_CURRENT = "回到当前"
-    const val NOTES_TITLE = "把刷题卡生成学习笔记"
-    const val NOTES_BODY = "用本包里的刷题卡，整理一份可阅读、可编辑的学习笔记。"
-    const val GENERATE_NOTES = "生成学习笔记"
+    const val TAB_PATH = "学习路径"
+    const val TAB_MATERIALS = "学习材料"
+    const val TAB_BOARD = "排行榜"
+    const val START = "开始学习"
+    const val ADD_POINT = "添加知识点"
+    const val OWNED = "自己"
+    const val EARN_TITLE = "分享知识包，赚金币"
+    const val EARN_SUB = "每次保存 +250 金币"
     const val ADD_IMPORT = "添加导入"
     const val ADD_NOTE = "添加笔记"
+    const val CARDS = "题卡"
+    const val NOTES = "笔记"
+    const val IMPORTS = "导入"
+    const val VIEW_ALL = "查看全部"
+    const val HIGHLIGHT = "按住拖动以划选关键词"
+    const val LIVE_TITLE = "Qlutch Live"
+    const val LIVE_SUB = "和好友一起玩"
+    const val LIVE_START = "开始"
+    const val YOU = "你"
+    const val EMPTY_TITLE = "想让好友出现在这里？"
+    const val EMPTY_BODY = "把知识包分享给他们"
     const val SHARE = "分享知识包"
-    const val SHARE_HINT = "邀请好友一起来练这个知识包"
-    const val CARD_HINT = "点按并拖选，可标出关键词"
-    const val PRIVACY = "教材不用于训练模型"
-    const val PK_TITLE = "与好友 PK"
-    const val PK_HINT = "邀请好友一起抢答这包"
-    const val PK_START = "开始"
-    const val INVITE_TITLE = "想让好友也出现在这里？"
-    const val INVITE_BODY = "把这个知识包分享给他们"
-    const val READING_QUOTA = "阅读原件不消耗练习额度；额度用尽时仍可进入本页。本页不覆盖付费锁。"
-    const val PREV_PAGE = "上一页"
-    const val NEXT_PAGE = "下一页"
+    const val ROW_IMPORT = "导入"
+    const val ROW_CARDS = "题卡"
+    const val ROW_COURSE = "课程"
+    const val ROW_NOTES = "笔记"
+    const val SUB_IMPORT = "Notes, YouTube, PDF..."
+    const val SUB_CARDS = "Write your own cards"
+    const val SUB_COURSE = "Make a step-by-step lesson"
+    const val SUB_NOTES = "Create freeform notes"
+    const val UNNAMED = "未命名"
     const val NOT_FOUND = "找不到对应内容"
     const val LOAD_FAILED = "暂时无法打开这个知识包"
+    const val CARD_PREVIEW = 3
+    const val NOTE_SOURCE = "paste_note"
+    const val PROGRESS_RING = "progress-ring"
+
+    private val progressTiers = intArrayOf(0, 25, 50, 75, 90)
+
+    private val pathIndents = intArrayOf(0, 24, 73, 93, 73, 24)
 
     /**
      * Only a real 404 / NOT_FOUND, or a parsed pack the learner does not own, is missing.
@@ -75,19 +90,6 @@ internal object PackPageLogic {
         if (!owned) return PackOpenDecision(PackOpen.Missing)
         return PackOpenDecision(PackOpen.Ready)
     }
-    const val MARK = "49de48c16b816206a89237b46541430db82d6b7e"
-    const val GEM_MASTERED = "16a7aa4d138db9897ed2b60afe244b6c5f0badbc"
-    const val GEM_HALF = "8fda5b37ab4cea088a3bb278ff101b75efbcfa91"
-    const val GEM_DUSTY = "8e27e2bc92a59d61ae581f6988f90af1c493646c"
-    const val GEM_UNLEARNED = "3ea142dc40242a577b46c4465802706f11820e7e"
-    const val GEM_MANUAL = "52078e624ed6385c80d42b9e92cb295efe46ef1a"
-    const val COVER = "5fbf44f2a55c27fde4cb27d9fe346937efaea3f7"
-    const val ICON_IMPORT = "bfca002b9216dfb7c7d467e84b85deec3abe5be8"
-    const val ICON_NOTE = "7cbf160fbc17345ed41cec7bc83ba20703b656a2"
-    const val ICON_SHARE = "39c2e44eaa789c72289aea0e185702ddc750a606"
-
-    val progressPads = intArrayOf(4, 48, 86, 104, 64, 12)
-    val listPads = intArrayOf(4, 60, 86, 104, 64, 12)
 
     fun parsePackId(raw: String?): String? {
         if (raw.isNullOrBlank()) return null
@@ -98,36 +100,62 @@ internal object PackPageLogic {
         return id
     }
 
-    fun pad(mode: MapMode, index: Int): Int {
-        val table = if (mode == MapMode.PROGRESS) progressPads else listPads
-        return table[index.mod(table.size)]
-    }
-
-    fun gemSize(mode: MapMode, isCurrent: Boolean): Int {
-        if (mode == MapMode.PROGRESS && isCurrent) return 80
-        return 56
-    }
+    fun pathIndent(index: Int): Int = pathIndents[index.mod(pathIndents.size)]
 
     fun currentNode(nodes: List<PackNodeView>): PackNodeView? {
         return nodes.firstOrNull { it.kind == "point" && it.isCurrent }
     }
 
-    fun buttonLabel(current: PackNodeView?): String {
-        val title = current?.title?.trim().orEmpty()
-        if (title.isEmpty()) return "开始刷题"
-        return "攻克「$title」· 开始刷题"
+    /**
+     * Current wins over the ring and the check. Half-cleared and dusty nodes
+     * that are not current use the ring. Unlearned stays the muted sprout.
+     * The trailing plus node is not a face.
+     */
+    fun pathFace(crystal: String?, isCurrent: Boolean): PathFace = when {
+        isCurrent -> PathFace.SPROUT
+        crystal == "mastered" -> PathFace.DONE
+        crystal == "half_cleared" || crystal == "dusty" -> PathFace.PROGRESS
+        else -> PathFace.SPROUT_MUTED
     }
 
-    fun cardLine(count: Int): String = "$count 张题卡"
-
-    fun experienceLine(experience: Int): String = "$experience 经验"
-
-    fun gemAsset(crystal: String?): String = when (crystal) {
-        "mastered" -> GEM_MASTERED
-        "half_cleared" -> GEM_HALF
-        "dusty" -> GEM_DUSTY
-        else -> GEM_UNLEARNED
+    /** Highest tier that does not exceed the server percent. Missing stays on the 0 tier. */
+    fun progressTier(percent: Int?): Int {
+        val value = (percent ?: 0).coerceIn(0, 100)
+        var chosen = 0
+        for (step in progressTiers) {
+            if (step <= value) chosen = step
+        }
+        return chosen
     }
+
+    /** Dev stage: every tier shares the one sample ring. */
+    fun progressRingAsset(tier: Int): String = when (tier) {
+        0, 25, 50, 75, 90 -> PROGRESS_RING
+        else -> PROGRESS_RING
+    }
+
+    /** Null means the map omitted the field: draw the ring and leave the center blank. */
+    fun ringLabel(progress: Int?): String? {
+        val value = progress ?: return null
+        return "${value.coerceIn(0, 100)}%"
+    }
+
+    fun questionLine(count: Int): String = "$count 题"
+
+    fun xpLine(experience: Long): String = "$experience XP"
+
+    fun counted(label: String, count: Int): String = "$label ($count)"
+
+    fun visibleCardCount(total: Int, expanded: Boolean): Int {
+        if (total <= 0) return 0
+        if (expanded) return total
+        return minOf(CARD_PREVIEW, total)
+    }
+
+    fun hasFriends(selfFlags: List<Boolean>): Boolean = selfFlags.any { !it }
+
+    fun selfExperience(rows: List<Pair<Boolean, Long>>): Long =
+        rows.firstOrNull { it.first }?.second ?: 0L
 
     fun usesExistingPack(appendPackId: String): Boolean = appendPackId.isNotEmpty()
 

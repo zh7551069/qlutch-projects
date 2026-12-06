@@ -51,16 +51,23 @@ func TestPracticeFlowChargesOnceAndFinishesThePoint(t *testing.T) {
 	mapped := h.raw(t, http.MethodGet, "/v1/knowledge/packs/"+packID+"/map", "", "", access)
 	var mapBody struct {
 		Nodes []struct {
-			ID    string `json:"node_id"`
-			Kind  string `json:"kind"`
-			Cards *int   `json:"practice_card_count"`
+			ID       string `json:"node_id"`
+			Kind     string `json:"kind"`
+			Cards    *int   `json:"practice_card_count"`
+			Progress *int   `json:"progress_percent"`
 		} `json:"nodes"`
 	}
 	if err := json.Unmarshal(mapped.Body.Bytes(), &mapBody); err != nil {
 		t.Fatal(err)
 	}
 	for _, node := range mapBody.Nodes {
-		if node.Kind == "point" && (node.Cards == nil || *node.Cards != 3) {
+		if node.Kind != "point" {
+			if node.Progress != nil {
+				t.Fatalf("structure progress = %+v", node)
+			}
+			continue
+		}
+		if node.Cards == nil || *node.Cards != 3 || node.Progress == nil || *node.Progress != 0 {
 			t.Fatalf("count = %+v", node)
 		}
 	}

@@ -28,18 +28,23 @@ struct PrimaryButton: View {
     var enabled: Bool = true
     var fill: Color = QlutchTone.ink
     let action: () -> Void
+    @Environment(\.tabContentWidth) private var tabContentWidth
     var body: some View {
-        Button(action: { if enabled { action() } }) {
-            Text(label)
-                .font(qlutchFont("NotoSansSC-SemiBold", 16))
-                .foregroundStyle(QlutchTone.white)
-                .frame(maxWidth: .infinity)
-                .frame(height: 50)
-                .background(enabled ? fill : QlutchTone.slate)
-                .clipShape(Capsule())
+        if fill == QlutchTone.ink {
+            ActionButton(type: .Primary, label: label, enabled: enabled, scale: PublicScale.of(tabContentWidth), action: action)
+        } else {
+            Button(action: { if enabled { action() } }) {
+                Text(label)
+                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .foregroundStyle(QlutchTone.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 50)
+                    .background(enabled ? fill : QlutchTone.slate)
+                    .clipShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(!enabled)
         }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
     }
 }
 
@@ -47,35 +52,18 @@ struct SecondaryButton: View {
     let label: String
     var enabled: Bool = true
     let action: () -> Void
+    @Environment(\.tabContentWidth) private var tabContentWidth
     var body: some View {
-        Button(action: { if enabled { action() } }) {
-            Text(label)
-                .font(qlutchFont("NotoSansSC-SemiBold", 16))
-                .foregroundStyle(QlutchTone.ink)
-                .frame(maxWidth: .infinity)
-                .frame(height: 50)
-                .background(QlutchTone.white)
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(QlutchTone.line, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
+        ActionButton(type: .Secondary, label: label, enabled: enabled, scale: PublicScale.of(tabContentWidth), action: action)
     }
 }
 
 struct BackButton: View {
     let action: () -> Void
     var body: some View {
-        Button(action: action) {
-            Image(systemName: "chevron.left")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(QlutchTone.ink)
-                .frame(width: 40, height: 40)
-                .background(QlutchTone.white)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(QlutchTone.backRing, lineWidth: 1))
+        CircleIconButton(action: action) {
+            PublicIconMark(icon: .Back)
         }
-        .buttonStyle(.plain)
     }
 }
 

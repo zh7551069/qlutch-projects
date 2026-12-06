@@ -441,6 +441,7 @@ export class KnowledgeMapNode {
   crystal_state: string = ''
   practice_card_count: number = 0
   is_current: boolean = false
+  progress_percent: number | null = null
 }
 
 export class KnowledgePackMap {
@@ -4147,6 +4148,12 @@ function readKnowledgeMapNode(parsed: Record<string, Object>): KnowledgeMapNode 
     body.is_current = false
   } else if (is_currentValue !== undefined) {
     body.is_current = is_currentValue as boolean
+  }
+  const progress_percentValue = parsed['progress_percent']
+  if (progress_percentValue === null) {
+    body.progress_percent = null
+  } else if (progress_percentValue !== undefined) {
+    body.progress_percent = progress_percentValue as number
   }
   return body
 }

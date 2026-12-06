@@ -27,6 +27,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -57,15 +60,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.semantics.Role
@@ -91,6 +94,33 @@ import dev.qlutch.app.flow.FlowLogic
 import dev.qlutch.app.flow.HttpIdentityApi
 import dev.qlutch.app.flow.WaitScreen
 import dev.qlutch.app.shell.PendingToast
+import dev.qlutch.app.ui.ActionButton
+import dev.qlutch.app.ui.ActionButtonType
+import dev.qlutch.app.ui.ChallengeCard
+import dev.qlutch.app.ui.CircleIconButton
+import dev.qlutch.app.ui.CircleIconStyle
+import dev.qlutch.app.ui.ContinueLearnCard
+import dev.qlutch.app.ui.ContinueTone
+import dev.qlutch.app.ui.ListRowKind
+import dev.qlutch.app.ui.PhosphorIcon
+import dev.qlutch.app.ui.PublicIcon
+import dev.qlutch.app.ui.PublicIconMark
+import dev.qlutch.app.ui.drawPhosphor
+import dev.qlutch.app.ui.PublicListRow
+import dev.qlutch.app.ui.PublicRaster
+import dev.qlutch.app.ui.PublicRasterImage
+import dev.qlutch.app.ui.PublicSidebar
+import dev.qlutch.app.ui.RecentTalkCard
+import dev.qlutch.app.ui.ResourceChip
+import dev.qlutch.app.ui.ResourceChipKind
+import dev.qlutch.app.ui.SearchCapsule
+import dev.qlutch.app.ui.sidebarSafeExtra
+import dev.qlutch.app.ui.SectionHeader
+import dev.qlutch.app.ui.SectionTrailing
+import dev.qlutch.app.ui.SidebarEntry
+import dev.qlutch.app.ui.TalkTone
+import dev.qlutch.app.ui.designDp
+import dev.qlutch.app.ui.publicContentScale
 import dev.qlutch.app.splash.ReduceMotion
 import kotlinx.coroutines.isActive
 
@@ -225,8 +255,17 @@ fun HomeScreen(
             HomeDock(bottomInset, { notice = it }, onBeginLearn)
         }
         if (drawer) {
+            val density = LocalDensity.current
+            val statusTopPx = WindowInsets.statusBars.getTop(density)
+            val navBottomPx = WindowInsets.navigationBars.getBottom(density)
             Popup(properties = PopupProperties(focusable = true)) {
-                Sidebar(view.userLabel, onClose = { drawer = false }, onEntry = { notice = it })
+                Sidebar(
+                    view.userLabel,
+                    statusTopPx = statusTopPx,
+                    navBottomPx = navBottomPx,
+                    onClose = { drawer = false },
+                    onEntry = { notice = it },
+                )
             }
         }
         val openRecording = recording
@@ -379,6 +418,7 @@ private fun HomeColumn(
         continueScroll.scrollTo(with(density) { view.continueOffset.dp.roundToPx() })
     }
     val bottomPad = if (drawer) 16.dp else HomeDockMetrics.clearance() + bottomInset + 20.dp
+    val importScale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
     Column(
         Modifier
             .fillMaxSize()
@@ -392,8 +432,8 @@ private fun HomeColumn(
         }
         TopBar(view, onOpenMenu)
         StudyFloat()
-        WantRow(onEntry, onImport)
-        QuickRow(onImport)
+        WantRow(onEntry, onImport, importScale)
+        QuickRow(onImport, importScale)
         SectionTitle("接着练", true) { onEntry("查看全部只留入口，落地页不在本包") }
         if (view.continueEmpty != null) {
             EmptyCopy(view.continueEmpty)
@@ -402,8 +442,8 @@ private fun HomeColumn(
                 Modifier.horizontalScroll(continueScroll),
                 horizontalArrangement = Arrangement.spacedBy(HomeRules.boardUnit(LocalConfiguration.current.screenWidthDp.toFloat(), 8f).dp),
             ) {
-                view.continues.forEach { card ->
-                    ContinueCardView(card)
+                view.continues.forEachIndexed { index, card ->
+                    ContinueCardView(card, ContinueTone.entries[index % ContinueTone.entries.size])
                 }
                 Spacer(Modifier.width(16.dp))
             }
@@ -433,9 +473,6 @@ private fun HomeColumn(
         }
         PackHeader { onImport(ImportEntry.PackPlus) }
         if (view.packsEmpty != null) EmptyCopy(view.packsEmpty) else {
-            val contentWidth = LocalConfiguration.current.screenWidthDp.toFloat()
-            val ringDiameter = tabDesignDp(PackRingSpec.homeDiameter, contentWidth).dp
-            val ringStroke = tabDesignDp(PackRingSpec.homeStroke, contentWidth).dp
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 view.packs.forEach { pack ->
                     val open = {
@@ -448,18 +485,19 @@ private fun HomeColumn(
                         progressPercent = pack.progressPercent,
                         onOpen = open,
                         onMenu = open,
-                        ringDiameter = ringDiameter,
-                        ringStroke = ringStroke,
-                        ringTrack = PackRingSpec.homeTrack,
-                        ringProgress = PackRingSpec.homeProgress,
                         modifier = Modifier.padding(end = 16.dp),
+                        scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat()),
                     )
                 }
             }
         }
         SectionTitle("最近对话", view.talksSeeAll) { onEntry("查看全部只留入口，落地页不在本包") }
         if (view.talksEmpty != null) EmptyCopy(view.talksEmpty) else {
-            view.talks.forEach { TalkCardView(it) { onEntry("对话入口已留，讲题页不在本包") } }
+            view.talks.forEachIndexed { index, card ->
+                TalkCardView(card, if (index % 2 == 0) TalkTone.Lavender else TalkTone.Teal) {
+                    onEntry("对话入口已留，讲题页不在本包")
+                }
+            }
         }
         if (notice.isNotEmpty()) {
             Text(notice, color = slate, fontSize = 12.sp, modifier = Modifier.padding(end = 16.dp))
@@ -509,14 +547,13 @@ private fun BoxScope.HomeDock(bottomInset: Dp, onEntry: (String) -> Unit, onBegi
 
 @Composable
 private fun TopBar(view: HomePresentation, onOpenMenu: () -> Unit) {
+    val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
     Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(paper).clickable(onClick = onOpenMenu), contentAlignment = Alignment.Center) {
-            MenuMark()
-        }
+        CircleIconButton(onClick = onOpenMenu, scale = scale, icon = { PublicIconMark(PublicIcon.Menu, Modifier.fillMaxSize()) })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip(HomeArt.coin, view.coins)
+            ResourceChip(ResourceChipKind.Coins, view.coins, onClick = {}, scale = scale, icon = { HomeAsset(HomeArt.coin, Modifier.fillMaxSize()) })
             Chip(null, view.practice)
-            Chip(null, view.friends)
+            ResourceChip(ResourceChipKind.Friends, view.friends, onClick = {}, scale = scale)
         }
     }
 }
@@ -534,10 +571,10 @@ private fun Chip(image: String?, label: String) {
 }
 
 @Composable
-private fun StudyFloat() {
-    BoxWithConstraints(Modifier.width(HomeRules.STUDY_SLOT_WIDTH.dp).background(page)) {
-        val slotWidth = min(maxWidth.value, HomeRules.STUDY_SLOT_WIDTH)
-        val place = HomeRules.studyPlacement(slotWidth)
+internal fun StudyFloat(slotWidth: Float = HomeRules.STUDY_SLOT_WIDTH) {
+    BoxWithConstraints(Modifier.width(slotWidth.dp).background(page)) {
+        val fitted = min(maxWidth.value, slotWidth)
+        val place = HomeRules.studyPlacement(fitted)
         val dy = rememberStudyCharacterDy(place.slotWidth)
         Box(Modifier.size(place.slotWidth.dp, place.slotHeight.dp)) {
             HomeAsset(HomeArt.map, Modifier.size(place.slotWidth.dp, place.slotHeight.dp))
@@ -587,48 +624,100 @@ private fun rememberStudyCharacterDy(slotWidth: Float): Dp {
 }
 
 @Composable
-private fun WantRow(onEntry: (String) -> Unit, onImport: (ImportEntry) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(end = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(HomeRules.ADD_PARENT.dp).clip(CircleShape).background(paper).clickable { onImport(ImportEntry.Plus) },
-            contentAlignment = Alignment.Center,
+private fun WantRow(onEntry: (String) -> Unit, onImport: (ImportEntry) -> Unit, scale: Float) {
+    var query by remember { mutableStateOf("") }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(end = 16.dp)) {
+        val contentDesign = homeImportContentDesign(maxWidth.value, scale)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(designDp(HOME_IMPORT_GAP_PX, scale)),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            AddMark(Modifier.size(HomeRules.glyphHeight(HomeRules.ADD_PARENT).dp))
-        }
-        Box(Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(25.dp)).background(paper).clickable { onEntry("我想学入口已留，搜索结果页不在本包") }, contentAlignment = Alignment.CenterStart) {
-            Text("我想学…", color = muted, fontSize = 15.sp, modifier = Modifier.padding(start = 16.dp))
+            CircleIconButton(
+                onClick = { onImport(ImportEntry.Plus) },
+                scale = scale,
+                showEdge = false,
+                iconSize = 20f,
+                icon = { HomeImportPlusMark(Modifier.fillMaxSize()) },
+            )
+            SearchCapsule(
+                text = query,
+                placeholder = "我想学…",
+                onChange = { query = it },
+                onClear = { query = "" },
+                showClear = query.isNotEmpty(),
+                onDone = { onEntry("我想学入口已留，搜索结果页不在本包") },
+                scale = scale,
+                widthPx = homeImportCapsuleWidthPx(contentDesign),
+                showEdge = false,
+            )
         }
     }
 }
 
 @Composable
-private fun QuickRow(onImport: (ImportEntry) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(end = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("文件" to ImportEntry.File, "照片" to ImportEntry.Photo, "更多" to ImportEntry.More).forEach { (label, entry) ->
-            Row(
-                Modifier.weight(1f).clip(RoundedCornerShape(25.dp)).background(paper).clickable { onImport(entry) }.padding(vertical = 12.dp),
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Text(label, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+private fun QuickRow(onImport: (ImportEntry) -> Unit, scale: Float) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(end = 16.dp)) {
+        val widthPx = homeImportQuickWidthPx(homeImportContentDesign(maxWidth.value, scale))
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(designDp(HOME_IMPORT_GAP_PX, scale)),
+        ) {
+            listOf(
+                Triple("文件", ImportEntry.File, HomeQuickIcon.File),
+                Triple("照片", ImportEntry.Photo, HomeQuickIcon.Photo),
+                Triple("更多", ImportEntry.More, HomeQuickIcon.More),
+            ).forEach { (label, entry, icon) ->
+                ActionButton(
+                    type = ActionButtonType.Secondary,
+                    label = label,
+                    onClick = { onImport(entry) },
+                    icon = { HomeQuickIconMark(icon, Modifier.fillMaxSize()) },
+                    scale = scale,
+                    widthPx = widthPx,
+                    showEdge = false,
+                    iconSize = 18f,
+                    heightPx = 42f,
+                )
             }
         }
     }
 }
 
+/** Circle diameter on the home import row, in design pixels. */
+internal const val HOME_IMPORT_CIRCLE_PX = 40f
+
+/** Gap between the circle and the capsule, and between the quick entries. */
+internal const val HOME_IMPORT_GAP_PX = 8f
+
+internal fun homeImportContentDesign(rowWidthDp: Float, scale: Float): Float {
+    if (!rowWidthDp.isFinite() || rowWidthDp <= 0f || !scale.isFinite() || scale <= 0f) return 0f
+    return rowWidthDp / scale
+}
+
+/** Capsule design width: row content width minus the 40 circle and the gap. */
+internal fun homeImportCapsuleWidthPx(contentWidthDesign: Float): Float =
+    contentWidthDesign - HOME_IMPORT_CIRCLE_PX - HOME_IMPORT_GAP_PX
+
+/** Equal design width for the three secondary quick entries, after two gaps. */
+internal fun homeImportQuickWidthPx(contentWidthDesign: Float): Float =
+    (contentWidthDesign - HOME_IMPORT_GAP_PX * 2f) / 3f
+
 @Composable
 private fun SectionTitle(title: String, seeAll: Boolean, onSeeAll: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(end = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        if (seeAll) Text("查看全部", color = muted, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onSeeAll))
-    }
+    val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    SectionHeader(
+        title = title,
+        trailing = if (seeAll) SectionTrailing.ViewAll else SectionTrailing.None,
+        onAction = onSeeAll,
+        scale = scale,
+    )
 }
 
 @Composable
 private fun PackHeader(onPlus: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(end = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text("我的知识包", color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Text("+", color = ink, fontSize = 20.sp, modifier = Modifier.clickable(onClick = onPlus))
-    }
+    val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    SectionHeader(title = "我的知识包", trailing = SectionTrailing.Plus, onAction = onPlus, scale = scale)
 }
 
 @Composable
@@ -637,25 +726,15 @@ private fun EmptyCopy(text: String) {
 }
 
 @Composable
-private fun ContinueCardView(card: ContinueCard) {
-    val screen = LocalConfiguration.current.screenWidthDp.toFloat()
-    fun unit(px: Float) = HomeRules.boardUnit(screen, px).dp
-    Row(
-        Modifier
-            .width(unit(294f))
-            .height(unit(84f))
-            .clip(RoundedCornerShape(unit(22f)))
-            .background(cardColor())
-            .padding(start = unit(12f), end = unit(16f), top = unit(12f), bottom = unit(12f)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(unit(12f)),
-    ) {
-        CrystalMark(card.percent, card.state, card.image, unit(48f))
-        Column(verticalArrangement = Arrangement.spacedBy(unit(4f))) {
-            Text(card.title, color = ink, fontSize = unit(14f).value.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            if (card.activity.isNotEmpty()) Text(card.activity, color = muted, fontSize = unit(12f).value.sp, maxLines = 1)
-        }
-    }
+private fun ContinueCardView(card: ContinueCard, tone: ContinueTone) {
+    val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    ContinueLearnCard(
+        tone = tone,
+        title = card.title,
+        meta = card.activity,
+        onClick = {},
+        scale = scale,
+    )
 }
 
 @Composable
@@ -663,80 +742,18 @@ private fun cardColor() = paper
 
 @Composable
 private fun InviteCardView(card: InviteCard, onAccept: () -> Unit) {
-    val screen = LocalConfiguration.current.screenWidthDp.toFloat()
-    fun unit(px: Float) = HomeRules.boardUnit(screen, px).dp
-    val shape = RoundedCornerShape(unit(26f))
-    val nameInk = Color(0xFF131925)
-    val packInk = Color(0xFF37424B)
-    val hairline = Color(0xFFE5E7EB)
-    val buttonLine = Color(0xFFE3E7EC)
-    Box(
-        Modifier
-            .width(unit(294f))
-            .height(unit(144f))
-            .dropShadow(
-                shape = shape,
-                shadow = Shadow(
-                    radius = unit(12f),
-                    spread = 0.dp,
-                    offset = DpOffset(0.dp, unit(4f)),
-                    color = Color(0xFF1A1F2E).copy(alpha = 0.06f),
-                ),
-            )
-            .clip(shape)
-            .background(paper)
-            .border(unit(1f), hairline, shape),
-    ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(start = unit(16f), end = unit(16f), top = unit(24f), bottom = unit(16f)),
-            verticalArrangement = Arrangement.spacedBy(unit(12f)),
-        ) {
-            Row(
-                Modifier.fillMaxWidth().height(unit(50f)),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(unit(12f)),
-            ) {
-                HomeAsset(card.avatar, Modifier.size(unit(50f)).clip(RoundedCornerShape(unit(24f))), crop = true)
-                Column(verticalArrangement = Arrangement.spacedBy(unit(3f))) {
-                    Text(card.name, color = nameInk, fontSize = unit(16f).value.sp, fontWeight = FontWeight.Bold, lineHeight = unit(22f).value.sp)
-                    Text(card.title, color = packInk, fontSize = unit(14f).value.sp, lineHeight = unit(20f).value.sp)
-                }
-            }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(unit(40f))
-                    .clip(RoundedCornerShape(unit(20f)))
-                    .background(paper)
-                    .border(unit(2f), buttonLine, RoundedCornerShape(unit(20f)))
-                    .clickable(onClick = onAccept),
-                horizontalArrangement = Arrangement.spacedBy(unit(7f), Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                HomeAsset(HomeArt.joystick, Modifier.size(unit(32f)))
-                Text(HomeRules.CTA_PREVIEW, color = nameInk, fontSize = unit(16f).value.sp, fontWeight = FontWeight.Bold, lineHeight = unit(22f).value.sp)
-            }
-        }
-        Row(
-            Modifier
-                .align(Alignment.TopStart)
-                .offset(x = unit(8f))
-                .height(unit(20f))
-                .clip(RoundedCornerShape(bottomStart = unit(16f), bottomEnd = unit(16f)))
-                .background(badge)
-                .padding(horizontal = unit(12f)),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(unit(6f)),
-        ) {
-            Box(Modifier.size(unit(6f)).clip(CircleShape).background(paper))
-            Text("邀请挑战", color = paper, fontSize = unit(12f).value.sp, fontWeight = FontWeight.Bold, lineHeight = unit(16f).value.sp)
-        }
-        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(unit(4f)).background(inviteTrack)) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(card.fill.coerceIn(0f, 1f)).background(badge))
-        }
-    }
+    val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    ChallengeCard(
+        name = card.name,
+        packName = card.title,
+        onCta = onAccept,
+        badge = true,
+        badgeLabel = "邀请挑战",
+        progress = true,
+        progressValue = card.fill,
+        scale = scale,
+        avatar = { HomeAsset(card.avatar, Modifier.fillMaxSize(), crop = true) },
+    )
 }
 
 @Composable
@@ -796,108 +813,23 @@ private fun RecentCardView(card: RecentCard) {
 }
 
 @Composable
-private fun TalkCardView(card: TalkCard, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(end = 16.dp).clip(RoundedCornerShape(22.dp)).background(paper).clickable(onClick = onClick).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        HomeAsset(card.image, Modifier.size(40.dp))
-        Column {
-            Text(card.title, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Text(card.whenLabel, color = muted, fontSize = 12.sp)
-        }
-    }
-}
-
-@Composable
-private fun CrystalMark(percent: Int, state: String?, image: String, box: Dp) {
-    val context = LocalContext.current
-    val bitmap = remember(image) { decodeAsset(context, image) }
-    val colorHex = HomeRules.crystalArcColor(state, percent)
-    val clamped = percent.coerceIn(0, 100)
-    Box(Modifier.size(box).clip(RoundedCornerShape(box * 14f / 48f))) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = size.minDimension * 0.16f
-            val inset = stroke / 2f
-            val arcSize = Size(size.width - stroke, size.height - stroke)
-            val topLeft = Offset(inset, inset)
-            val progress = colorHex?.let { Color(android.graphics.Color.parseColor(it)) }
-            if (clamped <= 0 || progress == null) {
-                drawArc(ringTrack, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Butt))
-            } else if (clamped >= 100) {
-                drawArc(progress, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Butt))
-            } else {
-                drawArc(ringTrack, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Butt))
-                drawArc(progress, -90f, clamped / 100f * 360f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-            }
-            if (bitmap != null && bitmap.width > 0 && bitmap.height > 0) {
-                // The Bridge PNG bakes a ring around the gem. Crop to the gem
-                // so the drawn progress arc is the only ring.
-                val srcLeft = (bitmap.width * 0.37f).toInt()
-                val srcTop = (bitmap.height * 0.28f).toInt()
-                val srcWidth = (bitmap.width * 0.26f).toInt().coerceAtLeast(1)
-                val srcHeight = (bitmap.height * 0.44f).toInt().coerceAtLeast(1)
-                val hole = (size.minDimension - stroke * 2.6f).coerceAtLeast(1f)
-                val dstH = hole * 0.78f
-                val dstW = dstH * srcWidth / srcHeight.toFloat()
-                drawImage(
-                    bitmap,
-                    srcOffset = IntOffset(srcLeft, srcTop),
-                    srcSize = IntSize(srcWidth, srcHeight),
-                    dstOffset = IntOffset(((size.width - dstW) / 2f).toInt(), ((size.height - dstH) / 2f).toInt()),
-                    dstSize = IntSize(dstW.toInt().coerceAtLeast(1), dstH.toInt().coerceAtLeast(1)),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun MenuMark() {
-    Canvas(Modifier.size(14.dp, 10.dp)) {
-        val y = listOf(1f, size.height / 2f, size.height - 1f)
-        y.forEach { lineY ->
-            drawLine(ink, Offset(0f, lineY), Offset(size.width, lineY), strokeWidth = 2f)
-        }
-    }
-}
-
-@Composable
-private fun AddMark(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val stroke = size.minDimension * 0.12f
-        val inset = stroke / 2f
-        val center = Offset(size.width / 2f, size.height / 2f)
-        drawLine(ink, Offset(inset, center.y), Offset(size.width - inset, center.y), strokeWidth = stroke, cap = StrokeCap.Round)
-        drawLine(ink, Offset(center.x, inset), Offset(center.x, size.height - inset), strokeWidth = stroke, cap = StrokeCap.Round)
-    }
+private fun TalkCardView(card: TalkCard, tone: TalkTone, onClick: () -> Unit) {
+    val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    RecentTalkCard(
+        tone = tone,
+        title = card.title,
+        meta = card.whenLabel,
+        onClick = onClick,
+        illustration = if (tone == TalkTone.Teal) PublicRaster.ChatBubbles else PublicRaster.Pack,
+        scale = scale,
+    )
 }
 
 @Composable
 private fun SearchMark() {
-    // Bridge icon-search is a 16-unit mark. Drawn at half the search chip so the
-    // glyph height is 50% of that parent. Glass sits at (2.05, 2.05) sized 10.3
-    // from an 11 viewBox; the handle sits at (10.05, 10.05) sized 4.3.
+    // Same slot as before: half the search chip. The mark is Phosphor Regular.
     Canvas(Modifier.size(HomeRules.glyphHeight(HomeRules.SEARCH_PARENT).dp)) {
-        val unit = size.minDimension / 16f
-        val circleScale = 10.3f / 11f
-        val circleCenter = (2.05f + 5.15f * circleScale) * unit
-        drawCircle(
-            slate,
-            radius = 4.4f * circleScale * unit,
-            center = Offset(circleCenter, circleCenter),
-            style = Stroke(width = 1.5f * circleScale * unit),
-        )
-        val handleScale = 4.3f / 5f
-        val handleOrigin = 10.05f * unit
-        drawLine(
-            slate,
-            Offset(handleOrigin + 0.75f * handleScale * unit, handleOrigin + 0.75f * handleScale * unit),
-            Offset(handleOrigin + 3.55f * handleScale * unit, handleOrigin + 3.55f * handleScale * unit),
-            strokeWidth = 1.5f * handleScale * unit,
-            cap = StrokeCap.Round,
-        )
+        drawPhosphor(PhosphorIcon.MagnifyingGlass, slate)
     }
 }
 
@@ -1042,42 +974,47 @@ private fun decodeAsset(context: android.content.Context, name: String): ImageBi
 }
 
 @Composable
-private fun Sidebar(userLabel: String, onClose: () -> Unit, onEntry: (String) -> Unit) {
-    Row(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .width(300.dp)
-                .fillMaxHeight()
-                .shadow(8.dp)
-                .background(paper)
-                .statusBarsPadding()
-                .padding(start = 20.dp, end = 16.dp, top = 20.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            HomeAsset(HomeArt.wordmark, Modifier.width(126.dp).height(32.dp))
-            SidebarRow("邀请好友", "把 Qlutch 推荐给同学或同事") { onEntry("邀请好友只留入口，分享链路不在本包"); onClose() }
-            SidebarRow("设置", null) { onEntry("设置入口已留，设置页不在本包"); onClose() }
-            Text("历史", color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-            SidebarRow("错题复习", "逐步讲解") { onEntry("错题复习入口已留"); onClose() }
-            SidebarRow("最近对话", "对话") { onEntry("最近对话入口已留"); onClose() }
-            Spacer(Modifier.weight(1f))
-            Row(
-                Modifier.clip(RoundedCornerShape(25.dp)).background(paper).padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                HomeAsset(HomeArt.sidebarAvatar, Modifier.size(48.dp).clip(CircleShape), crop = true)
-                Text(userLabel, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-        Box(Modifier.weight(1f).fillMaxHeight().background(Color(0x660F172A)).clickable(onClick = onClose))
-    }
-}
-
-@Composable
-private fun SidebarRow(title: String, subtitle: String?, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp)) {
-        Text(title, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        if (subtitle != null) Text(subtitle, color = muted, fontSize = 12.sp)
+private fun Sidebar(
+    userLabel: String,
+    statusTopPx: Int,
+    navBottomPx: Int,
+    onClose: () -> Unit,
+    onEntry: (String) -> Unit,
+) {
+    val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    val density = LocalDensity.current
+    val view = LocalView.current
+    var safeTop by remember { mutableStateOf(with(density) { statusTopPx.toDp() }) }
+    var safeBottom by remember { mutableStateOf(with(density) { navBottomPx.toDp() }) }
+    Box(
+        Modifier.fillMaxSize().onGloballyPositioned {
+            val pos = IntArray(2)
+            view.getLocationOnScreen(pos)
+            val topExtra = sidebarSafeExtra(statusTopPx, pos[1])
+            val bottomGap = (view.rootView.height - (pos[1] + view.height)).coerceAtLeast(0)
+            val bottomExtra = sidebarSafeExtra(navBottomPx, bottomGap)
+            safeTop = with(density) { topExtra.toDp() }
+            safeBottom = with(density) { bottomExtra.toDp() }
+        },
+    ) {
+        PublicSidebar(
+            accountName = userLabel,
+            onSearch = { onEntry("搜索入口已留，结果页不在本包") },
+            onClose = onClose,
+            scale = scale,
+            safeTop = safeTop,
+            safeBottom = safeBottom,
+            avatar = { HomeAsset(HomeArt.sidebarAvatar, Modifier.fillMaxSize(), crop = true) },
+            wordmark = { PublicRasterImage(PublicRaster.Wordmark, Modifier.fillMaxSize()) },
+            items = listOf(
+                SidebarEntry("邀请好友", "把 Qlutch 推荐给同学或同事", { onEntry("邀请好友只留入口，分享链路不在本包"); onClose() }, { PublicIconMark(PublicIcon.People, Modifier.fillMaxSize()) }),
+                SidebarEntry("设置", null, { onEntry("设置入口已留，设置页不在本包"); onClose() }, { PublicIconMark(PublicIcon.Settings, Modifier.fillMaxSize()) }),
+            ),
+            historyTitle = "历史",
+            history = listOf(
+                SidebarEntry("错题复习", "逐步讲解", { onEntry("错题复习入口已留"); onClose() }, { PublicIconMark(PublicIcon.Note, Modifier.fillMaxSize()) }),
+                SidebarEntry("最近对话", "对话", { onEntry("最近对话入口已留"); onClose() }, { PublicIconMark(PublicIcon.Message, Modifier.fillMaxSize()) }),
+            ),
+        )
     }
 }

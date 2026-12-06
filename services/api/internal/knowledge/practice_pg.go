@@ -138,6 +138,26 @@ func (p *postgresStore) SavePracticeGen(ctx context.Context, job practiceGenJob,
 	return tx.Commit(ctx)
 }
 
+func (p *postgresStore) ListPracticeSessionsForPack(ctx context.Context, userID, packID string) ([]practiceSession, error) {
+	rows, err := p.pool.Query(ctx, `SELECT payload FROM `+p.psessions+` WHERE user_id = $1 AND pack_id = $2`, userID, packID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]practiceSession, 0)
+	for rows.Next() {
+		session, err := scanPracticeSession(rows)
+		if err != nil {
+			return nil, err
+		}
+		if session == nil {
+			continue
+		}
+		out = append(out, *session)
+	}
+	return out, rows.Err()
+}
+
 func (p *postgresStore) ActivePracticeSession(ctx context.Context, userID string) (*practiceSession, error) {
 	row := p.pool.QueryRow(ctx, `SELECT payload FROM `+p.psessions+` WHERE user_id = $1 AND status <> 'completed' ORDER BY session_id LIMIT 1`, userID)
 	return scanPracticeSession(row)

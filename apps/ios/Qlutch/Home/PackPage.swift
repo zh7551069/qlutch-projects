@@ -10,12 +10,12 @@ enum PackLink {
 }
 
 enum PackTab: String, CaseIterable {
-    case map = "知识地图"
-    case materials = "材料原件"
-    case board = "好友排行榜"
+    case path = "学习路径"
+    case materials = "学习材料"
+    case board = "排行榜"
 }
 
-enum MapMode { case progress, list }
+enum PathFace { case progress, done, sprout, sproutMuted }
 
 struct PackNodeView: Identifiable {
     let id: String
@@ -25,80 +25,102 @@ struct PackNodeView: Identifiable {
     let cardCount: Int
     let isCurrent: Bool
     var parentId: String = ""
+    let progress: Int? = nil
 }
 
 enum PackPageLogic {
     static let toastClosed = "功能尚未开放"
-    static let owned = "由我创建"
-    static let manualTitle = "手动新增知识点"
-    static let manualMeta = "加到这条学习路径"
-    static let backCurrent = "回到当前"
-    static let notesTitle = "把刷题卡生成学习笔记"
-    static let notesBody = "用本包里的刷题卡，整理一份可阅读、可编辑的学习笔记。"
-    static let generateNotes = "生成学习笔记"
+    static let start = "开始学习"
+    static let addPoint = "添加知识点"
+    static let owned = "自己"
+    static let earnTitle = "分享知识包，赚金币"
+    static let earnSub = "每次保存 +250 金币"
     static let addImport = "添加导入"
     static let addNote = "添加笔记"
+    static let cards = "题卡"
+    static let notes = "笔记"
+    static let imports = "导入"
+    static let viewAll = "查看全部"
+    static let highlight = "按住拖动以划选关键词"
+    static let liveTitle = "Qlutch Live"
+    static let liveSub = "和好友一起玩"
+    static let liveStart = "开始"
+    static let you = "你"
+    static let emptyTitle = "想让好友出现在这里？"
+    static let emptyBody = "把知识包分享给他们"
     static let share = "分享知识包"
-    static let shareHint = "邀请好友一起来练这个知识包"
-    static let cardHint = "点按并拖选，可标出关键词"
-    static let privacy = "教材不用于训练模型"
-    static let pkTitle = "与好友 PK"
-    static let pkHint = "邀请好友一起抢答这包"
-    static let pkStart = "开始"
-    static let inviteTitle = "想让好友也出现在这里？"
-    static let inviteBody = "把这个知识包分享给他们"
-    static let readingQuota = "阅读原件不消耗练习额度；额度用尽时仍可进入本页。本页不覆盖付费锁。"
-    static let prevPage = "上一页"
-    static let nextPage = "下一页"
+    static let rowImport = "导入"
+    static let rowCards = "题卡"
+    static let rowCourse = "课程"
+    static let rowNotes = "笔记"
+    static let subImport = "Notes, YouTube, PDF..."
+    static let subCards = "Write your own cards"
+    static let subCourse = "Make a step-by-step lesson"
+    static let subNotes = "Create freeform notes"
+    static let unnamed = "未命名"
     static let notFound = "找不到对应内容"
-    static let progressPads = [4, 48, 86, 104, 64, 12]
-    static let listPads = [4, 60, 86, 104, 64, 12]
-    static let mark = "49de48c16b816206a89237b46541430db82d6b7e"
-    static let gemMastered = "16a7aa4d138db9897ed2b60afe244b6c5f0badbc"
-    static let gemHalf = "8fda5b37ab4cea088a3bb278ff101b75efbcfa91"
-    static let gemDusty = "8e27e2bc92a59d61ae581f6988f90af1c493646c"
-    static let gemUnlearned = "3ea142dc40242a577b46c4465802706f11820e7e"
-    static let gemManual = "52078e624ed6385c80d42b9e92cb295efe46ef1a"
-    static let cover = "5fbf44f2a55c27fde4cb27d9fe346937efaea3f7"
-    static let iconImport = "bfca002b9216dfb7c7d467e84b85deec3abe5be8"
-    static let iconNote = "7cbf160fbc17345ed41cec7bc83ba20703b656a2"
-    static let iconShare = "39c2e44eaa789c72289aea0e185702ddc750a606"
+    static let noteSource = "paste_note"
+    static let cardPreview = 3
+    static let progressRing = "progress-ring"
+    static let pathIndents = [0, 24, 73, 93, 73, 24]
+    static let progressTiers = [0, 25, 50, 75, 90]
 
-    static func pad(_ mode: MapMode, _ index: Int) -> Int {
-        let table = mode == .progress ? progressPads : listPads
-        return table[index % table.count]
-    }
-
-    static func gemSize(_ mode: MapMode, current: Bool) -> CGFloat {
-        mode == .progress && current ? 80 : 56
-    }
+    static func pathIndent(_ index: Int) -> Int { pathIndents[index % pathIndents.count] }
 
     static func currentNode(_ nodes: [PackNodeView]) -> PackNodeView? {
         nodes.first { $0.kind == "point" && $0.isCurrent }
     }
 
-    static func buttonLabel(_ current: PackNodeView?) -> String {
-        let title = current?.title.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if title.isEmpty { return "开始刷题" }
-        return "攻克「\(title)」· 开始刷题"
+    /// Current wins over the ring and the check. Half-cleared and dusty nodes
+    /// that are not current use the ring. Unlearned stays the muted sprout.
+    static func pathFace(_ crystal: String?, current: Bool) -> PathFace {
+        if current { return .sprout }
+        if crystal == "mastered" { return .done }
+        if crystal == "half_cleared" || crystal == "dusty" { return .progress }
+        return .sproutMuted
     }
 
-    static func cardLine(_ count: Int) -> String { "\(count) 张题卡" }
+    /// Highest tier that does not exceed the server percent. Missing stays on the 0 tier.
+    static func progressTier(_ percent: Int?) -> Int {
+        let value = min(100, max(0, percent ?? 0))
+        var chosen = 0
+        for step in progressTiers where step <= value {
+            chosen = step
+        }
+        return chosen
+    }
+
+    /// Dev stage: every tier shares the one sample ring.
+    static func progressRingAsset(_ tier: Int) -> String {
+        switch tier {
+        case 0, 25, 50, 75, 90: return progressRing
+        default: return progressRing
+        }
+    }
+
+    /// Nil means the map omitted the field: draw the ring and leave the center blank.
+    static func ringLabel(_ progress: Int?) -> String? {
+        guard let progress else { return nil }
+        return "\(min(100, max(0, progress)))%"
+    }
+
+    static func questionLine(_ count: Int) -> String { "\(count) 题" }
+    static func xpLine(_ experience: Int) -> String { "\(experience) XP" }
+    static func counted(_ label: String, _ count: Int) -> String { "\(label) (\(count))" }
+
+    static func visibleCardCount(_ total: Int, expanded: Bool) -> Int {
+        if total <= 0 { return 0 }
+        if expanded { return total }
+        return min(cardPreview, total)
+    }
 
     static func sheetPacks(packId: String, title: String) -> [KnownPack] {
         guard !packId.isEmpty else { return [] }
         return [KnownPack(id: packId, title: title)]
     }
-
-    static func gemAsset(_ crystal: String?) -> String {
-        switch crystal {
-        case "mastered": return gemMastered
-        case "half_cleared": return gemHalf
-        case "dusty": return gemDusty
-        default: return gemUnlearned
-        }
-    }
 }
+
+private func px(_ design: CGFloat, _ scale: CGFloat) -> CGFloat { design * scale }
 
 private struct PackSnapshot {
     var title = ""
@@ -115,109 +137,83 @@ struct PackPage: View {
     let packId: String
     let onLeave: () -> Void
 
-    @State private var tab = PackTab.map
-    @State private var mode = MapMode.progress
-    @State private var menu = false
+    @State private var tab = PackTab.path
     @State private var importing = false
+    @State private var knowledge = false
     @State private var sheetPacks: [KnownPack] = []
-    @State private var recording: KnownPack?
-    @State private var reading: KnowledgeMaterialItem?
     @State private var practice = false
     @State private var toast = false
+    @State private var beginLearn = false
+    @State private var beginExpanded = false
+    @State private var learnMode = LearnMode.memory
+    @State private var cardsExpanded = false
+    @State private var ready = false
     @State private var snap = PackSnapshot()
-    @State private var scrollToken = 0
 
     var body: some View {
-        let current = PackPageLogic.currentNode(snap.nodes)
-        let label = PackPageLogic.buttonLabel(current)
-        ZStack(alignment: .bottomTrailing) {
-            pageColor.ignoresSafeArea()
-            if snap.missing {
-                VStack(alignment: .leading) {
-                    circle("chevron.left", action: onLeave)
-                    Text(PackPageLogic.notFound).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ink).padding(.top, 24)
-                    Spacer()
+        GeometryReader { proxy in
+            let scale = PublicScale.of(proxy.size.width)
+            ZStack {
+                pageColor.ignoresSafeArea()
+                if snap.missing {
+                    VStack(alignment: .leading, spacing: px(12, scale)) {
+                        navCircle(scale, .back, onLeave)
+                        Text(PackPageLogic.notFound).font(qlutchFont("NotoSansSC-SemiBold", px(16, scale))).foregroundStyle(titleInk)
+                        Spacer()
+                    }
+                    .padding(px(16, scale))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                } else {
+                    page(scale)
                 }
-                .padding(16)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            } else {
-                VStack(spacing: 0) {
-                    nav
-                    header
-                    tabs
-                    Group {
-                        switch tab {
-                        case .map: mapBody
-                        case .materials: materialsBody
-                        case .board: boardBody
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    if mode == .list && tab == .map {
-                        Button(PackPageLogic.backCurrent) { scrollToken += 1 }
-                            .font(qlutchFont("NotoSansSC-SemiBold", 14))
-                            .foregroundStyle(ink)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 10)
-                            .background(Color.white, in: RoundedRectangle(cornerRadius: 22))
-                            .padding(.bottom, 4)
-                    }
-                    Button(label) { practice = true }
-                        .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                if knowledge { knowledgeSheet(scale) }
+                if toast {
+                    Text(PackPageLogic.toastClosed)
+                        .font(qlutchFont("NotoSansSC-SemiBold", px(14, scale)))
                         .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(brand, in: RoundedRectangle(cornerRadius: 25))
-                        .padding(.horizontal, 16)
-                        .padding(.top, 16)
-                        .padding(.bottom, 24)
+                        .padding(.horizontal, px(20, scale))
+                        .padding(.vertical, px(12, scale))
+                        .background(titleInk, in: Capsule())
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .padding(.top, px(72, scale))
                 }
-                Button { menu.toggle() } label: {
-                    Text("+").font(qlutchFont("NotoSansSC-SemiBold", 24)).foregroundStyle(.white)
-                        .frame(width: 56, height: 56)
-                        .background(brand, in: Circle())
+                if importing {
+                    ImportSheetHost(
+                        accessToken: accessToken,
+                        entry: .plus,
+                        knownPacks: sheetPacks,
+                        appendPackId: packId,
+                        onDismiss: { importing = false },
+                        onToast: { _ in toast = true }
+                    )
                 }
-                .padding(.trailing, 16)
-                .padding(.bottom, 96)
+                if beginLearn {
+                    BeginLearnSheet(
+                        expanded: beginExpanded,
+                        mode: learnMode,
+                        onMode: { learnMode = $0 },
+                        onExpand: { beginExpanded = true },
+                        onStart: {
+                            if learnMode == .memory {
+                                beginLearn = false
+                                practice = true
+                            } else {
+                                toast = true
+                            }
+                        },
+                        onLive: { toast = true },
+                        onDismiss: { beginLearn = false }
+                    )
+                }
+                if practice {
+                    PracticeFlow(accessToken: accessToken, packId: packId, nodes: snap.nodes, onLeave: { practice = false })
+                }
             }
-            if menu { menuLayer }
-            if toast {
-                Text(PackPageLogic.toastClosed)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 14))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .background(ink, in: Capsule())
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .padding(.top, 72)
-            }
-            if let recording {
-                RecordPage(accessToken: accessToken, packId: recording.id, packTitle: recording.title, onLeave: { self.recording = nil }, onToast: { _ in toast = true })
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if importing {
-                ImportSheetHost(
-                    accessToken: accessToken,
-                    entry: .plus,
-                    knownPacks: sheetPacks,
-                    appendPackId: packId,
-                    includeRecording: true,
-                    onDismiss: { importing = false },
-                    onToast: { _ in toast = true },
-                    onOpenRecording: { id, title in
-                        self.recording = KnownPack(id: id, title: title)
-                        importing = false
-                    }
-                )
-            }
-            if let reading {
-                ReadingLayer(accessToken: accessToken, item: reading, onLeave: { self.reading = nil })
-            }
-            if practice {
-                PracticeFlow(accessToken: accessToken, packId: packId, nodes: snap.nodes, onLeave: { practice = false })
-            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .task(id: packId) {
             snap = await loadPack(accessToken: accessToken, packId: packId)
+            if !snap.missing { ready = true }
             if await PracticeRemote.generate(accessToken: accessToken, packId: packId) {
                 snap = await loadPack(accessToken: accessToken, packId: packId)
             }
@@ -229,317 +225,589 @@ struct PackPage: View {
         }
     }
 
-    private var nav: some View {
-        HStack {
-            circle("chevron.left", action: onLeave)
-            Spacer()
-            circle("square.and.arrow.up", action: { toast = true })
-            circle("ellipsis", action: { toast = true })
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 16)
-        .padding(.bottom, 8)
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                packImage(PackPageLogic.mark, 32)
-                Text(snap.title).font(qlutchFont("NotoSansSC-ExtraBold", 24)).foregroundStyle(ink)
-            }
-            if snap.owned {
-                HStack(spacing: 6) {
-                    Circle().fill(brand).frame(width: 8, height: 8)
-                    Text(PackPageLogic.owned).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(slate)
-                }
-                .padding(.leading, 10)
-                .padding(.trailing, 12)
-                .padding(.vertical, 5)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 4)
-    }
-
-    private var tabs: some View {
-        HStack(spacing: 20) {
-            ForEach(PackTab.allCases, id: \.self) { item in
-                Button {
-                    if item == .map && tab == .map {
-                        mode = mode == .progress ? .list : .progress
-                    }
-                    tab = item
-                    menu = false
-                } label: {
-                    VStack(spacing: 8) {
-                        Text(item.rawValue)
-                            .font(qlutchFont(item == tab ? "NotoSansSC-SemiBold" : "NotoSansSC-Regular", 15))
-                            .foregroundStyle(item == tab ? ink : muted)
-                        Rectangle().fill(item == tab ? brand : Color.clear).frame(width: item == tab ? 64 : 24, height: 2)
-                    }
-                }
-            }
-            Spacer()
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 4)
-    }
-
-    private var mapBody: some View {
+    private func page(_ scale: CGFloat) -> some View {
         let points = snap.nodes.filter { $0.kind == "point" }
-        return ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    ForEach(Array(points.enumerated()), id: \.element.id) { index, node in
-                        nodeRow(node.title, PackPageLogic.cardLine(node.cardCount), PackPageLogic.gemAsset(node.crystal), PackPageLogic.pad(mode, index), PackPageLogic.gemSize(mode, current: node.isCurrent), node.isCurrent && mode == .progress, node.crystal == "mastered" || node.isCurrent)
-                            .id(node.id)
+        let notes = snap.materials.filter { $0.source == PackPageLogic.noteSource }
+        let imports = snap.materials.filter { $0.source != PackPageLogic.noteSource }
+        let friends = snap.board.filter { !$0.is_self }
+        let selfRow = snap.board.first { $0.is_self }
+        return VStack(spacing: 0) {
+            nav(scale)
+            titleRow(scale)
+            if snap.owned { ownerChip(scale) }
+            tabs(scale)
+            ZStack(alignment: .bottom) {
+                Group {
+                    switch tab {
+                    case .path: pathList(scale, points)
+                    case .materials: materialsList(scale, notes, imports)
+                    case .board: boardList(scale, friends, selfRow)
                     }
-                    nodeRow(PackPageLogic.manualTitle, PackPageLogic.manualMeta, PackPageLogic.gemManual, PackPageLogic.pad(mode, points.count), 56, false, false)
-                        .onTapGesture { toast = true }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-            }
-            .onChange(of: scrollToken) { _, _ in
-                if let id = PackPageLogic.currentNode(snap.nodes)?.id {
-                    proxy.scrollTo(id, anchor: .center)
-                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                learnBar(scale)
             }
         }
     }
 
-    private var materialsBody: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(PackPageLogic.notesTitle).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ink)
-                    Text(PackPageLogic.notesBody).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(slate)
-                    Button(PackPageLogic.generateNotes) { toast = true }
-                        .font(qlutchFont("NotoSansSC-SemiBold", 16))
-                        .foregroundStyle(ink)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: 25))
-                        .overlay(RoundedRectangle(cornerRadius: 25).stroke(line, lineWidth: 1))
-                }
-                .padding(16)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 20))
-                Text("导入（\(snap.materials.count)）").font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ink)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(snap.materials, id: \.material_id) { item in
-                            Button { reading = item } label: {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    VStack(alignment: .leading) {
-                                        packImage(PackPageLogic.cover, 36)
-                                        Spacer()
-                                        Text(item.filename ?? item.content_type).font(qlutchFont("NotoSansSC-ExtraBold", 14)).foregroundStyle(ink)
-                                    }
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 16)
-                                    .frame(width: 140, height: 176, alignment: .topLeading)
-                                    .background(Color(red: 239 / 255, green: 235 / 255, blue: 1), in: RoundedRectangle(cornerRadius: 16))
-                                    Text(item.filename ?? item.material_id).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ink)
-                                }
-                            }
-                        }
-                    }
-                }
-                Text(PackPageLogic.privacy).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(muted)
-                Button { toast = true } label: {
-                    HStack(spacing: 12) {
-                        packImage(PackPageLogic.iconShare, 36)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(PackPageLogic.share).font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ink)
-                            Text(PackPageLogic.shareHint).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(slate)
-                        }
-                        Spacer()
-                    }
-                    .padding(16)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 20))
-                }
-                HStack(spacing: 12) {
-                    actionTile(PackPageLogic.iconImport, PackPageLogic.addImport) { openImport() }
-                    actionTile(PackPageLogic.iconNote, PackPageLogic.addNote) { toast = true }
-                }
-                Text("刷题卡（\(snap.cards.count)）").font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ink)
-                Text(PackPageLogic.cardHint).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(muted)
-                ForEach(snap.cards, id: \.card_id) { card in
-                    Text(card.title ?? card.card_id)
-                        .font(qlutchFont("NotoSansSC-Medium", 15))
-                        .foregroundStyle(ink)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
-                }
-            }
-            .padding(16)
-        }
-    }
-
-    private var boardBody: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(PackPageLogic.pkTitle).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ink)
-                    Text(PackPageLogic.pkHint).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(slate)
-                    Button(PackPageLogic.pkStart) { toast = true }
-                        .font(qlutchFont("NotoSansSC-SemiBold", 14))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .background(brand, in: RoundedRectangle(cornerRadius: 22))
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 20))
-                ForEach(snap.board, id: \.user_id) { item in
-                    HStack {
-                        Text("\(item.rank)").font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(muted).frame(width: 28)
-                        Text(item.is_self ? "我" : item.display_name).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ink)
-                        Spacer()
-                        Text("\(item.experience) 经验").font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(slate)
-                    }
-                    .padding(16)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
-                }
-                if snap.board.allSatisfy(\.is_self) {
-                    VStack(spacing: 6) {
-                        Text(PackPageLogic.inviteTitle).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ink)
-                        Text(PackPageLogic.inviteBody).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(slate)
-                        Button(PackPageLogic.share) { toast = true }
-                            .font(qlutchFont("NotoSansSC-SemiBold", 15))
-                            .foregroundStyle(brand)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            .padding(16)
-        }
-    }
-
-    private var menuLayer: some View {
-        ZStack(alignment: .bottomTrailing) {
-            Color(red: 23 / 255, green: 23 / 255, blue: 51 / 255).opacity(0.45).ignoresSafeArea().onTapGesture { menu = false }
-            VStack(spacing: 0) {
-                menuRow(PackPageLogic.iconImport, PackPageLogic.addImport) { openImport() }
-                menuRow(PackPageLogic.iconNote, PackPageLogic.addNote) { menu = false; toast = true }
-                menuRow(PackPageLogic.iconShare, PackPageLogic.share) { menu = false; toast = true }
-            }
-            .frame(width: 200)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 20))
-            .padding(.trailing, 16)
-            .padding(.bottom, 164)
-        }
-    }
-
-    private func nodeRow(_ title: String, _ meta: String, _ asset: String, _ pad: Int, _ gem: CGFloat, _ glow: Bool, _ strong: Bool) -> some View {
-        HStack(spacing: 12) {
-            ZStack {
-                if glow { Circle().fill(brand.opacity(0.18)).frame(width: gem, height: gem) }
-                packImage(asset, glow ? gem - 16 : gem)
-            }
-            .frame(width: gem, height: gem)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(qlutchFont(glow ? "NotoSansSC-SemiBold" : "NotoSansSC-Medium", glow ? 16 : 15)).foregroundStyle(strong ? ink : slate)
-                Text(meta).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(muted)
-            }
+    private func nav(_ scale: CGFloat) -> some View {
+        HStack(spacing: px(6.2, scale)) {
+            navCircle(scale, .back, onLeave)
             Spacer()
+            navCircle(scale, .share) { toast = true }
+            if tab == .materials { navCircle(scale, .search) { toast = true } }
+            navCircle(scale, .more) { toast = true }
         }
-        .padding(.leading, CGFloat(pad))
+        .padding(.horizontal, px(15.17, scale))
+        .padding(.vertical, px(4, scale))
     }
 
-    private func actionTile(_ asset: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+    private func navCircle(_ scale: CGFloat, _ kind: Glyph, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 10) {
-                packImage(asset, 48)
-                Text(label).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ink)
+            glyph(kind, titleInk)
+                .frame(width: px(16, scale), height: px(16, scale))
+                .frame(width: px(42.1, scale), height: px(42.1, scale))
+                .background(Color.white, in: Circle())
+                .overlay(Circle().stroke(hairline, lineWidth: px(0.93, scale)))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func titleRow(_ scale: CGFloat) -> some View {
+        HStack(spacing: px(12, scale)) {
+            detailImage("chip").frame(width: px(26.93, scale), height: px(26.62, scale)).clipShape(RoundedRectangle(cornerRadius: px(6, scale)))
+            Text(snap.title).font(qlutchFont("NotoSansSC-SemiBold", px(20, scale))).foregroundStyle(titleInk).lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, px(16, scale))
+        .padding(.top, px(28, scale))
+    }
+
+    private func ownerChip(_ scale: CGFloat) -> some View {
+        HStack(spacing: px(9, scale)) {
+            detailImage("avatar").frame(width: px(26.31, scale), height: px(26.31, scale)).clipShape(Circle())
+            Text(PackPageLogic.owned).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(titleInk)
+        }
+        .padding(.leading, px(8, scale))
+        .padding(.trailing, px(12, scale))
+        .frame(height: px(42.1, scale))
+        .background(Color.white, in: Capsule())
+        .overlay(Capsule().stroke(hairline, lineWidth: px(0.93, scale)))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, px(16, scale))
+        .padding(.top, px(12, scale))
+    }
+
+    private func tabs(_ scale: CGFloat) -> some View {
+        VStack(spacing: px(16, scale)) {
+            HStack(spacing: 0) {
+                ForEach(PackTab.allCases, id: \.self) { item in
+                    Button { tab = item } label: {
+                        Text(item.rawValue)
+                            .font(qlutchFont(item == tab ? "NotoSansSC-SemiBold" : "NotoSansSC-Regular", px(17, scale)))
+                            .foregroundStyle(item == tab ? titleInk : tabMuted)
+                            .frame(width: px(104.5, scale), alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer(minLength: 0)
             }
-            .frame(width: 150, height: 132)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 20))
+            Rectangle().fill(hairline).frame(height: px(0.62, scale))
         }
+        .padding(.horizontal, px(16, scale))
+        .padding(.top, px(22, scale))
     }
 
-    private func menuRow(_ asset: String, _ label: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                packImage(asset, 28)
-                Text(label).font(qlutchFont("NotoSansSC-Medium", 15)).foregroundStyle(ink)
-                Spacer()
+    private func pathList(_ scale: CGFloat, _ points: [PackNodeView]) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: px(26, scale)) {
+                ForEach(Array(points.enumerated()), id: \.element.id) { index, node in
+                    pathNode(scale, node, PackPageLogic.pathIndent(index))
+                }
+                addPointNode(scale, PackPageLogic.pathIndent(points.count))
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.horizontal, px(16, scale))
+            .padding(.top, px(24, scale))
+            .padding(.bottom, px(128, scale))
         }
     }
 
-    private func circle(_ symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol).foregroundStyle(ink).frame(width: 40, height: 40).background(Color.white, in: Circle())
+    private func pathNode(_ scale: CGFloat, _ node: PackNodeView, _ indent: Int) -> some View {
+        Button { openBegin() } label: {
+            HStack(alignment: .center, spacing: px(12, scale)) {
+                nodeArt(scale, PackPageLogic.pathFace(node.crystal, current: node.isCurrent), node.progress)
+                VStack(alignment: .leading, spacing: px(4, scale)) {
+                    Text(node.title).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(titleInk).lineLimit(2)
+                    Text(PackPageLogic.questionLine(node.cardCount)).font(qlutchFont("NotoSansSC-Regular", px(12, scale))).foregroundStyle(tabMuted)
+                }
+                Spacer(minLength: 0)
+            }
         }
+        .buttonStyle(.plain)
+        .padding(.leading, px(CGFloat(indent), scale))
     }
 
-    private func packImage(_ name: String, _ side: CGFloat) -> some View {
-        Group {
-            if let image = PackImage.uiImage(name) {
-                Image(uiImage: image).resizable().scaledToFit()
-            } else {
-                Color(red: 228 / 255, green: 232 / 255, blue: 245 / 255)
+    @ViewBuilder
+    private func nodeArt(_ scale: CGFloat, _ face: PathFace, _ percent: Int?) -> some View {
+        let side = px(68.4, scale)
+        ZStack {
+            switch face {
+            case .done:
+                detailImage("check").frame(width: side, height: side)
+            case .sprout:
+                detailImage("ripple").frame(width: px(95, scale), height: px(40, scale)).offset(y: px(16, scale))
+                detailImage("sprout").frame(width: side, height: side)
+            case .sproutMuted:
+                detailImage("sprout-muted").frame(width: side, height: side)
+            case .progress:
+                stereoRing(scale, percent)
             }
         }
         .frame(width: side, height: side)
     }
 
+    private func stereoRing(_ scale: CGFloat, _ percent: Int?) -> some View {
+        let tier = PackPageLogic.progressTier(percent)
+        return ZStack {
+            detailImage(PackPageLogic.progressRingAsset(tier))
+                .frame(width: px(68.4, scale), height: px(68.4, scale))
+            if let label = PackPageLogic.ringLabel(percent) {
+                Text(label).font(qlutchFont("NotoSansSC-SemiBold", px(12, scale))).foregroundStyle(titleInk)
+            }
+        }
+        .frame(width: px(68.4, scale), height: px(68.4, scale))
+    }
+
+    private func addPointNode(_ scale: CGFloat, _ indent: Int) -> some View {
+        Button { knowledge = true } label: {
+            HStack(spacing: px(12, scale)) {
+                detailImage("plus-node").frame(width: px(68.4, scale), height: px(68.4, scale))
+                Text(PackPageLogic.addPoint).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(titleInk)
+                Spacer(minLength: 0)
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, px(CGFloat(indent), scale))
+    }
+
+    private func learnBar(_ scale: CGFloat) -> some View {
+        HStack(alignment: .center, spacing: px(12, scale)) {
+            Button { openBegin() } label: {
+                HStack(spacing: px(8, scale)) {
+                    detailImage("deck").frame(width: px(25.38, scale), height: px(16.71, scale))
+                    Text(PackPageLogic.start).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(.white)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: px(50.45, scale))
+                .background(titleInk, in: RoundedRectangle(cornerRadius: px(25.22, scale)))
+            }
+            .buttonStyle(.plain)
+            Button { knowledge = true } label: {
+                glyph(.plus, .white)
+                    .frame(width: px(23.83, scale), height: px(23.83, scale))
+                    .frame(width: px(63.76, scale), height: px(63.76, scale))
+                    .background(titleInk, in: Circle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, px(16, scale))
+        .padding(.bottom, px(16, scale))
+        .frame(maxWidth: .infinity)
+    }
+
+    private func openBegin() {
+        learnMode = .memory
+        beginExpanded = false
+        beginLearn = true
+    }
+
+    private func materialsList(_ scale: CGFloat, _ notes: [KnowledgeMaterialItem], _ imports: [KnowledgeMaterialItem]) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: px(14, scale)) {
+                earnCard(scale)
+                HStack(spacing: px(8, scale)) {
+                    actionTile(scale, "tile-import", PackPageLogic.addImport) { openImport() }
+                    actionTile(scale, "tile-note", PackPageLogic.addNote) { toast = true }
+                }
+                if !snap.cards.isEmpty {
+                    sectionHead(scale, PackPageLogic.counted(PackPageLogic.cards, snap.cards.count)) { toast = true }
+                    highlightBar(scale)
+                    let shown = PackPageLogic.visibleCardCount(snap.cards.count, expanded: cardsExpanded)
+                    ForEach(Array(snap.cards.prefix(shown)), id: \.card_id) { card in
+                        Text(card.title?.nilIfBlank ?? PackPageLogic.unnamed)
+                            .font(qlutchFont("NotoSansSC-Regular", px(12, scale)))
+                            .foregroundStyle(cardInk)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(px(16, scale))
+                            .background(Color.white, in: RoundedRectangle(cornerRadius: px(16, scale)))
+                    }
+                    HStack {
+                        Spacer()
+                        Button { cardsExpanded = true } label: {
+                            Text(PackPageLogic.viewAll)
+                                .font(qlutchFont("NotoSansSC-Medium", px(13, scale)))
+                                .foregroundStyle(cardInk)
+                                .padding(.horizontal, px(18, scale))
+                                .frame(height: px(32.55, scale))
+                                .background(Color.white, in: RoundedRectangle(cornerRadius: px(16.3, scale)))
+                                .overlay(RoundedRectangle(cornerRadius: px(16.3, scale)).stroke(Color(red: 232 / 255, green: 233 / 255, blue: 235 / 255), lineWidth: px(1, scale)))
+                        }
+                        .buttonStyle(.plain)
+                        Spacer()
+                    }
+                }
+                if !notes.isEmpty {
+                    sectionHead(scale, PackPageLogic.counted(PackPageLogic.notes, notes.count)) { toast = true }
+                    ForEach(Array(pairRows(notes).enumerated()), id: \.offset) { _, row in
+                        HStack(spacing: px(8, scale)) {
+                            ForEach(row, id: \.material_id) { item in
+                                noteCard(scale, blank(item.filename) ? PackPageLogic.unnamed : item.filename!)
+                            }
+                            if row.count == 1 { Spacer() }
+                        }
+                    }
+                }
+                if !imports.isEmpty {
+                    sectionHead(scale, PackPageLogic.counted(PackPageLogic.imports, imports.count)) { openImport() }
+                    ForEach(imports, id: \.material_id) { item in
+                        importCard(scale, blank(item.filename) ? item.content_type : item.filename!)
+                    }
+                }
+            }
+            .padding(.horizontal, px(16, scale))
+            .padding(.top, px(16, scale))
+            .padding(.bottom, px(128, scale))
+        }
+    }
+
+    private func earnCard(_ scale: CGFloat) -> some View {
+        Button { toast = true } label: {
+            HStack(spacing: px(12, scale)) {
+                detailImage("coin").frame(width: px(36, scale), height: px(36, scale))
+                VStack(alignment: .leading, spacing: px(4, scale)) {
+                    Text(PackPageLogic.earnTitle).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(cardInk)
+                    Text(PackPageLogic.earnSub).font(qlutchFont("NotoSansSC-Regular", px(12, scale))).foregroundStyle(meta)
+                }
+                Spacer()
+                glyph(.share, titleInk).frame(width: px(16, scale), height: px(16, scale))
+            }
+            .padding(.horizontal, px(16, scale))
+            .frame(maxWidth: .infinity)
+            .frame(height: px(98, scale))
+            .background(Color.white, in: RoundedRectangle(cornerRadius: px(16, scale)))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func actionTile(_ scale: CGFloat, _ art: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: px(8, scale)) {
+                detailImage(art).frame(width: px(40, scale), height: px(40, scale))
+                Text(label).font(qlutchFont("NotoSansSC-Medium", px(13, scale))).foregroundStyle(cardInk)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: px(96, scale))
+            .background(Color.white, in: RoundedRectangle(cornerRadius: px(16, scale)))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func sectionHead(_ scale: CGFloat, _ title: String, _ action: @escaping () -> Void) -> some View {
+        HStack {
+            Text(title).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(cardInk)
+            Spacer()
+            Button(action: action) {
+                glyph(.plus, cardInk).frame(width: px(12.38, scale), height: px(12.38, scale)).frame(width: px(24, scale), height: px(24, scale))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func highlightBar(_ scale: CGFloat) -> some View {
+        Button { toast = true } label: {
+            HStack(spacing: px(8, scale)) {
+                detailImage("wand").frame(width: px(22.29, scale), height: px(22.29, scale))
+                Text(PackPageLogic.highlight).font(qlutchFont("NotoSansSC-Regular", px(12, scale))).foregroundStyle(meta)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: px(39.62, scale))
+            .background(Color.white, in: RoundedRectangle(cornerRadius: px(20, scale)))
+            .overlay(RoundedRectangle(cornerRadius: px(20, scale)).stroke(hintLine, lineWidth: px(1, scale)))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func noteCard(_ scale: CGFloat, _ title: String) -> some View {
+        Text(title)
+            .font(qlutchFont("NotoSansSC-SemiBold", px(14, scale)))
+            .foregroundStyle(cardInk)
+            .lineLimit(2)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(px(12, scale))
+            .frame(maxWidth: .infinity)
+            .frame(height: px(124, scale))
+            .background(Color.white, in: RoundedRectangle(cornerRadius: px(16, scale)))
+    }
+
+    private func importCard(_ scale: CGFloat, _ title: String) -> some View {
+        VStack(alignment: .leading, spacing: px(8, scale)) {
+            ZStack {
+                RoundedRectangle(cornerRadius: px(12, scale)).fill(well)
+                detailImage("doc").frame(width: px(66, scale), height: px(90, scale))
+            }
+            .frame(height: px(110, scale))
+            Text(title).font(qlutchFont("NotoSansSC-SemiBold", px(12, scale))).foregroundStyle(cardInk).lineLimit(2)
+        }
+        .padding(px(12, scale))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: px(16, scale)))
+    }
+
+    private func boardList(_ scale: CGFloat, _ friends: [KnowledgePackLeaderboardEntry], _ selfRow: KnowledgePackLeaderboardEntry?) -> some View {
+        let xp = selfRow?.experience ?? 0
+        let rank = selfRow?.rank ?? 0
+        return ScrollView {
+            VStack(alignment: .leading, spacing: px(12, scale)) {
+                liveCard(scale)
+                rankRow(scale, PackPageLogic.you, PackPageLogic.xpLine(xp), rank, true)
+                if friends.isEmpty {
+                    if ready {
+                        VStack(spacing: px(8, scale)) {
+                            ZStack {
+                                Circle().fill(well).frame(width: px(96.57, scale), height: px(96.57, scale))
+                                detailImage("telescope").frame(width: px(57.57, scale), height: px(57.57, scale))
+                            }
+                            Text(PackPageLogic.emptyTitle).font(qlutchFont("NotoSansSC-SemiBold", px(18, scale))).foregroundStyle(cardInk).multilineTextAlignment(.center)
+                            Text(PackPageLogic.emptyBody).font(qlutchFont("NotoSansSC-Regular", px(14, scale))).foregroundStyle(meta).multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, px(36, scale))
+                        shareButton(scale)
+                    }
+                } else {
+                    ForEach(friends, id: \.user_id) { friend in
+                        rankRow(scale, friend.display_name, PackPageLogic.xpLine(friend.experience), friend.rank, false)
+                    }
+                }
+            }
+            .padding(.horizontal, px(16, scale))
+            .padding(.top, px(16, scale))
+            .padding(.bottom, px(128, scale))
+        }
+    }
+
+    private func liveCard(_ scale: CGFloat) -> some View {
+        HStack(spacing: px(12, scale)) {
+            detailImage("gamepad").frame(width: px(37.14, scale), height: px(37.14, scale))
+            VStack(alignment: .leading, spacing: px(2, scale)) {
+                Text(PackPageLogic.liveTitle).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(cardInk)
+                Text(PackPageLogic.liveSub).font(qlutchFont("NotoSansSC-Regular", px(11, scale))).foregroundStyle(meta)
+            }
+            Spacer()
+            Button { toast = true } label: {
+                Text(PackPageLogic.liveStart)
+                    .font(qlutchFont("NotoSansSC-SemiBold", px(12, scale)))
+                    .foregroundStyle(cardInk)
+                    .padding(.horizontal, px(16, scale))
+                    .frame(height: px(27.86, scale))
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: px(14, scale)))
+                    .overlay(RoundedRectangle(cornerRadius: px(14, scale)).stroke(liveLine, lineWidth: px(1, scale)))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, px(16, scale))
+        .frame(height: px(98, scale))
+        .background(Color.white, in: RoundedRectangle(cornerRadius: px(16, scale)))
+    }
+
+    private func rankRow(_ scale: CGFloat, _ name: String, _ xp: String, _ rank: Int, _ you: Bool) -> some View {
+        HStack(spacing: px(8, scale)) {
+            Text(rank > 0 ? "\(rank)" : "–")
+                .font(qlutchFont("NotoSansSC-SemiBold", px(14, scale)))
+                .foregroundStyle(goldInk)
+                .frame(width: px(40, scale), height: px(40, scale))
+                .background(gold, in: Circle())
+            if you {
+                detailImage("avatar").frame(width: px(26, scale), height: px(26, scale)).clipShape(Circle())
+            } else {
+                Text(String(name.prefix(1)))
+                    .font(qlutchFont("NotoSansSC-SemiBold", px(12, scale)))
+                    .foregroundStyle(youGreen)
+                    .frame(width: px(26, scale), height: px(26, scale))
+                    .background(Color.white, in: Circle())
+            }
+            Text(name).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(youGreen).lineLimit(1)
+            Spacer(minLength: 0)
+            Text(xp)
+                .font(qlutchFont("NotoSansSC-SemiBold", px(12, scale)))
+                .foregroundStyle(.white)
+                .padding(.horizontal, px(10, scale))
+                .padding(.vertical, px(3, scale))
+                .background(youGreen, in: RoundedRectangle(cornerRadius: px(12, scale)))
+        }
+        .padding(.horizontal, px(8, scale))
+        .frame(height: px(77.07, scale))
+        .background(youWash, in: RoundedRectangle(cornerRadius: px(16, scale)))
+    }
+
+    private func shareButton(_ scale: CGFloat) -> some View {
+        Button { toast = true } label: {
+            HStack(spacing: px(6, scale)) {
+                glyph(.share, shareInk).frame(width: px(16, scale), height: px(16, scale))
+                Text(PackPageLogic.share).font(qlutchFont("NotoSansSC-SemiBold", px(16, scale))).foregroundStyle(shareInk)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: px(52, scale))
+            .background(Color.white, in: RoundedRectangle(cornerRadius: px(26, scale)))
+            .overlay(RoundedRectangle(cornerRadius: px(26, scale)).stroke(shareLine, lineWidth: px(1.5, scale)))
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, px(8, scale))
+    }
+
+    private func knowledgeSheet(_ scale: CGFloat) -> some View {
+        ZStack {
+            Color.black.opacity(0.3).ignoresSafeArea().onTapGesture { knowledge = false }
+            VStack(spacing: px(8, scale)) {
+                sheetRow(scale, "sheet-import", PackPageLogic.rowImport, PackPageLogic.subImport) { openImport() }
+                sheetRow(scale, "sheet-cards", PackPageLogic.rowCards, PackPageLogic.subCards) { toast = true }
+                sheetRow(scale, "sheet-course", PackPageLogic.rowCourse, PackPageLogic.subCourse) { toast = true }
+                sheetRow(scale, "sheet-notes", PackPageLogic.rowNotes, PackPageLogic.subNotes) { toast = true }
+            }
+            .padding(px(16, scale))
+            .background(Color.white, in: RoundedRectangle(cornerRadius: px(30.95, scale)))
+            .contentShape(Rectangle())
+            .onTapGesture {}
+            .padding(.horizontal, px(16.1, scale))
+        }
+    }
+
+    private func sheetRow(_ scale: CGFloat, _ art: String, _ title: String, _ subtitle: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: px(12, scale)) {
+                detailImage(art).frame(width: px(40, scale), height: px(40, scale))
+                VStack(alignment: .leading, spacing: px(2, scale)) {
+                    Text(title).font(qlutchFont("NotoSansSC-SemiBold", px(18, scale))).foregroundStyle(sheetInk)
+                    Text(subtitle).font(qlutchFont("NotoSansSC-Regular", px(14, scale))).foregroundStyle(sheetSub).lineLimit(2)
+                }
+                Spacer()
+                glyph(.chevron, Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255))
+                    .frame(width: px(8.36, scale), height: px(15.17, scale))
+            }
+            .padding(.horizontal, px(16, scale))
+            .padding(.vertical, px(12, scale))
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: px(94.7, scale))
+            .background(Color.white, in: RoundedRectangle(cornerRadius: px(21.05, scale)))
+            .overlay(RoundedRectangle(cornerRadius: px(21.05, scale)).stroke(rowLine, lineWidth: px(1.86, scale)))
+        }
+        .buttonStyle(.plain)
+    }
+
     private func openImport() {
         sheetPacks = PackPageLogic.sheetPacks(packId: packId, title: snap.title)
-        menu = false
+        knowledge = false
         importing = true
     }
 
-    private var pageColor: Color { Color(red: 246 / 255, green: 248 / 255, blue: 1) }
-    private var ink: Color { Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255) }
-    private var slate: Color { Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255) }
-    private var muted: Color { Color(red: 146 / 255, green: 152 / 255, blue: 188 / 255) }
-    private var brand: Color { Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255) }
-    private var line: Color { Color(red: 228 / 255, green: 232 / 255, blue: 245 / 255) }
+    private func pairRows(_ items: [KnowledgeMaterialItem]) -> [[KnowledgeMaterialItem]] {
+        stride(from: 0, to: items.count, by: 2).map { start in
+            Array(items[start..<min(start + 2, items.count)])
+        }
+    }
+
+    private func blank(_ value: String?) -> Bool {
+        value?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true
+    }
+
+    private func detailImage(_ name: String) -> some View {
+        Group {
+            if let image = DetailArt.image(name) {
+                Image(uiImage: image).resizable().scaledToFit()
+            } else {
+                well
+            }
+        }
+    }
+
+    private func glyph(_ kind: Glyph, _ color: Color) -> some View {
+        GlyphShape(kind: kind).stroke(color, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+    }
+
+    private var pageColor: Color { Color(red: 249 / 255, green: 250 / 255, blue: 252 / 255) }
+    private var titleInk: Color { Color(red: 10 / 255, green: 16 / 255, blue: 24 / 255) }
+    private var cardInk: Color { Color(red: 17 / 255, green: 17 / 255, blue: 17 / 255) }
+    private var tabMuted: Color { Color(red: 93 / 255, green: 105 / 255, blue: 119 / 255) }
+    private var meta: Color { Color(red: 107 / 255, green: 114 / 255, blue: 128 / 255) }
+    private var sheetSub: Color { Color(red: 107 / 255, green: 117 / 255, blue: 129 / 255) }
+    private var sheetInk: Color { Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255) }
+    private var hairline: Color { Color(red: 231 / 255, green: 232 / 255, blue: 234 / 255) }
+    private var youGreen: Color { Color(red: 22 / 255, green: 101 / 255, blue: 52 / 255) }
+    private var youWash: Color { Color(red: 230 / 255, green: 249 / 255, blue: 237 / 255) }
+    private var hintLine: Color { Color(red: 184 / 255, green: 229 / 255, blue: 199 / 255) }
+    private var rowLine: Color { Color(red: 225 / 255, green: 232 / 255, blue: 240 / 255) }
+    private var shareInk: Color { Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255) }
+    private var shareLine: Color { Color(red: 228 / 255, green: 232 / 255, blue: 245 / 255) }
+    private var liveLine: Color { Color(red: 209 / 255, green: 213 / 255, blue: 219 / 255) }
+    private var gold: Color { Color(red: 245 / 255, green: 196 / 255, blue: 81 / 255) }
+    private var goldInk: Color { Color(red: 138 / 255, green: 90 / 255, blue: 0 / 255) }
+    private var well: Color { Color(red: 241 / 255, green: 244 / 255, blue: 249 / 255) }
 }
 
-private struct ReadingLayer: View {
-    let accessToken: String
-    let item: KnowledgeMaterialItem
-    let onLeave: () -> Void
-    @State private var pageNo = 1
+private extension String {
+    var nilIfBlank: String? { isEmpty ? nil : self }
+}
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Button(action: onLeave) {
-                    Image(systemName: "chevron.left").foregroundStyle(Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)).frame(width: 40, height: 40).background(Color.white, in: Circle())
-                }
-                Spacer()
+private enum Glyph { case back, share, more, search, plus, chevron }
+
+private struct GlyphShape: Shape {
+    let kind: Glyph
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let w = rect.width
+        let h = rect.height
+        switch kind {
+        case .back:
+            path.move(to: CGPoint(x: rect.minX + w * 0.72, y: rect.minY + h * 0.12))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.28, y: rect.minY + h * 0.5))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.72, y: rect.minY + h * 0.88))
+        case .chevron:
+            path.move(to: CGPoint(x: rect.minX + w * 0.28, y: rect.minY + h * 0.12))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.72, y: rect.minY + h * 0.5))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.28, y: rect.minY + h * 0.88))
+        case .share:
+            path.move(to: CGPoint(x: rect.minX + w * 0.2, y: rect.minY + h * 0.42))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.2, y: rect.minY + h * 0.86))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.8, y: rect.minY + h * 0.86))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.8, y: rect.minY + h * 0.42))
+            path.move(to: CGPoint(x: rect.minX + w * 0.5, y: rect.minY + h * 0.62))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.5, y: rect.minY + h * 0.12))
+            path.move(to: CGPoint(x: rect.minX + w * 0.32, y: rect.minY + h * 0.3))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.5, y: rect.minY + h * 0.12))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.68, y: rect.minY + h * 0.3))
+        case .more:
+            for cx in [0.18, 0.5, 0.82] {
+                let r = min(w, h) * 0.12
+                path.addEllipse(in: CGRect(x: rect.minX + w * cx - r, y: rect.minY + h * 0.5 - r, width: r * 2, height: r * 2))
             }
-            Text(item.filename ?? item.content_type).font(qlutchFont("NotoSansSC-ExtraBold", 20))
-            Text("\(pageNo)").font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(Color(red: 146 / 255, green: 152 / 255, blue: 188 / 255))
-            Text(PackPageLogic.readingQuota).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255))
-            Text(PackPageLogic.privacy).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(Color(red: 146 / 255, green: 152 / 255, blue: 188 / 255))
-            HStack(spacing: 12) {
-                Button(PackPageLogic.prevPage) { if pageNo > 1 { pageNo -= 1 } }
-                Button(PackPageLogic.nextPage) { pageNo += 1 }
-            }
-            .font(qlutchFont("NotoSansSC-SemiBold", 15))
-            Spacer()
+        case .search:
+            let r = w * 0.32
+            path.addEllipse(in: CGRect(x: rect.minX + w * 0.42 - r, y: rect.minY + h * 0.42 - r, width: r * 2, height: r * 2))
+            path.move(to: CGPoint(x: rect.minX + w * 0.64, y: rect.minY + h * 0.64))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.88, y: rect.minY + h * 0.88))
+        case .plus:
+            path.move(to: CGPoint(x: rect.minX + w * 0.5, y: rect.minY + h * 0.12))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.5, y: rect.minY + h * 0.88))
+            path.move(to: CGPoint(x: rect.minX + w * 0.12, y: rect.minY + h * 0.5))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.88, y: rect.minY + h * 0.5))
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(red: 246 / 255, green: 248 / 255, blue: 1).ignoresSafeArea())
-        .task { _ = try? await QlutchClient(baseURL: ApiConfig.baseURL).getKnowledgeMaterialReadUrl(material_id: item.material_id, bearer: accessToken) }
+        return path
     }
 }
 
-private enum PackImage {
-    static func uiImage(_ name: String) -> UIImage? {
-        if let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "PackAssets") {
+private enum DetailArt {
+    static func image(_ name: String) -> UIImage? {
+        if let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "PackDetailAssets") {
             return UIImage(contentsOfFile: url.path)
         }
         return UIImage(named: name)
@@ -553,7 +821,7 @@ private func loadPack(accessToken: String, packId: String) async -> PackSnapshot
     }
     let map = try? await api.getKnowledgePackMap(pack_id: packId, bearer: accessToken)
     let nodes = (map?.body.nodes ?? []).map { node in
-        PackNodeView(id: node.node_id, kind: node.kind, title: node.title, crystal: node.crystal_state, cardCount: node.practice_card_count ?? 0, isCurrent: node.is_current == true, parentId: node.parent_id ?? "")
+        PackNodeView(id: node.node_id, kind: node.kind, title: node.title, crystal: node.crystal_state, cardCount: node.practice_card_count ?? 0, isCurrent: node.is_current == true, parentId: node.parent_id ?? "", progress: node.progress_percent)
     }
     let materials = (try? await api.listKnowledgePackMaterials(pack_id: packId, bearer: accessToken))?.body.items ?? []
     let cards = (try? await api.listKnowledgePackPracticeCards(pack_id: packId, bearer: accessToken))?.body.items ?? []

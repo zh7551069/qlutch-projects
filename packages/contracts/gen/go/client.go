@@ -476,6 +476,7 @@ type KnowledgeMapNode struct {
 	Crystal_state       *CrystalState        `json:"crystal_state,omitempty"`
 	Practice_card_count *int64               `json:"practice_card_count,omitempty"`
 	Is_current          *bool                `json:"is_current,omitempty"`
+	Progress_percent    *int64               `json:"progress_percent"`
 }
 
 type KnowledgePackMap struct {

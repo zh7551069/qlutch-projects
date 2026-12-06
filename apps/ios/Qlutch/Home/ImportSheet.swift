@@ -383,6 +383,7 @@ struct ImportSheetHost: View {
     @State private var capturing = false
     @State private var cameraHandle = ImportCameraHandle()
     @State private var armedFile: Bool
+    @Environment(\.tabContentWidth) private var tabContentWidth
 
     var appendPackId: String = ""
     var includeRecording = false
@@ -843,14 +844,15 @@ struct ImportSheetHost: View {
     }
 
     private var searchField: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(HomeTone.slate)
-            TextField("搜索知识包", text: searchBinding)
-                .font(qlutchFont("NotoSansSC-Regular", 15))
-        }
-        .padding(.horizontal, 16)
-        .frame(height: 44)
-        .background(HomeTone.page, in: Capsule())
+        let scale = PublicScale.of(tabContentWidth)
+        return SearchCapsule(
+            text: state.packQuery,
+            placeholder: "搜索知识包",
+            onChange: { dispatch(.search($0)) },
+            onClear: { dispatch(.search("")) },
+            showClear: !state.packQuery.isEmpty,
+            scale: scale
+        )
     }
 
     private func playButton(_ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
@@ -873,12 +875,8 @@ struct ImportSheetHost: View {
     }
 
     private func closeButton(_ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: "xmark")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(HomeTone.ink)
-                .frame(width: 40, height: 40)
-                .background(Color.white, in: Circle())
+        CircleIconButton(scale: PublicScale.of(tabContentWidth), action: action) {
+            PublicIconMark(icon: .Close)
         }
     }
 

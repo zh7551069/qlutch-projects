@@ -348,6 +348,7 @@ export interface KnowledgeMapNode {
   crystal_state?: CrystalState
   practice_card_count?: number
   is_current?: boolean
+  progress_percent?: number | null
 }
 
 export interface KnowledgePackMap {
