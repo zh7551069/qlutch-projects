@@ -2,6 +2,7 @@ package dev.qlutch.app.home
 
 import dev.qlutch.app.encodeQuery
 import java.io.File
+import java.security.MessageDigest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -76,14 +77,31 @@ class PackPageLogicTest {
     }
 
     @Test
-    fun listDoesNotEnlargeCurrentGem() {
-        assertEquals(80, PackPageLogic.gemSize(MapMode.PROGRESS, true))
-        assertEquals(56, PackPageLogic.gemSize(MapMode.PROGRESS, false))
-        assertEquals(56, PackPageLogic.gemSize(MapMode.LIST, true))
-        assertEquals(56, PackPageLogic.gemSize(MapMode.LIST, false))
-        assertEquals(4, PackPageLogic.pad(MapMode.LIST, 0))
-        assertEquals(60, PackPageLogic.pad(MapMode.LIST, 1))
-        assertEquals(48, PackPageLogic.pad(MapMode.PROGRESS, 1))
+    fun pathUsesThreeFacesAndDoesNotBakeTheExamplePercent() {
+        assertEquals(PathFace.DONE, PackPageLogic.pathFace("mastered", true))
+        assertEquals(PathFace.PROGRESS, PackPageLogic.pathFace("half_cleared", false))
+        assertEquals(PathFace.PROGRESS, PackPageLogic.pathFace("unlearned", true))
+        assertEquals(PathFace.SPROUT, PackPageLogic.pathFace("unlearned", false))
+        assertEquals(PathFace.SPROUT_MUTED, PackPageLogic.pathFace("dusty", false))
+        assertEquals(PathFace.SPROUT, PackPageLogic.pathFace(null, false))
+        assertNull(PackPageLogic.nodePercent("half_cleared", true))
+        assertNull(PackPageLogic.nodePercent("unlearned", false))
+        assertEquals(0, PackPageLogic.pathIndent(0))
+        assertEquals(24, PackPageLogic.pathIndent(1))
+        assertEquals(73, PackPageLogic.pathIndent(2))
+        assertEquals(0, PackPageLogic.pathIndent(6))
+        assertEquals("6 题", PackPageLogic.questionLine(6))
+        assertEquals("0 题", PackPageLogic.questionLine(0))
+        assertEquals(2, PackPageLogic.visibleCardCount(2, false))
+        assertEquals(3, PackPageLogic.visibleCardCount(71, false))
+        assertEquals(71, PackPageLogic.visibleCardCount(71, true))
+        assertFalse(PackPageLogic.hasFriends(listOf(true)))
+        assertTrue(PackPageLogic.hasFriends(listOf(true, false)))
+        assertFalse(PackPageLogic.hasFriends(emptyList()))
+        assertEquals(4L, PackPageLogic.selfExperience(listOf(false to 10L, true to 4L)))
+        assertEquals(0L, PackPageLogic.selfExperience(emptyList()))
+        assertEquals("4 XP", PackPageLogic.xpLine(4))
+        assertEquals("0 XP", PackPageLogic.xpLine(0))
     }
 
     @Test
@@ -94,19 +112,50 @@ class PackPageLogicTest {
             PackNodeView("c", "point", "服务端当前", 8, "half_cleared", 0, true),
         )
         assertEquals("c", PackPageLogic.currentNode(nodes)?.id)
-        assertEquals("攻克「服务端当前」· 开始刷题", PackPageLogic.buttonLabel(PackPageLogic.currentNode(nodes)))
-        assertEquals("开始刷题", PackPageLogic.buttonLabel(null))
+        assertEquals(PackPageLogic.START, "开始学习")
+        assertFalse(PackPageLogic.START.contains("攻克"))
+        assertFalse(PackPageLogic.START.contains("开始刷题"))
+        val packPage = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/PackPage.kt").readText()
+        val logic = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/PackPageLogic.kt").readText()
+        assertTrue(packPage.contains("PackPageLogic.START"))
+        assertTrue(packPage.contains("PackPageLogic.OWNED"))
+        assertTrue(packPage.contains("PackPageLogic.TAB_PATH"))
+        val ios = repoFile("apps/ios/Qlutch/Home/PackPage.swift").readText()
+        listOf(packPage + logic, ios).forEach { text ->
+            assertTrue(text.contains("学习路径"))
+            assertTrue(text.contains("学习材料"))
+            assertTrue(text.contains("排行榜"))
+            assertTrue(text.contains("开始学习"))
+            assertTrue(text.contains("添加知识点"))
+            assertTrue(text.contains("自己"))
+            assertTrue(text.contains("Qlutch Live"))
+            assertTrue(text.contains("和好友一起玩"))
+            assertTrue(text.contains("想让好友出现在这里？"))
+            assertTrue(text.contains("分享知识包"))
+            assertTrue(text.contains("Write your own cards"))
+            assertTrue(text.contains("Make a step-by-step lesson"))
+            assertTrue(text.contains("Create freeform notes"))
+            assertTrue(text.contains("Notes, YouTube, PDF..."))
+            assertTrue(text.contains("按住拖动以划选关键词"))
+            assertFalse(text.contains("知识地图"))
+            assertFalse(text.contains("材料原件"))
+            assertFalse(text.contains("好友排行榜"))
+            assertFalse(text.contains("开始刷题"))
+            assertFalse(text.contains("金字塔原理"))
+            assertFalse(text.contains("91%"))
+            assertFalse(text.contains("619"))
+        }
     }
 
     @Test
     fun appendImportKeepsTheOpenPack() {
         assertTrue(PackPageLogic.usesExistingPack("pack_1"))
         assertFalse(PackPageLogic.usesExistingPack(""))
-        assertEquals("0 经验", PackPageLogic.experienceLine(0))
+        assertEquals("0 XP", PackPageLogic.xpLine(0))
     }
 
     @Test
-    fun packPagePlusRecordingRowSavesTheCurrentPack() {
+    fun packDetailDoesNotOpenRecording() {
         val homePlus = ImportSheetLogic.plusLabels(false)
         assertEquals(listOf("拍照", "PDF", "视频链接", "ISBN", "书名"), homePlus)
         assertEquals(ImportSheetLogic.plusEntries, homePlus)
@@ -130,7 +179,8 @@ class PackPageLogicTest {
         assertFalse(saved.first.presented)
         val packPage = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/PackPage.kt").readText()
         assertTrue(packPage.contains("entry = ImportEntry.Plus"))
-        assertTrue(packPage.contains("includeRecording = true"))
+        assertFalse(packPage.contains("includeRecording = true"))
+        assertFalse(packPage.contains("RecordPage("))
         assertFalse(packPage.contains("\"录音\""))
         val home = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt").readText()
         assertFalse(home.contains("includeRecording"))
@@ -138,8 +188,38 @@ class PackPageLogicTest {
         assertTrue(sheet.contains("plusLabels(includeRecording)"))
         assertTrue(sheet.contains("ImportEvent.More(label)"))
         val ios = repoFile("apps/ios/Qlutch/Home/PackPage.swift").readText()
-        assertTrue(ios.contains("includeRecording: true"))
+        assertFalse(ios.contains("includeRecording: true"))
+        assertFalse(ios.contains("RecordPage("))
         assertTrue(ios.contains("entry: .plus"))
+    }
+
+    @Test
+    fun packDetailBridgeMatchesAcceptedBytes() {
+        val root = repoFile("design/bridge-export/pack-detail-v1-20261206")
+        val index = File(root, "index.html").readBytes()
+        val styles = File(root, "styles.css").readBytes()
+        val frames = File(root, "FRAMES.md").readBytes()
+        assertEquals(63425, index.size)
+        assertEquals(11656, styles.size)
+        assertEquals(3587, frames.size)
+        assertEquals("97c1a5f4c8044470a20f0e67889be9ab", md5(index))
+        assertEquals("cc5635db02afc0f4f486582dc9c88133", md5(styles))
+        assertEquals("3635ec83a5ccdb714d25561b4f318f1c", md5(frames))
+        assertEquals(22, File(root, "images").listFiles { file -> file.isFile }!!.size)
+        assertEquals(18, File(root, "svgs").listFiles { file -> file.isFile }!!.size)
+        val page = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/PackPage.kt").readText()
+        val ios = repoFile("apps/ios/Qlutch/Home/PackPage.swift").readText()
+        assertFalse(page.contains("figma.com"))
+        assertFalse(ios.contains("figma.com"))
+        val gradle = repoFile("apps/android/app/build.gradle.kts").readText()
+        assertTrue(gradle.contains("versionName = \"0.1.0\""))
+        assertTrue(gradle.contains("versionCode = 100"))
+        assertTrue(gradle.contains("http://10.0.2.2:4710"))
+    }
+
+    private fun md5(bytes: ByteArray): String {
+        val digest = MessageDigest.getInstance("MD5").digest(bytes)
+        return digest.joinToString("") { "%02x".format(it) }
     }
 
     private fun repoFile(relative: String): File {
