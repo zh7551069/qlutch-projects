@@ -64,8 +64,39 @@ enum PackPageLogic {
     static let progressRing = "progress-ring"
     static let pathIndents = [0, 24, 73, 93, 73, 24]
     static let progressTiers = [0, 25, 50, 75, 90]
+    /// Manuscript positions on the 390 frame. Callers scale these once.
+    static let logicRelationLeft: CGFloat = 177
+    static let logicRelationTop: CGFloat = 704.48
+    static let addPointLeft: CGFloat = 137.52
+    static let addPointTop: CGFloat = 799.38
+    static let pathEdge: CGFloat = 16
+    static let nodeIcon: CGFloat = 68.4
+    static let titleGap: CGFloat = 12
+    static let addPointTopWas: CGFloat = 792.38
+    static let addIconTop: CGFloat = 771.33
 
     static func pathIndent(_ index: Int) -> Int { pathIndents[index % pathIndents.count] }
+
+    /// Gap after the node icon. The fifth sample title lands on `logicRelationLeft`.
+    /// Its top stays `logicRelationTop`.
+    static func nodeTitleGap(_ index: Int) -> CGFloat {
+        if index != 4 { return titleGap }
+        return logicRelationLeft - pathEdge - CGFloat(pathIndent(4)) - nodeIcon
+    }
+
+    /// Gap that places 「添加知识点」 on `addPointLeft` beside the sample plus frame.
+    static func addPointTitleGap() -> CGFloat {
+        addPointLeft - pathEdge - CGFloat(pathIndent(5)) - nodeIcon
+    }
+
+    /// Manuscript moved 792.38 → `addPointTop`, a 7px drop.
+    static func addPointTitleDrop() -> CGFloat { addPointTop - addPointTopWas }
+
+    /// Top of 「添加知识点」 measured from the plus frame at 771.33.
+    static func addPointTitleTopInset() -> CGFloat { addPointTop - addIconTop }
+
+    /// 「纵向与横向逻辑关系」 keeps manuscript top `logicRelationTop`.
+    static func logicRelationTitleDrop() -> CGFloat { logicRelationTop - 704.48 }
 
     static func currentNode(_ nodes: [PackNodeView]) -> PackNodeView? {
         nodes.first { $0.kind == "point" && $0.isCurrent }
@@ -322,7 +353,7 @@ struct PackPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: px(26, scale)) {
                 ForEach(Array(points.enumerated()), id: \.element.id) { index, node in
-                    pathNode(scale, node, PackPageLogic.pathIndent(index))
+                    pathNode(scale, node, PackPageLogic.pathIndent(index), PackPageLogic.nodeTitleGap(index))
                 }
                 addPointNode(scale, PackPageLogic.pathIndent(points.count))
             }
@@ -332,9 +363,9 @@ struct PackPage: View {
         }
     }
 
-    private func pathNode(_ scale: CGFloat, _ node: PackNodeView, _ indent: Int) -> some View {
+    private func pathNode(_ scale: CGFloat, _ node: PackNodeView, _ indent: Int, _ titleGap: CGFloat) -> some View {
         Button { openBegin() } label: {
-            HStack(alignment: .center, spacing: px(12, scale)) {
+            HStack(alignment: .center, spacing: px(titleGap, scale)) {
                 nodeArt(scale, PackPageLogic.pathFace(node.crystal, current: node.isCurrent), node.progress)
                 VStack(alignment: .leading, spacing: px(4, scale)) {
                     Text(node.title).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(titleInk).lineLimit(2)
@@ -380,9 +411,12 @@ struct PackPage: View {
 
     private func addPointNode(_ scale: CGFloat, _ indent: Int) -> some View {
         Button { knowledge = true } label: {
-            HStack(spacing: px(12, scale)) {
+            HStack(alignment: .top, spacing: px(PackPageLogic.addPointTitleGap(), scale)) {
                 detailImage("plus-node").frame(width: px(68.4, scale), height: px(68.4, scale))
-                Text(PackPageLogic.addPoint).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(titleInk)
+                Text(PackPageLogic.addPoint)
+                    .font(qlutchFont("NotoSansSC-SemiBold", px(14, scale)))
+                    .foregroundStyle(titleInk)
+                    .padding(.top, px(PackPageLogic.addPointTitleTopInset(), scale))
                 Spacer(minLength: 0)
             }
         }
