@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,6 +59,8 @@ import dev.qlutch.app.ApiConfig
 import dev.qlutch.app.R
 import dev.qlutch.app.encodeQuery
 import dev.qlutch.app.parseApiProblem
+import dev.qlutch.app.shell.BeginLearnSheet
+import dev.qlutch.app.shell.LearnMode
 import dev.qlutch.app.ui.ClosedToast
 import dev.qlutch.app.ui.publicContentScale
 import dev.qlutch.app.wireRequest
@@ -85,8 +88,6 @@ private val rowLine = Color(0xFFE1E8F0)
 private val shareInk = Color(0xFF20244A)
 private val shareLine = Color(0xFFE4E8F5)
 private val liveLine = Color(0xFFD1D5DB)
-private val ringGreen = Color(0xFF2EBE6A)
-private val ringTrack = Color(0xFFD7F5E3)
 private val gold = Color(0xFFF5C451)
 private val goldInk = Color(0xFF8A5A00)
 private val scrim = Color(0x4D000000)
@@ -120,6 +121,9 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
     var sheetPacks by remember { mutableStateOf<List<KnownPack>>(emptyList()) }
     var practice by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf(false) }
+    var beginLearn by remember { mutableStateOf(false) }
+    var beginExpanded by remember { mutableStateOf(false) }
+    var learnMode by remember { mutableStateOf(LearnMode.Memory) }
     var cardsExpanded by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
     var snap by remember { mutableStateOf(PackSnapshot()) }
@@ -159,9 +163,15 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
         importing = true
     }
     val ping = { toast = true }
-    BackHandler(enabled = knowledge || importing) {
+    val openBegin = {
+        learnMode = LearnMode.Memory
+        beginExpanded = false
+        beginLearn = true
+    }
+    BackHandler(enabled = knowledge || importing || beginLearn) {
         knowledge = false
         importing = false
+        beginLearn = false
     }
     val blocked = when {
         snap.missing -> PackPageLogic.NOT_FOUND
@@ -189,7 +199,7 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
                 DetailTabs(scale, tab) { tab = it }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (tab) {
-                        PackTab.PATH -> PathList(scale, points)
+                        PackTab.PATH -> PathList(scale, points, openBegin) { knowledge = true }
                         PackTab.MATERIALS -> MaterialsList(
                             scale, notes, imports, snap.cards, cardsExpanded,
                             onExpand = { cardsExpanded = true },
@@ -201,24 +211,7 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
                         )
                         PackTab.BOARD -> BoardList(scale, ready, friends, selfXp, selfRank, ping)
                     }
-                    if (tab == PackTab.PATH) {
-                        Box(
-                            Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(end = d(16f, scale), bottom = d(16f, scale))
-                                .size(d(63.76f, scale))
-                                .shadow(d(8f, scale), CircleShape)
-                                .clip(CircleShape)
-                                .background(titleInk)
-                                .clickable { knowledge = true },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            GlyphMark(Glyph.Plus, Color.White, Modifier.size(d(23.83f, scale)))
-                        }
-                    }
-                }
-                if (tab == PackTab.PATH) {
-                    PathFooter(scale, onStart = { practice = true }, onAdd = { knowledge = true })
+                    LearnBar(scale, onStart = openBegin, onAdd = { knowledge = true })
                 }
             }
         }
@@ -235,6 +228,24 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
                 onToast = { toast = true },
                 onOpenRecording = { _, _ -> },
                 appendPackId = packId,
+            )
+        }
+        if (beginLearn) {
+            BeginLearnSheet(
+                expanded = beginExpanded,
+                mode = learnMode,
+                onMode = { learnMode = it },
+                onExpand = { beginExpanded = true },
+                onStart = {
+                    if (learnMode == LearnMode.Memory) {
+                        beginLearn = false
+                        practice = true
+                    } else {
+                        toast = true
+                    }
+                },
+                onLive = { toast = true },
+                onDismiss = { beginLearn = false },
             )
         }
         if (practice) {
@@ -348,28 +359,32 @@ private fun DetailTabs(scale: Float, selected: PackTab, onSelect: (PackTab) -> U
 }
 
 @Composable
-private fun PathList(scale: Float, points: List<PackNodeView>) {
+private fun PathList(scale: Float, points: List<PackNodeView>, onOpen: () -> Unit, onAdd: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = d(16f, scale), end = d(16f, scale), top = d(24f, scale), bottom = d(96f, scale)),
+            .padding(start = d(16f, scale), end = d(16f, scale), top = d(24f, scale), bottom = d(128f, scale)),
         verticalArrangement = Arrangement.spacedBy(d(26f, scale)),
     ) {
         points.forEachIndexed { index, node ->
-            PathNode(scale, node, PackPageLogic.pathIndent(index))
+            PathNode(scale, node, PackPageLogic.pathIndent(index), onOpen)
         }
+        AddPointNode(scale, PackPageLogic.pathIndent(points.size), onAdd)
     }
 }
 
 @Composable
-private fun PathNode(scale: Float, node: PackNodeView, indent: Int) {
+private fun PathNode(scale: Float, node: PackNodeView, indent: Int, onOpen: () -> Unit) {
     val face = PackPageLogic.pathFace(node.crystal, node.isCurrent)
     Row(
-        Modifier.fillMaxWidth().padding(start = d(indent.toFloat(), scale)),
+        Modifier
+            .fillMaxWidth()
+            .padding(start = d(indent.toFloat(), scale))
+            .clickable(onClick = onOpen),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NodeArt(scale, face, PackPageLogic.nodePercent(node.crystal, node.isCurrent))
+        NodeArt(scale, face, node.progress)
         Column(Modifier.padding(start = d(12f, scale)).weight(1f)) {
             Text(node.title, color = titleInk, fontFamily = semi, fontSize = (14f * scale).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
@@ -394,32 +409,56 @@ private fun NodeArt(scale: Float, face: PathFace, percent: Int?) {
                 DetailImage("sprout", Modifier.size(side))
             }
             PathFace.SPROUT_MUTED -> DetailImage("sprout-muted", Modifier.size(side))
-            PathFace.PROGRESS -> ProgressRing(scale, percent)
+            PathFace.PROGRESS -> StereoRing(scale, percent)
         }
     }
 }
 
 @Composable
-private fun ProgressRing(scale: Float, percent: Int?) {
-    val sweep = if (percent == null) 280f else (percent.coerceIn(0, 100) / 100f) * 360f
-    Box(Modifier.size(d(69f, scale)), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = Stroke(width = size.minDimension * 0.16f, cap = StrokeCap.Round)
-            drawArc(ringTrack, 0f, 360f, false, style = stroke)
-            drawArc(ringGreen, -90f, sweep, false, style = stroke)
-        }
-        if (percent != null) {
-            Text("$percent%", color = titleInk, fontFamily = semi, fontSize = (12f * scale).sp)
+private fun StereoRing(scale: Float, percent: Int?) {
+    val tier = PackPageLogic.progressTier(percent)
+    val label = PackPageLogic.ringLabel(percent)
+    Box(Modifier.size(d(68.4f, scale)), contentAlignment = Alignment.Center) {
+        DetailImage(PackPageLogic.progressRingAsset(tier), Modifier.fillMaxSize())
+        if (label != null) {
+            Text(label, color = titleInk, fontFamily = semi, fontSize = (12f * scale).sp)
         }
     }
 }
 
 @Composable
-private fun PathFooter(scale: Float, onStart: () -> Unit, onAdd: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = d(16f, scale), vertical = d(8f, scale))) {
+private fun AddPointNode(scale: Float, indent: Int, onAdd: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = d(indent.toFloat(), scale))
+            .clickable(onClick = onAdd),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DetailImage("plus-node", Modifier.size(d(68.4f, scale)))
+        Text(
+            PackPageLogic.ADD_POINT,
+            color = titleInk,
+            fontFamily = semi,
+            fontSize = (14f * scale).sp,
+            modifier = Modifier.padding(start = d(12f, scale)),
+        )
+    }
+}
+
+@Composable
+private fun BoxScope.LearnBar(scale: Float, onStart: () -> Unit, onAdd: () -> Unit) {
+    Row(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .padding(start = d(16f, scale), end = d(16f, scale), bottom = d(16f, scale)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(d(12f, scale)),
+    ) {
         Row(
             Modifier
-                .fillMaxWidth()
+                .weight(1f)
                 .height(d(50.45f, scale))
                 .clip(RoundedCornerShape(d(25.22f, scale)))
                 .background(titleInk)
@@ -436,21 +475,16 @@ private fun PathFooter(scale: Float, onStart: () -> Unit, onAdd: () -> Unit) {
                 modifier = Modifier.padding(start = d(8f, scale)),
             )
         }
-        Row(
+        Box(
             Modifier
-                .fillMaxWidth()
-                .padding(start = d(33f, scale), top = d(4f, scale))
+                .size(d(63.76f, scale))
+                .shadow(d(8f, scale), CircleShape)
+                .clip(CircleShape)
+                .background(titleInk)
                 .clickable(onClick = onAdd),
-            verticalAlignment = Alignment.CenterVertically,
+            contentAlignment = Alignment.Center,
         ) {
-            DetailImage("plus-node", Modifier.size(d(68.4f, scale)))
-            Text(
-                PackPageLogic.ADD_POINT,
-                color = titleInk,
-                fontFamily = semi,
-                fontSize = (14f * scale).sp,
-                modifier = Modifier.padding(start = d(4f, scale)),
-            )
+            GlyphMark(Glyph.Plus, Color.White, Modifier.size(d(23.83f, scale)))
         }
     }
 }
@@ -470,7 +504,10 @@ private fun MaterialsList(
     onEarn: () -> Unit,
 ) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = d(16f, scale), vertical = d(16f, scale)),
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = d(16f, scale), end = d(16f, scale), top = d(16f, scale), bottom = d(128f, scale)),
         verticalArrangement = Arrangement.spacedBy(d(14f, scale)),
     ) {
         EarnCard(scale, onEarn)
@@ -644,36 +681,31 @@ private fun BoardList(
     onClosed: () -> Unit,
 ) {
     val showEmpty = ready && friends.isEmpty()
-    Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = d(16f, scale), vertical = d(16f, scale)),
-            verticalArrangement = Arrangement.spacedBy(d(12f, scale)),
-        ) {
-            LiveCard(scale, onClosed)
-            RankRow(scale, PackPageLogic.YOU, PackPageLogic.xpLine(selfXp), selfRank, you = true)
-            if (friends.isNotEmpty()) {
-                friends.forEach { friend ->
-                    RankRow(scale, friend.display_name, PackPageLogic.xpLine(friend.experience), friend.rank, you = false)
-                }
-            } else if (showEmpty) {
-                Column(
-                    Modifier.fillMaxWidth().padding(top = d(36f, scale)),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(Modifier.size(d(96.57f, scale)), contentAlignment = Alignment.Center) {
-                        Box(Modifier.fillMaxSize().clip(CircleShape).background(well))
-                        DetailImage("telescope", Modifier.size(d(57.57f, scale)))
-                    }
-                    Text(PackPageLogic.EMPTY_TITLE, color = cardInk, fontFamily = semi, fontSize = (18f * scale).sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = d(16f, scale)))
-                    Text(PackPageLogic.EMPTY_BODY, color = meta, fontFamily = regular, fontSize = (14f * scale).sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = d(6f, scale)))
-                }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = d(16f, scale), end = d(16f, scale), top = d(16f, scale), bottom = d(128f, scale)),
+        verticalArrangement = Arrangement.spacedBy(d(12f, scale)),
+    ) {
+        LiveCard(scale, onClosed)
+        RankRow(scale, PackPageLogic.YOU, PackPageLogic.xpLine(selfXp), selfRank, you = true)
+        if (friends.isNotEmpty()) {
+            friends.forEach { friend ->
+                RankRow(scale, friend.display_name, PackPageLogic.xpLine(friend.experience), friend.rank, you = false)
             }
-        }
-        if (showEmpty) {
+        } else if (showEmpty) {
+            Column(
+                Modifier.fillMaxWidth().padding(top = d(36f, scale)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.size(d(96.57f, scale)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxSize().clip(CircleShape).background(well))
+                    DetailImage("telescope", Modifier.size(d(57.57f, scale)))
+                }
+                Text(PackPageLogic.EMPTY_TITLE, color = cardInk, fontFamily = semi, fontSize = (18f * scale).sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = d(16f, scale)))
+                Text(PackPageLogic.EMPTY_BODY, color = meta, fontFamily = regular, fontSize = (14f * scale).sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = d(6f, scale)))
+            }
             SharePackButton(scale, onClosed)
         }
     }
@@ -762,7 +794,7 @@ private fun RankRow(scale: Float, name: String, xp: String, rank: Long, you: Boo
 private fun SharePackButton(scale: Float, onClick: () -> Unit) {
     Row(
         Modifier
-            .padding(horizontal = d(16f, scale), vertical = d(8f, scale))
+            .padding(vertical = d(8f, scale))
             .fillMaxWidth()
             .height(d(52f, scale))
             .clip(RoundedCornerShape(d(26f, scale)))
@@ -984,4 +1016,5 @@ private fun KnowledgeMapNode.toView() = PackNodeView(
     cardCount = practice_card_count?.toInt() ?: 0,
     isCurrent = is_current == true,
     parentId = parent_id.orEmpty(),
+    progress = progress_percent?.toInt(),
 )

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Qlutch API
-  version: 0.1.12-C
+  version: 0.1.13-C
   description: |
     在脚手架探针之上扩展新用户流程 A1 身份域，并追加 A4 知识域（知识包、预签名上传、导入受理、作业查询与跳过首包）。
     平台约定见 I03；正文见《新用户流程 A1 身份契约》v0.1.0-C 与《新用户流程 A4 知识包与导入受理契约》v0.1.1-C。
@@ -15,6 +15,7 @@ info:
     本版本合并知识包页契约补丁 v0.1.10-C；无新路径、无新 schema；本页 267:2 追加出图在追加前已有节点时，新节点的 parent_id 不得指向追加前已有的任何节点；新节点只形成接在已有地图之后的一段。0.1.7-C 保留规则与 0.1.8-C 接末尾规则仍然有效。不覆盖 A4 导入原文、录音页 0.1.5-C、0.1.6-C 只读六条、0.1.7-C 保留说明与 0.1.8-C 接末尾说明。
     本版本合并 qh-9 三页功能做完增量：登记目录与筛选读取、知识包编辑／分享／移动／复制／归档、学习组、邀请、打招呼、会话消息，以及聊天内生成题目、分享包、附件、每日测验和礼盒。不改 0.1.10-C 已有 path 语义。空 body 的 POST /v1/knowledge/packs 仍只建空包，不增加名称或颜色字段。
     本版本合并 qh-12 出题开局交卷补丁 v0.1.0-C；不改 0.1.11-C 已有 path 语义；只读 practice-cards 仍不得当出题；空 body 的 POST /v1/knowledge/packs 仍只建空包、不加字段。
+    本版本合并 qlutch-pack-detail-v1 节点 progress_percent 补丁 v0.1.0-C；无新路径；不改 0.1.12-C 已有 path 语义；空 body 的 POST /v1/knowledge/packs 仍只建空包、不加字段；只读 practice-cards 仍不得当出题或开局。
 servers:
   - url: http://127.0.0.1:4710
     description: 本地 API
@@ -2925,6 +2926,18 @@ components:
           minimum: 0
         is_current:
           type: boolean
+        progress_percent:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 100
+          description: |
+            该知识点（point）练习进度，0–100 整数，可空。
+            服务端计算：做对题数 ÷ 该节点当前题目总数，向下取整；
+            未作答计为未做对。账本取自练习会话 answers.correct 与
+            节点题卡总数；详见薄 C v0.1.0-C 第 4–5 节。
+            kind 非 point、分母为 0、或 dusty/half_cleared 且无会话可还原时为 null。
+            客户端不得自行估算。不出现在练习开局请求体。
     KnowledgePackMap:
       type: object
       additionalProperties: false

@@ -58,6 +58,7 @@ func TestPackPageReadsOwnPackAndHidesOthers(t *testing.T) {
 			Crystal  string `json:"crystal_state"`
 			Cards    *int   `json:"practice_card_count"`
 			Current  *bool  `json:"is_current"`
+			Progress *int   `json:"progress_percent"`
 			Position int    `json:"position"`
 		} `json:"nodes"`
 	}
@@ -72,6 +73,9 @@ func TestPackPageReadsOwnPackAndHidesOthers(t *testing.T) {
 	}
 	var currentCount int
 	for _, node := range body.Nodes {
+		if node.Progress != nil {
+			t.Fatalf("zero-card progress = %+v", node)
+		}
 		if node.Kind != "point" {
 			if node.Crystal != "" || node.Current != nil || node.Cards != nil {
 				t.Fatalf("structure node carried point fields: %+v", node)

@@ -22,6 +22,7 @@ internal data class PackNodeView(
     val cardCount: Int,
     val isCurrent: Boolean,
     val parentId: String = "",
+    val progress: Int? = null,
 )
 
 internal object PackPageLogic {
@@ -61,6 +62,9 @@ internal object PackPageLogic {
     const val LOAD_FAILED = "暂时无法打开这个知识包"
     const val CARD_PREVIEW = 3
     const val NOTE_SOURCE = "paste_note"
+    const val PROGRESS_RING = "progress-ring"
+
+    private val progressTiers = intArrayOf(0, 25, 50, 75, 90)
 
     private val pathIndents = intArrayOf(0, 24, 73, 93, 73, 24)
 
@@ -102,20 +106,38 @@ internal object PackPageLogic {
         return nodes.firstOrNull { it.kind == "point" && it.isCurrent }
     }
 
+    /**
+     * Current wins over the ring and the check. Half-cleared and dusty nodes
+     * that are not current use the ring. Unlearned stays the muted sprout.
+     * The trailing plus node is not a face.
+     */
     fun pathFace(crystal: String?, isCurrent: Boolean): PathFace = when {
+        isCurrent -> PathFace.SPROUT
         crystal == "mastered" -> PathFace.DONE
-        crystal == "half_cleared" || isCurrent -> PathFace.PROGRESS
-        crystal == "dusty" -> PathFace.SPROUT_MUTED
-        else -> PathFace.SPROUT
+        crystal == "half_cleared" || crystal == "dusty" -> PathFace.PROGRESS
+        else -> PathFace.SPROUT_MUTED
     }
 
-    /**
-     * Map nodes carry crystal and current, not a percent. The frame's 91 is an example
-     * and is never filled in from this function.
-     */
-    fun nodePercent(crystal: String?, isCurrent: Boolean): Int? {
-        if (crystal == null && !isCurrent) return null
-        return null
+    /** Highest tier that does not exceed the server percent. Missing stays on the 0 tier. */
+    fun progressTier(percent: Int?): Int {
+        val value = (percent ?: 0).coerceIn(0, 100)
+        var chosen = 0
+        for (step in progressTiers) {
+            if (step <= value) chosen = step
+        }
+        return chosen
+    }
+
+    /** Dev stage: every tier shares the one sample ring. */
+    fun progressRingAsset(tier: Int): String = when (tier) {
+        0, 25, 50, 75, 90 -> PROGRESS_RING
+        else -> PROGRESS_RING
+    }
+
+    /** Null means the map omitted the field: draw the ring and leave the center blank. */
+    fun ringLabel(progress: Int?): String? {
+        val value = progress ?: return null
+        return "${value.coerceIn(0, 100)}%"
     }
 
     fun questionLine(count: Int): String = "$count 题"

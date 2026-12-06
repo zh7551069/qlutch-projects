@@ -112,6 +112,7 @@ type Store interface {
 	LatestSucceededPracticeGen(ctx context.Context, packID string) (*practiceGenJob, error)
 	SavePracticeGen(ctx context.Context, job practiceGenJob, cards []practiceCard, idem *practiceIdem) error
 	ActivePracticeSession(ctx context.Context, userID string) (*practiceSession, error)
+	ListPracticeSessionsForPack(ctx context.Context, userID, packID string) ([]practiceSession, error)
 	FindPracticeSession(ctx context.Context, sessionID string) (*practiceSession, error)
 	PracticeQuota(ctx context.Context, userID, day string) (practiceQuota, error)
 	FocusEnds(ctx context.Context, userID string) (*time.Time, error)
