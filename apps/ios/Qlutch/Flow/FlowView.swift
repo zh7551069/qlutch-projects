@@ -178,7 +178,6 @@ struct FlowView: View {
                 .frame(width: 328, height: 56)
                 Text(FlowLogic.sentToLine(hint: hint, region: region, digits: phone))
                     .font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(QlutchTone.slate)
-                Text("请查看短信").font(qlutchFont("NotoSansSC-SemiBold", 14))
                 if !error.isEmpty { Text(error).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.footer) }
             }
             .padding(.top, 88)

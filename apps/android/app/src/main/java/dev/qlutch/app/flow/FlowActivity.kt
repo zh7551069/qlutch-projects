@@ -1000,7 +1000,6 @@ private fun OtpScreen(
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(line, style = qlutchText(14, QlutchTone.slate, WelcomeType.notoRegular, FontWeight.Normal))
-                Text("请查看短信", style = qlutchText(14, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold))
                 if (error.isNotEmpty()) {
                     Text(error, style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
                 }
