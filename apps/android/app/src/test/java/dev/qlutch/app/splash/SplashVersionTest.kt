@@ -30,8 +30,8 @@ class SplashVersionTest {
     @Test
     fun shippedClientVersionsAreZeroOneZeroBuildOneHundred() {
         val gradle = repoFile("apps/android/app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionName = \"0.1.0\""))
-        assertTrue(gradle.contains("versionCode = 100"))
+        assertTrue(gradle.contains("versionName = \"0.1.29\""))
+        assertTrue(gradle.contains("versionCode = 129"))
         assertFalse(gradle.contains("versionName = \"0.0.0\""))
         assertFalse(gradle.contains("http-ip"))
 

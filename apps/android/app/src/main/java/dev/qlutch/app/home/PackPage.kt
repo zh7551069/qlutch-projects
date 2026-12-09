@@ -59,8 +59,23 @@ import dev.qlutch.app.ApiConfig
 import dev.qlutch.app.R
 import dev.qlutch.app.encodeQuery
 import dev.qlutch.app.parseApiProblem
-import dev.qlutch.app.shell.BeginLearnSheet
+import dev.qlutch.app.shell.LearnFlowLogic
+import dev.qlutch.app.shell.LearnFlowNodeEntry
 import dev.qlutch.app.shell.LearnMode
+import dev.qlutch.app.shell.NodeModeSheet
+import dev.qlutch.app.shell.PendingToast
+import dev.qlutch.app.shell.PointPickItem
+import dev.qlutch.app.shell.PointPickSheet
+import dev.qlutch.app.shell.ShellCopy
+import dev.qlutch.app.shell.learnFlowHaptics
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import dev.qlutch.app.ui.ClosedToast
 import dev.qlutch.app.ui.publicContentScale
 import dev.qlutch.app.wireRequest
@@ -121,9 +136,13 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
     var sheetPacks by remember { mutableStateOf<List<KnownPack>>(emptyList()) }
     var practice by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf(false) }
-    var beginLearn by remember { mutableStateOf(false) }
     var beginExpanded by remember { mutableStateOf(false) }
     var learnMode by remember { mutableStateOf(LearnMode.Memory) }
+    var nodeBegin by remember { mutableStateOf(false) }
+    var nodeIdle by remember { mutableStateOf(true) }
+    var nodeTitle by remember { mutableStateOf("") }
+    var pointPick by remember { mutableStateOf(false) }
+    var devNotice by remember { mutableStateOf(false) }
     var cardsExpanded by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
     var snap by remember { mutableStateOf(PackSnapshot()) }
@@ -157,21 +176,47 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
             toast = false
         }
     }
+    LaunchedEffect(devNotice) {
+        if (devNotice) {
+            kotlinx.coroutines.delay(1600)
+            devNotice = false
+        }
+    }
     val openImport = {
         sheetPacks = PackPageLogic.sheetPacks(packId, snap.title)
         knowledge = false
         importing = true
     }
     val ping = { toast = true }
-    val openBegin = {
-        learnMode = LearnMode.Memory
-        beginExpanded = false
-        beginLearn = true
+    val haptics = LocalHapticFeedback.current
+    val startPointPick = {
+        learnFlowHaptics(haptics)
+        pointPick = true
     }
-    BackHandler(enabled = knowledge || importing || beginLearn) {
+    val openNodeBegin: (PackNodeView) -> Unit = { node ->
+        beginExpanded = false
+        learnMode = LearnMode.Memory
+        when (LearnFlowLogic.nodeEntry(crystal = node.crystal, isCurrent = node.isCurrent)) {
+            LearnFlowNodeEntry.START -> {
+                nodeIdle = true
+                nodeTitle = node.title
+                learnFlowHaptics(haptics)
+                nodeBegin = true
+            }
+            LearnFlowNodeEntry.RESUME -> {
+                nodeIdle = false
+                nodeTitle = node.title
+                learnFlowHaptics(haptics)
+                nodeBegin = true
+            }
+            LearnFlowNodeEntry.PARKED -> devNotice = true
+        }
+    }
+    BackHandler(enabled = knowledge || importing || nodeBegin || pointPick) {
         knowledge = false
         importing = false
-        beginLearn = false
+        nodeBegin = false
+        pointPick = false
     }
     val blocked = when {
         snap.missing -> PackPageLogic.NOT_FOUND
@@ -199,7 +244,7 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
                 DetailTabs(scale, tab) { tab = it }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (tab) {
-                        PackTab.PATH -> PathList(scale, points, openBegin) { knowledge = true }
+                        PackTab.PATH -> PathList(scale, points, openNodeBegin) { knowledge = true }
                         PackTab.MATERIALS -> MaterialsList(
                             scale, notes, imports, snap.cards, cardsExpanded,
                             onExpand = { cardsExpanded = true },
@@ -211,7 +256,7 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
                         )
                         PackTab.BOARD -> BoardList(scale, ready, friends, selfXp, selfRank, ping)
                     }
-                    LearnBar(scale, onStart = openBegin, onAdd = { knowledge = true })
+                    LearnBar(scale, onStart = startPointPick, onAdd = { knowledge = true })
                 }
             }
         }
@@ -230,23 +275,61 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
                 appendPackId = packId,
             )
         }
-        if (beginLearn) {
-            BeginLearnSheet(
-                expanded = beginExpanded,
+        AnimatedVisibility(
+            visible = nodeBegin,
+            enter = slideInVertically(tween(300)) { it } + fadeIn(tween(300)),
+            exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200)),
+        ) {
+            NodeModeSheet(
+                nodeTitle = nodeTitle,
+                idle = nodeIdle,
                 mode = learnMode,
+                expanded = beginExpanded,
                 onMode = { learnMode = it },
-                onExpand = { beginExpanded = true },
+                onExpand = {
+                    beginExpanded = true
+                    learnFlowHaptics(haptics)
+                },
                 onStart = {
                     if (learnMode == LearnMode.Memory) {
-                        beginLearn = false
+                        nodeBegin = false
                         practice = true
                     } else {
-                        toast = true
+                        devNotice = true
                     }
                 },
-                onLive = { toast = true },
-                onDismiss = { beginLearn = false },
+                onLiveRow = { devNotice = true },
+                onParked = { devNotice = true },
+                onDismiss = { nodeBegin = false },
             )
+        }
+        AnimatedVisibility(
+            visible = pointPick,
+            enter = slideInVertically(tween(300)) { it } + fadeIn(tween(300)),
+            exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200)),
+        ) {
+            PointPickSheet(
+                next = snap.nodes.firstOrNull { it.kind == "point" && it.isCurrent }?.let {
+                    PointPickItem(it.id, it.title, it.cardCount, it.progress)
+                },
+                allCards = snap.cards.size,
+                dueCount = 0,
+                onNext = { item ->
+                    nodeTitle = item.title
+                    nodeIdle = false
+                    beginExpanded = false
+                    learnMode = LearnMode.Memory
+                    pointPick = false
+                    nodeBegin = true
+                },
+                onStart = { devNotice = true },
+                onParked = { devNotice = true },
+                onBack = { pointPick = false },
+                onDismiss = { pointPick = false },
+            )
+        }
+        if (devNotice) {
+            Box(Modifier.align(Alignment.TopCenter).padding(top = d(72f, scale))) { PendingToast(ShellCopy.pendingDev) }
         }
         if (practice) {
             PracticeFlow(accessToken, packId, snap.nodes, onLeave = { practice = false })
@@ -359,7 +442,7 @@ private fun DetailTabs(scale: Float, selected: PackTab, onSelect: (PackTab) -> U
 }
 
 @Composable
-private fun PathList(scale: Float, points: List<PackNodeView>, onOpen: () -> Unit, onAdd: () -> Unit) {
+private fun PathList(scale: Float, points: List<PackNodeView>, onOpen: (PackNodeView) -> Unit, onAdd: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -375,13 +458,13 @@ private fun PathList(scale: Float, points: List<PackNodeView>, onOpen: () -> Uni
 }
 
 @Composable
-private fun PathNode(scale: Float, node: PackNodeView, indent: Int, titleGap: Float, onOpen: () -> Unit) {
+private fun PathNode(scale: Float, node: PackNodeView, indent: Int, titleGap: Float, onOpen: (PackNodeView) -> Unit) {
     val face = PackPageLogic.pathFace(node.crystal, node.isCurrent)
     Row(
         Modifier
             .fillMaxWidth()
             .padding(start = d(indent.toFloat(), scale))
-            .clickable(onClick = onOpen),
+            .clickable { onOpen(node) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NodeArt(scale, face, node.progress)
@@ -451,17 +534,32 @@ private fun AddPointNode(scale: Float, indent: Int, onAdd: () -> Unit) {
 
 @Composable
 private fun BoxScope.LearnBar(scale: Float, onStart: () -> Unit, onAdd: () -> Unit) {
-    Row(
+    Column(
         Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
             .padding(start = d(16f, scale), end = d(16f, scale), bottom = d(16f, scale)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(d(12f, scale)),
+        verticalArrangement = Arrangement.spacedBy(d(12f, scale)),
     ) {
+        Box(
+            Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            Box(
+                Modifier
+                    .size(d(63.76f, scale))
+                    .shadow(d(8f, scale), CircleShape)
+                    .clip(CircleShape)
+                    .background(titleInk)
+                    .clickable(onClick = onAdd),
+                contentAlignment = Alignment.Center,
+            ) {
+                GlyphMark(Glyph.Plus, Color.White, Modifier.size(d(23.83f, scale)))
+            }
+        }
         Row(
             Modifier
-                .weight(1f)
+                .fillMaxWidth()
                 .height(d(50.45f, scale))
                 .clip(RoundedCornerShape(d(25.22f, scale)))
                 .background(titleInk)
@@ -477,17 +575,6 @@ private fun BoxScope.LearnBar(scale: Float, onStart: () -> Unit, onAdd: () -> Un
                 fontSize = (14f * scale).sp,
                 modifier = Modifier.padding(start = d(8f, scale)),
             )
-        }
-        Box(
-            Modifier
-                .size(d(63.76f, scale))
-                .shadow(d(8f, scale), CircleShape)
-                .clip(CircleShape)
-                .background(titleInk)
-                .clickable(onClick = onAdd),
-            contentAlignment = Alignment.Center,
-        ) {
-            GlyphMark(Glyph.Plus, Color.White, Modifier.size(d(23.83f, scale)))
         }
     }
 }

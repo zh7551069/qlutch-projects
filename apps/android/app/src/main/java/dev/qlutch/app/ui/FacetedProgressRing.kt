@@ -67,7 +67,7 @@ internal fun FacetedProgressRing(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.matchParentSize()) {
-            val model = FacetedProgressRingMath.project(progress, size.minDimension)
+            val model = FacetedProgressRingMath.project(progress, box.toPx())
             for (face in model.faces) {
                 if (face.points.size < 3) continue
                 val path = Path()

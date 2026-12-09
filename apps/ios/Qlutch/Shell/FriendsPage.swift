@@ -178,7 +178,7 @@ struct FriendsPage: View {
         await submit("/v1/chats/\(conversationId)/attachments", Attach(attachment_id: attachmentId))
     }
 
-    private func submit<T: Encodable>(_ path: String, _ body: T, then: @escaping () -> Void = {}) async {
+    private func submit<T: Encodable & Sendable>(_ path: String, _ body: T, then: @escaping () -> Void = {}) async {
         if writeKey.isEmpty { writeKey = ShellRemote.freshKey() }
         let result = await ShellRemote.post(path, key: writeKey, bearer: accessToken, body: body)
         if result.ok {
@@ -295,7 +295,7 @@ struct FriendsPage: View {
                                 let link = await ShellRemote.inviteLink(bearer: accessToken)
                                 guard link.ok, let url = link.value?.url else { notice = link.message; return }
                                 if label == "复制链接" { UIPasteboard.general.string = url }
-                                else if label == "短信" { if let sms = URL(string: "sms:&body=\(url.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? url)") { UIApplication.shared.open(sms) } }
+                                else if label == "短信" { if let sms = URL(string: "sms:&body=\(url.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? url)") { await UIApplication.shared.open(sms) } }
                                 else if label == "分享到" { notice = url }
                                 else { notice = link.value?.qr_payload ?? url }
                             }

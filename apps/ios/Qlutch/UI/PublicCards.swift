@@ -45,7 +45,7 @@ struct RankEntryCard<Emblem: View>: View {
     }
 }
 
-struct KnowledgePack<Avatar: View>: View {
+struct PublicKnowledgePack<Avatar: View>: View {
     let layout: PackLayout
     let owner: PackOwner
     let title: String
@@ -112,7 +112,7 @@ struct KnowledgePack<Avatar: View>: View {
     }
 }
 
-extension KnowledgePack where Avatar == EmptyView {
+extension PublicKnowledgePack where Avatar == EmptyView {
     init(
         layout: PackLayout,
         owner: PackOwner,
@@ -411,7 +411,7 @@ extension PageTopBar where Leading == PublicIconMark, Trailing == Color {
     }
 }
 
-enum RankKind { case Medal1, Medal2, Medal3, Rank, Self }
+enum RankKind { case Medal1, Medal2, Medal3, Rank, Me }
 
 struct RankRow<Face: View>: View {
     let kind: RankKind
@@ -423,7 +423,7 @@ struct RankRow<Face: View>: View {
     @ViewBuilder var avatar: () -> Face
 
     var body: some View {
-        let selfRow = kind == .Self
+        let selfRow = kind == .Me
         HStack(spacing: 10 * scale) {
             mark.frame(width: 28 * scale, height: 28 * scale)
             avatar().frame(width: 36 * scale, height: 36 * scale).clipShape(Circle())
@@ -451,7 +451,7 @@ struct RankRow<Face: View>: View {
         case .Medal1: MedalMark(outer: Color(red: 244 / 255, green: 196 / 255, blue: 48 / 255), inner: Color(red: 255 / 255, green: 229 / 255, blue: 138 / 255))
         case .Medal2: MedalMark(outer: Color(red: 197 / 255, green: 204 / 255, blue: 214 / 255), inner: Color(red: 232 / 255, green: 237 / 255, blue: 243 / 255))
         case .Medal3: MedalMark(outer: Color(red: 212 / 255, green: 146 / 255, blue: 74 / 255), inner: Color(red: 240 / 255, green: 192 / 255, blue: 138 / 255))
-        case .Rank, .Self:
+        case .Rank, .Me:
             Text(rankLabel).font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale)).foregroundStyle(PublicTone.muted)
         }
     }
@@ -564,7 +564,7 @@ struct PublicSidebar<Face: View, Mark: View>: View {
     }
 }
 
-private func keyWindowSafeInsets() -> UIEdgeInsets {
+@MainActor private func keyWindowSafeInsets() -> UIEdgeInsets {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow)
     return window?.safeAreaInsets ?? .zero

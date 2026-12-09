@@ -21,6 +21,7 @@ struct LiveCameraPreview: UIViewRepresentable {
     }
 }
 
+@MainActor
 final class ImportCameraHandle {
     private weak var view: ImportCameraView?
 

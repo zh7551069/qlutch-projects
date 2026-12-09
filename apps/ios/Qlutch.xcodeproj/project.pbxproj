@@ -6,17 +6,220 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		EB00000000000000000000001 /* HomeAssets in Resources */ = {isa = PBXBuildFile; fileRef = EC00000000000000000000001 /* HomeAssets */; };
+		EB00000000000000000000002 /* HomeV1Assets in Resources */ = {isa = PBXBuildFile; fileRef = EC00000000000000000000002 /* HomeV1Assets */; };
+		EB00000000000000000000003 /* PackAssets in Resources */ = {isa = PBXBuildFile; fileRef = EC00000000000000000000003 /* PackAssets */; };
+		EB00000000000000000000004 /* PackDetailAssets in Resources */ = {isa = PBXBuildFile; fileRef = EC00000000000000000000004 /* PackDetailAssets */; };
+		EB00000000000000000000005 /* PracticeRun in Resources */ = {isa = PBXBuildFile; fileRef = EC00000000000000000000005 /* PracticeRun */; };
+		EB00000000000000000000006 /* PublicAssets in Resources */ = {isa = PBXBuildFile; fileRef = EC00000000000000000000006 /* PublicAssets */; };
+		EB00000000000000000000007 /* ShellAssets in Resources */ = {isa = PBXBuildFile; fileRef = EC00000000000000000000007 /* ShellAssets */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		E20000000000000000000001 /* Qlutch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Qlutch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EC00000000000000000000001 /* HomeAssets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HomeAssets; path = Qlutch/HomeAssets; sourceTree = "<group>"; };
+		EC00000000000000000000002 /* HomeV1Assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HomeV1Assets; path = Qlutch/HomeV1Assets; sourceTree = "<group>"; };
+		EC00000000000000000000003 /* PackAssets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PackAssets; path = Qlutch/PackAssets; sourceTree = "<group>"; };
+		EC00000000000000000000004 /* PackDetailAssets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PackDetailAssets; path = Qlutch/PackDetailAssets; sourceTree = "<group>"; };
+		EC00000000000000000000005 /* PracticeRun */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PracticeRun; path = Qlutch/PracticeRun; sourceTree = "<group>"; };
+		EC00000000000000000000006 /* PublicAssets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PublicAssets; path = Qlutch/PublicAssets; sourceTree = "<group>"; };
+		EC00000000000000000000007 /* ShellAssets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ShellAssets; path = Qlutch/ShellAssets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		E30000000000000000000001 /* Qlutch */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				ED0000000000000000000001 /* Exceptions for "Qlutch" folder in "Qlutch" target */,
+			);
 			path = Qlutch;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		ED0000000000000000000001 /* Exceptions for "Qlutch" folder in "Qlutch" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				HomeAssets/014eb2025aafe9adf122ce75b292de0fe966130e.png,
+				HomeAssets/0439dfd9f8b0a8991894aea6a213f010515d6eee.png,
+				HomeAssets/0f8d3bb4fbd71c5ec3af480a4ec0aa5f6e19fc9e.png,
+				HomeAssets/1cbe315c9ad18d4b4b48eb45ebabb3f41d01b90a.png,
+				HomeAssets/39c2e44eaa789c72289aea0e185702ddc750a606.png,
+				HomeAssets/462e1707b824012d5a551e5295da2c21475360a9.png,
+				HomeAssets/464f6ee06cbf30d6aca59a0926319f0b390af797.png,
+				HomeAssets/46b9320985fcb6fcbbbf5ebec6fa4f2a72462157.png,
+				HomeAssets/49de48c16b816206a89237b46541430db82d6b7e.png,
+				HomeAssets/6a573e2bfae477d986b3cb18a5c54b29fa96cbdc.png,
+				HomeAssets/742500dca9c0576cf9cc83fb6cdced388988a72e.png,
+				HomeAssets/7866c0fdad9eb55d70e77d4196b111c998fb6d18.png,
+				HomeAssets/7a451af7829688c7143ffb75b1d164f195866f96.png,
+				HomeAssets/7dd9771bb137758099adc74ad2c5accc148c7ce8.png,
+				HomeAssets/81e5b41a6107990cdf25f88f3132f891cb630b8f.png,
+				HomeAssets/82df80522c20b06fd7988e3da2e4c2ec4d78f139.png,
+				HomeAssets/8ba9bd54ced9c250776c8d22fedc215cf13d8231.png,
+				HomeAssets/8ea0508bbe1f6e1f0647d5777ed87cb5667e5d53.png,
+				HomeAssets/97641af6a8dd95a41dd81cdee52837f8d46b1225.png,
+				HomeAssets/a1a5b23c12d3a9077a13a2e4ad15888e99059b2e.png,
+				HomeAssets/acca67e209a08a73d66cb1e2a49bbda6db496dd9.png,
+				HomeAssets/bf95226a365a1b8d5e995f5a7b2bbff831ed46c1.png,
+				HomeAssets/c8db8e573889665fad2420d3a6588512bfea8498.png,
+				HomeAssets/e17c2591e37268fb0bd34331750705bac3d4aab3.png,
+				HomeAssets/e2ca6590a03c2884b849e71577e903d5dbe1ac86.png,
+				HomeAssets/eb337d8e347cf13157181645938a8b3f4affba08.png,
+				HomeAssets/f11531856037986e6a614d743e06c457965813d9.png,
+				HomeAssets/f1eed52a46d70ccba7077bea639c23d90cbaf277.png,
+				HomeAssets/f6e3537bc60f2c3496ebba88a5c7294ee1bdc27a.png,
+				HomeV1Assets/03d14870e98db76f6bcd5c5210e19df6524cd6dc.png,
+				HomeV1Assets/3bca0c12ba8e9ac14cd1b9e2518ab589e3ad942a.png,
+				HomeV1Assets/464f6ee06cbf30d6aca59a0926319f0b390af797.png,
+				HomeV1Assets/49de48c16b816206a89237b46541430db82d6b7e.png,
+				HomeV1Assets/5c407ad6ea86da78b7af47796e9395bd4a9e494b.png,
+				HomeV1Assets/5f2a00d9bd73c939d33a10c13c94a9c3666f85bb.png,
+				HomeV1Assets/8ea0508bbe1f6e1f0647d5777ed87cb5667e5d53.png,
+				HomeV1Assets/9686df0e410545ea290500bd442ccc0eaf04e18a.png,
+				HomeV1Assets/98076e3933de467e30f47c7a3d7e77fc1f3e96c1.png,
+				HomeV1Assets/acca67e209a08a73d66cb1e2a49bbda6db496dd9.png,
+				HomeV1Assets/c8db8e573889665fad2420d3a6588512bfea8498.png,
+				HomeV1Assets/c9869084e5556398fc694373db07e5afb114b778.png,
+				HomeV1Assets/cbd2034f4718fbd4326aa1ee4db4ce233e27c4b1.png,
+				HomeV1Assets/d9664dfee83cc57631fbb0ce0d130ec20f6b217b.png,
+				HomeV1Assets/da15ffe422e5587ee353d5d12b8529eaec0f18ad.png,
+				HomeV1Assets/e9779181e16d5720f4bf3aecffe5de2097cb449a.png,
+				HomeV1Assets/f10a009e021f6567ad7beb7946a135882c8284cf.png,
+				HomeV1Assets/f6f91de673eb5000e175a8e396cb378e56f51db6.png,
+				PackAssets/16a7aa4d138db9897ed2b60afe244b6c5f0badbc.png,
+				PackAssets/39c2e44eaa789c72289aea0e185702ddc750a606.png,
+				PackAssets/3ea142dc40242a577b46c4465802706f11820e7e.png,
+				PackAssets/49de48c16b816206a89237b46541430db82d6b7e.png,
+				PackAssets/52078e624ed6385c80d42b9e92cb295efe46ef1a.png,
+				PackAssets/5fbf44f2a55c27fde4cb27d9fe346937efaea3f7.png,
+				PackAssets/7cbf160fbc17345ed41cec7bc83ba20703b656a2.png,
+				PackAssets/8e27e2bc92a59d61ae581f6988f90af1c493646c.png,
+				PackAssets/8fda5b37ab4cea088a3bb278ff101b75efbcfa91.png,
+				PackAssets/bfca002b9216dfb7c7d467e84b85deec3abe5be8.png,
+				PackDetailAssets/avatar.png,
+				PackDetailAssets/check.png,
+				PackDetailAssets/chip.png,
+				PackDetailAssets/coin.png,
+				PackDetailAssets/deck.png,
+				PackDetailAssets/doc.png,
+				PackDetailAssets/gamepad.png,
+				PackDetailAssets/plus-node.png,
+				PackDetailAssets/progress-ring.png,
+				PackDetailAssets/ripple.png,
+				PackDetailAssets/sheet-cards.png,
+				PackDetailAssets/sheet-course.png,
+				PackDetailAssets/sheet-import.png,
+				PackDetailAssets/sheet-notes.png,
+				PackDetailAssets/sprout-muted.png,
+				PackDetailAssets/sprout.png,
+				PackDetailAssets/telescope.png,
+				PackDetailAssets/tile-import.png,
+				PackDetailAssets/tile-note.png,
+				PackDetailAssets/wand.png,
+				PracticeRun/chick.png,
+				PracticeRun/frame-01.webp,
+				PracticeRun/frame-02.webp,
+				PracticeRun/frame-03.webp,
+				PracticeRun/frame-04.webp,
+				PracticeRun/frame-05.webp,
+				PracticeRun/frame-06.webp,
+				PracticeRun/frame-07.webp,
+				PracticeRun/frame-08.webp,
+				PracticeRun/frame-09.webp,
+				PracticeRun/frame-10.webp,
+				PracticeRun/frame-11.webp,
+				PracticeRun/frame-12.webp,
+				PracticeRun/frame-13.webp,
+				PracticeRun/frame-14.webp,
+				PracticeRun/frame-15.webp,
+				PracticeRun/frame-16.webp,
+				PracticeRun/frame-17.webp,
+				PracticeRun/frame-18.webp,
+				PracticeRun/frame-19.webp,
+				PracticeRun/frame-20.webp,
+				PracticeRun/frame-21.webp,
+				PracticeRun/frame-22.webp,
+				PracticeRun/frame-23.webp,
+				PracticeRun/frame-24.webp,
+				PracticeRun/frame-25.webp,
+				PracticeRun/frame-26.webp,
+				PracticeRun/frame-27.webp,
+				PracticeRun/frame-28.webp,
+				PracticeRun/frame-29.webp,
+				PracticeRun/frame-30.webp,
+				PracticeRun/frame-31.webp,
+				PracticeRun/frame-32.webp,
+				PracticeRun/frame-33.webp,
+				PracticeRun/frame-34.webp,
+				PracticeRun/frame-35.webp,
+				PracticeRun/frame-36.webp,
+				PracticeRun/frame-37.webp,
+				PracticeRun/frame-38.webp,
+				PracticeRun/frame-39.webp,
+				PracticeRun/frame-40.webp,
+				PracticeRun/frame-41.webp,
+				PracticeRun/frame-42.webp,
+				PracticeRun/frame-43.webp,
+				PracticeRun/frame-44.webp,
+				PracticeRun/frame-45.webp,
+				PracticeRun/frame-46.webp,
+				PracticeRun/frame-47.webp,
+				PracticeRun/frame-48.webp,
+				PracticeRun/frame-49.webp,
+				PracticeRun/frame-50.webp,
+				PracticeRun/run-loop-2s-alpha.webm,
+				PracticeRun/whale.png,
+				PublicAssets/chat-bubbles.png,
+				PublicAssets/coin.png,
+				PublicAssets/gamepad.png,
+				PublicAssets/joystick.png,
+				PublicAssets/lion.png,
+				PublicAssets/monkey.png,
+				PublicAssets/pack.png,
+				PublicAssets/panda.png,
+				PublicAssets/penguin.png,
+				PublicAssets/sprout.png,
+				PublicAssets/study-group.png,
+				PublicAssets/wordmark.png,
+				ShellAssets/00b65c912a50ffa97169fafb4f40c9290ee2b985.png,
+				ShellAssets/05e19c94ff5550cf74ac87a40b2eae0d3f095d4a.png,
+				ShellAssets/26f21c5dae331c69acabbe21ada586210ebf6f1b.png,
+				ShellAssets/2be5578652c8c9496c3c44d32b79a33e87edec8b.png,
+				ShellAssets/2cba1926614370295675e6cf4627f8d82f96ba6e.png,
+				ShellAssets/324f25ebe1da59023e4673fd8fbd5fd999c27084.png,
+				ShellAssets/377cadc1b63b9396a44dbb00b55a27be37eab6ae.png,
+				ShellAssets/39c2e44eaa789c72289aea0e185702ddc750a606.png,
+				ShellAssets/53d3fe53fb959b0072dc7472ab5e57321bb5bc70.png,
+				ShellAssets/605ec41399513b3b98e3255dddff3823ae1739b2.png,
+				ShellAssets/636d2bdaa114446d3b8f51b09ea76e1872269d8b.png,
+				ShellAssets/6b99d480b9c9b29896062819aadabcd898cb9164.png,
+				ShellAssets/6cb7e852d4a6234c2523a0aa3545ed509c7d7f72.png,
+				ShellAssets/73c9951962f3f4335ad03efce038de51a15cf233.png,
+				ShellAssets/742500dca9c0576cf9cc83fb6cdced388988a72e.png,
+				ShellAssets/75cbf8b3364b2701a0feba03deb1e4789b2bc61c.png,
+				ShellAssets/7881ab09ac0eb4f57c609ab06eb12d9aec8471a9.png,
+				ShellAssets/82c82dca7b404c6e1fbaecac3b03c1d5474d7ca7.png,
+				ShellAssets/88d5ef02c41d56becdc2ba8e62ca102763c76c0a.png,
+				ShellAssets/8bf1ab56f590b4b157a5037c1c9ae2759e496410.png,
+				ShellAssets/8d1153936716928e4c37be011f46b67f6ee8c710.png,
+				ShellAssets/8e6b21326c66710e61b09cd697ed431b9e77f88d.png,
+				ShellAssets/902136a9e18a3143e2e1f7e61f2384610e0af77e.png,
+				ShellAssets/969677789c98b35ff1e6d3a726b7d7ab2522be39.png,
+				ShellAssets/989d78ec4972a792ea7480dc9c50148a32816eac.png,
+				ShellAssets/b97583abc5b790e1d92603f5c8ac32b4dff564cf.png,
+				ShellAssets/ba1309acf46ffd6886073a27b435909af18ead7d.png,
+				ShellAssets/d3436bc9282098d3c0663b631d8d8f568b91624a.png,
+				ShellAssets/db5b031e4f6b4f50374a9fdcbc3edd2837e6d38d.png,
+				ShellAssets/df051326c2faddcc9feffddec310493205e87b5c.png,
+				ShellAssets/fe0353d1bbba4b1d56d5f01414a80bdeb0f1a8a7.png,
+				ShellAssets/fedc8924d7216f96f5c9dbf5773fa6c12678c624.png,
+			);
+			target = E60000000000000000000001 /* Qlutch */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		E40000000000000000000001 /* Frameworks */ = {
@@ -33,6 +236,14 @@
 			isa = PBXGroup;
 			children = (
 				E30000000000000000000001 /* Qlutch */,
+				EC00000000000000000000001 /* HomeAssets */,
+				EC00000000000000000000002 /* HomeV1Assets */,
+				EC00000000000000000000003 /* PackAssets */,
+				EC00000000000000000000004 /* PackDetailAssets */,
+				EC00000000000000000000005 /* PracticeRun */,
+				EC00000000000000000000006 /* PublicAssets */,
+				EC00000000000000000000007 /* ShellAssets */,
+
 				E50000000000000000000003 /* Info.plist */,
 				E50000000000000000000004 /* Info-E1.plist */,
 				E50000000000000000000002 /* Products */,
@@ -111,6 +322,13 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EB00000000000000000000001 /* HomeAssets in Resources */,
+				EB00000000000000000000002 /* HomeV1Assets in Resources */,
+				EB00000000000000000000003 /* PackAssets in Resources */,
+				EB00000000000000000000004 /* PackDetailAssets in Resources */,
+				EB00000000000000000000005 /* PracticeRun in Resources */,
+				EB00000000000000000000006 /* PublicAssets in Resources */,
+				EB00000000000000000000007 /* ShellAssets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

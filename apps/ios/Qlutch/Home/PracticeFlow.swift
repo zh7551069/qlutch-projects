@@ -268,7 +268,7 @@ struct PracticeFlow: View {
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(PracticeRules.trail(nodes, session.node_id)).foregroundStyle(.secondary)
+                        Text(PracticeRules.trail(nodes, nodeId: session.node_id)).foregroundStyle(.secondary)
                         HStack {
                             Text("新题").foregroundStyle(Color(red: 31 / 255, green: 169 / 255, blue: 122 / 255))
                             Spacer()
@@ -422,7 +422,11 @@ struct PracticeFlow: View {
             comboOpen = answer.combo_hit_3
             focusOpen = answer.focus_remaining == 0 || answer.session_status == "focus_exhausted"
             if answer.session_status == "completed" {
-                result = answer.result ?? (try? await PracticeRemote.result(accessToken: accessToken, sessionId: session.session_id).get())
+                if let inline = answer.result {
+                    result = inline
+                } else {
+                    result = try? await PracticeRemote.result(accessToken: accessToken, sessionId: session.session_id).get()
+                }
                 if !focusOpen { phase = .result }
                 return
             }
@@ -485,3 +489,6 @@ private enum PracticeFrames {
         return UIImage(contentsOfFile: url.path)
     }
 }
+
+/// 让 `Result<_, String>` 的失败分支可编译（该文件内部约定：字符串即错误信息）。
+extension String: Error {}

@@ -294,8 +294,8 @@ class TabBarScaleTest {
         assertEquals(me[2], TabBarSpec.inkRight[4])
         assertEquals(me[3], TabBarSpec.inkBottom[4])
         val gradle = repoFile("apps/android/app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionName = \"0.1.0\""))
-        assertTrue(gradle.contains("versionCode = 100"))
+        assertTrue(gradle.contains("versionName = \"0.1.29\""))
+        assertTrue(gradle.contains("versionCode = 129"))
     }
 
     private fun opaqueBounds(file: File): IntArray {

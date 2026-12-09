@@ -54,14 +54,28 @@ import dev.qlutch.app.home.TabKind
 import dev.qlutch.app.home.bridgeDropShadow
 import dev.qlutch.app.home.tabDesignDp
 import dev.qlutch.app.home.tabSelectedMark
-import dev.qlutch.app.shell.BeginLearnSheet
 import dev.qlutch.app.shell.FriendsPage
 import dev.qlutch.app.shell.LearnMode
+import dev.qlutch.app.shell.LearnModeSheet
 import dev.qlutch.app.shell.LiveHomePage
 import dev.qlutch.app.shell.MeHomePage
 import dev.qlutch.app.shell.PackHomePage
+import dev.qlutch.app.shell.PackPickItem
 import dev.qlutch.app.shell.PendingToast
+import dev.qlutch.app.shell.PackPickSheet
 import dev.qlutch.app.shell.ShellCopy
+import dev.qlutch.app.shell.ShellRemote
+import dev.qlutch.app.shell.learnFlowHaptics
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import dev.qlutch.contract.CatalogPack
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -112,8 +126,20 @@ private fun Shell(accessToken: String) {
     var homeSchool by remember { mutableStateOf(false) }
     var beginOpen by remember { mutableStateOf(false) }
     var beginExpanded by remember { mutableStateOf(false) }
-    var beginNotice by remember { mutableStateOf(false) }
+    var packPickOpen by remember { mutableStateOf(false) }
+    var selectedPackId by remember { mutableStateOf<String?>(null) }
+    var catalogPacks by remember { mutableStateOf<List<CatalogPack>>(emptyList()) }
+    var devNotice by remember { mutableStateOf(false) }
     var learnMode by remember { mutableStateOf(LearnMode.Memory) }
+    val haptics = LocalHapticFeedback.current
+    val remote = remember { ShellRemote(ApiConfig.BASE_URL) }
+    fun showDevNotice() { devNotice = true }
+    LaunchedEffect(devNotice) {
+        if (devNotice) {
+            delay(1600)
+            devNotice = false
+        }
+    }
     var openedPack by remember { mutableStateOf<String?>(null) }
     var hideDock by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
@@ -135,7 +161,10 @@ private fun Shell(accessToken: String) {
     }
     val linked = PackLink.packId
     LaunchedEffect(homeDrawer, homeImport, homeSchool, selected) {
-        if (homeDrawer || homeImport || homeSchool || selected != 0) beginOpen = false
+        if (homeDrawer || homeImport || homeSchool || selected != 0) {
+            beginOpen = false
+            packPickOpen = false
+        }
         if (selected != 4) hideDock = false
     }
     val density = LocalDensity.current
@@ -157,7 +186,7 @@ private fun Shell(accessToken: String) {
                 onDrawerChange = { homeDrawer = it },
                 onImportChange = { homeImport = it },
                 onSchoolChange = { homeSchool = it },
-                onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) beginOpen = true },
+                onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },
                 onOpenPack = openPack,
                 onAuthExpired = onAuthExpired,
             )
@@ -177,19 +206,61 @@ private fun Shell(accessToken: String) {
         } else if (selected == 3) {
             FriendsPage(bottomInset, accessToken, onLive = { selected = 1 }, onAuthExpired = onAuthExpired)
         }
-        if (beginOpen && selected == 0 && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty()) {
-            BeginLearnSheet(
+        AnimatedVisibility(
+            modifier = Modifier.zIndex(3f),
+            visible = beginOpen && selected == 0 && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty(),
+            enter = slideInVertically(tween(300)) { it } + fadeIn(tween(300)),
+            exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200)),
+        ) {
+            LearnModeSheet(
                 expanded = beginExpanded,
                 mode = learnMode,
                 onMode = { learnMode = it },
-                onExpand = { beginExpanded = true },
-                onStart = { beginNotice = true },
-                onLive = { selected = 1 },
-                onDismiss = { beginOpen = false; beginNotice = false },
+                onExpand = {
+                    beginExpanded = true
+                    learnFlowHaptics(haptics)
+                },
+                onStart = {
+                    if (learnMode == LearnMode.Memory) {
+                        beginOpen = false
+                        packPickOpen = true
+                        learnFlowHaptics(haptics)
+                    } else {
+                        showDevNotice()
+                    }
+                },
+                onLiveRow = { selected = 1 },
+                onParked = { showDevNotice() },
+                onDismiss = { beginOpen = false },
+            )
+            LaunchedEffect(beginOpen, accessToken) {
+                if (beginOpen) {
+                    val load = remote.mine(accessToken)
+                    if (load.ok) {
+                        catalogPacks = load.value.orEmpty()
+                        if (selectedPackId == null) {
+                            selectedPackId = load.value?.firstOrNull()?.pack_id
+                        }
+                    }
+                }
+            }
+        }
+        AnimatedVisibility(
+            modifier = Modifier.zIndex(3f),
+            visible = packPickOpen && selected == 0 && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty(),
+            enter = slideInVertically(tween(300)) { it } + fadeIn(tween(300)),
+            exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200)),
+        ) {
+            PackPickSheet(
+                packs = catalogPacks.map { PackPickItem(it.pack_id, it.title, it.color, it.card_count.toInt()) },
+                selectedId = selectedPackId,
+                onSelect = { selectedPackId = it },
+                onStart = { showDevNotice() },
+                onDismiss = { packPickOpen = false },
             )
         }
-        if (beginNotice && beginOpen) {
-            Box(Modifier.align(Alignment.Center)) { PendingToast(ShellCopy.notStarted) }
+        if (devNotice) {
+            Box(Modifier.align(Alignment.Center).zIndex(4f)) { PendingToast(ShellCopy.pendingDev) }
         }
         if (!homeDrawer && !homeImport && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty() && !hideDock) {
             TabFooter(selected, bottomInset) { selected = it }

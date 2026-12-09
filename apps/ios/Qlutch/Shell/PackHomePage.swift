@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum PackTab { case mine, publicTab }
+private enum ShellPackTab { case mine, publicTab }
 private enum PackOverlay { case none, search, menu, edit, share, move, copyPack, archive, plus, level, subject, school }
 
 private struct DemoDeck: Identifiable {
@@ -26,7 +26,7 @@ struct PackHomePage: View {
     var accessToken: String = ""
     var onLive: () -> Void
     var onOpenPack: (String) -> Void
-    @State private var tab = PackTab.mine
+    @State private var tab = ShellPackTab.mine
     @State private var overlay = PackOverlay.none
     @State private var query = ""
     @State private var keyboard = true
@@ -89,7 +89,7 @@ struct PackHomePage: View {
         if filterLoad.ok { filters = filterLoad.value }
     }
 
-    private func submit<T: Encodable>(_ path: String, _ body: T, method: String = "POST") async {
+    private func submit<T: Encodable & Sendable>(_ path: String, _ body: T, method: String = "POST") async {
         if writeKey.isEmpty { writeKey = ShellRemote.freshKey() }
         let result = method == "PATCH"
             ? await ShellRemote.patch(path, key: writeKey, bearer: accessToken, body: body)
@@ -337,6 +337,7 @@ struct PackHomePage: View {
                     Task { await submit("/v1/knowledge/packs/\(selectedId)/moves", KnowledgePackMoveRequest(target_pack_id: target)) }
                 }
                 .font(qlutchFont("NotoSansSC-SemiBold", 16)).frame(maxWidth: .infinity, alignment: .leading).buttonStyle(.plain)
+            }
         }
     }
 
@@ -372,7 +373,7 @@ struct PackHomePage: View {
             SheetTitle(title: title, onClose: { open(.none) })
             Text("搜索").foregroundStyle(ShellTone.muted)
             ForEach(options, id: \.self) { option in
-                ChoiceRow(title: option, selected: option == picked) { onPick(option) }
+                ShellChoiceRow(title: option, selected: option == picked) { onPick(option) }
             }
         }
     }

@@ -129,8 +129,8 @@ class MeDynamicTypeTest {
         assertEquals(54.4f, dev.qlutch.app.home.TabBarSpec.islandHeight, 0.01f)
 
         val gradle = repoFile("apps/android/app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionName = \"0.1.0\""))
-        assertTrue(gradle.contains("versionCode = 100"))
+        assertTrue(gradle.contains("versionName = \"0.1.29\""))
+        assertTrue(gradle.contains("versionCode = 129"))
         val api = source("src/main/java/dev/qlutch/app/ApiConfig.kt")
         assertTrue(api.contains("BuildConfig.API_BASE_URL"))
     }

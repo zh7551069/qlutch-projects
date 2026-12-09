@@ -480,7 +480,7 @@ private struct PackCardView: View {
     let onClick: () -> Void
     @Environment(\.tabContentWidth) private var tabContentWidth
     var body: some View {
-        KnowledgePack(
+        PublicKnowledgePack(
             layout: .ListRow,
             owner: .Mine,
             title: card.title,
@@ -596,7 +596,7 @@ struct BridgeTab: View {
 
     private var sideIcon: some View {
         let index = slot.index
-        HomeAsset(name: art)
+        return HomeAsset(name: art)
             .frame(width: px(TabBarMetrics.glyphSize[index]), height: px(TabBarMetrics.glyphSize[index]))
             .contentShape(Rectangle())
             .onTapGesture(perform: action)

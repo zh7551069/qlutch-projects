@@ -184,8 +184,8 @@ class HomeV1ScaleTest {
         assertEquals(29, File(root, "images").listFiles { file -> file.isFile }!!.size)
         assertEquals(35, File(root, "svgs").listFiles { file -> file.isFile }!!.size)
         val gradle = repoFile("apps/android/app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionName = \"0.1.0\""))
-        assertTrue(gradle.contains("versionCode = 100"))
+        assertTrue(gradle.contains("versionName = \"0.1.29\""))
+        assertTrue(gradle.contains("versionCode = 129"))
     }
 
     @Test

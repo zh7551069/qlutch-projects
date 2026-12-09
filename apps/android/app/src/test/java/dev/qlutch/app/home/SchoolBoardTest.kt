@@ -86,8 +86,8 @@ class SchoolBoardTest {
         }
         assertTrue(ios.contains("barChapterRgb = (108, 92, 231)"))
         assertTrue(ios.contains("barVocabRgb = (210, 228, 51)"))
-        assertFalse(source("src/main/java/dev/qlutch/app/shell/BeginLearnSheet.kt").contains("星河大学"))
-        assertFalse(iosSource("Qlutch/Shell/BeginLearnSheet.swift").contains("星河大学"))
+        assertFalse(source("src/main/java/dev/qlutch/app/shell/LearnFlowSheet.kt").contains("星河大学"))
+        assertFalse(iosSource("Qlutch/Shell/LearnFlowSheet.swift").contains("星河大学"))
     }
 
     @Test
@@ -106,8 +106,8 @@ class SchoolBoardTest {
         assertEquals("51d6d7a413c52a14a0dbfca9c3311e738119119a3c600a334a9be58535d1f204", sha256(html))
         assertEquals("762f991894def6de5d8eacfb84597a8734c7fb002819daf30c317e5ef8a5ea81", sha256(css))
         val gradle = repoFile("apps/android/app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionName = \"0.1.0\""))
-        assertTrue(gradle.contains("versionCode = 100"))
+        assertTrue(gradle.contains("versionName = \"0.1.29\""))
+        assertTrue(gradle.contains("versionCode = 129"))
         val api = source("src/main/java/dev/qlutch/app/ApiConfig.kt")
         assertTrue(api.contains("BuildConfig.API_BASE_URL"))
     }

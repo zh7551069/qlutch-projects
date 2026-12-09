@@ -108,8 +108,6 @@ struct HomeV1Screen: View {
             ScrollView(showsIndicators: false) {
                 ZStack(alignment: .topLeading) {
                     column
-                    fab
-                        .offset(x: HomeV1Spec.fabLeft * scale, y: HomeV1Spec.fabTopInContent * scale)
                 }
                 .frame(width: frame)
                 .frame(
@@ -118,6 +116,11 @@ struct HomeV1Screen: View {
                 )
                 .frame(maxWidth: .infinity)
             }
+            // 悬浮球固定右下角，不随内容滚动；悬在底部 Tab 上方留白处。
+            fab
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .padding(.trailing, 24.24 * scale)
+                .padding(.bottom, TabBarMetrics.px(TabBarMetrics.frameHeight, tabContentWidth) + tabSafeBottom + 12 * scale)
             if drawer { sidebar }
             if let recording {
                 RecordPage(
@@ -749,7 +752,7 @@ enum HomeV1Art {
     static let hotFace2 = "03d14870e98db76f6bcd5c5210e19df6524cd6dc"
     static let chat = "5f2a00d9bd73c939d33a10c13c94a9c3666f85bb"
     static let globe = "f6f91de673eb5000e175a8e396cb378e56f51db6"
-    static let fab = "98076e3933de467e30f47c7a3d7e77fc1f3e96c1"
+    static let fab = "9686df0e410545ea290500bd442ccc0eaf04e18a"
 }
 
 private enum HomeV1Tone {

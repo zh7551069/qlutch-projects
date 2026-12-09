@@ -61,11 +61,19 @@ struct RootView: View {
     @State private var openedPack: String? = nil
     @State private var beginOpen = false
     @State private var beginExpanded = false
-    @State private var beginNotice = false
+    @State private var packPickOpen = false
+    @State private var selectedPackId: String? = nil
+    @State private var catalogPacks: [CatalogPack] = []
+    @State private var devNotice = false
     @State private var learnMode = LearnMode.memory
     @State private var hidesDock = false
     @State private var tabContentWidth: CGFloat = 390
     @State private var tabSafeBottom: CGFloat = 0
+
+    private func showDevNotice() {
+        devNotice = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { devNotice = false }
+    }
 
     private var shell: some View {
         ZStack(alignment: .bottom) {
@@ -77,7 +85,7 @@ struct RootView: View {
                         onDrawerChange: { homeDrawer = $0 },
                         onImportChange: { homeImport = $0 },
                         onSchoolChange: { homeSchool = $0 },
-                        onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { beginOpen = true } }
+                        onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); learnFlowAnimate { beginOpen = true } } }
                     )
                 case .live:
                     LiveHomePage(accessToken: accessToken)
@@ -96,35 +104,74 @@ struct RootView: View {
                 PackPage(accessToken: accessToken, packId: openedPack, onLeave: { self.openedPack = nil })
             }
             if beginOpen && tab == .home && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil {
-                BeginLearnSheet(
-                    expanded: beginExpanded,
+                LearnModeSheet(
                     mode: learnMode,
+                    expanded: beginExpanded,
                     onMode: { learnMode = $0 },
-                    onExpand: { beginExpanded = true },
-                    onStart: { beginNotice = true },
-                    onLive: { tab = .live },
-                    onDismiss: { beginOpen = false; beginNotice = false }
+                    onExpand: {
+                        learnFlowAnimate { beginExpanded = true }
+                        learnFlowHaptic()
+                    },
+                    onStart: {
+                        if learnMode == .memory {
+                            beginOpen = false
+                            learnFlowAnimate { packPickOpen = true }
+                        } else {
+                            showDevNotice()
+                        }
+                    },
+                    onLiveRow: { tab = .live },
+                    onParked: { showDevNotice() },
+                    onDismiss: { beginOpen = false }
                 )
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(3)
+                .task {
+                    let load = await ShellRemote.mine(bearer: accessToken)
+                    if load.ok, let items = load.value {
+                        catalogPacks = items
+                        if selectedPackId == nil {
+                            selectedPackId = items.first?.pack_id
+                        }
+                    }
+                }
             }
-            if beginNotice && beginOpen {
-                PendingToast(message: ShellCopy.notStarted)
+            if packPickOpen && tab == .home && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil {
+                PackPickSheet(
+                    packs: catalogPacks.map { PackPickItem(id: $0.pack_id, title: $0.title, barHex: $0.color, cardCount: Int($0.card_count)) },
+                    selectedId: selectedPackId,
+                    onSelect: { selectedPackId = $0 },
+                    onStart: { showDevNotice() },
+                    onDismiss: { learnFlowAnimate { packPickOpen = false } }
+                )
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(3)
+            }
+            if devNotice {
+                PendingToast(message: ShellCopy.pendingDev)
+                    .zIndex(4)
             }
             if !homeDrawer && !homeImport && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil && !hidesDock {
                 tabFooter
             }
         }
         .onChange(of: tab) { _, next in
-            if next != .home { beginOpen = false }
+            if next != .home {
+                learnFlowAnimate {
+                    beginOpen = false
+                    packPickOpen = false
+                }
+            }
             if next != .profile { hidesDock = false }
         }
         .onChange(of: homeDrawer) { _, open in
-            if open { beginOpen = false }
+            if open { learnFlowAnimate { beginOpen = false; packPickOpen = false } }
         }
         .onChange(of: homeImport) { _, open in
-            if open { beginOpen = false }
+            if open { learnFlowAnimate { beginOpen = false; packPickOpen = false } }
         }
         .onChange(of: homeSchool) { _, open in
-            if open { beginOpen = false }
+            if open { learnFlowAnimate { beginOpen = false; packPickOpen = false } }
         }
         .onOpenURL { url in
             if let id = PackLink.parse(url) {
@@ -310,7 +357,7 @@ enum TabBarMetrics {
 }
 
 private struct TabContentWidthKey: PreferenceKey {
-    static var defaultValue: CGFloat = 390
+    static let defaultValue: CGFloat = 390
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = nextValue()
     }

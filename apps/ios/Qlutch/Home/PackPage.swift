@@ -25,7 +25,7 @@ struct PackNodeView: Identifiable {
     let cardCount: Int
     let isCurrent: Bool
     var parentId: String = ""
-    let progress: Int? = nil
+    var progress: Int? = nil
 }
 
 enum PackPageLogic {
@@ -177,6 +177,11 @@ struct PackPage: View {
     @State private var beginLearn = false
     @State private var beginExpanded = false
     @State private var learnMode = LearnMode.memory
+    @State private var nodeBegin = false
+    @State private var nodeIdle = true
+    @State private var nodeTitle = ""
+    @State private var pointPick = false
+    @State private var devNotice = false
     @State private var cardsExpanded = false
     @State private var ready = false
     @State private var snap = PackSnapshot()
@@ -218,23 +223,64 @@ struct PackPage: View {
                         onToast: { _ in toast = true }
                     )
                 }
-                if beginLearn {
-                    BeginLearnSheet(
-                        expanded: beginExpanded,
+                if nodeBegin {
+                    NodeModeSheet(
+                        nodeTitle: nodeTitle,
+                        idle: nodeIdle,
                         mode: learnMode,
+                        expanded: beginExpanded,
                         onMode: { learnMode = $0 },
-                        onExpand: { beginExpanded = true },
+                        onExpand: {
+                            learnFlowAnimate { beginExpanded = true }
+                            learnFlowHaptic()
+                        },
                         onStart: {
                             if learnMode == .memory {
-                                beginLearn = false
+                                learnFlowAnimate { nodeBegin = false }
                                 practice = true
                             } else {
-                                toast = true
+                                showDevNotice()
                             }
                         },
-                        onLive: { toast = true },
-                        onDismiss: { beginLearn = false }
+                        onLiveRow: { showDevNotice() },
+                        onParked: { showDevNotice() },
+                        onDismiss: { learnFlowAnimate { nodeBegin = false } }
                     )
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                if pointPick {
+                    PointPickSheet(
+                        next: snap.nodes.first(where: { $0.kind == "point" && $0.isCurrent }).map {
+                            PointPickItem(id: $0.id, title: $0.title, cardCount: $0.cardCount, progress: $0.progress)
+                        },
+                        allCards: snap.cards.count,
+                        dueCount: 0,
+                        onNext: { item in
+                            nodeTitle = item.title
+                            nodeIdle = false
+                            beginExpanded = false
+                            learnMode = .memory
+                            learnFlowAnimate {
+                                pointPick = false
+                                nodeBegin = true
+                            }
+                        },
+                        onStart: { showDevNotice() },
+                        onParked: { showDevNotice() },
+                        onBack: { learnFlowAnimate { pointPick = false } },
+                        onDismiss: { learnFlowAnimate { pointPick = false } }
+                    )
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                if devNotice {
+                    Text(ShellCopy.pendingDev)
+                        .font(qlutchFont("NotoSansSC-SemiBold", px(14, scale)))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, px(20, scale))
+                        .padding(.vertical, px(12, scale))
+                        .background(ShellTone.button, in: Capsule())
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .padding(.top, px(72, scale))
                 }
                 if practice {
                     PracticeFlow(accessToken: accessToken, packId: packId, nodes: snap.nodes, onLeave: { practice = false })
@@ -364,7 +410,7 @@ struct PackPage: View {
     }
 
     private func pathNode(_ scale: CGFloat, _ node: PackNodeView, _ indent: Int, _ titleGap: CGFloat) -> some View {
-        Button { openBegin() } label: {
+        Button { openNodeBegin(node) } label: {
             HStack(alignment: .center, spacing: px(titleGap, scale)) {
                 nodeArt(scale, PackPageLogic.pathFace(node.crystal, current: node.isCurrent), node.progress)
                 VStack(alignment: .leading, spacing: px(4, scale)) {
@@ -425,8 +471,15 @@ struct PackPage: View {
     }
 
     private func learnBar(_ scale: CGFloat) -> some View {
-        HStack(alignment: .center, spacing: px(12, scale)) {
-            Button { openBegin() } label: {
+        VStack(alignment: .trailing, spacing: px(12, scale)) {
+            Button { knowledge = true } label: {
+                glyph(.plus, .white)
+                    .frame(width: px(23.83, scale), height: px(23.83, scale))
+                    .frame(width: px(63.76, scale), height: px(63.76, scale))
+                    .background(titleInk, in: Circle())
+            }
+            .buttonStyle(.plain)
+            Button { startPointPick() } label: {
                 HStack(spacing: px(8, scale)) {
                     detailImage("deck").frame(width: px(25.38, scale), height: px(16.71, scale))
                     Text(PackPageLogic.start).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(.white)
@@ -436,23 +489,40 @@ struct PackPage: View {
                 .background(titleInk, in: RoundedRectangle(cornerRadius: px(25.22, scale)))
             }
             .buttonStyle(.plain)
-            Button { knowledge = true } label: {
-                glyph(.plus, .white)
-                    .frame(width: px(23.83, scale), height: px(23.83, scale))
-                    .frame(width: px(63.76, scale), height: px(63.76, scale))
-                    .background(titleInk, in: Circle())
-            }
-            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, px(16, scale))
         .padding(.bottom, px(16, scale))
         .frame(maxWidth: .infinity)
     }
 
-    private func openBegin() {
-        learnMode = .memory
+    private func startPointPick() {
+        learnFlowHaptic()
+        learnFlowAnimate { pointPick = true }
+    }
+
+    private func openNodeBegin(_ node: PackNodeView) {
         beginExpanded = false
-        beginLearn = true
+        learnMode = .memory
+        switch LearnFlowLogic.nodeEntry(crystal: node.crystal, isCurrent: node.isCurrent) {
+        case .start:
+            nodeIdle = true
+            nodeTitle = node.title
+            learnFlowHaptic()
+            learnFlowAnimate { nodeBegin = true }
+        case .resume:
+            nodeIdle = false
+            nodeTitle = node.title
+            learnFlowHaptic()
+            learnFlowAnimate { nodeBegin = true }
+        case .parked:
+            showDevNotice()
+        }
+    }
+
+    private func showDevNotice() {
+        devNotice = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { devNotice = false }
     }
 
     private func materialsList(_ scale: CGFloat, _ notes: [KnowledgeMaterialItem], _ imports: [KnowledgeMaterialItem]) -> some View {

@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.ImageDecoder
+import android.graphics.Rect
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.AnimatedImageDrawable
 import android.os.Build
@@ -13,6 +14,9 @@ import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import android.view.ViewTreeObserver
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -74,7 +78,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.layout.ContentScale
@@ -904,6 +910,49 @@ private fun TabChip(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+/**
+ * 键盘量：窗口几何与 insets 交叉校验。
+ *
+ * 华为/HarmonyOS 的坑：窗口已被 framework 压缩（adjustNothing 不生效）的同时，
+ * IME inset 也会上报非零值。两者相加就会把内容抬高一整个键盘（实测过头一倍）。
+ * 因此以「窗口是否已被压缩」为第一优先级：已压缩则补 0，未压缩才用几何差值补高度。
+ */
+private data class KeyboardMetrics(val overlapPx: Int, val visible: Boolean)
+
+@Composable
+private fun rememberKeyboardMetrics(): KeyboardMetrics {
+    val view = LocalView.current
+    var metrics by remember { mutableStateOf(KeyboardMetrics(0, false)) }
+    DisposableEffect(view) {
+        val update = {
+            val compat = ViewCompat.getRootWindowInsets(view)
+            val ime = compat?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
+            val nav = compat?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+            val frame = Rect()
+            view.getWindowVisibleDisplayFrame(frame)
+            val loc = IntArray(2)
+            view.getLocationOnScreen(loc)
+            val windowBottom = loc[1] + view.height
+            val raw = (windowBottom - frame.bottom).coerceAtLeast(0)
+            val screenH = view.resources.displayMetrics.heightPixels
+            val shrunk = view.height in 1 until (screenH - nav - 4)
+            val imeVisible = ime > 0 || raw > nav + 1
+            // 收起时 raw 只剩手势条高度，归零；已被压缩时补 0，避免与窗口压缩叠加。
+            val overlap = when {
+                shrunk -> 0
+                raw > nav + 1 -> raw
+                else -> 0
+            }
+            metrics = KeyboardMetrics(overlap, imeVisible)
+        }
+        val observer = ViewTreeObserver.OnGlobalLayoutListener { update() }
+        view.viewTreeObserver.addOnGlobalLayoutListener(observer)
+        update()
+        onDispose { view.viewTreeObserver.removeOnGlobalLayoutListener(observer) }
+    }
+    return metrics
+}
+
 @Composable
 private fun OtpScreen(
     code: String,
@@ -915,19 +964,33 @@ private fun OtpScreen(
     onContinue: () -> Unit,
     onResend: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize()) {
+    // 键盘态：只补「窗口尚未压缩」那部分高度；顶部留白同时从 88 收到 24，
+    // 让图标、标题、输入框、按钮能整组装进剩余高度；收起自动归位。
+    val kb = rememberKeyboardMetrics()
+    val keyboardPad = with(LocalDensity.current) { kb.overlapPx.toDp() }
+    val topPad by androidx.compose.animation.core.animateDpAsState(
+        targetValue = if (kb.visible) 24.dp else 88.dp,
+        animationSpec = androidx.compose.animation.core.tween(200),
+        label = "otpTopPad",
+    )
+    Column(Modifier.fillMaxSize().padding(bottom = keyboardPad)) {
         Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) { BackButton(onBack) }
         Column(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 88.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = topPad, bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Box(Modifier.size(80.dp), contentAlignment = Alignment.Center) {
-                Text("✈", style = qlutchText(36, QlutchTone.brand, WelcomeType.notoRegular, FontWeight.Normal))
-            }
+            // 图标宽约屏宽 1/5，高按素材比例自适应；与输入框之间由 spacedBy(20) 保持间距。
+            Image(
+                painter = painterResource(R.drawable.flow_sms_send),
+                contentDescription = null,
+                modifier = Modifier.width((LocalConfiguration.current.screenWidthDp / 5f).dp),
+                contentScale = ContentScale.Fit,
+            )
             ScreenTitle("查看你的短信")
             // The cells are paint only. The editor covers them so a tap lands on a
             // real numeric field, and entering the page focuses that field.

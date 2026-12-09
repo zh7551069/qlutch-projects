@@ -358,15 +358,16 @@ internal fun HomeV1Screen(
                 }
                 Spacer(Modifier.height(d(17f + 81.6f) + bottomInset))
             }
-            FabButton(
-                Modifier
-                    .align(Alignment.TopStart)
-                    .offset(x = d(HomeV1Spec.FAB_LEFT), y = d(HomeV1Spec.FAB_TOP_IN_CONTENT)),
-                scale,
-                onBeginLearn,
-            )
             }
         }
+        // 悬浮球固定右下角，不随内容滚动；悬在底部 Tab 上方留白处。
+        FabButton(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = d(24.24f), bottom = HomeDockMetrics.aboveFooter() + bottomInset),
+            scale,
+            onBeginLearn,
+        )
         if (drawer) {
             PublicSidebar(
                 accountName = view.userLabel,

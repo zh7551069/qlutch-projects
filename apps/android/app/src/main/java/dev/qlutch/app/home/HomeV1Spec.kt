@@ -111,7 +111,7 @@ internal object HomeV1Art {
     const val hotFace2 = "03d14870e98db76f6bcd5c5210e19df6524cd6dc"
     const val chat = "5f2a00d9bd73c939d33a10c13c94a9c3666f85bb"
     const val globe = "f6f91de673eb5000e175a8e396cb378e56f51db6"
-    const val fab = "98076e3933de467e30f47c7a3d7e77fc1f3e96c1"
+    const val fab = "9686df0e410545ea290500bd442ccc0eaf04e18a"
 }
 
 /** Badge path from svgs/1dz6j2n.svg, node 877:7. */

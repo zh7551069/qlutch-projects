@@ -23,6 +23,10 @@ enum ShellArt {
     static let dino = "8e6b21326c66710e61b09cd697ed431b9e77f88d"
     static let avatarZhe = "8bf1ab56f590b4b157a5037c1c9ae2759e496410"
     static let torch = "73c9951962f3f4335ad03efce038de51a15cf233"
+    // C 契约 · 开始学习流程 v0.1.0-C 新增：弹层D Learn 头部水晶插画。
+    static let sproutIdle = "989d78ec4972a792ea7480dc9c50148a32816eac"
+    static let sproutActive = "d3436bc9282098d3c0663b631d8d8f568b91624a"
+    static let halo = "fedc8924d7216f96f5c9dbf5773fa6c12678c624"
 }
 
 enum ShellCopy {
@@ -52,6 +56,17 @@ enum ShellCopy {
     static let schoolTitle = "你在哪里上学？"
     static let schoolSearch = "搜索你的大学"
     static let classmatesSuffix = "位同学"
+    // C 契约 · 开始学习流程 v0.1.0-C 新增文案。
+    static let pendingDev = "功能待开发"
+    static let pickPack = "选择知识包"
+    static let searchPack = "搜索知识包"
+    static let continueLearn = "继续学习"
+    static let nextUp = "接下来"
+    static let spacedRepeat = "间隔重复"
+    static let dueReviews = "待复习"
+    static let allCards = "全部卡片"
+    static let learnTitle = "Learn"
+    static func cardLine(_ count: Int) -> String { LearnFlowLogic.cardLine(count) }
 }
 
 func shellUIImage(_ name: String) -> UIImage? {
@@ -372,7 +387,7 @@ struct ShellToggle: View {
     }
 }
 
-struct ChoiceRow: View {
+struct ShellChoiceRow: View {
     let title: String
     let selected: Bool
     var action: () -> Void

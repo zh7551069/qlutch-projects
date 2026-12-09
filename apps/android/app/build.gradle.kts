@@ -4,7 +4,7 @@ plugins {
 }
 
 val e1Api = providers.gradleProperty("qlutch.e1.api").orNull == "true"
-val apiBaseUrl = if (e1Api) "https://qlutch.strict-rabbit.com" else "http://10.0.2.2:4710"
+val apiBaseUrl = if (e1Api) "https://qlutch.strict-rabbit.com" else "http://47.93.180.37"
 
 androidComponents {
     // AGP 9 registers Compose Preview tasks for every variant. Release unit tests
@@ -29,8 +29,8 @@ android {
         // Visible name is SemVer X.Y.Z with no suffix. versionCode is
         // max(major * 10000 + minor * 100 + patch, highest code already shipped + 1).
         // 0.1.0 is 100. Preview packages on device already used codes through 11.
-        versionCode = 100
-        versionName = "0.1.0"
+        versionCode = 129
+        versionName = "0.1.29"
         buildConfigField("boolean", "QLUTCH_E1_API", e1Api.toString())
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }

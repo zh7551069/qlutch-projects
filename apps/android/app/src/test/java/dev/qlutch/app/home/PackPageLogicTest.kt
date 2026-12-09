@@ -238,8 +238,10 @@ class PackPageLogicTest {
         val ios = repoFile("apps/ios/Qlutch/Home/PackPage.swift").readText()
         assertFalse(page.contains("figma.com"))
         assertFalse(ios.contains("figma.com"))
-        assertTrue(page.contains("BeginLearnSheet"))
-        assertTrue(ios.contains("BeginLearnSheet"))
+        assertTrue(page.contains("NodeModeSheet"))
+        assertTrue(ios.contains("NodeModeSheet"))
+        assertTrue(page.contains("PointPickSheet"))
+        assertTrue(ios.contains("PointPickSheet"))
         assertTrue(page.contains("progress-ring"))
         assertTrue(ios.contains("progress-ring"))
         assertFalse(page.contains("drawArc"))
@@ -306,8 +308,8 @@ class PackPageLogicTest {
         assertTrue(home.contains("onStart = { beginNotice = true }"))
         assertTrue(iosHome.contains("onStart: { beginNotice = true }"))
         val gradle = repoFile("apps/android/app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionName = \"0.1.0\""))
-        assertTrue(gradle.contains("versionCode = 100"))
+        assertTrue(gradle.contains("versionName = \"0.1.29\""))
+        assertTrue(gradle.contains("versionCode = 129"))
         assertTrue(gradle.contains("http://10.0.2.2:4710"))
     }
 

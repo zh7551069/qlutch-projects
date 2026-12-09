@@ -580,7 +580,7 @@ struct MeHomePage: View {
         VStack(alignment: .leading) {
             SheetTitle(title: "年级", onClose: { sheet = .none })
             ForEach(MeHomeRules.grades, id: \.self) { grade in
-                ChoiceRow(title: grade, selected: gradePick == grade) { gradePick = grade }
+                ShellChoiceRow(title: grade, selected: gradePick == grade) { gradePick = grade }
             }
         }
     }
@@ -590,7 +590,7 @@ struct MeHomePage: View {
             SheetTitle(title: "语言", onClose: { sheet = .none })
             ShellSearchField(placeholder: "搜索", text: $languageQuery)
             ForEach(MeHomeRules.filterLanguages(languageQuery), id: \.title) { row in
-                ChoiceRow(title: row.title, selected: row.code == locale && row.code != nil) {
+                ShellChoiceRow(title: row.title, selected: row.code == locale && row.code != nil) {
                     if MeHomeRules.localeCanApply(row.code), let code = row.code {
                         localeTouched = true
                         locale = code
@@ -605,7 +605,7 @@ struct MeHomePage: View {
         VStack(alignment: .leading) {
             SheetTitle(title: "字号", onClose: { sheet = .none })
             ForEach(MeHomeRules.typeSizes, id: \.self) { size in
-                ChoiceRow(title: MeHomeRules.typeLabel(size), selected: size == typeSize) { typeSize = size }
+                ShellChoiceRow(title: MeHomeRules.typeLabel(size), selected: size == typeSize) { typeSize = size }
             }
         }
     }

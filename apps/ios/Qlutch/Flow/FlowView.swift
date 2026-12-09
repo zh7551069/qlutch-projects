@@ -168,7 +168,7 @@ struct FlowView: View {
         VStack {
             HStack { BackButton { back() }; Spacer() }.padding(.horizontal, 16).padding(.top, 16)
             VStack(spacing: 20) {
-                Text("✈").font(.system(size: 36)).foregroundStyle(QlutchTone.brand).frame(width: 80, height: 80)
+                bundledImage("sms_send_on", UIScreen.main.bounds.width / 5, UIScreen.main.bounds.width / 5)
                 Text("查看你的短信").font(qlutchFont("NotoSansSC-ExtraBold", 32))
                 ZStack {
                     OtpCells(code: code)
@@ -187,6 +187,7 @@ struct FlowView: View {
                 PrimaryButton(label: "继续", enabled: FlowLogic.otpContinueEnabled(code) && !busy, action: verify)
                 SecondaryButton(label: "没有收到验证码", enabled: !busy) { sendCode(pushOtp: false) }
             }
+            .padding(.top, 16)
             .padding(.horizontal, 16).padding(.bottom, 28)
         }
         .onAppear { otpFocused = true }

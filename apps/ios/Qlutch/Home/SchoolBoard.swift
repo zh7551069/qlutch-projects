@@ -291,7 +291,7 @@ private struct BlurredRankRow: View {
 
 private struct YouRankRow: View {
     var body: some View {
-        RankRow(kind: .Self, name: SchoolBoard.you, experience: SchoolBoard.youExperience, rankLabel: SchoolBoard.youRank) {
+        RankRow(kind: .Me, name: SchoolBoard.you, experience: SchoolBoard.youExperience, rankLabel: SchoolBoard.youRank) {
             HomeAsset(name: SchoolBoard.youAvatar, crop: true)
         }
     }

@@ -88,6 +88,10 @@ internal object ShellArt {
     const val dino = "8e6b21326c66710e61b09cd697ed431b9e77f88d"
     const val avatarZhe = "8bf1ab56f590b4b157a5037c1c9ae2759e496410"
     const val torch = "73c9951962f3f4335ad03efce038de51a15cf233"
+    // C 契约 · 开始学习流程 v0.1.0-C 新增：弹层D Learn 头部水晶插画。
+    const val sproutIdle = "989d78ec4972a792ea7480dc9c50148a32816eac"
+    const val sproutActive = "d3436bc9282098d3c0663b631d8d8f568b91624a"
+    const val halo = "fedc8924d7216f96f5c9dbf5773fa6c12678c624"
 }
 
 internal object ShellCopy {
@@ -117,6 +121,18 @@ internal object ShellCopy {
     const val schoolTitle = "你在哪里上学？"
     const val schoolSearch = "搜索你的大学"
     const val classmatesSuffix = "位同学"
+    // C 契约 · 开始学习流程 v0.1.0-C 新增文案。
+    const val pendingDev = "功能待开发"
+    const val pickPack = "选择知识包"
+    const val searchPack = "搜索知识包"
+    const val continueLearn = "继续学习"
+    const val nextUp = "接下来"
+    const val spacedRepeat = "间隔重复"
+    const val dueReviews = "待复习"
+    const val allCards = "全部卡片"
+    const val learnTitle = "Learn"
+
+    fun cardLine(count: Int): String = LearnFlowLogic.cardLine(count)
 }
 
 internal val shellRegular = FontFamily(Font(R.font.noto_sans_sc_regular))

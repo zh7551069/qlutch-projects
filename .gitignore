@@ -8,6 +8,8 @@ dist/
 coverage/
 *.log
 bin/
+*.apk
+.pnpm-store/
 
 .idea/
 .vscode/
