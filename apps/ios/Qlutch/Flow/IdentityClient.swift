@@ -2,7 +2,7 @@ import Foundation
 
 enum CallResult<T> {
     case ok(T)
-    case err(Int, String)
+    case err(Int, String, String)
     case transport(String)
 }
 
@@ -56,7 +56,7 @@ struct IdentityClient {
             let (_, response) = try await URLSession.shared.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             if (200..<300).contains(status) { return .ok(Empty()) }
-            return .err(status, "VALIDATION_MATERIAL_NOT_UPLOADED")
+            return .err(status, "VALIDATION_MATERIAL_NOT_UPLOADED", "")
         } catch {
             return .transport("transport")
         }
@@ -96,8 +96,10 @@ struct IdentityClient {
                 let decoded = try JSONDecoder().decode(T.self, from: data)
                 return .ok(decoded)
             }
-            let code = (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error.code ?? "INTERNAL"
-            return .err(status, code)
+            let body = try? JSONDecoder().decode(ErrorBody.self, from: data)
+            let code = body?.error.code ?? "INTERNAL"
+            let message = body?.error.message ?? ""
+            return .err(status, code, message)
         } catch {
             return .transport("transport")
         }

@@ -125,6 +125,10 @@ internal fun PackHomePage(
     var selectedId by rememberSaveable { mutableStateOf("") }
     var allowEdit by rememberSaveable { mutableStateOf(false) }
     var notice by rememberSaveable { mutableStateOf("") }
+        fun flash(text: String) {
+            notice = text
+            dev.qlutch.app.ui.showCapsule(text)
+        }
     var mine by remember { mutableStateOf<List<DemoDeck>>(emptyList()) }
     var publicRows by remember { mutableStateOf<List<DemoDeck>>(emptyList()) }
     var officialRows by remember { mutableStateOf<List<DemoDeck>>(emptyList()) }
@@ -146,11 +150,11 @@ internal fun PackHomePage(
             }
             val filterLoad = withContext(Dispatchers.IO) { remote.filters(accessToken) }
             if (loaded.first.ok) mine = loaded.first.value.orEmpty().map(::deckOf)
-            else relayFailure(loaded.first.code, loaded.first.message, onAuthExpired) { notice = it }
+            else relayFailure(loaded.first.code, loaded.first.message, onAuthExpired) { flash(it)}
             if (loaded.second.ok) publicRows = loaded.second.value.orEmpty().map(::deckOf)
-            else relayFailure(loaded.second.code, loaded.second.message, onAuthExpired) { notice = it }
+            else relayFailure(loaded.second.code, loaded.second.message, onAuthExpired) { flash(it)}
             if (loaded.third.ok) officialRows = loaded.third.value.orEmpty().map(::deckOf)
-            else relayFailure(loaded.third.code, loaded.third.message, onAuthExpired) { notice = it }
+            else relayFailure(loaded.third.code, loaded.third.message, onAuthExpired) { flash(it)}
             if (filterLoad.ok) filters = filterLoad.value
             else if (filterLoad.code == "AUTH_EXPIRED") onAuthExpired(filterLoad.message.ifBlank { "登录已失效" })
         }
@@ -159,7 +163,7 @@ internal fun PackHomePage(
     LaunchedEffect(accessToken, levelId, subjectId, schoolId) { reload() }
 
     fun notStarted() {
-        notice = ShellCopy.notStarted
+        flash(ShellCopy.notStarted)
     }
 
     fun selected(): DemoDeck? = mine.firstOrNull { it.packId == selectedId }
@@ -170,17 +174,17 @@ internal fun PackHomePage(
             val result = withContext(Dispatchers.IO) { remote.post(path, key, accessToken, json) }
             if (result.ok) {
                 writeKey = ""
-                notice = ""
+                flash("")
                 onOk()
                 reload()
             } else {
-                relayFailure(result.code, result.message, onAuthExpired) { notice = it }
+                relayFailure(result.code, result.message, onAuthExpired) { flash(it)}
             }
         }
     }
 
     fun open(next: PackOverlay) {
-        notice = ""
+        flash("")
         overlay = next
     }
 
@@ -203,7 +207,7 @@ internal fun PackHomePage(
                         keyboard = true
                         open(PackOverlay.Search)
                     } else {
-                        notice = ShellCopy.pending
+                        flash(ShellCopy.pending)
                     }
                 }
             }
@@ -304,7 +308,7 @@ internal fun PackHomePage(
                         writeKey = ""
                         open(PackOverlay.None)
                         reload()
-                    } else relayFailure(result.code, result.message, onAuthExpired) { notice = it }
+                    } else relayFailure(result.code, result.message, onAuthExpired) { flash(it)}
                 }
             }, onDismiss = { open(PackOverlay.None) })
         }

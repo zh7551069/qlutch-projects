@@ -126,7 +126,6 @@ internal fun ImportSheetHost(
     var state by remember(entry) { mutableStateOf(bridge.logic) }
     var preview by remember(entry) { mutableStateOf<ImageBitmap?>(null) }
     var shots by remember(entry) { mutableStateOf<List<ImportShot>>(emptyList()) }
-    var toast by remember { mutableStateOf("") }
     var pickToken by remember { mutableIntStateOf(0) }
     var pickKind by remember { mutableStateOf("") }
     var cameraGranted by remember {
@@ -147,7 +146,7 @@ internal fun ImportSheetHost(
                 onDismiss()
             }
             ImportCommand.ToastClosed -> {
-                toast = ImportSheetLogic.TOAST_CLOSED
+                dev.qlutch.app.ui.showCapsule(ImportSheetLogic.TOAST_CLOSED)
                 onToast(ImportSheetLogic.TOAST_CLOSED)
             }
             ImportCommand.PickAlbum -> {
@@ -186,7 +185,7 @@ internal fun ImportSheetHost(
                 }
             }
             ImportCommand.Failed -> {
-                toast = ImportSheetLogic.TOAST_FAILED
+                dev.qlutch.app.ui.showCapsule(ImportSheetLogic.TOAST_FAILED)
                 onToast(ImportSheetLogic.TOAST_FAILED)
             }
             is ImportCommand.OpenRecording -> {
@@ -256,12 +255,6 @@ internal fun ImportSheetHost(
     LaunchedEffect(entry) {
         if (bridge.consumeFileLaunch()) bridge.dispatch(ImportEvent.File)
     }
-    LaunchedEffect(toast) {
-        if (toast.isEmpty()) return@LaunchedEffect
-        delay(1600)
-        toast = ""
-    }
-
     Box(Modifier.fillMaxSize()) {
         if (photoVisible) {
             PhotoFrame(state, preview, shots, cameraGranted, captureHandle, { bridge.removeShot(it) }) { bridge.dispatch(it) }
@@ -278,22 +271,6 @@ internal fun ImportSheetHost(
                     else -> Unit
                 }
             }
-        }
-        if (toast.isNotEmpty()) {
-            Text(
-                toast,
-                color = ink,
-                fontSize = 14.sp,
-                fontFamily = semi,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(top = 12.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            )
         }
     }
 }

@@ -16,6 +16,27 @@ struct RootView: View {
     @State private var pendingPack: String? = nil
 
     var body: some View {
+        ZStack {
+            phaseBody
+            TopToastHost()
+        }
+        .onOpenURL { url in
+            if let id = PackLink.parse(url) {
+                pendingPack = id
+                if phase == "home", !accessToken.isEmpty {
+                    packId = id
+                }
+            }
+        }
+        .onChange(of: phase) { _, next in
+            if next == "home", let pendingPack, !accessToken.isEmpty {
+                packId = pendingPack
+                self.pendingPack = nil
+            }
+        }
+    }
+
+    @ViewBuilder private var phaseBody: some View {
         Group {
             if phase == "splash" {
                 SplashView { phase = "welcome" }
@@ -37,20 +58,6 @@ struct RootView: View {
                 shell
             }
         }
-        .onOpenURL { url in
-            if let id = PackLink.parse(url) {
-                pendingPack = id
-                if phase == "home", !accessToken.isEmpty {
-                    packId = id
-                }
-            }
-        }
-        .onChange(of: phase) { _, next in
-            if next == "home", let pendingPack, !accessToken.isEmpty {
-                packId = pendingPack
-                self.pendingPack = nil
-            }
-        }
     }
 
     @State private var tab = ShellTab.home
@@ -64,15 +71,13 @@ struct RootView: View {
     @State private var packPickOpen = false
     @State private var selectedPackId: String? = nil
     @State private var catalogPacks: [CatalogPack] = []
-    @State private var devNotice = false
     @State private var learnMode = LearnMode.memory
     @State private var hidesDock = false
     @State private var tabContentWidth: CGFloat = 390
     @State private var tabSafeBottom: CGFloat = 0
 
     private func showDevNotice() {
-        devNotice = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { devNotice = false }
+        TopToastCenter.shared.showCapsule(ShellCopy.pendingDev)
     }
 
     private var shell: some View {
@@ -146,10 +151,6 @@ struct RootView: View {
                 )
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .zIndex(3)
-            }
-            if devNotice {
-                PendingToast(message: ShellCopy.pendingDev)
-                    .zIndex(4)
             }
             if !homeDrawer && !homeImport && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil && !hidesDock {
                 tabFooter

@@ -302,15 +302,14 @@ final class OtpTextField: UITextField {
 struct ClosedToast: View {
     let visible: Bool
     var body: some View {
-        if visible {
-            Text(FlowLogic.toastClosed)
-                .font(qlutchFont("NotoSansSC-SemiBold", 14))
-                .foregroundStyle(QlutchTone.white)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                .background(QlutchTone.ink)
-                .clipShape(Capsule())
-        }
+        Color.clear
+            .frame(width: 0, height: 0)
+            .onAppear {
+                if visible { TopToastCenter.shared.showCapsule(FlowLogic.toastClosed) }
+            }
+            .onChange(of: visible) { _, shown in
+                if shown { TopToastCenter.shared.showCapsule(FlowLogic.toastClosed) }
+            }
     }
 }
 

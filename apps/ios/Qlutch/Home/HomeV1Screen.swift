@@ -95,6 +95,12 @@ struct HomeV1Screen: View {
     @State private var drawer = false
     @State private var schoolOpen = false
     @State private var notice = ""
+
+    private func raise(_ text: String) {
+        notice = text
+        TopToastCenter.shared.showCapsule(text)
+    }
+
     @State private var importEntry: ImportEntry?
     @State private var recording: KnownPack?
     @State private var query = ""
@@ -128,7 +134,7 @@ struct HomeV1Screen: View {
                     packId: recording.id,
                     packTitle: recording.title,
                     onLeave: { self.recording = nil },
-                    onToast: { notice = $0 }
+                    onToast: { raise($0)}
                 )
             } else if let importEntry {
                 ImportSheetHost(
@@ -136,7 +142,7 @@ struct HomeV1Screen: View {
                     entry: importEntry,
                     knownPacks: knownPacks,
                     onDismiss: { self.importEntry = nil },
-                    onToast: { notice = $0 },
+                    onToast: { raise($0)},
                     onOpenRecording: { id, title in
                         self.recording = KnownPack(id: id, title: title)
                         self.importEntry = nil
@@ -144,10 +150,10 @@ struct HomeV1Screen: View {
                 )
             }
             if schoolOpen {
-                SchoolLockedPage(onBack: { setSchool(false) }, onPending: { notice = SchoolBoard.pending })
+                SchoolLockedPage(onBack: { setSchool(false) }, onPending: { raise(SchoolBoard.pending)})
             }
             if !notice.isEmpty {
-                PendingToast(message: notice).onTapGesture { notice = "" }
+                PendingToast(message: notice).onTapGesture { raise("")}
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -179,7 +185,7 @@ struct HomeV1Screen: View {
             } else {
                 if !continues.isEmpty {
                     gap(22, s)
-                    section("接着学", s) { notice = HomeV1Copy.seeAll }
+                    section("接着学", s) { raise(HomeV1Copy.seeAll)}
                     gap(13, s)
                     slideRow(HomeV1Spec.continueRow, HomeV1Spec.continueGap, s) {
                         ForEach(Array(continues.enumerated()), id: \.offset) { _, slide in
@@ -197,7 +203,7 @@ struct HomeV1Screen: View {
                 gap(22, s)
                 schoolCard(s)
                 gap(34, s)
-                section("英皇书院的热门卡组", s) { notice = HomeV1Copy.seeAll }
+                section("英皇书院的热门卡组", s) { raise(HomeV1Copy.seeAll)}
                 gap(18, s)
                 slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
                     hotCard("第 5 部分", "40 张卡片", "soki", HomeV1Art.hotFace, HomeV1Tone.blush, 16.1, s)
@@ -215,7 +221,7 @@ struct HomeV1Screen: View {
                 }
                 if !talks.isEmpty {
                     gap(35, s)
-                    section("最近聊天", s) { notice = HomeV1Copy.seeAll }
+                    section("最近聊天", s) { raise(HomeV1Copy.seeAll)}
                     gap(11, s)
                     slideRow(HomeV1Spec.recentRow, HomeV1Spec.recentGap, s) {
                         ForEach(Array(talks.enumerated()), id: \.offset) { _, slide in
@@ -312,7 +318,7 @@ struct HomeV1Screen: View {
                 scale: s,
                 widthPx: HomeV1Spec.learnCapsuleWidth(),
                 showEdge: false,
-                onDone: { notice = HomeV1Copy.learn }
+                onDone: { raise(HomeV1Copy.learn)}
             )
         }
         .padding(.horizontal, HomeV1Spec.pad * s)
@@ -431,7 +437,7 @@ struct HomeV1Screen: View {
                     showEdge: true,
                     iconSize: 24,
                     heightPx: 40.24,
-                    action: { notice = HomeV1Copy.join }
+                    action: { raise(HomeV1Copy.join)}
                 ) {
                     HomeV1Image(name: HomeV1Art.joystick, crop: true)
                 }
@@ -543,7 +549,7 @@ struct HomeV1Screen: View {
     }
 
     private func liveEntry(_ s: CGFloat) -> some View {
-        Button(action: { notice = HomeV1Copy.join }) {
+        Button(action: { raise(HomeV1Copy.join)}) {
             HStack(spacing: 12 * s) {
                 HomeV1Image(name: HomeV1Art.joystick, crop: true)
                     .frame(width: 40 * s, height: 40 * s)
@@ -575,7 +581,7 @@ struct HomeV1Screen: View {
     }
 
     private func searchEntry(_ s: CGFloat) -> some View {
-        Button(action: { notice = HomeV1Copy.search }) {
+        Button(action: { raise(HomeV1Copy.search)}) {
             HStack(spacing: 10 * s) {
                 HomeV1Image(name: HomeV1Art.globe)
                     .frame(width: 22.9 * s, height: 22.6 * s)
@@ -607,16 +613,16 @@ struct HomeV1Screen: View {
         PublicSidebar(
             accountName: live.userLabel,
             scale: scale,
-            onSearch: { notice = HomeV1Copy.search },
+            onSearch: { raise(HomeV1Copy.search)},
             onClose: { setDrawer(false) },
             items: [
-                SidebarEntry(title: "邀请好友", subtitle: "把 Qlutch 推荐给同学或同事", onClick: { notice = "邀请好友只留入口，分享链路不在本包"; setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .People))),
-                SidebarEntry(title: "设置", onClick: { notice = "设置入口已留，设置页不在本包"; setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .Settings))),
+                SidebarEntry(title: "邀请好友", subtitle: "把 Qlutch 推荐给同学或同事", onClick: { raise("邀请好友只留入口，分享链路不在本包"); setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .People))),
+                SidebarEntry(title: "设置", onClick: { raise("设置入口已留，设置页不在本包"); setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .Settings))),
             ],
             historyTitle: "历史",
             history: [
-                SidebarEntry(title: "错题复习", subtitle: "逐步讲解", onClick: { notice = "错题复习入口已留"; setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .Note))),
-                SidebarEntry(title: "最近对话", subtitle: "对话", onClick: { notice = "最近对话入口已留"; setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .Message))),
+                SidebarEntry(title: "错题复习", subtitle: "逐步讲解", onClick: { raise("错题复习入口已留"); setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .Note))),
+                SidebarEntry(title: "最近对话", subtitle: "对话", onClick: { raise("最近对话入口已留"); setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .Message))),
             ]
         ) {
             HomeAsset(name: HomeArt.sidebarAvatar, crop: true)

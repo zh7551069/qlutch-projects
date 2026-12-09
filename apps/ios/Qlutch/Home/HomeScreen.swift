@@ -53,7 +53,7 @@ struct HomeScreen: View {
             if schoolOpen {
                 SchoolLockedPage(
                     onBack: { setSchool(false) },
-                    onPending: { notice = SchoolBoard.pending }
+                    onPending: { notice = SchoolBoard.pending; TopToastCenter.shared.showCapsule(SchoolBoard.pending) }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -118,7 +118,7 @@ struct HomeScreen: View {
                     }
                 }
                 SchoolCardSection(onOpen: { setSchool(true) })
-                PopularPackSection(onPending: { notice = SchoolBoard.pending })
+                PopularPackSection(onPending: { notice = SchoolBoard.pending; TopToastCenter.shared.showCapsule(SchoolBoard.pending) })
                 section(HomeRules.titlePk, seeAll: true)
                 if let empty = view.pkEmpty {
                     emptyText(empty)

@@ -248,7 +248,7 @@ fun HomeScreen(
                 schoolOpen = true
                 onSchoolChange(true)
             },
-            onPending = { notice = SchoolBoard.pending },
+            onPending = { notice = SchoolBoard.pending; dev.qlutch.app.ui.showCapsule(SchoolBoard.pending) },
             onOpenPack = onOpenPack,
         )
         if (!drawer && !schoolOpen) {
@@ -331,7 +331,7 @@ fun HomeScreen(
                     schoolOpen = false
                     onSchoolChange(false)
                 },
-                onPending = { notice = SchoolBoard.pending },
+                onPending = { notice = SchoolBoard.pending; dev.qlutch.app.ui.showCapsule(SchoolBoard.pending) },
             )
         }
         if (notice == SchoolBoard.pending) {

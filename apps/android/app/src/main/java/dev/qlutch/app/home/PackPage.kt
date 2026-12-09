@@ -136,14 +136,12 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
     var knowledge by remember { mutableStateOf(false) }
     var sheetPacks by remember { mutableStateOf<List<KnownPack>>(emptyList()) }
     var practice by remember { mutableStateOf(false) }
-    var toast by remember { mutableStateOf(false) }
     var beginExpanded by remember { mutableStateOf(false) }
     var learnMode by remember { mutableStateOf(LearnMode.Memory) }
     var nodeBegin by remember { mutableStateOf(false) }
     var nodeIdle by remember { mutableStateOf(true) }
     var nodeTitle by remember { mutableStateOf("") }
     var pointPick by remember { mutableStateOf(false) }
-    var devNotice by remember { mutableStateOf(false) }
     var cardsExpanded by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
     var snap by remember { mutableStateOf(PackSnapshot()) }
@@ -171,24 +169,13 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
         val again = refreshed.authMessage
         if (!again.isNullOrEmpty()) onAuthExpired(again) else snap = refreshed
     }
-    LaunchedEffect(toast) {
-        if (toast) {
-            kotlinx.coroutines.delay(1600)
-            toast = false
-        }
-    }
-    LaunchedEffect(devNotice) {
-        if (devNotice) {
-            kotlinx.coroutines.delay(1600)
-            devNotice = false
-        }
-    }
     val openImport = {
         sheetPacks = PackPageLogic.sheetPacks(packId, snap.title)
         knowledge = false
         importing = true
     }
-    val ping = { toast = true }
+    val ping = { dev.qlutch.app.ui.showCapsule(PackPageLogic.TOAST_CLOSED) }
+    val showDev = { dev.qlutch.app.ui.showCapsule(ShellCopy.pendingDev) }
     val haptics = LocalHapticFeedback.current
     val startPointPick = {
         learnFlowHaptics(haptics)
@@ -210,7 +197,7 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
                 learnFlowHaptics(haptics)
                 nodeBegin = true
             }
-            LearnFlowNodeEntry.PARKED -> devNotice = true
+            LearnFlowNodeEntry.PARKED -> showDev()
         }
     }
     BackHandler(enabled = knowledge || importing || nodeBegin || pointPick) {
@@ -264,14 +251,13 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
         if (knowledge) {
             KnowledgeSheet(scale, onDismiss = { knowledge = false }, onImport = openImport, onClosed = ping)
         }
-        if (toast) Box(Modifier.align(Alignment.TopCenter).padding(top = d(72f, scale))) { ClosedToast(true) }
         if (importing) {
             ImportSheetHost(
                 accessToken = accessToken,
                 entry = ImportEntry.Plus,
                 knownPacks = sheetPacks,
                 onDismiss = { importing = false },
-                onToast = { toast = true },
+                onToast = { dev.qlutch.app.ui.showCapsule(it) },
                 onOpenRecording = { _, _ -> },
                 appendPackId = packId,
             )
@@ -296,11 +282,11 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
                         nodeBegin = false
                         practice = true
                     } else {
-                        devNotice = true
+                        showDev()
                     }
                 },
-                onLiveRow = { devNotice = true },
-                onParked = { devNotice = true },
+                onLiveRow = { showDev() },
+                onParked = { showDev() },
                 onDismiss = { nodeBegin = false },
             )
         }
@@ -323,14 +309,11 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
                     pointPick = false
                     nodeBegin = true
                 },
-                onStart = { devNotice = true },
-                onParked = { devNotice = true },
+                onStart = { showDev() },
+                onParked = { showDev() },
                 onBack = { pointPick = false },
                 onDismiss = { pointPick = false },
             )
-        }
-        if (devNotice) {
-            Box(Modifier.align(Alignment.TopCenter).padding(top = d(72f, scale))) { PendingToast(ShellCopy.pendingDev) }
         }
         if (practice) {
             PracticeFlow(accessToken, packId, snap.nodes, onLeave = { practice = false })

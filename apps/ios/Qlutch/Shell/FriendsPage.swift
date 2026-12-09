@@ -59,6 +59,12 @@ struct FriendsPage: View {
     @State private var draft = ""
     @State private var plus = false
     @State private var notice = ""
+
+    private func raise(_ text: String) {
+        notice = text
+        TopToastCenter.shared.showCapsule(text)
+    }
+
     @State private var chats: [ChatPreview] = []
     @State private var packs: [CatalogPack] = []
     @State private var conversationId = ""
@@ -133,9 +139,9 @@ struct FriendsPage: View {
         if surface == .gift { giftSheet }
     }
 
-    private func pending() { notice = ShellCopy.notStarted }
+    private func pending() { raise(ShellCopy.notStarted)}
     private func go(_ next: FriendsSurface) {
-        notice = ""
+        raise("")
         plus = false
         surface = next
     }
@@ -147,17 +153,17 @@ struct FriendsPage: View {
             chats = (loaded.value ?? []).map {
                 ChatPreview(id: $0.conversation_id, name: $0.title, preview: $0.preview, time: ShellRules.clockLabel($0.updated_at), art: HomeArt.avatarLin, peerId: nil)
             }
-        } else { notice = loaded.message }
+        } else { raise(loaded.message)}
         let catalog = await ShellRemote.mine(bearer: accessToken)
         if catalog.ok { packs = catalog.value ?? [] }
     }
 
     private func uploadImport(_ result: Result<URL, Error>, kind: String) async {
-        guard !conversationId.isEmpty else { notice = "找不到对应内容"; return }
-        guard case .success(let url) = result else { notice = "服务暂时不可用"; return }
+        guard !conversationId.isEmpty else { raise("找不到对应内容"); return }
+        guard case .success(let url) = result else { raise("服务暂时不可用"); return }
         let accessed = url.startAccessingSecurityScopedResource()
         defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url), !data.isEmpty else { notice = "服务暂时不可用"; return }
+        guard let data = try? Data(contentsOf: url), !data.isEmpty else { raise("服务暂时不可用"); return }
         let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? (kind == "image" ? "image/jpeg" : "text/plain")
         struct Ticket: Encodable { let kind: String; let content_type: String; let byte_size: Int }
         let issued = await ShellRemote.post("/v1/chats/\(conversationId)/attachments/upload-url", key: ShellRemote.freshKey(), bearer: accessToken, body: Ticket(kind: kind, content_type: type, byte_size: data.count))
@@ -166,14 +172,14 @@ struct FriendsPage: View {
               let uploadURL = root["upload_url"] as? String,
               let attachmentId = root["attachment_id"] as? String,
               let target = URL(string: uploadURL) else {
-            notice = issued.message.isEmpty ? "服务暂时不可用" : issued.message
+            raise(issued.message.isEmpty ? "服务暂时不可用" : issued.message)
             return
         }
         var headers: [String: String] = [:]
         if let listed = root["upload_headers"] as? [String: Any] {
             for (key, value) in listed { headers[key] = "\(value)" }
         }
-        guard await ShellRemote.put(target, headers: headers, data: data) else { notice = "服务暂时不可用"; return }
+        guard await ShellRemote.put(target, headers: headers, data: data) else { raise("服务暂时不可用"); return }
         struct Attach: Encodable { let attachment_id: String }
         await submit("/v1/chats/\(conversationId)/attachments", Attach(attachment_id: attachmentId))
     }
@@ -183,12 +189,12 @@ struct FriendsPage: View {
         let result = await ShellRemote.post(path, key: writeKey, bearer: accessToken, body: body)
         if result.ok {
             writeKey = ""
-            notice = ""
+            raise("")
             then()
         } else if ShellRules.insufficientCoins(result.code) {
             giftShort = true
         } else {
-            notice = result.message.isEmpty ? "服务暂时不可用" : result.message
+            raise(result.message.isEmpty ? "服务暂时不可用" : result.message)
         }
     }
 
@@ -227,7 +233,7 @@ struct FriendsPage: View {
             Spacer()
             if ShellRules.peerSubmittable(chat.peerId) {
                 Button {
-                    guard let peer = chat.peerId else { notice = "找不到对应内容"; return }
+                    guard let peer = chat.peerId else { raise("找不到对应内容"); return }
                     Task { await submit("/v1/social/greetings", SocialGreetingRequest(peer_account_id: peer)) }
                 } label: {
                     Text("打招呼").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.ink)
@@ -247,7 +253,7 @@ struct FriendsPage: View {
             conversationTitle = chat.name
             Task {
                 let loaded = await ShellRemote.messages(bearer: accessToken, conversationId: chat.id)
-                if loaded.ok { messages = loaded.value ?? [] } else { notice = loaded.message }
+                if loaded.ok { messages = loaded.value ?? [] } else { raise(loaded.message)}
                 go(.chat)
             }
         }
@@ -293,11 +299,11 @@ struct FriendsPage: View {
                         Button {
                             Task {
                                 let link = await ShellRemote.inviteLink(bearer: accessToken)
-                                guard link.ok, let url = link.value?.url else { notice = link.message; return }
+                                guard link.ok, let url = link.value?.url else { raise(link.message); return }
                                 if label == "复制链接" { UIPasteboard.general.string = url }
                                 else if label == "短信" { if let sms = URL(string: "sms:&body=\(url.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? url)") { await UIApplication.shared.open(sms) } }
-                                else if label == "分享到" { notice = url }
-                                else { notice = link.value?.qr_payload ?? url }
+                                else if label == "分享到" { raise(url)}
+                                else { raise(link.value?.qr_payload ?? url)}
                             }
                         } label: {
                             VStack {
@@ -318,7 +324,7 @@ struct FriendsPage: View {
                             Text(person.mutual).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                         }
                         Spacer()
-                        Button("邀请") { notice = "找不到对应内容" }
+                        Button("邀请") { raise("找不到对应内容")}
                             .font(qlutchFont("NotoSansSC-SemiBold", 13))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 14).frame(height: 32)
@@ -432,7 +438,7 @@ struct FriendsPage: View {
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(ShellTone.line, lineWidth: 1.5))
                 }
                 HStack {
-                    IconButton(mark: plus ? "×" : "+") { plus.toggle(); notice = "" }
+                    IconButton(mark: plus ? "×" : "+") { plus.toggle(); raise("")}
                     ShellSearchField(placeholder: "输入消息", text: $draft)
                         .onSubmit {
                             let body = draft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -516,12 +522,12 @@ struct FriendsPage: View {
             ShellPrimaryButton(label: "生成") {
                 Task {
                     if quizOnTopics {
-                        guard !pickedTopic.isEmpty else { notice = "缺少必填字段"; return }
+                        guard !pickedTopic.isEmpty else { raise("缺少必填字段"); return }
                         await submit("/v1/chats/\(conversationId)/quizzes", ChatQuizCreateRequest(scope: "topic", pack_id: nil, topic: pickedTopic)) { pending() }
                     } else if ShellRules.canOpenPack(pickedPack) {
                         await submit("/v1/chats/\(conversationId)/quizzes", ChatQuizCreateRequest(scope: "pack", pack_id: pickedPack, topic: nil)) { pending() }
                     } else {
-                        notice = "缺少必填字段"
+                        raise("缺少必填字段")
                     }
                 }
             }
@@ -536,7 +542,7 @@ struct FriendsPage: View {
                 pill(permission) { permissionOpen.toggle() }
                 Spacer()
                 Button("分享") {
-                    guard ShellRules.canOpenPack(pickedPack) else { notice = "缺少必填字段"; return }
+                    guard ShellRules.canOpenPack(pickedPack) else { raise("缺少必填字段"); return }
                     Task {
                         await submit("/v1/chats/\(conversationId)/pack-shares", ChatPackShareRequest(pack_id: pickedPack, permission: ShellRules.permissionCode(permission))) {
                             attached = true
@@ -564,7 +570,7 @@ struct FriendsPage: View {
                 }.buttonStyle(.plain)
             }
             ShellPrimaryButton(label: "分享知识包") {
-                guard ShellRules.canOpenPack(pickedPack) else { notice = "缺少必填字段"; return }
+                guard ShellRules.canOpenPack(pickedPack) else { raise("缺少必填字段"); return }
                 Task {
                     await submit("/v1/chats/\(conversationId)/pack-shares", ChatPackShareRequest(pack_id: pickedPack, permission: ShellRules.permissionCode(permission))) {
                         attached = true

@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -411,17 +412,11 @@ internal fun NotesField(value: String, onValueChange: (String) -> Unit) {
     )
 }
 
-/** U15 toast. Stays on the current page. */
+/** Closed-feature notice. The dark capsule is now the global top toast. */
 @Composable
 internal fun ClosedToast(visible: Boolean) {
-    if (!visible) return
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(100.dp))
-            .background(QlutchTone.ink)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-    ) {
-        Text(dev.qlutch.app.flow.FlowLogic.TOAST_CLOSED, style = qlutchText(14, QlutchTone.white, semi, FontWeight.SemiBold))
+    LaunchedEffect(visible) {
+        if (visible) showCapsule(dev.qlutch.app.flow.FlowLogic.TOAST_CLOSED)
     }
 }
 

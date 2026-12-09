@@ -125,6 +125,10 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
     var draft by rememberSaveable { mutableStateOf("") }
     var plus by rememberSaveable { mutableStateOf(false) }
     var notice by rememberSaveable { mutableStateOf("") }
+        fun flash(text: String) {
+            notice = text
+            dev.qlutch.app.ui.showCapsule(text)
+        }
     var conversationId by rememberSaveable { mutableStateOf("") }
     var conversationTitle by rememberSaveable { mutableStateOf("") }
     var sendKind by rememberSaveable { mutableStateOf("text") }
@@ -146,7 +150,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
         if (uri == null || conversationId.isEmpty()) return@rememberLauncherForActivityResult
         scope.launch {
             val sent = withContext(Dispatchers.IO) { uploadAttachment(context, remote, accessToken, conversationId, uri) }
-            if (sent.ok) notice = "" else relayFailure(sent.code, sent.message, onAuthExpired) { notice = it }
+            if (sent.ok) flash("") else relayFailure(sent.code, sent.message, onAuthExpired) { flash(it) }
         }
     }
 
@@ -158,7 +162,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                 chats = loaded.value.orEmpty().map {
                     ChatPreview(it.conversation_id, it.title, it.preview, ShellRules.clockLabel(it.updated_at), HomeArt.avatarLin)
                 }
-            } else relayFailure(loaded.code, loaded.message, onAuthExpired) { notice = it }
+            } else relayFailure(loaded.code, loaded.message, onAuthExpired) { flash(it)}
             val catalog = withContext(Dispatchers.IO) { remote.mine(accessToken) }
             if (catalog.ok) packs = catalog.value.orEmpty()
             else if (catalog.code == "AUTH_EXPIRED") onAuthExpired(catalog.message.ifBlank { "登录已失效" })
@@ -167,10 +171,10 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
 
     LaunchedEffect(accessToken) { reloadChats() }
 
-    fun notStarted() { notice = ShellCopy.notStarted }
+    fun notStarted() { flash(ShellCopy.notStarted)}
 
     fun go(next: FriendsSurface) {
-        notice = ""
+        flash("")
         plus = false
         surface = next
     }
@@ -180,18 +184,18 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
         conversationTitle = chat.name
         scope.launch {
             val loaded = withContext(Dispatchers.IO) { remote.messages(accessToken, chat.id) }
-            if (loaded.ok) messages = loaded.value.orEmpty() else relayFailure(loaded.code, loaded.message, onAuthExpired) { notice = it }
+            if (loaded.ok) messages = loaded.value.orEmpty() else relayFailure(loaded.code, loaded.message, onAuthExpired) { flash(it)}
         }
         go(FriendsSurface.Chat)
     }
 
-    fun submit(path: String, json: String, onFail: (String, String) -> Unit = { code, message -> relayFailure(code, message, onAuthExpired) { notice = it } }, onOk: () -> Unit) {
+    fun submit(path: String, json: String, onFail: (String, String) -> Unit = { code, message -> relayFailure(code, message, onAuthExpired) { flash(it)} }, onOk: () -> Unit) {
         val key = writeKey.ifBlank { remote.freshKey().also { writeKey = it } }
         scope.launch {
             val result = withContext(Dispatchers.IO) { remote.post(path, key, accessToken, json) }
             if (result.ok) {
                 writeKey = ""
-                notice = ""
+                flash("")
                 onOk()
             } else onFail(result.code, result.message)
         }
@@ -208,7 +212,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                 onSearch = { keyboard = true; go(FriendsSurface.Search) },
                 onChat = { openChat(it) },
                 onWave = { peer ->
-                    if (!ShellRules.peerSubmittable(peer)) notice = "找不到对应内容"
+                    if (!ShellRules.peerSubmittable(peer)) flash("找不到对应内容")
                     else submit("/v1/social/greetings", JSONObject().put("peer_account_id", peer).toString()) {}
                 },
                 onCreate = { go(FriendsSurface.Create) },
@@ -234,7 +238,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                     scope.launch {
                         val link = withContext(Dispatchers.IO) { remote.inviteLink(accessToken) }
                         if (!link.ok || link.value == null) {
-                            relayFailure(link.code, link.message, onAuthExpired) { notice = it }
+                            relayFailure(link.code, link.message, onAuthExpired) { flash(it)}
                             return@launch
                         }
                         qr = link.value.qr_payload
@@ -244,7 +248,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                     scope.launch {
                         val link = withContext(Dispatchers.IO) { remote.inviteLink(accessToken) }
                         val url = link.value?.url
-                        if (!link.ok || url.isNullOrEmpty()) relayFailure(link.code, link.message, onAuthExpired) { notice = it }
+                        if (!link.ok || url.isNullOrEmpty()) relayFailure(link.code, link.message, onAuthExpired) { flash(it)}
                         else {
                             val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
                             clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("invite", url))
@@ -255,7 +259,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                     scope.launch {
                         val link = withContext(Dispatchers.IO) { remote.inviteLink(accessToken) }
                         val url = link.value?.url
-                        if (!link.ok || url.isNullOrEmpty()) relayFailure(link.code, link.message, onAuthExpired) { notice = it }
+                        if (!link.ok || url.isNullOrEmpty()) relayFailure(link.code, link.message, onAuthExpired) { flash(it)}
                         else context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).putExtra("sms_body", url))
                     }
                 },
@@ -263,11 +267,11 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                     scope.launch {
                         val link = withContext(Dispatchers.IO) { remote.inviteLink(accessToken) }
                         val url = link.value?.url
-                        if (!link.ok || url.isNullOrEmpty()) relayFailure(link.code, link.message, onAuthExpired) { notice = it }
+                        if (!link.ok || url.isNullOrEmpty()) relayFailure(link.code, link.message, onAuthExpired) { flash(it)}
                         else context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url), "分享到"))
                     }
                 },
-                onPerson = { notice = "找不到对应内容" },
+                onPerson = { flash("找不到对应内容")},
             )
             chatBehind -> ChatBody(
                 dock = dock,
@@ -303,7 +307,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                         go(FriendsSurface.Gift)
                     }
                 },
-                onPlus = { plus = !plus; notice = "" },
+                onPlus = { plus = !plus; flash("")},
                 onNotStarted = { notStarted() },
             )
             surface == FriendsSurface.Files -> FilesBody(
@@ -363,13 +367,13 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                     val body = JSONObject()
                     if (quizTopics) {
                         if (pickedTopic.isBlank()) {
-                            notice = "缺少必填字段"
+                            flash("缺少必填字段")
                             return@QuizSheet
                         }
                         body.put("scope", "topic").put("topic", pickedTopic)
                     } else {
                         if (!ShellRules.canOpenPack(pickedPack)) {
-                            notice = "缺少必填字段"
+                            flash("缺少必填字段")
                             return@QuizSheet
                         }
                         body.put("scope", "pack").put("pack_id", pickedPack)
@@ -390,7 +394,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                 onPick = { pickedPack = it; packPicked = true },
                 onShare = {
                     if (!ShellRules.canOpenPack(pickedPack)) {
-                        notice = "缺少必填字段"
+                        flash("缺少必填字段")
                         return@ShareSheet
                     }
                     submit(
@@ -417,7 +421,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                         onOk = { go(FriendsSurface.Chat) },
                         onFail = { code, message ->
                             giftShort = ShellRules.insufficientCoins(code)
-                            if (!giftShort) relayFailure(code, message, onAuthExpired) { notice = it }
+                            if (!giftShort) relayFailure(code, message, onAuthExpired) { flash(it)}
                         },
                     )
                 },

@@ -102,7 +102,9 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             MaterialTheme {
-                Shell(accessToken)
+                dev.qlutch.app.ui.QlutchSurface {
+                    Shell(accessToken)
+                }
             }
         }
     }
@@ -129,17 +131,10 @@ private fun Shell(accessToken: String) {
     var packPickOpen by remember { mutableStateOf(false) }
     var selectedPackId by remember { mutableStateOf<String?>(null) }
     var catalogPacks by remember { mutableStateOf<List<CatalogPack>>(emptyList()) }
-    var devNotice by remember { mutableStateOf(false) }
     var learnMode by remember { mutableStateOf(LearnMode.Memory) }
     val haptics = LocalHapticFeedback.current
     val remote = remember { ShellRemote(ApiConfig.BASE_URL) }
-    fun showDevNotice() { devNotice = true }
-    LaunchedEffect(devNotice) {
-        if (devNotice) {
-            delay(1600)
-            devNotice = false
-        }
-    }
+    fun showDevNotice() { dev.qlutch.app.ui.showCapsule(ShellCopy.pendingDev) }
     var openedPack by remember { mutableStateOf<String?>(null) }
     var hideDock by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
@@ -258,9 +253,6 @@ private fun Shell(accessToken: String) {
                 onStart = { showDevNotice() },
                 onDismiss = { packPickOpen = false },
             )
-        }
-        if (devNotice) {
-            Box(Modifier.align(Alignment.Center).zIndex(4f)) { PendingToast(ShellCopy.pendingDev) }
         }
         if (!homeDrawer && !homeImport && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty() && !hideDock) {
             TabFooter(selected, bottomInset) { selected = it }

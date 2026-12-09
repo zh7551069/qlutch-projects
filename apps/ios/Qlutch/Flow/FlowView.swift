@@ -32,7 +32,6 @@ struct FlowView: View {
     @State private var busy = false
     @State private var sheet = ""
     @State private var search = ""
-    @State private var toast = false
     @State private var waitStart: Date?
     @State private var releasedHome = false
     @State private var waitEntry = 0
@@ -64,13 +63,6 @@ struct FlowView: View {
             }
             .frame(maxWidth: 390)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if toast {
-                VStack {
-                    Spacer()
-                    ClosedToast(visible: true).padding(.bottom, 75)
-                }
-                .allowsHitTesting(false)
-            }
             if sheet == "region" { regionSheet }
             if sheet == "language" { languageSheet }
         }
@@ -141,14 +133,13 @@ struct FlowView: View {
                 .padding(.top, 16)
                 PrimaryButton(label: "继续", enabled: FlowLogic.phoneContinueEnabled(phone) && !busy) { sendCode(pushOtp: true) }
                     .padding(.top, 16)
-                if !error.isEmpty { Text(error).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.footer).padding(.top, 8) }
             }
             .padding(.horizontal, 16)
             Spacer(minLength: 0)
             VStack(spacing: 12) {
                 Text("其他方式").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.slate)
-                ClosedChannel(label: "使用微信登录", mark: "微") { showToast() }
-                ClosedChannel(label: "使用支付宝登录", mark: "支") { showToast() }
+                ClosedChannel(label: "使用微信登录", mark: "微") { showClosed() }
+                ClosedChannel(label: "使用支付宝登录", mark: "支") { showClosed() }
                 LanguageChip(label: locale == FlowLogic.localeHant ? "繁体中文" : "简体中文") {
                     search = ""; sheet = "language"
                 }
@@ -178,7 +169,6 @@ struct FlowView: View {
                 .frame(width: 328, height: 56)
                 Text(FlowLogic.sentToLine(hint: hint, region: region, digits: phone))
                     .font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(QlutchTone.slate)
-                if !error.isEmpty { Text(error).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.footer) }
             }
             .padding(.top, 88)
             Spacer()
@@ -201,7 +191,6 @@ struct FlowView: View {
                 .font(qlutchFont("NotoSansSC-Regular", 16))
                 .multilineTextAlignment(.center)
                 .padding(.top, 12)
-            if !error.isEmpty { Text(error).foregroundStyle(QlutchTone.footer).padding(.top, 8) }
             Spacer()
             VStack(spacing: 16) {
                 PrimaryButton(label: "创建账号", enabled: !busy) {
@@ -234,7 +223,6 @@ struct FlowView: View {
                 Task { await write(stepId: "nickname", nickname: nickname.trimmingCharacters(in: .whitespacesAndNewlines), answer: nil) }
             }
             .padding(.horizontal, 16).padding(.top, 16)
-            if !error.isEmpty { Text(error).padding(.horizontal, 16).padding(.top, 8) }
             Spacer()
         }
     }
@@ -349,7 +337,6 @@ struct FlowView: View {
                         }
                     }
                 }
-                if !error.isEmpty { Text(error).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.footer) }
             }
             .padding(.horizontal, 16)
             Spacer()
@@ -502,8 +489,8 @@ struct FlowView: View {
                     }
                     .frame(width: 358)
                     HStack(spacing: 12) {
-                        chip("抖音", icon: "flow_icon_douyin", offsetY: 0) { showToast() }
-                        chip("B站", icon: "flow_icon_bilibili", offsetY: 4) { showToast() }
+                        chip("抖音", icon: "flow_icon_douyin", offsetY: 0) { showClosed() }
+                        chip("B站", icon: "flow_icon_bilibili", offsetY: 4) { showClosed() }
                     }
                     .frame(width: 358)
                     chip("粘贴笔记", icon: "flow_icon_paste", offsetY: 4) { push(.paste) }.frame(width: 358)
@@ -632,7 +619,7 @@ struct FlowView: View {
                     waitRetryable = false
                     waitMessage = ""
                     error = ""
-                case .err(_, let code):
+                case .err(_, let code, _):
                     error = FlowLogic.sourcePageError(code)
                 case .transport(let reason):
                     error = reason
@@ -749,11 +736,9 @@ struct FlowView: View {
         stack.append(route)
         route = next
         error = ""
-        toast = false
     }
 
     private func back() {
-        toast = false
         if case .wait = route {
             resetWaitSession()
             error = ""
@@ -763,9 +748,18 @@ struct FlowView: View {
         }
     }
 
-    private func showToast() {
-        toast = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { toast = false }
+    private func showClosed() {
+        TopToastCenter.shared.showCapsule(FlowLogic.toastClosed)
+    }
+
+    private func present(code: String, message: String, transport: Bool) {
+        if transport {
+            TopToastCenter.shared.show(TopToastLogic.transportToast())
+            return
+        }
+        if let signal = TopToastLogic.authToast(code: code, serverMessage: message) {
+            TopToastCenter.shared.show(signal)
+        }
     }
 
     private func sendCode(pushOtp: Bool) {
@@ -786,12 +780,12 @@ struct FlowView: View {
                     hint = body.destination_hint
                     code = ""
                     if pushOtp { push(.otp) }
-                case .err(_, let code):
+                case .err(_, let code, let message):
                     if code == "AUTH_ACCOUNT_NOT_FOUND" { push(.noAccount) }
                     else if code == "AUTH_ACCOUNT_EXISTS" { self.mode = FlowLogic.purposeLogin }
-                    else { error = code }
-                case .transport(let reason):
-                    error = reason
+                    else { present(code: code, message: message, transport: false) }
+                case .transport:
+                    present(code: "", message: "", transport: true)
                 }
             }
         }
@@ -807,6 +801,7 @@ struct FlowView: View {
                 busy = false
                 switch outcome {
                 case .ok(let session):
+                    TopToastCenter.shared.show(TopToastLogic.loginSuccessToast())
                     bearer = session.access_token
                     if session.next_step == FlowLogic.nextOnboarding {
                         Task {
@@ -820,11 +815,11 @@ struct FlowView: View {
                     } else {
                         follow(session.next_step)
                     }
-                case .err(_, let codeName):
+                case .err(_, let codeName, let message):
                     if ["AUTH_OTP_INVALID", "AUTH_OTP_EXPIRED", "AUTH_OTP_MAX_ATTEMPTS"].contains(codeName) { code = "" }
-                    error = codeName
-                case .transport(let reason):
-                    error = reason
+                    present(code: codeName, message: message, transport: false)
+                case .transport:
+                    present(code: "", message: "", transport: true)
                 }
             }
         }
@@ -843,8 +838,10 @@ struct FlowView: View {
                 } else {
                     push(FlowLogic.placeForOnboarding(state.current_step_id))
                 }
-            case .err(_, let code): error = code
-            case .transport(let reason): error = reason
+            case .err(_, let code, let message):
+                present(code: code, message: message, transport: false)
+            case .transport:
+                present(code: "", message: "", transport: true)
             }
         }
     }
@@ -909,7 +906,7 @@ struct FlowView: View {
     private func callError<T>(_ result: CallResult<T>) -> String {
         switch result {
         case .ok: return ""
-        case .err(_, let code): return code
+        case .err(_, let code, _): return code
         case .transport(let reason): return reason
         }
     }
@@ -944,7 +941,7 @@ struct FlowView: View {
                 switch outcome {
                 case .ok(let body):
                     applySkip(body.next_step)
-                case .err(_, let code):
+                case .err(_, let code, _):
                     busy = false
                     error = code
                 case .transport(let reason):
@@ -965,7 +962,7 @@ struct FlowView: View {
                     case .ok(let body):
                         stack = []
                         route = FlowLogic.placeForOnboarding(body.current_step_id)
-                    case .err(_, let code):
+                    case .err(_, let code, _):
                         error = code
                     case .transport(let reason):
                         error = reason

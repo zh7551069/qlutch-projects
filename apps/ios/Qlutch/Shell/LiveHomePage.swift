@@ -6,8 +6,6 @@ struct LiveHomePage: View {
     @State private var opponent = Opponent.zhou
     @State private var span = BoardSpan.week
     @State private var expanded = -1
-    @State private var toast = false
-
     var body: some View {
         ZStack {
             ScrollView {
@@ -24,9 +22,6 @@ struct LiveHomePage: View {
                 .padding(.bottom, 130)
             }
             .background(ShellTone.page)
-            if toast {
-                PendingToast().onTapGesture { toast = false }
-            }
         }
         .task(id: accessToken) {
             let account = await loadShellAccount(accessToken: accessToken)
@@ -39,7 +34,7 @@ struct LiveHomePage: View {
             iconChip(LiveArt.egg, LiveHomeRules.eggText(), "彩蛋")
             iconChip(LiveArt.coin, LiveHomeRules.coinsText(coins), "金币")
             iconChip(LiveArt.torch, LiveHomeRules.cooldownText(), "冷却")
-            Button { toast = true } label: { iconChip(LiveArt.live, "Live", "Live") }.buttonStyle(.plain)
+            Button { TopToastCenter.shared.showCapsule(ShellCopy.pending) } label: { iconChip(LiveArt.live, "Live", "Live") }.buttonStyle(.plain)
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -84,7 +79,7 @@ struct LiveHomePage: View {
                 fighter(LiveHomeRules.opponentName(opponent), LiveHomeRules.opponentArt(opponent), true)
             }
             Text(LiveHomeRules.onlineDemo).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
-            ShellPrimaryButton(label: LiveHomeRules.startChallenge) { toast = true }
+            ShellPrimaryButton(label: LiveHomeRules.startChallenge) { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
         }
         .padding(16)
         .background(Color.white)
@@ -124,7 +119,7 @@ struct LiveHomePage: View {
                     Text("金字塔原理").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                 }
                 Spacer()
-                Button { toast = true } label: {
+                Button { TopToastCenter.shared.showCapsule(ShellCopy.pending) } label: {
                     Text(LiveHomeRules.acceptInvite).font(qlutchFont("NotoSansSC-ExtraBold", 13)).foregroundStyle(ShellTone.ink)
                         .padding(.horizontal, 12).padding(.vertical, 8)
                         .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
@@ -142,7 +137,7 @@ struct LiveHomePage: View {
             HStack {
                 Text("好友推荐").font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(ShellTone.ink)
                 Spacer()
-                Button("查看全部") { toast = true }.font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted).buttonStyle(.plain)
+                Button("查看全部") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted).buttonStyle(.plain)
             }
             HStack(spacing: 10) {
                 ForEach(LiveHomeRules.recommends, id: \.name) { person in
@@ -150,7 +145,7 @@ struct LiveHomePage: View {
                         ShellAsset(name: person.art, crop: true).frame(width: 56, height: 56).clipShape(Circle())
                         Text(person.name).font(qlutchFont("NotoSansSC-ExtraBold", 14)).foregroundStyle(ShellTone.ink)
                         Text(person.since).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
-                        Button("关注") { toast = true }
+                        Button("关注") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
                             .font(qlutchFont("NotoSansSC-ExtraBold", 12))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 12).padding(.vertical, 6)
@@ -195,7 +190,7 @@ struct LiveHomePage: View {
                 .background(row.selfRow ? ShellTone.mint : Color.white)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
             }
-            ShellSecondaryButton(label: "查找好友") { toast = true }
+            ShellSecondaryButton(label: "查找好友") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
         }
         .padding(.horizontal, 16)
     }
@@ -215,7 +210,7 @@ struct LiveHomePage: View {
             HStack {
                 Text("你的学习组").font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(ShellTone.ink)
                 Spacer()
-                IconButton(mark: "+", action: { toast = true })
+                IconButton(mark: "+", action: { TopToastCenter.shared.showCapsule(ShellCopy.pending) })
             }
             VStack(spacing: 8) {
                 HStack(spacing: -8) {
@@ -225,13 +220,13 @@ struct LiveHomePage: View {
                 }
                 Text(LiveHomeRules.emptyStudyTitle).font(qlutchFont("NotoSansSC-ExtraBold", 16)).foregroundStyle(ShellTone.ink)
                 Text(LiveHomeRules.emptyStudySub).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
-                ShellPrimaryButton(label: LiveHomeRules.createGroup) { toast = true }
+                ShellPrimaryButton(label: LiveHomeRules.createGroup) { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
             }
             .frame(maxWidth: .infinity)
             .padding(16)
             .background(Color.white)
             .clipShape(RoundedRectangle(cornerRadius: 20))
-            Button { toast = true } label: {
+            Button { TopToastCenter.shared.showCapsule(ShellCopy.pending) } label: {
                 HStack {
                     ShellAsset(name: LiveArt.zhe, crop: true).frame(width: 40, height: 40).clipShape(Circle())
                     VStack(alignment: .leading) {
@@ -249,7 +244,7 @@ struct LiveHomePage: View {
     }
 
     private var leagueRow: some View {
-        Button { toast = true } label: {
+        Button { TopToastCenter.shared.showCapsule(ShellCopy.pending) } label: {
             HStack {
                 ShellAsset(name: LiveArt.league).frame(width: 44, height: 44)
                 VStack(alignment: .leading) {

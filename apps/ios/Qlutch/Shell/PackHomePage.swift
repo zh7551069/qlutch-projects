@@ -38,6 +38,12 @@ struct PackHomePage: View {
     @State private var copyName = "「金字塔原理」副本"
     @State private var schoolQuery = ""
     @State private var notice = ""
+
+    private func raise(_ text: String) {
+        notice = text
+        TopToastCenter.shared.showCapsule(text)
+    }
+
     @State private var loadedMine: [DemoDeck] = []
     @State private var publicRows: [DemoDeck] = []
     @State private var officialRows: [DemoDeck] = []
@@ -74,8 +80,8 @@ struct PackHomePage: View {
         .task(id: "\(accessToken)|\(levelId)|\(subjectId)|\(schoolId)") { await reload() }
     }
 
-    private func pending() { notice = ShellCopy.notStarted }
-    private func open(_ next: PackOverlay) { notice = ""; overlay = next }
+    private func pending() { raise(ShellCopy.notStarted)}
+    private func open(_ next: PackOverlay) { raise(""); overlay = next }
 
     private func reload() async {
         guard !accessToken.isEmpty else { return }
@@ -83,9 +89,9 @@ struct PackHomePage: View {
         let publicList = await ShellRemote.publicCatalog(bearer: accessToken, levelId: levelId, subjectId: subjectId, schoolId: schoolId)
         let official = await ShellRemote.official(bearer: accessToken)
         let filterLoad = await ShellRemote.filters(bearer: accessToken)
-        if mine.ok { loadedMine = (mine.value ?? []).map(deckOf) } else { notice = mine.message }
-        if publicList.ok { publicRows = (publicList.value ?? []).map(deckOf) } else { notice = publicList.message }
-        if official.ok { officialRows = (official.value ?? []).map(deckOf) } else { notice = official.message }
+        if mine.ok { loadedMine = (mine.value ?? []).map(deckOf) } else { raise(mine.message)}
+        if publicList.ok { publicRows = (publicList.value ?? []).map(deckOf) } else { raise(publicList.message)}
+        if official.ok { officialRows = (official.value ?? []).map(deckOf) } else { raise(official.message)}
         if filterLoad.ok { filters = filterLoad.value }
     }
 
@@ -96,11 +102,11 @@ struct PackHomePage: View {
             : await ShellRemote.post(path, key: writeKey, bearer: accessToken, body: body)
         if result.ok {
             writeKey = ""
-            notice = ""
+            raise("")
             open(.none)
             await reload()
         } else {
-            notice = result.message.isEmpty ? "服务暂时不可用" : result.message
+            raise(result.message.isEmpty ? "服务暂时不可用" : result.message)
         }
     }
 
@@ -118,7 +124,7 @@ struct PackHomePage: View {
                 CooldownChip()
                 LiveChip(label: "Live", art: HomeArt.fabGamepad, action: onLive)
                 IconButton(mark: "⌕") {
-                    if tab == .mine { keyboard = true; open(.search) } else { notice = ShellCopy.pending }
+                    if tab == .mine { keyboard = true; open(.search) } else { raise(ShellCopy.pending)}
                 }
             }.padding(.horizontal, 16).frame(height: 56)
         }

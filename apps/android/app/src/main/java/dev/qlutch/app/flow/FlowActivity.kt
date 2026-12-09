@@ -103,7 +103,15 @@ import dev.qlutch.app.ui.BackButton
 import dev.qlutch.app.ui.BackOnlyTopBar
 import dev.qlutch.app.ui.ChoiceRow
 import dev.qlutch.app.ui.ClosedChannel
-import dev.qlutch.app.ui.ClosedToast
+import dev.qlutch.app.ui.QlutchSurface
+import dev.qlutch.app.ui.TopToastCenter
+import dev.qlutch.app.ui.TopToastKind
+import dev.qlutch.app.ui.TopToastSignal
+import dev.qlutch.app.ui.authToast
+import dev.qlutch.app.ui.loginSuccessToast
+import dev.qlutch.app.ui.showCapsule
+import dev.qlutch.app.ui.transportToast
+import dev.qlutch.app.ui.userFacingMessage
 import dev.qlutch.app.ui.FlagMark
 import dev.qlutch.app.ui.FlowTopBar
 import dev.qlutch.app.ui.FooterNote
@@ -138,6 +146,7 @@ class FlowActivity : ComponentActivity() {
         val purpose = intent.getStringExtra(EXTRA_PURPOSE) ?: FlowLogic.PURPOSE_REGISTER
         val notice = intent.getStringExtra(EXTRA_NOTICE).orEmpty()
         setContent {
+            QlutchSurface {
             NewUserFlow(
                 purpose = purpose,
                 initialError = notice,
@@ -148,6 +157,7 @@ class FlowActivity : ComponentActivity() {
                 },
                 onLeave = { finish() },
             )
+            }
         }
     }
 
@@ -188,11 +198,15 @@ private fun NewUserFlow(
     var notices by remember { mutableStateOf(true) }
     var permissionsSeen by remember { mutableStateOf(false) }
     var bearer by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf(initialError) }
+    var error by remember { mutableStateOf("") }
+    LaunchedEffect(initialError) {
+        if (initialError.isNotBlank()) {
+            TopToastCenter.show(TopToastSignal(TopToastKind.Error, userFacingMessage("", initialError)))
+        }
+    }
     var busy by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
-    var toast by remember { mutableStateOf(false) }
     var jobId by remember { mutableStateOf("") }
     var packId by remember { mutableStateOf("") }
     var materialId by remember { mutableStateOf("") }
@@ -202,13 +216,11 @@ private fun NewUserFlow(
         backStack = backStack + place
         place = next
         error = ""
-        toast = false
     }
 
     fun go(next: FlowPlace) {
         place = next
         error = ""
-        toast = false
     }
 
     fun resetWaitSession() {
@@ -219,7 +231,6 @@ private fun NewUserFlow(
     }
 
     fun back() {
-        toast = false
         if (place.route == FlowRoute.WAIT) {
             resetWaitSession()
             error = ""
@@ -262,6 +273,14 @@ private fun NewUserFlow(
         waitGeneration += 1
         error = ""
         push(FlowPlace(FlowRoute.WAIT, stepIndex = 7, waitSource = source))
+    }
+
+    fun present(outcome: ApiOutcome<*>) {
+        when (outcome) {
+            is ApiOutcome.Ok -> Unit
+            is ApiOutcome.Err -> authToast(outcome.code, outcome.message)?.let { TopToastCenter.show(it) }
+            is ApiOutcome.Transport -> TopToastCenter.show(transportToast())
+        }
     }
 
     fun showFailure(outcome: ApiOutcome<*>) {
@@ -372,13 +391,6 @@ private fun NewUserFlow(
         }.start()
     }
 
-    LaunchedEffect(toast) {
-        if (toast) {
-            delay(2000)
-            toast = false
-        }
-    }
-
     Board(
         overlay = {
             if (sheet == "region") {
@@ -424,17 +436,6 @@ private fun NewUserFlow(
                     }
                 }
             }
-            if (sheet.isEmpty()) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.ime)
-                        .padding(bottom = 75.dp),
-                    contentAlignment = Alignment.BottomCenter,
-                ) {
-                    ClosedToast(toast)
-                }
-            }
         },
     ) {
         when (place.route) {
@@ -449,7 +450,7 @@ private fun NewUserFlow(
                 onPhone = { phone = FlowLogic.phoneDigits(it) },
                 onRegionSheet = { search = ""; sheet = "region" },
                 onLanguageSheet = { search = ""; sheet = "language" },
-                onClosed = { toast = true },
+                onClosed = { showCapsule(FlowLogic.TOAST_CLOSED) },
                 onContinue = {
                     if (!FlowLogic.phoneContinueEnabled(phone) || busy) return@AuthScreen
                     busy = true
@@ -467,9 +468,9 @@ private fun NewUserFlow(
                                 is ApiOutcome.Err -> when (outcome.code) {
                                     "AUTH_ACCOUNT_NOT_FOUND" -> push(FlowPlace(FlowRoute.NO_ACCOUNT))
                                     "AUTH_ACCOUNT_EXISTS" -> mode = FlowLogic.PURPOSE_LOGIN
-                                    else -> error = outcome.code
+                                    else -> present(outcome)
                                 }
-                                is ApiOutcome.Transport -> error = outcome.reason
+                                is ApiOutcome.Transport -> present(outcome)
                             }
                         }
                     }.start()
@@ -492,6 +493,7 @@ private fun NewUserFlow(
                             busy = false
                             when (outcome) {
                                 is ApiOutcome.Ok -> {
+                                    TopToastCenter.show(loginSuccessToast())
                                     bearer = outcome.value.access_token
                                     if (outcome.value.next_step == FlowLogic.NEXT_ONBOARDING) {
                                         Thread {
@@ -510,9 +512,9 @@ private fun NewUserFlow(
                                     if (outcome.code == "AUTH_OTP_INVALID" || outcome.code == "AUTH_OTP_EXPIRED" || outcome.code == "AUTH_OTP_MAX_ATTEMPTS") {
                                         code = ""
                                     }
-                                    error = outcome.code
+                                    present(outcome)
                                 }
-                                is ApiOutcome.Transport -> error = outcome.reason
+                                is ApiOutcome.Transport -> present(outcome)
                             }
                         }
                     }.start()
@@ -530,8 +532,8 @@ private fun NewUserFlow(
                                     code = ""
                                     error = ""
                                 }
-                                is ApiOutcome.Err -> error = outcome.code
-                                is ApiOutcome.Transport -> error = outcome.reason
+                                is ApiOutcome.Err -> present(outcome)
+                                is ApiOutcome.Transport -> present(outcome)
                             }
                         }
                     }.start()
@@ -555,8 +557,8 @@ private fun NewUserFlow(
                                     code = ""
                                     push(FlowPlace(FlowRoute.OTP))
                                 }
-                                is ApiOutcome.Err -> error = outcome.code
-                                is ApiOutcome.Transport -> error = outcome.reason
+                                is ApiOutcome.Err -> present(outcome)
+                                is ApiOutcome.Transport -> present(outcome)
                             }
                         }
                     }.start()
@@ -581,8 +583,8 @@ private fun NewUserFlow(
                             busy = false
                             when (outcome) {
                                 is ApiOutcome.Ok -> advanceOnboarding(outcome.value)
-                                is ApiOutcome.Err -> error = outcome.code
-                                is ApiOutcome.Transport -> error = outcome.reason
+                                is ApiOutcome.Err -> present(outcome)
+                                is ApiOutcome.Transport -> present(outcome)
                             }
                         }
                     }.start()
@@ -606,8 +608,8 @@ private fun NewUserFlow(
                             busy = false
                             when (outcome) {
                                 is ApiOutcome.Ok -> advanceOnboarding(outcome.value)
-                                is ApiOutcome.Err -> error = outcome.code
-                                is ApiOutcome.Transport -> error = outcome.reason
+                                is ApiOutcome.Err -> present(outcome)
+                                is ApiOutcome.Transport -> present(outcome)
                             }
                         }
                     }.start()
@@ -631,8 +633,8 @@ private fun NewUserFlow(
                                     busy = false
                                     when (outcome) {
                                         is ApiOutcome.Ok -> advanceOnboarding(outcome.value)
-                                        is ApiOutcome.Err -> error = outcome.code
-                                        is ApiOutcome.Transport -> error = outcome.reason
+                                        is ApiOutcome.Err -> present(outcome)
+                                        is ApiOutcome.Transport -> present(outcome)
                                     }
                                 }
                             }.start()
@@ -647,8 +649,8 @@ private fun NewUserFlow(
                                 busy = false
                                 when (outcome) {
                                     is ApiOutcome.Ok -> advanceOnboarding(outcome.value)
-                                    is ApiOutcome.Err -> error = outcome.code
-                                    is ApiOutcome.Transport -> error = outcome.reason
+                                    is ApiOutcome.Err -> present(outcome)
+                                    is ApiOutcome.Transport -> present(outcome)
                                 }
                             }
                         }.start()
@@ -691,7 +693,7 @@ private fun NewUserFlow(
                 onUpload = { bytes, type, name ->
                     submitMaterial("file", type, bytes, name, FlowRoute.MORE)
                 },
-                onClosed = { toast = true },
+                onClosed = { showCapsule(FlowLogic.TOAST_CLOSED) },
                 onPaste = { push(FlowPlace(FlowRoute.PASTE, stepIndex = 7)) },
                 error = error,
                 busy = busy,
@@ -863,10 +865,6 @@ private fun AuthScreen(
             )
             Spacer(Modifier.height(16.dp))
             PrimaryButton("继续", enabled = FlowLogic.phoneContinueEnabled(phone) && !busy, onClick = onContinue)
-            if (error.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                Text(error, style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
-            }
         }
             }, {
         Column(
@@ -1000,9 +998,6 @@ private fun OtpScreen(
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(line, style = qlutchText(14, QlutchTone.slate, WelcomeType.notoRegular, FontWeight.Normal))
-                if (error.isNotEmpty()) {
-                    Text(error, style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
-                }
             }
         }
         Column(
@@ -1102,9 +1097,6 @@ private fun NoAccountScreen(
                 "用 $region ${FlowLogic.formatPhone(region, phone)} 创建账号，\n或换一种方式登录。",
                 style = qlutchText(16, QlutchTone.ink, WelcomeType.notoRegular, FontWeight.Normal),
             )
-            if (error.isNotEmpty()) {
-                Text(error, style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
-            }
         }
         Column(
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
@@ -1136,9 +1128,6 @@ private fun NicknameScreen(
         ) {
             LineField(nickname, onNickname, "小辉")
             PrimaryButton("继续", enabled = FlowLogic.nicknameContinueEnabled(nickname) && !busy, onClick = onContinue)
-            if (error.isNotEmpty()) {
-                Text(error, style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
-            }
         }
     }
 }
@@ -1177,9 +1166,6 @@ private fun AvatarScreen(
             )
             Spacer(Modifier.height(6.dp))
             ZooDots(center)
-            if (error.isNotEmpty()) {
-                Text(error, style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
-            }
         }
         Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 34.dp)) {
             PrimaryButton(
@@ -1335,9 +1321,6 @@ private fun QuestionScreen(
         ) {
             step.choices.forEach { label ->
                 ChoiceRow(label, selected = label == selected, onClick = { if (!busy) onSelect(label) })
-            }
-            if (error.isNotEmpty()) {
-                Text(error, style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
             }
         }
         Spacer(Modifier.weight(1f))
