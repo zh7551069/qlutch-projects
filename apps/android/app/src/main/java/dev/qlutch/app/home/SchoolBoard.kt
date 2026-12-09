@@ -49,9 +49,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.qlutch.app.ui.ActionButton
 import dev.qlutch.app.ui.ActionButtonType
+import dev.qlutch.app.ui.CircleIconKind
+import dev.qlutch.app.ui.CircleIconMark
 import dev.qlutch.app.ui.PageTopBar
-import dev.qlutch.app.ui.PublicIcon
-import dev.qlutch.app.ui.PublicIconMark
 import dev.qlutch.app.ui.PublicRasterImage
 import dev.qlutch.app.ui.PublicRaster
 import dev.qlutch.app.ui.RankEntryCard
@@ -98,7 +98,7 @@ fun SchoolLockedPage(schoolName: String, onBack: () -> Unit, onPending: () -> Un
             title = SchoolBoard.title,
             onLeadingClick = onBack,
             scale = scale,
-            leading = { PublicIconMark(PublicIcon.Back, Modifier.fillMaxSize()) },
+            leading = { CircleIconMark(CircleIconKind.Back, Modifier.fillMaxSize()) },
         )
         Column(
             Modifier

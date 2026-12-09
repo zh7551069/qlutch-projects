@@ -237,7 +237,7 @@ struct HomeScreen: View {
         let scale = PublicScale.of(tabContentWidth)
         return HStack {
             CircleIconButton(scale: scale, action: { setDrawer(true) }) {
-                PublicIconMark(icon: .Menu)
+                CircleIconMark(kind: .Menu)
             }
             Spacer()
             ResourceChip(kind: .Coins, value: view.coins, scale: scale, action: {}) {
@@ -254,7 +254,7 @@ struct HomeScreen: View {
             let contentDesign = homeImportContentDesign(proxy.size.width, scale)
             HStack(spacing: homeImportGapPx * scale) {
                 CircleIconButton(scale: scale, action: { importEntry = .plus }) {
-                    HomeImportPlusMark()
+                    CircleIconMark(kind: .Plus)
                 }
                 .accessibilityLabel("+")
                 SearchCapsule(

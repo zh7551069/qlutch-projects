@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Home import marks. The slot is already the page scale, so these marks
 /// fit the official Phosphor Regular viewBox into that slot and do not scale again.
-/// File, photo, and more fill an 18 slot. The plus mark fills the slot it is given;
-/// the circle button passes the shared 18 container. plusSlot keeps the earlier 20 measure.
+/// File, photo, and more fill an 18 slot. plusSlot keeps the earlier 20 measure.
+/// The home circle button uses CircleIconMark Plus; this phosphor plus stays for other callers.
 
 enum HomeQuickIcon { case File, Photo, More }
 

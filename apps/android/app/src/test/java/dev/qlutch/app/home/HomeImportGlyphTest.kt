@@ -46,7 +46,7 @@ class HomeImportGlyphTest {
         val v1 = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeV1Screen.kt").readText()
         assertTrue(home.contains("iconSize = 18f"))
         assertTrue(v1.contains("iconSize = HomeV1Spec.QUICK_ICON"))
-        assertTrue(v1.contains("HomeImportPlusMark"))
+        assertTrue(v1.contains("CircleIconKind.Plus"))
         assertTrue(home.contains("drawPhosphor(PhosphorIcon.MagnifyingGlass"))
     }
 

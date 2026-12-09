@@ -84,8 +84,8 @@ import dev.qlutch.app.flow.ApiOutcome
 import dev.qlutch.app.flow.FlowLogic
 import dev.qlutch.app.flow.HttpIdentityApi
 import dev.qlutch.app.ui.CircleIconButton
-import dev.qlutch.app.ui.PublicIcon
-import dev.qlutch.app.ui.PublicIconMark
+import dev.qlutch.app.ui.CircleIconKind
+import dev.qlutch.app.ui.CircleIconMark
 import dev.qlutch.app.ui.SearchCapsule
 import dev.qlutch.app.welcome.WelcomeType
 import kotlinx.coroutines.delay
@@ -712,7 +712,7 @@ private fun CloseButton(onClick: () -> Unit) {
     CircleIconButton(
         onClick = onClick,
         scale = scale,
-        icon = { PublicIconMark(PublicIcon.Close, Modifier.fillMaxSize()) },
+        icon = { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize()) },
     )
 }
 

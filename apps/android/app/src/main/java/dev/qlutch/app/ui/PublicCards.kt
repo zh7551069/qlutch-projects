@@ -529,7 +529,7 @@ internal fun PageTopBar(
     onLeadingClick: () -> Unit,
     modifier: Modifier = Modifier,
     leadingStyle: CircleIconStyle = CircleIconStyle.Ghost,
-    leading: @Composable () -> Unit = { PublicIconMark(PublicIcon.Back, Modifier.fillMaxSize()) },
+    leading: @Composable () -> Unit = { CircleIconMark(CircleIconKind.Back, Modifier.fillMaxSize()) },
     trailing: @Composable () -> Unit = {},
     scale: Float = 1f,
 ) {
@@ -713,7 +713,7 @@ internal fun PublicSidebar(
                     onClick = onSearch,
                     style = CircleIconStyle.Ghost,
                     scale = scale,
-                    icon = { PublicIconMark(PublicIcon.Search, Modifier.fillMaxSize(), PublicTone.ink) },
+                    icon = { CircleIconMark(CircleIconKind.Search, Modifier.fillMaxSize()) },
                 )
             }
             history.forEach { entry ->

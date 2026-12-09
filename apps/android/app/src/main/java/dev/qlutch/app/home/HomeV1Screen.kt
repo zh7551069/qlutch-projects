@@ -77,6 +77,8 @@ import dev.qlutch.app.shell.PendingToast
 import dev.qlutch.app.ui.ActionButton
 import dev.qlutch.app.ui.ActionButtonType
 import dev.qlutch.app.ui.CircleIconButton
+import dev.qlutch.app.ui.CircleIconKind
+import dev.qlutch.app.ui.CircleIconMark
 import dev.qlutch.app.ui.PhosphorIcon
 import dev.qlutch.app.ui.FacetedProgressRing
 import dev.qlutch.app.ui.FacetedProgressRingMath
@@ -483,7 +485,7 @@ private fun TopBand(scale: Float, coins: String, onMenu: () -> Unit) {
         CircleIconButton(
             onClick = onMenu,
             scale = scale,
-            icon = { PublicIconMark(PublicIcon.Menu, Modifier.fillMaxSize()) },
+            icon = { CircleIconMark(CircleIconKind.Menu, Modifier.fillMaxSize()) },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.CenterVertically) {
             StatChip(coins, HomeV1Art.coin, 28f, 23f, scale)
@@ -538,7 +540,7 @@ private fun LearnBand(
         CircleIconButton(
             onClick = onPlus,
             scale = scale,
-            icon = { HomeImportPlusMark(Modifier.fillMaxSize()) },
+            icon = { CircleIconMark(CircleIconKind.Plus, Modifier.fillMaxSize()) },
         )
         SearchCapsule(
             text = query,
