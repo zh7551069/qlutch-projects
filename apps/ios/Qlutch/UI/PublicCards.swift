@@ -109,7 +109,7 @@ struct PublicKnowledgePack<Avatar: View>: View {
         }
         .buttonStyle(.plain)
         .overlay(alignment: .trailing) { trailing }
-        .shadow(color: Color(red: 20 / 255, green: 28 / 255, blue: 48 / 255).opacity(0.06), radius: 15 * scale, x: 0, y: 4 * scale)
+        .shadow(color: Color(red: 20 / 255, green: 28 / 255, blue: 48 / 255).opacity(0.06), radius: 15 * scale / 2, x: 0, y: 4 * scale)
     }
 
     private var trailingSlot: CGFloat {
