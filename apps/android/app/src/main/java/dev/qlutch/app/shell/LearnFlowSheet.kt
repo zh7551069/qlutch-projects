@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -58,8 +57,6 @@ import dev.qlutch.app.home.PackNodeView
 import dev.qlutch.app.home.PackPageLogic
 import dev.qlutch.app.ui.SearchCapsule
 import kotlinx.coroutines.delay
-import kotlin.math.cos
-import kotlin.math.sin
 
 // C 契约 · 开始学习流程（v0.1.0-C · 2026-12-08）。三入口四层弹层；
 // 未定义终点一律 toast「功能待开发」。尺寸基准 390×844：卡宽 358、左右 16、
@@ -428,51 +425,10 @@ private fun RepeatCard(title: String, count: Int, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        HexRefreshIcon(Modifier.size(56.dp))
+        ShellImage(ShellArt.review, Modifier.size(56.dp))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
             Text(LearnFlowLogic.cardLine(count), color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
-        }
-    }
-}
-
-/// 「间隔重复」卡图标：无切图，按契约第 5 节矢量绘制（六边形 + 刷新箭头）。
-@Composable
-internal fun HexRefreshIcon(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val radius = size.minDimension / 2f
-        val hex = Path()
-        for (index in 0..5) {
-            val angle = Math.toRadians(60.0 * index - 90.0)
-            val point = Offset(center.x + radius * cos(angle).toFloat(), center.y + radius * sin(angle).toFloat())
-            if (index == 0) hex.moveTo(point.x, point.y) else hex.lineTo(point.x, point.y)
-        }
-        hex.close()
-        drawPath(hex, Color(0xFF4A7DF2))
-        val arcRadius = radius * 0.55f
-        // DrawScope 坐标是物理像素：线宽必须用 dp.toPx()，否则 3x 屏上比稿件细三倍。
-        val arcWidth = 5.dp.toPx()
-        drawArc(
-            color = Color.White,
-            startAngle = 150f,
-            sweepAngle = 240f,
-            useCenter = false,
-            style = Stroke(width = arcWidth, cap = StrokeCap.Round),
-        )
-        // 箭头：弧线两端（150° 与 30°）各补一个 V 形。
-        val endAngle = Math.toRadians(30.0)
-        val tip = Offset(center.x + arcRadius * cos(endAngle).toFloat(), center.y + arcRadius * sin(endAngle).toFloat())
-        val arrowLen = radius * 0.18f
-        for (delta in listOf(-35.0, 35.0)) {
-            val wing = Math.toRadians(30.0 + delta)
-            drawLine(
-                Color.White,
-                start = tip,
-                end = Offset(tip.x - arrowLen * cos(wing).toFloat(), tip.y + arrowLen * sin(wing).toFloat()),
-                strokeWidth = arcWidth,
-                cap = StrokeCap.Round,
-            )
         }
     }
 }

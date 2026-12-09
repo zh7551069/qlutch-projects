@@ -27,6 +27,8 @@ enum ShellArt {
     static let sproutIdle = "989d78ec4972a792ea7480dc9c50148a32816eac"
     static let sproutActive = "d3436bc9282098d3c0663b631d8d8f568b91624a"
     static let halo = "fedc8924d7216f96f5c9dbf5773fa6c12678c624"
+    // t737 复习蓝循环图标，透明底。继续学习弹层「间隔重复」卡左侧，槽位 56。
+    static let review = "review-icon-blue-cycle-t737-transparent-1024"
 }
 
 enum ShellCopy {

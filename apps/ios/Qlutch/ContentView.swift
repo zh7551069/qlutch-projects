@@ -126,15 +126,6 @@ struct RootView: View {
                 )
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .zIndex(3)
-                .task {
-                    let load = await ShellRemote.mine(bearer: accessToken)
-                    if load.ok, let items = load.value {
-                        catalogPacks = items
-                        if selectedPackId == nil {
-                            selectedPackId = items.first?.pack_id
-                        }
-                    }
-                }
             }
             if packPickOpen && tab == .home && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil {
                 PackPickSheet(
@@ -146,6 +137,20 @@ struct RootView: View {
                 )
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .zIndex(3)
+                // 选择学习方式在点「开始学习」时卸掉，挂在它上面的 .task 会被取消。
+                // 拉取留在选择知识包打开期间完成。
+                .task(id: accessToken) {
+                    guard LearnFlowLogic.loadsMyPacks(packPickOpen: packPickOpen, accessToken: accessToken) else { return }
+                    let load = await ShellRemote.mine(bearer: accessToken)
+                    guard let applied = LearnFlowLogic.applyMineCatalog(
+                        ok: load.ok,
+                        rows: load.value,
+                        id: { $0.pack_id },
+                        selectedId: selectedPackId
+                    ) else { return }
+                    catalogPacks = applied.rows
+                    selectedPackId = applied.selectedId
+                }
             }
             if devNotice {
                 PendingToast(message: ShellCopy.pendingDev)

@@ -73,7 +73,7 @@
   - `d3436bc9282098d3c0663b631d8d8f568b91624a` = 插画·进行中嫩芽·t302
   - `fedc8924d7216f96f5c9dbf5773fa6c12678c624` = 插画·光晕·t302
 - 复用不改：`ShellArt.practice`（`53d3fe53…`，环+锁，与新稿展开帧一致，`practice-lock.png` 不入库）；学习方式行图标（记忆 `96967778…`、AI私教 `ba1309ac…`、Live `bf95226a…`）；进度环 `progress-ring`（知识包卡与节点卡的环复用此资产 + 文字覆盖百分比，设计给的 12%/17% 样例图**不入库**，百分比必须数据驱动）。
-- 「间隔重复」蓝色六边形刷新图标：无切图，双端以矢量绘制（六边形 + 刷新箭头），不入位图。
+- 「间隔重复」卡左侧图标：t737 复习蓝循环透明底 `review-icon-blue-cycle-t737-transparent-1024.png`（iOS `ShellAssets/`、Android `assets/shell/`，`ShellArt.review`），槽位 56。选择知识包与「接下来」的进度环仍用 `progress-ring` 静图，不换 FacetedProgressRing。
 
 ## 6. 数据源与开放项
 
