@@ -636,8 +636,6 @@ private fun WantRow(onEntry: (String) -> Unit, onImport: (ImportEntry) -> Unit, 
             CircleIconButton(
                 onClick = { onImport(ImportEntry.Plus) },
                 scale = scale,
-                showEdge = false,
-                iconSize = 20f,
                 icon = { HomeImportPlusMark(Modifier.fillMaxSize()) },
             )
             SearchCapsule(

@@ -253,7 +253,7 @@ struct HomeScreen: View {
         GeometryReader { proxy in
             let contentDesign = homeImportContentDesign(proxy.size.width, scale)
             HStack(spacing: homeImportGapPx * scale) {
-                CircleIconButton(scale: scale, showEdge: false, iconSize: 20, action: { importEntry = .plus }) {
+                CircleIconButton(scale: scale, action: { importEntry = .plus }) {
                     HomeImportPlusMark()
                 }
                 .accessibilityLabel("+")

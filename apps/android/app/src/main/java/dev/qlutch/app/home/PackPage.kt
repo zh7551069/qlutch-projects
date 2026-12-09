@@ -76,6 +76,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import dev.qlutch.app.ui.CircleIconButton
+import dev.qlutch.app.ui.CircleIconKind
+import dev.qlutch.app.ui.CircleIconMark
 import dev.qlutch.app.ui.ClosedToast
 import dev.qlutch.app.ui.FacetedProgressRing
 import dev.qlutch.app.ui.publicContentScale
@@ -339,18 +342,18 @@ private fun DetailNav(scale: Float, tab: PackTab, onBack: () -> Unit, onClosed: 
 
 @Composable
 private fun NavCircle(scale: Float, glyph: Glyph, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(d(42.1f, scale))
-            .clip(CircleShape)
-            .background(Color.White)
-            .border(d(0.93f, scale), hairline, CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        val icon = if (glyph == Glyph.More) 15.17f else if (glyph == Glyph.Back) 12f else 16f
-        GlyphMark(glyph, titleInk, Modifier.size(d(icon, scale)))
+    val kind = when (glyph) {
+        Glyph.Back -> CircleIconKind.Back
+        Glyph.Share -> CircleIconKind.Share
+        Glyph.Search -> CircleIconKind.Search
+        Glyph.More -> CircleIconKind.More
+        Glyph.Plus, Glyph.Chevron -> CircleIconKind.Back
     }
+    CircleIconButton(
+        onClick = onClick,
+        scale = scale,
+        icon = { CircleIconMark(kind, Modifier.fillMaxSize()) },
+    )
 }
 
 @Composable
@@ -1001,14 +1004,11 @@ private fun DetailImage(name: String, modifier: Modifier) {
 }
 
 @Composable
-internal fun CircleButton(onClick: () -> Unit, ringed: Boolean = true, icon: @Composable () -> Unit = { Text("‹", color = ink, fontSize = 22.sp) }) {
-    Box(
-        Modifier.size(40.dp).clip(CircleShape).background(Color.White).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (ringed) Box(Modifier.matchParentSize().clip(CircleShape).background(Color.White))
-        icon()
-    }
+internal fun CircleButton(onClick: () -> Unit, close: Boolean = false) {
+    CircleIconButton(
+        onClick = onClick,
+        icon = { CircleIconMark(if (close) CircleIconKind.Close else CircleIconKind.Back, Modifier.fillMaxSize()) },
+    )
 }
 
 private fun decodePackBitmap(stream: java.io.InputStream): androidx.compose.ui.graphics.ImageBitmap? {

@@ -405,7 +405,7 @@ struct RecordPage: View {
 
     private var nav: some View {
         HStack {
-            circleButton { apply(.back) } label: { Image(systemName: "chevron.left").foregroundStyle(RecordTone.ink) }
+            CircleIconButton(action: { apply(.back) }) { CircleIconMark(kind: .Back) }
             Spacer()
             if RecordPageLogic.showsSegment(state) {
                 Text(RecordPageLogic.copySegment)
@@ -421,7 +421,7 @@ struct RecordPage: View {
             if state.frame == .permission {
                 Color.clear.frame(width: 40, height: 40)
             } else {
-                circleButton { apply(.openMenu) } label: { Image(systemName: "ellipsis").foregroundStyle(RecordTone.ink) }
+                CircleIconButton(action: { apply(.openMenu) }) { CircleIconMark(kind: .More) }
             }
         }
         .padding(.horizontal, 16)
@@ -488,9 +488,7 @@ struct RecordPage: View {
                 HStack {
                     Color.clear.frame(width: 40, height: 40)
                     Text(RecordPageLogic.copySheetTitle).font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(RecordTone.ink).frame(maxWidth: .infinity)
-                    Button { apply(.close) } label: {
-                        Text("×").foregroundStyle(RecordTone.ink).frame(width: 40, height: 40).background(RecordTone.well, in: Circle())
-                    }
+                    CircleIconButton(action: { apply(.close) }) { CircleIconMark(kind: .Close) }
                 }
                 Text(RecordPageLogic.permissionCopy(state.packTitle)).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(RecordTone.ink)
                 if state.denied {
@@ -537,10 +535,6 @@ struct RecordPage: View {
         Button(action: onClick) {
             Text(label).font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(RecordTone.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 14)
         }
-    }
-
-    private func circleButton(action: @escaping () -> Void, label: () -> some View) -> some View {
-        Button(action: action) { label().frame(width: 40, height: 40).background(.white, in: Circle()).overlay(Circle().stroke(RecordTone.ring, lineWidth: 1)) }
     }
 
     private func apply(_ event: RecordEvent) {

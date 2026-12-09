@@ -11,7 +11,8 @@ import dev.qlutch.app.ui.drawPhosphor
 /**
  * Home import marks. The slot is already the page scale, so these marks
  * fit the official Phosphor Regular viewBox into that slot and do not scale again.
- * Plus stays in the accepted 20 slot. File, photo, and more stay in the 18 slot.
+ * File, photo, and more fill an 18 slot. The plus mark fills the slot it is given;
+ * the circle button passes the shared 18 container. plusSlot keeps the earlier 20 measure.
  */
 internal object HomeImportGlyph {
     const val quickSlot = 18f

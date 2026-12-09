@@ -378,7 +378,7 @@ struct PracticeFlow: View {
     }
 
     private var back: some View {
-        Button(action: onLeave) { Image(systemName: "xmark").frame(width: 40, height: 40).background(.white, in: Circle()) }
+        CircleIconButton(action: onLeave) { CircleIconMark(kind: .Close) }
     }
 
     private func chip(_ text: String) -> some View {

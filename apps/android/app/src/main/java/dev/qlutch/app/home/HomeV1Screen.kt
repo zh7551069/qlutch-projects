@@ -483,10 +483,7 @@ private fun TopBand(scale: Float, coins: String, onMenu: () -> Unit) {
         CircleIconButton(
             onClick = onMenu,
             scale = scale,
-            diameter = 40.2f,
-            iconSize = 15f,
-            showEdge = false,
-            icon = { PublicIconMark(PublicIcon.Menu, Modifier.fillMaxSize(), inkSoft) },
+            icon = { PublicIconMark(PublicIcon.Menu, Modifier.fillMaxSize()) },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.CenterVertically) {
             StatChip(coins, HomeV1Art.coin, 28f, 23f, scale)
@@ -541,8 +538,6 @@ private fun LearnBand(
         CircleIconButton(
             onClick = onPlus,
             scale = scale,
-            showEdge = false,
-            iconSize = HomeV1Spec.PLUS_ICON,
             icon = { HomeImportPlusMark(Modifier.fillMaxSize()) },
         )
         SearchCapsule(

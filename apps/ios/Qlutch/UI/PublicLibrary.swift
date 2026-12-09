@@ -5,7 +5,9 @@ import UIKit
 /// These views multiply design pixels by that factor and do not read the screen.
 ///
 /// Written API matches Android `PublicLibrary` / `PublicCards`:
-/// CircleIconStyle Default/Ghost, CircleIconButton (iconSize default 18, showEdge default true on Default),
+/// CircleIconStyle Default/Ghost, CircleIconButton (iconSize default 18, showEdge default true on Default;
+/// Default edge is an inset 1.5 stroke #E6E7E9 with no drop shadow; badge is 8×8 at left 28 top 2,
+/// fill #FF3B30 with a white 1.5 stroke),
 /// SearchCapsule (width default 318, height 44, showEdge default true; clear control only when text is non-empty;
 /// empty caret stays at offset 0 and the placeholder is not the value),
 /// SectionTrailing, SectionHeader, ActionButtonType,
@@ -90,7 +92,10 @@ func publicRasterUIImage(_ name: String) -> UIImage? {
     return UIImage(named: name)
 }
 
-enum PublicIcon { case Back, Close, Menu, Plus, Search, Chevron, More, Edit, People, Flame, Settings, Message, Note }
+enum PublicIcon { case Back, Close, Menu, Plus, Search, Chevron, More, Edit, People, Flame, Settings, Message, Note, Bell, Share, Camera }
+
+let CircleIconEdge = Color(red: 230 / 255, green: 231 / 255, blue: 233 / 255)
+let CircleIconBadge = Color(red: 255 / 255, green: 59 / 255, blue: 48 / 255)
 
 struct PublicIconMark: View {
     let icon: PublicIcon
@@ -127,6 +132,9 @@ struct PublicIconMark: View {
             case .Settings: phosphorFill(context, .gear, tint, size)
             case .Message: phosphorFill(context, .chatCircle, tint, size)
             case .Note: phosphorFill(context, .note, tint, size)
+            case .Bell: circleIconDraw(context, .Bell, tint, size)
+            case .Share: circleIconDraw(context, .Share, tint, size)
+            case .Camera: circleIconDraw(context, .Camera, tint, size)
             }
         }
     }
@@ -158,8 +166,7 @@ struct CircleIconButton<Icon: View>: View {
             ZStack {
                 if style == .Default && showEdge {
                     Circle().fill(PublicTone.white)
-                        .overlay(Circle().stroke(PublicTone.line, lineWidth: 1.5 * scale))
-                        .shadow(color: PublicTone.navy.opacity(0.06), radius: 1 * scale, y: 1 * scale)
+                        .overlay(Circle().strokeBorder(CircleIconEdge, lineWidth: 1.5 * scale))
                 } else if style == .Default {
                     Circle().fill(PublicTone.white)
                 } else {
@@ -168,15 +175,16 @@ struct CircleIconButton<Icon: View>: View {
                 icon().frame(width: iconSize * scale, height: iconSize * scale)
             }
             .frame(width: side, height: side)
-        }
-        .buttonStyle(.plain)
-        .overlay(alignment: .topTrailing) {
-            if badge {
-                Circle().fill(PublicTone.badge)
-                    .frame(width: 8 * scale, height: 8 * scale)
-                    .offset(x: -4 * scale, y: 2 * scale)
+            .overlay(alignment: .topLeading) {
+                if badge {
+                    Circle().fill(CircleIconBadge)
+                        .overlay(Circle().strokeBorder(Color.white, lineWidth: 1.5 * scale))
+                        .frame(width: 8 * scale, height: 8 * scale)
+                        .offset(x: 28 * scale, y: 2 * scale)
+                }
             }
         }
+        .buttonStyle(.plain)
     }
 }
 

@@ -354,7 +354,7 @@ private fun QuestionPage(
     val enabled = PracticeRules.primaryEnabled(selected.size) && judged == null
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            CircleButton(onClose)
+            CircleButton(onClose, close = true)
             Text(PracticeRules.MODE, modifier = Modifier.weight(1f), color = ink, fontFamily = semi, fontSize = 16.sp)
             Text(PracticeRules.progress(session.answered_count.toInt() + if (judged == null) 0 else 0, card.let { session.total_count.toInt() }), color = muted, fontFamily = regular, fontSize = 13.sp)
         }
