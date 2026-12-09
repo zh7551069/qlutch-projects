@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
@@ -62,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.qlutch.app.R
@@ -91,7 +94,9 @@ import dev.qlutch.app.R
  * - [ActionButtonType] Primary / Secondary / Text. [ActionButton]: type, label,
  *   enabled (default true), optional icon (Secondary default none), iconSize (default 24),
  *   heightPx (default 52), onClick, showEdge (default true, Secondary only).
- *   Primary and Secondary default 358 by 52. Text height 52, width follows the label.
+ *   Primary and Secondary default 358 by 52. Text height 52, width follows the label,
+ *   with 12 horizontal padding and no fill, stroke, or shadow.
+ *   Primary default shadow is offset 0 8, blur 20, rgba(15,23,42,0.16). Disabled primary has none.
  *
  * CircleIconButton Default with showEdge draws the inset 1.5 stroke and no drop shadow.
  * false drops that stroke and keeps the white fill. Ghost ignores it.
@@ -516,10 +521,21 @@ internal fun ActionButton(
     plate = when (type) {
         ActionButtonType.Primary -> {
             val fill = if (enabled) PublicTone.navy else PublicTone.disabledFill
-            plate
-                .shadow(if (enabled) d(8f) else 0.dp, shape, ambientColor = PublicTone.primaryShadow, spotColor = PublicTone.primaryShadow)
-                .clip(shape)
-                .background(fill)
+            val shadowed = if (enabled) {
+                plate.dropShadow(
+                    shape,
+                    Shadow(
+                        radius = d(20f),
+                        spread = 0.dp,
+                        offset = DpOffset(0.dp, d(8f)),
+                        color = PublicTone.navy,
+                        alpha = 0.16f,
+                    ),
+                )
+            } else {
+                plate
+            }
+            shadowed.clip(shape).background(fill)
         }
         ActionButtonType.Secondary -> {
             val filled = plate.clip(shape).background(PublicTone.white)

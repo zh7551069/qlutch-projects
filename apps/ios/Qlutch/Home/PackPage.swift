@@ -721,18 +721,12 @@ struct PackPage: View {
     }
 
     private func shareButton(_ scale: CGFloat) -> some View {
-        Button { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) } label: {
-            HStack(spacing: px(6, scale)) {
-                glyph(.share, shareInk).frame(width: px(16, scale), height: px(16, scale))
-                Text(PackPageLogic.share).font(qlutchFont("NotoSansSC-SemiBold", px(16, scale))).foregroundStyle(shareInk)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: px(52, scale))
-            .background(Color.white, in: RoundedRectangle(cornerRadius: px(26, scale)))
-            .overlay(RoundedRectangle(cornerRadius: px(26, scale)).stroke(shareLine, lineWidth: px(1.5, scale)))
+        ActionButton(type: .Secondary, label: PackPageLogic.share, scale: scale, action: {
+            TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed)
+        }) {
+            glyph(.share, PublicTone.ink)
         }
-        .buttonStyle(.plain)
-        .padding(.vertical, px(8, scale))
+        .frame(maxWidth: .infinity)
     }
 
     private func knowledgeSheet(_ scale: CGFloat) -> some View {
@@ -816,8 +810,6 @@ struct PackPage: View {
     private var youWash: Color { Color(red: 230 / 255, green: 249 / 255, blue: 237 / 255) }
     private var hintLine: Color { Color(red: 184 / 255, green: 229 / 255, blue: 199 / 255) }
     private var rowLine: Color { Color(red: 225 / 255, green: 232 / 255, blue: 240 / 255) }
-    private var shareInk: Color { Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255) }
-    private var shareLine: Color { Color(red: 228 / 255, green: 232 / 255, blue: 245 / 255) }
     private var liveLine: Color { Color(red: 209 / 255, green: 213 / 255, blue: 219 / 255) }
     private var gold: Color { Color(red: 245 / 255, green: 196 / 255, blue: 81 / 255) }
     private var goldInk: Color { Color(red: 138 / 255, green: 90 / 255, blue: 0 / 255) }

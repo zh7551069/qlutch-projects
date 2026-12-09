@@ -192,10 +192,11 @@ internal fun SecondaryButton(label: String, enabled: Boolean = true, onClick: ()
     ActionButton(ActionButtonType.Secondary, label, onClick, enabled = enabled, scale = scale)
 }
 
-/** U03 text action. Same metrics as the outlined button when the frame uses a full-width control. */
+/** U03 text action. No fill, stroke, or shadow. */
 @Composable
 internal fun TextAction(label: String, onClick: () -> Unit) {
-    SecondaryButton(label = label, onClick = onClick)
+    val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    ActionButton(ActionButtonType.Text, label, onClick, scale = scale)
 }
 
 /** U04 back control. */

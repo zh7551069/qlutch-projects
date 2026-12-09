@@ -52,7 +52,6 @@ enum SchoolBoard {
     static let blurWash = Color(red: 246 / 255, green: 247 / 255, blue: 249 / 255)
     static let ghostPlate = Color(red: 230 / 255, green: 232 / 255, blue: 237 / 255)
     static let ghostMark = Color(red: 184 / 255, green: 189 / 255, blue: 199 / 255)
-    static let buttonLine = Color(red: 226 / 255, green: 229 / 255, blue: 235 / 255)
 
     static func hidesChrome(_ open: Bool) -> Bool { open }
 
@@ -172,9 +171,11 @@ struct PopularPackSection: View {
 struct SchoolLockedPage: View {
     let onBack: () -> Void
     let onPending: () -> Void
+    @Environment(\.tabContentWidth) private var tabContentWidth
 
     var body: some View {
-        VStack(spacing: 16) {
+        let scale = PublicScale.of(tabContentWidth)
+        return VStack(spacing: 16) {
             ZStack {
                 Text(SchoolBoard.title)
                     .font(.system(size: 17, weight: .bold))
@@ -215,28 +216,10 @@ struct SchoolLockedPage: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 28)
                 VStack(spacing: 10) {
-                    Button(action: onPending) {
-                        Text(SchoolBoard.invite)
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(Color.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 52)
-                            .background(HomeTone.ink, in: RoundedRectangle(cornerRadius: 26))
+                    ActionButton(type: .Primary, label: SchoolBoard.invite, scale: scale, action: onPending)
+                    ActionButton(type: .Secondary, label: SchoolBoard.coinUnlock, scale: scale, action: onPending) {
+                        HomeAsset(name: SchoolBoard.coin)
                     }
-                    .buttonStyle(.plain)
-                    Button(action: onPending) {
-                        HStack(spacing: 8) {
-                            HomeAsset(name: SchoolBoard.coin).frame(width: 22, height: 22)
-                            Text(SchoolBoard.coinUnlock)
-                                .font(.system(size: 16, weight: .bold))
-                                .foregroundStyle(HomeTone.ink)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: 26))
-                        .overlay(RoundedRectangle(cornerRadius: 26).stroke(SchoolBoard.buttonLine, lineWidth: 1.5))
-                    }
-                    .buttonStyle(.plain)
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 20)

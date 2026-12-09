@@ -48,9 +48,18 @@ class PublicLibraryTest {
             library.indexOf("ActionButtonType.Primary ->"),
             library.indexOf("ActionButtonType.Secondary ->"),
         )
-        assertTrue(primary.contains(".shadow("))
+        assertTrue(primary.contains("dropShadow("))
+        assertTrue(primary.contains("radius = d(20f)"))
+        assertTrue(primary.contains("spread = 0.dp"))
+        assertTrue(primary.contains("offset = DpOffset(0.dp, d(8f))"))
+        assertTrue(primary.contains("alpha = 0.16f"))
+        assertTrue(primary.contains("PublicTone.navy"))
+        assertFalse(primary.contains(".shadow("))
         assertFalse(primary.contains("showEdge"))
         assertTrue(ios.contains("type == .Primary && enabled"))
+        assertTrue(ios.contains("radius: 20 * scale"))
+        assertTrue(ios.contains("y: 8 * scale"))
+        assertFalse(ios.contains("radius: 10 * scale"))
         assertTrue(ios.contains("type == .Secondary && showEdge"))
         assertEquals(1, count(library, "fun publicContentScale("))
         for (relative in listOf(
@@ -356,6 +365,74 @@ class PublicLibraryTest {
         assertTrue(library.contains("StreakZero"))
         assertTrue(cards.contains("KnowledgePackProgressReference"))
         assertFalse(cards.contains("drawArc"))
+    }
+
+    @Test
+    fun namedCapsulesUseTheSharedActionButton() {
+        val welcome = repoFile("apps/android/app/src/main/java/dev/qlutch/app/welcome/WelcomeScreen.kt").readText()
+        assertTrue(welcome.contains("ActionButtonType.Primary"))
+        assertTrue(welcome.contains("ActionButtonType.Secondary"))
+        assertTrue(welcome.contains("publicContentScale("))
+        assertFalse(welcome.contains("QlutchButton"))
+        assertFalse(welcome.contains("WelcomeLayout.BUTTON_HEIGHT_DP"))
+        assertFalse(welcome.contains("WelcomeLayout.BUTTON_RADIUS_DP"))
+        assertFalse(welcome.contains("0xFFE1E8F0"))
+
+        val ui = repoFile("apps/android/app/src/main/java/dev/qlutch/app/ui/QlutchUi.kt").readText()
+        val textAction = ui.substring(ui.indexOf("fun TextAction"), ui.indexOf("fun BackButton"))
+        assertTrue(textAction.contains("ActionButtonType.Text"))
+        assertFalse(textAction.contains("SecondaryButton"))
+
+        val pack = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/PackPage.kt").readText()
+        val share = pack.substring(pack.indexOf("fun SharePackButton"), pack.indexOf("fun KnowledgeSheet"))
+        assertTrue(share.contains("ActionButtonType.Secondary"))
+        assertTrue(share.contains("Glyph.Share"))
+        assertTrue(share.contains("PublicTone.ink"))
+        assertFalse(share.contains("noto_sans_sc_semibold"))
+        assertFalse(share.contains(".border("))
+
+        val record = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/RecordScreen.kt").readText()
+        val later = record.substring(record.indexOf("COPY_SHEET_TITLE"), record.indexOf("if (state.menu)"))
+        assertTrue(later.contains("height(50.dp)"))
+        assertTrue(later.contains("background(brand)"))
+        assertTrue(later.contains("ActionButtonType.Text"))
+        assertTrue(later.contains("RecordPageLogic.COPY_LATER"))
+        val laterOnly = later.substring(later.indexOf("ActionButtonType.Text"))
+        assertFalse(laterOnly.contains("notoSemiBold"))
+        assertFalse(laterOnly.contains("brand"))
+
+        val school = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/SchoolBoard.kt").readText()
+        assertTrue(school.contains("ActionButtonType.Primary"))
+        assertTrue(school.contains("ActionButtonType.Secondary"))
+        assertTrue(school.contains("SchoolBoard.coin"))
+
+        val iosWelcome = repoFile("apps/ios/Qlutch/Welcome/WelcomeView.swift").readText()
+        val controls = repoFile("apps/ios/Qlutch/UI/Controls.swift").readText()
+        assertTrue(iosWelcome.contains("PrimaryButton(label: \"开始\""))
+        assertTrue(iosWelcome.contains("SecondaryButton(label: \"已有账号\""))
+        assertTrue(controls.contains("ActionButton(type: .Primary"))
+        assertTrue(controls.contains("ActionButton(type: .Secondary"))
+
+        val iosPack = repoFile("apps/ios/Qlutch/Home/PackPage.swift").readText()
+        val iosShare = iosPack.substring(iosPack.indexOf("func shareButton"), iosPack.indexOf("func knowledgeSheet"))
+        assertTrue(iosShare.contains("ActionButton(type: .Secondary"))
+        assertTrue(iosShare.contains("glyph(.share, PublicTone.ink)"))
+        assertFalse(iosShare.contains("NotoSansSC-SemiBold"))
+        assertFalse(iosShare.contains(".stroke("))
+
+        val iosSchool = repoFile("apps/ios/Qlutch/Home/SchoolBoard.swift").readText()
+        assertTrue(iosSchool.contains("ActionButton(type: .Primary, label: SchoolBoard.invite"))
+        assertTrue(iosSchool.contains("ActionButton(type: .Secondary, label: SchoolBoard.coinUnlock"))
+        assertTrue(iosSchool.contains("HomeAsset(name: SchoolBoard.coin)"))
+        assertFalse(iosSchool.contains("buttonLine"))
+        assertFalse(iosSchool.contains("226 / 255, green: 229 / 255, blue: 235"))
+
+        val iosRecord = repoFile("apps/ios/Qlutch/Home/RecordPage.swift").readText()
+        val iosLater = iosRecord.substring(iosRecord.indexOf("copyContinue"), iosRecord.indexOf("private var menu"))
+        assertTrue(iosLater.contains("action(RecordPageLogic.copyContinue"))
+        assertTrue(iosLater.contains("ActionButton(type: .Text, label: RecordPageLogic.copyLater"))
+        assertTrue(iosRecord.contains("frame(height: 50)"))
+        assertTrue(iosRecord.contains("RecordTone.brand"))
     }
 
     private fun count(text: String, needle: String): Int {

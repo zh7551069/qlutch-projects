@@ -76,11 +76,14 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import dev.qlutch.app.ui.ActionButton
+import dev.qlutch.app.ui.ActionButtonType
 import dev.qlutch.app.ui.CircleIconButton
 import dev.qlutch.app.ui.CircleIconKind
 import dev.qlutch.app.ui.CircleIconMark
 import dev.qlutch.app.ui.ClosedToast
 import dev.qlutch.app.ui.FacetedProgressRing
+import dev.qlutch.app.ui.PublicTone
 import dev.qlutch.app.ui.publicContentScale
 import dev.qlutch.app.wireRequest
 import dev.qlutch.contract.KnowledgeMapNode
@@ -104,8 +107,6 @@ private val youGreen = Color(0xFF166534)
 private val youWash = Color(0xFFE6F9ED)
 private val hintLine = Color(0xFFB8E5C7)
 private val rowLine = Color(0xFFE1E8F0)
-private val shareInk = Color(0xFF20244A)
-private val shareLine = Color(0xFFE4E8F5)
 private val liveLine = Color(0xFFD1D5DB)
 private val gold = Color(0xFFF5C451)
 private val goldInk = Color(0xFF8A5A00)
@@ -861,21 +862,13 @@ private fun RankRow(scale: Float, name: String, xp: String, rank: Long, you: Boo
 
 @Composable
 private fun SharePackButton(scale: Float, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .padding(vertical = d(8f, scale))
-            .fillMaxWidth()
-            .height(d(52f, scale))
-            .clip(RoundedCornerShape(d(26f, scale)))
-            .background(Color.White)
-            .border(d(1.5f, scale), shareLine, RoundedCornerShape(d(26f, scale)))
-            .clickable(onClick = onClick),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        GlyphMark(Glyph.Share, shareInk, Modifier.size(d(16f, scale)))
-        Text(PackPageLogic.SHARE, color = shareInk, fontFamily = semi, fontSize = (16f * scale).sp, modifier = Modifier.padding(start = d(6f, scale)))
-    }
+    ActionButton(
+        type = ActionButtonType.Secondary,
+        label = PackPageLogic.SHARE,
+        onClick = onClick,
+        scale = scale,
+        icon = { GlyphMark(Glyph.Share, PublicTone.ink, Modifier.fillMaxSize()) },
+    )
 }
 
 @Composable
