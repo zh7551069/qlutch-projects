@@ -22,10 +22,15 @@ struct FlowView: View {
     @State private var nickname = ""
     @State private var avatarCenter = 0
     @State private var avatarChosen = false
+    @State private var avatarDrag: CGFloat = 0
+    @State private var gestureBase: CGFloat? = nil
+    @State private var settleToken = 0
     @State private var selected = ""
     @State private var notes = "光合作用：绿色植物利用光能，把二氧化碳和水变成有机物，并放出氧气。\n这是本章要掌握的核心过程。"
     @State private var contacts = false
     @State private var notices = true
+    @State private var askingPermission = false
+    @State private var contactAccess = ContactAccess()
     @State private var permissionsSeen = false
     @State private var bearer = ""
     @State private var error = ""
@@ -221,7 +226,7 @@ struct FlowView: View {
         VStack(alignment: .leading, spacing: 0) {
             FlowTopBar(step: 1, onBack: back)
             PromptRow(title: "先给自己起个昵称")
-            TextField("小辉", text: $nickname)
+            TextField("", text: $nickname)
                 .font(qlutchFont("NotoSansSC-Regular", 15))
                 .padding(.horizontal, 20)
                 .frame(height: 50)
@@ -273,42 +278,75 @@ struct FlowView: View {
     }
 
     private var zooSwiper: some View {
-        GeometryReader { geo in
-            HStack(spacing: 8) {
-                if avatarCenter > 0 { zooFace(avatarCenter - 1, selected: false) }
-                zooFace(avatarCenter, selected: true)
-                if avatarCenter < FlowLogic.zooFaceCount - 1 { zooFace(avatarCenter + 1, selected: false) }
+        let stride = AvatarMotion.stride
+        let count = FlowLogic.zooFaceCount
+        let lower = max(0, avatarCenter - 2)
+        let upper = min(count - 1, avatarCenter + 2)
+        return ZStack {
+            ForEach(lower...upper, id: \.self) { index in
+                let distance = CGFloat(index - avatarCenter) * stride + avatarDrag
+                let prominence = AvatarMotion.prominence(distance: distance, stride: stride)
+                zooFace(index, prominence: prominence)
+                    .offset(x: distance)
+                    .zIndex(Double(prominence))
             }
-            .frame(width: geo.size.width, height: geo.size.height)
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onEnded { value in
-                        if value.translation.width <= -36 && avatarCenter < FlowLogic.zooFaceCount - 1 {
-                            avatarCenter += 1
-                            avatarChosen = true
-                        } else if value.translation.width >= 36 && avatarCenter > 0 {
-                            avatarCenter -= 1
-                            avatarChosen = true
-                        } else if abs(value.translation.width) < 36 {
-                            if value.location.x < geo.size.width * 0.33 && avatarCenter > 0 {
-                                avatarCenter -= 1
-                                avatarChosen = true
-                            } else if value.location.x > geo.size.width * 0.67 && avatarCenter < FlowLogic.zooFaceCount - 1 {
-                                avatarCenter += 1
-                                avatarChosen = true
-                            } else {
-                                avatarChosen = true
-                            }
-                        }
-                    }
-            )
         }
-        .frame(height: 176)
+        .frame(maxWidth: .infinity)
+        .frame(height: AvatarMotion.imageSelected + AvatarMotion.ring * 2)
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    if gestureBase == nil {
+                        settleToken += 1
+                        gestureBase = avatarDrag
+                    }
+                    let raw = (gestureBase ?? 0) + value.translation.width
+                    avatarDrag = AvatarMotion.clampDrag(center: avatarCenter, count: count, drag: raw, stride: stride)
+                }
+                .onEnded { _ in
+                    let drag = avatarDrag
+                    gestureBase = nil
+                    let landed = AvatarMotion.settleIndex(center: avatarCenter, count: count, drag: drag, stride: stride)
+                    let target: CGFloat
+                    if landed > avatarCenter {
+                        target = -stride
+                    } else if landed < avatarCenter {
+                        target = stride
+                    } else {
+                        target = 0
+                    }
+                    settleAvatar(landed: landed, target: target)
+                }
+        )
     }
 
-    private func zooFace(_ index: Int, selected: Bool) -> some View {
-        let side: CGFloat = selected ? 168 : 104
+    private func settleAvatar(landed: Int, target: CGFloat) {
+        settleToken += 1
+        let token = settleToken
+        let start = avatarDrag
+        let began = Date()
+        Task { @MainActor in
+            let duration = 0.22
+            while true {
+                if token != settleToken { return }
+                let raw = Date().timeIntervalSince(began) / duration
+                let t = min(1.0, raw)
+                let eased = CGFloat(1 - (1 - t) * (1 - t))
+                avatarDrag = start + (target - start) * eased
+                if t >= 1 { break }
+                try? await Task.sleep(nanoseconds: 16_000_000)
+            }
+            guard token == settleToken else { return }
+            if landed != avatarCenter { avatarCenter = landed }
+            avatarChosen = true
+            avatarDrag = 0
+        }
+    }
+
+    private func zooFace(_ index: Int, prominence: CGFloat) -> some View {
+        let side = AvatarMotion.imageSize(prominence)
+        let ring = AvatarMotion.ringSize(prominence)
         return Group {
             if let image = bundled("flow_zoo_\(index)", "png") {
                 Image(uiImage: image).resizable().scaledToFill()
@@ -318,11 +356,11 @@ struct FlowView: View {
         }
         .frame(width: side, height: side)
         .clipShape(Circle())
-        .padding(selected ? 4 : 0)
-        .background(selected ? QlutchTone.white : Color.clear)
+        .padding(ring)
+        .background(QlutchTone.white)
         .clipShape(Circle())
-        .shadow(color: selected ? QlutchTone.ink.opacity(0.12) : .clear, radius: selected ? 10 : 0, y: selected ? 8 : 0)
-        .opacity(selected ? 1 : 0.4)
+        .shadow(color: QlutchTone.ink.opacity(0.12 * prominence), radius: 10 * prominence, y: 8 * prominence)
+        .opacity(AvatarMotion.alpha(prominence))
     }
 
     private var zooDots: some View {
@@ -371,7 +409,7 @@ struct FlowView: View {
             permissionCard
             Spacer()
             VStack(spacing: 16) {
-                PrimaryButton(label: "继续", action: requestChecked)
+                PrimaryButton(label: "开启授权", action: requestChecked)
                 SecondaryButton(label: "跳过") { push(.permissionsLocation) }
             }
             .padding(.horizontal, 16).padding(.bottom, 34)
@@ -414,21 +452,16 @@ struct FlowView: View {
             PromptRow(title: "找附近的学校或同学", subtitle: "开一下定位就能看到，跳过也没问题")
             Spacer()
             bundledImage("perm_location", 358, 186)
-            Text("查找附近的学校或同学")
-                .font(qlutchFont("NotoSansSC-SemiBold", 16))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
-                .background(QlutchTone.white)
-                .clipShape(RoundedRectangle(cornerRadius: 22))
-                .padding(.horizontal, 16)
-                .padding(.top, 20)
             Text("定位只用来找附近的学校或同学")
-                .font(qlutchFont("NotoSansSC-SemiBold", 13))
-                .foregroundStyle(QlutchTone.footer)
-                .padding(.top, 12)
+                .font(qlutchFont("NotoSansSC-SemiBold", FlowLogic.locationCaptionSize))
+                .foregroundStyle(Color.black)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
             Spacer()
             VStack(spacing: 16) {
-                PrimaryButton(label: "继续") {
+                PrimaryButton(label: "开启定位") {
                     location.ask { permissionsSeen = true; push(.pack) }
                 }
                 SecondaryButton(label: "跳过") { permissionsSeen = true; push(.pack) }
@@ -988,16 +1021,30 @@ struct FlowView: View {
     }
 
     private func requestChecked() {
-        Task {
+        if askingPermission { return }
+        askingPermission = true
+        Task { @MainActor in
             if contacts {
-                _ = await withCheckedContinuation { (cont: CheckedContinuation<Bool, Never>) in
-                    CNContactStore().requestAccess(for: .contacts) { ok, _ in cont.resume(returning: ok) }
-                }
+                _ = await contactAccess.request()
             }
             if notices {
                 _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
             }
-            await MainActor.run { push(.permissionsLocation) }
+            askingPermission = false
+            push(.permissionsLocation)
+        }
+    }
+}
+
+@MainActor
+final class ContactAccess {
+    private let store = CNContactStore()
+
+    func request() async -> Bool {
+        do {
+            return try await store.requestAccess(for: .contacts)
+        } catch {
+            return false
         }
     }
 }
@@ -1023,6 +1070,8 @@ private extension CallResult where T == OnboardingState {
 final class LocationAsk: NSObject, ObservableObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var done: (() -> Void)?
+    private var requested = false
+
     func ask(_ done: @escaping () -> Void) {
         let status = manager.authorizationStatus
         if status != .notDetermined {
@@ -1030,14 +1079,18 @@ final class LocationAsk: NSObject, ObservableObject, CLLocationManagerDelegate {
             return
         }
         self.done = done
+        requested = true
         manager.delegate = self
         manager.requestWhenInUseAuthorization()
     }
+
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        if manager.authorizationStatus != .notDetermined {
-            done?()
-            done = nil
-        }
+        guard requested else { return }
+        guard manager.authorizationStatus != .notDetermined else { return }
+        requested = false
+        let finish = done
+        self.done = nil
+        finish?()
     }
 }
 

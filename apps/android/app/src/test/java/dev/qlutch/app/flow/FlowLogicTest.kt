@@ -610,6 +610,158 @@ class FlowLogicTest {
         assertTrue(harmonyDash.contains(".height(190)"))
     }
 
+    @Test
+    fun welcomeNicknameAvatarAndSystemPermissions() {
+        assertEquals(16, FlowLogic.LOCATION_CAPTION_SP)
+        assertEquals(148f, AvatarMotion.STRIDE_DP, 0f)
+        assertEquals(168f, AvatarMotion.imageDp(1f), 0f)
+        assertEquals(104f, AvatarMotion.imageDp(0f), 0f)
+        assertEquals(136f, AvatarMotion.imageDp(0.5f), 0f)
+        assertEquals(4f, AvatarMotion.ringDp(1f), 0f)
+        assertEquals(0f, AvatarMotion.ringDp(0f), 0f)
+        assertEquals(1f, AvatarMotion.alpha(1f), 0f)
+        assertEquals(0.4f, AvatarMotion.alpha(0f), 0f)
+        assertEquals(0.7f, AvatarMotion.alpha(0.5f), 0.0001f)
+
+        val stride = AvatarMotion.STRIDE_DP
+        val previousRest = AvatarMotion.imageDp(AvatarMotion.prominence(-stride, stride))
+        val currentRest = AvatarMotion.imageDp(AvatarMotion.prominence(0f, stride))
+        val right = stride * 0.5f
+        val previousMid = AvatarMotion.imageDp(AvatarMotion.prominence(-stride + right, stride))
+        val currentMid = AvatarMotion.imageDp(AvatarMotion.prominence(right, stride))
+        assertTrue(previousMid > previousRest)
+        assertTrue(currentMid < currentRest)
+        assertTrue(AvatarMotion.alpha(AvatarMotion.prominence(-stride + right, stride)) > AvatarMotion.ALPHA_SIDE)
+        assertTrue(AvatarMotion.alpha(AvatarMotion.prominence(right, stride)) < AvatarMotion.ALPHA_SELECTED)
+
+        val left = -right
+        val nextRest = AvatarMotion.imageDp(AvatarMotion.prominence(stride, stride))
+        val nextMid = AvatarMotion.imageDp(AvatarMotion.prominence(stride + left, stride))
+        val currentLeft = AvatarMotion.imageDp(AvatarMotion.prominence(left, stride))
+        assertTrue(nextMid > nextRest)
+        assertTrue(currentLeft < currentRest)
+
+        assertEquals(1, AvatarMotion.settleIndex(1, 10, stride / 2f, stride))
+        assertEquals(1, AvatarMotion.settleIndex(1, 10, -stride / 2f, stride))
+        assertEquals(0, AvatarMotion.settleIndex(1, 10, stride / 2f + 0.01f, stride))
+        assertEquals(2, AvatarMotion.settleIndex(1, 10, -(stride / 2f + 0.01f), stride))
+        assertEquals(0, AvatarMotion.settleIndex(0, 10, stride, stride))
+        assertEquals(9, AvatarMotion.settleIndex(9, 10, -stride, stride))
+        assertEquals(0f, AvatarMotion.clampDrag(0, 10, stride, stride), 0f)
+        assertEquals(-stride, AvatarMotion.clampDrag(0, 10, -stride * 2, stride), 0f)
+        assertEquals(stride, AvatarMotion.clampDrag(9, 10, stride * 2, stride), 0f)
+        assertEquals(0f, AvatarMotion.clampDrag(9, 10, -stride, stride), 0f)
+
+        assertEquals(
+            listOf(FlowLogic.PERMISSION_READ_CONTACTS),
+            FlowLogic.runtimePermissions(contacts = true, notices = false, sdkInt = 33),
+        )
+        assertEquals(
+            listOf(FlowLogic.PERMISSION_POST_NOTIFICATIONS),
+            FlowLogic.runtimePermissions(contacts = false, notices = true, sdkInt = 33),
+        )
+        assertEquals(
+            listOf(FlowLogic.PERMISSION_READ_CONTACTS, FlowLogic.PERMISSION_POST_NOTIFICATIONS),
+            FlowLogic.runtimePermissions(contacts = true, notices = true, sdkInt = 34),
+        )
+        assertEquals(
+            listOf(FlowLogic.PERMISSION_READ_CONTACTS),
+            FlowLogic.runtimePermissions(contacts = true, notices = true, sdkInt = 32),
+        )
+        assertEquals(emptyList<String>(), FlowLogic.runtimePermissions(contacts = false, notices = true, sdkInt = 28))
+        assertEquals(emptyList<String>(), FlowLogic.runtimePermissions(contacts = false, notices = false, sdkInt = 37))
+        assertEquals(
+            listOf(FlowLogic.PERMISSION_ACCESS_COARSE_LOCATION, FlowLogic.PERMISSION_ACCESS_FINE_LOCATION),
+            FlowLogic.locationPermissions(),
+        )
+
+        val activity = repoFile("apps/android/app/src/main/java/dev/qlutch/app/flow/FlowActivity.kt").readText()
+        val nick = activity.substringAfter("private fun NicknameScreen(").substringBefore("private fun AvatarScreen(")
+        assertTrue(nick.contains("LineField(nickname, onNickname, \"\")"))
+        assertFalse(nick.contains("小辉"))
+        val swiper = activity.substringAfter("private fun ZooSwiper(").substringBefore("private suspend fun animateSettle(")
+        assertTrue(swiper.contains("AvatarMotion.settleIndex"))
+        assertTrue(swiper.contains("AvatarMotion.clampDrag"))
+        assertTrue(swiper.contains("AvatarMotion.prominence"))
+        assertTrue(swiper.contains("offsetPx = total"))
+        val face = activity.substringAfter("private fun ZooFace(").substringBefore("private fun zooDrawable(")
+        assertTrue(face.contains("AvatarMotion.imageDp"))
+        assertTrue(face.contains("AvatarMotion.alpha"))
+        val contacts = activity.substringAfter("private fun PermissionContactsScreen(").substringBefore("private fun PermissionLine(")
+        assertTrue(contacts.contains("开启授权"))
+        assertTrue(contacts.contains("ActivityResultContracts.RequestPermission()"))
+        assertTrue(contacts.contains("FlowLogic.runtimePermissions"))
+        assertTrue(contacts.contains("BackOnlyTopBar"))
+        assertFalse(contacts.contains("PrimaryButton(\"继续\")"))
+        val location = activity.substringAfter("private fun PermissionLocationScreen(").substringBefore("private fun DrawScope.drawDropZoneDash()")
+        assertTrue(location.contains("开启定位"))
+        assertTrue(location.contains("FlowLogic.LOCATION_CAPTION_SP"))
+        assertTrue(location.contains("Color.Black"))
+        assertTrue(location.contains("TextAlign.Center"))
+        assertTrue(location.contains("padding(top = 8.dp)"))
+        assertTrue(location.contains("找附近的学校或同学"))
+        assertTrue(location.contains("定位只用来找附近的学校或同学"))
+        assertFalse(location.contains("查找附近的学校或同学"))
+        assertFalse(location.contains("QlutchTone.footer"))
+        assertTrue(location.contains("FlowLogic.locationPermissions()"))
+        assertTrue(location.contains("RequestMultiplePermissions"))
+        assertFalse(location.contains("PrimaryButton(\"继续\")"))
+        val manifest = repoFile("apps/android/app/src/main/AndroidManifest.xml").readText()
+        assertTrue(manifest.contains("android.permission.READ_CONTACTS"))
+        assertTrue(manifest.contains("android.permission.POST_NOTIFICATIONS"))
+        assertTrue(manifest.contains("android.permission.ACCESS_COARSE_LOCATION"))
+        assertTrue(manifest.contains("android.permission.ACCESS_FINE_LOCATION"))
+
+        val ios = repoFile("apps/ios/Qlutch/Flow/FlowView.swift").readText()
+        val iosNick = ios.substringAfter("private var nicknameScreen").substringBefore("private var avatarScreen")
+        assertTrue(iosNick.contains("TextField(\"\", text: \$nickname)"))
+        assertFalse(iosNick.contains("小辉"))
+        val iosSwiper = ios.substringAfter("private var zooSwiper").substringBefore("private func settleAvatar(")
+        assertTrue(iosSwiper.contains("AvatarMotion.settleIndex"))
+        assertTrue(iosSwiper.contains("AvatarMotion.clampDrag"))
+        assertTrue(iosSwiper.contains("AvatarMotion.prominence"))
+        assertTrue(iosSwiper.contains("offset(x: distance)"))
+        val iosContacts = ios.substringAfter("private var contactsScreen").substringBefore("private var permissionCard")
+        assertTrue(iosContacts.contains("开启授权"))
+        assertTrue(iosContacts.contains("requestChecked"))
+        assertFalse(iosContacts.contains("label: \"继续\""))
+        val iosAsk = ios.substringAfter("private func requestChecked()").substringBefore("private struct DropZoneDash")
+        assertTrue(iosAsk.contains("Task { @MainActor in"))
+        assertTrue(iosAsk.contains("contactAccess.request()"))
+        assertTrue(iosAsk.contains("requestAuthorization(options:"))
+        assertTrue(iosAsk.contains("store.requestAccess(for: .contacts)"))
+        val iosLocation = ios.substringAfter("private var locationScreen").substringBefore("private var pack:")
+        assertTrue(iosLocation.contains("开启定位"))
+        assertTrue(iosLocation.contains("FlowLogic.locationCaptionSize"))
+        assertTrue(iosLocation.contains("Color.black"))
+        assertTrue(iosLocation.contains("multilineTextAlignment(.center)"))
+        assertTrue(iosLocation.contains("padding(.top, 8)"))
+        assertTrue(iosLocation.contains("找附近的学校或同学"))
+        assertTrue(iosLocation.contains("定位只用来找附近的学校或同学"))
+        assertFalse(iosLocation.contains("查找附近的学校或同学"))
+        assertFalse(iosLocation.contains("QlutchTone.footer"))
+        assertTrue(iosLocation.contains("location.ask"))
+        assertTrue(ios.contains("requestWhenInUseAuthorization()"))
+        val iosLogic = repoFile("apps/ios/Qlutch/Flow/FlowLogic.swift").readText()
+        assertTrue(iosLogic.contains("static let locationCaptionSize: CGFloat = 16"))
+        assertTrue(iosLogic.contains("static let imageSelected: CGFloat = 168"))
+        assertTrue(iosLogic.contains("static let imageSide: CGFloat = 104"))
+        assertTrue(iosLogic.contains("static let alphaSide: CGFloat = 0.4"))
+        assertTrue(iosLogic.contains("static func settleIndex"))
+        assertTrue(iosLogic.contains("drag > half"))
+        assertTrue(iosLogic.contains("drag < -half"))
+        val plist = repoFile("apps/ios/Info.plist").readText()
+        val plistE1 = repoFile("apps/ios/Info-E1.plist").readText()
+        for (text in listOf(plist, plistE1)) {
+            assertTrue(text.contains("<key>NSContactsUsageDescription</key>"))
+            assertTrue(text.contains("<string>帮你找到也在用的同学</string>"))
+            assertTrue(text.contains("<key>NSLocationWhenInUseUsageDescription</key>"))
+            assertTrue(text.contains("<string>定位只用来找附近的学校或同学</string>"))
+        }
+        val lineField = repoFile("apps/android/app/src/main/java/dev/qlutch/app/ui/QlutchUi.kt").readText()
+        assertTrue(lineField.contains("placeholder.isNotEmpty()"))
+    }
+
     private fun pngSize(bytes: ByteArray): Pair<Int, Int> {
         assertEquals("PNG", bytes.copyOfRange(1, 4).toString(Charsets.US_ASCII))
         val width = ((bytes[16].toInt() and 0xFF) shl 24) or

@@ -286,4 +286,57 @@ enum FlowLogic {
         let target = (hint?.isEmpty == false) ? hint! : region + " " + formatPhone(region: region, digits: digits)
         return "验证码已发送至 \(target)"
     }
+
+    /// Nearby-page caption. Was 13; 16 stays under the 22 page title and matches the subtitle tier.
+    static let locationCaptionSize: CGFloat = 16
+}
+
+/// Avatar carousel. Resting centers are one stride apart.
+/// Positive drag moves the row right (toward the previous face).
+/// Release past half a stride settles on that neighbor; otherwise it returns.
+enum AvatarMotion {
+    static let imageSelected: CGFloat = 168
+    static let imageSide: CGFloat = 104
+    static let ring: CGFloat = 4
+    static let gap: CGFloat = 8
+    static let alphaSelected: CGFloat = 1
+    static let alphaSide: CGFloat = 0.4
+    static var stride: CGFloat {
+        (imageSelected + ring * 2) / 2 + gap + imageSide / 2
+    }
+
+    static func prominence(distance: CGFloat, stride: CGFloat) -> CGFloat {
+        if stride <= 0 { return 0 }
+        return min(1, max(0, 1 - abs(distance) / stride))
+    }
+
+    static func imageSize(_ prominence: CGFloat) -> CGFloat {
+        imageSide + (imageSelected - imageSide) * prominence
+    }
+
+    static func ringSize(_ prominence: CGFloat) -> CGFloat { ring * prominence }
+
+    static func alpha(_ prominence: CGFloat) -> CGFloat {
+        alphaSide + (alphaSelected - alphaSide) * prominence
+    }
+
+    static func clampDrag(center: Int, count: Int, drag: CGFloat, stride: CGFloat) -> CGFloat {
+        let minDrag: CGFloat = center < count - 1 ? -stride : 0
+        let maxDrag: CGFloat = center > 0 ? stride : 0
+        return min(maxDrag, max(minDrag, drag))
+    }
+
+    static func settleIndex(center: Int, count: Int, drag: CGFloat, stride: CGFloat) -> Int {
+        if count <= 0 || stride <= 0 { return max(center, 0) }
+        let half = stride / 2
+        let next: Int
+        if drag > half {
+            next = center - 1
+        } else if drag < -half {
+            next = center + 1
+        } else {
+            next = center
+        }
+        return min(count - 1, max(0, next))
+    }
 }

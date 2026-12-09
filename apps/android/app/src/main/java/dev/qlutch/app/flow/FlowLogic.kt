@@ -312,6 +312,76 @@ internal object FlowLogic {
         val target = if (!hint.isNullOrBlank()) hint else region + " " + formatPhone(region, digits)
         return "验证码已发送至 $target"
     }
+
+    /** Nearby-page caption. Was 13; 16 stays under the 22 page title and matches the subtitle tier. */
+    const val LOCATION_CAPTION_SP = 16
+
+    const val PERMISSION_READ_CONTACTS = "android.permission.READ_CONTACTS"
+    const val PERMISSION_POST_NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
+    const val PERMISSION_ACCESS_COARSE_LOCATION = "android.permission.ACCESS_COARSE_LOCATION"
+    const val PERMISSION_ACCESS_FINE_LOCATION = "android.permission.ACCESS_FINE_LOCATION"
+
+    /** POST_NOTIFICATIONS is a runtime permission from API 33. Older releases have no system dialog. */
+    const val NOTIFICATION_PERMISSION_SDK = 33
+
+    fun runtimePermissions(contacts: Boolean, notices: Boolean, sdkInt: Int): List<String> {
+        val names = ArrayList<String>(2)
+        if (contacts) names += PERMISSION_READ_CONTACTS
+        if (notices && sdkInt >= NOTIFICATION_PERMISSION_SDK) names += PERMISSION_POST_NOTIFICATIONS
+        return names
+    }
+
+    fun locationPermissions(): List<String> = listOf(
+        PERMISSION_ACCESS_COARSE_LOCATION,
+        PERMISSION_ACCESS_FINE_LOCATION,
+    )
+}
+
+/**
+ * Avatar carousel. Resting centers are one stride apart.
+ * Positive drag moves the row right (toward the previous face).
+ * Release past half a stride settles on that neighbor; otherwise it returns.
+ */
+internal object AvatarMotion {
+    const val IMAGE_SELECTED_DP = 168f
+    const val IMAGE_SIDE_DP = 104f
+    const val RING_DP = 4f
+    const val GAP_DP = 8f
+    const val ALPHA_SELECTED = 1f
+    const val ALPHA_SIDE = 0.4f
+    const val STRIDE_DP = (IMAGE_SELECTED_DP + RING_DP * 2f) / 2f + GAP_DP + IMAGE_SIDE_DP / 2f
+
+    fun prominence(distancePx: Float, stridePx: Float): Float {
+        if (stridePx <= 0f) return 0f
+        return (1f - kotlin.math.abs(distancePx) / stridePx).coerceIn(0f, 1f)
+    }
+
+    fun imageDp(prominence: Float): Float {
+        return IMAGE_SIDE_DP + (IMAGE_SELECTED_DP - IMAGE_SIDE_DP) * prominence
+    }
+
+    fun ringDp(prominence: Float): Float = RING_DP * prominence
+
+    fun alpha(prominence: Float): Float {
+        return ALPHA_SIDE + (ALPHA_SELECTED - ALPHA_SIDE) * prominence
+    }
+
+    fun clampDrag(center: Int, count: Int, dragPx: Float, stridePx: Float): Float {
+        val min = if (center < count - 1) -stridePx else 0f
+        val max = if (center > 0) stridePx else 0f
+        return dragPx.coerceIn(min, max)
+    }
+
+    fun settleIndex(center: Int, count: Int, dragPx: Float, stridePx: Float): Int {
+        if (count <= 0 || stridePx <= 0f) return center.coerceAtLeast(0)
+        val half = stridePx / 2f
+        val next = when {
+            dragPx > half -> center - 1
+            dragPx < -half -> center + 1
+            else -> center
+        }
+        return next.coerceIn(0, count - 1)
+    }
 }
 
 internal data class PhoneFieldEdit(
