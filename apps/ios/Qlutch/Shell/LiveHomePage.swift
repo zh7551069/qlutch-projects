@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LiveHomePage: View {
     let accessToken: String
+    @Environment(\.tabContentWidth) private var tabContentWidth
     @State private var coins: Int? = nil
     @State private var opponent = Opponent.zhou
     @State private var span = BoardSpan.week
@@ -109,25 +110,23 @@ struct LiveHomePage: View {
     }
 
     private var challengeCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let scale = PublicScale.of(tabContentWidth)
+        return VStack(alignment: .leading, spacing: 10) {
             Text("线上挑战").font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(ShellTone.ink)
-            HStack {
-                ShellAsset(name: LiveArt.anan, crop: true).frame(width: 48, height: 48).clipShape(Circle())
-                VStack(alignment: .leading) {
-                    Text("邀请挑战").font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
-                    Text("阿南").font(qlutchFont("NotoSansSC-ExtraBold", 16)).foregroundStyle(ShellTone.ink)
-                    Text("金字塔原理").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
-                }
-                Spacer()
-                Button { TopToastCenter.shared.showCapsule(ShellCopy.pending) } label: {
-                    Text(LiveHomeRules.acceptInvite).font(qlutchFont("NotoSansSC-ExtraBold", 13)).foregroundStyle(ShellTone.ink)
-                        .padding(.horizontal, 12).padding(.vertical, 8)
-                        .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
-                }.buttonStyle(.plain)
+            ChallengeCard(
+                name: "阿南",
+                packName: "金字塔原理",
+                badge: true,
+                badgeLabel: "邀请挑战",
+                mode: .Online,
+                progressValue: 0,
+                ctaLabel: LiveHomeRules.acceptInvite,
+                scale: scale,
+                onCta: { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
+            ) {
+                ShellAsset(name: LiveArt.anan, crop: true)
             }
-            .padding(14)
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 16)
     }

@@ -80,9 +80,11 @@ import dev.qlutch.app.R
  *   diameter (default 40), iconSize (default 18), onClick, scale, showEdge (default true, Default only).
  *   Default showEdge is an inset 1.5 stroke #E6E7E9 and no drop shadow. The badge is 8×8
  *   at left 28 top 2, fill #FF3B30, white stroke 1.5.
- * - [SearchCapsule]: text, placeholder, onChange, onClear, showClear (default on),
- *   width (default 318), height 44, showEdge (default true).
+ * - [SearchCapsule]: text, placeholder, onChange, onClear, onDismiss, showClear (default on),
+ *   showDismiss (default on only when onDismiss is set), width (default 318),
+ *   height [SearchCapsuleHeight] Size44 / Size52 (default Size44), showEdge (default true).
  *   The clear control is mounted only when showClear is on and the text is non-empty.
+ *   onClear empties the text and leaves the search area open. onDismiss closes the area.
  *   An empty field keeps the caret at offset 0. The placeholder is an overlay, not the value.
  * - [SectionTrailing] ViewAll / Plus / None. [SectionHeader]: title, trailing,
  *   viewAllLabel default "查看全部", onAction. Row is 358 by 24.
@@ -341,9 +343,80 @@ internal fun CircleIconButton(
 internal fun searchCapsuleMountsClear(showClear: Boolean, text: String): Boolean =
     showClear && text.isNotEmpty()
 
+/** Outer X is drawn only when the caller both allows it and supplies [onDismiss]. */
+internal fun searchCapsuleMountsDismiss(hasDismiss: Boolean, showDismiss: Boolean): Boolean =
+    hasDismiss && showDismiss
+
+/** Only Size44 and Size52. There is no free height. */
+internal enum class SearchCapsuleHeight { Size44, Size52 }
+
+internal data class SearchCapsuleMetrics(
+    val height: Float,
+    val radius: Float,
+    val paddingX: Float,
+    val icon: Float,
+    val gap: Float,
+    val font: Float,
+    val placeholderRgb: Int,
+    val textRgb: Int,
+    val iconRgb: Int,
+    val insetRgb: Int,
+)
+
+internal fun searchCapsuleMetrics(height: SearchCapsuleHeight): SearchCapsuleMetrics = when (height) {
+    SearchCapsuleHeight.Size44 -> SearchCapsuleMetrics(
+        height = 44f,
+        radius = 22f,
+        paddingX = 20f,
+        icon = 17f,
+        gap = 11f,
+        font = 14f,
+        placeholderRgb = 0xFF9298BC.toInt(),
+        textRgb = 0xFF20244A.toInt(),
+        iconRgb = 0xFF20244A.toInt(),
+        insetRgb = 0xFFE6E7E9.toInt(),
+    )
+    SearchCapsuleHeight.Size52 -> SearchCapsuleMetrics(
+        height = 52f,
+        radius = 26f,
+        paddingX = 23f,
+        icon = 22f,
+        gap = 10f,
+        font = 14f,
+        placeholderRgb = 0xFF6E7B8E.toInt(),
+        textRgb = 0xFF20244A.toInt(),
+        iconRgb = 0xFF6E7B8E.toInt(),
+        insetRgb = 0xFFECECEC.toInt(),
+    )
+}
+
 /** Empty text always reports caret offset 0. A non-empty selection stays inside the text. */
 internal fun searchCapsuleCursor(text: String, selectionEnd: Int): Int =
     if (text.isEmpty()) 0 else selectionEnd.coerceIn(0, text.length)
+
+@Composable
+private fun SearchClearMark(modifier: Modifier = Modifier, tint: Color = PublicTone.ink) {
+    Canvas(modifier) {
+        val s = size.minDimension
+        val stroke = Stroke(width = s * (1.4f / 18f), cap = StrokeCap.Round)
+        val center = Offset(s / 2f, s / 2f)
+        drawCircle(tint, radius = s / 2f - stroke.width / 2f, center = center, style = stroke)
+        val inset = s * (5.2f / 18f)
+        drawLine(tint, Offset(inset, inset), Offset(s - inset, s - inset), strokeWidth = stroke.width, cap = StrokeCap.Round)
+        drawLine(tint, Offset(s - inset, inset), Offset(inset, s - inset), strokeWidth = stroke.width, cap = StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun SearchDismissMark(modifier: Modifier = Modifier, tint: Color = PublicTone.ink) {
+    Canvas(modifier) {
+        val s = size.minDimension
+        val width = s * (1.6f / 15f)
+        val inset = s * (1.2f / 15f)
+        drawLine(tint, Offset(inset, inset), Offset(s - inset, s - inset), strokeWidth = width, cap = StrokeCap.Round)
+        drawLine(tint, Offset(s - inset, inset), Offset(inset, s - inset), strokeWidth = width, cap = StrokeCap.Round)
+    }
+}
 
 @Composable
 internal fun SearchCapsule(
@@ -354,12 +427,16 @@ internal fun SearchCapsule(
     placeholder: String = "",
     showClear: Boolean = true,
     onDone: (() -> Unit)? = null,
+    onDismiss: (() -> Unit)? = null,
+    showDismiss: Boolean = onDismiss != null,
     scale: Float = 1f,
     widthPx: Float = 318f,
+    height: SearchCapsuleHeight = SearchCapsuleHeight.Size44,
     showEdge: Boolean = true,
 ) {
     val d = { px: Float -> designDp(px, scale) }
-    val shape = RoundedCornerShape(d(22f))
+    val metrics = searchCapsuleMetrics(height)
+    val shape = RoundedCornerShape(d(metrics.radius))
     val typed = text.isNotEmpty()
     var field by remember {
         mutableStateOf(TextFieldValue(text, TextRange(searchCapsuleCursor(text, text.length))))
@@ -377,64 +454,98 @@ internal fun SearchCapsule(
             ),
         )
     }
-    val edge = if (showEdge) Modifier.border(d(1.5f), PublicTone.line, shape) else Modifier
-    val fieldStyle = publicText(14f * scale, PublicTone.ink, PublicRegular, TextAlign.Start)
+    val placeholderColor = Color(metrics.placeholderRgb)
+    val textColor = Color(metrics.textRgb)
+    val edge = if (showEdge) Modifier.border(d(1f), Color(metrics.insetRgb), shape) else Modifier
+    val fieldStyle = publicText(metrics.font * scale, textColor, PublicRegular, TextAlign.Start)
+    val drawDismiss = searchCapsuleMountsDismiss(onDismiss != null, showDismiss)
     Row(
-        modifier
-            .width(d(widthPx))
-            .height(d(44f))
-            .clip(shape)
-            .background(PublicTone.white)
-            .then(edge)
-            .padding(horizontal = d(16f)),
+        modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(d(8f)),
+        horizontalArrangement = Arrangement.spacedBy(d(18f)),
     ) {
-        PublicIconMark(PublicIcon.Search, Modifier.size(d(16f)), PublicTone.placeholder)
-        BasicTextField(
-            value = field,
-            onValueChange = { next ->
-                val resolved = if (next.text.isEmpty()) {
-                    TextFieldValue("", TextRange(searchCapsuleCursor(next.text, next.selection.end)))
-                } else {
-                    next
-                }
-                field = resolved
-                if (resolved.text != text) onChange(resolved.text)
-            },
-            singleLine = true,
-            textStyle = fieldStyle,
-            cursorBrush = SolidColor(PublicTone.ink),
-            keyboardOptions = KeyboardOptions(imeAction = if (onDone == null) ImeAction.Default else ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            decorationBox = { inner ->
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                    if (!typed && placeholder.isNotEmpty()) {
-                        Text(
-                            placeholder,
-                            style = publicText(14f * scale, PublicTone.placeholder, PublicRegular, TextAlign.Start),
-                            maxLines = 1,
-                            modifier = Modifier.matchParentSize(),
-                        )
+        Row(
+            Modifier
+                .width(d(widthPx))
+                .height(d(metrics.height))
+                .dropShadow(
+                    shape,
+                    Shadow(
+                        radius = d(8f),
+                        spread = 0.dp,
+                        offset = DpOffset(0.dp, d(2f)),
+                        color = Color(0xFF1F2433),
+                        alpha = 0.08f,
+                    ),
+                )
+                .clip(shape)
+                .background(PublicTone.white)
+                .then(edge)
+                .padding(horizontal = d(metrics.paddingX)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(d(metrics.gap)),
+        ) {
+            PublicIconMark(PublicIcon.Search, Modifier.size(d(metrics.icon)), Color(metrics.iconRgb))
+            BasicTextField(
+                value = field,
+                onValueChange = { next ->
+                    val resolved = if (next.text.isEmpty()) {
+                        TextFieldValue("", TextRange(searchCapsuleCursor(next.text, next.selection.end)))
+                    } else {
+                        next
                     }
-                    Box(Modifier.fillMaxWidth()) { inner() }
+                    field = resolved
+                    if (resolved.text != text) onChange(resolved.text)
+                },
+                singleLine = true,
+                textStyle = fieldStyle,
+                cursorBrush = SolidColor(textColor),
+                keyboardOptions = KeyboardOptions(imeAction = if (onDone == null) ImeAction.Default else ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                decorationBox = { inner ->
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                        if (!typed && placeholder.isNotEmpty()) {
+                            Text(
+                                placeholder,
+                                style = publicText(metrics.font * scale, placeholderColor, PublicRegular, TextAlign.Start),
+                                maxLines = 1,
+                                modifier = Modifier.matchParentSize(),
+                            )
+                        }
+                        Box(Modifier.fillMaxWidth()) { inner() }
+                    }
+                },
+            )
+            if (searchCapsuleMountsClear(showClear, text)) {
+                Box(
+                    Modifier
+                        .size(d(18f))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onClear,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SearchClearMark(Modifier.size(d(18f)), textColor)
                 }
-            },
-        )
-        if (searchCapsuleMountsClear(showClear, text)) {
+            }
+        }
+        if (drawDismiss) {
             Box(
                 Modifier
-                    .size(d(16f))
+                    .size(d(15f))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         role = Role.Button,
-                        onClick = onClear,
+                        onClick = { onDismiss?.invoke() },
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                PublicIconMark(PublicIcon.Close, Modifier.size(d(16f)), PublicTone.placeholder)
+                SearchDismissMark(Modifier.size(d(15f)), textColor)
             }
         }
     }
@@ -507,6 +618,7 @@ internal fun ActionButton(
     showEdge: Boolean = true,
     iconSize: Float = 24f,
     heightPx: Float = 52f,
+    hugWidth: Boolean = false,
 ) {
     val d = { px: Float -> designDp(px, scale) }
     val height = d(heightPx)
@@ -517,7 +629,11 @@ internal fun ActionButton(
         else -> PublicTone.ink
     }
     var plate = modifier.height(height)
-    plate = if (widthPx == null) plate.padding(horizontal = d(12f)) else plate.width(d(widthPx))
+    plate = when {
+        hugWidth -> plate.padding(horizontal = d(28f))
+        widthPx == null -> plate.padding(horizontal = d(12f))
+        else -> plate.width(d(widthPx))
+    }
     plate = when (type) {
         ActionButtonType.Primary -> {
             val fill = if (enabled) PublicTone.navy else PublicTone.disabledFill
@@ -567,6 +683,15 @@ internal enum class ResourceChipKind(val label: String) {
     Live("Live"),
 }
 
+/** Kind stays on the caller's choice. A value of "0" does not switch Streak to StreakZero. */
+internal fun resourceChipResolvedKind(kind: ResourceChipKind, value: String): ResourceChipKind {
+    if (value.isEmpty()) return kind
+    return kind
+}
+
+/** The red dot is independent of the value. */
+internal fun resourceChipShowsBadge(badge: Boolean): Boolean = badge
+
 @Composable
 internal fun ResourceChip(
     kind: ResourceChipKind,
@@ -579,12 +704,22 @@ internal fun ResourceChip(
 ) {
     val d = { px: Float -> designDp(px, scale) }
     val shape = RoundedCornerShape(d(20f))
+    val resolved = resourceChipResolvedKind(kind, value)
     Box(modifier) {
         Row(
             Modifier
                 .height(d(40f))
                 .widthIn(min = d(55f))
-                .shadow(d(1f), shape, ambientColor = PublicTone.primaryShadow, spotColor = PublicTone.primaryShadow)
+                .dropShadow(
+                    shape,
+                    Shadow(
+                        radius = 0.dp,
+                        spread = 0.dp,
+                        offset = DpOffset(0.dp, d(1f)),
+                        color = Color(0xFF0F172A),
+                        alpha = 0.04f,
+                    ),
+                )
                 .clip(shape)
                 .background(PublicTone.white)
                 .border(d(1.5f), PublicTone.line, shape)
@@ -594,16 +729,16 @@ internal fun ResourceChip(
                     onClick = onClick,
                 )
                 .padding(start = d(6f), end = d(10f))
-                .semantics { contentDescription = kind.label + value },
+                .semantics { contentDescription = resolved.label + value },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(d(4f)),
         ) {
             Box(Modifier.size(d(24f)), contentAlignment = Alignment.Center) {
-                if (icon != null) icon() else ChipGlyph(kind, Modifier.fillMaxSize())
+                if (icon != null) icon() else ChipGlyph(resolved, Modifier.fillMaxSize())
             }
             Text(value, style = publicText(13f * scale, PublicTone.ink, PublicBold), maxLines = 1)
         }
-        if (badge) {
+        if (resourceChipShowsBadge(badge)) {
             Box(
                 Modifier
                     .align(Alignment.TopStart)

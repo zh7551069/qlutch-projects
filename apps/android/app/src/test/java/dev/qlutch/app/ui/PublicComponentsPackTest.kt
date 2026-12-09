@@ -1,0 +1,258 @@
+package dev.qlutch.app.ui
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** Minimum pack checks from the component API, plus source fixtures for both clients. */
+class PublicComponentsPackTest {
+    @Test
+    fun searchCapsuleHeightsClearAndDismiss() {
+        val short = searchCapsuleMetrics(SearchCapsuleHeight.Size44)
+        val tall = searchCapsuleMetrics(SearchCapsuleHeight.Size52)
+        assertEquals(44f, short.height, 0f)
+        assertEquals(22f, short.radius, 0f)
+        assertEquals(52f, tall.height, 0f)
+        assertEquals(26f, tall.radius, 0f)
+        assertEquals(0xFF9298BC.toInt(), short.placeholderRgb)
+        assertEquals(0xFF6E7B8E.toInt(), tall.placeholderRgb)
+        assertEquals(0xFF20244A.toInt(), short.textRgb)
+        assertEquals(short.textRgb, tall.textRgb)
+        assertEquals(2, SearchCapsuleHeight.entries.size)
+        assertFalse(searchCapsuleMountsClear(true, ""))
+        assertTrue(searchCapsuleMountsClear(true, "数学"))
+        assertFalse(searchCapsuleMountsClear(false, "数学"))
+        assertFalse(searchCapsuleMountsDismiss(false, true))
+        assertFalse(searchCapsuleMountsDismiss(true, false))
+        assertTrue(searchCapsuleMountsDismiss(true, true))
+
+        val android = source("PublicLibrary.kt")
+        val capsule = android.substring(android.indexOf("fun SearchCapsule("), android.indexOf("internal enum class SectionTrailing"))
+        assertTrue(capsule.contains("onClick = onClear"))
+        assertTrue(capsule.contains("onDismiss?.invoke()"))
+        assertFalse(capsule.contains("onChange(\"\")"))
+        assertTrue(capsule.contains("SearchCapsuleHeight.Size44"))
+        assertTrue(android.contains("SearchCapsuleHeight.Size52 ->"))
+        assertFalse(capsule.contains("heightPx"))
+        val ios = repo("apps/ios/Qlutch/UI/PublicLibrary.swift")
+        assertTrue(ios.contains("func searchCapsuleMetrics"))
+        assertTrue(ios.contains("func searchCapsuleMountsDismiss"))
+        assertTrue(ios.contains("showClear && !text.isEmpty"))
+        assertTrue(ios.contains("height: 44 * scale"))
+        assertTrue(ios.contains("height: 52 * scale"))
+        assertTrue(ios.contains("146 / 255, green: 152 / 255, blue: 188 / 255"))
+        assertTrue(ios.contains("110 / 255, green: 123 / 255, blue: 142 / 255"))
+        assertFalse(ios.contains("取消"))
+    }
+
+    @Test
+    fun challengeModeClampsProgressAndUsesSecondaryCta() {
+        assertFalse(challengeShowsProgress(ChallengeMode.Initiate, null))
+        assertTrue(challengeShowsProgress(ChallengeMode.Online, null))
+        assertTrue(challengeShowsProgress(ChallengeMode.Online, true))
+        assertFalse(challengeShowsProgress(ChallengeMode.Initiate, false))
+        var rejected = false
+        try {
+            challengeShowsProgress(ChallengeMode.Initiate, true)
+        } catch (error: IllegalStateException) {
+            rejected = error.message?.contains("mutually exclusive") == true
+        }
+        assertTrue(rejected)
+        assertEquals(0f, challengeProgressFill(Float.NaN), 0f)
+        assertEquals(0f, challengeProgressFill(-0.4f), 0f)
+        assertEquals(1f, challengeProgressFill(3f), 0f)
+        assertEquals(0.25f, challengeProgressFill(0.25f), 0f)
+
+        val cards = source("PublicCards.kt")
+        val challenge = cards.substring(cards.indexOf("fun ChallengeCard("), cards.indexOf("internal enum class PersonCardLayout"))
+        assertTrue(challenge.contains("ActionButtonType.Secondary"))
+        assertTrue(challenge.contains("ctaLabel: String = \"开打\""))
+        assertTrue(challenge.contains("ChallengeMode.Initiate"))
+        assertTrue(challenge.contains("bridgeCardShadow"))
+        assertTrue(cards.contains("radius = d(15f)"))
+        assertTrue(cards.contains("radius = d(3f)"))
+        assertTrue(cards.contains("alpha = 0.06f"))
+        assertTrue(cards.contains("alpha = 0.12f"))
+        val ios = repo("apps/ios/Qlutch/UI/PublicCards.swift")
+        assertTrue(ios.contains("func challengeShowsProgress"))
+        assertTrue(ios.contains("func challengeProgressFill"))
+        assertTrue(ios.contains("type: .Secondary"))
+        assertTrue(ios.contains("radius: 7.5 * scale"))
+        assertTrue(ios.contains("radius: 1.5 * scale"))
+        assertTrue(ios.contains("enum ChallengeMode"))
+    }
+
+    @Test
+    fun personCardLayoutsAndFreeCtaLabel() {
+        assertEquals(280f, personCardWidth(PersonCardLayout.HorizontalCard), 0f)
+        assertEquals(24f, 24f, 0f)
+        assertEquals(358f, personCardWidth(PersonCardLayout.ListRow), 0f)
+        assertEquals(72f, personCardRowHeight(PersonCardLayout.ListRow))
+        assertEquals(null, personCardRowHeight(PersonCardLayout.HorizontalCard))
+        assertEquals(56f, personCardAvatar(PersonCardLayout.HorizontalCard), 0f)
+        assertEquals(52f, personCardAvatar(PersonCardLayout.ListRow), 0f)
+        assertTrue(personCardDrawsClose(PersonCardLayout.HorizontalCard))
+        assertFalse(personCardDrawsClose(PersonCardLayout.ListRow))
+        val cards = source("PublicCards.kt")
+        assertTrue(cards.contains("fun PersonCard("))
+        assertTrue(cards.contains("ctaLabel: String,"))
+        assertTrue(cards.contains("onClose: (() -> Unit)? = null"))
+        assertTrue(cards.contains("PersonCloseMark"))
+        assertFalse(cards.contains("enum class PersonCta"))
+        val ios = repo("apps/ios/Qlutch/UI/PublicCards.swift")
+        assertTrue(ios.contains("enum PersonCardLayout"))
+        assertTrue(ios.contains("struct PersonCloseMark"))
+        assertTrue(ios.contains("func personCardDrawsClose"))
+        for (label in listOf("关注", "开打", "打招呼", "邀请")) {
+            assertFalse(cards.contains("ctaLabel = \"$label\""))
+        }
+    }
+
+    @Test
+    fun resourceChipKeepsIconSlotBadgeAndStreakZeroSeparate() {
+        assertEquals(ResourceChipKind.Streak, resourceChipResolvedKind(ResourceChipKind.Streak, "0"))
+        assertEquals(ResourceChipKind.StreakZero, resourceChipResolvedKind(ResourceChipKind.StreakZero, "2"))
+        assertFalse(resourceChipShowsBadge(false))
+        assertTrue(resourceChipShowsBadge(true))
+        assertEquals(
+            listOf("Friends", "Coins", "Streak", "StreakZero", "Live"),
+            ResourceChipKind.entries.map { it.name },
+        )
+        val library = source("PublicLibrary.kt")
+        assertTrue(library.contains("icon: (@Composable () -> Unit)? = null"))
+        assertFalse(library.contains("Egg"))
+        val ios = repo("apps/ios/Qlutch/UI/PublicLibrary.swift")
+        assertTrue(ios.contains("func resourceChipResolvedKind"))
+        assertTrue(ios.contains("func resourceChipShowsBadge"))
+        assertFalse(ios.contains("case Egg"))
+        val chrome = repo("apps/android/app/src/main/java/dev/qlutch/app/shell/ShellChrome.kt")
+        assertTrue(chrome.contains("fun LiveChip"))
+        assertTrue(chrome.contains("fun CooldownChip"))
+        assertTrue(chrome.substring(chrome.indexOf("fun LiveChip"), chrome.indexOf("fun CooldownChip")).contains("ResourceChip("))
+        assertTrue(chrome.substring(chrome.indexOf("fun CooldownChip"), chrome.indexOf("fun IconButton")).contains("ResourceChip("))
+    }
+
+    @Test
+    fun groupedListTrailingDangerAndSectionStayApartFromTheDrawer() {
+        assertEquals(20f, GroupedListSectionRadius, 0f)
+        assertEquals(1f, GroupedListDangerWell.red, 0.01f)
+        assertEquals(240f / 255f, GroupedListDangerWell.green, 0.01f)
+        assertEquals(235f / 255f, GroupedListDangerWell.blue, 0.01f)
+        for (trailing in GroupedListTrailing.entries) {
+            assertEquals(trailing == GroupedListTrailing.Danger, groupedListWellColor(trailing) == GroupedListDangerWell)
+        }
+        assertTrue(groupedListShowsWell(GroupedListTrailing.Danger, false))
+        assertFalse(groupedListShowsWell(GroupedListTrailing.ReadOnly, true))
+        assertFalse(groupedListShowsWell(GroupedListTrailing.Chevron, false))
+        assertTrue(groupedListShowsChevron(GroupedListTrailing.Chevron))
+        assertTrue(groupedListShowsChevron(GroupedListTrailing.Value))
+        assertTrue(groupedListShowsChevron(GroupedListTrailing.Danger))
+        assertFalse(groupedListShowsChevron(GroupedListTrailing.Toggle))
+        assertFalse(groupedListShowsChevron(GroupedListTrailing.ReadOnly))
+        assertTrue(groupedListShowsValue(GroupedListTrailing.Value))
+        assertTrue(groupedListShowsValue(GroupedListTrailing.ReadOnly))
+        assertFalse(groupedListShowsValue(GroupedListTrailing.Chevron))
+        val grouped = source("GroupedList.kt")
+        assertTrue(grouped.contains("PublicTone.ink"))
+        assertTrue(grouped.contains("RoundedCornerShape(d(GroupedListSectionRadius))"))
+        assertFalse(grouped.contains("PublicListRow"))
+        val ios = repo("apps/ios/Qlutch/UI/GroupedList.swift")
+        assertTrue(ios.contains("enum GroupedListTrailing"))
+        assertTrue(ios.contains("255 / 255, green: 240 / 255, blue: 235 / 255"))
+        assertTrue(ios.contains("groupedListSectionRadius"))
+        assertTrue(ios.contains("struct GroupedListSection"))
+        assertTrue(ios.contains("struct GroupedListRow"))
+        val drawer = source("PublicCards.kt")
+        assertTrue(drawer.contains("fun PublicListRow("))
+        assertFalse(drawer.contains("GroupedListRow"))
+    }
+
+    @Test
+    fun callSitesFollowTheAcceptanceAndLeaveExclusionsAlone() {
+        val friends = repo("apps/android/app/src/main/java/dev/qlutch/app/shell/FriendsPage.kt")
+        val iosFriends = repo("apps/ios/Qlutch/Shell/FriendsPage.swift")
+        val search = friends.substring(friends.indexOf("private fun SearchBody"), friends.indexOf("private fun CreateSheet"))
+        val iosSearch = iosFriends.substring(iosFriends.indexOf("private var searchBody"), iosFriends.indexOf("private var findBody"))
+        assertFalse(search.contains("取消"))
+        assertFalse(iosSearch.contains("取消"))
+        assertTrue(search.contains("onDismiss = onClose"))
+        assertTrue(iosSearch.contains("onDismiss:"))
+        assertTrue(friends.contains("IconButton(\"⌕\", onSearch)"))
+        assertTrue(iosFriends.contains("IconButton(mark: \"⌕\")"))
+        val find = friends.substring(friends.indexOf("private fun FindBody"), friends.indexOf("private fun ChatBody"))
+        assertTrue(find.contains("PersonCardLayout.ListRow"))
+        assertTrue(find.contains("ctaLabel = \"邀请\""))
+        assertTrue(iosFriends.contains("layout: .ListRow"))
+        assertTrue(iosFriends.contains("ctaLabel: \"邀请\""))
+        assertTrue(friends.contains("private fun ToggleLine"))
+
+        val home = repo("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt")
+        val iosHome = repo("apps/ios/Qlutch/Home/HomeScreen.swift")
+        val invite = home.substring(home.indexOf("private fun InviteCardView"), home.indexOf("private fun PkCardView"))
+        val pk = home.substring(home.indexOf("private fun PkCardView"), home.indexOf("private fun PkRound"))
+        assertTrue(invite.contains("mode = ChallengeMode.Online"))
+        assertFalse(invite.contains("progress = true"))
+        assertFalse(pk.contains("ChallengeCard"))
+        assertTrue(iosHome.contains("mode: .Online"))
+        val iosPk = iosHome.substring(iosHome.indexOf("private struct PkCardView"), iosHome.indexOf("private struct RecentCardView"))
+        assertFalse(iosPk.contains("ChallengeCard"))
+
+        val live = repo("apps/android/app/src/main/java/dev/qlutch/app/shell/LiveHomePage.kt")
+        val iosLive = repo("apps/ios/Qlutch/Shell/LiveHomePage.swift")
+        val online = live.substring(live.indexOf("private fun OnlineChallenge"), live.indexOf("private fun RecommendBlock"))
+        assertTrue(online.contains("mode = ChallengeMode.Online"))
+        assertTrue(online.contains("ctaLabel = LiveHomeRules.acceptInvite"))
+        assertTrue(online.contains("ChallengeCard("))
+        val recommend = live.substring(live.indexOf("private fun RecommendBlock"), live.indexOf("private fun BoardBlock"))
+        assertFalse(recommend.contains("PersonCard"))
+        assertTrue(recommend.contains("关注"))
+        assertTrue(iosLive.contains("mode: .Online"))
+        assertTrue(iosLive.contains("ctaLabel: LiveHomeRules.acceptInvite"))
+        val iosRecommend = iosLive.substring(iosLive.indexOf("private var recommendBlock"), iosLive.indexOf("private var boardBlock"))
+        assertFalse(iosRecommend.contains("PersonCard"))
+
+        val me = repo("apps/android/app/src/main/java/dev/qlutch/app/shell/MeHomePage.kt")
+        val iosMe = repo("apps/ios/Qlutch/Shell/MeHomePage.swift")
+        val settings = me.substring(me.indexOf("private fun SettingsBody"), me.indexOf("private fun ContactBody"))
+        assertTrue(settings.contains("GroupedListSection"))
+        assertTrue(settings.contains("GroupedListRow"))
+        assertTrue(settings.contains("GroupedListTrailing.Danger"))
+        assertTrue(settings.contains("删除账号"))
+        assertFalse(settings.contains("ReadOnly"))
+        assertFalse(settings.contains("PublicListRow"))
+        assertFalse(me.contains("fun SettingRow"))
+        assertFalse(me.contains("fun ToggleRow"))
+        assertTrue(iosMe.contains("GroupedListSection"))
+        assertTrue(iosMe.contains("trailing: .Danger"))
+        assertFalse(iosMe.contains("ReadOnly"))
+        assertFalse(iosMe.contains("func setting("))
+        assertFalse(iosMe.contains("func toggleRow"))
+        assertTrue(home.contains("PublicListRow"))
+
+        val homeV1 = repo("apps/android/app/src/main/java/dev/qlutch/app/home/HomeV1Screen.kt")
+        val entry = homeV1.substring(homeV1.indexOf("private fun SearchEntry"), homeV1.indexOf("private fun FabButton"))
+        assertFalse(entry.contains("SearchCapsule"))
+        assertTrue(repo("apps/android/app/src/main/java/dev/qlutch/app/ui/QlutchUi.kt").contains("fun LanguageChip"))
+        assertTrue(repo("apps/android/app/src/main/java/dev/qlutch/app/ui/QlutchUi.kt").contains("fun ImportChip"))
+        assertTrue(repo("apps/android/app/src/main/java/dev/qlutch/app/shell/ShellChrome.kt").contains("fun FilterChip"))
+        val gradle = repo("apps/android/app/build.gradle.kts")
+        assertTrue(gradle.contains("versionName = \"0.1.29\""))
+        assertTrue(gradle.contains("versionCode = 129"))
+    }
+
+    private fun source(name: String): String = repo("apps/android/app/src/main/java/dev/qlutch/app/ui/$name")
+
+    private fun repo(relative: String): String {
+        var dir = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        var remaining = 8
+        while (remaining > 0) {
+            remaining -= 1
+            val candidate = File(dir, relative)
+            if (candidate.exists()) return candidate.readText()
+            dir = dir.parentFile ?: break
+        }
+        error("Missing $relative")
+    }
+}

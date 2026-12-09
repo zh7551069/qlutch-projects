@@ -143,12 +143,41 @@ extension PublicKnowledgePack where Avatar == EmptyView {
     }
 }
 
+enum ChallengeMode { case Online, Initiate }
+
+/// Online always shows the track. Initiate shows none.
+/// A non-nil legacy progress must agree with mode. progress is deprecated; new calls pass mode only.
+func challengeShowsProgress(mode: ChallengeMode, legacyProgress: Bool?) -> Bool {
+    if let legacyProgress {
+        let legacyMode: ChallengeMode = legacyProgress ? .Online : .Initiate
+        if mode != legacyMode {
+            preconditionFailure("ChallengeCard mode and progress are mutually exclusive")
+        }
+    }
+    return mode == .Online
+}
+
+func challengeProgressFill(_ value: CGFloat) -> CGFloat {
+    guard value.isFinite else { return 0 }
+    return min(1, max(0, value))
+}
+
+extension View {
+    func bridgeCardShadow(scale: CGFloat) -> some View {
+        let tone = Color(red: 20 / 255, green: 28 / 255, blue: 48 / 255)
+        return shadow(color: tone.opacity(0.06), radius: 7.5 * scale, x: 0, y: 4 * scale)
+            .shadow(color: tone.opacity(0.12), radius: 1.5 * scale, x: 0, y: 0)
+    }
+}
+
 struct ChallengeCard<Face: View>: View {
     let name: String
     let packName: String
     var badge = true
     var badgeLabel = ""
-    var progress = true
+    var mode: ChallengeMode = .Initiate
+    /// Deprecated. Mutually exclusive with mode. New calls pass mode only.
+    var progress: Bool? = nil
     var progressValue: CGFloat = 0
     var ctaLabel = "开打"
     var scale: CGFloat = 1
@@ -156,6 +185,8 @@ struct ChallengeCard<Face: View>: View {
     @ViewBuilder var avatar: () -> Face
 
     var body: some View {
+        let showBar = challengeShowsProgress(mode: mode, legacyProgress: progress)
+        let fill = challengeProgressFill(progressValue)
         VStack(spacing: 0) {
             ZStack(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 14 * scale) {
@@ -193,11 +224,13 @@ struct ChallengeCard<Face: View>: View {
                     .background(PublicTone.brand, in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 16 * scale, topTrailingRadius: 16 * scale))
                 }
             }
-            if progress {
+            if showBar {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         PublicTone.progressTrack
-                        PublicTone.brand.frame(width: geo.size.width * min(1, max(0, progressValue)))
+                        if fill > 0 {
+                            PublicTone.brand.frame(width: geo.size.width * fill)
+                        }
                     }
                 }
                 .frame(height: 6 * scale)
@@ -205,7 +238,112 @@ struct ChallengeCard<Face: View>: View {
         }
         .frame(width: 358 * scale)
         .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 24 * scale))
-        .shadow(color: Color(red: 20 / 255, green: 28 / 255, blue: 48 / 255).opacity(0.08), radius: 8 * scale, y: 4 * scale)
+        .bridgeCardShadow(scale: scale)
+    }
+}
+
+enum PersonCardLayout { case HorizontalCard, ListRow }
+
+func personCardWidth(_ layout: PersonCardLayout) -> CGFloat {
+    layout == .HorizontalCard ? 280 : 358
+}
+
+func personCardRowHeight(_ layout: PersonCardLayout) -> CGFloat? {
+    layout == .ListRow ? 72 : nil
+}
+
+func personCardAvatar(_ layout: PersonCardLayout) -> CGFloat {
+    layout == .HorizontalCard ? 56 : 52
+}
+
+func personCardDrawsClose(_ layout: PersonCardLayout) -> Bool {
+    layout == .HorizontalCard
+}
+
+func personCardNameSize(_ layout: PersonCardLayout) -> CGFloat {
+    layout == .HorizontalCard ? 18 : 16
+}
+
+func personCardSubtitleSize(_ layout: PersonCardLayout) -> CGFloat {
+    layout == .HorizontalCard ? 15 : 13
+}
+
+struct PersonCloseMark: View {
+    var body: some View {
+        Canvas { context, size in
+            let side = min(size.width, size.height)
+            let width = side * 1.5 / 18
+            var path = Path()
+            path.move(to: CGPoint(x: side * 4.5 / 18, y: side * 4.5 / 18))
+            path.addLine(to: CGPoint(x: side * 13.5 / 18, y: side * 13.5 / 18))
+            path.move(to: CGPoint(x: side * 13.5 / 18, y: side * 4.5 / 18))
+            path.addLine(to: CGPoint(x: side * 4.5 / 18, y: side * 13.5 / 18))
+            context.stroke(path, with: .color(PublicTone.ink), style: StrokeStyle(lineWidth: width, lineCap: .round))
+        }
+    }
+}
+
+struct PersonCard<Face: View>: View {
+    let layout: PersonCardLayout
+    let name: String
+    var subtitle = ""
+    let ctaLabel: String
+    var ctaStyle: ActionButtonType = .Secondary
+    var scale: CGFloat = 1
+    var onCta: () -> Void
+    var onClick: (() -> Void)? = nil
+    var onClose: (() -> Void)? = nil
+    @ViewBuilder var avatar: () -> Face
+
+    var body: some View {
+        let avatarSide = personCardAvatar(layout) * scale
+        let identity = HStack(spacing: 12 * scale) {
+            avatar().frame(width: avatarSide, height: avatarSide).clipShape(Circle())
+            VStack(alignment: .leading, spacing: 2 * scale) {
+                Text(name).font(qlutchFont("NotoSansSC-ExtraBold", personCardNameSize(layout) * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
+                if !subtitle.isEmpty {
+                    Text(subtitle).font(qlutchFont("NotoSansSC-Regular", personCardSubtitleSize(layout) * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { onClick?() }
+        if layout == .HorizontalCard {
+            VStack(alignment: .leading, spacing: 16 * scale) {
+                HStack(alignment: .top, spacing: 12 * scale) {
+                    identity
+                    Button(action: { onClose?() }) {
+                        PersonCloseMark().frame(width: 18 * scale, height: 18 * scale)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .frame(maxWidth: .infinity, alignment: .top)
+                ActionButton(
+                    type: ctaStyle,
+                    label: ctaLabel,
+                    scale: scale,
+                    widthPx: personCardWidth(layout) - 32,
+                    action: onCta
+                )
+            }
+            .padding(16 * scale)
+            .frame(width: personCardWidth(layout) * scale, alignment: .leading)
+            .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 24 * scale))
+            .bridgeCardShadow(scale: scale)
+        } else {
+            HStack(spacing: 12 * scale) {
+                identity
+                ActionButton(
+                    type: ctaStyle,
+                    label: ctaLabel,
+                    scale: scale,
+                    hugWidth: true,
+                    action: onCta
+                )
+            }
+            .frame(width: personCardWidth(layout) * scale, height: (personCardRowHeight(layout) ?? 72) * scale)
+        }
     }
 }
 
