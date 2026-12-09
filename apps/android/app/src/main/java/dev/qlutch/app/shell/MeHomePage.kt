@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -54,6 +55,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.qlutch.app.R
 import dev.qlutch.app.ui.CircleIconButton
+import dev.qlutch.app.ui.GroupedListRow
+import dev.qlutch.app.ui.GroupedListSection
+import dev.qlutch.app.ui.GroupedListTrailing
+import dev.qlutch.app.ui.publicContentScale
 import dev.qlutch.app.ui.CircleIconKind
 import dev.qlutch.app.ui.CircleIconMark
 import dev.qlutch.app.home.HomeDockMetrics
@@ -607,57 +612,45 @@ private fun SettingsBody(
         ShellPrimaryButton("试用无限版", onPending)
     }
     Spacer(Modifier.height(12.dp))
-    SettingRow("邀请好友", "每邀请一位好友，即可获得 1,000 金币", onPending)
-    SettingRow("联系我们", "", onContact)
-    SettingRow("帮助", "", onPending)
-    SettingRow("加入我们的 Discord", "", onPending)
-    SectionLabel("账号设置")
-    SettingRow("语言", localeLabel, onLanguage)
-    ToggleRow("声音", sound, onSound)
-    ToggleRow("音乐", music, onMusic)
-    ToggleRow("触感", haptic, onHaptic)
-    SettingRow("深色模式", "从商店解锁", onPending)
-    ToggleRow("免打扰", dnd, onDnd)
-    ToggleRow("邮件提醒", mailNotice, onMail)
-    ToggleRow("知识卡复习提醒", reviewNotice, onReview)
-    ToggleRow("知识包公开", packPublic, onPublic)
-    SettingRow("字号", typeLabel, onType)
-    SettingRow("账号信息", "", onAccount)
-    SettingRow("登录与安全", "", onSecurity)
-    SettingRow("退出登录", "", onPending)
-    Spacer(Modifier.height(8.dp))
-    SettingRow("删除账号", "", onDelete)
+    val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            GroupedListSection(scale = scale) {
+                GroupedListRow("邀请好友", GroupedListTrailing.Chevron, subtitle = "每邀请一位好友，即可获得 1,000 金币", onClick = onPending, showLeading = false, scale = scale)
+                GroupedListRow("联系我们", GroupedListTrailing.Chevron, onClick = onContact, showLeading = false, scale = scale)
+                GroupedListRow("帮助", GroupedListTrailing.Chevron, onClick = onPending, showLeading = false, scale = scale)
+                GroupedListRow("加入我们的 Discord", GroupedListTrailing.Chevron, onClick = onPending, showLeading = false, showDivider = false, scale = scale)
+            }
+        }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { SectionLabel("账号设置") }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            GroupedListSection(scale = scale) {
+                GroupedListRow("语言", GroupedListTrailing.Value, valueText = localeLabel, onClick = onLanguage, showLeading = false, scale = scale)
+                GroupedListRow("声音", GroupedListTrailing.Toggle, toggleOn = sound, onToggle = onSound, showLeading = false, scale = scale)
+                GroupedListRow("音乐", GroupedListTrailing.Toggle, toggleOn = music, onToggle = onMusic, showLeading = false, scale = scale)
+                GroupedListRow("触感", GroupedListTrailing.Toggle, toggleOn = haptic, onToggle = onHaptic, showLeading = false, scale = scale)
+                GroupedListRow("深色模式", GroupedListTrailing.Value, valueText = "从商店解锁", onClick = onPending, showLeading = false, scale = scale)
+                GroupedListRow("免打扰", GroupedListTrailing.Toggle, toggleOn = dnd, onToggle = onDnd, showLeading = false, scale = scale)
+                GroupedListRow("邮件提醒", GroupedListTrailing.Toggle, toggleOn = mailNotice, onToggle = onMail, showLeading = false, scale = scale)
+                GroupedListRow("知识卡复习提醒", GroupedListTrailing.Toggle, toggleOn = reviewNotice, onToggle = onReview, showLeading = false, scale = scale)
+                GroupedListRow("知识包公开", GroupedListTrailing.Toggle, toggleOn = packPublic, onToggle = onPublic, showLeading = false, scale = scale)
+                GroupedListRow("字号", GroupedListTrailing.Value, valueText = typeLabel, onClick = onType, showLeading = false, scale = scale)
+                GroupedListRow("账号信息", GroupedListTrailing.Chevron, onClick = onAccount, showLeading = false, scale = scale)
+                GroupedListRow("登录与安全", GroupedListTrailing.Chevron, onClick = onSecurity, showLeading = false, scale = scale)
+                GroupedListRow("退出登录", GroupedListTrailing.Chevron, onClick = onPending, showLeading = false, showDivider = false, scale = scale)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            GroupedListSection(scale = scale) {
+                GroupedListRow("删除账号", GroupedListTrailing.Danger, onClick = onDelete, showDivider = false, scale = scale)
+            }
+        }
+    }
     Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         Text("隐私政策", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp, modifier = rememberQuietClick(onPending))
         Text("使用条款", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp, modifier = rememberQuietClick(onPending))
         Text("恢复购买", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp, modifier = rememberQuietClick(onPending))
-    }
-}
-
-@Composable
-private fun SettingRow(title: String, value: String, onClick: () -> Unit) {
-    Row(
-        rememberQuietClick(onClick).fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = ShellTone.ink, fontFamily = shellSemi, fontSize = 16.sp)
-            if (value.isNotEmpty() && title != "语言" && title != "字号" && title != "深色模式" && title != "邀请好友") {
-                Text(value, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
-            }
-        }
-        if (title == "语言" || title == "字号" || title == "深色模式" || title == "邀请好友") {
-            Text(value, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 14.sp)
-        }
-        Text(" ›", color = ShellTone.muted)
-    }
-}
-
-@Composable
-private fun ToggleRow(title: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = ShellTone.ink, fontFamily = shellSemi, fontSize = 16.sp, modifier = Modifier.weight(1f))
-        ShellToggle(on, onChange)
     }
 }
 
@@ -687,7 +680,12 @@ private fun ContactBody(onBack: () -> Unit, onPending: () -> Unit) {
 @Composable
 private fun AccountBody(userId: String, versionName: String, versionCode: String, onBack: () -> Unit, onCreator: () -> Unit) {
     NavBar("账号信息", onBack)
-    SettingRow("创作者设置", "", onCreator)
+    val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        GroupedListSection(scale = scale) {
+            GroupedListRow("创作者设置", GroupedListTrailing.Chevron, onClick = onCreator, showLeading = false, showDivider = false, scale = scale)
+        }
+    }
     SectionLabel("应用信息")
     InfoRow("用户 ID", userId)
     InfoRow("已安装应用版本", versionName)
@@ -723,7 +721,12 @@ private fun CreatorBody(
     onPending: () -> Unit,
 ) {
     NavBar("创作者设置", onBack)
-    SettingRow("字号", typeLabel, onType)
+    val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        GroupedListSection(scale = scale) {
+            GroupedListRow("字号", GroupedListTrailing.Value, valueText = typeLabel, onClick = onType, showLeading = false, showDivider = false, scale = scale)
+        }
+    }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("显示词标", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 16.sp)

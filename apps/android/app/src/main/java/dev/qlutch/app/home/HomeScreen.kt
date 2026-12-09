@@ -97,6 +97,7 @@ import dev.qlutch.app.shell.PendingToast
 import dev.qlutch.app.ui.ActionButton
 import dev.qlutch.app.ui.ActionButtonType
 import dev.qlutch.app.ui.ChallengeCard
+import dev.qlutch.app.ui.ChallengeMode
 import dev.qlutch.app.ui.CircleIconButton
 import dev.qlutch.app.ui.CircleIconKind
 import dev.qlutch.app.ui.CircleIconMark
@@ -749,7 +750,7 @@ private fun InviteCardView(card: InviteCard, onAccept: () -> Unit) {
         onCta = onAccept,
         badge = true,
         badgeLabel = "邀请挑战",
-        progress = true,
+        mode = ChallengeMode.Online,
         progressValue = card.fill,
         scale = scale,
         avatar = { HomeAsset(card.avatar, Modifier.fillMaxSize(), crop = true) },

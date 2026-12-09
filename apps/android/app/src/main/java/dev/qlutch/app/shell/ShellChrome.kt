@@ -210,6 +210,7 @@ internal fun ShellSearchField(
     placeholder: String,
     onValueChange: (String) -> Unit,
     onDone: (() -> Unit)? = null,
+    onDismiss: (() -> Unit)? = null,
 ) {
     val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
     SearchCapsule(
@@ -219,6 +220,7 @@ internal fun ShellSearchField(
         onClear = { onValueChange("") },
         showClear = value.isNotEmpty(),
         onDone = onDone,
+        onDismiss = onDismiss,
         scale = scale,
     )
 }
