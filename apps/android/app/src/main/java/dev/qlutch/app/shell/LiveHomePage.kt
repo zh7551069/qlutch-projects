@@ -45,7 +45,6 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
     var opponent by remember { mutableStateOf(Opponent.Zhou) }
     var span by remember { mutableStateOf(BoardSpan.Week) }
     var expanded by remember { mutableIntStateOf(-1) }
-    var toast by remember { mutableStateOf(false) }
     val dock = HomeDockMetrics.footerHeight() + bottomInset
     DisposableEffect(accessToken) {
         val worker = Thread {
@@ -66,19 +65,14 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = dock + 24.dp),
         ) {
-            ChipRow(coins) { toast = true }
-            MainCard(opponent, { opponent = LiveHomeRules.nextOpponent(opponent) }) { toast = true }
-            ChallengeCard { toast = true }
-            RecommendBlock { toast = true }
-            BoardBlock(span, { span = it }) { toast = true }
-            StudyBlock { toast = true }
-            LeagueRow { toast = true }
+            ChipRow(coins) { dev.qlutch.app.ui.showCapsule(ShellCopy.pending) }
+            MainCard(opponent, { opponent = LiveHomeRules.nextOpponent(opponent) }) { dev.qlutch.app.ui.showCapsule(ShellCopy.pending) }
+            ChallengeCard { dev.qlutch.app.ui.showCapsule(ShellCopy.pending) }
+            RecommendBlock { dev.qlutch.app.ui.showCapsule(ShellCopy.pending) }
+            BoardBlock(span, { span = it }) { dev.qlutch.app.ui.showCapsule(ShellCopy.pending) }
+            StudyBlock { dev.qlutch.app.ui.showCapsule(ShellCopy.pending) }
+            LeagueRow { dev.qlutch.app.ui.showCapsule(ShellCopy.pending) }
             FeedBlock(expanded, { expanded = if (expanded == it) -1 else it })
-        }
-        if (toast) {
-            Box(Modifier.fillMaxSize().padding(bottom = dock), contentAlignment = Alignment.Center) {
-                Box(rememberQuietClick { toast = false }) { PendingToast() }
-            }
         }
     }
 }

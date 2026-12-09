@@ -93,13 +93,10 @@ struct ShellAsset: View {
 struct PendingToast: View {
     var message: String = ShellCopy.pending
     var body: some View {
-        Text(message)
-            .font(qlutchFont("NotoSansSC-SemiBold", 14))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-            .background(ShellTone.button)
-            .clipShape(Capsule())
+        Color.clear
+            .frame(width: 0, height: 0)
+            .onAppear { TopToastCenter.shared.showCapsule(message) }
+            .onChange(of: message) { _, next in TopToastCenter.shared.showCapsule(next) }
     }
 }
 

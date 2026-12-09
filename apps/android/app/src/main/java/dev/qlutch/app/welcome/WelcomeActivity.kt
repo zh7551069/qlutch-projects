@@ -27,6 +27,7 @@ class WelcomeActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         setContent {
+            dev.qlutch.app.ui.QlutchSurface {
             WelcomeScreen(
                 onStart = {
                     startActivity(FlowActivity.intent(this, FlowLogic.PURPOSE_REGISTER))
@@ -35,6 +36,7 @@ class WelcomeActivity : ComponentActivity() {
                     startActivity(FlowActivity.intent(this, FlowLogic.PURPOSE_LOGIN))
                 },
             )
+            }
         }
     }
 }

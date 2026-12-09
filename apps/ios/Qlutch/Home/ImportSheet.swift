@@ -367,7 +367,6 @@ struct ImportSheetHost: View {
     var onOpenRecording: (String, String) -> Void = { _, _ in }
 
     @State private var state: ImportState
-    @State private var toast = ""
     @State private var payload = Data()
     @State private var payloadType = ""
     @State private var payloadName: String?
@@ -411,16 +410,6 @@ struct ImportSheetHost: View {
                     .onTapGesture { dispatch(.dim) }
                 sheet
             }
-            if !toast.isEmpty {
-                Text(toast)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 14))
-                    .foregroundStyle(HomeTone.ink)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
-                    .padding(.top, 12)
-                    .frame(maxHeight: .infinity, alignment: .top)
-            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .photosPicker(isPresented: $showAlbum, selection: $photoItem, matching: .images)
@@ -463,11 +452,6 @@ struct ImportSheetHost: View {
             if !shown && photoItem == nil && state.menu {
                 dispatch(.dismissMenu)
             }
-        }
-        .task(id: toast) {
-            guard !toast.isEmpty else { return }
-            try? await Task.sleep(nanoseconds: 1_600_000_000)
-            toast = ""
         }
         .task(id: showsPhoto) {
             guard showsPhoto else { return }
@@ -916,7 +900,7 @@ struct ImportSheetHost: View {
             session += 1
             onDismiss()
         case .toastClosed:
-            toast = ImportSheetLogic.toastClosed
+            TopToastCenter.shared.showCapsule(ImportSheetLogic.toastClosed)
             onToast(ImportSheetLogic.toastClosed)
         case .pickAlbum:
             showAlbum = true
@@ -950,7 +934,7 @@ struct ImportSheetHost: View {
                 }
             }
         case .failed:
-            toast = ImportSheetLogic.toastFailed
+            TopToastCenter.shared.showCapsule(ImportSheetLogic.toastFailed)
             onToast(ImportSheetLogic.toastFailed)
         case .openRecording(let packId, let title):
             session += 1

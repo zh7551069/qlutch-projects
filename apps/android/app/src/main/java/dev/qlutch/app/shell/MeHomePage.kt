@@ -69,7 +69,6 @@ internal fun MeHomePage(
     var tab by remember { mutableStateOf(MeTab.Activity) }
     var place by remember { mutableStateOf(MePlace.Root) }
     var sheet by remember { mutableStateOf(MeSheet.None) }
-    var toast by remember { mutableStateOf(false) }
     var typeSize by remember { mutableStateOf(TypeSize.Default) }
     var locale by remember { mutableStateOf("") }
     var localeTouched by remember { mutableStateOf(false) }
@@ -105,7 +104,7 @@ internal fun MeHomePage(
         worker.start()
         onDispose { worker.interrupt() }
     }
-    val pending = { toast = true }
+    val pending = { dev.qlutch.app.ui.showCapsule(ShellCopy.pending) }
     CompositionScale(density, MeHomeRules.typeScale(typeSize)) {
         Box(Modifier.fillMaxSize().background(ShellTone.page)) {
             Column(
@@ -189,11 +188,6 @@ internal fun MeHomePage(
                     onForgot = { sheet = MeSheet.ForgotPassword },
                     onChangePassword = { sheet = MeSheet.ChangePassword },
                 )
-            }
-            if (toast) {
-                Box(Modifier.fillMaxSize().padding(bottom = dockPad), contentAlignment = Alignment.Center) {
-                    Box(rememberQuietClick { toast = false }) { PendingToast() }
-                }
             }
         }
     }

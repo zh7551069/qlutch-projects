@@ -220,6 +220,10 @@ internal fun HomeV1Screen(
     var drawer by remember { mutableStateOf(false) }
     var schoolOpen by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
+        fun flash(text: String) {
+            notice = text
+            dev.qlutch.app.ui.showCapsule(text)
+        }
     var importEntry by remember { mutableStateOf<ImportEntry?>(null) }
     var recording by remember { mutableStateOf<KnownPack?>(null) }
     var mining by remember { mutableStateOf<MiningJobV1?>(null) }
@@ -291,17 +295,17 @@ internal fun HomeV1Screen(
                 Gap(9f, scale)
                 HeroBand(scale)
                 Gap(19.2f, scale)
-                LearnBand(scale, query, { query = it }, { notice = LEARN_NOTE }) { importEntry = ImportEntry.Plus }
+                LearnBand(scale, query, { query = it }, { flash(LEARN_NOTE)}) { importEntry = ImportEntry.Plus }
                 QuickBand(scale) { importEntry = it }
                 if (personalEmpty) {
                     Gap(HomeV1Spec.LIVE_GAP, scale)
-                    LiveEntry(scale) { notice = JOIN_NOTE }
+                    LiveEntry(scale) { flash(JOIN_NOTE)}
                     Gap(HomeV1Spec.LIVE_SEARCH_GAP, scale)
-                    SearchEntry(scale) { notice = SEARCH_NOTE }
+                    SearchEntry(scale) { flash(SEARCH_NOTE)}
                 } else {
                     if (continues.isNotEmpty()) {
                         Gap(22f, scale)
-                        SectionBand("接着学", scale) { notice = SEE_ALL }
+                        SectionBand("接着学", scale) { flash(SEE_ALL)}
                         Gap(13f, scale)
                         SlideBand(HomeV1Spec.CONTINUE_ROW_H, HomeV1Spec.CONTINUE_GAP, scale, continues.size) { index ->
                             val slide = continues[index]
@@ -317,16 +321,16 @@ internal fun HomeV1Screen(
                             .height(d(HomeV1Spec.CHALLENGE_ROW_H)),
                         contentAlignment = Alignment.TopStart,
                     ) {
-                        ChallengeBand(scale) { notice = JOIN_NOTE }
+                        ChallengeBand(scale) { flash(JOIN_NOTE)}
                     }
                     Gap(20f, scale)
                     SectionBand("学校排行榜", scale, trailing = false) {}
                     Gap(22f, scale)
                     SchoolBand(scale) {
-                        if (schoolName.isNotEmpty()) schoolOpen = true else notice = SchoolBoard.pending
+                        if (schoolName.isNotEmpty()) schoolOpen = true else flash(SchoolBoard.pending)
                     }
                     Gap(34f, scale)
-                    SectionBand("英皇书院的热门卡组", scale) { notice = SEE_ALL }
+                    SectionBand("英皇书院的热门卡组", scale) { flash(SEE_ALL)}
                     Gap(18f, scale)
                     SlideBand(HomeV1Spec.HOT_ROW_H, HomeV1Spec.HOT_GAP, scale, 2) { index ->
                         if (index == 0) {
@@ -341,12 +345,12 @@ internal fun HomeV1Screen(
                         Gap(16f, scale)
                         packs.forEachIndexed { index, pack ->
                             if (index > 0) Gap(12.4f, scale)
-                            MineCard(pack, scale) { if (pack.id.isNotEmpty()) onOpenPack(pack.id) else notice = SEE_ALL }
+                            MineCard(pack, scale) { if (pack.id.isNotEmpty()) onOpenPack(pack.id) else flash(SEE_ALL)}
                         }
                     }
                     if (talks.isNotEmpty()) {
                         Gap(35f, scale)
-                        SectionBand("最近聊天", scale) { notice = SEE_ALL }
+                        SectionBand("最近聊天", scale) { flash(SEE_ALL)}
                         Gap(11f, scale)
                         SlideBand(HomeV1Spec.RECENT_ROW_H, HomeV1Spec.RECENT_GAP, scale, talks.size) { index ->
                             val slide = talks[index]
@@ -354,7 +358,7 @@ internal fun HomeV1Screen(
                         }
                     }
                     Gap(17f, scale)
-                    SearchEntry(scale) { notice = SEARCH_NOTE }
+                    SearchEntry(scale) { flash(SEARCH_NOTE)}
                 }
                 Spacer(Modifier.height(d(17f + 81.6f) + bottomInset))
             }
@@ -371,19 +375,19 @@ internal fun HomeV1Screen(
         if (drawer) {
             PublicSidebar(
                 accountName = view.userLabel,
-                onSearch = { notice = SEARCH_NOTE },
+                onSearch = { flash(SEARCH_NOTE)},
                 onClose = { drawer = false },
                 scale = scale,
                 avatar = { HomeAsset(HomeArt.sidebarAvatar, Modifier.fillMaxSize(), crop = true) },
                 wordmark = { PublicRasterImage(PublicRaster.Wordmark, Modifier.fillMaxSize()) },
                 items = listOf(
-                    SidebarEntry("邀请好友", "把 Qlutch 推荐给同学或同事", { notice = "邀请好友只留入口，分享链路不在本包"; drawer = false }, { PublicIconMark(PublicIcon.People, Modifier.fillMaxSize()) }),
-                    SidebarEntry("设置", null, { notice = "设置入口已留，设置页不在本包"; drawer = false }, { PublicIconMark(PublicIcon.Settings, Modifier.fillMaxSize()) }),
+                    SidebarEntry("邀请好友", "把 Qlutch 推荐给同学或同事", { flash("邀请好友只留入口，分享链路不在本包"); drawer = false }, { PublicIconMark(PublicIcon.People, Modifier.fillMaxSize()) }),
+                    SidebarEntry("设置", null, { flash("设置入口已留，设置页不在本包"); drawer = false }, { PublicIconMark(PublicIcon.Settings, Modifier.fillMaxSize()) }),
                 ),
                 historyTitle = "历史",
                 history = listOf(
-                    SidebarEntry("错题复习", "逐步讲解", { notice = "错题复习入口已留"; drawer = false }, { PublicIconMark(PublicIcon.Note, Modifier.fillMaxSize()) }),
-                    SidebarEntry("最近对话", "对话", { notice = "最近对话入口已留"; drawer = false }, { PublicIconMark(PublicIcon.Message, Modifier.fillMaxSize()) }),
+                    SidebarEntry("错题复习", "逐步讲解", { flash("错题复习入口已留"); drawer = false }, { PublicIconMark(PublicIcon.Note, Modifier.fillMaxSize()) }),
+                    SidebarEntry("最近对话", "对话", { flash("最近对话入口已留"); drawer = false }, { PublicIconMark(PublicIcon.Message, Modifier.fillMaxSize()) }),
                 ),
             )
         }
@@ -394,7 +398,7 @@ internal fun HomeV1Screen(
                 packId = openRecording.id,
                 packTitle = openRecording.title,
                 onLeave = { recording = null },
-                onToast = { notice = it },
+                onToast = { flash(it)},
             )
         } else if (importEntry != null) {
             ImportSheetHost(
@@ -402,7 +406,7 @@ internal fun HomeV1Screen(
                 entry = importEntry ?: ImportEntry.Plus,
                 knownPacks = knownPacks,
                 onDismiss = { importEntry = null },
-                onToast = { notice = it },
+                onToast = { flash(it)},
                 onOpenRecording = { id, title ->
                     recording = KnownPack(id, title)
                     importEntry = null
@@ -449,11 +453,11 @@ internal fun HomeV1Screen(
             SchoolLockedPage(
                 schoolName = schoolName,
                 onBack = { schoolOpen = false },
-                onPending = { notice = SchoolBoard.pending },
+                onPending = { flash(SchoolBoard.pending)},
             )
         }
         if (notice.isNotEmpty()) {
-            Box(Modifier.align(Alignment.Center).clickable { notice = "" }) {
+            Box(Modifier.align(Alignment.Center).clickable { flash("")}) {
                 PendingToast(notice)
             }
         }

@@ -25,7 +25,7 @@ import java.net.URI
 
 internal sealed class ApiOutcome<out T> {
     data class Ok<T>(val value: T) : ApiOutcome<T>()
-    data class Err(val status: Int, val code: String) : ApiOutcome<Nothing>()
+    data class Err(val status: Int, val code: String, val message: String = "") : ApiOutcome<Nothing>()
     data class Transport(val reason: String) : ApiOutcome<Nothing>()
 }
 
@@ -158,7 +158,8 @@ internal class HttpIdentityApi(private val baseUrl: String) : IdentityApi {
                 if (code in 200..299) {
                     ApiOutcome.Ok(parse(text))
                 } else {
-                    ApiOutcome.Err(code, errorCode(text))
+                    val failure = parseFailure(text)
+                    ApiOutcome.Err(code, failure.first, failure.second)
                 }
             } finally {
                 connection.disconnect()
@@ -168,11 +169,13 @@ internal class HttpIdentityApi(private val baseUrl: String) : IdentityApi {
         }
     }
 
-    private fun errorCode(text: String): String {
+    private fun parseFailure(text: String): Pair<String, String> {
         return try {
-            parseErrorBody(text).error.code
+            val error = parseErrorBody(text).error
+            error.code to error.message
         } catch (_: Exception) {
-            Regex("\"code\"\\s*:\\s*\"([A-Z0-9_]+)\"").find(text)?.groupValues?.getOrNull(1) ?: "INTERNAL"
+            val code = Regex("\"code\"\\s*:\\s*\"([A-Z0-9_]+)\"").find(text)?.groupValues?.getOrNull(1) ?: "INTERNAL"
+            code to ""
         }
     }
 }

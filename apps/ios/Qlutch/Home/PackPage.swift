@@ -173,7 +173,6 @@ struct PackPage: View {
     @State private var knowledge = false
     @State private var sheetPacks: [KnownPack] = []
     @State private var practice = false
-    @State private var toast = false
     @State private var beginLearn = false
     @State private var beginExpanded = false
     @State private var learnMode = LearnMode.memory
@@ -181,7 +180,6 @@ struct PackPage: View {
     @State private var nodeIdle = true
     @State private var nodeTitle = ""
     @State private var pointPick = false
-    @State private var devNotice = false
     @State private var cardsExpanded = false
     @State private var ready = false
     @State private var snap = PackSnapshot()
@@ -203,16 +201,6 @@ struct PackPage: View {
                     page(scale)
                 }
                 if knowledge { knowledgeSheet(scale) }
-                if toast {
-                    Text(PackPageLogic.toastClosed)
-                        .font(qlutchFont("NotoSansSC-SemiBold", px(14, scale)))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, px(20, scale))
-                        .padding(.vertical, px(12, scale))
-                        .background(titleInk, in: Capsule())
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                        .padding(.top, px(72, scale))
-                }
                 if importing {
                     ImportSheetHost(
                         accessToken: accessToken,
@@ -220,7 +208,7 @@ struct PackPage: View {
                         knownPacks: sheetPacks,
                         appendPackId: packId,
                         onDismiss: { importing = false },
-                        onToast: { _ in toast = true }
+                        onToast: { TopToastCenter.shared.showCapsule($0) }
                     )
                 }
                 if nodeBegin {
@@ -272,16 +260,6 @@ struct PackPage: View {
                     )
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                if devNotice {
-                    Text(ShellCopy.pendingDev)
-                        .font(qlutchFont("NotoSansSC-SemiBold", px(14, scale)))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, px(20, scale))
-                        .padding(.vertical, px(12, scale))
-                        .background(ShellTone.button, in: Capsule())
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                        .padding(.top, px(72, scale))
-                }
                 if practice {
                     PracticeFlow(accessToken: accessToken, packId: packId, nodes: snap.nodes, onLeave: { practice = false })
                 }
@@ -293,11 +271,6 @@ struct PackPage: View {
             if !snap.missing { ready = true }
             if await PracticeRemote.generate(accessToken: accessToken, packId: packId) {
                 snap = await loadPack(accessToken: accessToken, packId: packId)
-            }
-        }
-        .onChange(of: toast) { _, shown in
-            if shown {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { toast = false }
             }
         }
     }
@@ -331,9 +304,9 @@ struct PackPage: View {
         HStack(spacing: px(6.2, scale)) {
             navCircle(scale, .back, onLeave)
             Spacer()
-            navCircle(scale, .share) { toast = true }
-            if tab == .materials { navCircle(scale, .search) { toast = true } }
-            navCircle(scale, .more) { toast = true }
+            navCircle(scale, .share) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) }
+            if tab == .materials { navCircle(scale, .search) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) } }
+            navCircle(scale, .more) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) }
         }
         .padding(.horizontal, px(15.17, scale))
         .padding(.vertical, px(4, scale))
@@ -513,8 +486,7 @@ struct PackPage: View {
     }
 
     private func showDevNotice() {
-        devNotice = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { devNotice = false }
+        TopToastCenter.shared.showCapsule(ShellCopy.pendingDev)
     }
 
     private func materialsList(_ scale: CGFloat, _ notes: [KnowledgeMaterialItem], _ imports: [KnowledgeMaterialItem]) -> some View {
@@ -523,10 +495,10 @@ struct PackPage: View {
                 earnCard(scale)
                 HStack(spacing: px(8, scale)) {
                     actionTile(scale, "tile-import", PackPageLogic.addImport) { openImport() }
-                    actionTile(scale, "tile-note", PackPageLogic.addNote) { toast = true }
+                    actionTile(scale, "tile-note", PackPageLogic.addNote) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) }
                 }
                 if !snap.cards.isEmpty {
-                    sectionHead(scale, PackPageLogic.counted(PackPageLogic.cards, snap.cards.count)) { toast = true }
+                    sectionHead(scale, PackPageLogic.counted(PackPageLogic.cards, snap.cards.count)) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) }
                     highlightBar(scale)
                     let shown = PackPageLogic.visibleCardCount(snap.cards.count, expanded: cardsExpanded)
                     ForEach(Array(snap.cards.prefix(shown)), id: \.card_id) { card in
@@ -553,7 +525,7 @@ struct PackPage: View {
                     }
                 }
                 if !notes.isEmpty {
-                    sectionHead(scale, PackPageLogic.counted(PackPageLogic.notes, notes.count)) { toast = true }
+                    sectionHead(scale, PackPageLogic.counted(PackPageLogic.notes, notes.count)) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) }
                     ForEach(Array(pairRows(notes).enumerated()), id: \.offset) { _, row in
                         HStack(spacing: px(8, scale)) {
                             ForEach(row, id: \.material_id) { item in
@@ -577,7 +549,7 @@ struct PackPage: View {
     }
 
     private func earnCard(_ scale: CGFloat) -> some View {
-        Button { toast = true } label: {
+        Button { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) } label: {
             HStack(spacing: px(12, scale)) {
                 detailImage("coin").frame(width: px(36, scale), height: px(36, scale))
                 VStack(alignment: .leading, spacing: px(4, scale)) {
@@ -620,7 +592,7 @@ struct PackPage: View {
     }
 
     private func highlightBar(_ scale: CGFloat) -> some View {
-        Button { toast = true } label: {
+        Button { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) } label: {
             HStack(spacing: px(8, scale)) {
                 detailImage("wand").frame(width: px(22.29, scale), height: px(22.29, scale))
                 Text(PackPageLogic.highlight).font(qlutchFont("NotoSansSC-Regular", px(12, scale))).foregroundStyle(meta)
@@ -700,7 +672,7 @@ struct PackPage: View {
                 Text(PackPageLogic.liveSub).font(qlutchFont("NotoSansSC-Regular", px(11, scale))).foregroundStyle(meta)
             }
             Spacer()
-            Button { toast = true } label: {
+            Button { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) } label: {
                 Text(PackPageLogic.liveStart)
                     .font(qlutchFont("NotoSansSC-SemiBold", px(12, scale)))
                     .foregroundStyle(cardInk)
@@ -747,7 +719,7 @@ struct PackPage: View {
     }
 
     private func shareButton(_ scale: CGFloat) -> some View {
-        Button { toast = true } label: {
+        Button { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) } label: {
             HStack(spacing: px(6, scale)) {
                 glyph(.share, shareInk).frame(width: px(16, scale), height: px(16, scale))
                 Text(PackPageLogic.share).font(qlutchFont("NotoSansSC-SemiBold", px(16, scale))).foregroundStyle(shareInk)
@@ -766,9 +738,9 @@ struct PackPage: View {
             Color.black.opacity(0.3).ignoresSafeArea().onTapGesture { knowledge = false }
             VStack(spacing: px(8, scale)) {
                 sheetRow(scale, "sheet-import", PackPageLogic.rowImport, PackPageLogic.subImport) { openImport() }
-                sheetRow(scale, "sheet-cards", PackPageLogic.rowCards, PackPageLogic.subCards) { toast = true }
-                sheetRow(scale, "sheet-course", PackPageLogic.rowCourse, PackPageLogic.subCourse) { toast = true }
-                sheetRow(scale, "sheet-notes", PackPageLogic.rowNotes, PackPageLogic.subNotes) { toast = true }
+                sheetRow(scale, "sheet-cards", PackPageLogic.rowCards, PackPageLogic.subCards) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) }
+                sheetRow(scale, "sheet-course", PackPageLogic.rowCourse, PackPageLogic.subCourse) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) }
+                sheetRow(scale, "sheet-notes", PackPageLogic.rowNotes, PackPageLogic.subNotes) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) }
             }
             .padding(px(16, scale))
             .background(Color.white, in: RoundedRectangle(cornerRadius: px(30.95, scale)))
