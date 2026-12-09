@@ -27,4 +27,28 @@ internal object LearnFlowLogic {
         if (trimmed.isEmpty()) return true
         return title.contains(trimmed, ignoreCase = true)
     }
+
+    /**
+     * 「我的知识包」只在选择知识包打开、且已登录时拉取。
+     * 选择学习方式会在点「开始学习」时关掉，不能当这次请求的宿主。
+     */
+    fun loadsMyPacks(packPickOpen: Boolean, accessToken: String): Boolean =
+        packPickOpen && accessToken.isNotEmpty()
+
+    /**
+     * 成功的 mine 结果写进选择知识包：保留已选 id，否则选第一项。
+     * 失败返回 null，调用方保持当前列表。
+     */
+    fun <T> applyMineCatalog(
+        ok: Boolean,
+        rows: List<T>?,
+        idOf: (T) -> String,
+        selectedId: String?,
+    ): MineCatalogApply<T>? {
+        if (!ok) return null
+        val list = rows.orEmpty()
+        return MineCatalogApply(list, selectedId ?: list.firstOrNull()?.let(idOf))
+    }
 }
+
+internal data class MineCatalogApply<T>(val rows: List<T>, val selectedId: String?)

@@ -472,7 +472,7 @@ private struct RepeatCard: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                HexRefreshIcon().frame(width: 56, height: 56)
+                ShellAsset(name: ShellArt.review).frame(width: 56, height: 56)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title).font(qlutchFont("NotoSansSC-Bold", 16)).foregroundStyle(ShellTone.ink)
                     Text(LearnFlowLogic.cardLine(count)).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
@@ -485,54 +485,6 @@ private struct RepeatCard: View {
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(ShellTone.line, lineWidth: 1.5))
         }
         .buttonStyle(.plain)
-    }
-}
-
-/// 「间隔重复」卡图标：无切图，按契约第 5 节矢量绘制（六边形 + 刷新箭头）。
-struct HexRefreshIcon: View {
-    var body: some View {
-        ZStack {
-            HexShape().fill(learnFlowHexBlue)
-            RefreshGlyph()
-                .stroke(Color.white, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                .padding(14)
-        }
-    }
-
-    private var learnFlowHexBlue: Color {
-        Color(red: 0.29, green: 0.49, blue: 0.95)
-    }
-}
-
-private struct HexShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let center = CGPoint(x: rect.midX, y: rect.midY)
-        let radius = min(rect.width, rect.height) / 2
-        for index in 0..<6 {
-            let angle = CGFloat(index) * .pi / 3 - .pi / 2
-            let point = CGPoint(x: center.x + radius * cos(angle), y: center.y + radius * sin(angle))
-            if index == 0 {
-                path.move(to: point)
-            } else {
-                path.addLine(to: point)
-            }
-        }
-        path.closeSubpath()
-        return path
-    }
-}
-
-private struct RefreshGlyph: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let center = CGPoint(x: rect.midX, y: rect.midY)
-        let radius = min(rect.width, rect.height) / 2
-        path.addArc(center: center, radius: radius,
-                    startAngle: .degrees(140), endAngle: .degrees(320), clockwise: false)
-        path.addArc(center: center, radius: radius,
-                    startAngle: .degrees(-40), endAngle: .degrees(140), clockwise: false)
-        return path
     }
 }
 

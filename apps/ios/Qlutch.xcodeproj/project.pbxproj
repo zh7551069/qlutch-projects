@@ -216,6 +216,7 @@
 				ShellAssets/df051326c2faddcc9feffddec310493205e87b5c.png,
 				ShellAssets/fe0353d1bbba4b1d56d5f01414a80bdeb0f1a8a7.png,
 				ShellAssets/fedc8924d7216f96f5c9dbf5773fa6c12678c624.png,
+				ShellAssets/review-icon-blue-cycle-t737-transparent-1024.png,
 			);
 			target = E60000000000000000000001 /* Qlutch */;
 		};

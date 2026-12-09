@@ -55,6 +55,7 @@ import dev.qlutch.app.home.bridgeDropShadow
 import dev.qlutch.app.home.tabDesignDp
 import dev.qlutch.app.home.tabSelectedMark
 import dev.qlutch.app.shell.FriendsPage
+import dev.qlutch.app.shell.LearnFlowLogic
 import dev.qlutch.app.shell.LearnMode
 import dev.qlutch.app.shell.LearnModeSheet
 import dev.qlutch.app.shell.LiveHomePage
@@ -75,7 +76,9 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import dev.qlutch.contract.CatalogPack
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -167,6 +170,17 @@ private fun Shell(accessToken: String) {
         }
         if (selected != 4) hideDock = false
     }
+    // 选择学习方式在点「开始学习」时卸掉。mine 挂在那张弹层上会被取消；
+    // 主线程上的 HttpURLConnection 还会抛 NetworkOnMainThreadException，被 wireRequest 吞掉。
+    // 所以在选择知识包打开后再拉，并且离开主线程。
+    LaunchedEffect(packPickOpen, accessToken) {
+        if (!LearnFlowLogic.loadsMyPacks(packPickOpen, accessToken)) return@LaunchedEffect
+        val load = withContext(Dispatchers.IO) { remote.mine(accessToken) }
+        val applied = LearnFlowLogic.applyMineCatalog(load.ok, load.value, { it.pack_id }, selectedPackId)
+            ?: return@LaunchedEffect
+        catalogPacks = applied.rows
+        selectedPackId = applied.selectedId
+    }
     val density = LocalDensity.current
     val threeButton = WindowInsets.tappableElement.getBottom(density) > 0
     val bottomInset = if (threeButton) {
@@ -233,17 +247,6 @@ private fun Shell(accessToken: String) {
                 onParked = { showDevNotice() },
                 onDismiss = { beginOpen = false },
             )
-            LaunchedEffect(beginOpen, accessToken) {
-                if (beginOpen) {
-                    val load = remote.mine(accessToken)
-                    if (load.ok) {
-                        catalogPacks = load.value.orEmpty()
-                        if (selectedPackId == null) {
-                            selectedPackId = load.value?.firstOrNull()?.pack_id
-                        }
-                    }
-                }
-            }
         }
         AnimatedVisibility(
             modifier = Modifier.zIndex(3f),

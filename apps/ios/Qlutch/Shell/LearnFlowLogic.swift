@@ -33,4 +33,28 @@ enum LearnFlowLogic {
         if trimmed.isEmpty { return true }
         return title.localizedCaseInsensitiveContains(trimmed)
     }
+
+    /// 「我的知识包」只在选择知识包打开、且已登录时拉取。
+    /// 选择学习方式会在点「开始学习」时关掉，不能当这次请求的宿主。
+    static func loadsMyPacks(packPickOpen: Bool, accessToken: String) -> Bool {
+        packPickOpen && !accessToken.isEmpty
+    }
+
+    /// 成功的 mine 结果写进选择知识包：保留已选 id，否则选第一项。
+    /// 失败返回 nil，调用方保持当前列表。
+    static func applyMineCatalog<Row>(
+        ok: Bool,
+        rows: [Row]?,
+        id: (Row) -> String,
+        selectedId: String?
+    ) -> MineCatalogApply<Row>? {
+        guard ok else { return nil }
+        let list = rows ?? []
+        return MineCatalogApply(rows: list, selectedId: selectedId ?? list.first.map(id))
+    }
+}
+
+struct MineCatalogApply<Row> {
+    let rows: [Row]
+    let selectedId: String?
 }

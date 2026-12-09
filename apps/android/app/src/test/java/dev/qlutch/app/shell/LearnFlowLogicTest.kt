@@ -1,6 +1,8 @@
 package dev.qlutch.app.shell
 
 import java.io.File
+import java.security.MessageDigest
+import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -132,12 +134,99 @@ class LearnFlowLogicTest {
     }
 
     @Test
+    fun packPickerCompletesMyPackLoad() {
+        // 选择学习方式打开时不拉。点「开始学习」会关掉它，挂在上面的请求完不成。
+        assertFalse(LearnFlowLogic.loadsMyPacks(packPickOpen = false, accessToken = "token"))
+        assertFalse(LearnFlowLogic.loadsMyPacks(packPickOpen = true, accessToken = ""))
+        assertTrue(LearnFlowLogic.loadsMyPacks(packPickOpen = true, accessToken = "token"))
+
+        val published = LearnFlowLogic.applyMineCatalog(
+            ok = true,
+            rows = listOf("英语", "数学"),
+            idOf = { it },
+            selectedId = null,
+        )
+        assertEquals(listOf("英语", "数学"), published!!.rows)
+        assertEquals("英语", published.selectedId)
+        val kept = LearnFlowLogic.applyMineCatalog(true, listOf("英语", "数学"), { it }, "数学")
+        assertEquals(listOf("英语", "数学"), kept!!.rows)
+        assertEquals("数学", kept.selectedId)
+        assertNull(LearnFlowLogic.applyMineCatalog(false, listOf("英语", "数学"), { it }, "数学"))
+        val empty = LearnFlowLogic.applyMineCatalog(true, emptyList<String>(), { it }, null)
+        assertEquals(emptyList<String>(), empty!!.rows)
+        assertNull(empty.selectedId)
+
+        val main = repoFile("apps/android/app/src/main/java/dev/qlutch/app/MainActivity.kt").readText()
+        val effect = main.substringAfter("LaunchedEffect(packPickOpen, accessToken)").substringBefore("val density")
+        assertTrue(effect.contains("LearnFlowLogic.loadsMyPacks(packPickOpen, accessToken)"))
+        assertTrue(effect.contains("withContext(Dispatchers.IO) { remote.mine(accessToken) }"))
+        assertTrue(effect.contains("applyMineCatalog(load.ok, load.value, { it.pack_id }, selectedPackId)"))
+        val mode = main.substringAfter("LearnModeSheet(").substringBefore("PackPickSheet(")
+        assertFalse(mode.contains("remote.mine"))
+        assertFalse(mode.contains("LaunchedEffect"))
+        assertEquals(1, main.split("remote.mine(").size - 1)
+
+        val ios = repoFile("apps/ios/Qlutch/ContentView.swift").readText()
+        val iosMode = ios.substringAfter("LearnModeSheet(").substringBefore("PackPickSheet(")
+        assertFalse(iosMode.contains(".task"))
+        assertFalse(iosMode.contains("ShellRemote.mine"))
+        val pick = ios.substringAfter("PackPickSheet(").substringBefore("if devNotice")
+        assertTrue(pick.contains(".task(id: accessToken)"))
+        assertTrue(pick.contains("LearnFlowLogic.loadsMyPacks(packPickOpen: packPickOpen, accessToken: accessToken)"))
+        assertTrue(pick.contains("ShellRemote.mine(bearer: accessToken)"))
+        assertTrue(pick.contains("LearnFlowLogic.applyMineCatalog("))
+        assertEquals(1, ios.split("ShellRemote.mine(").size - 1)
+
+        val logic = repoFile("apps/ios/Qlutch/Shell/LearnFlowLogic.swift").readText()
+        assertTrue(logic.contains("func loadsMyPacks(packPickOpen:"))
+        assertTrue(logic.contains("func applyMineCatalog"))
+    }
+
+    @Test
+    fun spacedRepeatCardUsesTheTransparentReviewIcon() {
+        val name = "review-icon-blue-cycle-t737-transparent-1024"
+        val androidAsset = repoFile("apps/android/app/src/main/assets/shell/$name.png")
+        val iosAsset = repoFile("apps/ios/Qlutch/ShellAssets/$name.png")
+        assertEquals("638068bbc67d3c2f9326ded1a0006aca", md5(androidAsset))
+        assertEquals("638068bbc67d3c2f9326ded1a0006aca", md5(iosAsset))
+        assertTrue(androidAsset.readBytes().contentEquals(iosAsset.readBytes()))
+        for (file in listOf(androidAsset, iosAsset)) {
+            val image = ImageIO.read(file)
+            assertEquals(1024, image.width)
+            assertEquals(1024, image.height)
+            assertEquals(0, image.getRGB(0, 0) ushr 24)
+            assertEquals(0, image.getRGB(1023, 1023) ushr 24)
+            assertEquals(255, image.getRGB(512, 512) ushr 24)
+        }
+        val sheet = repoFile("apps/android/app/src/main/java/dev/qlutch/app/shell/LearnFlowSheet.kt").readText()
+        val sheetIos = repoFile("apps/ios/Qlutch/Shell/LearnFlowSheet.swift").readText()
+        val androidCard = sheet.substringAfter("private fun RepeatCard").substringBefore("private fun FlowCircleButton")
+        val iosCard = sheetIos.substringAfter("private struct RepeatCard").substringBefore("private struct CircleCloseButton")
+        assertTrue(androidCard.contains("ShellImage(ShellArt.review, Modifier.size(56.dp))"))
+        assertTrue(iosCard.contains("ShellAsset(name: ShellArt.review).frame(width: 56, height: 56)"))
+        assertFalse(sheet.contains("HexRefreshIcon"))
+        assertFalse(sheetIos.contains("HexRefreshIcon"))
+        assertTrue(sheet.contains("pack-detail-v1/progress-ring.png"))
+        assertTrue(sheetIos.contains("LearnFlowArt.image(\"progress-ring\")"))
+        assertFalse(sheet.contains("FacetedProgressRing"))
+        assertFalse(sheetIos.contains("FacetedProgressRing"))
+        assertTrue(repoFile("apps/android/app/src/main/java/dev/qlutch/app/shell/ShellChrome.kt").readText().contains("const val review = \"$name\""))
+        assertTrue(repoFile("apps/ios/Qlutch/Shell/ShellChrome.swift").readText().contains("static let review = \"$name\""))
+        assertTrue(repoFile("apps/ios/Qlutch.xcodeproj/project.pbxproj").readText().contains("ShellAssets/$name.png"))
+    }
+
+    @Test
     fun ringAssetIsReusedInsteadOfRedrawn() {
         val sheet = repoFile("apps/android/app/src/main/java/dev/qlutch/app/shell/LearnFlowSheet.kt").readText()
         val sheetIos = repoFile("apps/ios/Qlutch/Shell/LearnFlowSheet.swift").readText()
         assertTrue(sheet.contains("pack-detail-v1/progress-ring.png"))
         assertTrue(sheetIos.contains("progress-ring"))
         assertTrue(repoFile("apps/android/app/src/main/assets/pack-detail-v1/progress-ring.png").exists())
+    }
+
+    private fun md5(file: File): String {
+        val digest = MessageDigest.getInstance("MD5").digest(file.readBytes())
+        return digest.joinToString("") { "%02x".format(it) }
     }
 
     private fun repoPath(relative: String): File? {
