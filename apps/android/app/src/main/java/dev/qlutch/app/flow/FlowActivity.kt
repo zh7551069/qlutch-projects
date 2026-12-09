@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -52,9 +53,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -92,7 +96,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import dev.qlutch.app.ApiConfig
@@ -127,8 +133,10 @@ import dev.qlutch.app.ui.WeChatMark
 import dev.qlutch.app.ui.qlutchMedium
 import dev.qlutch.app.ui.qlutchText
 import dev.qlutch.app.welcome.WelcomeType
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Text
 
 class FlowActivity : ComponentActivity() {
@@ -1134,7 +1142,7 @@ private fun NicknameScreen(
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            LineField(nickname, onNickname, "小辉")
+            LineField(nickname, onNickname, "")
             PrimaryButton("继续", enabled = FlowLogic.nicknameContinueEnabled(nickname) && !busy, onClick = onContinue)
             if (error.isNotEmpty()) {
                 Text(error, style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
@@ -1194,89 +1202,115 @@ private fun AvatarScreen(
 
 @Composable
 private fun ZooSwiper(center: Int, onCenter: (Int) -> Unit, onChoose: () -> Unit) {
+    val density = LocalDensity.current
+    val stridePx = with(density) { AvatarMotion.STRIDE_DP.dp.toPx() }
+    var offsetPx by remember { mutableFloatStateOf(0f) }
+    val tokens = remember { intArrayOf(0) }
+    val scope = rememberCoroutineScope()
     Box(
         Modifier
             .fillMaxWidth()
-            .height(176.dp)
-            .pointerInput(center) {
-                val threshold = 36.dp.toPx()
+            .height((AvatarMotion.IMAGE_SELECTED_DP + AvatarMotion.RING_DP * 2f).dp)
+            .pointerInput(center, stridePx) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    var total = 0f
+                    tokens[0] += 1
+                    var total = offsetPx
                     var lastX = down.position.x
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Main)
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         if (!change.pressed) {
-                            when {
-                                total <= -threshold && center < FlowLogic.ZOO_FACE_COUNT - 1 -> {
-                                    onCenter(center + 1)
-                                    onChoose()
-                                }
-                                total >= threshold && center > 0 -> {
-                                    onCenter(center - 1)
-                                    onChoose()
-                                }
-                                kotlin.math.abs(total) < threshold -> {
-                                    val x = change.position.x
-                                    when {
-                                        x < size.width * 0.33f && center > 0 -> {
-                                            onCenter(center - 1)
-                                            onChoose()
-                                        }
-                                        x > size.width * 0.67f && center < FlowLogic.ZOO_FACE_COUNT - 1 -> {
-                                            onCenter(center + 1)
-                                            onChoose()
-                                        }
-                                        else -> onChoose()
-                                    }
-                                }
+                            val landed = AvatarMotion.settleIndex(center, FlowLogic.ZOO_FACE_COUNT, total, stridePx)
+                            val target = when {
+                                landed > center -> -stridePx
+                                landed < center -> stridePx
+                                else -> 0f
+                            }
+                            val token = tokens[0]
+                            scope.launch {
+                                animateSettle(total, target, token, tokens) { offsetPx = it }
+                                if (token != tokens[0]) return@launch
+                                if (landed != center) onCenter(landed)
+                                onChoose()
+                                offsetPx = 0f
                             }
                             break
                         }
-                        total += change.position.x - lastX
+                        val dx = change.position.x - lastX
                         lastX = change.position.x
+                        total = AvatarMotion.clampDrag(center, FlowLogic.ZOO_FACE_COUNT, total + dx, stridePx)
+                        offsetPx = total
+                        change.consume()
                     }
                 }
             },
         contentAlignment = Alignment.Center,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (center > 0) ZooFace(center - 1, selected = false)
-            ZooFace(center, selected = true)
-            if (center < FlowLogic.ZOO_FACE_COUNT - 1) ZooFace(center + 1, selected = false)
+        val drag = offsetPx
+        val first = (center - 2).coerceAtLeast(0)
+        val last = (center + 2).coerceAtMost(FlowLogic.ZOO_FACE_COUNT - 1)
+        for (index in first..last) {
+            val distance = (index - center) * stridePx + drag
+            val prominence = AvatarMotion.prominence(distance, stridePx)
+            key(index) {
+                Box(
+                    Modifier.fillMaxSize().zIndex(prominence),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.offset { IntOffset(distance.roundToInt(), 0) }) {
+                        ZooFace(index, prominence)
+                    }
+                }
+            }
         }
     }
 }
 
+private suspend fun animateSettle(
+    from: Float,
+    to: Float,
+    token: Int,
+    tokens: IntArray,
+    write: (Float) -> Unit,
+) {
+    if (from == to) {
+        write(to)
+        return
+    }
+    val start = withFrameNanos { it }
+    val durationNanos = 220_000_000L
+    while (true) {
+        val now = withFrameNanos { it }
+        if (token != tokens[0]) return
+        val t = ((now - start).toFloat() / durationNanos.toFloat()).coerceIn(0f, 1f)
+        val eased = 1f - (1f - t) * (1f - t)
+        write(from + (to - from) * eased)
+        if (t >= 1f) return
+    }
+}
+
 @Composable
-private fun ZooFace(index: Int, selected: Boolean) {
-    if (selected) {
-        Box(
-            Modifier
-                .shadow(8.dp, CircleShape, ambientColor = Color(0x1F0F172A), spotColor = Color(0x1F0F172A))
-                .clip(CircleShape)
-                .background(QlutchTone.white)
-                .padding(4.dp),
-        ) {
-            Image(
-                painter = painterResource(zooDrawable(index)),
-                contentDescription = FlowLogic.zooFaceLabel(index),
-                modifier = Modifier.size(168.dp).clip(CircleShape),
-                contentScale = ContentScale.Crop,
+private fun ZooFace(index: Int, prominence: Float) {
+    val image = AvatarMotion.imageDp(prominence).dp
+    val ring = AvatarMotion.ringDp(prominence).dp
+    Box(
+        Modifier
+            .alpha(AvatarMotion.alpha(prominence))
+            .shadow(
+                (8f * prominence).dp,
+                CircleShape,
+                ambientColor = Color(0x1F0F172A),
+                spotColor = Color(0x1F0F172A),
             )
-        }
-    } else {
+            .clip(CircleShape)
+            .background(QlutchTone.white)
+            .padding(ring),
+    ) {
         Image(
             painter = painterResource(zooDrawable(index)),
             contentDescription = FlowLogic.zooFaceLabel(index),
-            modifier = Modifier
-                .alpha(0.4f)
-                .size(104.dp)
-                .clip(CircleShape),
+            modifier = Modifier.size(image).clip(CircleShape),
             contentScale = ContentScale.Crop,
         )
     }
@@ -1349,6 +1383,25 @@ private fun QuestionScreen(
     }
 }
 
+private class PermissionRequests {
+    private val names = ArrayList<String>()
+
+    fun busy(): Boolean = names.isNotEmpty()
+
+    /** First permission to show, or null when nothing was checked or all are already granted. */
+    fun start(requested: List<String>): String? {
+        if (names.isNotEmpty() || requested.isEmpty()) return null
+        names.addAll(requested)
+        return names.first()
+    }
+
+    /** Next permission after the system dialog returns, or null when the queue is done. */
+    fun onResult(): String? {
+        if (names.isNotEmpty()) names.removeAt(0)
+        return names.firstOrNull()
+    }
+}
+
 @Composable
 private fun PermissionContactsScreen(
     contacts: Boolean,
@@ -1360,9 +1413,20 @@ private fun PermissionContactsScreen(
     onSkip: () -> Unit,
 ) {
     val context = LocalContext.current
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        onContinue()
+    val requests = remember { PermissionRequests() }
+    val launchNext = remember { arrayOfNulls<(String) -> Unit>(1) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        val next = requests.onResult()
+        if (next == null) {
+            onContinue()
+        } else {
+            val launch = launchNext[0]
+            if (launch != null) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post { launch(next) }
+            }
+        }
     }
+    launchNext[0] = { permission -> launcher.launch(permission) }
     Column(Modifier.fillMaxSize()) {
         BackOnlyTopBar(onBack)
         PromptRow("先开几个权限", "开了学习更顺手，跳过也没问题")
@@ -1396,14 +1460,13 @@ private fun PermissionContactsScreen(
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 34.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            PrimaryButton("继续") {
-                val wants = mutableListOf<String>()
-                if (contacts) wants += Manifest.permission.READ_CONTACTS
-                if (notices && Build.VERSION.SDK_INT >= 33) wants += Manifest.permission.POST_NOTIFICATIONS
-                val missing = wants.filter {
+            PrimaryButton("开启授权") {
+                if (requests.busy()) return@PrimaryButton
+                val missing = FlowLogic.runtimePermissions(contacts, notices, Build.VERSION.SDK_INT).filter {
                     ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
                 }
-                if (missing.isEmpty()) onContinue() else launcher.launch(missing.toTypedArray())
+                val first = requests.start(missing)
+                if (first == null) onContinue() else launcher.launch(first)
             }
             SecondaryButton("跳过", onClick = onSkip)
         }
@@ -1445,26 +1508,24 @@ private fun PermissionLocationScreen(onBack: () -> Unit, onContinue: () -> Unit,
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Image(
                     painter = painterResource(R.drawable.flow_perm_location),
                     contentDescription = null,
                     modifier = Modifier.fillMaxWidth().height(186.dp),
                     contentScale = ContentScale.Fit,
                 )
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(QlutchTone.white)
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text("查找附近的学校或同学", style = qlutchText(16, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold, TextAlign.Start, 22))
-                }
                 Text(
                     "定位只用来找附近的学校或同学",
-                    style = qlutchText(13, QlutchTone.footer, WelcomeType.notoSemiBold, FontWeight.SemiBold),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    style = qlutchText(
+                        FlowLogic.LOCATION_CAPTION_SP,
+                        Color.Black,
+                        WelcomeType.notoSemiBold,
+                        FontWeight.SemiBold,
+                        TextAlign.Center,
+                        22,
+                    ),
                 )
             }
         }
@@ -1472,9 +1533,8 @@ private fun PermissionLocationScreen(onBack: () -> Unit, onContinue: () -> Unit,
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 34.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            PrimaryButton("继续") {
-                val perms = arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
-                val missing = perms.filter {
+            PrimaryButton("开启定位") {
+                val missing = FlowLogic.locationPermissions().filter {
                     ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
                 }
                 if (missing.isEmpty()) onContinue() else launcher.launch(missing.toTypedArray())

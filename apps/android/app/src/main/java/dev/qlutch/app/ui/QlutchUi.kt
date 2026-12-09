@@ -383,7 +383,7 @@ internal fun LineField(
             .padding(horizontal = 20.dp),
         decorationBox = { inner ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) {
+                if (value.isEmpty() && placeholder.isNotEmpty()) {
                     Text(placeholder, style = qlutchText(15, QlutchTone.ink, regular, FontWeight.Normal, TextAlign.Start))
                 }
                 inner()
