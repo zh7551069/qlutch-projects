@@ -352,18 +352,22 @@ struct PracticeFlow: View {
     }
 
     private var focusSheet: some View {
-        VStack {
-            Spacer()
+        PublicSheet(onDismiss: closeFocus, onClose: closeFocus) {
             VStack(spacing: 12) {
-                HStack { Spacer(); Button("×") { focusOpen = false; if result != nil { phase = .result } else { onLeave() } } }
                 Text(PracticeRules.focusTitle).font(qlutchFont("NotoSansSC-SemiBold", 20))
                 Text("0").font(qlutchFont("NotoSansSC-SemiBold", 28))
                 Text(PracticeRules.cooldown).foregroundStyle(.secondary)
                 Button(PracticeRules.skipCoins) { Task { pending = await PracticeRemote.focusSkip(accessToken: accessToken, sessionId: session?.session_id ?? "", method: "coins") } }
                 Button(PracticeRules.openVip) { Task { pending = await PracticeRemote.focusSkip(accessToken: accessToken, sessionId: session?.session_id ?? "", method: "vip") } }
                     .foregroundStyle(.white).frame(maxWidth: .infinity).padding().background(Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255), in: Capsule())
-            }.padding(20).background(.white, in: RoundedRectangle(cornerRadius: 28))
-        }.background(Color.black.opacity(0.45))
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func closeFocus() {
+        focusOpen = false
+        if result != nil { phase = .result } else { onLeave() }
     }
 
     private var comboCard: some View {

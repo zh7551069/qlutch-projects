@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.qlutch.app.R
 import dev.qlutch.app.splash.ReduceMotion
+import dev.qlutch.app.ui.PublicSheet
 import dev.qlutch.contract.PracticeAnswerResponse
 import dev.qlutch.contract.PracticeSession
 import dev.qlutch.contract.PracticeSessionCard
@@ -467,13 +468,12 @@ private fun SolutionPage(body: String, question: String, onQuestion: (String) ->
 
 @Composable
 private fun FocusSheet(reduceMotion: Boolean, onClose: () -> Unit, onSkip: () -> Unit, onVip: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color(0x73000000))) {
+    PublicSheet(onDismiss = onClose, reduceMotion = reduceMotion, onClose = onClose) {
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Color.White).padding(20.dp),
+            Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Text("×", modifier = Modifier.clickable(onClick = onClose), fontSize = 22.sp) }
             Text(PracticeRules.FOCUS_TITLE, color = ink, fontFamily = semi, fontSize = 20.sp)
             Text("0", color = ink, fontFamily = semi, fontSize = 28.sp)
             Text(PracticeRules.COOLDOWN, color = muted, fontFamily = regular, fontSize = 14.sp)

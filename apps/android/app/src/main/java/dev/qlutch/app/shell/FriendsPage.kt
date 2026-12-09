@@ -605,8 +605,7 @@ private fun CreateSheet(
     onCreate: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ShellSheet(tall = false, onDismiss = onDismiss) {
-        SheetTitle("给学习组起个名")
+    ShellSheet(tall = false, onDismiss = onDismiss, title = "给学习组起个名") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 rememberQuietClick(onEmoji).size(44.dp).clip(CircleShape).background(ShellTone.chip),
@@ -637,8 +636,7 @@ private fun ToggleLine(title: String, sub: String, on: Boolean, onChange: (Boole
 
 @Composable
 private fun EmojiSheet(onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    ShellSheet(tall = true, onDismiss = onDismiss) {
-        SheetTitle("选择表情", onDismiss)
+    ShellSheet(tall = true, onDismiss = onDismiss, onClose = onDismiss, title = "选择表情") {
         Column {
             emojiBoard.chunked(8).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -833,8 +831,7 @@ private fun QuizSheet(
     onDismiss: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    ShellSheet(tall = true, onDismiss = onDismiss) {
-        SheetTitle("生成题目", onDismiss)
+    ShellSheet(tall = true, onDismiss = onDismiss, onClose = onDismiss, title = "生成题目") {
         Text("出题范围", color = ShellTone.muted, fontFamily = shellSemi, fontSize = 13.sp)
         Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Pill("知识包") { onTopics(false) }
@@ -885,8 +882,7 @@ private fun ShareSheet(
     onDismiss: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    ShellSheet(tall = true, onDismiss = onDismiss) {
-        SheetTitle("选择知识包", onDismiss)
+    ShellSheet(tall = true, onDismiss = onDismiss, onClose = onDismiss, title = "选择知识包") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("以", color = ShellTone.ink, fontFamily = shellRegular, fontSize = 15.sp)
             Spacer(Modifier.size(8.dp))

@@ -340,8 +340,7 @@ struct FriendsPage: View {
     }
 
     private var createSheet: some View {
-        ShellSheet(onDismiss: { go(.entry) }) {
-            SheetTitle(title: "给学习组起个名")
+        ShellSheet(onDismiss: { go(.entry) }, title: "给学习组起个名") {
             HStack {
                 Button { go(.emoji) } label: {
                     Text(emoji).font(.system(size: 22)).frame(width: 44, height: 44).background(ShellTone.chip).clipShape(Circle())
@@ -375,8 +374,7 @@ struct FriendsPage: View {
     }
 
     private var emojiSheet: some View {
-        ShellSheet(tall: true, onDismiss: { go(.create) }) {
-            SheetTitle(title: "选择表情", onClose: { go(.create) })
+        ShellSheet(tall: true, onDismiss: { go(.create) }, onClose: { go(.create) }, title: "选择表情") {
             let columns = Array(repeating: GridItem(.flexible()), count: 8)
             LazyVGrid(columns: columns) {
                 ForEach(emojiBoard, id: \.self) { item in
@@ -499,8 +497,7 @@ struct FriendsPage: View {
     }
 
     private var quizSheet: some View {
-        ShellSheet(tall: true, onDismiss: { go(.chat) }) {
-            SheetTitle(title: "生成题目", onClose: { go(.chat) })
+        ShellSheet(tall: true, onDismiss: { go(.chat) }, onClose: { go(.chat) }, title: "生成题目") {
             Text("出题范围").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
             HStack {
                 pill("知识包") { quizOnTopics = false }
@@ -535,8 +532,7 @@ struct FriendsPage: View {
     }
 
     private var shareSheet: some View {
-        ShellSheet(tall: true, onDismiss: { go(.chat) }) {
-            SheetTitle(title: "选择知识包", onClose: { go(.chat) })
+        ShellSheet(tall: true, onDismiss: { go(.chat) }, onClose: { go(.chat) }, title: "选择知识包") {
             HStack {
                 Text("以").font(qlutchFont("NotoSansSC-Regular", 15))
                 pill(permission) { permissionOpen.toggle() }
