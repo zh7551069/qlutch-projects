@@ -77,6 +77,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import dev.qlutch.app.ui.ClosedToast
+import dev.qlutch.app.ui.FacetedProgressRing
 import dev.qlutch.app.ui.publicContentScale
 import dev.qlutch.app.wireRequest
 import dev.qlutch.contract.KnowledgeMapNode
@@ -492,19 +493,11 @@ private fun NodeArt(scale: Float, face: PathFace, percent: Int?) {
                 DetailImage("sprout", Modifier.size(side))
             }
             PathFace.SPROUT_MUTED -> DetailImage("sprout-muted", Modifier.size(side))
-            PathFace.PROGRESS -> StereoRing(scale, percent)
-        }
-    }
-}
-
-@Composable
-private fun StereoRing(scale: Float, percent: Int?) {
-    val tier = PackPageLogic.progressTier(percent)
-    val label = PackPageLogic.ringLabel(percent)
-    Box(Modifier.size(d(68.4f, scale)), contentAlignment = Alignment.Center) {
-        DetailImage(PackPageLogic.progressRingAsset(tier), Modifier.fillMaxSize())
-        if (label != null) {
-            Text(label, color = titleInk, fontFamily = semi, fontSize = (12f * scale).sp)
+            PathFace.PROGRESS -> FacetedProgressRing(
+                size = side,
+                progress = percent ?: 0,
+                showsLabel = percent != null,
+            )
         }
     }
 }

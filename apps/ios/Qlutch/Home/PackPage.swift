@@ -437,22 +437,14 @@ struct PackPage: View {
             case .sproutMuted:
                 detailImage("sprout-muted").frame(width: side, height: side)
             case .progress:
-                stereoRing(scale, percent)
+                FacetedProgressRing(
+                    size: side,
+                    progress: percent ?? 0,
+                    showsLabel: percent != nil
+                )
             }
         }
         .frame(width: side, height: side)
-    }
-
-    private func stereoRing(_ scale: CGFloat, _ percent: Int?) -> some View {
-        let tier = PackPageLogic.progressTier(percent)
-        return ZStack {
-            detailImage(PackPageLogic.progressRingAsset(tier))
-                .frame(width: px(68.4, scale), height: px(68.4, scale))
-            if let label = PackPageLogic.ringLabel(percent) {
-                Text(label).font(qlutchFont("NotoSansSC-SemiBold", px(12, scale))).foregroundStyle(titleInk)
-            }
-        }
-        .frame(width: px(68.4, scale), height: px(68.4, scale))
     }
 
     private func addPointNode(_ scale: CGFloat, _ indent: Int) -> some View {
