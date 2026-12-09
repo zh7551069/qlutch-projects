@@ -282,32 +282,6 @@ private fun Modifier.meHairline(shape: Shape, color: Color, drop: Dp): Modifier 
 )
 
 @Composable
-internal fun MeRoundIconButton(
-    icon: Int,
-    designSizePx: Float,
-    contentWidthDp: Float,
-    description: String,
-    onClick: () -> Unit,
-) {
-    fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
-    Box(
-        rememberQuietClick(onClick)
-            .requiredSize(px(designSizePx))
-            .meHairline(CircleShape, MeDynamicTone.hairline, px(1f))
-            .clip(CircleShape)
-            .background(Color.White)
-            .border(px(MeDynamicSpec.iconBorderDp), ShellTone.line, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painterResource(icon),
-            contentDescription = description,
-            modifier = Modifier.size(px(MeDynamicSpec.iconGlyphDp.toFloat())),
-        )
-    }
-}
-
-@Composable
 internal fun MeFindFriendsButton(contentWidthDp: Float, onClick: () -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     Row(

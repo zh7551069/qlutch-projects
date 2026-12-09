@@ -860,7 +860,7 @@ struct ImportSheetHost: View {
 
     private func closeButton(_ action: @escaping () -> Void) -> some View {
         CircleIconButton(scale: PublicScale.of(tabContentWidth), action: action) {
-            PublicIconMark(icon: .Close)
+            CircleIconMark(kind: .Close)
         }
     }
 

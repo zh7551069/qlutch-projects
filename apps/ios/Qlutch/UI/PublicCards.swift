@@ -400,13 +400,13 @@ struct PageTopBar<Leading: View, Trailing: View>: View {
     }
 }
 
-extension PageTopBar where Leading == PublicIconMark, Trailing == Color {
+extension PageTopBar where Leading == CircleIconMark, Trailing == Color {
     init(title: String, leadingStyle: CircleIconStyle = .Ghost, scale: CGFloat = 1, onLeadingClick: @escaping () -> Void) {
         self.title = title
         self.leadingStyle = leadingStyle
         self.scale = scale
         self.onLeadingClick = onLeadingClick
-        self.leading = { PublicIconMark(icon: .Back) }
+        self.leading = { CircleIconMark(kind: .Back) }
         self.trailing = { Color.clear }
     }
 }
@@ -510,7 +510,7 @@ struct PublicSidebar<Face: View, Mark: View>: View {
                         .foregroundStyle(PublicTone.ink)
                         .fixedSize(horizontal: true, vertical: false)
                     CircleIconButton(style: .Ghost, scale: scale, action: onSearch) {
-                        PublicIconMark(icon: .Search)
+                        CircleIconMark(kind: .Search)
                     }
                     Spacer(minLength: 0)
                 }

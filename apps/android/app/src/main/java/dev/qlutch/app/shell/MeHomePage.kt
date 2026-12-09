@@ -53,6 +53,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.qlutch.app.R
+import dev.qlutch.app.ui.CircleIconButton
+import dev.qlutch.app.ui.CircleIconKind
+import dev.qlutch.app.ui.CircleIconMark
 import dev.qlutch.app.home.HomeDockMetrics
 import dev.qlutch.app.home.SavedSchool
 
@@ -243,6 +246,21 @@ private fun RootBody(
 }
 
 @Composable
+private fun MeCircleIcon(
+    kind: CircleIconKind,
+    description: String,
+    contentWidthDp: Float,
+    onClick: () -> Unit,
+) {
+    CircleIconButton(
+        onClick = onClick,
+        scale = meDesignDp(1f, contentWidthDp),
+        modifier = Modifier.semantics { contentDescription = description },
+        icon = { CircleIconMark(kind, Modifier.fillMaxSize()) },
+    )
+}
+
+@Composable
 private fun Header(
     account: ShellAccount,
     face: String,
@@ -269,9 +287,9 @@ private fun Header(
             modifier = Modifier.weight(1f).padding(end = px(MeDynamicSpec.iconGapDp.toFloat())),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(px(MeDynamicSpec.iconGapDp.toFloat()))) {
-            MeRoundIconButton(R.drawable.me_icon_search, MeDynamicSpec.iconButtonDp.toFloat(), contentWidthDp, "查找", onPending)
-            MeRoundIconButton(R.drawable.me_icon_bell, MeDynamicSpec.iconButtonDp.toFloat(), contentWidthDp, "通知", onNotice)
-            MeRoundIconButton(R.drawable.me_icon_gear, MeDynamicSpec.iconButtonDp.toFloat(), contentWidthDp, "设置", onSettings)
+            MeCircleIcon(CircleIconKind.Search, "查找", contentWidthDp, onPending)
+            MeCircleIcon(CircleIconKind.Bell, "通知", contentWidthDp, onNotice)
+            MeCircleIcon(CircleIconKind.Settings, "设置", contentWidthDp, onSettings)
         }
     }
     Row(
@@ -317,8 +335,8 @@ private fun Header(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MeFindFriendsButton(contentWidthDp, onPending)
-        MeRoundIconButton(R.drawable.me_icon_pencil, MeDynamicSpec.roundButtonDp.toFloat(), contentWidthDp, "编辑", onEdit)
-        MeRoundIconButton(R.drawable.me_icon_share, MeDynamicSpec.roundButtonDp.toFloat(), contentWidthDp, "分享", onPending)
+        MeCircleIcon(CircleIconKind.Edit, "编辑", contentWidthDp, onEdit)
+        MeCircleIcon(CircleIconKind.Share, "分享", contentWidthDp, onPending)
     }
 }
 

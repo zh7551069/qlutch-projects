@@ -351,7 +351,11 @@ struct IconButton: View {
     var action: () -> Void
     var body: some View {
         CircleIconButton(action: action) {
-            Text(mark).font(.system(size: 16)).foregroundStyle(PublicTone.ink)
+            if let kind = circleIconKind(for: mark) {
+                CircleIconMark(kind: kind)
+            } else {
+                Text(mark).font(.system(size: 16)).foregroundStyle(PublicTone.ink)
+            }
         }
     }
 }

@@ -57,9 +57,9 @@ import dev.qlutch.app.home.HomeDockMetrics
 import dev.qlutch.app.ui.ActionButton
 import dev.qlutch.app.ui.ActionButtonType
 import dev.qlutch.app.ui.CircleIconButton
-import dev.qlutch.app.ui.PublicIcon
-import dev.qlutch.app.ui.PublicIconMark
+import dev.qlutch.app.ui.CircleIconMark
 import dev.qlutch.app.ui.ResourceChip
+import dev.qlutch.app.ui.circleIconKindForMark
 import dev.qlutch.app.ui.ResourceChipKind
 import dev.qlutch.app.ui.SearchCapsule
 import dev.qlutch.app.ui.publicContentScale
@@ -456,8 +456,13 @@ internal fun CooldownChip() {
 
 @Composable
 internal fun IconButton(mark: String, onClick: () -> Unit) {
+    val kind = circleIconKindForMark(mark)
     CircleIconButton(onClick = onClick) {
-        Text(mark, color = ShellTone.ink, fontSize = 16.sp)
+        if (kind == null) {
+            Text(mark, color = ShellTone.ink, fontSize = 16.sp)
+        } else {
+            CircleIconMark(kind, Modifier.fillMaxSize())
+        }
     }
 }
 

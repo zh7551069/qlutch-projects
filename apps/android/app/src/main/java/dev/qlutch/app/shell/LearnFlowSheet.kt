@@ -55,6 +55,9 @@ import android.graphics.BitmapFactory
 import dev.qlutch.app.home.HomeArt
 import dev.qlutch.app.home.PackNodeView
 import dev.qlutch.app.home.PackPageLogic
+import dev.qlutch.app.ui.CircleIconButton
+import dev.qlutch.app.ui.CircleIconKind
+import dev.qlutch.app.ui.CircleIconMark
 import dev.qlutch.app.ui.SearchCapsule
 import kotlinx.coroutines.delay
 
@@ -435,25 +438,20 @@ private fun RepeatCard(title: String, count: Int, onClick: () -> Unit) {
 
 @Composable
 private fun FlowCircleButton(onClick: () -> Unit, close: Boolean, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(ShellTone.white)
-            .border(1.5.dp, ShellTone.line, CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (close) {
-            CircleCloseGlyph(Modifier.size(11.dp))
-        } else {
-            CircleBackGlyph(Modifier.size(width = 7.dp, height = 12.dp))
-        }
-    }
+    CircleIconButton(
+        onClick = onClick,
+        modifier = modifier,
+        icon = {
+            CircleIconMark(
+                if (close) CircleIconKind.Close else CircleIconKind.Back,
+                Modifier.fillMaxSize(),
+            )
+        },
+    )
 }
 
-/// 弹层线性图标：按 figma-to-code 导出的 SVG（svgs/432f49 等）矢量绘制，
-/// 线宽 1.5、圆头、墨色（#20244A）。
+/// 弹层线性图标：按 figma-to-code 导出的 SVG（svgs/432f49）矢量绘制，
+/// 线宽 1.5、圆头、墨色（#20244A）。返回和关闭走 CircleIconButton。
 @Composable
 private fun ChevronDownIcon(modifier: Modifier = Modifier) {
     Canvas(modifier) {
@@ -464,29 +462,6 @@ private fun ChevronDownIcon(modifier: Modifier = Modifier) {
         }
         val strokePx = 1.5.dp.toPx()
         drawPath(path, ShellTone.ink, style = Stroke(strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    }
-}
-
-@Composable
-private fun CircleCloseGlyph(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val from = Offset(size.width * 0.0682f, size.height * 0.0682f)
-        val to = Offset(size.width * 0.9318f, size.height * 0.9318f)
-        val strokePx = 1.5.dp.toPx()
-        drawLine(ShellTone.ink, from, to, strokeWidth = strokePx, cap = StrokeCap.Round)
-        drawLine(ShellTone.ink, Offset(to.x, from.y), Offset(from.x, to.y), strokeWidth = strokePx, cap = StrokeCap.Round)
-    }
-}
-
-@Composable
-private fun CircleBackGlyph(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val path = Path().apply {
-            moveTo(size.width * 0.8036f, size.height * 0.0625f)
-            lineTo(size.width * 0.1071f, size.height * 0.4688f)
-            lineTo(size.width * 0.8036f, size.height * 0.875f)
-        }
-        drawPath(path, ShellTone.ink, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 

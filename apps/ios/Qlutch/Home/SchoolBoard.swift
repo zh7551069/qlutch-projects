@@ -180,13 +180,9 @@ struct SchoolLockedPage: View {
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(HomeTone.ink)
                 HStack {
-                    Button(action: onBack) {
-                        BackChevron()
-                            .frame(width: 18, height: 18)
-                            .frame(width: 40, height: 40)
-                            .background(Color.white, in: Circle())
+                    CircleIconButton(action: onBack) {
+                        CircleIconMark(kind: .Back)
                     }
-                    .buttonStyle(.plain)
                     .accessibilityLabel(SchoolBoard.back)
                     Spacer()
                 }
@@ -337,23 +333,6 @@ private struct GhostMark: View {
                 context.fill(shoulders, with: .color(SchoolBoard.ghostMark))
             }
             .frame(width: 36, height: 36)
-        }
-    }
-}
-
-private struct BackChevron: View {
-    var body: some View {
-        Canvas { context, size in
-            let s = min(size.width, size.height) / 18
-            var path = Path()
-            path.move(to: CGPoint(x: (5.17 + 5.7 * 6.53 / 7) * s, y: (3.3 + 0.825 * 11.4 / 12) * s))
-            path.addLine(to: CGPoint(x: (5.17 + 0.825 * 6.53 / 7) * s, y: (3.3 + 5.7 * 11.4 / 12) * s))
-            path.addLine(to: CGPoint(x: (5.17 + 5.7 * 6.53 / 7) * s, y: (3.3 + 10.575 * 11.4 / 12) * s))
-            context.stroke(
-                path,
-                with: .color(HomeTone.ink),
-                style: StrokeStyle(lineWidth: 1.65 * 6.53 / 7 * s, lineCap: .round, lineJoin: .round)
-            )
         }
     }
 }

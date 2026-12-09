@@ -62,7 +62,7 @@ struct BackButton: View {
     let action: () -> Void
     var body: some View {
         CircleIconButton(action: action) {
-            PublicIconMark(icon: .Back)
+            CircleIconMark(kind: .Back)
         }
     }
 }

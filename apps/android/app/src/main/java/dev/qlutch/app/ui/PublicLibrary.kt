@@ -75,6 +75,8 @@ import dev.qlutch.app.R
  * Written API (both clients use the same names and defaults):
  * - [CircleIconStyle] Default / Ghost. [CircleIconButton]: style, icon, badge (default off),
  *   diameter (default 40), iconSize (default 18), onClick, scale, showEdge (default true, Default only).
+ *   Default showEdge is an inset 1.5 stroke #E6E7E9 and no drop shadow. The badge is 8×8
+ *   at left 28 top 2, fill #FF3B30, white stroke 1.5.
  * - [SearchCapsule]: text, placeholder, onChange, onClear, showClear (default on),
  *   width (default 318), height 44, showEdge (default true).
  *   The clear control is mounted only when showClear is on and the text is non-empty.
@@ -91,9 +93,10 @@ import dev.qlutch.app.R
  *   heightPx (default 52), onClick, showEdge (default true, Secondary only).
  *   Primary and Secondary default 358 by 52. Text height 52, width follows the label.
  *
- * showEdge true keeps the current outer stroke and outer shadow. false drops both and
- * keeps the white fill. Ghost and Primary ignore it, so a caller cannot turn the
- * primary shadow off through this flag.
+ * CircleIconButton Default with showEdge draws the inset 1.5 stroke and no drop shadow.
+ * false drops that stroke and keeps the white fill. Ghost ignores it.
+ * SearchCapsule and Secondary ActionButton still use showEdge for the PublicTone.line stroke.
+ * Primary ignores it, so a caller cannot turn the primary shadow off through this flag.
  */
 
 internal object PublicTone {
@@ -204,6 +207,7 @@ internal fun ZooFace(slug: String?, modifier: Modifier = Modifier) {
 
 internal enum class PublicIcon {
     Back, Close, Menu, Plus, Search, Chevron, More, Edit, People, Flame, Settings, Message, Note,
+    Bell, Share, Camera,
 }
 
 @Composable
@@ -253,9 +257,15 @@ internal fun PublicIconMark(icon: PublicIcon, modifier: Modifier = Modifier, tin
             PublicIcon.Settings -> drawPhosphor(PhosphorIcon.Gear, tint)
             PublicIcon.Message -> drawPhosphor(PhosphorIcon.ChatCircle, tint)
             PublicIcon.Note -> drawPhosphor(PhosphorIcon.Note, tint)
+            PublicIcon.Bell -> drawCircleIcon(CircleIconKind.Bell, tint)
+            PublicIcon.Share -> drawCircleIcon(CircleIconKind.Share, tint)
+            PublicIcon.Camera -> drawCircleIcon(CircleIconKind.Camera, tint)
         }
     }
 }
+
+internal val CircleIconEdge = Color(0xFFE6E7E9)
+internal val CircleIconBadge = Color(0xFFFF3B30)
 
 internal enum class CircleIconStyle { Default, Ghost }
 
@@ -272,38 +282,52 @@ internal fun CircleIconButton(
     icon: @Composable () -> Unit,
 ) {
     val d = { px: Float -> designDp(px, scale) }
+    val shape = CircleShape
+    val fill = if (style == CircleIconStyle.Default) PublicTone.white else PublicTone.ghost
     Box(modifier.size(d(diameter))) {
-        val shape = CircleShape
-        val plate = when {
-            style != CircleIconStyle.Default -> Modifier.fillMaxSize().clip(shape).background(PublicTone.ghost)
-            showEdge -> Modifier
-                .fillMaxSize()
-                .shadow(d(1f), shape, ambientColor = PublicTone.primaryShadow, spotColor = PublicTone.primaryShadow)
-                .clip(shape)
-                .background(PublicTone.white)
-                .border(d(1.5f), PublicTone.line, shape)
-            else -> Modifier.fillMaxSize().clip(shape).background(PublicTone.white)
-        }
         Box(
-            plate.clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            ),
-            contentAlignment = Alignment.Center,
+            Modifier
+                .fillMaxSize()
+                .clip(shape)
+                .background(fill)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
         ) {
-            Box(Modifier.size(d(iconSize)), contentAlignment = Alignment.Center) { icon() }
-        }
-        if (badge) {
+            if (style == CircleIconStyle.Default && showEdge) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val stroke = size.minDimension * (1.5f / diameter)
+                    drawCircle(
+                        color = CircleIconEdge,
+                        radius = size.minDimension / 2f - stroke / 2f,
+                        style = Stroke(width = stroke),
+                    )
+                }
+            }
             Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = d(-4f), y = d(2f))
-                    .size(d(8f))
-                    .clip(CircleShape)
-                    .background(PublicTone.badge),
-            )
+                Modifier.align(Alignment.Center).size(d(iconSize)),
+                contentAlignment = Alignment.Center,
+            ) { icon() }
+            if (badge) {
+                Canvas(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .offset(x = d(28f), y = d(2f))
+                        .size(d(8f)),
+                ) {
+                    val stroke = size.minDimension * (1.5f / 8f)
+                    val outer = size.minDimension / 2f
+                    drawCircle(CircleIconBadge, radius = outer - stroke)
+                    drawCircle(
+                        color = PublicTone.white,
+                        radius = outer - stroke / 2f,
+                        style = Stroke(width = stroke),
+                    )
+                }
+            }
         }
     }
 }

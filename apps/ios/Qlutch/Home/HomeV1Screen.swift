@@ -271,8 +271,8 @@ struct HomeV1Screen: View {
 
     private func topBand(_ s: CGFloat) -> some View {
         HStack(alignment: .top) {
-            CircleIconButton(diameter: 40.2, scale: s, showEdge: false, iconSize: 15, action: { setDrawer(true) }) {
-                PublicIconMark(icon: .Menu, tint: HomeV1Tone.inkSoft)
+            CircleIconButton(scale: s, action: { setDrawer(true) }) {
+                CircleIconMark(kind: .Menu)
             }
             Spacer()
             HStack(spacing: 8 * s) {
@@ -305,8 +305,8 @@ struct HomeV1Screen: View {
 
     private func learnBand(_ s: CGFloat) -> some View {
         HStack(spacing: HomeV1Spec.learnGap * s) {
-            CircleIconButton(scale: s, showEdge: false, iconSize: HomeV1Spec.plusIcon, action: { importEntry = .plus }) {
-                HomeImportPlusMark()
+            CircleIconButton(scale: s, action: { importEntry = .plus }) {
+                CircleIconMark(kind: .Plus)
             }
             .accessibilityLabel("+")
             SearchCapsule(

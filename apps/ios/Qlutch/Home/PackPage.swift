@@ -313,14 +313,16 @@ struct PackPage: View {
     }
 
     private func navCircle(_ scale: CGFloat, _ kind: Glyph, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            glyph(kind, titleInk)
-                .frame(width: px(16, scale), height: px(16, scale))
-                .frame(width: px(42.1, scale), height: px(42.1, scale))
-                .background(Color.white, in: Circle())
-                .overlay(Circle().stroke(hairline, lineWidth: px(0.93, scale)))
+        let icon: CircleIconKind = switch kind {
+        case .back: .Back
+        case .share: .Share
+        case .search: .Search
+        case .more: .More
+        case .plus, .chevron: .Back
         }
-        .buttonStyle(.plain)
+        return CircleIconButton(scale: scale, action: action) {
+            CircleIconMark(kind: icon)
+        }
     }
 
     private func titleRow(_ scale: CGFloat) -> some View {

@@ -98,6 +98,8 @@ import dev.qlutch.app.ui.ActionButton
 import dev.qlutch.app.ui.ActionButtonType
 import dev.qlutch.app.ui.ChallengeCard
 import dev.qlutch.app.ui.CircleIconButton
+import dev.qlutch.app.ui.CircleIconKind
+import dev.qlutch.app.ui.CircleIconMark
 import dev.qlutch.app.ui.CircleIconStyle
 import dev.qlutch.app.ui.ContinueLearnCard
 import dev.qlutch.app.ui.ContinueTone
@@ -549,7 +551,7 @@ private fun BoxScope.HomeDock(bottomInset: Dp, onEntry: (String) -> Unit, onBegi
 private fun TopBar(view: HomePresentation, onOpenMenu: () -> Unit) {
     val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
     Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        CircleIconButton(onClick = onOpenMenu, scale = scale, icon = { PublicIconMark(PublicIcon.Menu, Modifier.fillMaxSize()) })
+        CircleIconButton(onClick = onOpenMenu, scale = scale, icon = { CircleIconMark(CircleIconKind.Menu, Modifier.fillMaxSize()) })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ResourceChip(ResourceChipKind.Coins, view.coins, onClick = {}, scale = scale, icon = { HomeAsset(HomeArt.coin, Modifier.fillMaxSize()) })
             Chip(null, view.practice)
@@ -636,9 +638,7 @@ private fun WantRow(onEntry: (String) -> Unit, onImport: (ImportEntry) -> Unit, 
             CircleIconButton(
                 onClick = { onImport(ImportEntry.Plus) },
                 scale = scale,
-                showEdge = false,
-                iconSize = 20f,
-                icon = { HomeImportPlusMark(Modifier.fillMaxSize()) },
+                icon = { CircleIconMark(CircleIconKind.Plus, Modifier.fillMaxSize()) },
             )
             SearchCapsule(
                 text = query,

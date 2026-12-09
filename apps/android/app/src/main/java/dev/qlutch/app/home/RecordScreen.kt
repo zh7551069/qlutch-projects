@@ -45,6 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import dev.qlutch.app.ApiConfig
+import dev.qlutch.app.ui.CircleIconButton
+import dev.qlutch.app.ui.CircleIconKind
+import dev.qlutch.app.ui.CircleIconMark
 import dev.qlutch.app.welcome.WelcomeType
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -201,9 +204,10 @@ internal fun RecordPage(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.size(40.dp))
                     Text(RecordPageLogic.COPY_SHEET_TITLE, color = ink, fontSize = 17.sp, fontFamily = WelcomeType.notoExtraBold, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).background(well).noRipple { apply(RecordEvent.Close) }, contentAlignment = Alignment.Center) {
-                        Text("×", color = ink, fontSize = 18.sp)
-                    }
+                    CircleIconButton(
+                        onClick = { apply(RecordEvent.Close) },
+                        icon = { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize()) },
+                    )
                 }
                 Text(RecordPageLogic.permissionCopy(state.packTitle), color = ink, fontSize = 16.sp, lineHeight = 24.sp, fontFamily = WelcomeType.notoRegular)
                 if (state.denied) {
@@ -235,7 +239,7 @@ internal fun RecordPage(
 @Composable
 private fun NavBar(state: RecordState, onBack: () -> Unit, onMore: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        CircleButton(onBack) { Text("‹", color = ink, fontSize = 22.sp) }
+        CircleButton(onBack, CircleIconKind.Back)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             if (RecordPageLogic.showsSegment(state)) {
                 Row(
@@ -254,7 +258,7 @@ private fun NavBar(state: RecordState, onBack: () -> Unit, onMore: () -> Unit) {
         if (state.frame == RecordFrame.Permission) {
             Spacer(Modifier.size(40.dp))
         } else {
-            CircleButton(onMore) { Text("⋮", color = ink, fontSize = 18.sp) }
+            CircleButton(onMore, CircleIconKind.More)
         }
     }
 }
@@ -329,11 +333,10 @@ private fun MenuRow(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CircleButton(onClick: () -> Unit, content: @Composable () -> Unit) {
-    Box(
-        Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).background(Color.White).border(1.dp, ring, RoundedCornerShape(20.dp)).noRipple(onClick),
-        contentAlignment = Alignment.Center,
-        content = { content() },
+private fun CircleButton(onClick: () -> Unit, kind: CircleIconKind) {
+    CircleIconButton(
+        onClick = onClick,
+        icon = { CircleIconMark(kind, Modifier.fillMaxSize()) },
     )
 }
 

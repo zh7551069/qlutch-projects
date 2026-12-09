@@ -492,15 +492,7 @@ private struct CircleCloseButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            CircleCloseShape()
-                .stroke(ShellTone.ink, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-                .frame(width: 11, height: 11)
-                .frame(width: 40, height: 40)
-                .background(Color.white, in: Circle())
-                .overlay(Circle().stroke(ShellTone.line, lineWidth: 1.5))
-        }
-        .buttonStyle(.plain)
+        CircleIconButton(action: action) { CircleIconMark(kind: .Close) }
     }
 }
 
@@ -508,47 +500,18 @@ private struct CircleBackButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            CircleBackShape()
-                .stroke(ShellTone.ink, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
-                .frame(width: 7, height: 12)
-                .frame(width: 40, height: 40)
-                .background(Color.white, in: Circle())
-                .overlay(Circle().stroke(ShellTone.line, lineWidth: 1.5))
-        }
-        .buttonStyle(.plain)
+        CircleIconButton(action: action) { CircleIconMark(kind: .Back) }
     }
 }
 
-/// 弹层线性图标：按 figma-to-code 导出的 SVG（svgs/432f49、1h1f4sz、
-/// 101xbff+1q27tvf、1i8qvdj）矢量绘制，线宽 1.5、圆头、墨色（#20244A）。
+/// 弹层线性图标：下拉箭头按 figma-to-code 导出的 SVG（svgs/432f49）矢量绘制。
+/// 返回和关闭走 CircleIconButton。线宽 1.5、圆头、墨色（#20244A）。
 private struct ChevronDownShape: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
         path.move(to: CGPoint(x: rect.minX + rect.width * 0.0577, y: rect.minY + rect.height * 0.1071))
         path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.5, y: rect.minY + rect.height * 0.8929))
         path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.9038, y: rect.minY + rect.height * 0.1071))
-        return path
-    }
-}
-
-private struct CircleCloseShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX + rect.width * 0.0682, y: rect.minY + rect.height * 0.0682))
-        path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.9318, y: rect.minY + rect.height * 0.9318))
-        path.move(to: CGPoint(x: rect.minX + rect.width * 0.9318, y: rect.minY + rect.height * 0.0682))
-        path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.0682, y: rect.minY + rect.height * 0.9318))
-        return path
-    }
-}
-
-private struct CircleBackShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX + rect.width * 0.8036, y: rect.minY + rect.height * 0.0625))
-        path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.1071, y: rect.minY + rect.height * 0.4688))
-        path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.8036, y: rect.minY + rect.height * 0.875))
         return path
     }
 }
