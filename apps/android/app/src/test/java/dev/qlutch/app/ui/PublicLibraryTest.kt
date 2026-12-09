@@ -57,9 +57,10 @@ class PublicLibraryTest {
         assertFalse(primary.contains(".shadow("))
         assertFalse(primary.contains("showEdge"))
         assertTrue(ios.contains("type == .Primary && enabled"))
-        assertTrue(ios.contains("radius: 20 * scale"))
+        assertTrue(ios.contains("radius: 10 * scale"))
         assertTrue(ios.contains("y: 8 * scale"))
-        assertFalse(ios.contains("radius: 10 * scale"))
+        assertTrue(ios.contains("PublicTone.navy.opacity(0.16)"))
+        assertFalse(ios.contains("radius: 20 * scale"))
         assertTrue(ios.contains("type == .Secondary && showEdge"))
         assertEquals(1, count(library, "fun publicContentScale("))
         for (relative in listOf(
@@ -388,6 +389,7 @@ class PublicLibraryTest {
         assertTrue(share.contains("ActionButtonType.Secondary"))
         assertTrue(share.contains("Glyph.Share"))
         assertTrue(share.contains("PublicTone.ink"))
+        assertTrue(share.contains("padding(vertical = d(8f, scale))"))
         assertFalse(share.contains("noto_sans_sc_semibold"))
         assertFalse(share.contains(".border("))
 
@@ -417,6 +419,7 @@ class PublicLibraryTest {
         val iosShare = iosPack.substring(iosPack.indexOf("func shareButton"), iosPack.indexOf("func knowledgeSheet"))
         assertTrue(iosShare.contains("ActionButton(type: .Secondary"))
         assertTrue(iosShare.contains("glyph(.share, PublicTone.ink)"))
+        assertTrue(iosShare.contains(".padding(.vertical, px(8, scale))"))
         assertFalse(iosShare.contains("NotoSansSC-SemiBold"))
         assertFalse(iosShare.contains(".stroke("))
 

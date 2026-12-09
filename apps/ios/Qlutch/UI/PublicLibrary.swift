@@ -426,7 +426,7 @@ struct ActionButton<Icon: View>: View {
         .disabled(!enabled)
         .shadow(
             color: type == .Primary && enabled ? PublicTone.navy.opacity(0.16) : .clear,
-            radius: 20 * scale,
+            radius: 10 * scale,
             x: 0,
             y: 8 * scale
         )

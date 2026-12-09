@@ -866,6 +866,7 @@ private fun SharePackButton(scale: Float, onClick: () -> Unit) {
         type = ActionButtonType.Secondary,
         label = PackPageLogic.SHARE,
         onClick = onClick,
+        modifier = Modifier.padding(vertical = d(8f, scale)),
         scale = scale,
         icon = { GlyphMark(Glyph.Share, PublicTone.ink, Modifier.fillMaxSize()) },
     )
