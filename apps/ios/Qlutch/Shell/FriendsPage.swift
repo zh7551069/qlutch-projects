@@ -426,16 +426,17 @@ struct FriendsPage: View {
                     IconButton(mark: "♡") { pending() }
                 }
                 if attached {
-                    HStack {
-                        RoundedRectangle(cornerRadius: 2).fill(ShellTone.greenBar).frame(width: 4, height: 36)
-                        VStack(alignment: .leading) {
-                            Text("金字塔原理").font(qlutchFont("NotoSansSC-ExtraBold", 15))
-                            Text("71 张卡片").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
-                        }
-                        Spacer()
-                    }
-                    .padding(12).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(ShellTone.line, lineWidth: 1.5))
+                    PublicKnowledgePack(
+                        layout: .ChatPreview,
+                        owner: .Mine,
+                        title: "金字塔原理",
+                        meta: "71 张卡片",
+                        accent: ShellTone.greenBar,
+                        scale: PublicScale.of(tabContentWidth),
+                        onOpen: {},
+                        onClose: { attached = false }
+                    )
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 HStack {
                     IconButton(mark: plus ? "×" : "+") { plus.toggle(); raise("")}

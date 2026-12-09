@@ -23,6 +23,7 @@ private let packPlusRows = [
 
 /// Knowledge pack home frames 01–12 and 14. Does not POST packs or read home knowledge_packs.
 struct PackHomePage: View {
+    @Environment(\.tabContentWidth) private var tabContentWidth
     var accessToken: String = ""
     var onLive: () -> Void
     var onOpenPack: (String) -> Void
@@ -64,7 +65,7 @@ struct PackHomePage: View {
                     tabs
                     if tab == .mine {
                         let shown = loadedMine.filter { query.isEmpty || overlay != .search || $0.title.localizedCaseInsensitiveContains(query) }
-                        ForEach(shown) { deck in deckRow(deck) }
+                        ForEach(shown) { deck in minePackRow(deck) }
                     } else {
                         publicBody
                     }
@@ -147,6 +148,29 @@ struct PackHomePage: View {
                 Capsule().fill(ShellTone.brand).frame(width: on ? 28 : 0, height: 3)
             }
         }.buttonStyle(.plain)
+    }
+
+    private func minePackRow(_ deck: DemoDeck) -> some View {
+        PublicKnowledgePack(
+            layout: .ListRow,
+            owner: .Mine,
+            title: deck.title,
+            meta: deck.sheets,
+            accent: deck.bar,
+            scale: PublicScale.of(tabContentWidth),
+            progressPercent: 0,
+            onOpen: {
+                if ShellRules.canOpenPack(deck.packId), let id = deck.packId { onOpenPack(id) }
+            },
+            onMenu: {
+                selectedId = deck.packId ?? ""
+                editName = deck.title
+                copyName = ShellRules.copyTitle(deck.title)
+                open(.menu)
+            }
+        )
+        .padding(.horizontal, 16)
+        .padding(.vertical, 5)
     }
 
     private func deckRow(_ deck: DemoDeck) -> some View {

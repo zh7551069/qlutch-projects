@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import android.content.Intent
@@ -43,6 +44,10 @@ import dev.qlutch.app.ApiConfig
 import dev.qlutch.app.relayFailure
 import dev.qlutch.app.home.HomeArt
 import dev.qlutch.app.home.HomeDockMetrics
+import dev.qlutch.app.home.tabScale
+import dev.qlutch.app.ui.KnowledgePack
+import dev.qlutch.app.ui.PackLayout
+import dev.qlutch.app.ui.PackOwner
 import dev.qlutch.contract.CatalogPack
 import dev.qlutch.contract.ChatMessage
 import kotlinx.coroutines.Dispatchers
@@ -294,6 +299,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
                         }
                     }
                 },
+                onDetach = { attached = false },
                 onBack = { attached = false; plus = false; go(FriendsSurface.Entry) },
                 onFiles = { go(FriendsSurface.Files) },
                 onQuiz = { go(FriendsSurface.Quiz) },
@@ -722,6 +728,7 @@ private fun ChatBody(
     plus: Boolean,
     onDraft: (String) -> Unit,
     onSend: () -> Unit,
+    onDetach: () -> Unit,
     onBack: () -> Unit,
     onFiles: () -> Unit,
     onQuiz: () -> Unit,
@@ -761,16 +768,17 @@ private fun ChatBody(
                 IconButton("♡", onNotStarted)
             }
             if (attached) {
-                Row(
-                    Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ShellTone.white).border(1.5.dp, ShellTone.line, RoundedCornerShape(16.dp)).padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.width(4.dp).height(36.dp).clip(RoundedCornerShape(2.dp)).background(ShellTone.greenBar))
-                    Column(Modifier.padding(start = 10.dp)) {
-                        Text("金字塔原理", color = ShellTone.ink, fontFamily = shellBold, fontSize = 15.sp)
-                        Text("71 张卡片", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
-                    }
-                }
+                KnowledgePack(
+                    layout = PackLayout.ChatPreview,
+                    owner = PackOwner.Mine,
+                    title = "金字塔原理",
+                    meta = "71 张卡片",
+                    accent = ShellTone.greenBar,
+                    onOpen = {},
+                    onClose = onDetach,
+                    scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat()),
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             }
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(if (plus) "×" else "+", onPlus)

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct MeHomePage: View {
+    @Environment(\.tabContentWidth) private var tabContentWidth
     let accessToken: String
     @Binding var hidesDock: Bool
     @State private var account = ShellAccount.empty
@@ -216,22 +217,20 @@ struct MeHomePage: View {
 
     private var packsTab: some View {
         let colors = [ShellTone.brand, ShellTone.mintLine, ShellTone.classmate, Color(red: 1, green: 0.54, blue: 0.36)]
+        let scale = PublicScale.of(tabContentWidth)
         return VStack(spacing: 10) {
             ForEach(Array(MeHomeRules.demoPacks.enumerated()), id: \.offset) { index, pack in
-                Button {
-                    if !MeHomeRules.demoPackOpensPage(pack) { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-                } label: {
-                    HStack(spacing: 0) {
-                        colors[index].frame(width: 6)
-                        VStack(alignment: .leading) {
-                            ink(pack.title, "NotoSansSC-ExtraBold", 16)
-                            muted(pack.cards)
-                        }.padding(14)
-                        Spacer()
+                PublicKnowledgePack(
+                    layout: .ListRow,
+                    owner: .Others,
+                    title: pack.title,
+                    meta: pack.cards,
+                    accent: colors[index],
+                    scale: scale,
+                    onOpen: {
+                        if !MeHomeRules.demoPackOpensPage(pack) { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
                     }
-                    .background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                }.buttonStyle(.plain)
+                )
             }
         }
     }

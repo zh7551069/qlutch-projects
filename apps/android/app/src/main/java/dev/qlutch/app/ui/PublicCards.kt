@@ -1,7 +1,6 @@
 package dev.qlutch.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -49,8 +48,8 @@ import androidx.compose.ui.unit.dp
  * - [RankEntryCard]: emblem, schoolName, subtitle, countText, unitText, onClick. 358 by 84.
  * - [PackLayout] HorizontalCard / ListRow / ChatPreview. [PackOwner] Mine / Others.
  *   [KnowledgePack]: layout, owner, title, meta, accent, author, onOpen, onMenu, onClose,
- *   progressPercent. The ring is only a reference for ListRow + Mine. See
- *   [KnowledgePackProgressReference]. Meta is the caller's string; use [knowledgePackMeta].
+ *   progressPercent. ListRow + Mine draws [FacetedProgressRing] at design size 26.
+ *   [scale] is the caller's one conversion. Meta is the caller's string; use [knowledgePackMeta].
  * - [ChallengeCard]: badge, progress, progressValue, name, packName, avatar, ctaLabel
  *   default "开打", onCta. Badge on is 180 tall, both off is 154, before scale.
  * - [EmptyKind] Friends / SingleAction / TitleOnly. [EmptyState]: kind, title, subtitle,
@@ -69,19 +68,8 @@ internal enum class PackLayout { HorizontalCard, ListRow, ChatPreview }
 
 internal enum class PackOwner { Mine, Others }
 
-/**
- * Reference point for the shared progress ring.
- * That composable is not on this branch. This function does not draw one.
- * Only ListRow + Mine calls it, and only when the caller supplies [ring].
- */
-@Composable
-internal fun KnowledgePackProgressReference(
-    progressPercent: Int?,
-    ring: (@Composable (Int) -> Unit)?,
-) {
-    val percent = progressPercent ?: return
-    if (ring != null) ring(percent)
-}
+/** 05 list-row slot. The caller converts this once through [scale]. */
+private const val PACK_RING_DESIGN = 26f
 
 @Composable
 internal fun RankEntryCard(
@@ -138,7 +126,6 @@ internal fun KnowledgePack(
     onMenu: () -> Unit = {},
     onClose: () -> Unit = {},
     progressPercent: Int? = null,
-    progressRing: (@Composable (Int) -> Unit)? = null,
     scale: Float = 1f,
 ) {
     val d = { px: Float -> designDp(px, scale) }
@@ -154,27 +141,54 @@ internal fun KnowledgePack(
     val titleLine = if (layout == PackLayout.ChatPreview) 19f else 23f
     val metaSize = if (layout == PackLayout.ChatPreview) 13f else 14f
     val metaLine = if (layout == PackLayout.ChatPreview) 17f else 19f
+    val author = authorName?.takeIf { it.isNotEmpty() }
+    val showAuthor = owner == PackOwner.Others && layout != PackLayout.ChatPreview && author != null
+    val avatar = if (layout == PackLayout.HorizontalCard) 22f else 18f
+    val authorGap = if (layout == PackLayout.HorizontalCard) 8f else 4f
     Row(
         modifier
             .width(d(width))
             .requiredHeight(d(height))
-            .shadow(d(4f), shape, ambientColor = PublicTone.cardShadow, spotColor = PublicTone.cardShadow)
+            .dropShadow(
+                shape,
+                Shadow(
+                    radius = d(15f),
+                    spread = 0.dp,
+                    offset = DpOffset(0.dp, d(4f)),
+                    color = Color(0xFF141C30),
+                    alpha = 0.06f,
+                ),
+            )
             .clip(shape)
             .background(PublicTone.white)
-            .border(d(1f), PublicTone.line, shape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onOpen,
-            ),
+            )
+            .drawWithContent {
+                drawContent()
+                val strokePx = d(1f).toPx()
+                val inset = strokePx / 2f
+                drawRoundRect(
+                    color = PublicTone.line,
+                    topLeft = Offset(inset, inset),
+                    size = Size(
+                        (size.width - strokePx).coerceAtLeast(0f),
+                        (size.height - strokePx).coerceAtLeast(0f),
+                    ),
+                    cornerRadius = CornerRadius((d(radius).toPx() - inset).coerceAtLeast(0f)),
+                    style = Stroke(width = strokePx),
+                )
+            },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(d(16f)).fillMaxHeight().background(accent))
         Column(
             Modifier
                 .weight(1f)
-                .padding(start = d(16f), end = d(8f), top = d(8f), bottom = d(8f)),
-            verticalArrangement = Arrangement.spacedBy(d(2f)),
+                .padding(start = d(16f), end = d(16f)),
+            verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 title,
@@ -184,23 +198,24 @@ internal fun KnowledgePack(
             )
             Text(
                 meta,
+                modifier = Modifier.padding(top = d(2f)),
                 style = publicText(metaSize * scale, PublicTone.muted, PublicRegular, TextAlign.Start, metaLine * scale),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (owner == PackOwner.Others && layout != PackLayout.ChatPreview && !authorName.isNullOrEmpty()) {
+            if (showAuthor && author != null) {
                 Row(
-                    Modifier.padding(top = d(6f)),
+                    Modifier.padding(top = d(authorGap)),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(d(6f)),
                 ) {
                     if (authorAvatar != null) {
-                        Box(Modifier.size(d(if (layout == PackLayout.HorizontalCard) 22f else 18f)).clip(CircleShape)) {
+                        Box(Modifier.size(d(avatar)).clip(CircleShape)) {
                             authorAvatar()
                         }
                     }
                     Text(
-                        authorName,
+                        author,
                         style = publicText(12f * scale, PublicTone.muted, PublicRegular, TextAlign.Start, 16f * scale),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -210,13 +225,13 @@ internal fun KnowledgePack(
         }
         when {
             layout == PackLayout.ListRow && owner == PackOwner.Mine -> Column(
-                Modifier.padding(end = d(12f)).width(d(26f)),
+                Modifier.padding(end = d(16f)).width(d(PACK_RING_DESIGN)),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(d(8f)),
+                verticalArrangement = Arrangement.spacedBy(d(6f)),
             ) {
                 Box(
                     Modifier
-                        .size(d(20f))
+                        .size(d(PACK_RING_DESIGN))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -225,15 +240,16 @@ internal fun KnowledgePack(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    PublicIconMark(PublicIcon.More, Modifier.size(d(20f)))
+                    PublicIconMark(PublicIcon.More, Modifier.size(d(PACK_RING_DESIGN)))
                 }
-                Box(Modifier.size(d(26f)), contentAlignment = Alignment.Center) {
-                    KnowledgePackProgressReference(progressPercent, progressRing)
-                }
+                FacetedProgressRing(
+                    size = d(PACK_RING_DESIGN),
+                    progress = progressPercent ?: 0,
+                )
             }
             layout == PackLayout.ChatPreview -> Box(
                 Modifier
-                    .padding(end = d(12f))
+                    .padding(end = d(16f))
                     .size(d(16f))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -243,9 +259,8 @@ internal fun KnowledgePack(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                PublicIconMark(PublicIcon.Close, Modifier.size(d(16f)), PublicTone.muted)
+                PublicIconMark(PublicIcon.Close, Modifier.size(d(16f)), PublicTone.ink)
             }
-            else -> Spacer(Modifier.width(d(8f)))
         }
     }
 }

@@ -4,14 +4,8 @@ import UIKit
 enum PackLayout { case HorizontalCard, ListRow, ChatPreview }
 enum PackOwner { case Mine, Others }
 
-/// Reference point for the shared progress ring. This branch does not draw one.
-/// Only ListRow + Mine invokes [ring].
-@ViewBuilder
-func KnowledgePackProgressReference(progressPercent: Int?, ring: ((Int) -> AnyView)?) -> some View {
-    if let progressPercent, let ring {
-        ring(progressPercent)
-    }
-}
+/// 05 list-row slot. The caller converts this once through `scale`.
+private let packRingDesign: CGFloat = 26
 
 struct RankEntryCard<Emblem: View>: View {
     let schoolName: String
@@ -54,7 +48,6 @@ struct PublicKnowledgePack<Avatar: View>: View {
     var authorName: String? = nil
     var scale: CGFloat = 1
     var progressPercent: Int? = nil
-    var progressRing: ((Int) -> AnyView)? = nil
     let onOpen: () -> Void
     var onMenu: () -> Void = {}
     var onClose: () -> Void = {}
@@ -65,49 +58,92 @@ struct PublicKnowledgePack<Avatar: View>: View {
         let height: CGFloat = layout == .HorizontalCard ? 96 : (layout == .ListRow ? 78 : 64)
         let radius: CGFloat = layout == .ChatPreview ? 20 : 24
         let titleSize: CGFloat = layout == .ChatPreview ? 15 : 17
+        let titleLine: CGFloat = layout == .ChatPreview ? 19 : 23
         let metaSize: CGFloat = layout == .ChatPreview ? 13 : 14
+        let metaLine: CGFloat = layout == .ChatPreview ? 17 : 19
+        let shape = RoundedRectangle(cornerRadius: radius * scale)
         Button(action: onOpen) {
             HStack(spacing: 0) {
-                accent.frame(width: 16 * scale)
-                VStack(alignment: .leading, spacing: 2 * scale) {
-                    Text(title).font(qlutchFont("NotoSansSC-ExtraBold", titleSize * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
-                    Text(meta).font(qlutchFont("NotoSansSC-Regular", metaSize * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
-                    if owner == .Others && layout != .ChatPreview, let authorName, !authorName.isEmpty {
+                accent.frame(width: 16 * scale, height: height * scale)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title)
+                        .font(qlutchFont("NotoSansSC-ExtraBold", titleSize * scale))
+                        .foregroundStyle(PublicTone.ink)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(height: titleLine * scale)
+                    Text(meta)
+                        .font(qlutchFont("NotoSansSC-Regular", metaSize * scale))
+                        .foregroundStyle(PublicTone.muted)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(height: metaLine * scale)
+                        .padding(.top, 2 * scale)
+                    if showAuthor, let authorName {
                         HStack(spacing: 6 * scale) {
-                            authorAvatar().frame(width: (layout == .HorizontalCard ? 22 : 18) * scale, height: (layout == .HorizontalCard ? 22 : 18) * scale).clipShape(Circle())
-                            Text(authorName).font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
+                            if Avatar.self != EmptyView.self {
+                                authorAvatar()
+                                    .frame(width: avatarSide * scale, height: avatarSide * scale)
+                                    .clipShape(Circle())
+                            }
+                            Text(authorName)
+                                .font(qlutchFont("NotoSansSC-Regular", 12 * scale))
+                                .foregroundStyle(PublicTone.muted)
+                                .lineLimit(1)
+                                .frame(height: 16 * scale, alignment: .leading)
                         }
+                        .padding(.top, authorGap * scale)
                     }
                 }
                 .padding(.leading, 16 * scale)
-                .padding(.trailing, 8 * scale)
-                Spacer(minLength: 0)
-                trailing
+                .padding(.trailing, 16 * scale)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                if trailingSlot > 0 {
+                    Color.clear.frame(width: (trailingSlot + 16) * scale)
+                }
             }
             .frame(width: width * scale, height: height * scale)
-            .background(PublicTone.white, in: RoundedRectangle(cornerRadius: radius * scale))
-            .overlay(RoundedRectangle(cornerRadius: radius * scale).stroke(PublicTone.line, lineWidth: 1 * scale))
+            .background(PublicTone.white, in: shape)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(PublicTone.line, lineWidth: 1 * scale))
         }
         .buttonStyle(.plain)
+        .overlay(alignment: .trailing) { trailing }
+        .shadow(color: Color(red: 20 / 255, green: 28 / 255, blue: 48 / 255).opacity(0.06), radius: 15 * scale, x: 0, y: 4 * scale)
     }
+
+    private var trailingSlot: CGFloat {
+        if layout == .ListRow && owner == .Mine { return packRingDesign }
+        if layout == .ChatPreview { return 16 }
+        return 0
+    }
+
+    private var showAuthor: Bool {
+        owner == .Others && layout != .ChatPreview && !(authorName ?? "").isEmpty
+    }
+
+    private var avatarSide: CGFloat { layout == .HorizontalCard ? 22 : 18 }
+
+    private var authorGap: CGFloat { layout == .HorizontalCard ? 8 : 4 }
 
     @ViewBuilder private var trailing: some View {
         if layout == .ListRow && owner == .Mine {
-            VStack(spacing: 8 * scale) {
+            VStack(spacing: 6 * scale) {
                 Button(action: onMenu) {
-                    PublicIconMark(icon: .More).frame(width: 20 * scale, height: 20 * scale)
+                    PublicIconMark(icon: .More)
+                        .frame(width: packRingDesign * scale, height: packRingDesign * scale)
                 }
                 .buttonStyle(.plain)
-                KnowledgePackProgressReference(progressPercent: progressPercent, ring: progressRing)
-                    .frame(width: 26 * scale, height: 26 * scale)
+                FacetedProgressRing(size: packRingDesign * scale, progress: progressPercent ?? 0)
             }
-            .padding(.trailing, 12 * scale)
+            .padding(.trailing, 16 * scale)
         } else if layout == .ChatPreview {
             Button(action: onClose) {
-                PublicIconMark(icon: .Close, tint: PublicTone.muted).frame(width: 16 * scale, height: 16 * scale)
+                PublicIconMark(icon: .Close, tint: PublicTone.ink)
+                    .frame(width: 16 * scale, height: 16 * scale)
             }
             .buttonStyle(.plain)
-            .padding(.trailing, 12 * scale)
+            .padding(.trailing, 16 * scale)
         }
     }
 }
@@ -122,7 +158,6 @@ extension PublicKnowledgePack where Avatar == EmptyView {
         authorName: String? = nil,
         scale: CGFloat = 1,
         progressPercent: Int? = nil,
-        progressRing: ((Int) -> AnyView)? = nil,
         onOpen: @escaping () -> Void,
         onMenu: @escaping () -> Void = {},
         onClose: @escaping () -> Void = {}
@@ -135,7 +170,6 @@ extension PublicKnowledgePack where Avatar == EmptyView {
         self.authorName = authorName
         self.scale = scale
         self.progressPercent = progressPercent
-        self.progressRing = progressRing
         self.onOpen = onOpen
         self.onMenu = onMenu
         self.onClose = onClose

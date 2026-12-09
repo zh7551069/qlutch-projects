@@ -487,7 +487,7 @@ private struct PackCardView: View {
             meta: card.points,
             accent: Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255),
             scale: PublicScale.of(tabContentWidth),
-            progressPercent: nil,
+            progressPercent: card.progressPercent,
             onOpen: onClick
         )
         .padding(.trailing, 16)
