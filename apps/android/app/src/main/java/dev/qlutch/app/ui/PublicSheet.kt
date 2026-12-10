@@ -160,7 +160,6 @@ internal fun PublicSheet(
     onClose: (() -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
-    topRadius: Float = PublicSheetSpec.RADIUS,
     bottomInset: Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
@@ -171,8 +170,8 @@ internal fun PublicSheet(
         val scale = publicContentScale(maxWidth.value)
         val maxSheet = publicSheetMaxHeight(maxWidth.value, maxHeight.value)
         val shape = RoundedCornerShape(
-            topStart = designDp(topRadius, scale),
-            topEnd = designDp(topRadius, scale),
+            topStart = designDp(PublicSheetSpec.RADIUS, scale),
+            topEnd = designDp(PublicSheetSpec.RADIUS, scale),
             bottomEnd = 0.dp,
             bottomStart = 0.dp,
         )

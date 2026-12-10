@@ -128,7 +128,6 @@ internal fun CaptchaSheet(
         onDismiss = { if (!busy) onDismiss() },
         reduceMotion = reduce,
         onClose = { if (!busy) onDismiss() },
-        topRadius = 26f,
         bottomInset = keyboardPad,
         title = {
             Text(

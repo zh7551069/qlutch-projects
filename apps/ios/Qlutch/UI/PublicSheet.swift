@@ -104,7 +104,6 @@ struct PublicSheet<Content: View>: View {
     var onClose: (() -> Void)? = nil
     var title: AnyView? = nil
     var footer: AnyView? = nil
-    var topRadius: CGFloat = PublicSheetSpec.radius
     var bottomInset: CGFloat = 0
     @ViewBuilder var content: () -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -216,10 +215,10 @@ struct PublicSheet<Content: View>: View {
 
     private func sheetShape(_ scale: CGFloat) -> UnevenRoundedRectangle {
         UnevenRoundedRectangle(
-            topLeadingRadius: topRadius * scale,
+            topLeadingRadius: PublicSheetSpec.radius * scale,
             bottomLeadingRadius: 0,
             bottomTrailingRadius: 0,
-            topTrailingRadius: topRadius * scale
+            topTrailingRadius: PublicSheetSpec.radius * scale
         )
     }
 }

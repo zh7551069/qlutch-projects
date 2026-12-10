@@ -44,7 +44,6 @@ struct CaptchaSheet: View {
         PublicSheet(
             onDismiss: { if !busy { onDismiss() } },
             onClose: { if !busy { onDismiss() } },
-            topRadius: 26,
             bottomInset: keyboardOverlap,
             title: AnyView(
                 Text("安全验证")
