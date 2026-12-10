@@ -1143,16 +1143,18 @@ private fun OtpScreen(
     onContinue: () -> Unit,
     onResend: () -> Unit,
 ) {
-    // 键盘态：只补「窗口尚未压缩」那部分高度；顶部留白同时从 88 收到 24，
-    // 让图标、标题、输入框、按钮能整组装进剩余高度；收起自动归位。
+    // 键盘态：外层 Board 已用 WindowInsets.safeDrawing 让出键盘（safeDrawing 含 IME）。
+    // 这里再加 rememberKeyboardMetrics 的底部留白会抬两次，中间区域被压扁，
+    // 插画和「查看你的短信」被滚出，验证码格子被「继续」盖住。
+    // 图形验证码弹层在 overlay 里，不在这层 Board 内边距中，仍由它自己避让键盘。
+    // 顶部留白在键盘出现时从 88 收到 24，让图标、标题、输入框、按钮尽量整组可见。
     val kb = rememberKeyboardMetrics()
-    val keyboardPad = with(LocalDensity.current) { kb.overlapPx.toDp() }
     val topPad by androidx.compose.animation.core.animateDpAsState(
         targetValue = if (kb.visible) 24.dp else 88.dp,
         animationSpec = androidx.compose.animation.core.tween(200),
         label = "otpTopPad",
     )
-    Column(Modifier.fillMaxSize().padding(bottom = keyboardPad)) {
+    Column(Modifier.fillMaxSize()) {
         Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) { BackButton(onBack) }
         Column(
             Modifier
