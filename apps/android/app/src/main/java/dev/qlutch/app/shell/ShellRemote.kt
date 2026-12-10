@@ -1,5 +1,6 @@
 package dev.qlutch.app.shell
 
+import dev.qlutch.app.ApiConfig
 import dev.qlutch.app.encodeQuery
 import dev.qlutch.app.parseApiProblem
 import dev.qlutch.app.wireRequest
@@ -28,7 +29,7 @@ internal data class ShellLoad<T>(
 /**
  * Calls the qh-9 paths. A failed read does not invent demo rows.
  */
-internal class ShellRemote(baseUrl: String) {
+internal class ShellRemote {
     fun freshKey(): String = UUID.randomUUID().toString()
 
     fun mine(bearer: String): ShellLoad<List<CatalogPack>> = catalog(bearer) { cursor ->
@@ -122,7 +123,7 @@ internal class ShellRemote(baseUrl: String) {
     }
 
     private fun get(bearer: String, path: String): ShellLoad<String> {
-        val raw = wireRequest(apiBaseUrl, "GET", path, bearer) ?: return failed("服务暂时不可用")
+        val raw = wireRequest(ApiConfig.BASE_URL, "GET", path, bearer) ?: return failed("服务暂时不可用")
         if (raw.status != 200) {
             val problem = parseApiProblem(raw.status, raw.text)
             return ShellLoad(null, false, problem.code, problem.displayMessage)
@@ -162,9 +163,7 @@ internal class ShellRemote(baseUrl: String) {
         }.getOrNull()
     }
 
-    private fun apiBase(path: String): String = apiBaseUrl.trimEnd('/') + path
-
-    private val apiBaseUrl: String = baseUrl
+    private fun apiBase(path: String): String = ApiConfig.BASE_URL.trimEnd('/') + path
 
     private fun <T> failed(message: String) = ShellLoad<T>(ok = false, message = message)
 

@@ -51,7 +51,7 @@ struct FlowView: View {
     @State private var showImporter = false
     @StateObject private var location = LocationAsk()
 
-    private let api = IdentityClient(baseURL: ApiConfig.baseURL)
+    private let api = IdentityClient()
 
     init(purpose: String, onHome: @escaping (String) -> Void, onLeave: @escaping () -> Void) {
         self.purpose = purpose
@@ -70,6 +70,10 @@ struct FlowView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             if sheet == "region" { regionSheet }
             if sheet == "language" { languageSheet }
+            if sheet == "environment", route == .auth { environmentSheet }
+        }
+        .onChange(of: route) { _, next in
+            if next != .auth, sheet == "environment" { sheet = "" }
         }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result {
@@ -158,6 +162,7 @@ struct FlowView: View {
         }
         .scrollDismissesKeyboard(.never)
         }
+        .modifier(EnvironmentTapCatcher { sheet = "environment" })
     }
 
     private var otp: some View {
@@ -681,6 +686,32 @@ struct FlowView: View {
                     .padding(.vertical, 12)
                 }
                 .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var environmentSheet: some View {
+        let current = ApiConfig.environment
+        return PublicSheet(
+            onDismiss: { sheet = "" },
+            onClose: { sheet = "" },
+            title: AnyView(
+                Text("选择环境")
+                    .font(qlutchFont("NotoSansSC-SemiBold", 17))
+                    .foregroundStyle(QlutchTone.ink)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            )
+        ) {
+            VStack(spacing: 12) {
+                ForEach(ApiConfig.orderedIds, id: \.self) { id in
+                    ChoiceRow(label: ApiConfig.label(for: id), selected: id == current) {
+                        if id != current {
+                            ApiConfig.select(id)
+                            bearer = ""
+                        }
+                        sheet = ""
+                    }
+                }
             }
         }
     }

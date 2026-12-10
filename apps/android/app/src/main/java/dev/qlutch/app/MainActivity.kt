@@ -83,6 +83,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ApiConfig.install(applicationContext)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(
                 scrim = android.graphics.Color.TRANSPARENT,
@@ -136,7 +137,7 @@ private fun Shell(accessToken: String) {
     var catalogPacks by remember { mutableStateOf<List<CatalogPack>>(emptyList()) }
     var learnMode by remember { mutableStateOf(LearnMode.Memory) }
     val haptics = LocalHapticFeedback.current
-    val remote = remember { ShellRemote(ApiConfig.BASE_URL) }
+    val remote = remember { ShellRemote() }
     fun showDevNotice() { dev.qlutch.app.ui.showCapsule(ShellCopy.pendingDev) }
     var openedPack by remember { mutableStateOf<String?>(null) }
     var hideDock by remember { mutableStateOf(false) }

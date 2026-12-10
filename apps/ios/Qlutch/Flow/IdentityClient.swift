@@ -9,7 +9,6 @@ enum CallResult<T> {
 /// OTP send and verify both send `Idempotency-Key`. The generated verify
 /// method does not, and the service ignores the header on verify.
 struct IdentityClient {
-    let baseURL: URL
 
     func send(key: String, region: String, phone: String, purpose: String, locale: String) async -> CallResult<OtpSendResponse> {
         let body = OtpSendRequest(region_code: region, phone_national: phone, purpose: purpose, locale: locale)
@@ -78,6 +77,7 @@ struct IdentityClient {
     }
 
     private func call<T: Decodable>(_ method: String, _ path: String, body: Data?, key: String, bearer: String?) async -> CallResult<T> {
+        let baseURL = ApiConfig.baseURL
         let root = baseURL.absoluteString.hasSuffix("/") ? String(baseURL.absoluteString.dropLast()) : baseURL.absoluteString
         guard let url = URL(string: root + path) else { return .transport("badURL") }
         var request = URLRequest(url: url)

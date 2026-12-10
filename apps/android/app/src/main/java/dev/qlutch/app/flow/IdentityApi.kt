@@ -1,5 +1,6 @@
 package dev.qlutch.app.flow
 
+import dev.qlutch.app.ApiConfig
 import dev.qlutch.contract.FirstPackSkipResponse
 import dev.qlutch.contract.ImportRequest
 import dev.qlutch.contract.KnowledgeJob
@@ -54,7 +55,7 @@ internal interface IdentityApi {
     fun getJob(bearer: String, jobId: String): ApiOutcome<KnowledgeJob>
 }
 
-internal class HttpIdentityApi(private val baseUrl: String) : IdentityApi {
+internal class HttpIdentityApi : IdentityApi {
     override fun send(idempotencyKey: String, region: String, phone: String, purpose: String, locale: String): ApiOutcome<OtpSendResponse> {
         val body = OtpSendRequest(region, phone, purpose, locale)
         return post("/v1/identity/otp/send", body.toJSON().toString(), idempotencyKey, null, ::parseOtpSendResponse)
@@ -139,7 +140,7 @@ internal class HttpIdentityApi(private val baseUrl: String) : IdentityApi {
         parse: (String) -> T,
     ): ApiOutcome<T> {
         return try {
-            val connection = (URI(baseUrl.trimEnd('/') + path).toURL().openConnection() as HttpURLConnection)
+            val connection = (URI(ApiConfig.BASE_URL.trimEnd('/') + path).toURL().openConnection() as HttpURLConnection)
             try {
                 connection.requestMethod = method
                 connection.setRequestProperty("Accept", "application/json")

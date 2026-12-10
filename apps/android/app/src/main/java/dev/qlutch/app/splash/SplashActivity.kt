@@ -23,6 +23,7 @@ class SplashActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        dev.qlutch.app.ApiConfig.install(applicationContext)
         // Android 12+ has already painted a solid plate. Drop it with no scale
         // or fade once our first frame is allowed, so the plate does not zoom
         // into the still.

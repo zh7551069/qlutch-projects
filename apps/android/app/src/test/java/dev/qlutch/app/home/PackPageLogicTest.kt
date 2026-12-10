@@ -309,14 +309,17 @@ class PackPageLogicTest {
         assertTrue(ios.contains("nodeTitleGap"))
         assertTrue(ios.contains("addPointTitleGap"))
         assertTrue(ios.contains("addPointTitleTopInset"))
+        val gradle = repoFile("apps/android/app/build.gradle.kts").readText()
+        assertTrue(gradle.contains("versionName = \"0.1.29\""))
+        assertTrue(gradle.contains("versionCode = 129"))
+        val environments = repoFile("config/environments.json").readText()
+        assertTrue(environments.contains("\"apiBaseUrl\": \"https://qlutch-test.strict-rabbit.com\""))
+        assertFalse(gradle.contains("http://10.0.2.2:4710"))
+        assertFalse(gradle.contains("47.93.180.37"))
         val home = repoFile("apps/android/app/src/main/java/dev/qlutch/app/MainActivity.kt").readText()
         val iosHome = repoFile("apps/ios/Qlutch/ContentView.swift").readText()
         assertTrue(home.contains("onStart = { beginNotice = true }"))
         assertTrue(iosHome.contains("onStart: { beginNotice = true }"))
-        val gradle = repoFile("apps/android/app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionName = \"0.1.29\""))
-        assertTrue(gradle.contains("versionCode = 129"))
-        assertTrue(gradle.contains("http://10.0.2.2:4710"))
     }
 
     private fun md5(bytes: ByteArray): String {

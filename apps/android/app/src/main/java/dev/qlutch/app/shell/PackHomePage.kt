@@ -38,7 +38,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.qlutch.app.ApiConfig
 import dev.qlutch.app.home.HomeArt
 import dev.qlutch.app.home.HomeDockMetrics
 import dev.qlutch.app.home.MyPackCard
@@ -133,7 +132,7 @@ internal fun PackHomePage(
     var officialRows by remember { mutableStateOf<List<DemoDeck>>(emptyList()) }
     var filters by remember { mutableStateOf<CatalogFilters?>(null) }
     var writeKey by rememberSaveable { mutableStateOf("") }
-    val remote = remember { ShellRemote(ApiConfig.BASE_URL) }
+    val remote = remember { ShellRemote() }
     val scope = rememberCoroutineScope()
     val dock = HomeDockMetrics.footerHeight() + bottomInset
 

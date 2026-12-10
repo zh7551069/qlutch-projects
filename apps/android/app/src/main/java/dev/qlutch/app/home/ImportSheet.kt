@@ -78,7 +78,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.qlutch.app.ApiConfig
 import dev.qlutch.app.R
 import dev.qlutch.app.flow.ApiOutcome
 import dev.qlutch.app.flow.FlowLogic
@@ -979,7 +978,7 @@ private fun submitExisting(
 
 private fun upload(accessToken: String, source: String, contentType: String, bytes: ByteArray, filename: String?, appendPackId: String): UploadedJob? {
     if (accessToken.isEmpty() || bytes.isEmpty() || !allowedSource(source)) return null
-    val api = HttpIdentityApi(ApiConfig.BASE_URL)
+    val api = HttpIdentityApi()
     val packId = if (PackPageLogic.usesExistingPack(appendPackId)) {
         appendPackId
     } else {

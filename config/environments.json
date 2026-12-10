@@ -1,0 +1,14 @@
+{
+  "defaultEnvironment": "test",
+  "environments": {
+    "test": {
+      "label": "测试环境",
+      "apiBaseUrl": "https://qlutch-test.strict-rabbit.com"
+    },
+    "prod": {
+      "label": "生产环境",
+      "apiBaseUrl": "https://qlutch.strict-rabbit.com",
+      "reserved": {}
+    }
+  }
+}

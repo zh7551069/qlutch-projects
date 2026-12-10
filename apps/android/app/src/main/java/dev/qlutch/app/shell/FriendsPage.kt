@@ -41,7 +41,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import dev.qlutch.app.ApiConfig
 import dev.qlutch.app.ui.PersonCard
 import dev.qlutch.app.ui.PersonCardLayout
 import dev.qlutch.app.ui.publicContentScale
@@ -151,7 +150,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
     var pickedPack by rememberSaveable { mutableStateOf("") }
     var pickedTopic by rememberSaveable { mutableStateOf("") }
     var qr by rememberSaveable { mutableStateOf("") }
-    val remote = remember { ShellRemote(ApiConfig.BASE_URL) }
+    val remote = remember { ShellRemote() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val dock = HomeDockMetrics.footerHeight() + bottomInset

@@ -8,6 +8,7 @@ on:
       - "apps/harmony/**"
       - "packages/contracts/gen/**"
       - "tools/codegen/**"
+      - "config/**"
       - ".github/workflows/clients.yml"
   push:
     branches: [main]
@@ -17,6 +18,7 @@ on:
       - "apps/harmony/**"
       - "packages/contracts/gen/**"
       - "tools/codegen/**"
+      - "config/**"
       - ".github/workflows/clients.yml"
 
 permissions:
