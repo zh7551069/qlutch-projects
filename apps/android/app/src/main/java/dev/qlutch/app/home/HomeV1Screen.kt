@@ -347,7 +347,7 @@ internal fun HomeV1Screen(
                         },
                     ),
                 ),
-                historyTitle = "刚做过的",
+                historyTitle = "最近对话",
                 history = listOf(
                     SidebarEntry("金字塔几何入门", "对话", { flash("功能待开发"); drawer = false }, { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) }),
                     SidebarEntry("人工智能导论笔记", "对话", { flash("功能待开发"); drawer = false }, { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) }),

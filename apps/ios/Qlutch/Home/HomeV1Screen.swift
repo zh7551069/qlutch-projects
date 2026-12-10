@@ -561,7 +561,7 @@ struct HomeV1Screen: View {
                     )
                 ),
             ],
-            historyTitle: "刚做过的",
+            historyTitle: "最近对话",
             history: [
                 SidebarEntry(title: "金字塔几何入门", subtitle: "对话", onClick: { raise("功能待开发"); setDrawer(false) }, icon: AnyView(PublicRasterImage(asset: .histChat))),
                 SidebarEntry(title: "人工智能导论笔记", subtitle: "对话", onClick: { raise("功能待开发"); setDrawer(false) }, icon: AnyView(PublicRasterImage(asset: .histChat))),
