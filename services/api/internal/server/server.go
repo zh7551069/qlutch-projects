@@ -68,6 +68,7 @@ func newServer(checks []ready.Pinger, sessions *identity.Service, know *knowledg
 	if err != nil {
 		panic(err)
 	}
+	know.SetOnPackCreated(eng.RememberCreatedPackColor)
 	return &Server{
 		checks:   checks,
 		ident:    sessions,

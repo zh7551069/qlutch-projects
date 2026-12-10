@@ -18,6 +18,36 @@ const (
 	maxFileBytes = 32 << 20
 )
 
+// packAccentPalette is design spec 2.2 brand solids: play, spark, mint, sun, xp.
+// Soft fills and text colors are not included.
+var packAccentPalette = []string{
+	"#6C5CE7",
+	"#FF6B4A",
+	"#00BFA6",
+	"#FFC93C",
+	"#8B5CF6",
+}
+
+// IsPackAccent reports a color chosen for a newly created pack.
+func IsPackAccent(color string) bool {
+	for _, item := range packAccentPalette {
+		if item == color {
+			return true
+		}
+	}
+	return false
+}
+
+var errPackColor = errors.New("pack color")
+
+func pickPackAccent() (string, error) {
+	var buf [1]byte
+	if _, err := rand.Read(buf[:]); err != nil {
+		return "", err
+	}
+	return packAccentPalette[int(buf[0])%len(packAccentPalette)], nil
+}
+
 var colorPattern = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 
 func decodeObject(raw []byte, dest any) *Error {

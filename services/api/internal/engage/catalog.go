@@ -108,6 +108,25 @@ func directoryMatches(row directoryPack, levelID, subjectID, schoolID string) bo
 	return true
 }
 
+// RememberCreatedPackColor stores one brand solid on the existing profile row.
+// Packs created before this hook have no profile and keep the #6C5CE7 fallback.
+func (s *Service) RememberCreatedPackColor(ctx context.Context, userID, packID string) error {
+	if s == nil || userID == "" || packID == "" {
+		return errPackColor
+	}
+	color, err := pickPackAccent()
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.store.SaveProfile(ctx, profile{
+		PackID: packID,
+		UserID: userID,
+		Color:  color,
+	})
+}
+
 func (s *Service) Filters(ctx context.Context, accessToken string) Result {
 	if _, authErr := s.account(ctx, accessToken); authErr != nil {
 		return Result{Err: authErr}

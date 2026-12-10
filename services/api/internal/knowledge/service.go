@@ -44,6 +44,7 @@ type Service struct {
 	stagingImportFail atomic.Bool
 	holdRecording     atomic.Bool
 	recordingDecide   func([]byte) (status, code, message string, ok bool)
+	onPackCreated     func(ctx context.Context, userID, packID string) error
 }
 
 // New builds a knowledge service. Identity is required.
@@ -87,6 +88,17 @@ func New(opts Options) (*Service, error) {
 	}, nil
 }
 
+// SetOnPackCreated stores a color (or any other side effect) after an empty pack is inserted.
+// The hook runs without the knowledge lock. Copy uses CreateOwnedPack and does not call it.
+func (s *Service) SetOnPackCreated(fn func(ctx context.Context, userID, packID string) error) {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	s.onPackCreated = fn
+	s.mu.Unlock()
+}
+
 // ObjectStore is the blob backend. Chat attachments presign through it and do not create knowledge materials.
 func (s *Service) ObjectStore() Blobs {
 	if s == nil {
@@ -109,11 +121,20 @@ func (s *Service) CreatePack(ctx context.Context, accessToken string, raw []byte
 		return Result{Err: decErr}
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	item := pack{ID: newID("pack_"), UserID: account.UserID}
-	if err := s.store.InsertPack(ctx, item); err != nil {
+	insertErr := s.store.InsertPack(ctx, item)
+	hook := s.onPackCreated
+	s.mu.Unlock()
+	if insertErr != nil {
 		return Result{Err: codeErr("INTERNAL")}
 	}
+	if hook != nil {
+		if err := hook(ctx, account.UserID, item.ID); err != nil {
+			return Result{Err: codeErr("INTERNAL")}
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	fresh, authErr := s.identity.AccountFromAccess(ctx, accessToken)
 	if authErr != nil {
 		return Result{Err: fromIdentity(authErr)}

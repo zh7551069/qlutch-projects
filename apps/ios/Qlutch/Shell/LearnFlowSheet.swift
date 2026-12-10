@@ -269,7 +269,7 @@ struct PackPickItem: Identifiable, Equatable {
 }
 
 /// 弹层B 选择知识包。数据 = GET /v1/knowledge/catalog/mine；包级进度无接口，环画 0。
-/// 壳是 01 PublicSheet，卡是 05 PublicKnowledgePack ListRow + Mine（环在组件内）。
+/// 壳是 01 PublicSheet，卡是 05 PublicKnowledgePack ListRowRing（仅 52 环，无三个点）。
 struct PackPickSheet: View {
     var packs: [PackPickItem]
     var selectedId: String?
@@ -327,15 +327,14 @@ private struct PackPickCard: View {
 
     var body: some View {
         PublicKnowledgePack(
-            layout: .ListRow,
+            layout: .ListRowRing,
             owner: .Mine,
             title: item.title,
             meta: LearnFlowLogic.cardLine(item.cardCount),
             accent: learnFlowColor(item.barHex),
             scale: scale,
             progressPercent: nil,
-            onOpen: action,
-            onMenu: action
+            onOpen: action
         )
         .overlay {
             if selected {

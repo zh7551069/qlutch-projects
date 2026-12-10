@@ -41,8 +41,28 @@ func TestEngageCatalogPackWritesAndChat(t *testing.T) {
 		t.Fatalf("mine = %v %d %s", err, listed.StatusCode, listed.Raw)
 	}
 	row := listed.Body.Items[0]
-	if row.Pack_id != packID || row.Card_count != 0 || row.Exam_point_count != 0 || row.Color != "#6C5CE7" || row.Pack_id == "" {
+	if row.Pack_id != packID || row.Card_count != 0 || row.Exam_point_count != 0 || !engage.IsPackAccent(row.Color) || row.Pack_id == "" {
 		t.Fatalf("row = %+v", row)
+	}
+	reopened, err := h.client.ListMyKnowledgeCatalog(context.Background(), nil, nil, meta)
+	if err != nil || reopened.StatusCode != http.StatusOK || len(reopened.Body.Items) != 1 || reopened.Body.Items[0].Color != row.Color {
+		t.Fatalf("reopen color = %v %d %+v", err, reopened.StatusCode, reopened.Body.Items)
+	}
+	bare, err := h.know.CreateOwnedPack(context.Background(), userID)
+	if err != nil || bare == "" {
+		t.Fatalf("bare pack = %s %v", bare, err)
+	}
+	withBare, err := h.client.ListMyKnowledgeCatalog(context.Background(), nil, nil, meta)
+	if err != nil || withBare.StatusCode != http.StatusOK || len(withBare.Body.Items) != 2 {
+		t.Fatalf("bare catalog = %v %d %+v", err, withBare.StatusCode, withBare.Body.Items)
+	}
+	for _, item := range withBare.Body.Items {
+		if item.Pack_id == bare && item.Color != "#6C5CE7" {
+			t.Fatalf("uncolored pack = %+v", item)
+		}
+		if item.Pack_id == packID && item.Color != row.Color {
+			t.Fatalf("created color changed = %+v", item)
+		}
 	}
 	if err := h.know.TestingSeedMap(context.Background(), packID, []knowledge.SeedNode{
 		{ID: "cat", Kind: "catalog", Title: "第1章 绪论", Position: 0},
@@ -53,11 +73,19 @@ func TestEngageCatalogPackWritesAndChat(t *testing.T) {
 		t.Fatal(err)
 	}
 	counted, err := h.client.ListMyKnowledgeCatalog(context.Background(), nil, nil, meta)
-	if err != nil || counted.StatusCode != http.StatusOK || len(counted.Body.Items) != 1 {
+	if err != nil || counted.StatusCode != http.StatusOK {
 		t.Fatalf("counted catalog = %v %d %s", err, counted.StatusCode, counted.Raw)
 	}
-	if counted.Body.Items[0].Exam_point_count != 2 || counted.Body.Items[0].Card_count != 0 || counted.Body.Items[0].Title != "第1章 绪论" {
-		t.Fatalf("exam points = %+v", counted.Body.Items[0])
+	var countedRow qlutchapi.CatalogPack
+	foundCounted := false
+	for _, item := range counted.Body.Items {
+		if item.Pack_id == packID {
+			countedRow = item
+			foundCounted = true
+		}
+	}
+	if !foundCounted || countedRow.Exam_point_count != 2 || countedRow.Card_count != 0 || countedRow.Title != "第1章 绪论" || countedRow.Color != row.Color {
+		t.Fatalf("exam points = %+v", counted.Body.Items)
 	}
 
 	updated, err := h.client.UpdateKnowledgePack(context.Background(), packID, "edit-1", qlutchapi.KnowledgePackUpdateRequest{
@@ -113,7 +141,7 @@ func TestEngageCatalogPackWritesAndChat(t *testing.T) {
 		t.Fatalf("copy = %v %d %+v", err, copied.StatusCode, copied.Body)
 	}
 	mine, err := h.client.ListMyKnowledgeCatalog(context.Background(), nil, nil, meta)
-	if err != nil || len(mine.Body.Items) != 3 {
+	if err != nil || len(mine.Body.Items) != 4 {
 		t.Fatalf("after copy = %v %+v", err, mine.Body.Items)
 	}
 
