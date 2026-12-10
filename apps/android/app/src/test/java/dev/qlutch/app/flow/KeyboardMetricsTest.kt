@@ -171,6 +171,16 @@ class KeyboardMetricsTest {
         assertTrue(sheet.contains("const val RADIUS = 32f"))
     }
 
+    @Test
+    fun otpDoesNotPadTheKeyboardAgainInsideTheBoard() {
+        val activity = repoFile("apps/android/app/src/main/java/dev/qlutch/app/flow/FlowActivity.kt").readText()
+        val board = activity.substringAfter("private fun Board(").substringBefore("private fun AuthBody(")
+        assertTrue(board.contains("windowInsetsPadding(WindowInsets.safeDrawing)"))
+        val otp = activity.substringAfter("private fun OtpScreen(").substringBefore("private fun NoAccountScreen(")
+        assertFalse(otp.contains("padding(bottom = keyboardPad)"))
+        assertTrue(otp.contains("rememberKeyboardMetrics()"))
+    }
+
     private fun repoFile(relative: String): File {
         var dir = File(System.getProperty("user.dir") ?: ".").absoluteFile
         repeat(8) {
