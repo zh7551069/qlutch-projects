@@ -48,15 +48,17 @@ class SchoolBoardTest {
     }
 
     @Test
-    fun bothHomeScreensInsertTheCardBetweenOnlineAndPk() {
-        val android = source("src/main/java/dev/qlutch/app/home/HomeScreen.kt")
-        val ios = iosSource("Qlutch/Home/HomeScreen.swift")
-        assertOrder(android, "TITLE_ONLINE", "SchoolHomeBlock", "TITLE_PK")
-        assertOrder(ios, "titleOnline", "SchoolCardSection", "PopularPackSection", "titlePk")
-        assertTrue(android.contains("notice = SchoolBoard.pending"))
-        assertTrue(ios.contains("notice = SchoolBoard.pending"))
-        assertTrue(android.contains("!schoolOpen"))
-        assertTrue(ios.contains("!schoolOpen"))
+    fun newHomeKeepsTheSchoolEntry() {
+        val android = source("src/main/java/dev/qlutch/app/home/HomeV1Screen.kt")
+        val ios = iosSource("Qlutch/Home/HomeV1Screen.swift")
+        assertTrue(android.contains("SchoolBand("))
+        assertTrue(android.contains("SchoolLockedPage("))
+        assertTrue(ios.contains("schoolCard("))
+        assertTrue(ios.contains("SchoolLockedPage("))
+        assertTrue(android.contains("SchoolBoard.pending"))
+        assertTrue(ios.contains("SchoolBoard.pending"))
+        assertFalse(source("src/main/java/dev/qlutch/app/home/HomeScreen.kt").contains("SchoolHomeBlock"))
+        assertFalse(iosSource("Qlutch/Home/HomeScreen.swift").contains("SchoolCardSection"))
         val shellAndroid = source("src/main/java/dev/qlutch/app/MainActivity.kt")
         val shellIos = iosSource("Qlutch/ContentView.swift")
         assertTrue(shellAndroid.contains("!homeSchool"))

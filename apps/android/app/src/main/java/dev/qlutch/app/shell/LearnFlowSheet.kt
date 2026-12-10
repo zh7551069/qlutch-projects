@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,10 +56,17 @@ import android.graphics.BitmapFactory
 import dev.qlutch.app.home.HomeArt
 import dev.qlutch.app.home.PackNodeView
 import dev.qlutch.app.home.PackPageLogic
+import dev.qlutch.app.splash.ReduceMotion
 import dev.qlutch.app.ui.CircleIconButton
 import dev.qlutch.app.ui.CircleIconKind
 import dev.qlutch.app.ui.CircleIconMark
+import dev.qlutch.app.ui.KnowledgePack
+import dev.qlutch.app.ui.PackLayout
+import dev.qlutch.app.ui.PackOwner
+import dev.qlutch.app.ui.PublicSheet
 import dev.qlutch.app.ui.SearchCapsule
+import dev.qlutch.app.ui.designDp
+import dev.qlutch.app.ui.publicContentScale
 import kotlinx.coroutines.delay
 
 // C 契约 · 开始学习流程（v0.1.0-C · 2026-12-08）。三入口四层弹层；
@@ -274,7 +282,8 @@ internal data class PackPickItem(
     val cardCount: Int,
 )
 
-/// 弹层B 选择知识包。数据 = GET /v1/knowledge/catalog/mine；包级进度无接口，进度环空心（契约第 6 节开放项）。
+/// 弹层B 选择知识包。数据 = GET /v1/knowledge/catalog/mine；包级进度无接口，环画 0。
+/// 壳是 01 PublicSheet，卡是 05 KnowledgePack ListRow + Mine（环在组件内）。
 @Composable
 internal fun PackPickSheet(
     packs: List<PackPickItem>,
@@ -284,43 +293,71 @@ internal fun PackPickSheet(
     onDismiss: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val reduce = remember { ReduceMotion.isEnabled(context) }
     val widthDp = LocalConfiguration.current.screenWidthDp.toFloat().coerceAtLeast(1f)
-    val scale = widthDp / 390f
+    val scale = publicContentScale(widthDp)
     val filtered = packs.filter { LearnFlowLogic.matches(it.title, query) }
-    TallFlowCard(onDismiss = onDismiss) {
-        Box(Modifier.fillMaxWidth().height(44.dp)) {
-            Text(ShellCopy.pickPack, color = ShellTone.ink, fontFamily = shellBold, fontSize = 18.sp, modifier = Modifier.align(Alignment.Center))
-            FlowCircleButton(onDismiss, close = true, modifier = Modifier.align(Alignment.CenterEnd))
-        }
-        SearchCapsule(text = query, onChange = { query = it }, onClear = { query = "" }, placeholder = ShellCopy.searchPack, scale = scale)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    PublicSheet(
+        onDismiss = onDismiss,
+        reduceMotion = reduce,
+        onClose = onDismiss,
+        title = {
+            Text(
+                ShellCopy.pickPack,
+                color = ShellTone.ink,
+                fontFamily = shellBold,
+                fontSize = 17.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        footer = {
+            Column(Modifier.padding(top = designDp(12f, scale))) {
+                // 05 列表行宽 358，半弹内容区是 390 减左右 20。左移 4，使卡片在弹层里居中。
+                Box(Modifier.offset(x = designDp(-4f, scale))) {
+                    ShellPrimaryButton(ShellCopy.start, onStart)
+                }
+            }
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(designDp(12f, scale))) {
+            SearchCapsule(
+                text = query,
+                onChange = { query = it },
+                onClear = { query = "" },
+                placeholder = ShellCopy.searchPack,
+                scale = scale,
+            )
             filtered.forEach { item ->
-                PackPickCard(item, item.id == selectedId) { onSelect(item.id) }
+                PackPickCard(item, item.id == selectedId, scale) { onSelect(item.id) }
             }
         }
-        ShellPrimaryButton(ShellCopy.start, onStart)
     }
 }
 
 @Composable
-private fun PackPickCard(item: PackPickItem, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    Row(
-        rememberQuietClick(onClick)
-            .fillMaxWidth()
-            .height(92.dp)
-            .clip(shape)
-            .background(ShellRules.barColor(item.barHex))
-            .border(if (selected) 2.dp else 1.5.dp, if (selected) ShellTone.brand else ShellTone.line, shape)
-            .padding(start = 26.dp, end = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(item.title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp, maxLines = 1)
-            Text(LearnFlowLogic.cardLine(item.cardCount), color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
+private fun PackPickCard(item: PackPickItem, selected: Boolean, scale: Float, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(designDp(24f, scale))
+    Box(Modifier.offset(x = designDp(-4f, scale))) {
+        KnowledgePack(
+            layout = PackLayout.ListRow,
+            owner = PackOwner.Mine,
+            title = item.title,
+            meta = LearnFlowLogic.cardLine(item.cardCount),
+            accent = ShellRules.barColor(item.barHex),
+            onOpen = onClick,
+            onMenu = onClick,
+            progressPercent = null,
+            scale = scale,
+        )
+        if (selected) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .border(designDp(2f, scale), ShellTone.brand, shape),
+            )
         }
-        LearnFlowRing()
     }
 }
 

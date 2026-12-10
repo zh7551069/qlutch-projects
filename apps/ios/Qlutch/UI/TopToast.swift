@@ -11,6 +11,14 @@ enum TopToastMode {
     case manual
 }
 
+/// Where the bar rests.
+/// topBar is the Bridge frame: under a 56-tall bar, then 8.
+/// statusBar is a page with no top bar (login / register).
+enum TopToastAnchor {
+    case topBar
+    case statusBar
+}
+
 struct TopToastSignal {
     let kind: TopToastKind
     let message: String
@@ -80,6 +88,19 @@ enum TopToastLogic {
     }
 
     static func px(_ designPx: CGFloat, _ scale: CGFloat) -> CGFloat { designPx * scale }
+
+    static func chrome(_ anchor: TopToastAnchor) -> CGFloat {
+        anchor == .topBar ? topBar : 0
+    }
+
+    /// Extra points the login column adds while a toast is up, so the wordmark
+    /// starts at or below the toast. logoTop is the page's own top padding.
+    static func authLogoClearance(visible: Bool, heightDesign: CGFloat, scale: CGFloat, logoTop: CGFloat = 48) -> CGFloat {
+        if !visible { return 0 }
+        let height = heightDesign.isFinite && heightDesign > 0 ? heightDesign : oneLine
+        let bottom = px(topGap + height, scale)
+        return max(0, bottom - logoTop)
+    }
 
     static func isChineseCopy(_ text: String) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -184,7 +205,14 @@ enum TopToastLogic {
 final class TopToastCenter: ObservableObject {
     static let shared = TopToastCenter()
     @Published private(set) var current: TopToastNotice?
+    @Published var anchor: TopToastAnchor = .topBar
+    @Published var laidOutHeight: CGFloat = TopToastLogic.oneLine
     private var nextId = 0
+
+    func reportHeight(_ designPx: CGFloat) {
+        guard designPx.isFinite, designPx > 0, abs(designPx - laidOutHeight) > 0.5 else { return }
+        laidOutHeight = designPx
+    }
 
     func show(_ signal: TopToastSignal) {
         nextId += 1
@@ -213,8 +241,9 @@ struct TopToastHost: View {
         if let notice = center.current {
             GeometryReader { proxy in
                 let scale = TopToastLogic.scale(proxy.size.width)
+                let chrome = TopToastLogic.chrome(center.anchor)
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: TopToastLogic.px(TopToastLogic.topBar, scale))
+                    Color.clear.frame(height: TopToastLogic.px(chrome, scale))
                     TopToastMotion(notice: notice, scale: scale, reduceMotion: reduceMotion)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                         .clipped()
@@ -236,7 +265,11 @@ private struct TopToastMotion: View {
         let elapsed = now.timeIntervalSince(notice.shownAt) * 1000
         let heightDesign = scale > 0 && height > 0 ? height / scale : 0
         let frame = TopToastLogic.frame(elapsedMs: elapsed, heightDesign: heightDesign, reduceMotion: reduceMotion)
-        TopToastCard(notice: notice, scale: scale, settled: frame.settled, onHeight: { height = $0 })
+        TopToastCard(notice: notice, scale: scale, settled: frame.settled, onHeight: { measured in
+            height = measured
+            let design = scale > 0 ? measured / scale : 0
+            TopToastCenter.shared.reportHeight(design)
+        })
             .padding(.top, TopToastLogic.px(TopToastLogic.topGap, scale))
             .offset(y: TopToastLogic.px(frame.translation, scale))
             .opacity(frame.alpha)

@@ -11,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,7 +49,7 @@ import dev.qlutch.app.home.BridgeTab
 import dev.qlutch.app.home.HomeArt
 import dev.qlutch.app.home.PackLink
 import dev.qlutch.app.home.PackPage
-import dev.qlutch.app.home.HomeEditionHost
+import dev.qlutch.app.home.HomeV1Screen
 import dev.qlutch.app.home.TabBarSpec
 import dev.qlutch.app.home.TabCenterBump
 import dev.qlutch.app.home.TabKind
@@ -190,16 +192,18 @@ private fun Shell(accessToken: String) {
         } else if (!openedPack.isNullOrEmpty() && accessToken.isNotEmpty()) {
             PackPage(accessToken, openedPack.orEmpty(), onLeave = { openedPack = null }, onAuthExpired = onAuthExpired)
         } else if (selected == 0) {
-            HomeEditionHost(
-                accessToken = accessToken,
-                bottomInset = bottomInset,
-                onDrawerChange = { homeDrawer = it },
-                onImportChange = { homeImport = it },
-                onSchoolChange = { homeSchool = it },
-                onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },
-                onOpenPack = openPack,
-                onAuthExpired = onAuthExpired,
-            )
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                HomeV1Screen(
+                    accessToken = accessToken,
+                    bottomInset = bottomInset,
+                    onDrawerChange = { homeDrawer = it },
+                    onImportChange = { homeImport = it },
+                    onSchoolChange = { homeSchool = it },
+                    onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },
+                    onOpenPack = openPack,
+                    onAuthExpired = onAuthExpired,
+                )
+            }
         } else if (selected == 1) {
             LiveHomePage(accessToken, bottomInset, onAuthExpired)
         } else if (selected == 4) {

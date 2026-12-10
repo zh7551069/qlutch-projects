@@ -90,16 +90,6 @@ internal object HomeV1Spec {
         rowWidth - insetStart - cardWidth - gap
 }
 
-internal object HomeEdition {
-    const val PREF = "qlutch.home.edition"
-    const val KEY = "edition"
-    const val V1 = "v1"
-    const val LEGACY = "legacy"
-
-    /** Missing or unknown values stay on the new home. */
-    fun showsV1(stored: String?): Boolean = stored != LEGACY
-}
-
 internal object HomeV1Art {
     const val coin = "cbd2034f4718fbd4326aa1ee4db4ce233e27c4b1"
     const val flame = "da15ffe422e5587ee353d5d12b8529eaec0f18ad"

@@ -44,10 +44,10 @@ class HomeImportGlyphTest {
         assertEquals(18f, HomeImportGlyph.quickSlot, 0.001f)
         val home = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt").readText()
         val v1 = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeV1Screen.kt").readText()
-        assertTrue(home.contains("iconSize = 18f"))
+        assertFalse(home.contains("private fun QuickRow"))
         assertTrue(v1.contains("iconSize = HomeV1Spec.QUICK_ICON"))
         assertTrue(v1.contains("CircleIconKind.Plus"))
-        assertTrue(home.contains("drawPhosphor(PhosphorIcon.MagnifyingGlass"))
+        assertEquals(18f, HomeV1Spec.QUICK_ICON, 0.001f)
     }
 
     private fun repoFile(relative: String): File {

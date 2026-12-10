@@ -111,7 +111,10 @@ import dev.qlutch.app.ui.BackOnlyTopBar
 import dev.qlutch.app.ui.ChoiceRow
 import dev.qlutch.app.ui.ClosedChannel
 import dev.qlutch.app.ui.QlutchSurface
+import dev.qlutch.app.ui.TopToastAnchor
 import dev.qlutch.app.ui.TopToastCenter
+import dev.qlutch.app.ui.authLogoClearanceDp
+import dev.qlutch.app.ui.topToastScale
 import dev.qlutch.app.ui.TopToastKind
 import dev.qlutch.app.ui.TopToastSignal
 import dev.qlutch.app.ui.authToast
@@ -220,6 +223,10 @@ private fun NewUserFlow(
     var sheet by remember { mutableStateOf("") }
     LaunchedEffect(place.route) {
         if (place.route != FlowRoute.AUTH && sheet == "environment") sheet = ""
+        TopToastCenter.anchor = if (place.route == FlowRoute.AUTH) TopToastAnchor.StatusBar else TopToastAnchor.TopBar
+    }
+    DisposableEffect(Unit) {
+        onDispose { TopToastCenter.anchor = TopToastAnchor.TopBar }
     }
     var search by remember { mutableStateOf("") }
     var jobId by remember { mutableStateOf("") }
@@ -405,6 +412,9 @@ private fun NewUserFlow(
             }
         }.start()
     }
+
+    val toastAnchor = if (place.route == FlowRoute.AUTH) TopToastAnchor.StatusBar else TopToastAnchor.TopBar
+    if (TopToastCenter.anchor != toastAnchor) TopToastCenter.anchor = toastAnchor
 
     Board(
         overlay = {
@@ -863,6 +873,10 @@ private fun AuthScreen(
 ) {
     val login = mode == FlowLogic.PURPOSE_LOGIN
     val openEnvironment = rememberUpdatedState(onEnvironmentTaps)
+    val toastRevision = TopToastCenter.revision
+    val toastUp = toastRevision >= 0 && TopToastCenter.current != null && TopToastCenter.anchor == TopToastAnchor.StatusBar
+    val toastScale = topToastScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    val logoClearance = authLogoClearanceDp(toastUp, TopToastCenter.laidOutHeightDesign, toastScale)
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
@@ -906,7 +920,7 @@ private fun AuthScreen(
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 48.dp),
+                .padding(start = 16.dp, end = 16.dp, top = (48f + logoClearance).dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Image(

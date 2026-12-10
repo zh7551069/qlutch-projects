@@ -17,6 +17,12 @@ class TopToastLogicTest {
         assertEquals(topToastPx(358f, topToastScale(390f)), 358f, 0.001f)
         assertEquals(16f, (390f - topToastPx(TopToastLogic.BAR_WIDTH, 1f)) / 2f, 0.001f)
         assertEquals(TopToastLogic.TOP_BAR + TopToastLogic.TOP_GAP, TopToastLogic.REST_Y, 0.001f)
+        assertEquals(TopToastLogic.TOP_BAR, topToastChrome(TopToastAnchor.TopBar), 0.001f)
+        assertEquals(0f, topToastChrome(TopToastAnchor.StatusBar), 0.001f)
+        assertEquals(0f, authLogoClearanceDp(false, 46f, 1f), 0.001f)
+        assertEquals(6f, authLogoClearanceDp(true, 46f, 1f), 0.001f)
+        assertEquals(18f, authLogoClearanceDp(true, 58f, 1f), 0.001f)
+        assertEquals(0f, authLogoClearanceDp(true, 20f, 1f), 0.001f)
     }
 
     @Test
@@ -26,6 +32,12 @@ class TopToastLogicTest {
         assertFalse(card.contains("screenWidthDp"))
         assertFalse(card.contains("topToastScale"))
         assertTrue(card.contains("topToastPx"))
+        assertTrue(card.contains("Color.White"))
+        assertTrue(ui.contains("topToastChrome("))
+        val ios = repoFile("apps/ios/Qlutch/UI/TopToast.swift").readText()
+        assertTrue(ios.contains("func authLogoClearance"))
+        assertTrue(ios.contains("func chrome("))
+        assertTrue(ios.contains(".background(Color.white)"))
         val host = ui.substringAfter("fun TopToastHost(").substringBefore("private fun TopToastCard(")
         assertEquals(1, host.split("topToastScale(").size - 1)
     }

@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -95,7 +94,6 @@ import dev.qlutch.app.ui.SidebarEntry
  * New home for Bridge frame 859:2, excluding the bottom tab.
  * Bands stack in a column. Horizontal rows clip; each card keeps its design width.
  * Scale is computed once from the screen width and passed down.
- * The compare bar is mounted by [HomeEditionHost], outside this column.
  */
 
 private val page = Color(0xFFF2F5F7)
@@ -118,9 +116,6 @@ private val dotInk = Color(0xFF121729)
 private val liveTitleInk = Color(0xFF10152B)
 private val liveMetaInk = Color(0xFF6C7580)
 private val liveDot = Color(0xFF17A34C)
-private val toolGround = Color(0xFF10172A)
-private val toolMark = Color(0xFFFFC857)
-
 private val regular = FontFamily(Font(R.font.noto_sans_sc_regular))
 private val medium = FontFamily(Font(R.font.noto_sans_sc_medium, FontWeight.Medium))
 private val semi = FontFamily(Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold))
@@ -133,72 +128,6 @@ private const val JOIN_NOTE = "加入游戏只留入口，对局不在本包"
 private data class V1Slide(val title: String, val meta: String, val image: String, val id: String = "")
 
 private data class V1Pack(val id: String, val title: String, val meta: String, val bar: Color, val progressPercent: Int)
-
-@Composable
-internal fun HomeEditionHost(
-    accessToken: String,
-    bottomInset: Dp,
-    onDrawerChange: (Boolean) -> Unit,
-    onImportChange: (Boolean) -> Unit,
-    onSchoolChange: (Boolean) -> Unit,
-    onBeginLearn: () -> Unit,
-    onOpenPack: (String) -> Unit,
-    onAuthExpired: (String) -> Unit,
-) {
-    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences(HomeEdition.PREF, android.content.Context.MODE_PRIVATE) }
-    var showsV1 by remember { mutableStateOf(HomeEdition.showsV1(prefs.getString(HomeEdition.KEY, null))) }
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        HomeCompareBar(showsV1) {
-            showsV1 = !showsV1
-            prefs.edit().putString(HomeEdition.KEY, if (showsV1) HomeEdition.V1 else HomeEdition.LEGACY).commit()
-        }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (showsV1) {
-                HomeV1Screen(
-                    accessToken, bottomInset, onDrawerChange, onImportChange, onSchoolChange,
-                    onBeginLearn, onOpenPack, onAuthExpired,
-                )
-            } else {
-                HomeScreen(
-                    accessToken, bottomInset, onDrawerChange, onImportChange, onSchoolChange,
-                    onBeginLearn, onOpenPack, onAuthExpired,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeCompareBar(showsV1: Boolean, onToggle: () -> Unit) {
-    val label = if (showsV1) "看老首页" else "看新首页"
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(36.dp)
-            .background(toolGround)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text("对稿验收", color = toolMark, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-        Text(
-            label,
-            color = toolGround,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(toolMark)
-                .clickable(onClick = onToggle)
-                .padding(horizontal = 10.dp, vertical = 4.dp)
-                .semantics {
-                    role = Role.Button
-                    contentDescription = label
-                },
-        )
-    }
-}
 
 @Composable
 internal fun HomeV1Screen(
