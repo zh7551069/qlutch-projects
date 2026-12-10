@@ -1,5 +1,6 @@
 package dev.qlutch.app.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +34,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -50,8 +54,9 @@ import androidx.compose.ui.unit.dp
  *   [KnowledgePack]: layout, owner, title, meta, accent, author, onOpen, onMenu, onClose,
  *   progressPercent. ListRow + Mine draws [FacetedProgressRing] at design size 26.
  *   [scale] is the caller's one conversion. Meta is the caller's string; use [knowledgePackMeta].
- * - [ChallengeCard]: badge, progress, progressValue, name, packName, avatar, ctaLabel
- *   default "开打", onCta. Badge on is 180 tall, both off is 154, before scale.
+ * - [ChallengeCard]: mode Online draws the bottom bar (0 fill still shows the track);
+ *   Initiate draws none. Default mode is Initiate. ctaLabel default "开打" on a Secondary
+ *   ActionButton. progress is deprecated and mutually exclusive with mode.
  * - [EmptyKind] Friends / SingleAction / TitleOnly. [EmptyState]: kind, title, subtitle,
  *   illustration, primary and secondary labels and clicks. Stacked in a 358 column.
  * - [ContinueTone] Teal / Green / Lemon. [ContinueLearnCard]: tone, title, meta, cover, onClick.
@@ -265,6 +270,51 @@ internal fun KnowledgePack(
     }
 }
 
+internal enum class ChallengeMode { Online, Initiate }
+
+/**
+ * Online always shows the track. Initiate shows none.
+ * A non-null [legacyProgress] must agree with [mode]; the two are mutually exclusive.
+ * [legacyProgress] is deprecated. New calls pass [mode] only.
+ */
+internal fun challengeShowsProgress(mode: ChallengeMode, legacyProgress: Boolean?): Boolean {
+    if (legacyProgress != null) {
+        val legacyMode = if (legacyProgress) ChallengeMode.Online else ChallengeMode.Initiate
+        check(mode == legacyMode) { "ChallengeCard mode and progress are mutually exclusive" }
+    }
+    return mode == ChallengeMode.Online
+}
+
+/** Missing or non-finite progress fills 0. Values outside 0–1 clamp. */
+internal fun challengeProgressFill(value: Float): Float {
+    if (!value.isFinite()) return 0f
+    return value.coerceIn(0f, 1f)
+}
+
+internal fun Modifier.bridgeCardShadow(shape: Shape, scale: Float): Modifier {
+    val d = { px: Float -> designDp(px, scale) }
+    val tone = Color(0xFF141C30)
+    return dropShadow(
+        shape,
+        Shadow(
+            radius = d(15f),
+            spread = 0.dp,
+            offset = DpOffset(0.dp, d(4f)),
+            color = tone,
+            alpha = 0.06f,
+        ),
+    ).dropShadow(
+        shape,
+        Shadow(
+            radius = d(3f),
+            spread = d(1f),
+            offset = DpOffset(0.dp, 0.dp),
+            color = tone,
+            alpha = 0.12f,
+        ),
+    )
+}
+
 @Composable
 internal fun ChallengeCard(
     name: String,
@@ -274,7 +324,9 @@ internal fun ChallengeCard(
     modifier: Modifier = Modifier,
     badge: Boolean = true,
     badgeLabel: String = "",
-    progress: Boolean = true,
+    mode: ChallengeMode = ChallengeMode.Initiate,
+    /** Deprecated. Mutually exclusive with [mode]. New calls pass [mode] only. */
+    progress: Boolean? = null,
     progressValue: Float = 0f,
     ctaLabel: String = "开打",
     scale: Float = 1f,
@@ -282,10 +334,12 @@ internal fun ChallengeCard(
     val d = { px: Float -> designDp(px, scale) }
     val shape = RoundedCornerShape(d(24f))
     val top = if (badge) 36f else 16f
+    val showBar = challengeShowsProgress(mode, progress)
+    val fill = challengeProgressFill(progressValue)
     Column(
         modifier
             .width(d(358f))
-            .shadow(d(4f), shape, ambientColor = PublicTone.cardShadow, spotColor = PublicTone.cardShadow)
+            .bridgeCardShadow(shape, scale)
             .clip(shape)
             .background(PublicTone.white),
     ) {
@@ -333,15 +387,185 @@ internal fun ChallengeCard(
                 }
             }
         }
-        if (progress) {
+        if (showBar) {
             Box(Modifier.fillMaxWidth().height(d(6f)).background(PublicTone.progressTrack)) {
+                if (fill > 0f) {
+                    Box(
+                        Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(fill)
+                            .background(PublicTone.brand),
+                    )
+                }
+            }
+        }
+    }
+}
+
+internal enum class PersonCardLayout { HorizontalCard, ListRow }
+
+internal fun personCardWidth(layout: PersonCardLayout): Float = when (layout) {
+    PersonCardLayout.HorizontalCard -> 280f
+    PersonCardLayout.ListRow -> 358f
+}
+
+internal fun personCardRowHeight(layout: PersonCardLayout): Float? =
+    if (layout == PersonCardLayout.ListRow) 72f else null
+
+internal fun personCardAvatar(layout: PersonCardLayout): Float =
+    if (layout == PersonCardLayout.HorizontalCard) 56f else 52f
+
+internal fun personCardDrawsClose(layout: PersonCardLayout): Boolean =
+    layout == PersonCardLayout.HorizontalCard
+
+internal fun personCardNameSize(layout: PersonCardLayout): Float =
+    if (layout == PersonCardLayout.HorizontalCard) 18f else 16f
+
+internal fun personCardSubtitleSize(layout: PersonCardLayout): Float =
+    if (layout == PersonCardLayout.HorizontalCard) 15f else 13f
+
+@Composable
+private fun PersonCloseMark(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val s = size.minDimension
+        val width = s * (1.5f / 18f)
+        drawLine(
+            PublicTone.ink,
+            Offset(s * 4.5f / 18f, s * 4.5f / 18f),
+            Offset(s * 13.5f / 18f, s * 13.5f / 18f),
+            strokeWidth = width,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            PublicTone.ink,
+            Offset(s * 13.5f / 18f, s * 4.5f / 18f),
+            Offset(s * 4.5f / 18f, s * 13.5f / 18f),
+            strokeWidth = width,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+@Composable
+private fun RowScope.PersonIdentity(
+    layout: PersonCardLayout,
+    name: String,
+    subtitle: String,
+    scale: Float,
+    avatar: @Composable () -> Unit,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    Box(
+        Modifier.size(d(personCardAvatar(layout))).clip(CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { avatar() }
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(2f))) {
+        Text(
+            name,
+            style = publicText(personCardNameSize(layout) * scale, PublicTone.ink, PublicBold, TextAlign.Start),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (subtitle.isNotEmpty()) {
+            Text(
+                subtitle,
+                style = publicText(personCardSubtitleSize(layout) * scale, PublicTone.muted, PublicRegular, TextAlign.Start),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun PersonCard(
+    layout: PersonCardLayout,
+    name: String,
+    ctaLabel: String,
+    onCta: () -> Unit,
+    avatar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String = "",
+    onClick: (() -> Unit)? = null,
+    onClose: (() -> Unit)? = null,
+    ctaStyle: ActionButtonType = ActionButtonType.Secondary,
+    scale: Float = 1f,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    val blank = if (onClick != null) {
+        Modifier.clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            onClick = onClick,
+        )
+    } else {
+        Modifier
+    }
+    val ctaWidth = if (layout == PersonCardLayout.HorizontalCard) personCardWidth(layout) - 32f else null
+    if (layout == PersonCardLayout.HorizontalCard) {
+        val shape = RoundedCornerShape(d(24f))
+        Column(
+            modifier
+                .width(d(personCardWidth(layout)))
+                .bridgeCardShadow(shape, scale)
+                .clip(shape)
+                .background(PublicTone.white)
+                .padding(d(16f)),
+            verticalArrangement = Arrangement.spacedBy(d(16f)),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Row(
+                    Modifier.weight(1f).then(blank),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(d(12f)),
+                ) {
+                    PersonIdentity(layout, name, subtitle, scale, avatar)
+                }
                 Box(
                     Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(progressValue.coerceIn(0f, 1f))
-                        .background(PublicTone.brand),
-                )
+                        .size(d(18f))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Button,
+                            onClick = { onClose?.invoke() },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PersonCloseMark(Modifier.size(d(18f)))
+                }
             }
+            ActionButton(
+                type = ctaStyle,
+                label = ctaLabel,
+                onClick = onCta,
+                scale = scale,
+                widthPx = ctaWidth,
+            )
+        }
+    } else {
+        Row(
+            modifier
+                .width(d(personCardWidth(layout)))
+                .height(d(personCardRowHeight(layout) ?: 72f)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(d(12f)),
+        ) {
+            Row(
+                Modifier.weight(1f).then(blank),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(d(12f)),
+            ) {
+                PersonIdentity(layout, name, subtitle, scale, avatar)
+            }
+            ActionButton(
+                type = ctaStyle,
+                label = ctaLabel,
+                onClick = onCta,
+                scale = scale,
+                widthPx = ctaWidth,
+                hugWidth = true,
+            )
         }
     }
 }

@@ -274,8 +274,7 @@ struct FriendsPage: View {
     private var searchBody: some View {
         VStack {
             HStack {
-                ShellSearchField(placeholder: "搜索聊天", text: $query)
-                Button("取消") { query = ""; go(.entry) }.font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.brand)
+                ShellSearchField(placeholder: "搜索聊天", text: $query, onDismiss: { query = ""; go(.entry) })
             }.padding(.horizontal, 16)
             ScrollView {
                 ForEach(chats.filter { query.isEmpty || $0.name.contains(query) || $0.preview.contains(query) }) { chatRow($0) }
@@ -317,19 +316,21 @@ struct FriendsPage: View {
                 Text("查找好友").font(qlutchFont("NotoSansSC-ExtraBold", 16)).padding(.horizontal, 16).padding(.top, 12)
                 Text("剩余邀请 3/3").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted).padding(.horizontal, 16)
                 ForEach(people) { person in
-                    HStack {
-                        Text(String(person.name.prefix(1))).frame(width: 44, height: 44).background(ShellTone.chip).clipShape(Circle())
-                        VStack(alignment: .leading) {
-                            Text(person.name).font(qlutchFont("NotoSansSC-ExtraBold", 16))
-                            Text(person.mutual).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
-                        }
-                        Spacer()
-                        Button("邀请") { raise("找不到对应内容")}
-                            .font(qlutchFont("NotoSansSC-SemiBold", 13))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14).frame(height: 32)
-                            .background(ShellTone.brand).clipShape(Capsule())
-                    }.padding(.horizontal, 16).frame(height: 64)
+                    PersonCard(
+                        layout: .ListRow,
+                        name: person.name,
+                        subtitle: person.mutual,
+                        ctaLabel: "邀请",
+                        scale: PublicScale.of(tabContentWidth),
+                        onCta: { raise("找不到对应内容") }
+                    ) {
+                        Text(String(person.name.prefix(1)))
+                            .font(qlutchFont("NotoSansSC-ExtraBold", 16))
+                            .foregroundStyle(ShellTone.ink)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(ShellTone.chip)
+                    }
+                    .frame(maxWidth: .infinity)
                 }
                 if !findExpanded {
                     Button("查看另外 12 人") { findExpanded = true }

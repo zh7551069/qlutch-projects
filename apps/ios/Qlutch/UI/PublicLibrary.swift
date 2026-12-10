@@ -8,8 +8,8 @@ import UIKit
 /// CircleIconStyle Default/Ghost, CircleIconButton (iconSize default 18, showEdge default true on Default;
 /// Default edge is an inset 1.5 stroke #E6E7E9 with no drop shadow; badge is 8×8 at left 28 top 2,
 /// fill #FF3B30 with a white 1.5 stroke),
-/// SearchCapsule (width default 318, height 44, showEdge default true; clear control only when text is non-empty;
-/// empty caret stays at offset 0 and the placeholder is not the value),
+/// SearchCapsule (width default 318, height Size44 or Size52, showEdge default true; clear control only when text is non-empty;
+/// onClear empties the text, onDismiss closes the area; empty caret stays at offset 0 and the placeholder is not the value),
 /// SectionTrailing, SectionHeader, ActionButtonType,
 /// ActionButton (iconSize default 24, heightPx default 52, showEdge default true on Secondary), ResourceChipKind, ResourceChip,
 /// AvatarShape, AvatarSize, PublicAvatar, RankEntryCard, PackLayout, PackOwner,
@@ -188,6 +188,87 @@ struct CircleIconButton<Icon: View>: View {
     }
 }
 
+enum SearchCapsuleHeight { case Size44, Size52 }
+
+struct SearchCapsuleMetrics {
+    var height: CGFloat
+    var radius: CGFloat
+    var paddingX: CGFloat
+    var icon: CGFloat
+    var gap: CGFloat
+    var font: CGFloat
+    var placeholder: Color
+    var placeholderUI: UIColor
+    var text: Color
+    var iconTint: Color
+    var inset: Color
+}
+
+func searchCapsuleMetrics(_ height: SearchCapsuleHeight) -> SearchCapsuleMetrics {
+    switch height {
+    case .Size44:
+        return SearchCapsuleMetrics(
+            height: 44, radius: 22, paddingX: 20, icon: 17, gap: 11, font: 14,
+            placeholder: Color(red: 146 / 255, green: 152 / 255, blue: 188 / 255),
+            placeholderUI: UIColor(red: 146 / 255, green: 152 / 255, blue: 188 / 255, alpha: 1),
+            text: PublicTone.ink,
+            iconTint: PublicTone.ink,
+            inset: Color(red: 230 / 255, green: 231 / 255, blue: 233 / 255)
+        )
+    case .Size52:
+        return SearchCapsuleMetrics(
+            height: 52, radius: 26, paddingX: 23, icon: 22, gap: 10, font: 14,
+            placeholder: Color(red: 110 / 255, green: 123 / 255, blue: 142 / 255),
+            placeholderUI: UIColor(red: 110 / 255, green: 123 / 255, blue: 142 / 255, alpha: 1),
+            text: PublicTone.ink,
+            iconTint: Color(red: 110 / 255, green: 123 / 255, blue: 142 / 255),
+            inset: Color(red: 236 / 255, green: 236 / 255, blue: 236 / 255)
+        )
+    }
+}
+
+func searchCapsuleMountsClear(_ showClear: Bool, _ text: String) -> Bool {
+    showClear && !text.isEmpty
+}
+
+func searchCapsuleMountsDismiss(hasDismiss: Bool, showDismiss: Bool) -> Bool {
+    hasDismiss && showDismiss
+}
+
+struct SearchClearMark: View {
+    var body: some View {
+        Canvas { context, size in
+            let side = min(size.width, size.height)
+            let width = side * 1.4 / 18
+            let rect = CGRect(x: width / 2, y: width / 2, width: side - width, height: side - width)
+            context.stroke(Path(ellipseIn: rect), with: .color(PublicTone.ink), style: StrokeStyle(lineWidth: width, lineCap: .round))
+            let inset = side * 5.2 / 18
+            var path = Path()
+            path.move(to: CGPoint(x: inset, y: inset))
+            path.addLine(to: CGPoint(x: side - inset, y: side - inset))
+            path.move(to: CGPoint(x: side - inset, y: inset))
+            path.addLine(to: CGPoint(x: inset, y: side - inset))
+            context.stroke(path, with: .color(PublicTone.ink), style: StrokeStyle(lineWidth: width, lineCap: .round))
+        }
+    }
+}
+
+struct SearchDismissMark: View {
+    var body: some View {
+        Canvas { context, size in
+            let side = min(size.width, size.height)
+            let width = side * 1.6 / 15
+            let inset = side * 1.2 / 15
+            var path = Path()
+            path.move(to: CGPoint(x: inset, y: inset))
+            path.addLine(to: CGPoint(x: side - inset, y: side - inset))
+            path.move(to: CGPoint(x: side - inset, y: inset))
+            path.addLine(to: CGPoint(x: inset, y: side - inset))
+            context.stroke(path, with: .color(PublicTone.ink), style: StrokeStyle(lineWidth: width, lineCap: .round))
+        }
+    }
+}
+
 struct SearchCapsule: View {
     var text: String
     var placeholder: String = ""
@@ -198,26 +279,66 @@ struct SearchCapsule: View {
     var widthPx: CGFloat = 318
     var showEdge = true
     var onDone: (() -> Void)? = nil
+    var onDismiss: (() -> Void)? = nil
+    var showDismiss: Bool? = nil
+    var height: SearchCapsuleHeight = .Size44
 
     var body: some View {
-        HStack(spacing: 8 * scale) {
-            PublicIconMark(icon: .Search, tint: PublicTone.placeholder).frame(width: 16 * scale, height: 16 * scale)
-            SearchCapsuleField(text: text, placeholder: placeholder, fontSize: 14 * scale, onChange: onChange, onDone: onDone)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            if showClear && !text.isEmpty {
-                Button(action: onClear) {
-                    PublicIconMark(icon: .Close, tint: PublicTone.placeholder).frame(width: 16 * scale, height: 16 * scale)
+        let metrics = searchCapsuleMetrics(height)
+        let drawDismiss = searchCapsuleMountsDismiss(hasDismiss: onDismiss != nil, showDismiss: showDismiss ?? true)
+        HStack(spacing: 18 * scale) {
+            shell(metrics)
+            if drawDismiss {
+                Button(action: { onDismiss?() }) {
+                    SearchDismissMark().frame(width: 15 * scale, height: 15 * scale)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 16 * scale)
-        .frame(width: widthPx * scale, height: 44 * scale)
-        .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 22 * scale))
-        .overlay {
-            if showEdge {
-                RoundedRectangle(cornerRadius: 22 * scale).stroke(PublicTone.line, lineWidth: 1.5 * scale)
+    }
+
+    @ViewBuilder
+    private func shell(_ metrics: SearchCapsuleMetrics) -> some View {
+        let stack = HStack(spacing: metrics.gap * scale) {
+            PublicIconMark(icon: .Search, tint: metrics.iconTint)
+                .frame(width: metrics.icon * scale, height: metrics.icon * scale)
+            SearchCapsuleField(
+                text: text,
+                placeholder: placeholder,
+                fontSize: metrics.font * scale,
+                placeholderColor: metrics.placeholderUI,
+                onChange: onChange,
+                onDone: onDone
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            if searchCapsuleMountsClear(showClear, text) {
+                Button(action: onClear) {
+                    SearchClearMark().frame(width: 18 * scale, height: 18 * scale)
+                }
+                .buttonStyle(.plain)
             }
+        }
+        .padding(.horizontal, metrics.paddingX * scale)
+        if height == .Size44 {
+            stack
+                .frame(width: widthPx * scale, height: 44 * scale)
+                .background(PublicTone.white, in: RoundedRectangle(cornerRadius: metrics.radius * scale))
+                .overlay {
+                    if showEdge {
+                        RoundedRectangle(cornerRadius: metrics.radius * scale).strokeBorder(metrics.inset, lineWidth: 1 * scale)
+                    }
+                }
+                .shadow(color: Color(red: 31 / 255, green: 36 / 255, blue: 51 / 255).opacity(0.08), radius: 4 * scale, y: 2 * scale)
+        } else {
+            stack
+                .frame(width: widthPx * scale, height: 52 * scale)
+                .background(PublicTone.white, in: RoundedRectangle(cornerRadius: metrics.radius * scale))
+                .overlay {
+                    if showEdge {
+                        RoundedRectangle(cornerRadius: metrics.radius * scale).strokeBorder(metrics.inset, lineWidth: 1 * scale)
+                    }
+                }
+                .shadow(color: Color(red: 31 / 255, green: 36 / 255, blue: 51 / 255).opacity(0.08), radius: 4 * scale, y: 2 * scale)
         }
     }
 }
@@ -227,6 +348,7 @@ private struct SearchCapsuleField: UIViewRepresentable {
     var text: String
     var placeholder: String
     var fontSize: CGFloat
+    var placeholderColor: UIColor = SearchCapsuleInk.placeholder
     var onChange: (String) -> Void
     var onDone: (() -> Void)?
 
@@ -243,14 +365,14 @@ private struct SearchCapsuleField: UIViewRepresentable {
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         field.delegate = context.coordinator
         field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
-        apply(text, placeholder: placeholder, fontSize: fontSize, onDone: onDone, to: field)
+        apply(text, placeholder: placeholder, fontSize: fontSize, placeholderColor: placeholderColor, onDone: onDone, to: field)
         return field
     }
 
     func updateUIView(_ field: UITextField, context: Context) {
         context.coordinator.onChange = onChange
         context.coordinator.onDone = onDone
-        apply(text, placeholder: placeholder, fontSize: fontSize, onDone: onDone, to: field)
+        apply(text, placeholder: placeholder, fontSize: fontSize, placeholderColor: placeholderColor, onDone: onDone, to: field)
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextField, context: Context) -> CGSize? {
@@ -264,14 +386,14 @@ private struct SearchCapsuleField: UIViewRepresentable {
         Coordinator(onChange: onChange, onDone: onDone)
     }
 
-    private func apply(_ text: String, placeholder: String, fontSize: CGFloat, onDone: (() -> Void)?, to field: UITextField) {
+    private func apply(_ text: String, placeholder: String, fontSize: CGFloat, placeholderColor: UIColor, onDone: (() -> Void)?, to field: UITextField) {
         let font = UIFont(name: "NotoSansSC-Regular", size: fontSize) ?? .systemFont(ofSize: fontSize)
         field.font = font
         field.returnKeyType = onDone == nil ? .default : .done
         field.attributedPlaceholder = NSAttributedString(
             string: placeholder,
             attributes: [
-                .foregroundColor: SearchCapsuleInk.placeholder,
+                .foregroundColor: placeholderColor,
                 .font: font,
             ]
         )
@@ -370,6 +492,7 @@ struct ActionButton<Icon: View>: View {
     var showEdge = true
     var iconSize: CGFloat = 24
     var heightPx: CGFloat = 52
+    var hugWidth = false
     let action: () -> Void
     let showsIcon: Bool
     @ViewBuilder var icon: () -> Icon
@@ -383,6 +506,7 @@ struct ActionButton<Icon: View>: View {
         showEdge: Bool = true,
         iconSize: CGFloat = 24,
         heightPx: CGFloat = 52,
+        hugWidth: Bool = false,
         action: @escaping () -> Void,
         @ViewBuilder icon: @escaping () -> Icon
     ) {
@@ -394,6 +518,7 @@ struct ActionButton<Icon: View>: View {
         self.showEdge = showEdge
         self.iconSize = iconSize
         self.heightPx = heightPx
+        self.hugWidth = hugWidth
         self.action = action
         self.showsIcon = true
         self.icon = icon
@@ -401,10 +526,10 @@ struct ActionButton<Icon: View>: View {
 
     var body: some View {
         let height = heightPx * scale
-        let resolvedWidth = widthPx ?? (type == .Text ? nil : 358)
+        let resolvedWidth: CGFloat? = hugWidth ? nil : (widthPx ?? (type == .Text ? nil : 358))
         let designWidth = resolvedWidth ?? 358
         // Wide buttons keep the 28 inset. A narrow icon button (the home 114 row) uses 12 so the label is not clipped.
-        let insetDesign: CGFloat = type == .Text ? 12 : (showsIcon && designWidth < 200 ? 12 : 28)
+        let insetDesign: CGFloat = hugWidth ? 28 : (type == .Text ? 12 : (showsIcon && designWidth < 200 ? 12 : 28))
         Button(action: { if enabled { action() } }) {
             HStack(spacing: 8 * scale) {
                 if showsIcon { icon().frame(width: iconSize * scale, height: iconSize * scale) }
@@ -424,7 +549,12 @@ struct ActionButton<Icon: View>: View {
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
-        .shadow(color: type == .Primary && enabled ? PublicTone.navy.opacity(0.16) : .clear, radius: 10 * scale, y: 8 * scale)
+        .shadow(
+            color: type == .Primary && enabled ? PublicTone.navy.opacity(0.16) : .clear,
+            radius: 10 * scale,
+            x: 0,
+            y: 8 * scale
+        )
     }
 
     private var fill: Color {
@@ -442,7 +572,7 @@ struct ActionButton<Icon: View>: View {
 }
 
 extension ActionButton where Icon == EmptyView {
-    init(type: ActionButtonType, label: String, enabled: Bool = true, scale: CGFloat = 1, widthPx: CGFloat? = nil, showEdge: Bool = true, iconSize: CGFloat = 24, heightPx: CGFloat = 52, action: @escaping () -> Void) {
+    init(type: ActionButtonType, label: String, enabled: Bool = true, scale: CGFloat = 1, widthPx: CGFloat? = nil, showEdge: Bool = true, iconSize: CGFloat = 24, heightPx: CGFloat = 52, hugWidth: Bool = false, action: @escaping () -> Void) {
         self.type = type
         self.label = label
         self.enabled = enabled
@@ -451,6 +581,7 @@ extension ActionButton where Icon == EmptyView {
         self.showEdge = showEdge
         self.iconSize = iconSize
         self.heightPx = heightPx
+        self.hugWidth = hugWidth
         self.action = action
         self.showsIcon = false
         self.icon = { EmptyView() }
@@ -464,6 +595,14 @@ enum ResourceChipKind: String {
     case StreakZero = "连续为零"
     case Live = "Live"
 }
+
+/// Kind stays on the caller's choice. A value of "0" does not switch Streak to StreakZero.
+func resourceChipResolvedKind(_ kind: ResourceChipKind, _ value: String) -> ResourceChipKind {
+    if value.isEmpty { return kind }
+    return kind
+}
+
+func resourceChipShowsBadge(_ badge: Bool) -> Bool { badge }
 
 struct ResourceChip<Icon: View>: View {
     let kind: ResourceChipKind
@@ -496,12 +635,13 @@ struct ResourceChip<Icon: View>: View {
             .frame(minWidth: 55 * scale, minHeight: 40 * scale)
             .background(PublicTone.white, in: Capsule())
             .overlay(Capsule().stroke(PublicTone.line, lineWidth: 1.5 * scale))
+            .shadow(color: PublicTone.navy.opacity(0.04), radius: 0, x: 0, y: 1 * scale)
         }
         .buttonStyle(.plain)
         .overlay(alignment: .topLeading) {
-            if badge { Circle().fill(PublicTone.badge).frame(width: 7 * scale, height: 7 * scale) }
+            if resourceChipShowsBadge(badge) { Circle().fill(PublicTone.badge).frame(width: 7 * scale, height: 7 * scale) }
         }
-        .accessibilityLabel(kind.rawValue + value)
+        .accessibilityLabel(resourceChipResolvedKind(kind, value).rawValue + value)
     }
 }
 

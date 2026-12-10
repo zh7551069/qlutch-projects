@@ -34,10 +34,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.qlutch.app.home.HomeDockMetrics
+import dev.qlutch.app.ui.ChallengeCard
+import dev.qlutch.app.ui.ChallengeMode
+import dev.qlutch.app.ui.publicContentScale
 
 @Composable
 internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (String) -> Unit = {}) {
@@ -67,7 +71,7 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
         ) {
             ChipRow(coins) { dev.qlutch.app.ui.showCapsule(ShellCopy.pending) }
             MainCard(opponent, { opponent = LiveHomeRules.nextOpponent(opponent) }) { dev.qlutch.app.ui.showCapsule(ShellCopy.pending) }
-            ChallengeCard { dev.qlutch.app.ui.showCapsule(ShellCopy.pending) }
+            OnlineChallenge { dev.qlutch.app.ui.showCapsule(ShellCopy.pending) }
             RecommendBlock { dev.qlutch.app.ui.showCapsule(ShellCopy.pending) }
             BoardBlock(span, { span = it }) { dev.qlutch.app.ui.showCapsule(ShellCopy.pending) }
             StudyBlock { dev.qlutch.app.ui.showCapsule(ShellCopy.pending) }
@@ -198,33 +202,29 @@ private fun Fighter(name: String, art: String, refresh: Boolean, onRefresh: () -
 }
 
 @Composable
-private fun ChallengeCard(onAccept: () -> Unit) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
-        Text("线上挑战", color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp)
+private fun OnlineChallenge(onAccept: () -> Unit) {
+    val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            "线上挑战",
+            color = ShellTone.ink,
+            fontFamily = shellBold,
+            fontSize = 17.sp,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(Modifier.height(10.dp))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(ShellTone.white)
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ShellImage(LiveArt.anan, Modifier.size(48.dp).clip(CircleShape), crop = true)
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text("邀请挑战", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 12.sp)
-                Text("阿南", color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
-                Text("金字塔原理", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
-            }
-            Box(
-                rememberQuietClick(onAccept)
-                    .clip(RoundedCornerShape(18.dp))
-                    .border(1.5.dp, ShellTone.line, RoundedCornerShape(18.dp))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                Text(LiveHomeRules.acceptInvite, color = ShellTone.ink, fontFamily = shellBold, fontSize = 13.sp)
-            }
-        }
+        ChallengeCard(
+            name = "阿南",
+            packName = "金字塔原理",
+            onCta = onAccept,
+            mode = ChallengeMode.Online,
+            progressValue = 0f,
+            ctaLabel = LiveHomeRules.acceptInvite,
+            badge = true,
+            badgeLabel = "邀请挑战",
+            scale = scale,
+            avatar = { ShellImage(LiveArt.anan, Modifier.fillMaxSize(), crop = true) },
+        )
     }
 }
 

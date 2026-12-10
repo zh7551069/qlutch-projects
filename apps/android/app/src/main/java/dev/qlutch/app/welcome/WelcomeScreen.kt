@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,13 +42,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.qlutch.app.R
-import dev.qlutch.app.ui.QlutchButton
+import dev.qlutch.app.ui.ActionButton
+import dev.qlutch.app.ui.ActionButtonType
+import dev.qlutch.app.ui.publicContentScale
 
 @Composable
 internal fun WelcomeScreen(
     onStart: () -> Unit = {},
     onExistingAccount: () -> Unit = {},
 ) {
+    val buttonScale = publicContentScale(
+        minOf(
+            LocalConfiguration.current.screenWidthDp.toFloat(),
+            WelcomeLayout.ARTBOARD_WIDTH_DP.toFloat(),
+        ),
+    )
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -112,19 +121,17 @@ internal fun WelcomeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(WelcomeLayout.FOOTER_GAP_DP.dp),
             ) {
-                WelcomeButton(
+                ActionButton(
+                    type = ActionButtonType.Primary,
                     label = stringResource(R.string.welcome_start),
-                    container = WelcomeLayout.PRIMARY_COLOR,
-                    labelColor = WelcomeLayout.PRIMARY_TEXT_COLOR,
-                    borderColor = null,
                     onClick = onStart,
+                    scale = buttonScale,
                 )
-                WelcomeButton(
+                ActionButton(
+                    type = ActionButtonType.Secondary,
                     label = stringResource(R.string.welcome_existing_account),
-                    container = WelcomeLayout.SECONDARY_COLOR,
-                    labelColor = WelcomeLayout.SECONDARY_TEXT_COLOR,
-                    borderColor = WelcomeLayout.SECONDARY_BORDER_COLOR,
                     onClick = onExistingAccount,
+                    scale = buttonScale,
                 )
                 CopyText(
                     text = stringResource(R.string.welcome_training_note),
@@ -190,30 +197,6 @@ private fun CopyText(
             .widthIn(max = widthDp.dp)
             .fillMaxWidth(),
         style = welcomeTextStyle(sizeSp, color, fontFamily, fontWeight),
-    )
-}
-
-@Composable
-private fun WelcomeButton(
-    label: String,
-    container: Long,
-    labelColor: Long,
-    borderColor: Long?,
-    onClick: () -> Unit,
-) {
-    QlutchButton(
-        label = label,
-        container = container,
-        labelColor = labelColor,
-        borderColor = borderColor,
-        borderDp = if (borderColor == null) 0 else WelcomeLayout.SECONDARY_BORDER_DP,
-        widthDp = WelcomeLayout.BUTTON_WIDTH_DP,
-        heightDp = WelcomeLayout.BUTTON_HEIGHT_DP,
-        radiusDp = WelcomeLayout.BUTTON_RADIUS_DP,
-        textSizeSp = WelcomeLayout.BUTTON_TEXT_SIZE_SP,
-        fontFamily = WelcomeType.notoSemiBold,
-        fontWeight = FontWeight.SemiBold,
-        onClick = onClick,
     )
 }
 
