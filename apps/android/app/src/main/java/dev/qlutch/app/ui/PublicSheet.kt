@@ -228,6 +228,10 @@ internal fun PublicSheet(
         )
         val showHeader = title != null || onClose != null
         val expandBody = minSheet != null
+        // With a footer, the body must yield space to it even when no minHeight is set.
+        // weight(fill = false) caps the scroll body at the space left after header and footer,
+        // but lets it shrink to its content, so a short sheet still hugs its content.
+        val reserveFooter = !expandBody && footer != null
         Box(
             Modifier
                 .fillMaxSize()
@@ -270,7 +274,13 @@ internal fun PublicSheet(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .then(if (expandBody) Modifier.weight(1f, fill = true) else Modifier)
+                    .then(
+                        when {
+                            expandBody -> Modifier.weight(1f, fill = true)
+                            reserveFooter -> Modifier.weight(1f, fill = false)
+                            else -> Modifier
+                        },
+                    )
                     .verticalScroll(rememberScrollState()),
             ) {
                 content()
