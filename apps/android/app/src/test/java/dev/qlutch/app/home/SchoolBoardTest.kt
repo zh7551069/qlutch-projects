@@ -109,7 +109,7 @@ class SchoolBoardTest {
         assertTrue(gradle.contains("versionName = \"0.1.29\""))
         assertTrue(gradle.contains("versionCode = 129"))
         val api = source("src/main/java/dev/qlutch/app/ApiConfig.kt")
-        assertTrue(api.contains("BuildConfig.API_BASE_URL"))
+        assertFalse(api.contains("BuildConfig.API_BASE_URL"))
     }
 
     private fun assertOrder(text: String, vararg needles: String) {

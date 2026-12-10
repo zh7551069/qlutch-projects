@@ -993,7 +993,7 @@ struct ImportSheetHost: View {
     private func upload(source: String, type: String, bytes: Data, name: String?) async -> Bool {
         guard !accessToken.isEmpty, !bytes.isEmpty else { return false }
         guard source == ImportSheetLogic.sourceCamera || source == ImportSheetLogic.sourceFile || source == ImportSheetLogic.sourceNote else { return false }
-        let api = IdentityClient(baseURL: ApiConfig.baseURL)
+        let api = IdentityClient()
         let packId: String
         if !appendPackId.isEmpty {
             packId = appendPackId

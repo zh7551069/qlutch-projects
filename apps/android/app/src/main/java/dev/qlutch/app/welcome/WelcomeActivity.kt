@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import dev.qlutch.app.ApiConfig
 import dev.qlutch.app.flow.FlowActivity
 import dev.qlutch.app.flow.FlowLogic
 
@@ -13,6 +14,7 @@ import dev.qlutch.app.flow.FlowLogic
 class WelcomeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ApiConfig.install(applicationContext)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(
                 scrim = android.graphics.Color.TRANSPARENT,

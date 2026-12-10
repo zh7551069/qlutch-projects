@@ -271,6 +271,7 @@
 				E40000000000000000000001 /* Frameworks */,
 				E70000000000000000000001 /* Sources */,
 				E70000000000000000000002 /* Resources */,
+				E41000000000000000000001 /* Copy environments.json */,
 			);
 			buildRules = (
 			);
@@ -334,6 +335,29 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		E41000000000000000000001 /* Copy environments.json */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/../../config/environments.json",
+			);
+			name = "Copy environments.json";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/environments.json",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nSRC=\"${SRCROOT}/../../config/environments.json\"\nDEST_DIR=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nmkdir -p \"$DEST_DIR\"\ntest -f \"$SRC\"\nplutil -lint \"$SRC\"\ncp \"$SRC\" \"$DEST_DIR/environments.json\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		E70000000000000000000001 /* Sources */ = {

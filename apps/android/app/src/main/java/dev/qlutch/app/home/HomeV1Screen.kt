@@ -434,7 +434,7 @@ internal fun HomeV1Screen(
                         miningError = ""
                         reload += 1
                     },
-                    onPoll = { HttpIdentityApi(ApiConfig.BASE_URL).getJob(accessToken, digging.jobId) },
+                    onPoll = { HttpIdentityApi().getJob(accessToken, digging.jobId) },
                     onReady = {
                         mining = null
                         miningError = ""
@@ -1037,7 +1037,7 @@ private fun loadHomeV1(accessToken: String): HomeV1Fetch {
 private fun retryMiningV1(accessToken: String, current: MiningJobV1, onResult: (MiningJobV1?, Boolean, String) -> Unit) {
     onResult(null, true, "")
     Thread {
-        val job = HttpIdentityApi(ApiConfig.BASE_URL).createImport(
+        val job = HttpIdentityApi().createImport(
             FlowLogic.newIdempotencyKey(),
             accessToken,
             current.packId,

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -77,28 +77,63 @@ const gradle = text('apps/android/gradle/libs.versions.toml')
 assert.equal(gradle.includes('agp = "9.5.1"'), true)
 
 const e1Api = 'https://qlutch.strict-rabbit.com'
+const testApi = 'https://qlutch-test.strict-rabbit.com'
 const androidGradle = text('apps/android/app/build.gradle.kts')
 assert.equal(androidGradle.includes('qlutch.e1.api'), true)
-assert.equal(androidGradle.includes('http://10.0.2.2:4710'), true)
-assert.equal(androidGradle.includes(e1Api), true)
+assert.equal(androidGradle.includes(e1Api), false)
 assert.equal(androidGradle.includes('http://qlutch.strict-rabbit.com'), false)
 assert.equal(androidGradle.includes('47.93.180.37'), false)
 assert.equal(androidGradle.includes(`${e1Api}:`), false)
 const androidNet = text('apps/android/app/src/main/res/xml/network_security_config.xml')
 for (const host of ['10.0.2.2', '127.0.0.1', 'localhost']) {
-  assert.equal(androidNet.includes(host), true, `android cleartext missing ${host}`)
+  assert.equal(androidNet.includes(host), false, `android cleartext still has ${host}`)
 }
 assert.equal(androidNet.includes('47.93.180.37'), false)
 assert.equal(androidNet.includes('qlutch.strict-rabbit.com'), false)
-assert.equal(text('apps/android/app/src/main/java/dev/qlutch/app/ApiConfig.kt').includes('BuildConfig.API_BASE_URL'), true)
+const androidDebugNet = text('apps/android/app/src/debug/res/xml/network_security_config.xml')
+assert.equal(androidDebugNet.includes('47.93.180.37'), false)
+assert.equal(androidDebugNet.includes(e1Api), false)
+assert.equal(androidDebugNet.includes(testApi), false)
+assert.equal(text('apps/android/app/src/main/java/dev/qlutch/app/ApiConfig.kt').includes('BuildConfig.API_BASE_URL'), false)
 
 const iosConfig = text('apps/ios/Qlutch/ApiConfig.swift')
-assert.equal(iosConfig.includes('QLUTCH_E1_API'), true)
-assert.equal(iosConfig.includes('http://127.0.0.1:4710'), true)
-assert.equal(iosConfig.includes(e1Api), true)
+assert.equal(iosConfig.includes('http://127.0.0.1:4710'), false)
+assert.equal(iosConfig.includes(e1Api), false)
 assert.equal(iosConfig.includes('http://qlutch.strict-rabbit.com'), false)
 assert.equal(iosConfig.includes('47.93.180.37'), false)
-assert.equal(iosConfig.includes(':4710")!'), true)
+assert.equal(iosConfig.includes(':4710")!'), false)
+const environmentsText = text('config/environments.json')
+const environments = JSON.parse(environmentsText)
+assert.equal(environments.defaultEnvironment, 'test')
+assert.equal(environments.environments.test.label, '测试环境')
+assert.equal(environments.environments.test.apiBaseUrl, testApi)
+assert.equal(environments.environments.prod.label, '生产环境')
+assert.equal(environments.environments.prod.apiBaseUrl, e1Api)
+assert.equal(Array.isArray(environments.environments.prod.reserved), false)
+assert.deepEqual(environments.environments.prod.reserved, {})
+for (const host of ['47.93.180.37', '127.0.0.1', 'localhost', '10.0.2.2']) {
+  assert.equal(environmentsText.includes(host), false, `environments.json contains ${host}`)
+}
+function assertNoEnvironmentsCopy(rel) {
+  const found = []
+  const visit = (current) => {
+    for (const name of readdirSync(current)) {
+      const full = resolve(current, name)
+      if (statSync(full).isDirectory()) visit(full)
+      else if (name === 'environments.json') found.push(full)
+    }
+  }
+  visit(resolve(root, rel))
+  assert.deepEqual(found, [], `${rel} must not commit environments.json`)
+}
+assertNoEnvironmentsCopy('apps/android/app/src')
+assertNoEnvironmentsCopy('apps/ios/Qlutch')
+for (const rel of [
+  'apps/android/app/src/main/java/dev/qlutch/app/ApiConfig.kt',
+  'apps/ios/Qlutch/ApiConfig.swift',
+]) {
+  assert.equal(text(rel).includes('environments.json'), true, `${rel} does not read environments.json`)
+}
 const iosLocal = text('apps/ios/Info.plist')
 assert.equal(iosLocal.includes('NSAllowsLocalNetworking'), true)
 assert.equal(iosLocal.includes('47.93.180.37'), false)

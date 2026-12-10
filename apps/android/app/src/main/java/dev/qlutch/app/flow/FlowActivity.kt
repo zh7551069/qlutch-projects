@@ -59,6 +59,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -126,7 +127,9 @@ import dev.qlutch.app.ui.ImportChip
 import dev.qlutch.app.ui.LanguageChip
 import dev.qlutch.app.ui.LineField
 import dev.qlutch.app.ui.NotesField
+import dev.qlutch.app.splash.ReduceMotion
 import dev.qlutch.app.ui.OptionSheet
+import dev.qlutch.app.ui.PublicSheet
 import dev.qlutch.app.ui.OtpCells
 import dev.qlutch.app.ui.PermissionCheck
 import dev.qlutch.app.ui.PhoneField
@@ -150,6 +153,7 @@ import androidx.compose.material3.Text
 class FlowActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ApiConfig.install(applicationContext)
         enableEdgeToEdge()
         val purpose = intent.getStringExtra(EXTRA_PURPOSE) ?: FlowLogic.PURPOSE_REGISTER
         val notice = intent.getStringExtra(EXTRA_NOTICE).orEmpty()
@@ -158,7 +162,7 @@ class FlowActivity : ComponentActivity() {
             NewUserFlow(
                 purpose = purpose,
                 initialError = notice,
-                api = HttpIdentityApi(ApiConfig.BASE_URL),
+                api = HttpIdentityApi(),
                 onHome = { token ->
                     startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_ACCESS, token))
                     finish()
@@ -214,6 +218,9 @@ private fun NewUserFlow(
     }
     var busy by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf("") }
+    LaunchedEffect(place.route) {
+        if (place.route != FlowRoute.AUTH && sheet == "environment") sheet = ""
+    }
     var search by remember { mutableStateOf("") }
     var jobId by remember { mutableStateOf("") }
     var packId by remember { mutableStateOf("") }
@@ -444,6 +451,40 @@ private fun NewUserFlow(
                     }
                 }
             }
+            if (sheet == "environment" && place.route == FlowRoute.AUTH) {
+                val context = LocalContext.current
+                val reduce = remember { ReduceMotion.isEnabled(context) }
+                val current = ApiConfig.environment
+                PublicSheet(
+                    onDismiss = { sheet = "" },
+                    reduceMotion = reduce,
+                    onClose = { sheet = "" },
+                    title = {
+                        Text(
+                            "选择环境",
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center,
+                            style = qlutchText(17, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold),
+                        )
+                    },
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        listOf(ApiConfig.TEST, ApiConfig.PROD).forEach { id ->
+                            ChoiceRow(
+                                label = ApiConfig.label(id),
+                                selected = id == current,
+                                onClick = {
+                                    if (id != current) {
+                                        ApiConfig.select(id)
+                                        bearer = ""
+                                    }
+                                    sheet = ""
+                                },
+                            )
+                        }
+                    }
+                }
+            }
         },
     ) {
         when (place.route) {
@@ -458,6 +499,7 @@ private fun NewUserFlow(
                 onPhone = { phone = FlowLogic.phoneDigits(it) },
                 onRegionSheet = { search = ""; sheet = "region" },
                 onLanguageSheet = { search = ""; sheet = "language" },
+                onEnvironmentTaps = { sheet = "environment" },
                 onClosed = { showCapsule(FlowLogic.TOAST_CLOSED) },
                 onContinue = {
                     if (!FlowLogic.phoneContinueEnabled(phone) || busy) return@AuthScreen
@@ -815,11 +857,44 @@ private fun AuthScreen(
     onPhone: (String) -> Unit,
     onRegionSheet: () -> Unit,
     onLanguageSheet: () -> Unit,
+    onEnvironmentTaps: () -> Unit,
     onClosed: () -> Unit,
     onContinue: () -> Unit,
 ) {
     val login = mode == FlowLogic.PURPOSE_LOGIN
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val openEnvironment = rememberUpdatedState(onEnvironmentTaps)
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                val gate = EnvironmentTapGate()
+                val slop = viewConfiguration.touchSlop
+                val slopSq = slop * slop
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val origin = down.position
+                    var swiped = false
+                    var upAt: Long? = null
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull { it.id == down.id }
+                        if (change == null) {
+                            swiped = true
+                            break
+                        }
+                        val delta = change.position - origin
+                        if (delta.x * delta.x + delta.y * delta.y > slopSq) swiped = true
+                        if (!change.pressed) {
+                            upAt = change.uptimeMillis
+                            break
+                        }
+                    }
+                    val finishedAt = upAt
+                    if (swiped || finishedAt == null) gate.reset()
+                    else if (gate.lightTap(finishedAt)) openEnvironment.value()
+                }
+            },
+    ) {
         val viewport = maxHeight
         Column(
             Modifier
