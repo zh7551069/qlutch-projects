@@ -321,14 +321,14 @@ internal fun PackPage(
                 allCards = snap.cards.size,
                 dueCount = 0,
                 onNext = { item ->
-                    nodeTitle = item.title
-                    nodeIdle = false
-                    beginExpanded = false
-                    learnMode = LearnMode.Memory
                     pointPick = false
-                    nodeBegin = true
+                    val node = snap.nodes.firstOrNull { it.id == item.id }
+                    if (node != null) {
+                        openNodeBegin(node)
+                    } else {
+                        showDev()
+                    }
                 },
-                onStart = { showDev() },
                 onParked = { showDev() },
                 onBack = {
                     pointPick = false

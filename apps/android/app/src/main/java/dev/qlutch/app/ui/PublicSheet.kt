@@ -131,7 +131,7 @@ internal fun publicSheetMaxHeight(contentWidthDp: Float, viewportHeightDp: Float
 
 /**
  * TallFlowCard visible height: viewport minus top inset 80×(width/390).
- * Matches Android TallFlowCard top padding; used as optional PublicSheet minHeight.
+ * Kept for callers that still align to the old top-inset tall card.
  */
 internal fun tallFlowVisibleHeight(contentWidthDp: Float, viewportHeightDp: Float): Float {
     val width = if (contentWidthDp.isFinite() && contentWidthDp > 0f) contentWidthDp else PublicSheetSpec.WIDTH
@@ -140,24 +140,35 @@ internal fun tallFlowVisibleHeight(contentWidthDp: Float, viewportHeightDp: Floa
     return (viewport - 80f * scale).coerceAtLeast(0f)
 }
 
+/** Screen-relative height cap (default 80% of viewport). */
+internal fun publicSheetScreenCapHeight(viewportHeightDp: Float, fraction: Float = 0.8f): Float {
+    val viewport = if (viewportHeightDp.isFinite() && viewportHeightDp > 0f) viewportHeightDp else 0f
+    val frac = if (fraction.isFinite() && fraction > 0f) fraction else 0.8f
+    return (viewport * frac).coerceAtLeast(0f)
+}
+
 /**
- * When [minHeightDp] is set and exceeds the normal canvas max, allow the sheet to grow
- * up to the viewport so PackPick can match TallFlowCard without raising every sheet.
+ * Clamp sheet height. Optional [heightCapDp] caps the ceiling (e.g. 80% screen for PackPick).
+ * Optional [minHeightDp] floors the sheet but never raises max above the ceiling.
  */
 internal fun publicSheetClampHeight(
     contentWidthDp: Float,
     viewportHeightDp: Float,
     minHeightDp: Float?,
+    heightCapDp: Float? = null,
 ): Pair<Float?, Float> {
     val baseMax = publicSheetMaxHeight(contentWidthDp, viewportHeightDp)
     val viewport = if (viewportHeightDp.isFinite() && viewportHeightDp > 0f) viewportHeightDp else baseMax
-    if (minHeightDp == null || !minHeightDp.isFinite() || minHeightDp <= 0f) {
-        return null to baseMax
+    val ceiling = if (heightCapDp != null && heightCapDp.isFinite() && heightCapDp > 0f) {
+        min(baseMax, min(heightCapDp, viewport))
+    } else {
+        baseMax
     }
-    val minH = minHeightDp.coerceAtMost(viewport)
-    // When min exceeds the canvas max, open the ceiling to the viewport for this caller only.
-    val maxH = if (minH > baseMax) viewport else baseMax
-    return minH to maxH.coerceAtLeast(minH)
+    if (minHeightDp == null || !minHeightDp.isFinite() || minHeightDp <= 0f) {
+        return null to ceiling
+    }
+    val minH = minHeightDp.coerceAtMost(ceiling)
+    return minH to ceiling.coerceAtLeast(minH)
 }
 
 @Composable
@@ -192,8 +203,10 @@ internal fun PublicSheet(
     title: (@Composable () -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
     bottomInset: Dp = 0.dp,
-    /** Optional floor so a short body (e.g. PackPick) can match TallFlowCard height. */
+    /** Optional floor so a short body can keep a taller sheet; never raises max above [heightCap]/ceiling. */
     minHeight: Dp? = null,
+    /** Optional ceiling (e.g. 80% screen). Caps below the normal canvas max. Named heightCap to avoid shadowing BoxWithConstraints.maxHeight. */
+    heightCap: Dp? = null,
     content: @Composable () -> Unit,
 ) {
     val elapsed = rememberPublicSheetClock(reduceMotion)
@@ -205,6 +218,7 @@ internal fun PublicSheet(
             maxWidth.value,
             maxHeight.value,
             minHeight?.value,
+            heightCap?.value,
         )
         val shape = RoundedCornerShape(
             topStart = designDp(PublicSheetSpec.RADIUS, scale),

@@ -338,8 +338,8 @@ class FacetedProgressRingTest {
         assertFalse(iosNext.contains("LearnFlowRing("))
         assertTrue(learn.contains("pack-detail-v1/progress-ring.png"))
         assertTrue(iosLearn.contains("LearnFlowArt.image(\"progress-ring\")"))
-        assertTrue(learn.contains("minHeight = sheetMin"))
-        assertTrue(iosLearn.contains("minHeight: sheetMin"))
+        assertTrue(learn.contains("heightCap = sheetCap"))
+        assertTrue(iosLearn.contains("heightCap: sheetCap"))
     }
 
     @Test

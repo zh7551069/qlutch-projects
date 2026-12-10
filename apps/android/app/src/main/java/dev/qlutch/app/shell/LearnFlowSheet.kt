@@ -65,7 +65,7 @@ import dev.qlutch.app.ui.PackLayout
 import dev.qlutch.app.ui.PackOwner
 import dev.qlutch.app.ui.FacetedProgressRing
 import dev.qlutch.app.ui.PublicSheet
-import dev.qlutch.app.ui.tallFlowVisibleHeight
+import dev.qlutch.app.ui.publicSheetScreenCapHeight
 import dev.qlutch.app.ui.SearchCapsule
 import dev.qlutch.app.ui.designDp
 import dev.qlutch.app.ui.publicContentScale
@@ -109,21 +109,20 @@ internal fun LearnFlowCard(onDismiss: () -> Unit, content: @Composable ColumnSco
     }
 }
 
-/// 高弹层容器（弹层B/C）：顶部 80、贴底、圆角 32。
+/// 高弹层容器（弹层C 继续学习）：贴底、全宽、高度 80% 屏高、圆角 32。
+/// 目前仅 PointPickSheet 使用。
 @Composable
 internal fun TallFlowCard(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(Unit) { learnFlowHaptics(haptics) }
-    val widthDp = LocalConfiguration.current.screenWidthDp.toFloat().coerceAtLeast(1f)
-    val scale = widthDp / 390f
+    val heightDp = LocalConfiguration.current.screenHeightDp.toFloat().coerceAtLeast(1f)
     Box(Modifier.fillMaxSize()) {
         ShellScrim(onDismiss)
         Column(
             Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = (80f * scale).dp)
-                .width((358f * scale).dp)
-                .fillMaxHeight()
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height((heightDp * 0.8f).dp)
                 .shadow(18.dp, RoundedCornerShape(32.dp))
                 .clip(RoundedCornerShape(32.dp))
                 .background(ShellTone.white)
@@ -285,7 +284,7 @@ internal data class PackPickItem(
 )
 
 /// 弹层B 选择知识包。数据 = GET /v1/knowledge/catalog/mine；包级进度无接口，环画 0。
-/// 壳是 01 PublicSheet（最小高度对齐 TallFlowCard），卡是 05 KnowledgePack ListRowRing（64 环，无三个点）。
+/// 壳是 01 PublicSheet（高度上限 80% 屏高，内容超出可滚，footer 贴底），卡是 05 KnowledgePack ListRowRing（64 环，无三个点）。
 @Composable
 internal fun PackPickSheet(
     packs: List<PackPickItem>,
@@ -300,13 +299,13 @@ internal fun PackPickSheet(
     val widthDp = LocalConfiguration.current.screenWidthDp.toFloat().coerceAtLeast(1f)
     val heightDp = LocalConfiguration.current.screenHeightDp.toFloat().coerceAtLeast(1f)
     val scale = publicContentScale(widthDp)
-    val sheetMin = tallFlowVisibleHeight(widthDp, heightDp).dp
+    val sheetCap = publicSheetScreenCapHeight(heightDp).dp
     val filtered = packs.filter { LearnFlowLogic.matches(it.title, query) }
     PublicSheet(
         onDismiss = onDismiss,
         reduceMotion = reduce,
         onClose = onDismiss,
-        minHeight = sheetMin,
+        heightCap = sheetCap,
         title = {
             Text(
                 ShellCopy.pickPack,
@@ -389,19 +388,24 @@ internal data class PointPickItem(
     val progress: Int?,
 )
 
+private enum class PointPickSelection { Next, Due, All }
+
 /// 弹层C 选择知识点（标题「继续学习」）。接下来 = 当前节点；间隔重复本轮占位（契约第 2 节 #9/#10）。
+/// 卡片点选只切换选中（绿边 mintLine）；「开始学习」按选中项：接下来走 onNext（弹层D），间隔重复走 onParked。
 @Composable
 internal fun PointPickSheet(
     next: PointPickItem?,
     allCards: Int,
     dueCount: Int,
     onNext: (PointPickItem) -> Unit,
-    onStart: () -> Unit,
     onParked: () -> Unit,
     onBack: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
+    var selected by remember {
+        mutableStateOf(if (next != null) PointPickSelection.Next else PointPickSelection.Due)
+    }
     val widthDp = LocalConfiguration.current.screenWidthDp.toFloat().coerceAtLeast(1f)
     val scale = widthDp / 390f
     TallFlowCard(onDismiss = onDismiss) {
@@ -417,24 +421,37 @@ internal fun PointPickSheet(
                 NextUpGlyph(Modifier.size(width = 14.dp, height = 11.dp))
                 Text(ShellCopy.nextUp, color = ShellTone.ink, fontFamily = shellBold, fontSize = 15.sp)
             }
-                NextPointCard(next) { onNext(next) }
+                NextPointCard(next, selected = selected == PointPickSelection.Next) {
+                    selected = PointPickSelection.Next
+                }
             }
             Text(ShellCopy.spacedRepeat, color = ShellTone.ink, fontFamily = shellBold, fontSize = 15.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 item {
-                    RepeatCard(ShellCopy.dueReviews, dueCount) { onParked() }
+                    RepeatCard(ShellCopy.dueReviews, dueCount, selected = selected == PointPickSelection.Due) {
+                        selected = PointPickSelection.Due
+                    }
                 }
                 item {
-                    RepeatCard(ShellCopy.allCards, allCards) { onParked() }
+                    RepeatCard(ShellCopy.allCards, allCards, selected = selected == PointPickSelection.All) {
+                        selected = PointPickSelection.All
+                    }
                 }
             }
         }
-        ShellPrimaryButton(ShellCopy.start, onStart)
+        ShellPrimaryButton(ShellCopy.start) {
+            when (selected) {
+                PointPickSelection.Next -> {
+                    if (next != null) onNext(next) else onParked()
+                }
+                PointPickSelection.Due, PointPickSelection.All -> onParked()
+            }
+        }
     }
 }
 
 @Composable
-private fun NextPointCard(item: PointPickItem, onClick: () -> Unit) {
+private fun NextPointCard(item: PointPickItem, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     Row(
         rememberQuietClick(onClick)
@@ -442,7 +459,7 @@ private fun NextPointCard(item: PointPickItem, onClick: () -> Unit) {
             .height(92.dp)
             .clip(shape)
             .background(ShellTone.white)
-            .border(2.dp, ShellTone.mintLine, shape)
+            .border(if (selected) 2.dp else 1.5.dp, if (selected) ShellTone.mintLine else ShellTone.line, shape)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -460,7 +477,7 @@ private fun NextPointCard(item: PointPickItem, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RepeatCard(title: String, count: Int, onClick: () -> Unit) {
+private fun RepeatCard(title: String, count: Int, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     Row(
         rememberQuietClick(onClick)
@@ -468,7 +485,7 @@ private fun RepeatCard(title: String, count: Int, onClick: () -> Unit) {
             .height(92.dp)
             .clip(shape)
             .background(ShellTone.white)
-            .border(1.5.dp, ShellTone.line, shape)
+            .border(if (selected) 2.dp else 1.5.dp, if (selected) ShellTone.mintLine else ShellTone.line, shape)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

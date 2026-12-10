@@ -248,16 +248,13 @@ struct PackPage: View {
                         allCards: snap.cards.count,
                         dueCount: 0,
                         onNext: { item in
-                            nodeTitle = item.title
-                            nodeIdle = false
-                            beginExpanded = false
-                            learnMode = .memory
-                            learnFlowAnimate {
-                                pointPick = false
-                                nodeBegin = true
+                            learnFlowAnimate { pointPick = false }
+                            if let node = snap.nodes.first(where: { $0.id == item.id }) {
+                                openNodeBegin(node)
+                            } else {
+                                showDevNotice()
                             }
                         },
-                        onStart: { showDevNotice() },
                         onParked: { showDevNotice() },
                         onBack: {
                             learnFlowAnimate { pointPick = false }

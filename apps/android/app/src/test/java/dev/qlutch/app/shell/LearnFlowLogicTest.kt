@@ -263,4 +263,29 @@ class LearnFlowLogicTest {
         assertTrue(content.contains("openPointPickOnArrive"))
         assertTrue(content.contains("returnToPackPick"))
     }
+
+    @Test
+    fun pointPickSelectsCardsBeforeStarting() {
+        val sheet = repoFile("apps/android/app/src/main/java/dev/qlutch/app/shell/LearnFlowSheet.kt").readText()
+        val sheetIos = repoFile("apps/ios/Qlutch/Shell/LearnFlowSheet.swift").readText()
+        val point = sheet.substring(sheet.indexOf("fun PointPickSheet("), sheet.indexOf("private fun FlowCircleButton"))
+        val pointIos = sheetIos.substring(sheetIos.indexOf("struct PointPickSheet"), sheetIos.indexOf("private struct CircleCloseButton"))
+        assertTrue(point.contains("PointPickSelection"))
+        assertTrue(pointIos.contains("PointPickSelection"))
+        assertTrue(point.contains("ShellTone.mintLine"))
+        assertTrue(pointIos.contains("ShellTone.mintLine"))
+        assertTrue(point.contains("selected == PointPickSelection.Next"))
+        assertTrue(pointIos.contains("selected == .next"))
+        assertFalse(point.contains("onStart: () -> Unit"))
+        assertFalse(pointIos.contains("var onStart:"))
+        val page = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/PackPage.kt").readText()
+        val pageIos = repoFile("apps/ios/Qlutch/Home/PackPage.swift").readText()
+        val androidCall = page.substring(page.indexOf("PointPickSheet("), page.indexOf("if (practice)"))
+        val iosCall = pageIos.substring(pageIos.indexOf("PointPickSheet("), pageIos.indexOf("if practice"))
+        assertTrue(androidCall.contains("openNodeBegin(node)"))
+        assertTrue(iosCall.contains("openNodeBegin(node)"))
+        assertFalse(androidCall.contains("onStart ="))
+        assertFalse(iosCall.contains("onStart:"))
+    }
+
 }

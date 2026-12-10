@@ -80,7 +80,8 @@ struct CaptchaSheet: View {
                         reload += 1
                     } label: {
                         HStack(spacing: 6) {
-                            RefreshGlyph()
+                            PhosphorMark(icon: .arrowsClockwise, tint: QlutchTone.ink)
+                                .frame(width: 18, height: 18)
                             Text("换一张")
                                 .font(qlutchFont("NotoSansSC-Medium", 15))
                                 .foregroundStyle(QlutchTone.ink)
@@ -294,25 +295,3 @@ private final class CaptchaKeyboardLiftView: UIView {
     }
 }
 
-private struct RefreshGlyph: View {
-    var body: some View {
-        Canvas { context, size in
-            var path = Path()
-            path.addArc(
-                center: CGPoint(x: size.width / 2, y: size.height / 2),
-                radius: size.width * 0.34,
-                startAngle: .degrees(40),
-                endAngle: .degrees(290),
-                clockwise: false
-            )
-            context.stroke(path, with: .color(QlutchTone.ink), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
-            let tip = CGPoint(x: size.width * 0.78, y: size.height * 0.28)
-            var arrow = Path()
-            arrow.move(to: CGPoint(x: tip.x - 5, y: tip.y - 1))
-            arrow.addLine(to: tip)
-            arrow.addLine(to: CGPoint(x: tip.x + 1, y: tip.y + 5))
-            context.stroke(arrow, with: .color(QlutchTone.ink), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
-        }
-        .frame(width: 18, height: 18)
-    }
-}
