@@ -46,9 +46,13 @@ internal data class TopToastFrame(
 )
 
 /**
- * D04 top toast, locked to the 2026-12-09 22:54 Bridge.
+ * D04 top toast, locked to the 2026-12-09 22:54 Bridge for color, radius,
+ * motion, and the 3 second hold.
  * Design pixels are converted once by [topToastScale]. Callers pass that
  * factor through; [topToastPx] does not read the screen again.
+ *
+ * [BAR_WIDTH] is the maximum card on the 390 canvas (16 each side). The card
+ * hugs its copy and stays centered; it reaches this width only when the line wraps.
  *
  * The shipped Noto Sans SC subset has no weight 700. The card uses ExtraBold
  * (800), which is the bold Chinese face already in the app.
@@ -118,6 +122,19 @@ internal fun topToastScale(contentWidth: Float): Float {
 }
 
 internal fun topToastPx(designPx: Float, scale: Float): Float = designPx * scale
+
+/** Widest the card may be: the 358 design bar, scaled once. Shorter copy stays narrower. */
+internal fun topToastBarMax(scale: Float): Float = topToastPx(TopToastLogic.BAR_WIDTH, scale)
+
+/**
+ * Widest the message itself may be before it wraps. Padding, the badge, the
+ * gap, and the manual close are reserved so the card stays inside [topToastBarMax].
+ */
+internal fun topToastTextMax(scale: Float, manual: Boolean): Float {
+    var reserved = TopToastLogic.PAD_START + TopToastLogic.PAD_END + TopToastLogic.BADGE + TopToastLogic.ICON_GAP
+    if (manual) reserved += TopToastLogic.ICON_GAP + TopToastLogic.CLOSE
+    return topToastPx((TopToastLogic.BAR_WIDTH - reserved).coerceAtLeast(0f), scale)
+}
 
 /** Design px of chrome above the 8 gap. Status-bar pages have no 56 bar. */
 internal fun topToastChrome(anchor: TopToastAnchor): Float =

@@ -41,6 +41,7 @@ struct TopToastNotice: Identifiable {
 enum TopToastLogic {
     static let designWidth: CGFloat = 390
     static let maxContent: CGFloat = 430
+    /// Maximum card on the 390 canvas (16 each side). The card hugs its copy.
     static let barWidth: CGFloat = 358
     static let radius: CGFloat = 16
     static let padTop: CGFloat = 12
@@ -88,6 +89,15 @@ enum TopToastLogic {
     }
 
     static func px(_ designPx: CGFloat, _ scale: CGFloat) -> CGFloat { designPx * scale }
+
+    static func barMax(_ scale: CGFloat) -> CGFloat { px(barWidth, scale) }
+
+    /// Widest the message may be before it wraps, so the card stays inside barMax.
+    static func textMaxWidth(_ scale: CGFloat, manual: Bool) -> CGFloat {
+        var reserved = padStart + padEnd + badge + iconGap
+        if manual { reserved += iconGap + close }
+        return px(max(0, barWidth - reserved), scale)
+    }
 
     static func chrome(_ anchor: TopToastAnchor) -> CGFloat {
         anchor == .topBar ? topBar : 0
@@ -303,16 +313,18 @@ private struct TopToastCard: View {
     private var ink: Color { Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255) }
 
     var body: some View {
-        HStack(alignment: .top, spacing: TopToastLogic.px(TopToastLogic.iconGap, scale)) {
+        let manual = notice.mode == .manual
+        let textMax = TopToastLogic.textMaxWidth(scale, manual: manual)
+        HStack(alignment: .center, spacing: TopToastLogic.px(TopToastLogic.iconGap, scale)) {
             TopToastBadge(kind: notice.kind, scale: scale)
             Text(notice.message)
                 .font(qlutchFont("NotoSansSC-ExtraBold", TopToastLogic.px(TopToastLogic.font, scale)))
                 .foregroundStyle(ink)
                 .lineSpacing(TopToastLogic.px(TopToastLogic.line - TopToastLogic.font, scale))
                 .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-            if notice.mode == .manual {
+                .frame(maxWidth: textMax, alignment: .leading)
+            if manual {
                 Button {
                     if settled { TopToastCenter.shared.dismiss(notice.id) }
                 } label: {
@@ -326,7 +338,6 @@ private struct TopToastCard: View {
         .padding(.bottom, TopToastLogic.px(TopToastLogic.padBottom, scale))
         .padding(.leading, TopToastLogic.px(TopToastLogic.padStart, scale))
         .padding(.trailing, TopToastLogic.px(TopToastLogic.padEnd, scale))
-        .frame(width: TopToastLogic.px(TopToastLogic.barWidth, scale), alignment: .leading)
         .background(Color.white)
         .clipShape(RoundedRectangle(cornerRadius: TopToastLogic.px(TopToastLogic.radius, scale), style: .continuous))
         .shadow(
@@ -340,6 +351,7 @@ private struct TopToastCard: View {
                 Color.clear.preference(key: TopToastHeightKey.self, value: proxy.size.height)
             }
         )
+        .frame(maxWidth: TopToastLogic.barMax(scale), alignment: .center)
         .onPreferenceChange(TopToastHeightKey.self) { onHeight($0) }
     }
 }
@@ -355,11 +367,14 @@ private struct TopToastBadge: View {
 
     var body: some View {
         let side = TopToastLogic.px(TopToastLogic.badge, scale)
-        ZStack(alignment: .topLeading) {
+        let glyph = TopToastLogic.px(TopToastLogic.glyph, scale)
+        ZStack {
             RoundedRectangle(cornerRadius: TopToastLogic.px(TopToastLogic.badgeRadius, scale), style: .continuous)
                 .fill(fill)
-                .frame(width: side, height: side)
-            mark
+            ZStack(alignment: .topLeading) {
+                mark
+            }
+            .frame(width: glyph, height: glyph, alignment: .topLeading)
         }
         .frame(width: side, height: side)
         .clipShape(RoundedRectangle(cornerRadius: TopToastLogic.px(TopToastLogic.badgeRadius, scale), style: .continuous))

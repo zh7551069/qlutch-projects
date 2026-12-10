@@ -1,11 +1,21 @@
 import SwiftUI
 import UIKit
 
-enum PackLayout { case HorizontalCard, ListRow, ChatPreview }
+enum PackLayout { case HorizontalCard, ListRow, ChatPreview, ListRowRing }
 enum PackOwner { case Mine, Others }
 
 /// 05 list-row slot. The caller converts this once through `scale`.
 private let packRingDesign: CGFloat = 26
+/// ListRowRing frame. Twice the list-row slot, still inside the 78 row.
+private let packRingLarge: CGFloat = 52
+
+private func packCardHeight(_ layout: PackLayout) -> CGFloat {
+    switch layout {
+    case .HorizontalCard: return 96
+    case .ListRow, .ListRowRing: return 78
+    case .ChatPreview: return 64
+    }
+}
 
 struct RankEntryCard<Emblem: View>: View {
     let schoolName: String
@@ -55,7 +65,7 @@ struct PublicKnowledgePack<Avatar: View>: View {
 
     var body: some View {
         let width: CGFloat = layout == .HorizontalCard ? 280 : 358
-        let height: CGFloat = layout == .HorizontalCard ? 96 : (layout == .ListRow ? 78 : 64)
+        let height: CGFloat = packCardHeight(layout)
         let radius: CGFloat = layout == .ChatPreview ? 20 : 24
         let titleSize: CGFloat = layout == .ChatPreview ? 15 : 17
         let titleLine: CGFloat = layout == .ChatPreview ? 19 : 23
@@ -113,6 +123,7 @@ struct PublicKnowledgePack<Avatar: View>: View {
     }
 
     private var trailingSlot: CGFloat {
+        if layout == .ListRowRing { return packRingLarge }
         if layout == .ListRow && owner == .Mine { return packRingDesign }
         if layout == .ChatPreview { return 16 }
         return 0
@@ -127,7 +138,11 @@ struct PublicKnowledgePack<Avatar: View>: View {
     private var authorGap: CGFloat { layout == .HorizontalCard ? 8 : 4 }
 
     @ViewBuilder private var trailing: some View {
-        if layout == .ListRow && owner == .Mine {
+        if layout == .ListRowRing {
+            FacetedProgressRing(size: packRingLarge * scale, progress: progressPercent ?? 0)
+                .padding(.trailing, 16 * scale)
+                .allowsHitTesting(false)
+        } else if layout == .ListRow && owner == .Mine {
             VStack(spacing: 6 * scale) {
                 Button(action: onMenu) {
                     PublicIconMark(icon: .More)

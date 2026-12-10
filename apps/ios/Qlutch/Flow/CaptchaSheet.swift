@@ -135,16 +135,9 @@ struct CaptchaSheet: View {
                 .padding(.top, 16)
             }
         }
+        .background(CaptchaKeyboardLift { keyboardOverlap = $0 })
         .task(id: reload) { await load() }
         .onAppear { focused = true }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
-            guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
-            let covered = UIScreen.main.bounds.maxY - frame.minY
-            keyboardOverlap = max(0, covered)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            keyboardOverlap = 0
-        }
     }
 
     private func load() async {
@@ -215,6 +208,89 @@ struct CaptchaSheet: View {
                 }
             }
         }
+    }
+}
+
+/// Overlap of this view's bottom by the keyboard, in the view's own coordinates.
+/// The sheet is already laid out above the home indicator and ignores SwiftUI's
+/// keyboard safe area, so this is the whole lift. Do not add that inset again.
+func captchaKeyboardLift(viewMaxY: CGFloat, keyboardMinY: CGFloat) -> CGFloat {
+    max(0, viewMaxY - keyboardMinY)
+}
+
+/// Reads the keyboard even when it was already on screen (the phone field had
+/// it open) and when a later frame change does not resize this view.
+private struct CaptchaKeyboardLift: UIViewRepresentable {
+    var onChange: (CGFloat) -> Void
+
+    func makeUIView(context: Context) -> CaptchaKeyboardLiftView {
+        let view = CaptchaKeyboardLiftView()
+        view.onChange = onChange
+        return view
+    }
+
+    func updateUIView(_ uiView: CaptchaKeyboardLiftView, context: Context) {
+        uiView.onChange = onChange
+    }
+}
+
+private final class CaptchaKeyboardLiftView: UIView {
+    var onChange: (CGFloat) -> Void = { _ in }
+    private var last = CGFloat(-1)
+    /// Destination from a keyboard notification. Nil while the layout guide is the source of truth.
+    private var destination: CGFloat?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        backgroundColor = .clear
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(keyboardFrame(_:)), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+        center.addObserver(self, selector: #selector(keyboardFrame(_:)), name: UIResponder.keyboardWillHideNotification, object: nil)
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        publishGuide()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        publishGuide()
+    }
+
+    @objc private func keyboardFrame(_ note: Notification) {
+        guard bounds.height > 1, let window else { return }
+        guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+        let inWindow = window.screen.coordinateSpace.convert(frame, to: window)
+        let inView = convert(inWindow, from: window)
+        let lift = captchaKeyboardLift(viewMaxY: bounds.maxY, keyboardMinY: inView.minY)
+        destination = lift
+        publish(lift)
+    }
+
+    private func publishGuide() {
+        guard bounds.height > 1, window != nil else { return }
+        let lift = captchaKeyboardLift(viewMaxY: bounds.maxY, keyboardMinY: keyboardLayoutGuide.layoutFrame.minY)
+        if let destination {
+            publish(destination)
+            if abs(lift - destination) < 1 { self.destination = nil }
+        } else {
+            publish(lift)
+        }
+    }
+
+    private func publish(_ lift: CGFloat) {
+        if abs(lift - last) < 0.5 { return }
+        last = lift
+        let callback = onChange
+        DispatchQueue.main.async { callback(lift) }
     }
 }
 
