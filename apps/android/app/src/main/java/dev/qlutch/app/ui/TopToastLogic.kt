@@ -14,6 +14,17 @@ internal enum class TopToastMode {
     Manual,
 }
 
+/**
+ * Where the bar rests.
+ * [TopBar] is the Bridge frame: under a 56-tall bar, then 8.
+ * [StatusBar] is a page with no top bar (login / register). The bar sits 8
+ * below the status inset so it does not land on the wordmark.
+ */
+internal enum class TopToastAnchor {
+    TopBar,
+    StatusBar,
+}
+
 internal data class TopToastSignal(
     val kind: TopToastKind,
     val message: String,
@@ -107,6 +118,31 @@ internal fun topToastScale(contentWidth: Float): Float {
 }
 
 internal fun topToastPx(designPx: Float, scale: Float): Float = designPx * scale
+
+/** Design px of chrome above the 8 gap. Status-bar pages have no 56 bar. */
+internal fun topToastChrome(anchor: TopToastAnchor): Float =
+    if (anchor == TopToastAnchor.TopBar) TopToastLogic.TOP_BAR else 0f
+
+/**
+ * Extra dp the login column adds while a toast is up, so the wordmark starts
+ * at or below the toast's bottom edge. [logoTopDp] is the page's own top
+ * padding, which is not scaled. Returns 0 when no toast is showing.
+ */
+internal fun authLogoClearanceDp(
+    toastVisible: Boolean,
+    toastHeightDesign: Float,
+    scale: Float,
+    logoTopDp: Float = 48f,
+): Float {
+    if (!toastVisible) return 0f
+    val height = if (toastHeightDesign.isFinite() && toastHeightDesign > 0f) {
+        toastHeightDesign
+    } else {
+        TopToastLogic.ONE_LINE
+    }
+    val bottom = topToastPx(TopToastLogic.TOP_GAP + height, scale)
+    return (bottom - logoTopDp).coerceAtLeast(0f)
+}
 
 internal fun topToastHideAt(shownAtMs: Long, reduceMotion: Boolean): Long {
     val appear = if (reduceMotion) TopToastLogic.REDUCE_FADE_MS else TopToastLogic.APPEAR_MS

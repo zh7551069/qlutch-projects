@@ -268,7 +268,8 @@ struct PackPickItem: Identifiable, Equatable {
     let cardCount: Int
 }
 
-/// 弹层B 选择知识包。数据 = GET /v1/knowledge/catalog/mine；包级进度无接口，进度环空心（契约第 6 节开放项）。
+/// 弹层B 选择知识包。数据 = GET /v1/knowledge/catalog/mine；包级进度无接口，环画 0。
+/// 壳是 01 PublicSheet，卡是 05 PublicKnowledgePack ListRow + Mine（环在组件内）。
 struct PackPickSheet: View {
     var packs: [PackPickItem]
     var selectedId: String?
@@ -276,39 +277,44 @@ struct PackPickSheet: View {
     var onStart: () -> Void
     var onDismiss: () -> Void
     @State private var query = ""
+    @Environment(\.tabContentWidth) private var tabContentWidth
 
     private var filtered: [PackPickItem] {
         packs.filter { LearnFlowLogic.matches($0.title, query: query) }
     }
 
     var body: some View {
-        TallFlowCard(onDismiss: onDismiss) {
-            VStack(spacing: 16) {
-                ZStack {
-                    Text(ShellCopy.pickPack)
-                        .font(qlutchFont("NotoSansSC-Bold", 18))
-                        .foregroundStyle(ShellTone.ink)
-                    HStack {
-                        Spacer()
-                        CircleCloseButton { onDismiss() }
-                    }
-                }
-                ShellSearchField(placeholder: ShellCopy.searchPack, text: $query)
-                ScrollView {
-                    VStack(spacing: 14) {
-                        ForEach(filtered) { item in
-                            PackPickCard(item: item, selected: item.id == selectedId) {
-                                onSelect(item.id)
-                            }
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
+        let scale = PublicScale.of(tabContentWidth)
+        PublicSheet(
+            onDismiss: onDismiss,
+            onClose: onDismiss,
+            title: AnyView(
+                Text(ShellCopy.pickPack)
+                    .font(qlutchFont("NotoSansSC-ExtraBold", 17))
+                    .foregroundStyle(ShellTone.ink)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            ),
+            footer: AnyView(
                 ShellPrimaryButton(label: ShellCopy.start, action: onStart)
+                    .padding(.top, 12 * scale)
+                    .offset(x: -4 * scale)
+            )
+        ) {
+            VStack(spacing: 12 * scale) {
+                SearchCapsule(
+                    text: query,
+                    placeholder: ShellCopy.searchPack,
+                    onChange: { query = $0 },
+                    onClear: { query = "" },
+                    scale: scale
+                )
+                ForEach(filtered) { item in
+                    PackPickCard(item: item, selected: item.id == selectedId, scale: scale) {
+                        onSelect(item.id)
+                    }
+                }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 20)
-            .padding(.bottom, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -316,35 +322,28 @@ struct PackPickSheet: View {
 private struct PackPickCard: View {
     let item: PackPickItem
     let selected: Bool
+    let scale: CGFloat
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(item.title)
-                        .font(qlutchFont("NotoSansSC-Bold", 17))
-                        .foregroundStyle(ShellTone.ink)
-                        .lineLimit(1)
-                    Text(LearnFlowLogic.cardLine(item.cardCount))
-                        .font(qlutchFont("NotoSansSC-Regular", 13))
-                        .foregroundStyle(ShellTone.muted)
-                }
-                Spacer(minLength: 0)
-                LearnFlowRing()
+        PublicKnowledgePack(
+            layout: .ListRow,
+            owner: .Mine,
+            title: item.title,
+            meta: LearnFlowLogic.cardLine(item.cardCount),
+            accent: learnFlowColor(item.barHex),
+            scale: scale,
+            progressPercent: nil,
+            onOpen: action,
+            onMenu: action
+        )
+        .overlay {
+            if selected {
+                RoundedRectangle(cornerRadius: 24 * scale)
+                    .strokeBorder(ShellTone.brand, lineWidth: 2 * scale)
             }
-            .padding(.leading, 26)
-            .padding(.trailing, 14)
-            .frame(height: 92)
-            .background(Color.white)
-            .background(learnFlowColor(item.barHex), in: RoundedRectangle(cornerRadius: 20))
-            .overlay(alignment: .leading) {
-                Rectangle().fill(learnFlowColor(item.barHex)).frame(width: 10)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(selected ? ShellTone.brand : ShellTone.line, lineWidth: selected ? 2 : 1.5))
         }
-        .buttonStyle(.plain)
+        .offset(x: -4 * scale)
     }
 }
 

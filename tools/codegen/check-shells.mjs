@@ -169,9 +169,11 @@ const homeRules = [
   'apps/harmony/entry/src/main/ets/home/HomeRules.ets',
 ]
 const homeUi = [
-  'apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt',
-  'apps/ios/Qlutch/Home/HomeScreen.swift',
   'apps/harmony/entry/src/main/ets/home/HomeScreen.ets',
+]
+const homeV1Ui = [
+  'apps/android/app/src/main/java/dev/qlutch/app/home/HomeV1Screen.kt',
+  'apps/ios/Qlutch/Home/HomeV1Screen.swift',
 ]
 const sharedCopy = [
   '还没有进行中的练习',
@@ -200,6 +202,19 @@ for (const rel of homeUi) {
     assert.equal(source.includes(phrase), true, `${rel} missing ${phrase}`)
   }
 }
+// Android and iOS ship HomeV1 only. The old home page is gone, so these
+// phrases are the copy that page still shows. Harmony stays on the list above.
+const homeV1Copy = ['我想学', '接着学', '我的卡组', '最近聊天', '好友挑战', '学校排行榜', '邀请好友', '最近对话', '文件', '照片', '更多', '开始学习']
+for (const rel of homeV1Ui) {
+  const source = text(rel)
+  for (const phrase of homeV1Copy) {
+    assert.equal(source.includes(phrase), true, `${rel} missing ${phrase}`)
+  }
+  assert.equal(source.includes('看老首页'), false, `${rel} still has the old-home switch`)
+  assert.equal(source.includes('对稿验收'), false, `${rel} still has the compare bar`)
+}
+assert.equal(text('apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt').includes('fun HomeScreen('), false)
+assert.equal(text('apps/ios/Qlutch/Home/HomeScreen.swift').includes('struct HomeScreen'), false)
 
 for (const rel of [
   'apps/android/app/src/main/java/dev/qlutch/app/flow/IdentityApi.kt',

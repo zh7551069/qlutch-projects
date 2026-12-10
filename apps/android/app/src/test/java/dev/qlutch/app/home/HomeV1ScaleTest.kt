@@ -55,11 +55,25 @@ class HomeV1ScaleTest {
     }
 
     @Test
-    fun editionDefaultsToTheNewHome() {
-        assertTrue(HomeEdition.showsV1(null))
-        assertTrue(HomeEdition.showsV1(HomeEdition.V1))
-        assertTrue(HomeEdition.showsV1("anything-else"))
-        assertFalse(HomeEdition.showsV1(HomeEdition.LEGACY))
+    fun shellMountsOnlyTheNewHome() {
+        val host = repoFile("apps/android/app/src/main/java/dev/qlutch/app/MainActivity.kt").readText()
+        val shell = repoFile("apps/ios/Qlutch/ContentView.swift").readText()
+        val android = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeV1Screen.kt").readText()
+        val ios = repoFile("apps/ios/Qlutch/Home/HomeV1Screen.swift").readText()
+        assertTrue(host.contains("HomeV1Screen("))
+        assertFalse(host.contains("HomeEditionHost("))
+        assertFalse(host.contains("HomeScreen("))
+        assertTrue(shell.contains("HomeV1Screen("))
+        assertFalse(shell.contains("HomeEditionSwitch("))
+        assertFalse(shell.contains("HomeScreen("))
+        assertFalse(android.contains("看老首页"))
+        assertFalse(android.contains("看新首页"))
+        assertFalse(android.contains("对稿验收"))
+        assertFalse(ios.contains("看老首页"))
+        assertFalse(ios.contains("看新首页"))
+        assertFalse(ios.contains("对稿验收"))
+        assertFalse(repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt").readText().contains("fun HomeScreen("))
+        assertFalse(repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText().contains("struct HomeScreen"))
     }
 
     @Test
@@ -88,14 +102,12 @@ class HomeV1ScaleTest {
         assertTrue(ios.contains("CircleIconMark(kind: .Plus)"))
         assertTrue(ios.contains("SearchCapsule("))
         assertTrue(ios.contains("type: .Secondary"))
-        assertTrue(android.contains("看老首页"))
-        assertTrue(android.contains("看新首页"))
-        assertTrue(ios.contains("看老首页"))
-        assertTrue(ios.contains("看新首页"))
-        assertTrue(host.contains("HomeEditionHost("))
-        assertTrue(shell.contains("HomeEditionSwitch("))
-        assertTrue(repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt").readText().contains("fun HomeScreen("))
-        assertTrue(repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText().contains("struct HomeScreen"))
+        assertFalse(android.contains("看老首页"))
+        assertFalse(ios.contains("看老首页"))
+        assertTrue(host.contains("HomeV1Screen("))
+        assertTrue(shell.contains("HomeV1Screen("))
+        assertFalse(repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt").readText().contains("fun HomeScreen("))
+        assertFalse(repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText().contains("struct HomeScreen"))
     }
 
     @Test
@@ -111,9 +123,7 @@ class HomeV1ScaleTest {
         assertTrue(android.contains("StudyFloat(slotWidth = HomeRules.STUDY_SLOT_WIDTH * scale)"))
         assertEquals(1, count(android, "HomeV1Spec.scale("))
         assertEquals(1, count(legacyAndroid, "fun StudyFloat("))
-        assertTrue(legacyAndroid.contains("StudyFloat()"))
-        assertTrue(legacyAndroid.contains("PublicIcon.Settings"))
-        assertTrue(legacyAndroid.contains("PublicIcon.Note"))
+        assertFalse(legacyAndroid.contains("fun HomeScreen("))
         assertTrue(ios.contains("Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255)"))
         assertFalse(ios.contains("249 / 255, green: 250 / 255, blue: 252 / 255"))
         assertFalse(ios.contains("我们学点"))
@@ -121,9 +131,7 @@ class HomeV1ScaleTest {
         assertTrue(ios.contains("StudyFloat(slotWidth: HomeRules.studySlotWidth * Double(s))"))
         assertEquals(1, count(ios, "PublicScale.of(tabContentWidth)"))
         assertEquals(1, count(legacyIos, "struct StudyFloat"))
-        assertTrue(legacyIos.contains("StudyFloat()"))
-        assertTrue(legacyIos.contains("icon: .Note"))
-        assertTrue(legacyIos.contains("错题复习"))
+        assertFalse(legacyIos.contains("struct HomeScreen"))
         val drawer = android.substring(android.indexOf("if (drawer)"), android.indexOf("val openRecording"))
         assertTrue(drawer.contains("PublicIcon.Settings"))
         assertTrue(drawer.contains("PublicIcon.Note"))

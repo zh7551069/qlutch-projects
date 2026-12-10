@@ -50,6 +50,7 @@ struct FlowView: View {
     @State private var otpFocused = false
     @State private var showImporter = false
     @StateObject private var location = LocationAsk()
+    @ObservedObject private var toasts = TopToastCenter.shared
 
     private let api = IdentityClient()
 
@@ -72,8 +73,15 @@ struct FlowView: View {
             if sheet == "language" { languageSheet }
             if sheet == "environment", route == .auth { environmentSheet }
         }
+        .onAppear {
+            TopToastCenter.shared.anchor = route == .auth ? .statusBar : .topBar
+        }
         .onChange(of: route) { _, next in
             if next != .auth, sheet == "environment" { sheet = "" }
+            TopToastCenter.shared.anchor = next == .auth ? .statusBar : .topBar
+        }
+        .onDisappear {
+            TopToastCenter.shared.anchor = .topBar
         }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result {
@@ -117,7 +125,7 @@ struct FlowView: View {
         ScrollView {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
-                bundledImage("wordmark_small", 111, 28).padding(.top, 48)
+                bundledImage("wordmark_small", 111, 28).padding(.top, 48 + authLogoClearance(proxy.size.width))
                 Text("把课件或教材上传给AI，挖掘知识点生成题卡，每天完成一组题卡或与好友PK抢答题卡，强化知识点记忆")
                     .font(qlutchFont("NotoSansSC-Regular", 13))
                     .foregroundStyle(QlutchTone.footer)
@@ -765,6 +773,15 @@ struct FlowView: View {
             .shadow(color: QlutchTone.ink.opacity(0.08), radius: 8, y: offsetY)
         }
         .buttonStyle(.plain)
+    }
+
+    private func authLogoClearance(_ width: CGFloat) -> CGFloat {
+        let visible = toasts.current != nil && toasts.anchor == .statusBar
+        return TopToastLogic.authLogoClearance(
+            visible: visible,
+            heightDesign: toasts.laidOutHeight,
+            scale: TopToastLogic.scale(width)
+        )
     }
 
     private func bundledImage(_ name: String, _ width: CGFloat, _ height: CGFloat) -> some View {

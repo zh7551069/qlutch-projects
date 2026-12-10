@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -69,8 +70,17 @@ internal object TopToastCenter {
     private val main = Handler(Looper.getMainLooper())
     var revision by androidx.compose.runtime.mutableIntStateOf(0)
         private set
+    var anchor by androidx.compose.runtime.mutableStateOf(TopToastAnchor.TopBar)
+    var laidOutHeightDesign by androidx.compose.runtime.mutableFloatStateOf(TopToastLogic.ONE_LINE)
+        private set
     val current: TopToastNotice?
         get() = board.current
+
+    fun reportHeight(designPx: Float) {
+        if (designPx.isFinite() && designPx > 0f && designPx != laidOutHeightDesign) {
+            laidOutHeightDesign = designPx
+        }
+    }
 
     fun show(signal: TopToastSignal) {
         val run = {
@@ -125,10 +135,11 @@ internal fun TopToastHost() {
     val topInset = with(density) {
         WindowInsets.safeDrawing.only(WindowInsetsSides.Top).getTop(this).toDp()
     }
+    val chrome = topToastChrome(TopToastCenter.anchor)
     Box(
         Modifier
             .fillMaxSize()
-            .padding(top = topInset + topToastPx(TopToastLogic.TOP_BAR, scale).dp)
+            .padding(top = topInset + topToastPx(chrome, scale).dp)
             .clipToBounds(),
     ) {
         TopToastCard(
@@ -179,7 +190,11 @@ private fun TopToastCard(
     Row(
         modifier
             .width(topToastPx(TopToastLogic.BAR_WIDTH, scale).dp)
-            .onSizeChanged { heightPx = it.height }
+            .onSizeChanged {
+                heightPx = it.height
+                val design = it.height / (scale * density.density)
+                TopToastCenter.reportHeight(design)
+            }
             .graphicsLayer {
                 translationY = translationPx
                 alpha = frame.alpha
@@ -193,6 +208,7 @@ private fun TopToastCard(
                     alpha = TopToastLogic.SHADOW_ALPHA,
                 ),
             )
+            .background(Color.White, shape)
             .clip(shape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },

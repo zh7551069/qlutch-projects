@@ -190,14 +190,10 @@ class PublicComponentsPackTest {
 
         val home = repo("apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt")
         val iosHome = repo("apps/ios/Qlutch/Home/HomeScreen.swift")
-        val invite = home.substring(home.indexOf("private fun InviteCardView"), home.indexOf("private fun PkCardView"))
-        val pk = home.substring(home.indexOf("private fun PkCardView"), home.indexOf("private fun PkRound"))
-        assertTrue(invite.contains("mode = ChallengeMode.Online"))
-        assertFalse(invite.contains("progress = true"))
-        assertFalse(pk.contains("ChallengeCard"))
-        assertTrue(iosHome.contains("mode: .Online"))
-        val iosPk = iosHome.substring(iosHome.indexOf("private struct PkCardView"), iosHome.indexOf("private struct RecentCardView"))
-        assertFalse(iosPk.contains("ChallengeCard"))
+        assertFalse(home.contains("private fun InviteCardView"))
+        assertFalse(home.contains("private fun PkCardView"))
+        assertFalse(iosHome.contains("private struct PkCardView"))
+        assertFalse(iosHome.contains("mode: .Online"))
 
         val live = repo("apps/android/app/src/main/java/dev/qlutch/app/shell/LiveHomePage.kt")
         val iosLive = repo("apps/ios/Qlutch/Shell/LiveHomePage.swift")
