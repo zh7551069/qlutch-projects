@@ -162,6 +162,33 @@ class PublicSheetTest {
         assertFalse(harmonyApi.contains("captcha_id"))
     }
 
+    @Test
+    fun footerIsReservedWhenNoMinHeightSoTheBodyScrollsAndTheFooterStaysVisible() {
+        val sheet = source("ui/PublicSheet.kt")
+        // No minHeight but a footer (PackPick with heightCap): body gets weight(fill = false),
+        // so it is capped by the space left after header + footer, yet still shrinks to its content.
+        assertTrue(sheet.contains("val reserveFooter = !expandBody && footer != null"))
+        assertTrue(sheet.contains("reserveFooter -> Modifier.weight(1f, fill = false)"))
+        // minHeight path unchanged: body still fills remaining space.
+        assertTrue(sheet.contains("val expandBody = minSheet != null"))
+        assertTrue(sheet.contains("expandBody -> Modifier.weight(1f, fill = true)"))
+        // Only PackPick passes a footer on Android, so other PublicSheet callers keep the plain body.
+        val callers = repoFile("apps/android/app/src/main/java").walkTopDown()
+            .filter { it.isFile && it.extension == "kt" && it.name != "PublicSheet.kt" }
+            .filter { f ->
+                val t = f.readText()
+                val i = t.indexOf("PublicSheet(")
+                i >= 0 && t.substring(i, minOf(t.length, i + 1500)).contains("footer = {")
+            }
+            .map { it.name }
+            .sorted()
+            .toList()
+        assertEquals(listOf("LearnFlowSheet.kt"), callers)
+        val pick = repoFile("apps/android/app/src/main/java/dev/qlutch/app/shell/LearnFlowSheet.kt").readText()
+        assertTrue(pick.contains("heightCap = sheetCap"))
+        assertFalse(pick.contains("minHeight = sheetMin"))
+    }
+
     private fun repoFile(relative: String): File {
         var dir = File(System.getProperty("user.dir") ?: ".").absoluteFile
         var remaining = 8
