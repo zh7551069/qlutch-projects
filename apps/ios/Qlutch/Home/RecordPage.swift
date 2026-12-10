@@ -335,6 +335,7 @@ struct RecordPage: View {
 
     @State private var state: RecordState
     @State private var session = IosRecordSession()
+    @Environment(\.tabContentWidth) private var tabContentWidth
     @State private var uploadNonce = 0
     @State private var uploadPath = ""
     private let directory: URL
@@ -482,7 +483,8 @@ struct RecordPage: View {
     }
 
     private var permissionSheet: some View {
-        PublicSheet(
+        let scale = PublicScale.of(tabContentWidth)
+        return PublicSheet(
             onDismiss: { apply(.dim) },
             onClose: { apply(.close) },
             title: AnyView(
@@ -500,9 +502,8 @@ struct RecordPage: View {
                 }
                 Text(RecordPageLogic.copyPrivacy).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(RecordTone.muted).frame(maxWidth: .infinity)
                 action(RecordPageLogic.copyContinue, enabled: true) { apply(.continueTap) }
-                Button { apply(.later) } label: {
-                    Text(RecordPageLogic.copyLater).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(RecordTone.ink).frame(maxWidth: .infinity).padding(.vertical, 8)
-                }
+                ActionButton(type: .Text, label: RecordPageLogic.copyLater, scale: scale, action: { apply(.later) })
+                    .frame(maxWidth: .infinity)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

@@ -3,6 +3,7 @@ import SwiftUI
 struct MeHomePage: View {
     let accessToken: String
     @Binding var hidesDock: Bool
+    @Environment(\.tabContentWidth) private var tabContentWidth
     @State private var account = ShellAccount.empty
     @State private var tab = MeTab.activity
     @State private var place = MePlace.root
@@ -307,25 +308,35 @@ struct MeHomePage: View {
                 ink("每日 AI 建议和加题次数有限", "NotoSansSC-Regular", 14)
                 ShellPrimaryButton(label: "试用无限版") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
             }.padding(16).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 18)).padding(.horizontal, 16)
-            setting("邀请好友", "每邀请一位好友，即可获得 1,000 金币") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-            setting("联系我们", "") { place = .contact }
-            setting("帮助", "") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-            setting("加入我们的 Discord", "") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
+            let scale = PublicScale.of(tabContentWidth)
+            GroupedListSection(scale: scale) {
+                GroupedListRow(title: "邀请好友", trailing: .Chevron, subtitle: "每邀请一位好友，即可获得 1,000 金币", showLeading: false, scale: scale, onClick: { TopToastCenter.shared.showCapsule(ShellCopy.pending) })
+                GroupedListRow(title: "联系我们", trailing: .Chevron, showLeading: false, scale: scale, onClick: { place = .contact })
+                GroupedListRow(title: "帮助", trailing: .Chevron, showLeading: false, scale: scale, onClick: { TopToastCenter.shared.showCapsule(ShellCopy.pending) })
+                GroupedListRow(title: "加入我们的 Discord", trailing: .Chevron, showLeading: false, showDivider: false, scale: scale, onClick: { TopToastCenter.shared.showCapsule(ShellCopy.pending) })
+            }
+            .frame(maxWidth: .infinity)
             muted("账号设置").padding(.horizontal, 16)
-            setting("语言", MeHomeRules.localeLabel(locale)) { sheet = .language }
-            toggleRow("声音", $sound)
-            toggleRow("音乐", $music)
-            toggleRow("触感", $haptic)
-            setting("深色模式", "从商店解锁") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-            toggleRow("免打扰", $dnd)
-            toggleRow("邮件提醒", $mailNotice)
-            toggleRow("知识卡复习提醒", $reviewNotice)
-            toggleRow("知识包公开", $packPublic)
-            setting("字号", MeHomeRules.typeLabel(typeSize)) { sheet = .type }
-            setting("账号信息", "") { place = .account }
-            setting("登录与安全", "") { place = .security }
-            setting("退出登录", "") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-            setting("删除账号", "") { place = .deleteAccount }
+            GroupedListSection(scale: scale) {
+                GroupedListRow(title: "语言", trailing: .Value, valueText: MeHomeRules.localeLabel(locale), showLeading: false, scale: scale, onClick: { sheet = .language })
+                GroupedListRow(title: "声音", trailing: .Toggle, toggleOn: sound, showLeading: false, scale: scale, onToggle: { sound = $0 })
+                GroupedListRow(title: "音乐", trailing: .Toggle, toggleOn: music, showLeading: false, scale: scale, onToggle: { music = $0 })
+                GroupedListRow(title: "触感", trailing: .Toggle, toggleOn: haptic, showLeading: false, scale: scale, onToggle: { haptic = $0 })
+                GroupedListRow(title: "深色模式", trailing: .Value, valueText: "从商店解锁", showLeading: false, scale: scale, onClick: { TopToastCenter.shared.showCapsule(ShellCopy.pending) })
+                GroupedListRow(title: "免打扰", trailing: .Toggle, toggleOn: dnd, showLeading: false, scale: scale, onToggle: { dnd = $0 })
+                GroupedListRow(title: "邮件提醒", trailing: .Toggle, toggleOn: mailNotice, showLeading: false, scale: scale, onToggle: { mailNotice = $0 })
+                GroupedListRow(title: "知识卡复习提醒", trailing: .Toggle, toggleOn: reviewNotice, showLeading: false, scale: scale, onToggle: { reviewNotice = $0 })
+                GroupedListRow(title: "知识包公开", trailing: .Toggle, toggleOn: packPublic, showLeading: false, scale: scale, onToggle: { packPublic = $0 })
+                GroupedListRow(title: "字号", trailing: .Value, valueText: MeHomeRules.typeLabel(typeSize), showLeading: false, scale: scale, onClick: { sheet = .type })
+                GroupedListRow(title: "账号信息", trailing: .Chevron, showLeading: false, scale: scale, onClick: { place = .account })
+                GroupedListRow(title: "登录与安全", trailing: .Chevron, showLeading: false, scale: scale, onClick: { place = .security })
+                GroupedListRow(title: "退出登录", trailing: .Chevron, showLeading: false, showDivider: false, scale: scale, onClick: { TopToastCenter.shared.showCapsule(ShellCopy.pending) })
+            }
+            .frame(maxWidth: .infinity)
+            GroupedListSection(scale: scale) {
+                GroupedListRow(title: "删除账号", trailing: .Danger, showDivider: false, scale: scale, onClick: { place = .deleteAccount })
+            }
+            .frame(maxWidth: .infinity)
             HStack {
                 Button("隐私政策") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
                 Spacer()
@@ -335,21 +346,6 @@ struct MeHomePage: View {
             }
             .font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted).buttonStyle(.plain).padding(16)
         }
-    }
-
-    private func setting(_ title: String, _ value: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                ink(title)
-                Spacer()
-                muted(value, 14)
-                Text("›").foregroundStyle(ShellTone.muted)
-            }.padding(.horizontal, 16).padding(.vertical, 12)
-        }.buttonStyle(.plain)
-    }
-
-    private func toggleRow(_ title: String, _ binding: Binding<Bool>) -> some View {
-        HStack { ink(title); Spacer(); ShellToggle(on: binding) }.padding(.horizontal, 16)
     }
 
     private var contactBody: some View {
@@ -367,7 +363,10 @@ struct MeHomePage: View {
     private var accountBody: some View {
         VStack(alignment: .leading, spacing: 4) {
             nav("账号信息") { place = .settings }
-            setting("创作者设置", "") { place = .creator }
+            GroupedListSection(scale: PublicScale.of(tabContentWidth)) {
+                GroupedListRow(title: "创作者设置", trailing: .Chevron, showLeading: false, showDivider: false, scale: PublicScale.of(tabContentWidth), onClick: { place = .creator })
+            }
+            .frame(maxWidth: .infinity)
             muted("应用信息").padding(.horizontal, 16)
             info("用户 ID", account.userId)
             info("已安装应用版本", versionName)
@@ -393,7 +392,10 @@ struct MeHomePage: View {
     private var creatorBody: some View {
         VStack(alignment: .leading, spacing: 8) {
             nav("创作者设置") { place = .account }
-            setting("字号", MeHomeRules.typeLabel(typeSize)) { sheet = .type }
+            GroupedListSection(scale: PublicScale.of(tabContentWidth)) {
+                GroupedListRow(title: "字号", trailing: .Value, valueText: MeHomeRules.typeLabel(typeSize), showLeading: false, showDivider: false, scale: PublicScale.of(tabContentWidth), onClick: { sheet = .type })
+            }
+            .frame(maxWidth: .infinity)
             HStack {
                 VStack(alignment: .leading) {
                     ink("显示词标")

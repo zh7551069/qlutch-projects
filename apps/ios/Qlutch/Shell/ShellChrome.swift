@@ -133,6 +133,7 @@ struct ShellSecondaryButton: View {
 struct ShellSearchField: View {
     let placeholder: String
     @Binding var text: String
+    var onDismiss: (() -> Void)? = nil
     @Environment(\.tabContentWidth) private var tabContentWidth
     var body: some View {
         SearchCapsule(
@@ -141,6 +142,7 @@ struct ShellSearchField: View {
             onChange: { text = $0 },
             onClear: { text = "" },
             showClear: !text.isEmpty,
+            onDismiss: onDismiss,
             scale: PublicScale.of(tabContentWidth)
         )
     }

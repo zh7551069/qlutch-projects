@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -46,10 +47,13 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import dev.qlutch.app.ApiConfig
 import dev.qlutch.app.splash.ReduceMotion
+import dev.qlutch.app.ui.ActionButton
+import dev.qlutch.app.ui.ActionButtonType
 import dev.qlutch.app.ui.CircleIconButton
 import dev.qlutch.app.ui.CircleIconKind
 import dev.qlutch.app.ui.CircleIconMark
 import dev.qlutch.app.ui.PublicSheet
+import dev.qlutch.app.ui.publicContentScale
 import dev.qlutch.app.welcome.WelcomeType
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -224,8 +228,13 @@ internal fun RecordPage(
                 Box(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(brand).noRipple { apply(RecordEvent.Continue) }, contentAlignment = Alignment.Center) {
                     Text(RecordPageLogic.COPY_CONTINUE, color = Color.White, fontSize = 16.sp, fontFamily = WelcomeType.notoSemiBold, fontWeight = FontWeight.SemiBold)
                 }
-                Box(Modifier.fillMaxWidth().noRipple { apply(RecordEvent.Later) }, contentAlignment = Alignment.Center) {
-                    Text(RecordPageLogic.COPY_LATER, color = ink, fontSize = 16.sp, fontFamily = WelcomeType.notoSemiBold, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 8.dp))
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    ActionButton(
+                        type = ActionButtonType.Text,
+                        label = RecordPageLogic.COPY_LATER,
+                        onClick = { apply(RecordEvent.Later) },
+                        scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat()),
+                    )
                 }
             }
             }

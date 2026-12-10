@@ -401,7 +401,7 @@ private struct InviteCardView: View {
             packName: card.title,
             badge: true,
             badgeLabel: "邀请挑战",
-            progress: true,
+            mode: .Online,
             progressValue: CGFloat(card.fill),
             scale: PublicScale.of(tabContentWidth),
             onCta: onAccept

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import android.content.Intent
@@ -40,6 +42,9 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import dev.qlutch.app.ApiConfig
+import dev.qlutch.app.ui.PersonCard
+import dev.qlutch.app.ui.PersonCardLayout
+import dev.qlutch.app.ui.publicContentScale
 import dev.qlutch.app.relayFailure
 import dev.qlutch.app.home.HomeArt
 import dev.qlutch.app.home.HomeDockMetrics
@@ -574,8 +579,7 @@ private fun SearchBody(
     val shown = chats.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) || it.preview.contains(query, ignoreCase = true) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { ShellSearchField(query, "搜索聊天", onQuery) }
-            Text("取消", color = ShellTone.brand, fontFamily = shellSemi, fontSize = 15.sp, modifier = rememberQuietClick(onClose).padding(start = 12.dp))
+            ShellSearchField(query, "搜索聊天", onQuery, onDone = onDone, onDismiss = onClose)
         }
         shown.forEach { chat -> ChatRow(chat, onOpen = { onChat(chat) }, onWave = {}) }
         Spacer(Modifier.weight(1f))
@@ -683,19 +687,22 @@ private fun FindBody(
         }
         Text("查找好友", color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         Text("剩余邀请 3/3", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
+        val findScale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
         people.forEach { person ->
-            Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).clip(CircleShape).background(ShellTone.chip), contentAlignment = Alignment.Center) {
-                    Text(person.name.take(1), color = ShellTone.ink, fontFamily = shellBold)
-                }
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(person.name, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
-                    Text(person.mutual, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
-                }
-                Box(
-                    rememberQuietClick(onPerson).height(32.dp).clip(RoundedCornerShape(16.dp)).background(ShellTone.brand).padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Text("邀请", color = ShellTone.white, fontFamily = shellSemi, fontSize = 13.sp) }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                PersonCard(
+                    layout = PersonCardLayout.ListRow,
+                    name = person.name,
+                    subtitle = person.mutual,
+                    ctaLabel = "邀请",
+                    onCta = onPerson,
+                    scale = findScale,
+                    avatar = {
+                        Box(Modifier.fillMaxSize().background(ShellTone.chip), contentAlignment = Alignment.Center) {
+                            Text(person.name.take(1), color = ShellTone.ink, fontFamily = shellBold)
+                        }
+                    },
+                )
             }
         }
         if (!expanded) {
