@@ -78,6 +78,27 @@ func publicSheetMaxHeight(contentWidth: CGFloat, viewportHeight: CGFloat) -> CGF
     return min(canvas, viewport)
 }
 
+/// TallFlowCard visible height: viewport minus top inset 80×(width/390).
+func tallFlowVisibleHeight(contentWidth: CGFloat, viewportHeight: CGFloat) -> CGFloat {
+    let width = contentWidth.isFinite && contentWidth > 0 ? contentWidth : PublicSheetSpec.width
+    let scale = width / PublicSheetSpec.width
+    let viewport = viewportHeight.isFinite && viewportHeight > 0 ? viewportHeight : 0
+    return max(0, viewport - 80 * scale)
+}
+
+/// When minHeight exceeds the normal canvas max, allow growth up to the viewport only for that caller.
+func publicSheetClampHeight(contentWidth: CGFloat, viewportHeight: CGFloat, minHeight: CGFloat?) -> (min: CGFloat?, max: CGFloat) {
+    let baseMax = publicSheetMaxHeight(contentWidth: contentWidth, viewportHeight: viewportHeight)
+    let viewport = viewportHeight.isFinite && viewportHeight > 0 ? viewportHeight : baseMax
+    guard let minHeight, minHeight.isFinite, minHeight > 0 else {
+        return (nil, baseMax)
+    }
+    let minH = min(minHeight, viewport)
+    // When min exceeds the canvas max, open the ceiling to the viewport for this caller only.
+    let maxH = minH > baseMax ? viewport : baseMax
+    return (minH, max(maxH, minH))
+}
+
 struct PublicScrim: View {
     var onDismiss: () -> Void
     var dismissEnabled = true
@@ -105,6 +126,8 @@ struct PublicSheet<Content: View>: View {
     var title: AnyView? = nil
     var footer: AnyView? = nil
     var bottomInset: CGFloat = 0
+    /// Optional floor so a short body (e.g. PackPick) can match TallFlowCard height.
+    var minHeight: CGFloat? = nil
     @ViewBuilder var content: () -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var origin: Date? = nil
@@ -115,7 +138,13 @@ struct PublicSheet<Content: View>: View {
     var body: some View {
         GeometryReader { proxy in
             let scale = PublicScale.of(proxy.size.width)
-            let maxSheet = publicSheetMaxHeight(contentWidth: proxy.size.width, viewportHeight: proxy.size.height)
+            let clamped = publicSheetClampHeight(
+                contentWidth: proxy.size.width,
+                viewportHeight: proxy.size.height,
+                minHeight: minHeight
+            )
+            let maxSheet = clamped.max
+            let minSheet = clamped.min
             let motionDone = reduceMotion || (origin.map { Date().timeIntervalSince($0) * 1000 >= PublicSheetSpec.settleMs } ?? false)
             TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: motionDone)) { timeline in
                 let elapsed = sheetElapsed(at: timeline.date)
@@ -125,6 +154,7 @@ struct PublicSheet<Content: View>: View {
                 let headerH = showHeader ? PublicSheetSpec.header * scale : 0
                 let chrome = (PublicSheetSpec.padTop + PublicSheetSpec.padBottom) * scale + headerH + footerHeight
                 let maxContent = max(0, maxSheet - chrome)
+                let minContent = max(0, (minSheet ?? 0) - chrome)
                 ZStack(alignment: .bottom) {
                     Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
                         .opacity(0.4)
@@ -132,7 +162,12 @@ struct PublicSheet<Content: View>: View {
                         .ignoresSafeArea()
                         .contentShape(Rectangle())
                         .onTapGesture { if dismissOnScrim { onDismiss() } }
-                    sheetBody(scale: scale, maxContent: maxContent, showHeader: showHeader)
+                    sheetBody(
+                        scale: scale,
+                        maxContent: maxContent,
+                        minContent: minContent,
+                        showHeader: showHeader
+                    )
                         .frame(width: PublicSheetSpec.width * scale)
                         .padding(.bottom, bottomInset)
                         .background(Color.white, in: sheetShape(scale))
@@ -158,7 +193,7 @@ struct PublicSheet<Content: View>: View {
         .onPreferenceChange(PublicSheetHeightKey.self) { sheetHeight = $0 }
         .onPreferenceChange(PublicSheetContentHeightKey.self) { value in
             contentHeight = value
-            if origin == nil && value > 0 { origin = Date() }
+            if origin == nil && (value > 0 || minHeight != nil) { origin = Date() }
         }
         .onPreferenceChange(PublicSheetFooterHeightKey.self) { footerHeight = $0 }
     }
@@ -170,7 +205,13 @@ struct PublicSheet<Content: View>: View {
     }
 
     @ViewBuilder
-    private func sheetBody(scale: CGFloat, maxContent: CGFloat, showHeader: Bool) -> some View {
+    private func sheetBody(scale: CGFloat, maxContent: CGFloat, minContent: CGFloat, showHeader: Bool) -> some View {
+        let scrollHeight: CGFloat? = {
+            if contentHeight == 0 {
+                return minContent > 0 ? minContent : nil
+            }
+            return max(min(contentHeight, maxContent), minContent)
+        }()
         VStack(spacing: 0) {
             if showHeader {
                 ZStack(alignment: .topLeading) {
@@ -197,8 +238,8 @@ struct PublicSheet<Content: View>: View {
                         }
                     )
             }
-            .scrollDisabled(contentHeight <= maxContent + 0.5)
-            .frame(height: contentHeight == 0 ? nil : min(contentHeight, maxContent))
+            .scrollDisabled(contentHeight <= (scrollHeight ?? maxContent) + 0.5)
+            .frame(height: scrollHeight)
             if let footer {
                 footer
                     .background(

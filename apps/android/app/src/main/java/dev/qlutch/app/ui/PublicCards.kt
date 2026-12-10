@@ -53,8 +53,8 @@ import androidx.compose.ui.unit.dp
  * - [PackLayout] HorizontalCard / ListRow / ChatPreview / ListRowRing. [PackOwner] Mine / Others.
  *   [KnowledgePack]: layout, owner, title, meta, accent, author, onOpen, onMenu, onClose,
  *   progressPercent. ListRow + Mine draws [FacetedProgressRing] at design size 26, under the
- *   more mark. ListRowRing draws only that ring at 52, vertically centered, 16 from the right edge.
- *   [accent] is the left bar.
+ *   more mark. ListRowRing draws only that ring at 64, vertically centered, 16 from the right edge;
+ *   row height 92 (ListRow stays 78). [accent] is the left bar.
  *   [scale] is the caller's one conversion. Meta is the caller's string; use [knowledgePackMeta].
  * - [ChallengeCard]: mode Online draws the bottom bar (0 fill still shows the track);
  *   Initiate draws none. Default mode is Initiate. ctaLabel default "开打" on a Secondary
@@ -78,8 +78,8 @@ internal enum class PackOwner { Mine, Others }
 /** 05 list-row slot. The caller converts this once through [scale]. */
 private const val PACK_RING_DESIGN = 26f
 
-/** ListRowRing frame. Twice the list-row slot, still inside the 78 row. */
-private const val PACK_RING_LARGE = 52f
+/** ListRowRing frame. Matches continue-learn NextPointCard left ring (64). */
+private const val PACK_RING_LARGE = 64f
 
 @Composable
 internal fun RankEntryCard(
@@ -142,7 +142,8 @@ internal fun KnowledgePack(
     val width = if (layout == PackLayout.HorizontalCard) 280f else 358f
     val height = when (layout) {
         PackLayout.HorizontalCard -> 96f
-        PackLayout.ListRow, PackLayout.ListRowRing -> 78f
+        PackLayout.ListRow -> 78f
+        PackLayout.ListRowRing -> 92f
         PackLayout.ChatPreview -> 64f
     }
     val radius = if (layout == PackLayout.ChatPreview) 20f else 24f

@@ -138,6 +138,8 @@ private fun Shell(accessToken: String) {
     var selectedPackId by remember { mutableStateOf<String?>(null) }
     var catalogPacks by remember { mutableStateOf<List<CatalogPack>>(emptyList()) }
     var learnMode by remember { mutableStateOf(LearnMode.Memory) }
+    var openPointPickOnArrive by remember { mutableStateOf(false) }
+    var returnToPackPick by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     val remote = remember { ShellRemote() }
     fun showDevNotice() { dev.qlutch.app.ui.showCapsule(ShellCopy.pendingDev) }
@@ -190,7 +192,27 @@ private fun Shell(accessToken: String) {
         if (!linked.isNullOrEmpty() && accessToken.isNotEmpty()) {
             PackPage(accessToken, linked, onLeave = { PackLink.clear() }, onAuthExpired = onAuthExpired)
         } else if (!openedPack.isNullOrEmpty() && accessToken.isNotEmpty()) {
-            PackPage(accessToken, openedPack.orEmpty(), onLeave = { openedPack = null }, onAuthExpired = onAuthExpired)
+            PackPage(
+                accessToken = accessToken,
+                packId = openedPack.orEmpty(),
+                onLeave = {
+                    openedPack = null
+                    openPointPickOnArrive = false
+                    returnToPackPick = false
+                },
+                onAuthExpired = onAuthExpired,
+                autoOpenPointPick = openPointPickOnArrive,
+                onAutoOpenPointPickConsumed = { openPointPickOnArrive = false },
+                onPointPickBack = if (returnToPackPick) {
+                    {
+                        openedPack = null
+                        packPickOpen = true
+                        returnToPackPick = false
+                    }
+                } else {
+                    null
+                },
+            )
         } else if (selected == 0) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 HomeV1Screen(
@@ -258,7 +280,21 @@ private fun Shell(accessToken: String) {
                 packs = catalogPacks.map { PackPickItem(it.pack_id, it.title, it.color, it.card_count.toInt()) },
                 selectedId = selectedPackId,
                 onSelect = { selectedPackId = it },
-                onStart = { showDevNotice() },
+                onStart = {
+                    val id = LearnFlowLogic.resolveStartPackId(
+                        selectedPackId,
+                        catalogPacks.firstOrNull()?.pack_id,
+                    )
+                    if (id.isNullOrEmpty()) {
+                        showDevNotice()
+                    } else {
+                        packPickOpen = false
+                        returnToPackPick = true
+                        openPointPickOnArrive = true
+                        openedPack = id
+                        learnFlowHaptics(haptics)
+                    }
+                },
                 onDismiss = { packPickOpen = false },
             )
         }

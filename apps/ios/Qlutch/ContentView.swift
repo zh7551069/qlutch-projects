@@ -71,6 +71,8 @@ struct RootView: View {
     @State private var packPickOpen = false
     @State private var selectedPackId: String? = nil
     @State private var catalogPacks: [CatalogPack] = []
+    @State private var openPointPickOnArrive = false
+    @State private var returnToPackPick = false
     @State private var learnMode = LearnMode.memory
     @State private var hidesDock = false
     @State private var tabContentWidth: CGFloat = 390
@@ -106,7 +108,22 @@ struct RootView: View {
             if let packId, !accessToken.isEmpty {
                 PackPage(accessToken: accessToken, packId: packId, onLeave: { self.packId = nil })
             } else if let openedPack, !accessToken.isEmpty {
-                PackPage(accessToken: accessToken, packId: openedPack, onLeave: { self.openedPack = nil })
+                PackPage(
+                    accessToken: accessToken,
+                    packId: openedPack,
+                    onLeave: {
+                        self.openedPack = nil
+                        openPointPickOnArrive = false
+                        returnToPackPick = false
+                    },
+                    autoOpenPointPick: openPointPickOnArrive,
+                    onAutoOpenPointPickConsumed: { openPointPickOnArrive = false },
+                    onPointPickBack: returnToPackPick ? {
+                        self.openedPack = nil
+                        learnFlowAnimate { packPickOpen = true }
+                        returnToPackPick = false
+                    } : nil
+                )
             }
             if beginOpen && tab == .home && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil {
                 LearnModeSheet(
@@ -137,7 +154,21 @@ struct RootView: View {
                     packs: catalogPacks.map { PackPickItem(id: $0.pack_id, title: $0.title, barHex: $0.color, cardCount: Int($0.card_count)) },
                     selectedId: selectedPackId,
                     onSelect: { selectedPackId = $0 },
-                    onStart: { showDevNotice() },
+                    onStart: {
+                        let id = LearnFlowLogic.resolveStartPackId(
+                            selectedId: selectedPackId,
+                            firstId: catalogPacks.first?.pack_id
+                        )
+                        guard let id else {
+                            showDevNotice()
+                            return
+                        }
+                        packPickOpen = false
+                        returnToPackPick = true
+                        openPointPickOnArrive = true
+                        openedPack = id
+                        learnFlowHaptic()
+                    },
                     onDismiss: { learnFlowAnimate { packPickOpen = false } }
                 )
                 .transition(.move(edge: .bottom).combined(with: .opacity))

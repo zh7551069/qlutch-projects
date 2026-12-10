@@ -318,8 +318,10 @@ class PackPageLogicTest {
         assertFalse(gradle.contains("47.93.180.37"))
         val home = repoFile("apps/android/app/src/main/java/dev/qlutch/app/MainActivity.kt").readText()
         val iosHome = repoFile("apps/ios/Qlutch/ContentView.swift").readText()
-        assertTrue(home.contains("onStart = { beginNotice = true }"))
-        assertTrue(iosHome.contains("onStart: { beginNotice = true }"))
+        assertTrue(home.contains("LearnFlowLogic.resolveStartPackId"))
+        assertTrue(home.contains("openPointPickOnArrive = true"))
+        assertTrue(iosHome.contains("LearnFlowLogic.resolveStartPackId"))
+        assertTrue(iosHome.contains("openPointPickOnArrive = true"))
     }
 
     private fun md5(bytes: ByteArray): String {

@@ -63,7 +63,9 @@ import dev.qlutch.app.ui.CircleIconMark
 import dev.qlutch.app.ui.KnowledgePack
 import dev.qlutch.app.ui.PackLayout
 import dev.qlutch.app.ui.PackOwner
+import dev.qlutch.app.ui.FacetedProgressRing
 import dev.qlutch.app.ui.PublicSheet
+import dev.qlutch.app.ui.tallFlowVisibleHeight
 import dev.qlutch.app.ui.SearchCapsule
 import dev.qlutch.app.ui.designDp
 import dev.qlutch.app.ui.publicContentScale
@@ -283,7 +285,7 @@ internal data class PackPickItem(
 )
 
 /// 弹层B 选择知识包。数据 = GET /v1/knowledge/catalog/mine；包级进度无接口，环画 0。
-/// 壳是 01 PublicSheet，卡是 05 KnowledgePack ListRowRing（仅 52 环，无三个点）。
+/// 壳是 01 PublicSheet（最小高度对齐 TallFlowCard），卡是 05 KnowledgePack ListRowRing（64 环，无三个点）。
 @Composable
 internal fun PackPickSheet(
     packs: List<PackPickItem>,
@@ -296,12 +298,15 @@ internal fun PackPickSheet(
     val context = LocalContext.current
     val reduce = remember { ReduceMotion.isEnabled(context) }
     val widthDp = LocalConfiguration.current.screenWidthDp.toFloat().coerceAtLeast(1f)
+    val heightDp = LocalConfiguration.current.screenHeightDp.toFloat().coerceAtLeast(1f)
     val scale = publicContentScale(widthDp)
+    val sheetMin = tallFlowVisibleHeight(widthDp, heightDp).dp
     val filtered = packs.filter { LearnFlowLogic.matches(it.title, query) }
     PublicSheet(
         onDismiss = onDismiss,
         reduceMotion = reduce,
         onClose = onDismiss,
+        minHeight = sheetMin,
         title = {
             Text(
                 ShellCopy.pickPack,
@@ -442,7 +447,11 @@ private fun NextPointCard(item: PointPickItem, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        LearnFlowRing(item.progress)
+        FacetedProgressRing(
+            size = 64.dp,
+            progress = item.progress ?: 0,
+            showsLabel = item.progress != null,
+        )
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(item.title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp, maxLines = 1)
             Text(LearnFlowLogic.cardLine(item.cardCount), color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)

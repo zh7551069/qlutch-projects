@@ -6,13 +6,14 @@ enum PackOwner { case Mine, Others }
 
 /// 05 list-row slot. The caller converts this once through `scale`.
 private let packRingDesign: CGFloat = 26
-/// ListRowRing frame. Twice the list-row slot, still inside the 78 row.
-private let packRingLarge: CGFloat = 52
+/// ListRowRing frame. Matches continue-learn NextPointCard left ring (64).
+private let packRingLarge: CGFloat = 64
 
 private func packCardHeight(_ layout: PackLayout) -> CGFloat {
     switch layout {
     case .HorizontalCard: return 96
-    case .ListRow, .ListRowRing: return 78
+    case .ListRow: return 78
+    case .ListRowRing: return 92
     case .ChatPreview: return 64
     }
 }
