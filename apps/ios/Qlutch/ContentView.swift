@@ -62,6 +62,7 @@ struct RootView: View {
 
     @State private var tab = ShellTab.home
     @State private var homeDrawer = false
+    @State private var openMeSettingsToken = 0
     @State private var homeImport = false
     @State private var homeSchool = false
     @State private var packId: String? = nil
@@ -92,12 +93,16 @@ struct RootView: View {
                         onDrawerChange: { homeDrawer = $0 },
                         onImportChange: { homeImport = $0 },
                         onSchoolChange: { homeSchool = $0 },
-                        onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); learnFlowAnimate { beginOpen = true } } }
+                        onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); learnFlowAnimate { beginOpen = true } } },
+                        onOpenSettings: {
+                            tab = .profile
+                            openMeSettingsToken += 1
+                        }
                     )
                 case .live:
                     LiveHomePage(accessToken: accessToken)
                 case .profile:
-                    MeHomePage(accessToken: accessToken, hidesDock: $hidesDock)
+                    MeHomePage(accessToken: accessToken, hidesDock: $hidesDock, openSettingsToken: openMeSettingsToken)
                 case .packs:
                     PackHomePage(accessToken: accessToken, onLive: { tab = .live }, onOpenPack: { openedPack = $0 })
                 case .friends:

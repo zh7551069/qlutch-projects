@@ -130,6 +130,7 @@ class MainActivity : ComponentActivity() {
 private fun Shell(accessToken: String) {
     var selected by remember { mutableStateOf(0) }
     var homeDrawer by remember { mutableStateOf(false) }
+    var openMeSettingsToken by remember { mutableStateOf(0) }
     var homeImport by remember { mutableStateOf(false) }
     var homeSchool by remember { mutableStateOf(false) }
     var beginOpen by remember { mutableStateOf(false) }
@@ -223,6 +224,10 @@ private fun Shell(accessToken: String) {
                     onSchoolChange = { homeSchool = it },
                     onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },
                     onOpenPack = openPack,
+                    onOpenSettings = {
+                        selected = 4
+                        openMeSettingsToken += 1
+                    },
                     onAuthExpired = onAuthExpired,
                 )
             }
@@ -236,6 +241,7 @@ private fun Shell(accessToken: String) {
                 versionCode = BuildConfig.VERSION_CODE.toString(),
                 onDockHidden = { hideDock = it },
                 onAuthExpired = onAuthExpired,
+                openSettingsToken = openMeSettingsToken,
             )
         } else if (selected == 2) {
             PackHomePage(bottomInset, accessToken, onLive = { selected = 1 }, onOpenPack = openPack, onAuthExpired = onAuthExpired)

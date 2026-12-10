@@ -75,10 +75,14 @@ internal fun MeHomePage(
     versionCode: String,
     onDockHidden: (Boolean) -> Unit,
     onAuthExpired: (String) -> Unit = {},
+    openSettingsToken: Int = 0,
 ) {
     var account by remember { mutableStateOf(ShellAccount.empty()) }
     var tab by remember { mutableStateOf(MeTab.Activity) }
     var place by remember { mutableStateOf(MePlace.Root) }
+    LaunchedEffect(openSettingsToken) {
+        if (openSettingsToken > 0) place = MePlace.Settings
+    }
     var sheet by remember { mutableStateOf(MeSheet.None) }
     var typeSize by remember { mutableStateOf(TypeSize.Default) }
     var locale by remember { mutableStateOf("") }

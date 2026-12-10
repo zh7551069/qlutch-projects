@@ -3,6 +3,8 @@ package dev.qlutch.app.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,7 +70,7 @@ import androidx.compose.ui.unit.dp
  * - [PageTopBar]: title, leading circle button, trailing 40 slot. 358 by 56.
  * - [RankKind] Medal1 / Medal2 / Medal3 / Rank / Self. [RankRow]: kind, name, experience,
  *   avatar, rankLabel, onClick. Self is 64 tall on a lavender ground; the others are 52.
- * - [PublicSidebar]: accountName, avatar, items, historyTitle, history items, onSearch, onClose.
+ * - [PublicSidebar]: accountName, avatar, items, historyTitle, history items, onSearch, onClose. Width 312. Flat rows (no chevron / row stroke). History scrolls; account chip stays put; chip has inset stroke only.
  */
 
 internal enum class PackLayout { HorizontalCard, ListRow, ChatPreview, ListRowRing }
@@ -914,6 +916,7 @@ internal fun PublicSidebar(
 ) {
     val d = { px: Float -> designDp(px, scale) }
     val chipShape = RoundedCornerShape(d(22f))
+    val historyScroll = rememberScrollState()
     Box(modifier.fillMaxSize()) {
         Box(
             Modifier
@@ -928,7 +931,7 @@ internal fun PublicSidebar(
         Column(
             Modifier
                 .align(Alignment.CenterStart)
-                .width(d(300f))
+                .width(d(312f))
                 .fillMaxHeight()
                 .dropShadow(
                     RectangleShape,
@@ -942,59 +945,48 @@ internal fun PublicSidebar(
                 )
                 .background(PublicTone.white)
                 .padding(start = d(16f), end = d(12f), top = d(20f) + safeTop, bottom = d(20f) + safeBottom),
-            verticalArrangement = Arrangement.spacedBy(d(8f)),
             horizontalAlignment = Alignment.Start,
         ) {
             Box(Modifier.height(d(28f)).width(d(111f))) { wordmark() }
+            Spacer(Modifier.height(d(25f)))
             items.forEach { entry ->
-                PublicListRow(
-                    kind = if (entry.subtitle.isNullOrEmpty()) ListRowKind.Chevron else ListRowKind.ChevronSub,
-                    title = entry.title,
-                    subtitle = entry.subtitle,
-                    onClick = entry.onClick,
-                    icon = entry.icon,
-                    scale = scale,
-                    matchParentWidth = true,
-                )
+                SidebarFlatRow(entry = entry, scale = scale)
             }
+            Spacer(Modifier.height(d(15f)))
             Row(
-                Modifier.padding(top = d(8f)),
+                Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(d(8f)),
             ) {
-                Text(historyTitle, style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start))
-                CircleIconButton(
-                    onClick = onSearch,
-                    style = CircleIconStyle.Ghost,
-                    scale = scale,
-                    icon = { CircleIconMark(CircleIconKind.Search, Modifier.fillMaxSize()) },
+                Text(
+                    historyTitle,
+                    style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start),
+                    modifier = Modifier.weight(1f),
                 )
+                Box(
+                    Modifier
+                        .size(d(20f))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onSearch,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PublicIconMark(PublicIcon.Search, Modifier.fillMaxSize())
+                }
             }
-            history.forEach { entry ->
-                PublicListRow(
-                    kind = if (entry.subtitle.isNullOrEmpty()) ListRowKind.Chevron else ListRowKind.ChevronSub,
-                    title = entry.title,
-                    subtitle = entry.subtitle,
-                    onClick = entry.onClick,
-                    icon = entry.icon,
-                    scale = scale,
-                    matchParentWidth = true,
-                )
+            Column(
+                Modifier
+                    .weight(1f, fill = true)
+                    .fillMaxWidth()
+                    .verticalScroll(historyScroll),
+            ) {
+                history.forEach { entry ->
+                    SidebarFlatRow(entry = entry, scale = scale)
+                }
             }
-            Spacer(Modifier.weight(1f))
             Row(
                 Modifier
-                    .wrapContentWidth(Alignment.Start)
-                    .dropShadow(
-                        chipShape,
-                        Shadow(
-                            radius = d(12f),
-                            spread = 0.dp,
-                            offset = DpOffset(0.dp, d(4f)),
-                            color = PublicTone.navy,
-                            alpha = 0.08f,
-                        ),
-                    )
                     .background(PublicTone.white, chipShape)
                     .drawWithContent {
                         drawContent()
@@ -1017,6 +1009,45 @@ internal fun PublicSidebar(
                     accountName,
                     modifier = Modifier.weight(1f, fill = false),
                     style = publicText(14f * scale, PublicTone.ink, PublicBold, TextAlign.Start),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SidebarFlatRow(
+    entry: SidebarEntry,
+    scale: Float,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    val hasSub = !entry.subtitle.isNullOrEmpty()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = entry.onClick,
+            )
+            .padding(vertical = d(12f)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(d(12f)),
+    ) {
+        Box(Modifier.size(d(36f)), contentAlignment = Alignment.Center) { entry.icon() }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(2f))) {
+            Text(
+                entry.title,
+                style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start, 22f * scale),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (hasSub) {
+                Text(
+                    entry.subtitle!!,
+                    style = publicText(12f * scale, PublicTone.muted, PublicRegular, TextAlign.Start, 16f * scale),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

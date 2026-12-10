@@ -52,6 +52,7 @@ enum PublicRaster: String {
     case coin, gamepad, joystick, sprout
     case studyGroup = "study-group"
     case chatBubbles = "chat-bubbles"
+    case histChat = "hist-chat"
     case pack, lion, panda, penguin, monkey, wordmark
 }
 
