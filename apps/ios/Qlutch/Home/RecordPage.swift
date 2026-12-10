@@ -484,14 +484,17 @@ struct RecordPage: View {
 
     private var permissionSheet: some View {
         let scale = PublicScale.of(tabContentWidth)
-        return ZStack(alignment: .bottom) {
-            RecordTone.dim.ignoresSafeArea().onTapGesture { apply(.dim) }
+        return PublicSheet(
+            onDismiss: { apply(.dim) },
+            onClose: { apply(.close) },
+            title: AnyView(
+                Text(RecordPageLogic.copySheetTitle)
+                    .font(qlutchFont("NotoSansSC-ExtraBold", 17))
+                    .foregroundStyle(RecordTone.ink)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            )
+        ) {
             VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Color.clear.frame(width: 40, height: 40)
-                    Text(RecordPageLogic.copySheetTitle).font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(RecordTone.ink).frame(maxWidth: .infinity)
-                    CircleIconButton(action: { apply(.close) }) { CircleIconMark(kind: .Close) }
-                }
                 Text(RecordPageLogic.permissionCopy(state.packTitle)).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(RecordTone.ink)
                 if state.denied {
                     Text(RecordPageLogic.copySettings).font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(RecordTone.slate)
@@ -502,10 +505,7 @@ struct RecordPage: View {
                 ActionButton(type: .Text, label: RecordPageLogic.copyLater, scale: scale, action: { apply(.later) })
                     .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 16)
-            .padding(.bottom, 28)
-            .background(.white, in: RoundedRectangle(cornerRadius: 28))
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -634,7 +634,6 @@ private enum RecordTone {
     static let line = Color(red: 225 / 255, green: 232 / 255, blue: 240 / 255)
     static let ring = Color(red: 226 / 255, green: 227 / 255, blue: 231 / 255)
     static let well = Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255)
-    static let dim = Color(red: 23 / 255, green: 23 / 255, blue: 51 / 255).opacity(0.45)
 }
 
 private enum RecordRemoteResult { case accepted(String), failed }

@@ -461,8 +461,7 @@ private fun Badge(text: String) {
 @Composable
 private fun EditSheet(name: String, color: Int, onName: (String) -> Unit, onColor: (Int) -> Unit, onSave: () -> Unit, onDismiss: () -> Unit) {
     val swatches = listOf(ShellTone.greenBar, ShellTone.brand, Color(0xFF2F6BFF), Color(0xFFFF8A3D), Color(0xFFE255A1), Color(0xFF20244A))
-    ShellSheet(tall = false, onDismiss = onDismiss) {
-        SheetTitle("编辑知识包", onDismiss)
+    ShellSheet(tall = false, onDismiss = onDismiss, onClose = onDismiss, title = "编辑知识包") {
         Text("知识包名称", color = ShellTone.muted, fontFamily = shellSemi, fontSize = 13.sp)
         Spacer(Modifier.height(8.dp))
         ShellSearchField(name, "知识包名称", onName)
@@ -485,8 +484,7 @@ private fun EditSheet(name: String, color: Int, onName: (String) -> Unit, onColo
 
 @Composable
 private fun PackShareSheet(allowEdit: Boolean, onAllow: (Boolean) -> Unit, onShare: () -> Unit, onDismiss: () -> Unit) {
-    ShellSheet(tall = true, onDismiss = onDismiss) {
-        SheetTitle("分享知识包", onDismiss)
+    ShellSheet(tall = true, onDismiss = onDismiss, onClose = onDismiss, title = "分享知识包") {
         Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("分享时允许编辑", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 15.sp, modifier = Modifier.weight(1f))
             ShellToggle(allowEdit, onAllow)
@@ -519,8 +517,7 @@ private fun SharePerson(name: String, sub: String, onShare: () -> Unit) {
 @Composable
 private fun MoveSheet(rows: List<DemoDeck>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    ShellSheet(tall = true, onDismiss = onDismiss) {
-        SheetTitle("选择知识包", onDismiss)
+    ShellSheet(tall = true, onDismiss = onDismiss, onClose = onDismiss, title = "选择知识包") {
         ShellSearchField(query, "搜索我的知识包", { query = it })
         Spacer(Modifier.height(8.dp))
         rows.filter { query.isBlank() || it.title.contains(query, ignoreCase = true) }.forEach { deck ->
@@ -537,8 +534,7 @@ private fun MoveSheet(rows: List<DemoDeck>, onPick: (String) -> Unit, onDismiss:
 
 @Composable
 private fun CopySheet(name: String, onName: (String) -> Unit, onCopy: () -> Unit, onDismiss: () -> Unit) {
-    ShellSheet(tall = false, onDismiss = onDismiss) {
-        SheetTitle("复制知识包", onDismiss)
+    ShellSheet(tall = false, onDismiss = onDismiss, onClose = onDismiss, title = "复制知识包") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("在：", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 15.sp)
             Text(ShellCopy.mineTab, color = ShellTone.ink, fontFamily = shellBold, fontSize = 15.sp)
@@ -562,8 +558,7 @@ private fun ArchiveSheet(onArchive: () -> Unit, onDismiss: () -> Unit) {
 @Composable
 private fun OptionSheet(title: String, options: List<String>, picked: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    ShellSheet(tall = true, onDismiss = onDismiss) {
-        SheetTitle(title, onDismiss)
+    ShellSheet(tall = true, onDismiss = onDismiss, onClose = onDismiss, title = title) {
         ShellSearchField(query, "搜索", { query = it })
         Column {
             options.filter { query.isBlank() || it.contains(query) }.forEach { option ->
@@ -580,13 +575,7 @@ private fun SchoolSheet(schools: List<CatalogSchoolOption>, onPick: (CatalogScho
         query.isBlank() || row.name.contains(query, ignoreCase = true) || (row.street?.contains(query, ignoreCase = true) == true)
     }
     val tints = listOf(Color(0xFF8B1E3F), Color(0xFF1F7A4D), Color(0xFF8C1D2C), Color(0xFF1B4F9C), Color(0xFFE23B2F), Color(0xFF1A3F73))
-    ShellSheet(tall = true, onDismiss = onDismiss) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(ShellCopy.schoolTitle, color = ShellTone.ink, fontFamily = shellBold, fontSize = 20.sp, modifier = Modifier.weight(1f))
-            Box(rememberQuietClick(onDismiss).size(32.dp), contentAlignment = Alignment.Center) {
-                Text("×", color = ShellTone.ink, fontSize = 22.sp)
-            }
-        }
+    ShellSheet(tall = true, onDismiss = onDismiss, onClose = onDismiss, title = ShellCopy.schoolTitle, titleSize = 20f) {
         Spacer(Modifier.height(12.dp))
         ShellSearchField(query, ShellCopy.schoolSearch, { query = it })
         Spacer(Modifier.height(8.dp))

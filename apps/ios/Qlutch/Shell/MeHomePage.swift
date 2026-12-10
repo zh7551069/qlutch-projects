@@ -486,14 +486,39 @@ struct MeHomePage: View {
         .clipShape(Circle())
     }
 
+    private var meSheetTitle: String {
+        switch sheet {
+        case .none: return ""
+        case .avatar: return "编辑头像"
+        case .name: return "姓名"
+        case .age: return "年龄"
+        case .country: return "国家"
+        case .school: return "你在哪所学校就读？"
+        case .grade: return "年级"
+        case .language: return "语言"
+        case .type: return "字号"
+        case .phone: return "手机号"
+        case .addEmail: return "添加邮箱"
+        case .editEmail: return "修改邮箱"
+        case .emailSent, .forgotPassword: return "登录与安全"
+        case .addPassword: return "添加密码"
+        case .changePassword: return "修改密码"
+        }
+    }
+
     private var sheetHost: some View {
-        ShellSheet(tall: sheet == .avatar || sheet == .country || sheet == .school || sheet == .language || sheet == .grade, onDismiss: { sheet = .none }) {
+        ShellSheet(
+            tall: sheet == .avatar || sheet == .country || sheet == .school || sheet == .language || sheet == .grade,
+            onDismiss: { sheet = .none },
+            onClose: { sheet = .none },
+            title: meSheetTitle
+        ) {
             switch sheet {
             case .none: EmptyView()
             case .avatar: avatarSheet
             case .name: fieldSheet("姓名", $nameDraft)
             case .age: fieldSheet("年龄", $ageDraft)
-            case .country: listSheet("国家", "搜索国家或代码", MeHomeRules.filterCountries(countryQuery), $countryQuery)
+            case .country: listSheet("搜索国家或代码", MeHomeRules.filterCountries(countryQuery), $countryQuery)
             case .school: schoolSheet
             case .grade: gradeSheet
             case .language: languageSheet
@@ -511,7 +536,6 @@ struct MeHomePage: View {
 
     private var avatarSheet: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SheetTitle(title: "编辑头像", onClose: { sheet = .none })
             HStack(spacing: 16) {
                 Button("自定义") { avatarCustom = true }.foregroundStyle(avatarCustom ? ShellTone.ink : ShellTone.muted).buttonStyle(.plain)
                 Button("头像") { avatarCustom = false }.foregroundStyle(avatarCustom ? ShellTone.muted : ShellTone.ink).buttonStyle(.plain)
@@ -541,7 +565,6 @@ struct MeHomePage: View {
 
     private func fieldSheet(_ title: String, _ text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SheetTitle(title: title, onClose: { sheet = .none })
             HStack {
                 ShellSearchField(placeholder: title, text: text)
                 Button("×") { text.wrappedValue = "" }.buttonStyle(.plain)
@@ -550,9 +573,8 @@ struct MeHomePage: View {
         }
     }
 
-    private func listSheet(_ title: String, _ placeholder: String, _ rows: [String], _ query: Binding<String>) -> some View {
+    private func listSheet(_ placeholder: String, _ rows: [String], _ query: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            SheetTitle(title: title, onClose: { sheet = .none })
             ShellSearchField(placeholder: placeholder, text: query)
             ForEach(rows, id: \.self) { row in
                 Button(row) { sheet = .none }.font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink).frame(maxWidth: .infinity, alignment: .leading).buttonStyle(.plain)
@@ -562,7 +584,6 @@ struct MeHomePage: View {
 
     private var schoolSheet: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SheetTitle(title: "你在哪所学校就读？", onClose: { sheet = .none })
             ShellSearchField(placeholder: "搜索你的学校", text: $schoolQuery)
             ForEach(MeHomeRules.filterSchools(schoolQuery), id: \.name) { school in
                 Button { sheet = .none } label: {
@@ -578,7 +599,6 @@ struct MeHomePage: View {
 
     private var gradeSheet: some View {
         VStack(alignment: .leading) {
-            SheetTitle(title: "年级", onClose: { sheet = .none })
             ForEach(MeHomeRules.grades, id: \.self) { grade in
                 ShellChoiceRow(title: grade, selected: gradePick == grade) { gradePick = grade }
             }
@@ -587,7 +607,6 @@ struct MeHomePage: View {
 
     private var languageSheet: some View {
         VStack(alignment: .leading, spacing: 4) {
-            SheetTitle(title: "语言", onClose: { sheet = .none })
             ShellSearchField(placeholder: "搜索", text: $languageQuery)
             ForEach(MeHomeRules.filterLanguages(languageQuery), id: \.title) { row in
                 ShellChoiceRow(title: row.title, selected: row.code == locale && row.code != nil) {
@@ -603,7 +622,6 @@ struct MeHomePage: View {
 
     private var typeSheet: some View {
         VStack(alignment: .leading) {
-            SheetTitle(title: "字号", onClose: { sheet = .none })
             ForEach(MeHomeRules.typeSizes, id: \.self) { size in
                 ShellChoiceRow(title: MeHomeRules.typeLabel(size), selected: size == typeSize) { typeSize = size }
             }
@@ -612,7 +630,6 @@ struct MeHomePage: View {
 
     private var phoneSheet: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SheetTitle(title: "手机号", onClose: { sheet = .none })
             muted("请输入新的手机号。我们会发一条验证码到你的手机，用来确认这是你的号码。")
             HStack {
                 if !account.regionCode.isEmpty { ink(account.regionCode, "NotoSansSC-ExtraBold", 16) }
@@ -627,7 +644,6 @@ struct MeHomePage: View {
 
     private var addEmailSheet: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SheetTitle(title: "添加邮箱", onClose: { sheet = .none })
             ink("邮箱地址", "NotoSansSC-SemiBold", 14)
             ShellSearchField(placeholder: "请输入邮箱", text: $emailDraft)
             ShellPrimaryButton(label: "发送确认链接") { sheet = .emailSent }
@@ -636,7 +652,6 @@ struct MeHomePage: View {
 
     private var editEmailSheet: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SheetTitle(title: "修改邮箱", onClose: { sheet = .none })
             muted("当前邮箱地址")
             ink("新邮箱地址", "NotoSansSC-SemiBold", 14)
             ShellSearchField(placeholder: "请输入新邮箱", text: $emailDraft)
@@ -646,7 +661,6 @@ struct MeHomePage: View {
 
     private func sentSheet(_ sentence: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SheetTitle(title: "登录与安全", onClose: { sheet = .none })
             ink(sentence, "NotoSansSC-Regular", 15)
             ShellSecondaryButton(label: "关闭") { sheet = .none }
         }
@@ -654,7 +668,6 @@ struct MeHomePage: View {
 
     private func passwordSheet(_ changing: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            SheetTitle(title: changing ? "修改密码" : "添加密码", onClose: { sheet = .none })
             muted(changing ? "请输入当前密码，并设置新密码。" : "设置密码后，也可以用邮箱登录。")
             if changing {
                 ink("当前密码", "NotoSansSC-SemiBold", 14)

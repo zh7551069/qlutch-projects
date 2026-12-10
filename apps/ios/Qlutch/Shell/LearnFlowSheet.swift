@@ -44,7 +44,7 @@ struct LearnFlowCard<Content: View>: View {
         GeometryReader { proxy in
             let scale = proxy.size.width / 390
             ZStack(alignment: .bottom) {
-                Color.black.opacity(0.4).ignoresSafeArea().onTapGesture(perform: onDismiss)
+                PublicScrim(onDismiss: onDismiss)
                 VStack(spacing: 0) { content }
                     .padding(.horizontal, 16)
                     .padding(.top, 20)
@@ -68,7 +68,7 @@ struct TallFlowCard<Content: View>: View {
         GeometryReader { proxy in
             let scale = proxy.size.width / 390
             ZStack(alignment: .top) {
-                Color.black.opacity(0.4).ignoresSafeArea().onTapGesture(perform: onDismiss)
+                PublicScrim(onDismiss: onDismiss)
                 VStack(spacing: 0) { content }
                     .frame(width: proxy.size.width, height: max(0, proxy.size.height - 80 * scale), alignment: .top)
                     .background(Color.white)

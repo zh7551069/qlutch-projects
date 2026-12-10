@@ -16,7 +16,6 @@ enum QlutchTone {
     static let selected = Color(red: 232 / 255, green: 228 / 255, blue: 255 / 255)
     static let alipay = Color(red: 22 / 255, green: 119 / 255, blue: 255 / 255)
     static let flag = Color(red: 222 / 255, green: 41 / 255, blue: 16 / 255)
-    static let dim = Color.black.opacity(0.4)
 }
 
 func qlutchFont(_ name: String, _ size: CGFloat) -> Font {
@@ -488,23 +487,17 @@ struct OptionSheet<Rows: View>: View {
     let onClose: () -> Void
     @ViewBuilder var rows: () -> Rows
     var body: some View {
-        ZStack(alignment: .bottom) {
-            QlutchTone.dim.ignoresSafeArea().onTapGesture(perform: onClose)
+        PublicSheet(
+            onDismiss: onClose,
+            onClose: onClose,
+            title: AnyView(
+                Text(title)
+                    .font(qlutchFont("NotoSansSC-SemiBold", 17))
+                    .foregroundStyle(QlutchTone.ink)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            )
+        ) {
             VStack(spacing: 8) {
-                HStack {
-                    Color.clear.frame(width: 40, height: 40)
-                    Text(title)
-                        .font(qlutchFont("NotoSansSC-SemiBold", 17))
-                        .foregroundStyle(QlutchTone.ink)
-                        .frame(maxWidth: .infinity)
-                    Button(action: onClose) {
-                        Image(systemName: "xmark")
-                            .frame(width: 40, height: 40)
-                            .background(QlutchTone.page)
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                }
                 TextField(searchHint, text: $query)
                     .font(qlutchFont("NotoSansSC-Regular", 15))
                     .padding(.horizontal, 16)
@@ -513,12 +506,6 @@ struct OptionSheet<Rows: View>: View {
                     .clipShape(Capsule())
                 rows()
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 16)
-            .padding(.bottom, 28)
-            .frame(maxWidth: 390)
-            .background(QlutchTone.white)
-            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
     }
 }

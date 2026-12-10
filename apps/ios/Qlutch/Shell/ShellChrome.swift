@@ -198,41 +198,30 @@ struct ShellKeyboard: View {
 struct ShellSheet<Content: View>: View {
     var tall = false
     var onDismiss: () -> Void
+    var onClose: (() -> Void)? = nil
+    var title: String? = nil
+    var titleSize: CGFloat = 17
     @ViewBuilder var content: () -> Content
+
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Color.black.opacity(0.4).ignoresSafeArea().onTapGesture(perform: onDismiss)
+        let _ = tall
+        PublicSheet(
+            onDismiss: onDismiss,
+            onClose: onClose,
+            title: title.map { label in
+                AnyView(
+                    Text(label)
+                        .font(qlutchFont("NotoSansSC-ExtraBold", titleSize))
+                        .foregroundStyle(ShellTone.ink)
+                        .frame(maxWidth: .infinity, alignment: onClose == nil ? .center : .leading)
+                )
+            }
+        ) {
             VStack(alignment: .leading, spacing: 12) {
                 content()
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 16)
-            .padding(.bottom, 24)
-            .frame(maxWidth: .infinity, maxHeight: tall ? .infinity : nil, alignment: .top)
-            .background(Color.white)
-            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 32, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 32))
-            .padding(.top, tall ? 60 : 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-    }
-}
-
-struct SheetTitle: View {
-    let title: String
-    var onClose: (() -> Void)? = nil
-    var body: some View {
-        HStack {
-            Text(title)
-                .font(qlutchFont("NotoSansSC-ExtraBold", 17))
-                .foregroundStyle(ShellTone.ink)
-                .frame(maxWidth: .infinity, alignment: onClose == nil ? .center : .leading)
-            if let onClose {
-                Button(action: onClose) {
-                    Text("×").font(.system(size: 22)).foregroundStyle(ShellTone.ink).frame(width: 32, height: 32)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .frame(height: 44)
     }
 }
 

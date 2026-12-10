@@ -83,9 +83,11 @@ import dev.qlutch.app.R
 import dev.qlutch.app.flow.ApiOutcome
 import dev.qlutch.app.flow.FlowLogic
 import dev.qlutch.app.flow.HttpIdentityApi
+import dev.qlutch.app.splash.ReduceMotion
 import dev.qlutch.app.ui.CircleIconButton
 import dev.qlutch.app.ui.CircleIconKind
 import dev.qlutch.app.ui.CircleIconMark
+import dev.qlutch.app.ui.PublicSheet
 import dev.qlutch.app.ui.SearchCapsule
 import dev.qlutch.app.welcome.WelcomeType
 import kotlinx.coroutines.delay
@@ -102,7 +104,6 @@ private val playDisabled = Color(0x666C5CE7)
 private val dim = Color(0x73171733)
 private val mint = Color(0xFF00BFA6)
 private val pink = Color(0xFFD244EE)
-private val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 private val semi = WelcomeType.notoSemiBold
 private val regular = WelcomeType.notoRegular
 private val bold = WelcomeType.notoExtraBold
@@ -259,8 +260,28 @@ internal fun ImportSheetHost(
         if (photoVisible) {
             PhotoFrame(state, preview, shots, cameraGranted, captureHandle, { bridge.removeShot(it) }) { bridge.dispatch(it) }
         } else if (!ImportSheetLogic.holdsFilePicker(state)) {
-            Box(Modifier.fillMaxSize().background(dim).quietClick { bridge.dispatch(ImportEvent.Dim) })
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            val reduce = remember { ReduceMotion.isEnabled(context) }
+            val label = importSheetTitle(state.frame)
+            PublicSheet(
+                onDismiss = { bridge.dispatch(ImportEvent.Dim) },
+                reduceMotion = reduce,
+                onClose = if (label == null) null else {
+                    { bridge.dispatch(ImportEvent.Close) }
+                },
+                title = label?.let { text ->
+                    {
+                        Text(
+                            text,
+                            color = ink,
+                            fontSize = 17.sp,
+                            fontFamily = bold,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                },
+            ) {
                 when (state.frame) {
                     ImportFrame.Plus -> PlusSheet(includeRecording) { bridge.dispatch(it) }
                     ImportFrame.More -> MoreSheet { bridge.dispatch(it) }
@@ -275,11 +296,18 @@ internal fun ImportSheetHost(
     }
 }
 
+private fun importSheetTitle(frame: ImportFrame): String? = when (frame) {
+    ImportFrame.ChoosePack -> "选择知识包"
+    ImportFrame.Record -> "把这段录音放到哪个知识包？"
+    ImportFrame.Note -> "从笔记导入"
+    ImportFrame.Video -> "从视频链接导入"
+    else -> null
+}
+
 @Composable
 private fun PlusSheet(includeRecording: Boolean, onEvent: (ImportEvent) -> Unit) {
-    Sheet(shadow = true) {
-        Handle()
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ImportSheetLogic.plusLabels(includeRecording).forEach { label ->
                 EntryRow(label) {
                     if (label == "录音") onEvent(ImportEvent.More(label)) else onEvent(ImportEvent.Plus(label))
@@ -292,22 +320,18 @@ private fun PlusSheet(includeRecording: Boolean, onEvent: (ImportEvent) -> Unit)
 
 @Composable
 private fun MoreSheet(onEvent: (ImportEvent) -> Unit) {
-    Sheet(shadow = false) {
-        Handle()
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ImportSheetLogic.moreEntries.forEach { label ->
-                EntryRow(label) { onEvent(ImportEvent.More(label)) }
-            }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        ImportSheetLogic.moreEntries.forEach { label ->
+            EntryRow(label) { onEvent(ImportEvent.More(label)) }
         }
     }
 }
 
 @Composable
 private fun ChoosePackSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
-    Sheet(Modifier.fillMaxHeight().padding(top = 12.dp), spaced = 16.dp) {
-        SheetHeader("选择知识包") { onEvent(ImportEvent.Close) }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SearchField(state.packQuery) { onEvent(ImportEvent.Search(it)) }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Column {
             ImportSheetLogic.visiblePacks(state).forEach { title ->
                 Row(
                     Modifier.fillMaxWidth().quietClick { onEvent(ImportEvent.SelectPack(title)) }.padding(vertical = 14.dp),
@@ -324,8 +348,7 @@ private fun ChoosePackSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) 
 
 @Composable
 private fun RecordSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
-    Sheet(shadow = false) {
-        SheetHeader("把这段录音放到哪个知识包？") { onEvent(ImportEvent.Close) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("选择知识包", color = ink, fontSize = 13.sp, fontFamily = regular)
         val recordTitle = ImportSheetLogic.recordPackTitle(state)
         Row(
@@ -364,8 +387,7 @@ private fun RecordSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
 
 @Composable
 private fun NoteSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
-    Sheet(Modifier.fillMaxHeight().padding(top = 72.dp), spaced = 16.dp) {
-        SheetHeader("从笔记导入") { onEvent(ImportEvent.Close) }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         BasicTextField(
             value = state.note,
             onValueChange = { onEvent(ImportEvent.Note(it)) },
@@ -373,7 +395,7 @@ private fun NoteSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
             cursorBrush = SolidColor(play),
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .heightIn(min = 220.dp)
                 .border(1.dp, line, RoundedCornerShape(22.dp))
                 .padding(16.dp),
             decorationBox = { inner ->
@@ -392,8 +414,7 @@ private fun NoteSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
 
 @Composable
 private fun VideoSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
-    Sheet(shadow = false) {
-        SheetHeader("从视频链接导入") { onEvent(ImportEvent.Close) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("视频链接", color = ink, fontSize = 13.sp, fontFamily = regular)
         BasicTextField(
             value = state.videoLink,
@@ -624,43 +645,6 @@ private fun UploadingOverlay() {
         Box(Modifier.width(140.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.28f))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(92f / 140f).background(Color.White))
         }
-    }
-}
-
-@Composable
-private fun Sheet(
-    modifier: Modifier = Modifier,
-    shadow: Boolean = false,
-    spaced: androidx.compose.ui.unit.Dp = 12.dp,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
-) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .quietClick { }
-            .then(if (shadow) Modifier.shadow(12.dp, sheetShape) else Modifier)
-            .clip(sheetShape)
-            .background(Color.White)
-            .navigationBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(spaced),
-        content = content,
-    )
-}
-
-@Composable
-private fun SheetHeader(title: String, onClose: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Spacer(Modifier.size(40.dp))
-        Text(title, color = ink, fontSize = 17.sp, fontFamily = bold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        CloseButton(onClose)
-    }
-}
-
-@Composable
-private fun Handle() {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(line))
     }
 }
 

@@ -4,8 +4,6 @@ import android.graphics.BitmapFactory
 import dev.qlutch.app.ui.showCapsule
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -15,14 +13,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -62,7 +58,10 @@ import dev.qlutch.app.ui.ResourceChip
 import dev.qlutch.app.ui.circleIconKindForMark
 import dev.qlutch.app.ui.ResourceChipKind
 import dev.qlutch.app.ui.SearchCapsule
+import dev.qlutch.app.ui.PublicScrim
+import dev.qlutch.app.ui.PublicSheet
 import dev.qlutch.app.ui.publicContentScale
+import dev.qlutch.app.splash.ReduceMotion
 
 internal object ShellTone {
     val page = Color(0xFFF6F8FF)
@@ -285,69 +284,42 @@ private fun KeyCap(
 
 @Composable
 internal fun ShellScrim(onDismiss: () -> Unit) {
-    Box(
-        rememberQuietClick(onDismiss)
-            .fillMaxSize()
-            .background(ShellTone.dim),
-    )
+    val context = LocalContext.current
+    val reduce = remember { ReduceMotion.isEnabled(context) }
+    PublicScrim(onDismiss = onDismiss, reduceMotion = reduce)
 }
 
 @Composable
 internal fun ShellSheet(
-    tall: Boolean,
+    tall: Boolean = false,
     onDismiss: () -> Unit,
+    onClose: (() -> Unit)? = null,
+    title: String? = null,
+    titleSize: Float = 17f,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(Modifier.fillMaxSize()) {
-        ShellScrim(onDismiss)
-        val shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
-        if (tall) {
-            Column(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-                    .statusBarsPadding()
-                    .padding(top = 8.dp)
-                    .clip(shape)
-                    .background(ShellTone.white),
-            ) {
-                Column(
-                    Modifier
-                        .verticalScroll(rememberScrollState())
-                        .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
-                ) {
-                    content()
-                }
+    val context = LocalContext.current
+    val reduce = remember { ReduceMotion.isEnabled(context) }
+    PublicSheet(
+        onDismiss = onDismiss,
+        reduceMotion = reduce,
+        onClose = onClose,
+        title = title?.let { label ->
+            {
+                Text(
+                    label,
+                    color = ShellTone.ink,
+                    fontFamily = shellBold,
+                    fontSize = titleSize.sp,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = if (onClose == null) TextAlign.Center else TextAlign.Start,
+                )
             }
-        } else {
-            Column(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .background(ShellTone.white)
-                    .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
-            ) {
-                content()
-            }
-        }
+        },
+    ) {
+        Column(Modifier.fillMaxWidth(), content = content)
     }
-}
-
-@Composable
-internal fun SheetTitle(title: String, onClose: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp, modifier = Modifier.weight(1f), textAlign = if (onClose == null) TextAlign.Center else TextAlign.Start)
-        if (onClose != null) {
-            Box(
-                rememberQuietClick(onClose).size(32.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("×", color = ShellTone.ink, fontSize = 22.sp, fontFamily = shellRegular)
-            }
-        }
-    }
+    if (tall) Unit
 }
 
 @Composable

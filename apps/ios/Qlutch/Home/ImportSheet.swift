@@ -405,10 +405,20 @@ struct ImportSheetHost: View {
             if ImportSheetLogic.showsPhotoPage(state) {
                 photoFrame
             } else if !ImportSheetLogic.holdsFilePicker(state) {
-                Color(red: 23 / 255, green: 23 / 255, blue: 51 / 255).opacity(0.45)
-                    .ignoresSafeArea()
-                    .onTapGesture { dispatch(.dim) }
-                sheet
+                PublicSheet(
+                    onDismiss: { dispatch(.dim) },
+                    onClose: importClose,
+                    title: importSheetTitle.map { label in
+                        AnyView(
+                            Text(label)
+                                .font(qlutchFont("NotoSansSC-ExtraBold", 17))
+                                .foregroundStyle(HomeTone.ink)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                        )
+                    }
+                ) {
+                    sheet
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -480,58 +490,56 @@ struct ImportSheetHost: View {
         }
     }
 
+    private var importSheetTitle: String? {
+        switch state.frame {
+        case .choosePack: return "选择知识包"
+        case .record: return "把这段录音放到哪个知识包？"
+        case .note: return "从笔记导入"
+        case .video: return "从视频链接导入"
+        default: return nil
+        }
+    }
+
+    private var importClose: (() -> Void)? {
+        guard importSheetTitle != nil else { return nil }
+        return { dispatch(.close) }
+    }
+
     private var plusSheet: some View {
-        sheetChrome(shadow: true) {
-            handle
-            ScrollView {
-                VStack(spacing: 10) {
-                    ForEach(ImportSheetLogic.plusLabels(includeRecording: includeRecording), id: \.self) { label in
-                        entryRow(label) { dispatch(label == "录音" ? .more(label) : .plus(label)) }
-                    }
-                }
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(ImportSheetLogic.plusLabels(includeRecording: includeRecording), id: \.self) { label in
+                entryRow(label) { dispatch(label == "录音" ? .more(label) : .plus(label)) }
             }
-            .frame(maxHeight: 560)
             privacy(12)
         }
     }
 
     private var moreSheet: some View {
-        sheetChrome(shadow: false) {
-            handle
-            VStack(spacing: 10) {
-                ForEach(ImportSheetLogic.moreEntries, id: \.self) { label in
-                    entryRow(label) { dispatch(.more(label)) }
-                }
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(ImportSheetLogic.moreEntries, id: \.self) { label in
+                entryRow(label) { dispatch(.more(label)) }
             }
         }
     }
 
     private var chooseSheet: some View {
-        sheetChrome(shadow: false) {
-            sheetHeader("选择知识包")
+        VStack(alignment: .leading, spacing: 16) {
             searchField
-            ScrollView {
-                VStack(spacing: 0) {
-                    ForEach(ImportSheetLogic.visiblePacks(state), id: \.self) { title in
-                        Button { dispatch(.selectPack(title)) } label: {
-                            HStack(spacing: 12) {
-                                RoundedRectangle(cornerRadius: 4).fill(packColor(title)).frame(width: 12, height: 12)
-                                Text(title).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(HomeTone.ink)
-                                Spacer()
-                            }
-                            .padding(.vertical, 14)
-                        }
+            ForEach(ImportSheetLogic.visiblePacks(state), id: \.self) { title in
+                Button { dispatch(.selectPack(title)) } label: {
+                    HStack(spacing: 12) {
+                        RoundedRectangle(cornerRadius: 4).fill(packColor(title)).frame(width: 12, height: 12)
+                        Text(title).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(HomeTone.ink)
+                        Spacer()
                     }
+                    .padding(.vertical, 14)
                 }
             }
         }
-        .padding(.top, 12)
-        .frame(maxHeight: .infinity, alignment: .bottom)
     }
 
     private var recordSheet: some View {
-        sheetChrome(shadow: false) {
-            sheetHeader("把这段录音放到哪个知识包？")
+        VStack(alignment: .leading, spacing: 12) {
             Text("选择知识包").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(HomeTone.ink).frame(maxWidth: .infinity, alignment: .leading)
             let recordTitle = ImportSheetLogic.recordPackTitle(state)
             Button { dispatch(.togglePacks) } label: {
@@ -571,8 +579,7 @@ struct ImportSheetHost: View {
     }
 
     private var noteSheet: some View {
-        sheetChrome(shadow: false) {
-            sheetHeader("从笔记导入")
+        VStack(alignment: .leading, spacing: 16) {
             TextField("在这里粘贴笔记…", text: noteBinding, axis: .vertical)
                 .font(qlutchFont("NotoSansSC-Regular", 15))
                 .foregroundStyle(HomeTone.ink)
@@ -582,13 +589,10 @@ struct ImportSheetHost: View {
             privacy(12)
             playButton(ImportSheetLogic.continueLabel, enabled: ImportSheetLogic.continueEnabled(state)) { dispatch(.continueTap) }
         }
-        .padding(.top, 72)
-        .frame(maxHeight: .infinity, alignment: .bottom)
     }
 
     private var videoSheet: some View {
-        sheetChrome(shadow: false) {
-            sheetHeader("从视频链接导入")
+        VStack(alignment: .leading, spacing: 12) {
             Text("视频链接").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(HomeTone.ink).frame(maxWidth: .infinity, alignment: .leading)
             TextField("粘贴抖音、B 站等视频链接", text: videoBinding)
                 .font(qlutchFont("NotoSansSC-Regular", 15))
@@ -787,28 +791,6 @@ struct ImportSheetHost: View {
                 Image(systemName: "plus").font(.system(size: 16, weight: .semibold)).foregroundStyle(HomeTone.ink)
             }
             .frame(width: 80, height: 80)
-        }
-    }
-
-    private func sheetChrome<Content: View>(shadow: Bool, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 12, content: content)
-            .padding(.horizontal, 16)
-            .padding(.top, 16)
-            .padding(.bottom, 28)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white, in: UnevenRoundedRectangle(cornerRadii: .init(topLeading: 28, topTrailing: 28)))
-            .shadow(color: shadow ? Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.12) : .clear, radius: 10, y: -4)
-    }
-
-    private var handle: some View {
-        Capsule().fill(HomeTone.line).frame(width: 40, height: 4).frame(maxWidth: .infinity)
-    }
-
-    private func sheetHeader(_ title: String) -> some View {
-        HStack {
-            Color.clear.frame(width: 40, height: 40)
-            Text(title).font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(HomeTone.ink).frame(maxWidth: .infinity)
-            closeButton { dispatch(.close) }
         }
     }
 

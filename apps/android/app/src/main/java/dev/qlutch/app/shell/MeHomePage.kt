@@ -865,6 +865,24 @@ private fun zooRes(slug: String?): Int? = when (slug) {
     else -> null
 }
 
+private fun meSheetTitle(sheet: MeSheet): String = when (sheet) {
+    MeSheet.None -> ""
+    MeSheet.Avatar -> "编辑头像"
+    MeSheet.Name -> "姓名"
+    MeSheet.Age -> "年龄"
+    MeSheet.Country -> "国家"
+    MeSheet.School -> "你在哪所学校就读？"
+    MeSheet.Grade -> "年级"
+    MeSheet.Language -> "语言"
+    MeSheet.Type -> "字号"
+    MeSheet.Phone -> "手机号"
+    MeSheet.AddEmail -> "添加邮箱"
+    MeSheet.EditEmail -> "修改邮箱"
+    MeSheet.EmailSent, MeSheet.ForgotPassword -> "登录与安全"
+    MeSheet.AddPassword -> "添加密码"
+    MeSheet.ChangePassword -> "修改密码"
+}
+
 @Composable
 private fun SheetHost(
     sheet: MeSheet,
@@ -883,7 +901,7 @@ private fun SheetHost(
 ) {
     val tall = sheet == MeSheet.Avatar || sheet == MeSheet.Country || sheet == MeSheet.School || sheet == MeSheet.Language || sheet == MeSheet.Grade
     Box(Modifier.fillMaxSize().padding(bottom = bottom)) {
-        ShellSheet(tall = tall, onDismiss = onClose) {
+        ShellSheet(tall = tall, onDismiss = onClose, onClose = onClose, title = meSheetTitle(sheet)) {
             when (sheet) {
                 MeSheet.None -> Unit
                 MeSheet.Avatar -> AvatarSheet(account.avatarSlug, onClose, onPending)
@@ -898,8 +916,8 @@ private fun SheetHost(
                 MeSheet.AddEmail -> AddEmailSheet(onClose, onSent)
                 MeSheet.EditEmail -> EditEmailSheet(onClose, onPending)
                 MeSheet.EmailSent -> SentSheet("我们已向 linxiaoxia@example.com 发送邮件。请打开那封邮件完成确认。在你确认之前，这个地址不会添加到账号。", onClose)
-                MeSheet.AddPassword -> PasswordSheet("添加密码", "设置密码后，也可以用邮箱登录。", false, onClose, onPending, onForgot, onChangePassword)
-                MeSheet.ChangePassword -> PasswordSheet("修改密码", "请输入当前密码，并设置新密码。", true, onClose, onPending, onForgot, onChangePassword)
+                MeSheet.AddPassword -> PasswordSheet("设置密码后，也可以用邮箱登录。", false, onClose, onPending, onForgot, onChangePassword)
+                MeSheet.ChangePassword -> PasswordSheet("请输入当前密码，并设置新密码。", true, onClose, onPending, onForgot, onChangePassword)
                 MeSheet.ForgotPassword -> SentSheet("我们已向 linxiaoxia@example.com 发送了重置密码链接", onClose)
             }
         }
@@ -910,7 +928,6 @@ private fun SheetHost(
 private fun AvatarSheet(current: String?, onClose: () -> Unit, onPending: () -> Unit) {
     var custom by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf(current) }
-    SheetTitle("编辑头像", onClose)
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("自定义", color = if (custom) ShellTone.ink else ShellTone.muted, fontFamily = if (custom) shellBold else shellRegular, fontSize = 15.sp, modifier = rememberQuietClick { custom = true })
         Text("头像", color = if (!custom) ShellTone.ink else ShellTone.muted, fontFamily = if (!custom) shellBold else shellRegular, fontSize = 15.sp, modifier = rememberQuietClick { custom = false })
@@ -954,7 +971,6 @@ private fun AvatarSheet(current: String?, onClose: () -> Unit, onPending: () -> 
 @Composable
 private fun FieldSheet(title: String, initial: String, onClose: () -> Unit) {
     var text by remember { mutableStateOf(initial) }
-    SheetTitle(title, onClose)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { ShellSearchField(text, title, { text = it }) }
         Text("×", color = ShellTone.muted, fontSize = 20.sp, modifier = rememberQuietClick { text = "" }.padding(start = 8.dp))
@@ -966,7 +982,6 @@ private fun FieldSheet(title: String, initial: String, onClose: () -> Unit) {
 @Composable
 private fun CountrySheet(onClose: () -> Unit) {
     var query by remember { mutableStateOf("") }
-    SheetTitle("国家", onClose)
     ShellSearchField(query, "搜索国家或代码", { query = it })
     MeHomeRules.filterCountries(query).forEach { name ->
         Text(name, color = ShellTone.ink, fontFamily = shellSemi, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).then(rememberQuietClick(onClose)))
@@ -976,7 +991,6 @@ private fun CountrySheet(onClose: () -> Unit) {
 @Composable
 private fun SchoolSheet(onPick: (String) -> Unit, onClose: () -> Unit) {
     var query by remember { mutableStateOf("") }
-    SheetTitle("你在哪所学校就读？", onClose)
     ShellSearchField(query, "搜索你的学校", { query = it })
     MeHomeRules.filterSchools(query).forEach { school ->
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).then(rememberQuietClick { onPick(school.name) })) {
@@ -990,7 +1004,6 @@ private fun SchoolSheet(onPick: (String) -> Unit, onClose: () -> Unit) {
 @Composable
 private fun GradeSheet(onClose: () -> Unit) {
     var picked by remember { mutableStateOf("") }
-    SheetTitle("年级", onClose)
     MeHomeRules.grades.forEach { grade ->
         ChoiceRow(grade, picked == grade) { picked = grade }
     }
@@ -999,7 +1012,6 @@ private fun GradeSheet(onClose: () -> Unit) {
 @Composable
 private fun LanguageSheet(locale: String, onLocale: (String) -> Unit, onClose: () -> Unit) {
     var query by remember { mutableStateOf("") }
-    SheetTitle("语言", onClose)
     ShellSearchField(query, "搜索", { query = it })
     MeHomeRules.filterLanguages(query).forEach { row ->
         val selected = row.code != null && row.code == locale
@@ -1014,7 +1026,6 @@ private fun LanguageSheet(locale: String, onLocale: (String) -> Unit, onClose: (
 
 @Composable
 private fun TypeSheet(current: TypeSize, onType: (TypeSize) -> Unit, onClose: () -> Unit) {
-    SheetTitle("字号", onClose)
     MeHomeRules.typeSizes.forEach { size ->
         ChoiceRow(MeHomeRules.typeLabel(size), size == current) { onType(size) }
     }
@@ -1025,7 +1036,6 @@ private fun TypeSheet(current: TypeSize, onType: (TypeSize) -> Unit, onClose: ()
 @Composable
 private fun PhoneSheet(region: String, onClose: () -> Unit, onPending: () -> Unit) {
     var text by remember { mutableStateOf("") }
-    SheetTitle("手机号", onClose)
     Text("请输入新的手机号。我们会发一条验证码到你的手机，用来确认这是你的号码。", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1043,7 +1053,6 @@ private fun PhoneSheet(region: String, onClose: () -> Unit, onPending: () -> Uni
 @Composable
 private fun AddEmailSheet(onClose: () -> Unit, onSent: () -> Unit) {
     var text by remember { mutableStateOf("") }
-    SheetTitle("添加邮箱", onClose)
     Text("邮箱地址", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 14.sp)
     ShellSearchField(text, "请输入邮箱", { text = it })
     Spacer(Modifier.height(12.dp))
@@ -1053,7 +1062,6 @@ private fun AddEmailSheet(onClose: () -> Unit, onSent: () -> Unit) {
 @Composable
 private fun EditEmailSheet(onClose: () -> Unit, onPending: () -> Unit) {
     var text by remember { mutableStateOf("") }
-    SheetTitle("修改邮箱", onClose)
     Text("当前邮箱地址", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
     Text("新邮箱地址", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 14.sp)
     ShellSearchField(text, "请输入新邮箱", { text = it })
@@ -1063,7 +1071,6 @@ private fun EditEmailSheet(onClose: () -> Unit, onPending: () -> Unit) {
 
 @Composable
 private fun SentSheet(sentence: String, onClose: () -> Unit) {
-    SheetTitle("登录与安全", onClose)
     Text(sentence, color = ShellTone.ink, fontFamily = shellRegular, fontSize = 15.sp)
     Spacer(Modifier.height(12.dp))
     ShellSecondaryButton("关闭", onClose)
@@ -1071,7 +1078,6 @@ private fun SentSheet(sentence: String, onClose: () -> Unit) {
 
 @Composable
 private fun PasswordSheet(
-    title: String,
     intro: String,
     changing: Boolean,
     onClose: () -> Unit,
@@ -1082,7 +1088,6 @@ private fun PasswordSheet(
     var first by remember { mutableStateOf("") }
     var second by remember { mutableStateOf("") }
     var current by remember { mutableStateOf("") }
-    SheetTitle(title, onClose)
     Text(intro, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
     if (changing) {
         Text("当前密码", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 14.sp)

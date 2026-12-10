@@ -275,8 +275,7 @@ struct PackHomePage: View {
 
     private var editSheet: some View {
         let swatches: [Color] = [ShellTone.greenBar, ShellTone.brand, .blue, .orange, .pink, ShellTone.ink]
-        return ShellSheet(onDismiss: { open(.none) }) {
-            SheetTitle(title: "编辑知识包", onClose: { open(.none) })
+        return ShellSheet(onDismiss: { open(.none) }, onClose: { open(.none) }, title: "编辑知识包") {
             Text("知识包名称").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
             ShellSearchField(placeholder: "知识包名称", text: $editName)
             Text("颜色").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
@@ -297,8 +296,7 @@ struct PackHomePage: View {
     }
 
     private var shareSheet: some View {
-        ShellSheet(tall: true, onDismiss: { open(.none) }) {
-            SheetTitle(title: "分享知识包", onClose: { open(.none) })
+        ShellSheet(tall: true, onDismiss: { open(.none) }, onClose: { open(.none) }, title: "分享知识包") {
             Text("金字塔原理").font(qlutchFont("NotoSansSC-ExtraBold", 16))
             Text("71 张").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
             Text("分享时允许编辑").font(qlutchFont("NotoSansSC-SemiBold", 15))
@@ -334,8 +332,7 @@ struct PackHomePage: View {
     }
 
     private var moveSheet: some View {
-        ShellSheet(tall: true, onDismiss: { open(.none) }) {
-            SheetTitle(title: "选择知识包", onClose: { open(.none) })
+        ShellSheet(tall: true, onDismiss: { open(.none) }, onClose: { open(.none) }, title: "选择知识包") {
             Text("搜索我的知识包").foregroundStyle(ShellTone.muted)
             ForEach(loadedMine.filter { $0.packId != selectedId }) { deck in
                 Button(deck.title) {
@@ -348,8 +345,7 @@ struct PackHomePage: View {
     }
 
     private var copySheet: some View {
-        ShellSheet(onDismiss: { open(.none) }) {
-            SheetTitle(title: "复制知识包", onClose: { open(.none) })
+        ShellSheet(onDismiss: { open(.none) }, onClose: { open(.none) }, title: "复制知识包") {
             HStack(spacing: 0) {
                 Text("在：").foregroundStyle(ShellTone.muted)
                 Text(ShellCopy.mineTab).font(qlutchFont("NotoSansSC-ExtraBold", 15))
@@ -375,8 +371,7 @@ struct PackHomePage: View {
     }
 
     private func optionSheet(_ title: String, _ options: [String], _ picked: String, _ onPick: @escaping (String) -> Void) -> some View {
-        ShellSheet(tall: true, onDismiss: { open(.none) }) {
-            SheetTitle(title: title, onClose: { open(.none) })
+        ShellSheet(tall: true, onDismiss: { open(.none) }, onClose: { open(.none) }, title: title) {
             Text("搜索").foregroundStyle(ShellTone.muted)
             ForEach(options, id: \.self) { option in
                 ShellChoiceRow(title: option, selected: option == picked) { onPick(option) }
@@ -385,12 +380,7 @@ struct PackHomePage: View {
     }
 
     private var schoolSheet: some View {
-        ShellSheet(tall: true, onDismiss: { open(.none) }) {
-            HStack {
-                Text(ShellCopy.schoolTitle).font(qlutchFont("NotoSansSC-ExtraBold", 20)).foregroundStyle(ShellTone.ink)
-                Spacer()
-                Button { open(.none) } label: { Text("×").font(.system(size: 22)).foregroundStyle(ShellTone.ink) }.buttonStyle(.plain)
-            }
+        ShellSheet(tall: true, onDismiss: { open(.none) }, onClose: { open(.none) }, title: ShellCopy.schoolTitle, titleSize: 20) {
             ShellSearchField(placeholder: ShellCopy.schoolSearch, text: $schoolQuery)
             ForEach((filters?.schools ?? []).filter { row in
                 schoolQuery.isEmpty || row.name.localizedCaseInsensitiveContains(schoolQuery) || (row.street?.localizedCaseInsensitiveContains(schoolQuery) == true)

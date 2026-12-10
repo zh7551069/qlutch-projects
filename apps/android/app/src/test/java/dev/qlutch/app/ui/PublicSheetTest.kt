@@ -1,0 +1,136 @@
+package dev.qlutch.app.ui
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class PublicSheetTest {
+    @Test
+    fun scrimFadesByLayerOpacityAndSheetRisesOnTheBridgeCurve() {
+        assertEquals(0f, publicScrimLayerAlpha(0, reduceMotion = false), 0.0001f)
+        assertEquals(0.513f, publicScrimLayerAlpha(60, reduceMotion = false), 0.01f)
+        assertEquals(1f, publicScrimLayerAlpha(200, reduceMotion = false), 0.0001f)
+        assertEquals(1f, publicScrimLayerAlpha(240, reduceMotion = false), 0.0001f)
+        assertEquals(1f, publicSheetTravel(0, reduceMotion = false), 0.0001f)
+        assertEquals(133.6f, 574f * publicSheetTravel(60, reduceMotion = false), 1.5f)
+        assertEquals(0f, publicSheetTravel(240, reduceMotion = false), 0.0001f)
+        assertEquals(1f, publicScrimLayerAlpha(0, reduceMotion = true), 0.0001f)
+        assertEquals(0f, publicSheetTravel(0, reduceMotion = true), 0.0001f)
+        assertEquals(0f, publicSheetTravel(60, reduceMotion = true), 0.0001f)
+    }
+
+    @Test
+    fun scaleIsAppliedOnceAndTheSheetStopsAtTheCanvas() {
+        assertEquals(390f, 390f * publicContentScale(390f), 0.01f)
+        assertEquals(360f, 390f * publicContentScale(360f), 0.01f)
+        assertEquals(430f, 390f * publicContentScale(800f), 0.01f)
+        assertEquals(844f, publicSheetMaxHeight(390f, 900f), 0.01f)
+        assertEquals(800f, publicSheetMaxHeight(390f, 800f), 0.01f)
+        assertEquals(844f * 430f / 390f, publicSheetMaxHeight(800f, 2000f), 0.05f)
+        assertEquals(publicSheetMaxHeight(430f, 2000f), publicSheetMaxHeight(900f, 2000f), 0.01f)
+    }
+
+    @Test
+    fun namedSheetsUseThePublicShellAndExcludedSurfacesStayPut() {
+        val sheet = source("ui/PublicSheet.kt")
+        val ios = repoFile("apps/ios/Qlutch/UI/PublicSheet.swift").readText()
+        assertTrue(sheet.contains("0x660F172A"))
+        assertTrue(sheet.contains("graphicsLayer { alpha = layer }"))
+        assertTrue(sheet.contains("alpha = 1f"))
+        assertTrue(sheet.contains("CircleIconKind.Close"))
+        assertTrue(sheet.contains("verticalScroll"))
+        assertTrue(sheet.contains("footer: (@Composable () -> Unit)? = null"))
+        assertTrue(ios.contains("opacity(0.4)"))
+        assertTrue(ios.contains(".opacity(layer)"))
+        assertTrue(ios.contains("transformEffect"))
+        assertTrue(ios.contains("CircleIconMark(kind: .Close)"))
+        assertTrue(ios.contains("scrollDisabled"))
+        for (token in listOf("0.2", "0.8", "cubicBezierEase", "844")) {
+            assertTrue(token, sheet.contains(token))
+            assertTrue(token, ios.contains(token))
+        }
+
+        assertTrue(repoFile("apps/android/app/src/main/java/dev/qlutch/app/shell/ShellChrome.kt").readText().contains("PublicSheet("))
+        assertTrue(repoFile("apps/ios/Qlutch/Shell/ShellChrome.swift").readText().contains("PublicSheet("))
+        val me = repoFile("apps/android/app/src/main/java/dev/qlutch/app/shell/MeHomePage.kt").readText()
+        val meIos = repoFile("apps/ios/Qlutch/Shell/MeHomePage.swift").readText()
+        assertTrue(me.contains("ShellSheet("))
+        assertTrue(me.contains("meSheetTitle"))
+        assertFalse(Regex("\\bSheetTitle\\(").containsMatchIn(me))
+        assertFalse(Regex("\\bSheetTitle\\(").containsMatchIn(meIos))
+        val friends = repoFile("apps/android/app/src/main/java/dev/qlutch/app/shell/FriendsPage.kt").readText()
+        assertTrue(friends.contains("title = \"给学习组起个名\""))
+        assertFalse(friends.contains("onClose = onDismiss, title = \"给学习组起个名\""))
+
+        val imports = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/ImportSheet.kt").readText()
+        val importsIos = repoFile("apps/ios/Qlutch/Home/ImportSheet.swift").readText()
+        assertTrue(imports.contains("PublicSheet("))
+        assertTrue(importsIos.contains("PublicSheet("))
+        assertFalse(imports.contains("fun Handle("))
+        assertFalse(imports.contains("topStart = 28.dp"))
+        assertFalse(importsIos.contains("sheetChrome"))
+        assertFalse(importsIos.contains("height: 4)"))
+
+        val option = repoFile("apps/android/app/src/main/java/dev/qlutch/app/ui/QlutchUi.kt").readText()
+        val optionIos = repoFile("apps/ios/Qlutch/UI/Controls.swift").readText()
+        assertTrue(option.substring(option.indexOf("fun OptionSheet("), option.indexOf("fun SheetRow(")).contains("PublicSheet("))
+        assertFalse(option.substring(option.indexOf("fun OptionSheet("), option.indexOf("fun SheetRow(")).contains("topStart = 28.dp"))
+        assertTrue(optionIos.substring(optionIos.indexOf("struct OptionSheet"), optionIos.indexOf("func bundled(")).contains("PublicSheet("))
+        assertFalse(optionIos.substring(optionIos.indexOf("struct OptionSheet"), optionIos.indexOf("func bundled(")).contains("cornerRadius: 28"))
+
+        val record = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/RecordScreen.kt").readText()
+        val recordIos = repoFile("apps/ios/Qlutch/Home/RecordPage.swift").readText()
+        assertTrue(record.contains("PublicSheet("))
+        assertFalse(record.contains("0x73171733"))
+        assertFalse(record.contains("topStart = 28.dp"))
+        assertTrue(recordIos.contains("PublicSheet("))
+        assertFalse(recordIos.substring(recordIos.indexOf("private var permissionSheet"), recordIos.indexOf("private var menu")).contains("cornerRadius: 28"))
+
+        val focus = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/PracticeFlow.kt").readText()
+        val focusIos = repoFile("apps/ios/Qlutch/Home/PracticeFlow.swift").readText()
+        val focusFn = focus.substring(focus.indexOf("fun FocusSheet("), focus.indexOf("fun ComboCard("))
+        assertTrue(focusFn.contains("PublicSheet("))
+        assertFalse(focusFn.contains("0x73000000"))
+        assertTrue(focus.substring(focus.indexOf("fun ComboCard(")).contains("0x33000000"))
+        assertTrue(focusIos.substring(focusIos.indexOf("private var focusSheet"), focusIos.indexOf("private var comboCard")).contains("PublicSheet("))
+        assertFalse(focusIos.substring(focusIos.indexOf("private var comboCard"), focusIos.indexOf("private var back")).contains("PublicSheet("))
+
+        val learn = repoFile("apps/android/app/src/main/java/dev/qlutch/app/shell/LearnFlowSheet.kt").readText()
+        val learnIos = repoFile("apps/ios/Qlutch/Shell/LearnFlowSheet.swift").readText()
+        assertTrue(learn.contains("358f * scale"))
+        assertTrue(learn.contains("ShellScrim("))
+        assertFalse(learn.contains("PublicSheet("))
+        assertTrue(learnIos.contains("358 * scale"))
+        assertTrue(learnIos.contains("PublicScrim("))
+        assertFalse(learnIos.contains("PublicSheet("))
+
+        val knowledge = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/PackPage.kt").readText()
+        val knowledgeIos = repoFile("apps/ios/Qlutch/Home/PackPage.swift").readText()
+        assertTrue(knowledge.contains("0x4D000000") || knowledge.contains("scrim"))
+        assertFalse(knowledge.contains("PublicSheet("))
+        assertTrue(knowledgeIos.contains("Color.black.opacity(0.3)"))
+        assertFalse(knowledgeIos.contains("PublicSheet("))
+
+        val sidebar = repoFile("apps/android/app/src/main/java/dev/qlutch/app/ui/PublicCards.kt").readText()
+        assertTrue(sidebar.contains("fun PublicSidebar("))
+        assertFalse(sidebar.contains("PublicSheet("))
+        val toast = repoFile("apps/android/app/src/main/java/dev/qlutch/app/ui/TopToast.kt").readText()
+        assertFalse(toast.contains("PublicSheet("))
+    }
+
+    private fun repoFile(relative: String): File {
+        var dir = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        var remaining = 8
+        while (remaining > 0) {
+            remaining -= 1
+            val candidate = File(dir, relative)
+            if (candidate.exists()) return candidate
+            dir = dir.parentFile ?: return candidate
+        }
+        error("Missing $relative")
+    }
+
+    private fun source(name: String): String = repoFile("apps/android/app/src/main/java/dev/qlutch/app/$name").readText()
+}
