@@ -19,6 +19,9 @@ import androidx.core.view.WindowInsetsCompat
 import android.view.ViewTreeObserver
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -221,6 +224,7 @@ private fun NewUserFlow(
     }
     var busy by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf("") }
+    var captcha by remember { mutableStateOf<CaptchaGate?>(null) }
     LaunchedEffect(place.route) {
         if (place.route != FlowRoute.AUTH && sheet == "environment") sheet = ""
         TopToastCenter.anchor = if (place.route == FlowRoute.AUTH) TopToastAnchor.StatusBar else TopToastAnchor.TopBar
@@ -416,6 +420,34 @@ private fun NewUserFlow(
     val toastAnchor = if (place.route == FlowRoute.AUTH) TopToastAnchor.StatusBar else TopToastAnchor.TopBar
     if (TopToastCenter.anchor != toastAnchor) TopToastCenter.anchor = toastAnchor
 
+    @Composable
+    fun showCaptcha() {
+        val gate = captcha ?: return
+        CaptchaSheet(
+            api = api,
+            region = region,
+            phone = phone,
+            purpose = gate.purpose,
+            locale = locale,
+            onDismiss = { captcha = null },
+            onSuccess = { response ->
+                captcha = null
+                hint = response.destination_hint
+                code = ""
+                error = ""
+                if (gate.pushOtp) push(FlowPlace(FlowRoute.OTP))
+            },
+            onAccountMissing = {
+                captcha = null
+                push(FlowPlace(FlowRoute.NO_ACCOUNT))
+            },
+            onAccountExists = {
+                captcha = null
+                mode = FlowLogic.PURPOSE_LOGIN
+            },
+        )
+    }
+
     Board(
         overlay = {
             if (sheet == "region") {
@@ -495,6 +527,7 @@ private fun NewUserFlow(
                     }
                 }
             }
+            showCaptcha()
         },
     ) {
         when (place.route) {
@@ -512,28 +545,8 @@ private fun NewUserFlow(
                 onEnvironmentTaps = { sheet = "environment" },
                 onClosed = { showCapsule(FlowLogic.TOAST_CLOSED) },
                 onContinue = {
-                    if (!FlowLogic.phoneContinueEnabled(phone) || busy) return@AuthScreen
-                    busy = true
-                    error = ""
-                    Thread {
-                        val outcome = api.send(FlowLogic.newIdempotencyKey(), region, phone, mode, locale)
-                        runOnUi {
-                            busy = false
-                            when (outcome) {
-                                is ApiOutcome.Ok -> {
-                                    hint = outcome.value.destination_hint
-                                    code = ""
-                                    push(FlowPlace(FlowRoute.OTP))
-                                }
-                                is ApiOutcome.Err -> when (outcome.code) {
-                                    "AUTH_ACCOUNT_NOT_FOUND" -> push(FlowPlace(FlowRoute.NO_ACCOUNT))
-                                    "AUTH_ACCOUNT_EXISTS" -> mode = FlowLogic.PURPOSE_LOGIN
-                                    else -> present(outcome)
-                                }
-                                is ApiOutcome.Transport -> present(outcome)
-                            }
-                        }
-                    }.start()
+                    if (!FlowLogic.phoneContinueEnabled(phone) || busy || captcha != null) return@AuthScreen
+                    captcha = CaptchaGate(mode, pushOtp = true)
                 },
             )
             FlowRoute.OTP -> OtpScreen(
@@ -580,23 +593,8 @@ private fun NewUserFlow(
                     }.start()
                 },
                 onResend = {
-                    if (busy) return@OtpScreen
-                    busy = true
-                    Thread {
-                        val outcome = api.send(FlowLogic.newIdempotencyKey(), region, phone, mode, locale)
-                        runOnUi {
-                            busy = false
-                            when (outcome) {
-                                is ApiOutcome.Ok -> {
-                                    hint = outcome.value.destination_hint
-                                    code = ""
-                                    error = ""
-                                }
-                                is ApiOutcome.Err -> present(outcome)
-                                is ApiOutcome.Transport -> present(outcome)
-                            }
-                        }
-                    }.start()
+                    if (busy || captcha != null) return@OtpScreen
+                    captcha = CaptchaGate(mode, pushOtp = false)
                 },
             )
             FlowRoute.NO_ACCOUNT -> NoAccountScreen(
@@ -605,23 +603,9 @@ private fun NewUserFlow(
                 busy = busy,
                 error = error,
                 onCreate = {
+                    if (busy || captcha != null) return@NoAccountScreen
                     mode = FlowLogic.PURPOSE_REGISTER
-                    busy = true
-                    Thread {
-                        val outcome = api.send(FlowLogic.newIdempotencyKey(), region, phone, FlowLogic.PURPOSE_REGISTER, locale)
-                        runOnUi {
-                            busy = false
-                            when (outcome) {
-                                is ApiOutcome.Ok -> {
-                                    hint = outcome.value.destination_hint
-                                    code = ""
-                                    push(FlowPlace(FlowRoute.OTP))
-                                }
-                                is ApiOutcome.Err -> present(outcome)
-                                is ApiOutcome.Transport -> present(outcome)
-                            }
-                        }
-                    }.start()
+                    captcha = CaptchaGate(FlowLogic.PURPOSE_REGISTER, pushOtp = true)
                 },
                 onOther = {
                     mode = FlowLogic.PURPOSE_LOGIN
@@ -938,15 +922,7 @@ private fun AuthScreen(
             Spacer(Modifier.height(20.dp))
             ScreenTitle("开始吧！")
             Spacer(Modifier.height(32.dp))
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(QlutchTone.line)
-                    .padding(4.dp),
-            ) {
-                TabChip("注册", !login) { onMode(FlowLogic.PURPOSE_REGISTER) }
-                TabChip("登录", login) { onMode(FlowLogic.PURPOSE_LOGIN) }
-            }
+            AuthModeTabs(login = login, onMode = onMode)
             Spacer(Modifier.height(36.dp))
             Text(
                 if (login) "用手机号登录" else "用手机号注册",
@@ -982,13 +958,51 @@ private fun AuthScreen(
     }
 }
 
+/**
+ * Selected plate slides. 220ms and FastOutSlowIn are an unlocked default;
+ * the product did not lock a duration or easing.
+ */
 @Composable
-private fun TabChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun AuthModeTabs(login: Boolean, onMode: (String) -> Unit) {
+    var registerW by remember { mutableIntStateOf(0) }
+    var loginW by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val targetX = if (login) with(density) { registerW.toDp() } else 0.dp
+    val targetW = if (login) with(density) { loginW.toDp() } else with(density) { registerW.toDp() }
+    val x by animateDpAsState(targetX, animationSpec = tween(220, easing = FastOutSlowInEasing), label = "authTabX")
+    val w by animateDpAsState(targetW, animationSpec = tween(220, easing = FastOutSlowInEasing), label = "authTabW")
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(QlutchTone.line)
+            .padding(4.dp),
+    ) {
+        Box {
+            if (registerW > 0 && loginW > 0) {
+                Box(
+                    Modifier
+                        .offset(x = x)
+                        .width(w)
+                        .height(40.dp)
+                        .shadow(1.dp, RoundedCornerShape(20.dp), clip = false)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(QlutchTone.white),
+                )
+            }
+            Row {
+                TabChip("注册", !login, onWidth = { registerW = it }) { onMode(FlowLogic.PURPOSE_REGISTER) }
+                TabChip("登录", login, onWidth = { loginW = it }) { onMode(FlowLogic.PURPOSE_LOGIN) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabChip(label: String, selected: Boolean, onWidth: (Int) -> Unit, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .height(40.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) QlutchTone.white else Color.Transparent)
+            .onGloballyPositioned { onWidth(it.size.width) }
             .clickable(onClick = onClick)
             .padding(horizontal = 22.dp),
         contentAlignment = Alignment.Center,
@@ -1005,6 +1019,8 @@ private fun TabChip(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+private data class CaptchaGate(val purpose: String, val pushOtp: Boolean)
+
 /**
  * 键盘量：窗口几何与 insets 交叉校验。
  *
@@ -1012,10 +1028,10 @@ private fun TabChip(label: String, selected: Boolean, onClick: () -> Unit) {
  * IME inset 也会上报非零值。两者相加就会把内容抬高一整个键盘（实测过头一倍）。
  * 因此以「窗口是否已被压缩」为第一优先级：已压缩则补 0，未压缩才用几何差值补高度。
  */
-private data class KeyboardMetrics(val overlapPx: Int, val visible: Boolean)
+internal data class KeyboardMetrics(val overlapPx: Int, val visible: Boolean)
 
 @Composable
-private fun rememberKeyboardMetrics(): KeyboardMetrics {
+internal fun rememberKeyboardMetrics(): KeyboardMetrics {
     val view = LocalView.current
     var metrics by remember { mutableStateOf(KeyboardMetrics(0, false)) }
     DisposableEffect(view) {

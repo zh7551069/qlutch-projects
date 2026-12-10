@@ -185,11 +185,26 @@ public struct ReadyStatus: Codable, Sendable {
     public let checks: [String: String]?
 }
 
+public struct CaptchaChallengeRequest: Codable, Sendable {
+    public let region_code: RegionCode
+    public let phone_national: String
+    public let purpose: OtpPurpose
+    public let previous_captcha_id: String?
+}
+
+public struct CaptchaChallengeResponse: Codable, Sendable {
+    public let captcha_id: String
+    public let image_base64: String
+    public let expires_in_seconds: Int
+}
+
 public struct OtpSendRequest: Codable, Sendable {
     public let region_code: RegionCode
     public let phone_national: String
     public let purpose: OtpPurpose
     public let locale: Locale?
+    public let captcha_id: String
+    public let captcha_answer: String
 }
 
 public struct OtpSendResponse: Codable, Sendable {
@@ -962,6 +977,10 @@ public let ErrorBodyErrorCodeAUTHACCOUNTEXISTS = "AUTH_ACCOUNT_EXISTS"
 public let ErrorBodyErrorCodeAUTHOTPINVALID = "AUTH_OTP_INVALID"
 public let ErrorBodyErrorCodeAUTHOTPEXPIRED = "AUTH_OTP_EXPIRED"
 public let ErrorBodyErrorCodeAUTHOTPMAXATTEMPTS = "AUTH_OTP_MAX_ATTEMPTS"
+public let ErrorBodyErrorCodeAUTHCAPTCHAINVALID = "AUTH_CAPTCHA_INVALID"
+public let ErrorBodyErrorCodeAUTHCAPTCHAEXPIRED = "AUTH_CAPTCHA_EXPIRED"
+public let ErrorBodyErrorCodeAUTHCAPTCHAMAXATTEMPTS = "AUTH_CAPTCHA_MAX_ATTEMPTS"
+public let ErrorBodyErrorCodeVALIDATIONCAPTCHAREQUIRED = "VALIDATION_CAPTCHA_REQUIRED"
 public let ErrorBodyErrorCodeVALIDATIONINVALIDPHONE = "VALIDATION_INVALID_PHONE"
 public let ErrorBodyErrorCodeVALIDATIONUNSUPPORTEDREGION = "VALIDATION_UNSUPPORTED_REGION"
 public let ErrorBodyErrorCodeVALIDATIONUNSUPPORTEDLOCALE = "VALIDATION_UNSUPPORTED_LOCALE"
@@ -1028,6 +1047,13 @@ public struct QlutchClient: Sendable {
         var header: [String: String] = [:]
         
         return try await request(method: "GET", path: "/readyz", body: nil, headers: header)
+    }
+
+    public func createIdentityCaptcha(body: CaptchaChallengeRequest, requestID: String = "") async throws -> APIResponse<CaptchaChallengeResponse> {
+        let payload = try JSONEncoder().encode(body)
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        return try await request(method: "POST", path: "/v1/identity/captcha/challenge", body: payload, headers: header)
     }
 
     public func sendIdentityOtp(idempotencyKey: String, body: OtpSendRequest, requestID: String = "") async throws -> APIResponse<OtpSendResponse> {

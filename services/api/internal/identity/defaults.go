@@ -21,7 +21,12 @@ const (
 	DefaultAnswerMaxBytes   = 4096
 	DefaultPhoneMaxDigits   = 32
 	DefaultIdempotencyKey   = 200
-	maxBodyBytes            = 1 << 16
+	// DefaultCaptchaTTL and DefaultCaptchaMaxAttempts are implementation
+	// defaults. Operators override them with QLUTCH_CAPTCHA_TTL and
+	// QLUTCH_CAPTCHA_MAX_ATTEMPTS. They are not a product lock.
+	DefaultCaptchaTTL         = 3 * time.Minute
+	DefaultCaptchaMaxAttempts = 5
+	maxBodyBytes              = 1 << 16
 )
 
 const (

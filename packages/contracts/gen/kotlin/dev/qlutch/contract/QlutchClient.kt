@@ -229,11 +229,68 @@ fun parseReadyStatusObject(root: JSONObject): ReadyStatus {
     )
 }
 
+class CaptchaChallengeRequest(
+    val region_code: String,
+    val phone_national: String,
+    val purpose: String,
+    val previous_captcha_id: String?
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("region_code", region_code)
+    out.put("phone_national", phone_national)
+    out.put("purpose", purpose)
+    if (previous_captcha_id != null) out.put("previous_captcha_id", previous_captcha_id)
+        return out
+    }
+}
+
+fun parseCaptchaChallengeRequest(text: String): CaptchaChallengeRequest {
+    return parseCaptchaChallengeRequestObject(JSONObject(text))
+}
+
+fun parseCaptchaChallengeRequestObject(root: JSONObject): CaptchaChallengeRequest {
+    return CaptchaChallengeRequest(
+        root.getString("region_code"),
+        root.getString("phone_national"),
+        root.getString("purpose"),
+        if (root.has("previous_captcha_id") && !root.isNull("previous_captcha_id")) root.getString("previous_captcha_id") else null
+    )
+}
+
+class CaptchaChallengeResponse(
+    val captcha_id: String,
+    val image_base64: String,
+    val expires_in_seconds: Long
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("captcha_id", captcha_id)
+    out.put("image_base64", image_base64)
+    out.put("expires_in_seconds", expires_in_seconds)
+        return out
+    }
+}
+
+fun parseCaptchaChallengeResponse(text: String): CaptchaChallengeResponse {
+    return parseCaptchaChallengeResponseObject(JSONObject(text))
+}
+
+fun parseCaptchaChallengeResponseObject(root: JSONObject): CaptchaChallengeResponse {
+    return CaptchaChallengeResponse(
+        root.getString("captcha_id"),
+        root.getString("image_base64"),
+        root.getLong("expires_in_seconds")
+    )
+}
+
 class OtpSendRequest(
     val region_code: String,
     val phone_national: String,
     val purpose: String,
-    val locale: String?
+    val locale: String?,
+    val captcha_id: String,
+    val captcha_answer: String
 ) {
     fun toJSON(): JSONObject {
         val out = JSONObject()
@@ -241,6 +298,8 @@ class OtpSendRequest(
     out.put("phone_national", phone_national)
     out.put("purpose", purpose)
     if (locale != null) out.put("locale", locale)
+    out.put("captcha_id", captcha_id)
+    out.put("captcha_answer", captcha_answer)
         return out
     }
 }
@@ -254,7 +313,9 @@ fun parseOtpSendRequestObject(root: JSONObject): OtpSendRequest {
         root.getString("region_code"),
         root.getString("phone_national"),
         root.getString("purpose"),
-        if (root.has("locale") && !root.isNull("locale")) root.getString("locale") else null
+        if (root.has("locale") && !root.isNull("locale")) root.getString("locale") else null,
+        root.getString("captcha_id"),
+        root.getString("captcha_answer")
     )
 }
 
@@ -3302,6 +3363,14 @@ class QlutchClient(private val baseUrl: String) {
         
         val raw = request("GET", "/readyz", null, headers)
         val parsed = parseReadyStatus(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun createIdentityCaptcha(body: CaptchaChallengeRequest, requestId: String = ""): ApiResponse<CaptchaChallengeResponse> {
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        val raw = request("POST", "/v1/identity/captcha/challenge", body.toJSON().toString(), headers)
+        val parsed = parseCaptchaChallengeResponse(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }
 

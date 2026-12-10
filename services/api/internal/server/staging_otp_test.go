@@ -40,9 +40,7 @@ func TestStagingRevealGateRejectsOtherEnvironments(t *testing.T) {
 
 func TestStagingRevealReturnsFixtureAndOtherEnvsDoNot(t *testing.T) {
 	stagingSrv, stagingLog := revealServer(t, "staging", stagingFixtureToken)
-	sendStatus, sendBody := postJSON(t, stagingSrv.URL+"/v1/identity/otp/send", map[string]string{
-		"Idempotency-Key": "stage-send",
-	}, `{"region_code":"+86","phone_national":"13800018037","purpose":"register"}`)
+	sendStatus, sendBody := sendWithCaptcha(t, stagingSrv.URL, "stage-send", "+86", "13800018037", "register")
 	if sendStatus != http.StatusOK {
 		t.Fatalf("send status = %d", sendStatus)
 	}
@@ -79,9 +77,7 @@ func TestStagingRevealReturnsFixtureAndOtherEnvsDoNot(t *testing.T) {
 
 	for _, envName := range []string{"production", "local", "prod", "STAGING"} {
 		srv, logBuf := revealServer(t, envName, stagingFixtureToken)
-		status, body := postJSON(t, srv.URL+"/v1/identity/otp/send", map[string]string{
-			"Idempotency-Key": "other-send",
-		}, `{"region_code":"+86","phone_national":"13800018038","purpose":"register"}`)
+		status, body := sendWithCaptcha(t, srv.URL, "other-send", "+86", "13800018038", "register")
 		if status != http.StatusOK {
 			t.Fatalf("%s send status = %d", envName, status)
 		}
@@ -133,10 +129,11 @@ func revealServer(t *testing.T, envName, token string) (*httptest.Server, *bytes
 	t.Cleanup(func() { slog.SetDefault(prev) })
 	reveal := identity.NewStagingReveal(envName, token)
 	svc, err := identity.New(identity.Options{
-		Sender:     &identity.CaptureSender{},
-		Code:       fixedCode,
-		Clock:      identity.NewManualClock(time.Date(2026, 11, 26, 8, 0, 0, 0, time.UTC)),
-		RetainCode: reveal != nil,
+		Sender:      &identity.CaptureSender{},
+		Code:        fixedCode,
+		CaptchaCode: fixedCaptcha,
+		Clock:       identity.NewManualClock(time.Date(2026, 11, 26, 8, 0, 0, 0, time.UTC)),
+		RetainCode:  reveal != nil,
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -10,8 +10,25 @@ enum CallResult<T> {
 /// method does not, and the service ignores the header on verify.
 struct IdentityClient {
 
-    func send(key: String, region: String, phone: String, purpose: String, locale: String) async -> CallResult<OtpSendResponse> {
-        let body = OtpSendRequest(region_code: region, phone_national: phone, purpose: purpose, locale: locale)
+    func challenge(region: String, phone: String, purpose: String, previousCaptchaId: String?) async -> CallResult<CaptchaChallengeResponse> {
+        let body = CaptchaChallengeRequest(
+            region_code: region,
+            phone_national: phone,
+            purpose: purpose,
+            previous_captcha_id: previousCaptchaId
+        )
+        return await post("/v1/identity/captcha/challenge", body: body, key: "", bearer: nil)
+    }
+
+    func send(key: String, region: String, phone: String, purpose: String, locale: String, captchaId: String, captchaAnswer: String) async -> CallResult<OtpSendResponse> {
+        let body = OtpSendRequest(
+            region_code: region,
+            phone_national: phone,
+            purpose: purpose,
+            locale: locale,
+            captcha_id: captchaId,
+            captcha_answer: captchaAnswer
+        )
         return await post("/v1/identity/otp/send", body: body, key: key, bearer: nil)
     }
 

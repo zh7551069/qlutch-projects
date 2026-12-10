@@ -144,11 +144,26 @@ export class ReadyStatus {
   checks: Record<string, string> | null = null
 }
 
+export class CaptchaChallengeRequest {
+  region_code: string = ''
+  phone_national: string = ''
+  purpose: string = ''
+  previous_captcha_id: string = ''
+}
+
+export class CaptchaChallengeResponse {
+  captcha_id: string = ''
+  image_base64: string = ''
+  expires_in_seconds: number = 0
+}
+
 export class OtpSendRequest {
   region_code: string = ''
   phone_national: string = ''
   purpose: string = ''
   locale: string = ''
+  captcha_id: string = ''
+  captcha_answer: string = ''
 }
 
 export class OtpSendResponse {
@@ -903,6 +918,12 @@ export class GetReadyResult {
   body: ReadyStatus = new ReadyStatus()
 }
 
+export class CreateIdentityCaptchaResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: CaptchaChallengeResponse = new CaptchaChallengeResponse()
+}
+
 export class SendIdentityOtpResult {
   statusCode: number = 0
   requestId: string = ''
@@ -1273,6 +1294,30 @@ export function getReady(baseUrl: string): Promise<GetReadyResult> {
     }
     const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
     result.body = readReadyStatus(parsed)
+    return result
+  })
+}
+
+export function createIdentityCaptcha(baseUrl: string, body: CaptchaChallengeRequest, requestId?: string): Promise<CreateIdentityCaptchaResult> {
+  const extra = new RequestExtra()
+  if (body !== undefined && body !== null) {
+    extra.body = writeCaptchaChallengeRequest(body)
+  }
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  return request(joinURL(baseUrl, '/v1/identity/captcha/challenge'), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CreateIdentityCaptchaResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readCaptchaChallengeResponse(parsed)
     return result
   })
 }
@@ -2809,6 +2854,10 @@ export function createPracticeFocusSkip(baseUrl: string, session_id: string, bod
   })
 }
 
+function writeCaptchaChallengeRequest(body: CaptchaChallengeRequest): string {
+  return JSON.stringify(body)
+}
+
 function writeOtpSendRequest(body: OtpSendRequest): string {
   return JSON.stringify(body)
 }
@@ -3018,6 +3067,58 @@ function readReadyStatus(parsed: Record<string, Object>): ReadyStatus {
   return body
 }
 
+function readCaptchaChallengeRequest(parsed: Record<string, Object>): CaptchaChallengeRequest {
+  const body = new CaptchaChallengeRequest()
+  const region_codeValue = parsed['region_code']
+  if (region_codeValue === null) {
+    body.region_code = ''
+  } else if (region_codeValue !== undefined) {
+    body.region_code = region_codeValue as string
+  }
+  const phone_nationalValue = parsed['phone_national']
+  if (phone_nationalValue === null) {
+    body.phone_national = ''
+  } else if (phone_nationalValue !== undefined) {
+    body.phone_national = phone_nationalValue as string
+  }
+  const purposeValue = parsed['purpose']
+  if (purposeValue === null) {
+    body.purpose = ''
+  } else if (purposeValue !== undefined) {
+    body.purpose = purposeValue as string
+  }
+  const previous_captcha_idValue = parsed['previous_captcha_id']
+  if (previous_captcha_idValue === null) {
+    body.previous_captcha_id = ''
+  } else if (previous_captcha_idValue !== undefined) {
+    body.previous_captcha_id = previous_captcha_idValue as string
+  }
+  return body
+}
+
+function readCaptchaChallengeResponse(parsed: Record<string, Object>): CaptchaChallengeResponse {
+  const body = new CaptchaChallengeResponse()
+  const captcha_idValue = parsed['captcha_id']
+  if (captcha_idValue === null) {
+    body.captcha_id = ''
+  } else if (captcha_idValue !== undefined) {
+    body.captcha_id = captcha_idValue as string
+  }
+  const image_base64Value = parsed['image_base64']
+  if (image_base64Value === null) {
+    body.image_base64 = ''
+  } else if (image_base64Value !== undefined) {
+    body.image_base64 = image_base64Value as string
+  }
+  const expires_in_secondsValue = parsed['expires_in_seconds']
+  if (expires_in_secondsValue === null) {
+    body.expires_in_seconds = 0
+  } else if (expires_in_secondsValue !== undefined) {
+    body.expires_in_seconds = expires_in_secondsValue as number
+  }
+  return body
+}
+
 function readOtpSendRequest(parsed: Record<string, Object>): OtpSendRequest {
   const body = new OtpSendRequest()
   const region_codeValue = parsed['region_code']
@@ -3043,6 +3144,18 @@ function readOtpSendRequest(parsed: Record<string, Object>): OtpSendRequest {
     body.locale = ''
   } else if (localeValue !== undefined) {
     body.locale = localeValue as string
+  }
+  const captcha_idValue = parsed['captcha_id']
+  if (captcha_idValue === null) {
+    body.captcha_id = ''
+  } else if (captcha_idValue !== undefined) {
+    body.captcha_id = captcha_idValue as string
+  }
+  const captcha_answerValue = parsed['captcha_answer']
+  if (captcha_answerValue === null) {
+    body.captcha_answer = ''
+  } else if (captcha_answerValue !== undefined) {
+    body.captcha_answer = captcha_answerValue as string
   }
   return body
 }

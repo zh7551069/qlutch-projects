@@ -36,6 +36,8 @@ struct FlowView: View {
     @State private var error = ""
     @State private var busy = false
     @State private var sheet = ""
+    @State private var captcha: CaptchaGate?
+    @State private var authTabWidths: [String: CGFloat] = [:]
     @State private var search = ""
     @State private var waitStart: Date?
     @State private var releasedHome = false
@@ -72,6 +74,32 @@ struct FlowView: View {
             if sheet == "region" { regionSheet }
             if sheet == "language" { languageSheet }
             if sheet == "environment", route == .auth { environmentSheet }
+            if let gate = captcha {
+                CaptchaSheet(
+                    api: api,
+                    region: region,
+                    phone: phone,
+                    purpose: gate.purpose,
+                    locale: locale,
+                    onDismiss: { captcha = nil },
+                    onSuccess: { body in
+                        captcha = nil
+                        hint = body.destination_hint
+                        code = ""
+                        error = ""
+                        if gate.pushOtp { push(.otp) }
+                    },
+                    onAccountMissing: {
+                        captcha = nil
+                        push(.noAccount)
+                    },
+                    onAccountExists: {
+                        captcha = nil
+                        mode = FlowLogic.purposeLogin
+                    }
+                )
+                .ignoresSafeArea(.keyboard)
+            }
         }
         .onAppear {
             TopToastCenter.shared.anchor = route == .auth ? .statusBar : .topBar
@@ -133,14 +161,8 @@ struct FlowView: View {
                     .frame(maxWidth: 358)
                     .padding(.top, 12)
                 Text("开始吧！").font(qlutchFont("NotoSansSC-ExtraBold", 32)).foregroundStyle(QlutchTone.ink).padding(.top, 20)
-                HStack(spacing: 0) {
-                    tab("注册", !login) { mode = FlowLogic.purposeRegister }
-                    tab("登录", login) { mode = FlowLogic.purposeLogin }
-                }
-                .padding(4)
-                .background(QlutchTone.line)
-                .clipShape(Capsule())
-                .padding(.top, 32)
+                authTabs(login: login)
+                    .padding(.top, 32)
                 Text(login ? "用手机号登录" : "用手机号注册")
                     .font(qlutchFont("NotoSansSC-SemiBold", 16))
                     .padding(.top, 36)
@@ -148,7 +170,10 @@ struct FlowView: View {
                     search = ""; sheet = "region"
                 }
                 .padding(.top, 16)
-                PrimaryButton(label: "继续", enabled: FlowLogic.phoneContinueEnabled(phone) && !busy) { sendCode(pushOtp: true) }
+                PrimaryButton(label: "继续", enabled: FlowLogic.phoneContinueEnabled(phone) && !busy && captcha == nil) {
+                    guard FlowLogic.phoneContinueEnabled(phone), !busy, captcha == nil else { return }
+                    captcha = CaptchaGate(purpose: mode, pushOtp: true)
+                }
                     .padding(.top, 16)
             }
             .padding(.horizontal, 16)
@@ -192,7 +217,10 @@ struct FlowView: View {
             Spacer()
             VStack(spacing: 16) {
                 PrimaryButton(label: "继续", enabled: FlowLogic.otpContinueEnabled(code) && !busy, action: verify)
-                SecondaryButton(label: "没有收到验证码", enabled: !busy) { sendCode(pushOtp: false) }
+                SecondaryButton(label: "没有收到验证码", enabled: !busy && captcha == nil) {
+                    guard !busy, captcha == nil else { return }
+                    captcha = CaptchaGate(purpose: mode, pushOtp: false)
+                }
             }
             .padding(.top, 16)
             .padding(.horizontal, 16).padding(.bottom, 28)
@@ -211,9 +239,10 @@ struct FlowView: View {
                 .padding(.top, 12)
             Spacer()
             VStack(spacing: 16) {
-                PrimaryButton(label: "创建账号", enabled: !busy) {
+                PrimaryButton(label: "创建账号", enabled: !busy && captcha == nil) {
+                    guard !busy, captcha == nil else { return }
                     mode = FlowLogic.purposeRegister
-                    sendCode(pushOtp: true)
+                    captcha = CaptchaGate(purpose: FlowLogic.purposeRegister, pushOtp: true)
                 }
                 SecondaryButton(label: "用其他方式登录") {
                     mode = FlowLogic.purposeLogin
@@ -743,15 +772,42 @@ struct FlowView: View {
         }
     }
 
-    private func tab(_ label: String, _ selected: Bool, _ action: @escaping () -> Void) -> some View {
+    /// Selected plate slides. 0.22s easeInOut is an unlocked default.
+    private func authTabs(login: Bool) -> some View {
+        let selectedWidth = login ? (authTabWidths["登录"] ?? 0) : (authTabWidths["注册"] ?? 0)
+        let x = login ? (authTabWidths["注册"] ?? 0) : 0
+        return HStack(spacing: 0) {
+            authTab("注册", selected: !login) { mode = FlowLogic.purposeRegister }
+            authTab("登录", selected: login) { mode = FlowLogic.purposeLogin }
+        }
+        .background(alignment: .leading) {
+            if selectedWidth > 0 {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(QlutchTone.white)
+                    .shadow(color: Color.black.opacity(0.08), radius: 2, y: 1)
+                    .frame(width: selectedWidth, height: 40)
+                    .offset(x: x)
+                    .animation(.easeInOut(duration: 0.22), value: login)
+            }
+        }
+        .padding(4)
+        .background(QlutchTone.line)
+        .clipShape(Capsule())
+        .onPreferenceChange(AuthTabWidthKey.self) { authTabWidths = $0 }
+    }
+
+    private func authTab(_ label: String, selected: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
                 .font(qlutchFont("NotoSansSC-SemiBold", 16))
                 .foregroundStyle(selected ? QlutchTone.ink : QlutchTone.slate)
                 .padding(.horizontal, 22)
                 .frame(height: 40)
-                .background(selected ? QlutchTone.white : Color.clear)
-                .clipShape(Capsule())
+                .background(
+                    GeometryReader { geo in
+                        Color.clear.preference(key: AuthTabWidthKey.self, value: [label: geo.size.width])
+                    }
+                )
         }
         .buttonStyle(.plain)
     }
@@ -840,35 +896,6 @@ struct FlowView: View {
         }
         if let signal = TopToastLogic.authToast(code: code, serverMessage: message) {
             TopToastCenter.shared.show(signal)
-        }
-    }
-
-    private func sendCode(pushOtp: Bool) {
-        guard !busy else { return }
-        busy = true
-        error = ""
-        let key = FlowLogic.newIdempotencyKey()
-        let region = region
-        let phone = phone
-        let mode = mode
-        let locale = locale
-        Task {
-            let outcome = await api.send(key: key, region: region, phone: phone, purpose: mode, locale: locale)
-            await MainActor.run {
-                busy = false
-                switch outcome {
-                case .ok(let body):
-                    hint = body.destination_hint
-                    code = ""
-                    if pushOtp { push(.otp) }
-                case .err(_, let code, let message):
-                    if code == "AUTH_ACCOUNT_NOT_FOUND" { push(.noAccount) }
-                    else if code == "AUTH_ACCOUNT_EXISTS" { self.mode = FlowLogic.purposeLogin }
-                    else { present(code: code, message: message, transport: false) }
-                case .transport:
-                    present(code: "", message: "", transport: true)
-                }
-            }
         }
     }
 
@@ -1164,5 +1191,18 @@ private struct CameraCapture: UIViewControllerRepresentable {
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
             onImage(Data())
         }
+    }
+}
+
+struct CaptchaGate: Identifiable {
+    let id = UUID()
+    let purpose: String
+    let pushOtp: Bool
+}
+
+struct AuthTabWidthKey: PreferenceKey {
+    static var defaultValue: [String: CGFloat] = [:]
+    static func reduce(value: inout [String: CGFloat], nextValue: () -> [String: CGFloat]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, next in next })
     }
 }

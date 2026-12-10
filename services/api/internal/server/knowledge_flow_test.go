@@ -365,7 +365,7 @@ func newKnowledge(t *testing.T) *knowledgeHarness {
 func newKnowledgeWith(t *testing.T, identStore identity.Store, knowStore knowledge.Store, blobs *knowledge.MemoryBlobs) *knowledgeHarness {
 	t.Helper()
 	clock := identity.NewManualClock(time.Date(2026, 11, 26, 1, 0, 0, 0, time.UTC))
-	ident, err := identity.New(identity.Options{Sender: &identity.CaptureSender{}, Code: fixedCode, Clock: clock, Store: identStore})
+	ident, err := identity.New(identity.Options{Sender: &identity.CaptureSender{}, Code: fixedCode, CaptchaCode: fixedCaptcha, Clock: clock, Store: identStore})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -400,10 +400,20 @@ func newKnowledgeWith(t *testing.T, identStore identity.Store, knowStore knowled
 
 func (h *knowledgeHarness) register(t *testing.T, phone string) (string, string, string) {
 	t.Helper()
+	challenge, err := h.client.CreateIdentityCaptcha(context.Background(), qlutchapi.CaptchaChallengeRequest{
+		Region_code:    "+86",
+		Phone_national: phone,
+		Purpose:        qlutchapi.OtpPurposeRegister,
+	}, qlutchapi.CallMeta{})
+	if err != nil || challenge.StatusCode != http.StatusOK {
+		t.Fatalf("captcha %s = %v %d %s", phone, err, challenge.StatusCode, challenge.Raw)
+	}
 	sent, err := h.client.SendIdentityOtp(context.Background(), "reg-"+phone, qlutchapi.OtpSendRequest{
 		Region_code:    "+86",
 		Phone_national: phone,
 		Purpose:        qlutchapi.OtpPurposeRegister,
+		Captcha_id:     challenge.Body.Captcha_id,
+		Captcha_answer: testCaptcha,
 	}, qlutchapi.CallMeta{})
 	if err != nil || sent.StatusCode != http.StatusOK {
 		t.Fatalf("send %s = %v %d %s", phone, err, sent.StatusCode, sent.Raw)

@@ -319,7 +319,17 @@ struct ClosedChannel: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                if mark == "支" {
+                if mark == "支", let image = bundled("flow_icon_alipay", "png") {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 24, height: 24)
+                } else if mark == "微", let image = bundled("flow_icon_wechat", "png") {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 24, height: 24)
+                } else if mark == "支" {
                     Text("支")
                         .font(qlutchFont("NotoSansSC-ExtraBold", 14))
                         .foregroundStyle(QlutchTone.white)

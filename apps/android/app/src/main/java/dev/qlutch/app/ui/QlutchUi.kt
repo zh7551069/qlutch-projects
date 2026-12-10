@@ -445,23 +445,22 @@ internal fun ClosedChannel(label: String, mark: @Composable () -> Unit, onClosed
 
 @Composable
 internal fun WeChatMark() {
-    Canvas(Modifier.size(24.dp)) {
-        drawCircle(Color(0xFF22C55E), radius = size.minDimension * 0.28f, center = Offset(size.width * 0.38f, size.height * 0.42f))
-        drawCircle(Color(0xFF16A34A), radius = size.minDimension * 0.22f, center = Offset(size.width * 0.64f, size.height * 0.62f))
-    }
+    Image(
+        painter = painterResource(R.drawable.flow_icon_wechat),
+        contentDescription = "微信",
+        modifier = Modifier.size(24.dp),
+        contentScale = ContentScale.Fit,
+    )
 }
 
 @Composable
 internal fun AlipayMark() {
-    Box(
-        modifier = Modifier
-            .size(24.dp)
-            .clip(RoundedCornerShape(5.5.dp))
-            .background(QlutchTone.alipay),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text("支", style = qlutchText(14, QlutchTone.white, bold, FontWeight.Bold))
-    }
+    Image(
+        painter = painterResource(R.drawable.flow_icon_alipay),
+        contentDescription = "支付宝",
+        modifier = Modifier.size(24.dp),
+        contentScale = ContentScale.Fit,
+    )
 }
 
 @Composable
