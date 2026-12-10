@@ -280,10 +280,16 @@ class LearnFlowLogicTest {
         assertFalse(pointIos.contains("var onStart:"))
         val page = repoFile("apps/android/app/src/main/java/dev/qlutch/app/home/PackPage.kt").readText()
         val pageIos = repoFile("apps/ios/Qlutch/Home/PackPage.swift").readText()
-        val androidCall = page.substring(page.indexOf("PointPickSheet("), page.indexOf("if (practice)"))
-        val iosCall = pageIos.substring(pageIos.indexOf("PointPickSheet("), pageIos.indexOf("if practice"))
-        assertTrue(androidCall.contains("openNodeBegin(node)"))
-        assertTrue(iosCall.contains("openNodeBegin(node)"))
+        val androidCall = page.substring(page.indexOf("PointPickSheet("), page.indexOf("if (practice) {"))
+        val iosCall = pageIos.substring(pageIos.indexOf("PointPickSheet("), pageIos.indexOf("if practice {"))
+        // t584u：继续学习「接下来」的「开始学习」直接进答题页，不再经弹层D（openNodeBegin）。
+        assertTrue(androidCall.contains("practice = true"))
+        assertTrue(iosCall.contains("practice = true"))
+        assertFalse(androidCall.contains("openNodeBegin(node)"))
+        assertFalse(iosCall.contains("openNodeBegin(node)"))
+        // 路径列表节点仍走弹层D。
+        assertTrue(page.contains("PathList(scale, points, openNodeBegin)"))
+        assertTrue(pageIos.contains("Button { openNodeBegin(node) } label:"))
         assertFalse(androidCall.contains("onStart ="))
         assertFalse(iosCall.contains("onStart:"))
     }
