@@ -37,7 +37,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import dev.qlutch.app.ui.PhosphorIcon
+import dev.qlutch.app.ui.drawPhosphor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -190,7 +191,7 @@ internal fun CaptchaSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             ) {
-                RefreshGlyph()
+                Canvas(Modifier.size(18.dp)) { drawPhosphor(PhosphorIcon.ArrowsClockwise, QlutchTone.ink) }
                 Text(
                     "换一张",
                     style = TextStyle(
@@ -318,19 +319,3 @@ private fun decodeCaptcha(encoded: String): android.graphics.Bitmap? {
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
 }
 
-@Composable
-private fun RefreshGlyph() {
-    Canvas(Modifier.size(18.dp)) {
-        val stroke = Stroke(width = 1.6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawArc(
-            color = QlutchTone.ink,
-            startAngle = 40f,
-            sweepAngle = 250f,
-            useCenter = false,
-            style = stroke,
-        )
-        val tip = center + androidx.compose.ui.geometry.Offset(size.minDimension * 0.28f, -size.minDimension * 0.22f)
-        drawLine(QlutchTone.ink, tip, tip + androidx.compose.ui.geometry.Offset(-5.dp.toPx(), -1.dp.toPx()), strokeWidth = 1.6.dp.toPx())
-        drawLine(QlutchTone.ink, tip, tip + androidx.compose.ui.geometry.Offset(1.dp.toPx(), 5.dp.toPx()), strokeWidth = 1.6.dp.toPx())
-    }
-}

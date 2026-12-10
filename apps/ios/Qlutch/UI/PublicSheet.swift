@@ -86,17 +86,28 @@ func tallFlowVisibleHeight(contentWidth: CGFloat, viewportHeight: CGFloat) -> CG
     return max(0, viewport - 80 * scale)
 }
 
-/// When minHeight exceeds the normal canvas max, allow growth up to the viewport only for that caller.
-func publicSheetClampHeight(contentWidth: CGFloat, viewportHeight: CGFloat, minHeight: CGFloat?) -> (min: CGFloat?, max: CGFloat) {
+/// Screen-relative height cap (default 80% of viewport).
+func publicSheetScreenCapHeight(viewportHeight: CGFloat, fraction: CGFloat = 0.8) -> CGFloat {
+    let viewport = viewportHeight.isFinite && viewportHeight > 0 ? viewportHeight : 0
+    let frac = fraction.isFinite && fraction > 0 ? fraction : 0.8
+    return max(0, viewport * frac)
+}
+
+/// Clamp sheet height. Optional heightCap caps the ceiling (e.g. 80% screen). minHeight never raises max above the ceiling.
+func publicSheetClampHeight(contentWidth: CGFloat, viewportHeight: CGFloat, minHeight: CGFloat?, heightCap: CGFloat? = nil) -> (min: CGFloat?, max: CGFloat) {
     let baseMax = publicSheetMaxHeight(contentWidth: contentWidth, viewportHeight: viewportHeight)
     let viewport = viewportHeight.isFinite && viewportHeight > 0 ? viewportHeight : baseMax
-    guard let minHeight, minHeight.isFinite, minHeight > 0 else {
-        return (nil, baseMax)
+    let ceiling: CGFloat
+    if let heightCap, heightCap.isFinite, heightCap > 0 {
+        ceiling = min(baseMax, min(heightCap, viewport))
+    } else {
+        ceiling = baseMax
     }
-    let minH = min(minHeight, viewport)
-    // When min exceeds the canvas max, open the ceiling to the viewport for this caller only.
-    let maxH = minH > baseMax ? viewport : baseMax
-    return (minH, max(maxH, minH))
+    guard let minHeight, minHeight.isFinite, minHeight > 0 else {
+        return (nil, ceiling)
+    }
+    let minH = min(minHeight, ceiling)
+    return (minH, max(ceiling, minH))
 }
 
 struct PublicScrim: View {
@@ -126,8 +137,10 @@ struct PublicSheet<Content: View>: View {
     var title: AnyView? = nil
     var footer: AnyView? = nil
     var bottomInset: CGFloat = 0
-    /// Optional floor so a short body (e.g. PackPick) can match TallFlowCard height.
+    /// Optional floor so a short body can keep a taller sheet; never raises max above heightCap/ceiling.
     var minHeight: CGFloat? = nil
+    /// Optional ceiling (e.g. 80% screen). Caps below the normal canvas max.
+    var heightCap: CGFloat? = nil
     @ViewBuilder var content: () -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var origin: Date? = nil
@@ -141,7 +154,8 @@ struct PublicSheet<Content: View>: View {
             let clamped = publicSheetClampHeight(
                 contentWidth: proxy.size.width,
                 viewportHeight: proxy.size.height,
-                minHeight: minHeight
+                minHeight: minHeight,
+                heightCap: heightCap
             )
             let maxSheet = clamped.max
             let minSheet = clamped.min

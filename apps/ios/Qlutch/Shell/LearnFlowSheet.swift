@@ -59,19 +59,18 @@ struct LearnFlowCard<Content: View>: View {
     }
 }
 
-/// 高弹层容器（弹层B/C）：顶部 80、贴底、圆角 32。
+/// 高弹层容器（弹层C 继续学习）：贴底、全宽、高度 80% 屏高、圆角 32。
+/// 目前仅 PointPickSheet 使用。
 struct TallFlowCard<Content: View>: View {
     var onDismiss: () -> Void
     @ViewBuilder var content: Content
 
     var body: some View {
         GeometryReader { proxy in
-            let scale = proxy.size.width / 390
-            // Align bottom so the 80×scale inset stays at the top (same as Android).
             ZStack(alignment: .bottom) {
                 PublicScrim(onDismiss: onDismiss)
                 VStack(spacing: 0) { content }
-                    .frame(width: proxy.size.width, height: max(0, proxy.size.height - 80 * scale), alignment: .top)
+                    .frame(width: proxy.size.width, height: max(0, proxy.size.height * 0.8), alignment: .top)
                     .background(Color.white)
                     .clipShape(RoundedRectangle(cornerRadius: 32))
                     .shadow(color: Color.black.opacity(0.18), radius: 18, y: 8)
@@ -270,7 +269,7 @@ struct PackPickItem: Identifiable, Equatable {
 }
 
 /// 弹层B 选择知识包。数据 = GET /v1/knowledge/catalog/mine；包级进度无接口，环画 0。
-/// 壳是 01 PublicSheet（最小高度对齐 TallFlowCard），卡是 05 PublicKnowledgePack ListRowRing（64 环，无三个点）。
+/// 壳是 01 PublicSheet（高度上限 80% 屏高，内容超出可滚，footer 贴底），卡是 05 PublicKnowledgePack ListRowRing（64 环，无三个点）。
 struct PackPickSheet: View {
     var packs: [PackPickItem]
     var selectedId: String?
@@ -287,7 +286,7 @@ struct PackPickSheet: View {
     var body: some View {
         let scale = PublicScale.of(tabContentWidth)
         GeometryReader { proxy in
-            let sheetMin = tallFlowVisibleHeight(contentWidth: proxy.size.width, viewportHeight: proxy.size.height)
+            let sheetCap = publicSheetScreenCapHeight(viewportHeight: proxy.size.height)
             PublicSheet(
                 onDismiss: onDismiss,
                 onClose: onDismiss,
@@ -302,7 +301,7 @@ struct PackPickSheet: View {
                         .padding(.top, 12 * scale)
                         .offset(x: -4 * scale)
                 ),
-                minHeight: sheetMin
+                heightCap: sheetCap
             ) {
                 VStack(spacing: 12 * scale) {
                     SearchCapsule(
@@ -378,17 +377,41 @@ struct PointPickItem: Identifiable, Equatable {
     let progress: Int?
 }
 
+private enum PointPickSelection {
+    case next, due, all
+}
+
 /// 弹层C 选择知识点（标题「继续学习」）。接下来 = 当前节点；间隔重复本轮占位（契约第 2 节 #9/#10）。
+/// 卡片点选只切换选中（绿边 mintLine）；「开始学习」按选中项：接下来走 onNext（弹层D），间隔重复走 onParked。
 struct PointPickSheet: View {
     var next: PointPickItem?
     var allCards: Int
     var dueCount: Int
     var onNext: (PointPickItem) -> Void
-    var onStart: () -> Void
     var onParked: () -> Void
     var onBack: () -> Void
     var onDismiss: () -> Void
     @State private var query = ""
+    @State private var selected: PointPickSelection
+
+    init(
+        next: PointPickItem?,
+        allCards: Int,
+        dueCount: Int,
+        onNext: @escaping (PointPickItem) -> Void,
+        onParked: @escaping () -> Void,
+        onBack: @escaping () -> Void,
+        onDismiss: @escaping () -> Void
+    ) {
+        self.next = next
+        self.allCards = allCards
+        self.dueCount = dueCount
+        self.onNext = onNext
+        self.onParked = onParked
+        self.onBack = onBack
+        self.onDismiss = onDismiss
+        _selected = State(initialValue: next != nil ? .next : .due)
+    }
 
     var body: some View {
         TallFlowCard(onDismiss: onDismiss) {
@@ -415,7 +438,9 @@ struct PointPickSheet: View {
                                     .font(qlutchFont("NotoSansSC-Bold", 15))
                                     .foregroundStyle(ShellTone.ink)
                             }
-                            NextPointCard(item: next) { onNext(next) }
+                            NextPointCard(item: next, selected: selected == .next) {
+                                selected = .next
+                            }
                         }
                         Text(ShellCopy.spacedRepeat)
                             .font(qlutchFont("NotoSansSC-Bold", 15))
@@ -423,14 +448,25 @@ struct PointPickSheet: View {
                             .padding(.top, 8)
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 14) {
-                                RepeatCard(title: ShellCopy.dueReviews, count: dueCount) { onParked() }
-                                RepeatCard(title: ShellCopy.allCards, count: allCards) { onParked() }
+                                RepeatCard(title: ShellCopy.dueReviews, count: dueCount, selected: selected == .due) {
+                                    selected = .due
+                                }
+                                RepeatCard(title: ShellCopy.allCards, count: allCards, selected: selected == .all) {
+                                    selected = .all
+                                }
                             }
                         }
                     }
                     .padding(.vertical, 4)
                 }
-                ShellPrimaryButton(label: ShellCopy.start, action: onStart)
+                ShellPrimaryButton(label: ShellCopy.start, action: {
+                    switch selected {
+                    case .next:
+                        if let next { onNext(next) } else { onParked() }
+                    case .due, .all:
+                        onParked()
+                    }
+                })
             }
             .padding(.horizontal, 16)
             .padding(.top, 20)
@@ -441,6 +477,7 @@ struct PointPickSheet: View {
 
 private struct NextPointCard: View {
     let item: PointPickItem
+    let selected: Bool
     let action: () -> Void
 
     var body: some View {
@@ -466,7 +503,7 @@ private struct NextPointCard: View {
             .frame(height: 92)
             .background(Color.white)
             .clipShape(RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(ShellTone.mintLine, lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(selected ? ShellTone.mintLine : ShellTone.line, lineWidth: selected ? 2 : 1.5))
         }
         .buttonStyle(.plain)
     }
@@ -475,6 +512,7 @@ private struct NextPointCard: View {
 private struct RepeatCard: View {
     let title: String
     let count: Int
+    let selected: Bool
     let action: () -> Void
 
     var body: some View {
@@ -490,7 +528,7 @@ private struct RepeatCard: View {
             .frame(width: 236, height: 92, alignment: .leading)
             .background(Color.white)
             .clipShape(RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(ShellTone.line, lineWidth: 1.5))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(selected ? ShellTone.mintLine : ShellTone.line, lineWidth: selected ? 2 : 1.5))
         }
         .buttonStyle(.plain)
     }
