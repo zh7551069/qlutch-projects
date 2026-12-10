@@ -364,8 +364,14 @@ class PublicLibraryTest {
         assertTrue(library.contains("enum class ResourceChipKind"))
         assertTrue(library.contains("Friends"))
         assertTrue(library.contains("StreakZero"))
-        assertTrue(cards.contains("KnowledgePackProgressReference"))
+        assertTrue(cards.contains("FacetedProgressRing("))
+        assertTrue(cards.contains("private const val PACK_RING_DESIGN = 26f"))
+        assertFalse(cards.contains("KnowledgePackProgressReference"))
         assertFalse(cards.contains("drawArc"))
+        assertFalse(cards.contains("wah4ok"))
+        assertFalse(cards.contains("1fp7nhk"))
+        assertFalse(cards.contains("1qb1rwo"))
+        assertFalse(cards.contains("odkrbj"))
     }
 
     @Test

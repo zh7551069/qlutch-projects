@@ -61,6 +61,9 @@ import dev.qlutch.app.ui.GroupedListTrailing
 import dev.qlutch.app.ui.publicContentScale
 import dev.qlutch.app.ui.CircleIconKind
 import dev.qlutch.app.ui.CircleIconMark
+import dev.qlutch.app.ui.KnowledgePack
+import dev.qlutch.app.ui.PackLayout
+import dev.qlutch.app.ui.PackOwner
 import dev.qlutch.app.home.HomeDockMetrics
 import dev.qlutch.app.home.SavedSchool
 
@@ -243,7 +246,7 @@ private fun RootBody(
             when (tab) {
                 MeTab.Activity -> ActivityTab(onPending, contentWidth)
                 MeTab.Data -> DataTab(account.coins, onPending)
-                MeTab.Packs -> PacksTab(onPending)
+                MeTab.Packs -> PacksTab(onPending, contentWidth)
                 MeTab.School -> SchoolTab()
             }
         }
@@ -476,25 +479,22 @@ private fun DataTab(coins: Long?, onPending: () -> Unit) {
 }
 
 @Composable
-private fun PacksTab(onPending: () -> Unit) {
+private fun PacksTab(onPending: () -> Unit, contentWidthDp: Float) {
+    val scale = meDesignDp(1f, contentWidthDp)
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         MeHomeRules.demoPacks.forEachIndexed { index, pack ->
             val tint = listOf(Color(0xFF6C5CE7), Color(0xFF00BFA6), Color(0xFF2B6CFF), Color(0xFFFF8A5B))[index]
-            Row(
-                rememberQuietClick {
+            KnowledgePack(
+                layout = PackLayout.ListRow,
+                owner = PackOwner.Others,
+                title = pack.title,
+                meta = pack.cards,
+                accent = tint,
+                onOpen = {
                     if (MeHomeRules.demoPackOpensPage(pack)) Unit else onPending()
-                }
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(ShellTone.white),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.width(6.dp).height(64.dp).background(tint))
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-                    Text(pack.title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
-                    Text(pack.cards, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
-                }
-            }
+                },
+                scale = scale,
+            )
         }
     }
 }
