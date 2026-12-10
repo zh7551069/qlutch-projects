@@ -11,6 +11,7 @@ struct HomeV1Screen: View {
     var onImportChange: (Bool) -> Void = { _ in }
     var onSchoolChange: (Bool) -> Void = { _ in }
     var onBeginLearn: () -> Void = {}
+    var onOpenSettings: () -> Void = {}
 
     @State private var live = HomeRules.unavailable()
     @State private var knownPacks: [KnownPack] = []
@@ -538,13 +539,42 @@ struct HomeV1Screen: View {
             onSearch: { raise(HomeV1Copy.search)},
             onClose: { setDrawer(false) },
             items: [
-                SidebarEntry(title: "邀请好友", subtitle: "把 Qlutch 推荐给同学或同事", onClick: { raise("邀请好友只留入口，分享链路不在本包"); setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .People))),
-                SidebarEntry(title: "设置", onClick: { raise("设置入口已留，设置页不在本包"); setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .Settings))),
+                SidebarEntry(
+                    title: "邀请好友来Qlutch",
+                    subtitle: "每邀请一位好友得 1,000 金币",
+                    onClick: { raise("邀请好友只留入口，分享链路不在本包"); setDrawer(false) },
+                    icon: AnyView(
+                        PublicIconMark(icon: .Share)
+                            .frame(width: 18 * scale, height: 18 * scale)
+                            .frame(width: 36 * scale, height: 36 * scale)
+                            .background(PublicTone.ghost, in: Circle())
+                    )
+                ),
+                SidebarEntry(
+                    title: "设置",
+                    onClick: { setDrawer(false); onOpenSettings() },
+                    icon: AnyView(
+                        PublicIconMark(icon: .Settings)
+                            .frame(width: 18 * scale, height: 18 * scale)
+                            .frame(width: 36 * scale, height: 36 * scale)
+                            .background(PublicTone.ghost, in: Circle())
+                    )
+                ),
             ],
-            historyTitle: "历史",
+            historyTitle: "最近对话",
             history: [
-                SidebarEntry(title: "错题复习", subtitle: "逐步讲解", onClick: { raise("错题复习入口已留"); setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .Note))),
-                SidebarEntry(title: "最近对话", subtitle: "对话", onClick: { raise("最近对话入口已留"); setDrawer(false) }, icon: AnyView(PublicIconMark(icon: .Message))),
+                SidebarEntry(title: "金字塔几何入门", subtitle: "对话", onClick: { raise("功能待开发"); setDrawer(false) }, icon: AnyView(PublicRasterImage(asset: .histChat))),
+                SidebarEntry(title: "人工智能导论笔记", subtitle: "对话", onClick: { raise("功能待开发"); setDrawer(false) }, icon: AnyView(PublicRasterImage(asset: .histChat))),
+                SidebarEntry(title: "考试复习与学科笔记", subtitle: "对话", onClick: { raise("功能待开发"); setDrawer(false) }, icon: AnyView(PublicRasterImage(asset: .histChat))),
+                SidebarEntry(title: "批判性思维方法", subtitle: "对话", onClick: { raise("功能待开发"); setDrawer(false) }, icon: AnyView(PublicRasterImage(asset: .histChat))),
+                SidebarEntry(title: "金字塔原理", subtitle: "对话", onClick: { raise("功能待开发"); setDrawer(false) }, icon: AnyView(PublicRasterImage(asset: .histChat))),
+                SidebarEntry(
+                    title: "错题复习",
+                    subtitle: "逐步讲解",
+                    onClick: { raise("功能待开发"); setDrawer(false) },
+                    icon: AnyView(FacetedProgressRing(size: 36 * scale, progress: 62, showsLabel: false))
+                ),
+                SidebarEntry(title: "学期学习计划整理", subtitle: "对话", onClick: { raise("功能待开发"); setDrawer(false) }, icon: AnyView(PublicRasterImage(asset: .histChat))),
             ]
         ) {
             HomeAsset(name: HomeArt.sidebarAvatar, crop: true)

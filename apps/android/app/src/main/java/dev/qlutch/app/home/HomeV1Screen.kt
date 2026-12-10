@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import dev.qlutch.app.ui.PublicTone
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -138,6 +139,7 @@ internal fun HomeV1Screen(
     onSchoolChange: (Boolean) -> Unit,
     onBeginLearn: () -> Unit,
     onOpenPack: (String) -> Unit,
+    onOpenSettings: () -> Unit,
     onAuthExpired: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -312,13 +314,53 @@ internal fun HomeV1Screen(
                 avatar = { HomeAsset(HomeArt.sidebarAvatar, Modifier.fillMaxSize(), crop = true) },
                 wordmark = { PublicRasterImage(PublicRaster.Wordmark, Modifier.fillMaxSize()) },
                 items = listOf(
-                    SidebarEntry("邀请好友", "把 Qlutch 推荐给同学或同事", { flash("邀请好友只留入口，分享链路不在本包"); drawer = false }, { PublicIconMark(PublicIcon.People, Modifier.fillMaxSize()) }),
-                    SidebarEntry("设置", null, { flash("设置入口已留，设置页不在本包"); drawer = false }, { PublicIconMark(PublicIcon.Settings, Modifier.fillMaxSize()) }),
+                    SidebarEntry(
+                        "邀请好友来Qlutch",
+                        "每邀请一位好友得 1,000 金币",
+                        { flash("邀请好友只留入口，分享链路不在本包"); drawer = false },
+                        {
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                                    .background(PublicTone.ghost),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                PublicIconMark(PublicIcon.Share, Modifier.size(d(18f)))
+                            }
+                        },
+                    ),
+                    SidebarEntry(
+                        "设置",
+                        null,
+                        { drawer = false; onOpenSettings() },
+                        {
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                                    .background(PublicTone.ghost),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                PublicIconMark(PublicIcon.Settings, Modifier.size(d(18f)))
+                            }
+                        },
+                    ),
                 ),
-                historyTitle = "历史",
+                historyTitle = "最近对话",
                 history = listOf(
-                    SidebarEntry("错题复习", "逐步讲解", { flash("错题复习入口已留"); drawer = false }, { PublicIconMark(PublicIcon.Note, Modifier.fillMaxSize()) }),
-                    SidebarEntry("最近对话", "对话", { flash("最近对话入口已留"); drawer = false }, { PublicIconMark(PublicIcon.Message, Modifier.fillMaxSize()) }),
+                    SidebarEntry("金字塔几何入门", "对话", { flash("功能待开发"); drawer = false }, { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) }),
+                    SidebarEntry("人工智能导论笔记", "对话", { flash("功能待开发"); drawer = false }, { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) }),
+                    SidebarEntry("考试复习与学科笔记", "对话", { flash("功能待开发"); drawer = false }, { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) }),
+                    SidebarEntry("批判性思维方法", "对话", { flash("功能待开发"); drawer = false }, { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) }),
+                    SidebarEntry("金字塔原理", "对话", { flash("功能待开发"); drawer = false }, { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) }),
+                    SidebarEntry(
+                        "错题复习",
+                        "逐步讲解",
+                        { flash("功能待开发"); drawer = false },
+                        { FacetedProgressRing(size = d(36f), progress = 62, showsLabel = false) },
+                    ),
+                    SidebarEntry("学期学习计划整理", "对话", { flash("功能待开发"); drawer = false }, { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) }),
                 ),
             )
         }

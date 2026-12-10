@@ -4,7 +4,7 @@ struct MeHomePage: View {
     @Environment(\.tabContentWidth) private var tabContentWidth
     let accessToken: String
     @Binding var hidesDock: Bool
-    @Environment(\.tabContentWidth) private var tabContentWidth
+    var openSettingsToken: Int = 0
     @State private var account = ShellAccount.empty
     @State private var tab = MeTab.activity
     @State private var place = MePlace.root
@@ -63,6 +63,9 @@ struct MeHomePage: View {
             if sheet != .none { sheetHost }
         }
         .onChange(of: place) { _, next in hidesDock = MeHomeRules.hidesDock(next) }
+        .onChange(of: openSettingsToken) { _, token in
+            if token > 0 { place = .settings }
+        }
         .onDisappear { hidesDock = false }
         .task(id: accessToken) {
             let next = await loadShellAccount(accessToken: accessToken)

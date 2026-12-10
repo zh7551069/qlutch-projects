@@ -148,6 +148,7 @@ internal enum class PublicRaster(val file: String) {
     Sprout("sprout.png"),
     StudyGroup("study-group.png"),
     ChatBubbles("chat-bubbles.png"),
+    HistChat("hist-chat.png"),
     Pack("pack.png"),
     Lion("lion.png"),
     Panda("panda.png"),

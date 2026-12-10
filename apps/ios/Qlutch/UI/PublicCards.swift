@@ -687,26 +687,33 @@ struct PublicSidebar<Face: View, Mark: View>: View {
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onClose)
-            VStack(alignment: .leading, spacing: 8 * scale) {
+            VStack(alignment: .leading, spacing: 0) {
                 wordmark().frame(width: 111 * scale, height: 28 * scale, alignment: .leading)
+                Color.clear.frame(height: 25 * scale)
                 ForEach(Array(items.enumerated()), id: \.offset) { _, entry in
-                    row(entry)
+                    flatRow(entry)
                 }
-                HStack(spacing: 8 * scale) {
+                Color.clear.frame(height: 15 * scale)
+                HStack(spacing: 0) {
                     Text(historyTitle)
                         .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
                         .foregroundStyle(PublicTone.ink)
-                        .fixedSize(horizontal: true, vertical: false)
-                    CircleIconButton(style: .Ghost, scale: scale, action: onSearch) {
-                        CircleIconMark(kind: .Search)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button(action: onSearch) {
+                        PublicIconMark(icon: .Search)
+                            .frame(width: 20 * scale, height: 20 * scale)
                     }
-                    Spacer(minLength: 0)
+                    .buttonStyle(.plain)
                 }
-                .padding(.top, 8 * scale)
-                ForEach(Array(history.enumerated()), id: \.offset) { _, entry in
-                    row(entry)
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(history.enumerated()), id: \.offset) { _, entry in
+                            flatRow(entry)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 HStack(spacing: 0) {
                     HStack(spacing: 8 * scale) {
                         avatar().frame(width: 28 * scale, height: 28 * scale).clipShape(Circle()).layoutPriority(1)
@@ -720,7 +727,6 @@ struct PublicSidebar<Face: View, Mark: View>: View {
                     .padding(.vertical, 8 * scale)
                     .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 22 * scale))
                     .overlay(RoundedRectangle(cornerRadius: 22 * scale).strokeBorder(PublicTone.line, lineWidth: 1.5 * scale))
-                    .shadow(color: PublicTone.navy.opacity(0.08), radius: 12 * scale, x: 0, y: 4 * scale)
                     .layoutPriority(1)
                     Spacer(minLength: 0)
                 }
@@ -729,7 +735,7 @@ struct PublicSidebar<Face: View, Mark: View>: View {
             .padding(.trailing, 12 * scale)
             .padding(.top, 20 * scale + insets.top)
             .padding(.bottom, 20 * scale + insets.bottom)
-            .frame(width: 300 * scale, alignment: .topLeading)
+            .frame(width: 312 * scale, alignment: .topLeading)
             .frame(maxHeight: .infinity, alignment: .top)
             .background(PublicTone.white)
             .shadow(color: PublicTone.navy.opacity(0.16), radius: 24 * scale, x: 8 * scale, y: 0)
@@ -738,17 +744,32 @@ struct PublicSidebar<Face: View, Mark: View>: View {
         .ignoresSafeArea()
     }
 
-    private func row(_ entry: SidebarEntry) -> some View {
-        PublicListRow(
-            kind: (entry.subtitle ?? "").isEmpty ? .Chevron : .ChevronSub,
-            title: entry.title,
-            subtitle: entry.subtitle,
-            matchParentWidth: true,
-            scale: scale,
-            onClick: entry.onClick
-        ) {
-            entry.icon
+    private func flatRow(_ entry: SidebarEntry) -> some View {
+        Button(action: entry.onClick) {
+            HStack(spacing: 12 * scale) {
+                entry.icon
+                    .frame(width: 36 * scale, height: 36 * scale)
+                VStack(alignment: .leading, spacing: 2 * scale) {
+                    Text(entry.title)
+                        .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                        .foregroundStyle(PublicTone.ink)
+                        .lineLimit(1)
+                        .frame(height: 22 * scale, alignment: .center)
+                    if let subtitle = entry.subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(qlutchFont("NotoSansSC-Regular", 12 * scale))
+                            .foregroundStyle(PublicTone.muted)
+                            .lineLimit(1)
+                            .frame(height: 16 * scale, alignment: .center)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 12 * scale)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 }
 
