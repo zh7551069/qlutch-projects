@@ -247,10 +247,11 @@ struct PackPage: View {
                         },
                         allCards: snap.cards.count,
                         dueCount: 0,
+                        // t584u：继续学习「接下来」的「开始学习」直接进答题页，不再先弹弹层D。
                         onNext: { item in
                             learnFlowAnimate { pointPick = false }
                             if let node = snap.nodes.first(where: { $0.id == item.id }) {
-                                openNodeBegin(node)
+                                practice = true
                             } else {
                                 showDevNotice()
                             }

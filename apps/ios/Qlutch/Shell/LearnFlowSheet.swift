@@ -382,7 +382,7 @@ private enum PointPickSelection {
 }
 
 /// 弹层C 选择知识点（标题「继续学习」）。接下来 = 当前节点；间隔重复本轮占位（契约第 2 节 #9/#10）。
-/// 卡片点选只切换选中（绿边 mintLine）；「开始学习」按选中项：接下来走 onNext（弹层D），间隔重复走 onParked。
+/// 卡片点选只切换选中（绿边 mintLine）；「开始学习」按选中项：接下来走 onNext（t584u 起 PackPage 直接进答题页），间隔重复走 onParked。
 struct PointPickSheet: View {
     var next: PointPickItem?
     var allCards: Int

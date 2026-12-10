@@ -358,7 +358,7 @@ internal fun HomeV1Screen(
                         "错题复习",
                         "逐步讲解",
                         { flash("功能待开发"); drawer = false },
-                        { FacetedProgressRing(size = d(36f), progress = 62, showsLabel = false) },
+                        { FacetedProgressRing(size = d(36f), progress = 62, showsLabel = true) },
                     ),
                     SidebarEntry("学期学习计划整理", "对话", { flash("功能待开发"); drawer = false }, { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) }),
                 ),
@@ -883,7 +883,9 @@ private fun FabButton(modifier: Modifier, scale: Float, onClick: () -> Unit) {
             .semantics { contentDescription = "开始学习" },
         contentAlignment = Alignment.Center,
     ) {
-        HomeV1Asset(HomeV1Art.fab, Modifier.size(d(46f), d(34f)))
+        // 手柄素材 1024×1024，可见范围 x 108–915（宽 808）；正方形框边长 S，可见宽 = S × 808/1024。
+        // S = 53.87 → 可见宽 ≈ 42.51 = 圆钮 63.76 × 2/3。
+        HomeV1Asset(HomeV1Art.fab, Modifier.size(d(53.87f)))
     }
 }
 

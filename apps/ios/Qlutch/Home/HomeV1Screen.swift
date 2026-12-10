@@ -523,7 +523,9 @@ struct HomeV1Screen: View {
     private var fab: some View {
         Button(action: onBeginLearn) {
             HomeV1Image(name: HomeV1Art.fab)
-                .frame(width: 46 * scale, height: 34 * scale)
+                // 手柄素材 1024×1024，可见范围 x 108–915（宽 808）；正方形框边长 S，可见宽 = S × 808/1024。
+                // S = 53.87 → 可见宽 ≈ 42.51 = 圆钮 63.76 × 2/3。
+                .frame(width: 53.87 * scale, height: 53.87 * scale)
                 .frame(width: HomeV1Spec.fabSize * scale, height: HomeV1Spec.fabSize * scale)
                 .background(HomeV1Tone.fab, in: Circle())
                 .shadow(color: HomeV1Tone.shadow, radius: 8 * scale, y: 3 * scale)
@@ -572,7 +574,7 @@ struct HomeV1Screen: View {
                     title: "错题复习",
                     subtitle: "逐步讲解",
                     onClick: { raise("功能待开发"); setDrawer(false) },
-                    icon: AnyView(FacetedProgressRing(size: 36 * scale, progress: 62, showsLabel: false))
+                    icon: AnyView(FacetedProgressRing(size: 36 * scale, progress: 62, showsLabel: true))
                 ),
                 SidebarEntry(title: "学期学习计划整理", subtitle: "对话", onClick: { raise("功能待开发"); setDrawer(false) }, icon: AnyView(PublicRasterImage(asset: .histChat))),
             ]

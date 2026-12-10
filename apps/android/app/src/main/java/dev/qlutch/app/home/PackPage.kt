@@ -320,11 +320,12 @@ internal fun PackPage(
                 },
                 allCards = snap.cards.size,
                 dueCount = 0,
+                // t584u：继续学习「接下来」的「开始学习」直接进答题页，不再先弹弹层D。
                 onNext = { item ->
                     pointPick = false
                     val node = snap.nodes.firstOrNull { it.id == item.id }
                     if (node != null) {
-                        openNodeBegin(node)
+                        practice = true
                     } else {
                         showDev()
                     }
