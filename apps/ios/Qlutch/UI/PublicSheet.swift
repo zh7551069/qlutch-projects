@@ -104,6 +104,7 @@ struct PublicSheet<Content: View>: View {
     var onClose: (() -> Void)? = nil
     var title: AnyView? = nil
     var footer: AnyView? = nil
+    var bottomInset: CGFloat = 0
     @ViewBuilder var content: () -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var origin: Date? = nil
@@ -133,6 +134,7 @@ struct PublicSheet<Content: View>: View {
                         .onTapGesture { if dismissOnScrim { onDismiss() } }
                     sheetBody(scale: scale, maxContent: maxContent, showHeader: showHeader)
                         .frame(width: PublicSheetSpec.width * scale)
+                        .padding(.bottom, bottomInset)
                         .background(Color.white, in: sheetShape(scale))
                         .clipShape(sheetShape(scale))
                         .shadow(color: Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.14), radius: 20 * scale / 2, x: 0, y: -6 * scale)

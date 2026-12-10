@@ -25,10 +25,12 @@
 | 刷新令牌寿命 | 30 天。刷新时旋转访问令牌和刷新令牌 |
 | 幂等记录寿命 | 24 小时 |
 | 幂等键长度 | 1–200 个可见 ASCII 字符 |
+| 图形验证寿命 | 3 分钟。`QLUTCH_CAPTCHA_TTL` 为正 Go duration（如 `3m`、`180s`）时覆盖 |
+| 单张图形验证错误次数 | 5 次，用尽后 `AUTH_CAPTCHA_MAX_ATTEMPTS`，须换一张。`QLUTCH_CAPTCHA_MAX_ATTEMPTS` 为正整数时覆盖 |
 | 昵称 | 去掉首尾空白后 1–32 个 Unicode 码位，不含控制字符 |
 | 第 2–7 步 `answer` | 任意非空字符串，最长 4096 字节。没有选项目录 |
 | 国内号码位数 | 只要求 1–32 位数字，不另造号段规则 |
 
-冷却只在真正发出短信后开始。`AUTH_ACCOUNT_EXISTS` 和 `AUTH_ACCOUNT_NOT_FOUND` 不发短信，也不占用冷却。新的幂等键若撞上冷却或预算，返回 `RATE_LIMITED`，`details.retry_after_seconds` 为剩余等待秒数。同一幂等键加同一请求体只保留第一次结果，不再次发短信，也不再次计数。
+冷却只在真正发出短信后开始。`AUTH_ACCOUNT_EXISTS` 和 `AUTH_ACCOUNT_NOT_FOUND` 不发短信，也不占用冷却。图形验证失败（缺字段、答案错误、过期、次数用尽）不发短信，也不占用冷却。新的幂等键若撞上冷却或预算，返回 `RATE_LIMITED`，`details.retry_after_seconds` 为剩余等待秒数。同一幂等键加同一请求体只保留第一次结果，不再次发短信，也不再次计数。图形验证失败不写入幂等记录：同一键配上改过的 `captcha_answer` 会重新执行，不会被记成 `IDEMPOTENCY_KEY_MISMATCH`，也不会把第一次的失败重放成后续正确提交的结果。账号门闸、发码冷却、预算和其他校验失败仍按原样记住。
 
 `H3` 仍是实施假设，不是已确认产品口径：建档未完成是 `NEED_ONBOARDING`；建档完成但首包步骤未完成是 `NEED_FIRST_PACK`；两件都完成是 `READY_HOME`。身份 HTTP 不写 `has_first_pack`。知识域在首次导入作业进入 `map_ready`，或跳过首包成功时，把它置为 true。测试夹具仍可以直接设置。

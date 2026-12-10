@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
@@ -159,6 +160,7 @@ internal fun PublicSheet(
     onClose: (() -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
+    bottomInset: Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
     val elapsed = rememberPublicSheetClock(reduceMotion)
@@ -188,6 +190,7 @@ internal fun PublicSheet(
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
+                .padding(bottom = bottomInset)
                 .width(designDp(PublicSheetSpec.WIDTH, scale))
                 .heightIn(max = maxSheet.dp)
                 .sheetTravel(travel)

@@ -35,6 +35,7 @@ func MountWithLog(mux *http.ServeMux, svc *Service, log *slog.Logger) {
 }
 
 func (h *Handler) mount(mux *http.ServeMux) {
+	mux.HandleFunc("POST /v1/identity/captcha/challenge", h.guard(h.challenge))
 	mux.HandleFunc("POST /v1/identity/otp/send", h.guard(h.send))
 	mux.HandleFunc("POST /v1/identity/otp/verify", h.guard(h.verify))
 	mux.HandleFunc("POST /v1/identity/session/refresh", h.guard(h.refresh))
@@ -53,6 +54,15 @@ func (h *Handler) guard(next func(http.ResponseWriter, *http.Request)) http.Hand
 		}
 		next(w, r)
 	}
+}
+
+func (h *Handler) challenge(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.Challenge(r.Context(), raw))
 }
 
 func (h *Handler) send(w http.ResponseWriter, r *http.Request) {

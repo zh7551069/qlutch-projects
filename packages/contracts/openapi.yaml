@@ -70,11 +70,46 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ReadyStatus"
+  /v1/identity/captcha/challenge:
+    post:
+      operationId: createIdentityCaptcha
+      tags: [Identity]
+      summary: 发放图形验证挑战
+      description: |
+        返回 captcha_id 与 PNG 的 base64。答案不下发。
+        换一张时带 previous_captcha_id，服务端作废该挑战。
+        本接口不发短信，不占发码冷却，不要求 Idempotency-Key。
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CaptchaChallengeRequest"
+      responses:
+        "200":
+          description: 已发放挑战
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaptchaChallengeResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "500":
+          $ref: "#/components/responses/Error500"
   /v1/identity/otp/send:
     post:
       operationId: sendIdentityOtp
       tags: [Identity]
       summary: 请求短信验证码
+      description: |
+        发短信前校验 captcha_id 与 captcha_answer。图形验证失败不发短信，不占发码冷却。
+        图形验证失败不写入幂等记录，以免同一 Idempotency-Key 的后续正确提交被记成失败。
       security: []
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -97,6 +132,10 @@ paths:
                 $ref: "#/components/schemas/OtpSendResponse"
         "400":
           $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
         "404":
           $ref: "#/components/responses/Error404"
         "409":
@@ -2147,7 +2186,7 @@ components:
         - monkey
         - hippo
         - flamingo
-    OtpSendRequest:
+    CaptchaChallengeRequest:
       type: object
       additionalProperties: false
       required: [region_code, phone_national, purpose]
@@ -2160,8 +2199,46 @@ components:
           minLength: 1
         purpose:
           $ref: "#/components/schemas/OtpPurpose"
+        previous_captcha_id:
+          type: string
+          minLength: 1
+    CaptchaChallengeResponse:
+      type: object
+      additionalProperties: false
+      required: [captcha_id, image_base64, expires_in_seconds]
+      properties:
+        captcha_id:
+          type: string
+          minLength: 1
+        image_base64:
+          type: string
+          minLength: 1
+          description: PNG 的标准 base64，不含 data URL 前缀。答案不在本响应中。
+        expires_in_seconds:
+          type: integer
+          minimum: 1
+    OtpSendRequest:
+      type: object
+      additionalProperties: false
+      required: [region_code, phone_national, purpose, captcha_id, captcha_answer]
+      properties:
+        region_code:
+          $ref: "#/components/schemas/RegionCode"
+        phone_national:
+          type: string
+          pattern: "^[0-9]+$"
+          minLength: 1
+        purpose:
+          $ref: "#/components/schemas/OtpPurpose"
         locale:
           $ref: "#/components/schemas/Locale"
+        captcha_id:
+          type: string
+          minLength: 1
+        captcha_answer:
+          type: string
+          minLength: 1
+          description: 用户输入的图形码。服务端不区分大小写。
     OtpSendResponse:
       type: object
       additionalProperties: false
@@ -4094,6 +4171,10 @@ components:
                 - AUTH_OTP_INVALID
                 - AUTH_OTP_EXPIRED
                 - AUTH_OTP_MAX_ATTEMPTS
+                - AUTH_CAPTCHA_INVALID
+                - AUTH_CAPTCHA_EXPIRED
+                - AUTH_CAPTCHA_MAX_ATTEMPTS
+                - VALIDATION_CAPTCHA_REQUIRED
                 - VALIDATION_INVALID_PHONE
                 - VALIDATION_UNSUPPORTED_REGION
                 - VALIDATION_UNSUPPORTED_LOCALE

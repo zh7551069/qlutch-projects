@@ -125,6 +125,34 @@ class PublicSheetTest {
         assertFalse(toast.contains("PublicSheet("))
     }
 
+    @Test
+    fun captchaSheetKeepsTheGlobalRadiusAndHarmonyFlowUntouched() {
+        assertEquals(32f, PublicSheetSpec.RADIUS, 0.001f)
+        val sheet = source("ui/PublicSheet.kt")
+        val ios = repoFile("apps/ios/Qlutch/UI/PublicSheet.swift").readText()
+        assertTrue(sheet.contains("const val RADIUS = 32f"))
+        assertTrue(ios.contains("static let radius: CGFloat = 32"))
+        val captcha = repoFile("apps/android/app/src/main/java/dev/qlutch/app/flow/CaptchaSheet.kt").readText()
+        val captchaIos = repoFile("apps/ios/Qlutch/Flow/CaptchaSheet.swift").readText()
+        assertFalse(captcha.contains("topRadius"))
+        assertFalse(captchaIos.contains("topRadius"))
+        assertFalse(sheet.contains("topRadius"))
+        assertFalse(ios.contains("topRadius"))
+        assertTrue(sheet.contains("designDp(PublicSheetSpec.RADIUS, scale)"))
+        assertTrue(ios.contains("PublicSheetSpec.radius * scale"))
+        assertTrue(captcha.contains("bottomInset = keyboardPad"))
+        assertTrue(captchaIos.contains("bottomInset: keyboardOverlap"))
+        val activity = repoFile("apps/android/app/src/main/java/dev/qlutch/app/flow/FlowActivity.kt").readText()
+        val flow = repoFile("apps/ios/Qlutch/Flow/FlowView.swift").readText()
+        assertTrue(activity.contains("tween(220, easing = FastOutSlowInEasing)"))
+        assertTrue(flow.contains(".easeInOut(duration: 0.22)"))
+        val harmony = repoFile("apps/harmony/entry/src/main/ets/flow/FlowHost.ets").readText()
+        val harmonyApi = repoFile("apps/harmony/entry/src/main/ets/flow/IdentityApi.ets").readText()
+        assertFalse(harmony.contains("安全验证"))
+        assertFalse(harmony.contains("captcha_id"))
+        assertFalse(harmonyApi.contains("captcha_id"))
+    }
+
     private fun repoFile(relative: String): File {
         var dir = File(System.getProperty("user.dir") ?: ".").absoluteFile
         var remaining = 8

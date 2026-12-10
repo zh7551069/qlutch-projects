@@ -1,6 +1,8 @@
 package dev.qlutch.app.flow
 
 import dev.qlutch.app.ApiConfig
+import dev.qlutch.contract.CaptchaChallengeRequest
+import dev.qlutch.contract.CaptchaChallengeResponse
 import dev.qlutch.contract.FirstPackSkipResponse
 import dev.qlutch.contract.ImportRequest
 import dev.qlutch.contract.KnowledgeJob
@@ -13,6 +15,7 @@ import dev.qlutch.contract.OtpSendRequest
 import dev.qlutch.contract.OtpSendResponse
 import dev.qlutch.contract.OtpVerifyRequest
 import dev.qlutch.contract.SessionResponse
+import dev.qlutch.contract.parseCaptchaChallengeResponse
 import dev.qlutch.contract.parseErrorBody
 import dev.qlutch.contract.parseFirstPackSkipResponse
 import dev.qlutch.contract.parseKnowledgeJob
@@ -36,7 +39,16 @@ internal sealed class ApiOutcome<out T> {
  * and the service currently ignores it on verify; the header is still sent.
  */
 internal interface IdentityApi {
-    fun send(idempotencyKey: String, region: String, phone: String, purpose: String, locale: String): ApiOutcome<OtpSendResponse>
+    fun challenge(region: String, phone: String, purpose: String, previousCaptchaId: String?): ApiOutcome<CaptchaChallengeResponse>
+    fun send(
+        idempotencyKey: String,
+        region: String,
+        phone: String,
+        purpose: String,
+        locale: String,
+        captchaId: String,
+        captchaAnswer: String,
+    ): ApiOutcome<OtpSendResponse>
     fun verify(idempotencyKey: String, region: String, phone: String, purpose: String, code: String, locale: String): ApiOutcome<SessionResponse>
     fun onboarding(bearer: String): ApiOutcome<OnboardingState>
     fun writeOnboarding(bearer: String, stepId: String, nickname: String?, answer: String?): ApiOutcome<OnboardingState>
@@ -56,8 +68,22 @@ internal interface IdentityApi {
 }
 
 internal class HttpIdentityApi : IdentityApi {
-    override fun send(idempotencyKey: String, region: String, phone: String, purpose: String, locale: String): ApiOutcome<OtpSendResponse> {
-        val body = OtpSendRequest(region, phone, purpose, locale)
+    override fun challenge(region: String, phone: String, purpose: String, previousCaptchaId: String?): ApiOutcome<CaptchaChallengeResponse> {
+        val previous = previousCaptchaId?.takeIf { it.isNotEmpty() }
+        val body = CaptchaChallengeRequest(region, phone, purpose, previous)
+        return post("/v1/identity/captcha/challenge", body.toJSON().toString(), "", null, ::parseCaptchaChallengeResponse)
+    }
+
+    override fun send(
+        idempotencyKey: String,
+        region: String,
+        phone: String,
+        purpose: String,
+        locale: String,
+        captchaId: String,
+        captchaAnswer: String,
+    ): ApiOutcome<OtpSendResponse> {
+        val body = OtpSendRequest(region, phone, purpose, locale, captchaId, captchaAnswer)
         return post("/v1/identity/otp/send", body.toJSON().toString(), idempotencyKey, null, ::parseOtpSendResponse)
     }
 

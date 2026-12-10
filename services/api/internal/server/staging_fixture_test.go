@@ -18,9 +18,7 @@ import (
 func TestStagingFixtureAcceptedForRegisterAndLogin(t *testing.T) {
 	srv, logBuf, clock := fixtureServer(t, "staging")
 	phone := "13800018101"
-	sendStatus, sendBody := postJSON(t, srv.URL+"/v1/identity/otp/send", map[string]string{
-		"Idempotency-Key": "fixture-register-send",
-	}, contactBody(t, "+86", phone, "register"))
+	sendStatus, sendBody := sendWithCaptcha(t, srv.URL, "fixture-register-send", "+86", phone, "register")
 	if sendStatus != http.StatusOK {
 		t.Fatalf("register send status = %d", sendStatus)
 	}
@@ -37,9 +35,7 @@ func TestStagingFixtureAcceptedForRegisterAndLogin(t *testing.T) {
 	}
 
 	clock.Advance(identity.DefaultSendCooldown)
-	loginSend, loginSendBody := postJSON(t, srv.URL+"/v1/identity/otp/send", map[string]string{
-		"Idempotency-Key": "fixture-login-send",
-	}, contactBody(t, "+86", phone, "login"))
+	loginSend, loginSendBody := sendWithCaptcha(t, srv.URL, "fixture-login-send", "+86", phone, "login")
 	if loginSend != http.StatusOK {
 		t.Fatalf("login send status = %d", loginSend)
 	}
@@ -55,9 +51,7 @@ func TestStagingFixtureAcceptedForRegisterAndLogin(t *testing.T) {
 	}
 
 	issuedPhone := "13800018102"
-	if st, raw := postJSON(t, srv.URL+"/v1/identity/otp/send", map[string]string{
-		"Idempotency-Key": "fixture-issued-send",
-	}, contactBody(t, "+86", issuedPhone, "register")); st != http.StatusOK {
+	if st, raw := sendWithCaptcha(t, srv.URL, "fixture-issued-send", "+86", issuedPhone, "register"); st != http.StatusOK {
 		t.Fatalf("issued send status = %d", st)
 	} else {
 		assertNoSecret(t, "issued send", raw)
@@ -77,9 +71,7 @@ func TestStagingFixtureRejectsOtherCode(t *testing.T) {
 	}
 	srv, logBuf, _ := fixtureServer(t, "staging")
 	phone := "13800018103"
-	if st, raw := postJSON(t, srv.URL+"/v1/identity/otp/send", map[string]string{
-		"Idempotency-Key": "fixture-other-send",
-	}, contactBody(t, "+86", phone, "register")); st != http.StatusOK {
+	if st, raw := sendWithCaptcha(t, srv.URL, "fixture-other-send", "+86", phone, "register"); st != http.StatusOK {
 		t.Fatalf("send status = %d", st)
 	} else {
 		assertNoSecret(t, "other send", raw)
@@ -102,9 +94,7 @@ func TestStagingFixtureStaysBehindExpiryAndAttemptGates(t *testing.T) {
 	}
 
 	expiredPhone := "13800018105"
-	if st, _ := postJSON(t, srv.URL+"/v1/identity/otp/send", map[string]string{
-		"Idempotency-Key": "fixture-expired-send",
-	}, contactBody(t, "+86", expiredPhone, "register")); st != http.StatusOK {
+	if st, _ := sendWithCaptcha(t, srv.URL, "fixture-expired-send", "+86", expiredPhone, "register"); st != http.StatusOK {
 		t.Fatalf("expired send status = %d", st)
 	}
 	clock.Advance(identity.DefaultOTPTTL + time.Second)
@@ -116,9 +106,7 @@ func TestStagingFixtureStaysBehindExpiryAndAttemptGates(t *testing.T) {
 
 	clock.Advance(identity.DefaultSendCooldown)
 	lockedPhone := "13800018106"
-	if st, _ := postJSON(t, srv.URL+"/v1/identity/otp/send", map[string]string{
-		"Idempotency-Key": "fixture-locked-send",
-	}, contactBody(t, "+86", lockedPhone, "register")); st != http.StatusOK {
+	if st, _ := sendWithCaptcha(t, srv.URL, "fixture-locked-send", "+86", lockedPhone, "register"); st != http.StatusOK {
 		t.Fatalf("locked send status = %d", st)
 	}
 	for i := 0; i < identity.DefaultOTPMaxAttempts; i++ {
@@ -142,9 +130,7 @@ func TestNonStagingRejectsFixtureCode(t *testing.T) {
 		}
 		srv, logBuf, _ := fixtureServer(t, envName)
 		phone := "13800018107"
-		if st, raw := postJSON(t, srv.URL+"/v1/identity/otp/send", map[string]string{
-			"Idempotency-Key": "fixture-closed-send",
-		}, contactBody(t, "+86", phone, "register")); st != http.StatusOK {
+		if st, raw := sendWithCaptcha(t, srv.URL, "fixture-closed-send", "+86", phone, "register"); st != http.StatusOK {
 			t.Fatalf("%s send status = %d", envName, st)
 		} else {
 			assertNoSecret(t, envName+" send", raw)
@@ -164,9 +150,7 @@ func TestNonStagingRejectsFixtureCode(t *testing.T) {
 	}
 
 	trimmed, trimLog, _ := fixtureServer(t, " staging ")
-	if st, _ := postJSON(t, trimmed.URL+"/v1/identity/otp/send", map[string]string{
-		"Idempotency-Key": "fixture-trim-send",
-	}, contactBody(t, "+86", "13800018108", "register")); st != http.StatusOK {
+	if st, _ := sendWithCaptcha(t, trimmed.URL, "fixture-trim-send", "+86", "13800018108", "register"); st != http.StatusOK {
 		t.Fatalf("trimmed send status = %d", st)
 	}
 	trimStatus, trimBody := postJSON(t, trimmed.URL+"/v1/identity/otp/verify", nil, verifyBody(t, "+86", "13800018108", "register", identity.StagingFixtureCode()))
@@ -249,6 +233,7 @@ func fixtureServer(t *testing.T, envName string) (*httptest.Server, *bytes.Buffe
 	svc, err := identity.New(identity.Options{
 		Sender:               &identity.CaptureSender{},
 		Code:                 fixedCode,
+		CaptchaCode:          fixedCaptcha,
 		Clock:                clock,
 		AcceptStagingFixture: identity.StagingEnv(envName),
 	})
@@ -259,19 +244,6 @@ func fixtureServer(t *testing.T, envName string) (*httptest.Server, *bytes.Buffe
 	srv := httptest.NewServer(public.Handler(nil))
 	t.Cleanup(srv.Close)
 	return srv, &buf, clock
-}
-
-func contactBody(t *testing.T, region, phone, purpose string) string {
-	t.Helper()
-	raw, err := json.Marshal(map[string]string{
-		"region_code":    region,
-		"phone_national": phone,
-		"purpose":        purpose,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(raw)
 }
 
 func verifyBody(t *testing.T, region, phone, purpose, code string) string {

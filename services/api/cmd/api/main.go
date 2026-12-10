@@ -91,10 +91,20 @@ func run(log *slog.Logger) error {
 	log.Info("ai runtime", "status", rt.Status())
 	staging := identity.StagingEnv(cfg.EnvName)
 	reveal := identity.NewStagingReveal(cfg.EnvName, os.Getenv("QLUTCH_STAGING_OTP_TOKEN"))
+	captchaTTL, err := identity.ParseCaptchaTTL(os.Getenv("QLUTCH_CAPTCHA_TTL"))
+	if err != nil {
+		return err
+	}
+	captchaAttempts, err := identity.ParseCaptchaAttempts(os.Getenv("QLUTCH_CAPTCHA_MAX_ATTEMPTS"))
+	if err != nil {
+		return err
+	}
 	learner, err := identity.New(identity.Options{
 		Store:                store,
 		RetainCode:           reveal != nil,
 		AcceptStagingFixture: staging,
+		CaptchaTTL:           captchaTTL,
+		CaptchaMaxAttempts:   captchaAttempts,
 	})
 	if err != nil {
 		return err

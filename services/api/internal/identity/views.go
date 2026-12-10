@@ -5,6 +5,12 @@ type sendView struct {
 	Hint       string `json:"destination_hint"`
 }
 
+type captchaView struct {
+	CaptchaID string `json:"captcha_id"`
+	Image     string `json:"image_base64"`
+	ExpiresIn int64  `json:"expires_in_seconds"`
+}
+
 type sessionView struct {
 	AccessToken  string      `json:"access_token"`
 	RefreshToken string      `json:"refresh_token"`

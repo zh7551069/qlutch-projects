@@ -100,11 +100,26 @@ const (
 	AvatarPresetIdFlamingo AvatarPresetId = "flamingo"
 )
 
+type CaptchaChallengeRequest struct {
+	Region_code         RegionCode `json:"region_code"`
+	Phone_national      string     `json:"phone_national"`
+	Purpose             OtpPurpose `json:"purpose"`
+	Previous_captcha_id *string    `json:"previous_captcha_id,omitempty"`
+}
+
+type CaptchaChallengeResponse struct {
+	Captcha_id         string `json:"captcha_id"`
+	Image_base64       string `json:"image_base64"`
+	Expires_in_seconds int64  `json:"expires_in_seconds"`
+}
+
 type OtpSendRequest struct {
 	Region_code    RegionCode `json:"region_code"`
 	Phone_national string     `json:"phone_national"`
 	Purpose        OtpPurpose `json:"purpose"`
 	Locale         *Locale    `json:"locale,omitempty"`
+	Captcha_id     string     `json:"captcha_id"`
+	Captcha_answer string     `json:"captcha_answer"`
 }
 
 type OtpSendResponse struct {
@@ -1038,6 +1053,10 @@ const (
 	ErrorBodyErrorCodeAUTHOTPINVALID                = "AUTH_OTP_INVALID"
 	ErrorBodyErrorCodeAUTHOTPEXPIRED                = "AUTH_OTP_EXPIRED"
 	ErrorBodyErrorCodeAUTHOTPMAXATTEMPTS            = "AUTH_OTP_MAX_ATTEMPTS"
+	ErrorBodyErrorCodeAUTHCAPTCHAINVALID            = "AUTH_CAPTCHA_INVALID"
+	ErrorBodyErrorCodeAUTHCAPTCHAEXPIRED            = "AUTH_CAPTCHA_EXPIRED"
+	ErrorBodyErrorCodeAUTHCAPTCHAMAXATTEMPTS        = "AUTH_CAPTCHA_MAX_ATTEMPTS"
+	ErrorBodyErrorCodeVALIDATIONCAPTCHAREQUIRED     = "VALIDATION_CAPTCHA_REQUIRED"
 	ErrorBodyErrorCodeVALIDATIONINVALIDPHONE        = "VALIDATION_INVALID_PHONE"
 	ErrorBodyErrorCodeVALIDATIONUNSUPPORTEDREGION   = "VALIDATION_UNSUPPORTED_REGION"
 	ErrorBodyErrorCodeVALIDATIONUNSUPPORTEDLOCALE   = "VALIDATION_UNSUPPORTED_LOCALE"
@@ -1082,6 +1101,11 @@ func (c *Client) GetHealth(ctx context.Context) (APIResponse[HealthStatus], erro
 func (c *Client) GetReady(ctx context.Context) (APIResponse[ReadyStatus], error) {
 	var payload any
 	return doJSON[ReadyStatus](ctx, c, http.MethodGet, "/readyz", payload, "", "", "")
+}
+
+func (c *Client) CreateIdentityCaptcha(ctx context.Context, body CaptchaChallengeRequest, meta CallMeta) (APIResponse[CaptchaChallengeResponse], error) {
+	payload := any(body)
+	return doJSON[CaptchaChallengeResponse](ctx, c, http.MethodPost, "/v1/identity/captcha/challenge", payload, "", meta.RequestID, meta.Bearer)
 }
 
 func (c *Client) SendIdentityOtp(ctx context.Context, idempotencyKey string, body OtpSendRequest, meta CallMeta) (APIResponse[OtpSendResponse], error) {

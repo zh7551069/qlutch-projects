@@ -51,11 +51,26 @@ export interface ReadyStatus {
   checks?: Record<string, string>
 }
 
+export interface CaptchaChallengeRequest {
+  region_code: RegionCode
+  phone_national: string
+  purpose: OtpPurpose
+  previous_captcha_id?: string
+}
+
+export interface CaptchaChallengeResponse {
+  captcha_id: string
+  image_base64: string
+  expires_in_seconds: number
+}
+
 export interface OtpSendRequest {
   region_code: RegionCode
   phone_national: string
   purpose: OtpPurpose
   locale?: Locale
+  captcha_id: string
+  captcha_answer: string
 }
 
 export interface OtpSendResponse {
@@ -823,6 +838,10 @@ export class QlutchClient {
 
   getReady(init?: { signal?: AbortSignal }): Promise<ApiResponse<ReadyStatus>> {
     return this.request<ReadyStatus>('GET', '/readyz', init)
+  }
+
+  createIdentityCaptcha(body: CaptchaChallengeRequest, init?: { signal?: AbortSignal; requestId?: string }): Promise<ApiResponse<CaptchaChallengeResponse>> {
+    return this.request<CaptchaChallengeResponse>('POST', '/v1/identity/captcha/challenge', { ...init, body })
   }
 
   sendIdentityOtp(idempotencyKey: string, body: OtpSendRequest, init?: { signal?: AbortSignal; requestId?: string }): Promise<ApiResponse<OtpSendResponse>> {

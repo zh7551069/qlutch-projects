@@ -17,6 +17,7 @@ import (
 )
 
 const testCode = "246810"
+const testCaptcha = "7K3M"
 
 func TestIdentityRegisterLoginOnboardingAndProfile(t *testing.T) {
 	h := newIdentity(t)
@@ -276,7 +277,14 @@ func TestOnboardingKeepsFinishedSevenAndResumesAtAvatar(t *testing.T) {
 func TestIdentityIdempotentSend(t *testing.T) {
 	h := newIdentity(t)
 	phone := "13800010002"
-	body := map[string]string{"region_code": "+86", "phone_national": phone, "purpose": "register"}
+	captchaID := h.issueCaptcha(t, "+86", phone, "register", "")
+	body := map[string]string{
+		"region_code":    "+86",
+		"phone_national": phone,
+		"purpose":        "register",
+		"captcha_id":     captchaID,
+		"captcha_answer": testCaptcha,
+	}
 	first := h.post(t, "/v1/identity/otp/send", body, map[string]string{"Idempotency-Key": "same"})
 	if first.Code != http.StatusOK {
 		t.Fatalf("first = %d %s", first.Code, first.Body.String())
@@ -544,6 +552,9 @@ func newIdentityWith(t *testing.T, opts identity.Options) *identityHarness {
 	if opts.Code == nil {
 		opts.Code = fixedCode
 	}
+	if opts.CaptchaCode == nil {
+		opts.CaptchaCode = fixedCaptcha
+	}
 	svc, err := identity.New(opts)
 	if err != nil {
 		t.Fatal(err)
@@ -564,6 +575,65 @@ func newIdentityWith(t *testing.T, opts identity.Options) *identityHarness {
 
 func fixedCode() (string, error) { return testCode, nil }
 
+func fixedCaptcha() (string, error) { return testCaptcha, nil }
+
+func (h *identityHarness) issueCaptcha(t *testing.T, region, phone, purpose, previous string) string {
+	t.Helper()
+	var previousID *string
+	if previous != "" {
+		previousID = &previous
+	}
+	res, err := h.client.CreateIdentityCaptcha(context.Background(), qlutchapi.CaptchaChallengeRequest{
+		Region_code:         qlutchapi.RegionCode(region),
+		Phone_national:      phone,
+		Purpose:             qlutchapi.OtpPurpose(purpose),
+		Previous_captcha_id: previousID,
+	}, qlutchapi.CallMeta{})
+	if err != nil || res.StatusCode != http.StatusOK || res.Body.Captcha_id == "" || res.Body.Image_base64 == "" {
+		t.Fatalf("challenge = %v %d %s", err, res.StatusCode, res.Raw)
+	}
+	if strings.Contains(res.Body.Captcha_id, testCaptcha) {
+		t.Fatal("challenge id leaked the answer")
+	}
+	return res.Body.Captcha_id
+}
+
+func sendWithCaptcha(t *testing.T, baseURL, key, region, phone, purpose string) (int, []byte) {
+	t.Helper()
+	challenge, err := json.Marshal(map[string]string{
+		"region_code":    region,
+		"phone_national": phone,
+		"purpose":        purpose,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	status, raw := postJSON(t, strings.TrimRight(baseURL, "/")+"/v1/identity/captcha/challenge", nil, string(challenge))
+	if status != http.StatusOK {
+		t.Fatalf("challenge = %d %s", status, raw)
+	}
+	var view struct {
+		ID    string `json:"captcha_id"`
+		Image string `json:"image_base64"`
+	}
+	if json.Unmarshal(raw, &view) != nil || view.ID == "" || view.Image == "" {
+		t.Fatalf("challenge body %s", raw)
+	}
+	payload, err := json.Marshal(map[string]string{
+		"region_code":    region,
+		"phone_national": phone,
+		"purpose":        purpose,
+		"captcha_id":     view.ID,
+		"captcha_answer": testCaptcha,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return postJSON(t, strings.TrimRight(baseURL, "/")+"/v1/identity/otp/send", map[string]string{
+		"Idempotency-Key": key,
+	}, string(payload))
+}
+
 func (h *identityHarness) send(t *testing.T, key, region, phone, purpose string, locale *qlutchapi.Locale) qlutchapi.APIResponse[qlutchapi.OtpSendResponse] {
 	t.Helper()
 	return h.clientSend(t, key, region, phone, purpose, "", locale)
@@ -571,11 +641,14 @@ func (h *identityHarness) send(t *testing.T, key, region, phone, purpose string,
 
 func (h *identityHarness) clientSend(t *testing.T, key, region, phone, purpose, bearer string, locale *qlutchapi.Locale) qlutchapi.APIResponse[qlutchapi.OtpSendResponse] {
 	t.Helper()
+	captchaID := h.issueCaptcha(t, region, phone, purpose, "")
 	res, err := h.client.SendIdentityOtp(context.Background(), key, qlutchapi.OtpSendRequest{
 		Region_code:    qlutchapi.RegionCode(region),
 		Phone_national: phone,
 		Purpose:        qlutchapi.OtpPurpose(purpose),
 		Locale:         locale,
+		Captcha_id:     captchaID,
+		Captcha_answer: testCaptcha,
 	}, qlutchapi.CallMeta{Bearer: bearer})
 	if err != nil {
 		t.Fatal(err)

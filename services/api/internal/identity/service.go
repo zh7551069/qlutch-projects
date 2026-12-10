@@ -49,6 +49,12 @@ type Options struct {
 	IdempotencyTTL   time.Duration
 	NicknameMaxRunes int
 	AnswerMaxBytes   int
+	// CaptchaCode, when set, replaces the random graphic-code generator.
+	// Production leaves it nil. The answer is never written to logs or responses.
+	CaptchaCode func() (string, error)
+	// CaptchaTTL and CaptchaMaxAttempts use the documented defaults when zero.
+	CaptchaTTL         time.Duration
+	CaptchaMaxAttempts int
 	// RetainCode keeps the current code in process memory for a staging reveal
 	// route. Production and every other environment leave it false. The code
 	// is still not written to logs or to the learner send response.
@@ -70,6 +76,8 @@ type Service struct {
 	cfg                  limits
 	accounts             Store
 	otps                 map[string]*otpRecord
+	captchas             map[string]*captchaRecord
+	captchaCode          func() (string, error)
 	idem                 map[string]*idemRecord
 	sendPhone            *bucket
 	sendIP               *bucket
@@ -80,20 +88,22 @@ type Service struct {
 }
 
 type limits struct {
-	sendCooldown     time.Duration
-	sendBudget       int
-	sendWindow       time.Duration
-	sendIPBudget     int
-	verifyBudget     int
-	verifyWindow     time.Duration
-	verifyIPBudget   int
-	otpTTL           time.Duration
-	otpMaxAttempts   int
-	accessTTL        time.Duration
-	refreshTTL       time.Duration
-	idempotencyTTL   time.Duration
-	nicknameMaxRunes int
-	answerMaxBytes   int
+	sendCooldown       time.Duration
+	sendBudget         int
+	sendWindow         time.Duration
+	sendIPBudget       int
+	verifyBudget       int
+	verifyWindow       time.Duration
+	verifyIPBudget     int
+	otpTTL             time.Duration
+	otpMaxAttempts     int
+	accessTTL          time.Duration
+	refreshTTL         time.Duration
+	idempotencyTTL     time.Duration
+	nicknameMaxRunes   int
+	answerMaxBytes     int
+	captchaTTL         time.Duration
+	captchaMaxAttempts int
 }
 
 type user struct {
@@ -146,10 +156,12 @@ type Result struct {
 }
 
 type otpSendBody struct {
-	Region  string  `json:"region_code"`
-	Phone   string  `json:"phone_national"`
-	Purpose string  `json:"purpose"`
-	Locale  *string `json:"locale"`
+	Region        string  `json:"region_code"`
+	Phone         string  `json:"phone_national"`
+	Purpose       string  `json:"purpose"`
+	Locale        *string `json:"locale"`
+	CaptchaID     string  `json:"captcha_id"`
+	CaptchaAnswer string  `json:"captcha_answer"`
 }
 
 type otpVerifyBody struct {
@@ -197,6 +209,10 @@ func New(opts Options) (*Service, error) {
 	if code == nil {
 		code = randomCode
 	}
+	captchaCode := opts.CaptchaCode
+	if captchaCode == nil {
+		captchaCode = randomCaptcha
+	}
 	accounts := opts.Store
 	if accounts == nil {
 		accounts = newMemoryStore()
@@ -206,9 +222,11 @@ func New(opts Options) (*Service, error) {
 		sender:               sender,
 		clock:                clock,
 		code:                 code,
+		captchaCode:          captchaCode,
 		cfg:                  limitsFrom(opts),
 		accounts:             accounts,
 		otps:                 map[string]*otpRecord{},
+		captchas:             map[string]*captchaRecord{},
 		idem:                 map[string]*idemRecord{},
 		sendPhone:            newBucket(),
 		sendIP:               newBucket(),
@@ -221,20 +239,22 @@ func New(opts Options) (*Service, error) {
 
 func limitsFrom(opts Options) limits {
 	return limits{
-		sendCooldown:     orDuration(opts.SendCooldown, DefaultSendCooldown),
-		sendBudget:       orInt(opts.SendBudget, DefaultSendBudget),
-		sendWindow:       orDuration(opts.SendWindow, DefaultSendWindow),
-		sendIPBudget:     orInt(opts.SendIPBudget, DefaultSendIPBudget),
-		verifyBudget:     orInt(opts.VerifyBudget, DefaultVerifyBudget),
-		verifyWindow:     orDuration(opts.VerifyWindow, DefaultVerifyWindow),
-		verifyIPBudget:   orInt(opts.VerifyIPBudget, DefaultVerifyIPBudget),
-		otpTTL:           orDuration(opts.OTPTTL, DefaultOTPTTL),
-		otpMaxAttempts:   orInt(opts.OTPMaxAttempts, DefaultOTPMaxAttempts),
-		accessTTL:        orDuration(opts.AccessTTL, DefaultAccessTTL),
-		refreshTTL:       orDuration(opts.RefreshTTL, DefaultRefreshTTL),
-		idempotencyTTL:   orDuration(opts.IdempotencyTTL, DefaultIdempotencyTTL),
-		nicknameMaxRunes: orInt(opts.NicknameMaxRunes, DefaultNicknameMaxRunes),
-		answerMaxBytes:   orInt(opts.AnswerMaxBytes, DefaultAnswerMaxBytes),
+		sendCooldown:       orDuration(opts.SendCooldown, DefaultSendCooldown),
+		sendBudget:         orInt(opts.SendBudget, DefaultSendBudget),
+		sendWindow:         orDuration(opts.SendWindow, DefaultSendWindow),
+		sendIPBudget:       orInt(opts.SendIPBudget, DefaultSendIPBudget),
+		verifyBudget:       orInt(opts.VerifyBudget, DefaultVerifyBudget),
+		verifyWindow:       orDuration(opts.VerifyWindow, DefaultVerifyWindow),
+		verifyIPBudget:     orInt(opts.VerifyIPBudget, DefaultVerifyIPBudget),
+		otpTTL:             orDuration(opts.OTPTTL, DefaultOTPTTL),
+		otpMaxAttempts:     orInt(opts.OTPMaxAttempts, DefaultOTPMaxAttempts),
+		accessTTL:          orDuration(opts.AccessTTL, DefaultAccessTTL),
+		refreshTTL:         orDuration(opts.RefreshTTL, DefaultRefreshTTL),
+		idempotencyTTL:     orDuration(opts.IdempotencyTTL, DefaultIdempotencyTTL),
+		nicknameMaxRunes:   orInt(opts.NicknameMaxRunes, DefaultNicknameMaxRunes),
+		answerMaxBytes:     orInt(opts.AnswerMaxBytes, DefaultAnswerMaxBytes),
+		captchaTTL:         orDuration(opts.CaptchaTTL, DefaultCaptchaTTL),
+		captchaMaxAttempts: orInt(opts.CaptchaMaxAttempts, DefaultCaptchaMaxAttempts),
 	}
 }
 
@@ -266,6 +286,13 @@ func (s *Service) Send(ctx context.Context, key string, raw []byte, remote strin
 	}
 	if fieldErr := validateContact(body.Region, body.Phone, body.Purpose, body.Locale); fieldErr != nil {
 		return s.remember(key, hash, Result{Err: fieldErr})
+	}
+	// Graphic-code failures are not stored on the idempotency key. A corrected
+	// captcha_answer under the same key must be able to run, and a repeated
+	// wrong answer must still count. Account, rate-limit, and other validation
+	// results keep the existing remember behavior below.
+	if captchaErr := s.consumeCaptcha(body.CaptchaID, body.CaptchaAnswer); captchaErr != nil {
+		return Result{Err: captchaErr}
 	}
 	if gate := s.accountGate(ctx, body.Region, body.Phone, body.Purpose); gate != nil {
 		return s.remember(key, hash, Result{Err: gate})
