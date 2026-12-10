@@ -14,8 +14,6 @@ import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import android.view.ViewTreeObserver
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,6 +38,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.offset
@@ -1022,39 +1021,108 @@ private fun TabChip(label: String, selected: Boolean, onWidth: (Int) -> Unit, on
 private data class CaptchaGate(val purpose: String, val pushOtp: Boolean)
 
 /**
- * 键盘量：窗口几何与 insets 交叉校验。
+ * 键盘量：窗口几何与 IME inset 交叉校验，只取一份，再减去窗口已经被压缩的高度。
  *
- * 华为/HarmonyOS 的坑：窗口已被 framework 压缩（adjustNothing 不生效）的同时，
- * IME inset 也会上报非零值。两者相加就会把内容抬高一整个键盘（实测过头一倍）。
- * 因此以「窗口是否已被压缩」为第一优先级：已压缩则补 0，未压缩才用几何差值补高度。
+ * FlowActivity 是 adjustNothing，并且 enableEdgeToEdge。窗口不缩小，
+ * getWindowVisibleDisplayFrame 在这种全屏下也不让出键盘，raw 只剩导航条。
+ * 旧算法只在 raw 大于导航条时才抬，压缩时又直接归零，所以 IME inset 读了也不用，
+ * 弹框停在屏幕底，被键盘盖住。
+ *
+ * 华为/HarmonyOS 的坑：adjustNothing 不生效，窗口已经被 framework 压上去，
+ * IME inset 仍非零。两者相加会再抬一整个键盘。这里用「相对静止高度少了多少」
+ * 扣掉已经压缩的部分，静止高度未知时，只有缺口大到像键盘才当压缩。
+ * 状态栏那种小缺口不当压缩，否则抬升会再次变成 0。
  */
 internal data class KeyboardMetrics(val overlapPx: Int, val visible: Boolean)
+
+internal fun keyboardVisible(imeBottom: Int, navBottom: Int, rawCovered: Int): Boolean {
+    val nav = navBottom.coerceAtLeast(0)
+    return imeBottom > nav + 1 || rawCovered > nav + 1
+}
+
+/** One keyboard reading. Visible-frame overlap and the IME inset are the same coverage, never a sum. */
+internal fun keyboardCoveragePx(imeBottom: Int, navBottom: Int, rawCovered: Int): Int {
+    val nav = navBottom.coerceAtLeast(0)
+    val frame = if (rawCovered > nav + 1) rawCovered else 0
+    val inset = if (imeBottom > nav + 1) imeBottom else 0
+    return when {
+        frame > 0 && inset > 0 -> if (frame * 4 >= inset * 3) frame else maxOf(frame, inset)
+        frame > 0 -> frame
+        else -> inset
+    }
+}
+
+/**
+ * Resting view height, recorded only while the keyboard is hidden and the view
+ * is not already missing a keyboard-sized band. Never adopt a compressed height
+ * as the rest, or the next inset would be added on top of it.
+ */
+internal fun keyboardRestHeight(
+    current: Int,
+    viewHeight: Int,
+    screenHeight: Int,
+    navBottom: Int,
+    visible: Boolean,
+): Int {
+    if (visible || viewHeight <= 0) return current
+    val missing = (screenHeight - viewHeight).coerceAtLeast(0)
+    if (missing > navBottom.coerceAtLeast(0) + 80) return current
+    return maxOf(current, viewHeight)
+}
+
+internal fun keyboardShrinkPx(
+    viewHeight: Int,
+    screenHeight: Int,
+    restHeight: Int,
+    navBottom: Int,
+    coverage: Int,
+): Int {
+    if (viewHeight <= 0 || coverage <= 0) return 0
+    if (restHeight > 0) return (restHeight - viewHeight).coerceAtLeast(0)
+    val missing = (screenHeight - viewHeight).coerceAtLeast(0)
+    if (missing > navBottom.coerceAtLeast(0) + 80 && missing + 48 >= coverage) return missing
+    return 0
+}
+
+internal fun keyboardOverlapPx(
+    viewHeight: Int,
+    screenHeight: Int,
+    restHeight: Int,
+    imeBottom: Int,
+    navBottom: Int,
+    rawCovered: Int,
+): Int {
+    if (!keyboardVisible(imeBottom, navBottom, rawCovered)) return 0
+    val coverage = keyboardCoveragePx(imeBottom, navBottom, rawCovered)
+    val shrink = keyboardShrinkPx(viewHeight, screenHeight, restHeight, navBottom, coverage)
+    val remain = (coverage - shrink).coerceAtLeast(0)
+    if (shrink > 0 && remain <= navBottom.coerceAtLeast(0) + 48) return 0
+    return remain
+}
 
 @Composable
 internal fun rememberKeyboardMetrics(): KeyboardMetrics {
     val view = LocalView.current
+    val density = LocalDensity.current
+    // Composition reads the insets, so an already-open keyboard and a later
+    // inset change both recompute. adjustNothing does not relayout the window,
+    // and a global-layout listener alone never sees that keyboard.
+    val imeBottom = WindowInsets.ime.getBottom(density)
+    val navBottom = WindowInsets.navigationBars.getBottom(density)
+    val rest = remember { intArrayOf(0) }
     var metrics by remember { mutableStateOf(KeyboardMetrics(0, false)) }
-    DisposableEffect(view) {
-        val update = {
-            val compat = ViewCompat.getRootWindowInsets(view)
-            val ime = compat?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
-            val nav = compat?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+    DisposableEffect(view, imeBottom, navBottom) {
+        fun update() {
             val frame = Rect()
             view.getWindowVisibleDisplayFrame(frame)
             val loc = IntArray(2)
             view.getLocationOnScreen(loc)
-            val windowBottom = loc[1] + view.height
-            val raw = (windowBottom - frame.bottom).coerceAtLeast(0)
+            val raw = (loc[1] + view.height - frame.bottom).coerceAtLeast(0)
             val screenH = view.resources.displayMetrics.heightPixels
-            val shrunk = view.height in 1 until (screenH - nav - 4)
-            val imeVisible = ime > 0 || raw > nav + 1
-            // 收起时 raw 只剩手势条高度，归零；已被压缩时补 0，避免与窗口压缩叠加。
-            val overlap = when {
-                shrunk -> 0
-                raw > nav + 1 -> raw
-                else -> 0
-            }
-            metrics = KeyboardMetrics(overlap, imeVisible)
+            val visible = keyboardVisible(imeBottom, navBottom, raw)
+            rest[0] = keyboardRestHeight(rest[0], view.height, screenH, navBottom, visible)
+            val overlap = keyboardOverlapPx(view.height, screenH, rest[0], imeBottom, navBottom, raw)
+            metrics = KeyboardMetrics(overlap, visible)
         }
         val observer = ViewTreeObserver.OnGlobalLayoutListener { update() }
         view.viewTreeObserver.addOnGlobalLayoutListener(observer)

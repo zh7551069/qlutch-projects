@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -189,7 +190,7 @@ private fun TopToastCard(
     val ink = Color(TopToastLogic.INK)
     Row(
         modifier
-            .width(topToastPx(TopToastLogic.BAR_WIDTH, scale).dp)
+            .widthIn(max = topToastBarMax(scale).dp)
             .onSizeChanged {
                 heightPx = it.height
                 val design = it.height / (scale * density.density)
@@ -221,14 +222,14 @@ private fun TopToastCard(
                 top = topToastPx(TopToastLogic.PAD_TOP, scale).dp,
                 bottom = topToastPx(TopToastLogic.PAD_BOTTOM, scale).dp,
             ),
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         TopToastBadge(notice.kind, scale)
         Text(
             notice.message,
             modifier = Modifier
                 .padding(start = topToastPx(TopToastLogic.ICON_GAP, scale).dp)
-                .weight(1f)
+                .widthIn(max = topToastTextMax(scale, notice.mode == TopToastMode.Manual).dp)
                 .semantics { contentDescription = notice.message },
             style = TextStyle(
                 color = ink,
@@ -267,55 +268,58 @@ private fun TopToastBadge(kind: TopToastKind, scale: Float) {
         TopToastKind.Error -> Color(TopToastLogic.ERROR_BADGE)
         TopToastKind.Warning -> Color(TopToastLogic.WARNING_BADGE)
     }
+    val glyph = topToastPx(TopToastLogic.GLYPH, scale).dp
     Box(
         Modifier
             .size(topToastPx(TopToastLogic.BADGE, scale).dp)
-            .clip(RoundedCornerShape(topToastPx(TopToastLogic.BADGE_RADIUS, scale).dp)),
-        contentAlignment = Alignment.TopStart,
+            .clip(RoundedCornerShape(topToastPx(TopToastLogic.BADGE_RADIUS, scale).dp))
+            .background(fill),
+        contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(topToastPx(TopToastLogic.BADGE, scale).dp)) {
-            drawRect(fill)
-        }
-        when (kind) {
-            TopToastKind.Success -> TopToastMark(
-                scale = scale,
-                data = TopToastLogic.CHECK_PATH,
-                viewWidth = 10f,
-                viewHeight = 8f,
-                left = 2.3f,
-                top = 3.76f,
-                width = 9.4f,
-                height = 7.07f,
-                stroke = TopToastLogic.CHECK_STROKE,
-                fill = false,
-                color = Color.White,
-            )
-            TopToastKind.Error -> TopToastMark(
-                scale = scale,
-                data = TopToastLogic.X_PATH,
-                viewWidth = 11f,
-                viewHeight = 11f,
-                left = 1.86f,
-                top = 1.86f,
-                width = 10.28f,
-                height = 10.28f,
-                stroke = TopToastLogic.X_STROKE,
-                fill = true,
-                color = Color.White,
-            )
-            TopToastKind.Warning -> TopToastMark(
-                scale = scale,
-                data = TopToastLogic.WARNING_PATH,
-                viewWidth = 14f,
-                viewHeight = 12f,
-                left = 0.43f,
-                top = 0.87f,
-                width = 13.14f,
-                height = 11.83f,
-                stroke = TopToastLogic.WARNING_STROKE,
-                fill = true,
-                color = Color(TopToastLogic.INK),
-            )
+        // Bridge draws the path inside a 14 box that is centered in the 22 badge.
+        // The left/top numbers are inside that box, not from the badge origin.
+        Box(Modifier.size(glyph)) {
+            when (kind) {
+                TopToastKind.Success -> TopToastMark(
+                    scale = scale,
+                    data = TopToastLogic.CHECK_PATH,
+                    viewWidth = 10f,
+                    viewHeight = 8f,
+                    left = 2.3f,
+                    top = 3.76f,
+                    width = 9.4f,
+                    height = 7.07f,
+                    stroke = TopToastLogic.CHECK_STROKE,
+                    fill = false,
+                    color = Color.White,
+                )
+                TopToastKind.Error -> TopToastMark(
+                    scale = scale,
+                    data = TopToastLogic.X_PATH,
+                    viewWidth = 11f,
+                    viewHeight = 11f,
+                    left = 1.86f,
+                    top = 1.86f,
+                    width = 10.28f,
+                    height = 10.28f,
+                    stroke = TopToastLogic.X_STROKE,
+                    fill = true,
+                    color = Color.White,
+                )
+                TopToastKind.Warning -> TopToastMark(
+                    scale = scale,
+                    data = TopToastLogic.WARNING_PATH,
+                    viewWidth = 14f,
+                    viewHeight = 12f,
+                    left = 0.43f,
+                    top = 0.87f,
+                    width = 13.14f,
+                    height = 11.83f,
+                    stroke = TopToastLogic.WARNING_STROKE,
+                    fill = true,
+                    color = Color(TopToastLogic.INK),
+                )
+            }
         }
     }
 }
