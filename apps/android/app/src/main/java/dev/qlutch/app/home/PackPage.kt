@@ -134,7 +134,15 @@ private data class PackSnapshot(
 private fun d(px: Float, scale: Float): Dp = (px * scale).dp
 
 @Composable
-internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, onAuthExpired: (String) -> Unit = {}) {
+internal fun PackPage(
+    accessToken: String,
+    packId: String,
+    onLeave: () -> Unit,
+    onAuthExpired: (String) -> Unit = {},
+    autoOpenPointPick: Boolean = false,
+    onAutoOpenPointPickConsumed: () -> Unit = {},
+    onPointPickBack: (() -> Unit)? = null,
+) {
     var tab by remember { mutableStateOf(PackTab.PATH) }
     var importing by remember { mutableStateOf(false) }
     var knowledge by remember { mutableStateOf(false) }
@@ -149,6 +157,13 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
     var cardsExpanded by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
     var snap by remember { mutableStateOf(PackSnapshot()) }
+    val hapticsEarly = LocalHapticFeedback.current
+    LaunchedEffect(autoOpenPointPick, packId) {
+        if (!autoOpenPointPick) return@LaunchedEffect
+        pointPick = true
+        learnFlowHaptics(hapticsEarly)
+        onAutoOpenPointPickConsumed()
+    }
     LaunchedEffect(packId, accessToken) {
         val loaded = withContext(Dispatchers.IO) {
             runCatching { loadPack(accessToken, packId) }.getOrElse {
@@ -315,7 +330,10 @@ internal fun PackPage(accessToken: String, packId: String, onLeave: () -> Unit, 
                 },
                 onStart = { showDev() },
                 onParked = { showDev() },
-                onBack = { pointPick = false },
+                onBack = {
+                    pointPick = false
+                    onPointPickBack?.invoke()
+                },
                 onDismiss = { pointPick = false },
             )
         }

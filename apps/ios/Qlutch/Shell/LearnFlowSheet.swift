@@ -67,7 +67,8 @@ struct TallFlowCard<Content: View>: View {
     var body: some View {
         GeometryReader { proxy in
             let scale = proxy.size.width / 390
-            ZStack(alignment: .top) {
+            // Align bottom so the 80×scale inset stays at the top (same as Android).
+            ZStack(alignment: .bottom) {
                 PublicScrim(onDismiss: onDismiss)
                 VStack(spacing: 0) { content }
                     .frame(width: proxy.size.width, height: max(0, proxy.size.height - 80 * scale), alignment: .top)
@@ -269,7 +270,7 @@ struct PackPickItem: Identifiable, Equatable {
 }
 
 /// 弹层B 选择知识包。数据 = GET /v1/knowledge/catalog/mine；包级进度无接口，环画 0。
-/// 壳是 01 PublicSheet，卡是 05 PublicKnowledgePack ListRowRing（仅 52 环，无三个点）。
+/// 壳是 01 PublicSheet（最小高度对齐 TallFlowCard），卡是 05 PublicKnowledgePack ListRowRing（64 环，无三个点）。
 struct PackPickSheet: View {
     var packs: [PackPickItem]
     var selectedId: String?
@@ -285,37 +286,42 @@ struct PackPickSheet: View {
 
     var body: some View {
         let scale = PublicScale.of(tabContentWidth)
-        PublicSheet(
-            onDismiss: onDismiss,
-            onClose: onDismiss,
-            title: AnyView(
-                Text(ShellCopy.pickPack)
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 17))
-                    .foregroundStyle(ShellTone.ink)
-                    .frame(maxWidth: .infinity, alignment: .center)
-            ),
-            footer: AnyView(
-                ShellPrimaryButton(label: ShellCopy.start, action: onStart)
-                    .padding(.top, 12 * scale)
-                    .offset(x: -4 * scale)
-            )
-        ) {
-            VStack(spacing: 12 * scale) {
-                SearchCapsule(
-                    text: query,
-                    placeholder: ShellCopy.searchPack,
-                    onChange: { query = $0 },
-                    onClear: { query = "" },
-                    scale: scale
-                )
-                ForEach(filtered) { item in
-                    PackPickCard(item: item, selected: item.id == selectedId, scale: scale) {
-                        onSelect(item.id)
+        GeometryReader { proxy in
+            let sheetMin = tallFlowVisibleHeight(contentWidth: proxy.size.width, viewportHeight: proxy.size.height)
+            PublicSheet(
+                onDismiss: onDismiss,
+                onClose: onDismiss,
+                title: AnyView(
+                    Text(ShellCopy.pickPack)
+                        .font(qlutchFont("NotoSansSC-ExtraBold", 17))
+                        .foregroundStyle(ShellTone.ink)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                ),
+                footer: AnyView(
+                    ShellPrimaryButton(label: ShellCopy.start, action: onStart)
+                        .padding(.top, 12 * scale)
+                        .offset(x: -4 * scale)
+                ),
+                minHeight: sheetMin
+            ) {
+                VStack(spacing: 12 * scale) {
+                    SearchCapsule(
+                        text: query,
+                        placeholder: ShellCopy.searchPack,
+                        onChange: { query = $0 },
+                        onClear: { query = "" },
+                        scale: scale
+                    )
+                    ForEach(filtered) { item in
+                        PackPickCard(item: item, selected: item.id == selectedId, scale: scale) {
+                            onSelect(item.id)
+                        }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -440,7 +446,11 @@ private struct NextPointCard: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                LearnFlowRing(percent: item.progress)
+                FacetedProgressRing(
+                    size: 64,
+                    progress: item.progress ?? 0,
+                    showsLabel: item.progress != nil
+                )
                 VStack(alignment: .leading, spacing: 6) {
                     Text(item.title)
                         .font(qlutchFont("NotoSansSC-Bold", 17))

@@ -52,6 +52,13 @@ enum LearnFlowLogic {
         let list = rows ?? []
         return MineCatalogApply(rows: list, selectedId: selectedId ?? list.first.map(id))
     }
+
+    /// 选择知识包「开始学习」目标 id：已选非空优先，否则列表第一项；都没有则 nil（toast 占位）。
+    static func resolveStartPackId(selectedId: String?, firstId: String?) -> String? {
+        if let selectedId, !selectedId.isEmpty { return selectedId }
+        if let firstId, !firstId.isEmpty { return firstId }
+        return nil
+    }
 }
 
 struct MineCatalogApply<Row> {

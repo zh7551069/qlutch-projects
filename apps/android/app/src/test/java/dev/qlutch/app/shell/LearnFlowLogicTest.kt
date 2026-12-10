@@ -244,4 +244,23 @@ class LearnFlowLogicTest {
     }
 
     private fun repoFile(relative: String): File = repoPath(relative) ?: error("Missing $relative")
+
+    @Test
+    fun resolveStartPackIdPrefersSelectionThenFirst() {
+        assertEquals("a", LearnFlowLogic.resolveStartPackId("a", "b"))
+        assertEquals("b", LearnFlowLogic.resolveStartPackId(null, "b"))
+        assertEquals("b", LearnFlowLogic.resolveStartPackId("", "b"))
+        assertNull(LearnFlowLogic.resolveStartPackId(null, null))
+        assertNull(LearnFlowLogic.resolveStartPackId("", ""))
+        val ios = repoFile("apps/ios/Qlutch/Shell/LearnFlowLogic.swift").readText()
+        assertTrue(ios.contains("resolveStartPackId"))
+        val main = repoFile("apps/android/app/src/main/java/dev/qlutch/app/MainActivity.kt").readText()
+        val content = repoFile("apps/ios/Qlutch/ContentView.swift").readText()
+        assertTrue(main.contains("resolveStartPackId"))
+        assertTrue(main.contains("openPointPickOnArrive"))
+        assertTrue(main.contains("returnToPackPick"))
+        assertTrue(content.contains("resolveStartPackId"))
+        assertTrue(content.contains("openPointPickOnArrive"))
+        assertTrue(content.contains("returnToPackPick"))
+    }
 }

@@ -166,4 +166,26 @@ class PublicSheetTest {
     }
 
     private fun source(name: String): String = repoFile("apps/android/app/src/main/java/dev/qlutch/app/$name").readText()
+
+    @Test
+    fun optionalMinHeightCanExceedCanvasMaxButNotTheViewport() {
+        assertEquals(764f, tallFlowVisibleHeight(390f, 844f), 0.01f)
+        assertEquals(null to 844f, publicSheetClampHeight(390f, 900f, null))
+        assertEquals(764f to 844f, publicSheetClampHeight(390f, 900f, 764f))
+        // min taller than canvas max: raise max to min, still viewport-capped
+        assertEquals(880f to 900f, publicSheetClampHeight(390f, 900f, 880f))
+        assertEquals(900f to 900f, publicSheetClampHeight(390f, 900f, 1200f))
+        val sheet = source("ui/PublicSheet.kt")
+        val ios = repoFile("apps/ios/Qlutch/UI/PublicSheet.swift").readText()
+        assertTrue(sheet.contains("minHeight: Dp? = null"))
+        assertTrue(sheet.contains("publicSheetClampHeight"))
+        assertTrue(ios.contains("var minHeight: CGFloat? = nil"))
+        assertTrue(ios.contains("publicSheetClampHeight"))
+        val pick = repoFile("apps/android/app/src/main/java/dev/qlutch/app/shell/LearnFlowSheet.kt").readText()
+        val pickIos = repoFile("apps/ios/Qlutch/Shell/LearnFlowSheet.swift").readText()
+        assertTrue(pick.contains("minHeight = sheetMin"))
+        assertTrue(pickIos.contains("minHeight: sheetMin"))
+        assertTrue(pick.contains("tallFlowVisibleHeight"))
+        assertTrue(pickIos.contains("tallFlowVisibleHeight"))
+    }
 }

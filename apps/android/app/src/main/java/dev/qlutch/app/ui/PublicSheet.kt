@@ -129,6 +129,37 @@ internal fun publicSheetMaxHeight(contentWidthDp: Float, viewportHeightDp: Float
     return min(canvas, viewport)
 }
 
+/**
+ * TallFlowCard visible height: viewport minus top inset 80×(width/390).
+ * Matches Android TallFlowCard top padding; used as optional PublicSheet minHeight.
+ */
+internal fun tallFlowVisibleHeight(contentWidthDp: Float, viewportHeightDp: Float): Float {
+    val width = if (contentWidthDp.isFinite() && contentWidthDp > 0f) contentWidthDp else PublicSheetSpec.WIDTH
+    val scale = width / PublicSheetSpec.WIDTH
+    val viewport = if (viewportHeightDp.isFinite() && viewportHeightDp > 0f) viewportHeightDp else 0f
+    return (viewport - 80f * scale).coerceAtLeast(0f)
+}
+
+/**
+ * When [minHeightDp] is set and exceeds the normal canvas max, allow the sheet to grow
+ * up to the viewport so PackPick can match TallFlowCard without raising every sheet.
+ */
+internal fun publicSheetClampHeight(
+    contentWidthDp: Float,
+    viewportHeightDp: Float,
+    minHeightDp: Float?,
+): Pair<Float?, Float> {
+    val baseMax = publicSheetMaxHeight(contentWidthDp, viewportHeightDp)
+    val viewport = if (viewportHeightDp.isFinite() && viewportHeightDp > 0f) viewportHeightDp else baseMax
+    if (minHeightDp == null || !minHeightDp.isFinite() || minHeightDp <= 0f) {
+        return null to baseMax
+    }
+    val minH = minHeightDp.coerceAtMost(viewport)
+    // When min exceeds the canvas max, open the ceiling to the viewport for this caller only.
+    val maxH = if (minH > baseMax) viewport else baseMax
+    return minH to maxH.coerceAtLeast(minH)
+}
+
 @Composable
 internal fun PublicScrim(
     onDismiss: () -> Unit,
@@ -161,6 +192,8 @@ internal fun PublicSheet(
     title: (@Composable () -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
     bottomInset: Dp = 0.dp,
+    /** Optional floor so a short body (e.g. PackPick) can match TallFlowCard height. */
+    minHeight: Dp? = null,
     content: @Composable () -> Unit,
 ) {
     val elapsed = rememberPublicSheetClock(reduceMotion)
@@ -168,7 +201,11 @@ internal fun PublicSheet(
     val scrim = publicScrimLayerAlpha(elapsed, reduceMotion)
     BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
         val scale = publicContentScale(maxWidth.value)
-        val maxSheet = publicSheetMaxHeight(maxWidth.value, maxHeight.value)
+        val (minSheet, maxSheet) = publicSheetClampHeight(
+            maxWidth.value,
+            maxHeight.value,
+            minHeight?.value,
+        )
         val shape = RoundedCornerShape(
             topStart = designDp(PublicSheetSpec.RADIUS, scale),
             topEnd = designDp(PublicSheetSpec.RADIUS, scale),
@@ -176,6 +213,7 @@ internal fun PublicSheet(
             bottomStart = 0.dp,
         )
         val showHeader = title != null || onClose != null
+        val expandBody = minSheet != null
         Box(
             Modifier
                 .fillMaxSize()
@@ -192,7 +230,10 @@ internal fun PublicSheet(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = bottomInset)
                 .width(designDp(PublicSheetSpec.WIDTH, scale))
-                .heightIn(max = maxSheet.dp)
+                .then(
+                    if (minSheet != null) Modifier.heightIn(min = minSheet.dp, max = maxSheet.dp)
+                    else Modifier.heightIn(max = maxSheet.dp),
+                )
                 .sheetTravel(travel)
                 .sheetShadows(shape, scale)
                 .clip(shape)
@@ -215,6 +256,7 @@ internal fun PublicSheet(
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .then(if (expandBody) Modifier.weight(1f, fill = true) else Modifier)
                     .verticalScroll(rememberScrollState()),
             ) {
                 content()

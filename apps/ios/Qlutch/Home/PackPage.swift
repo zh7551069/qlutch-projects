@@ -167,6 +167,9 @@ struct PackPage: View {
     let accessToken: String
     let packId: String
     let onLeave: () -> Void
+    var autoOpenPointPick: Bool = false
+    var onAutoOpenPointPickConsumed: () -> Void = {}
+    var onPointPickBack: (() -> Void)? = nil
 
     @State private var tab = PackTab.path
     @State private var importing = false
@@ -183,6 +186,7 @@ struct PackPage: View {
     @State private var cardsExpanded = false
     @State private var ready = false
     @State private var snap = PackSnapshot()
+    @State private var didAutoOpenPointPick = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -255,7 +259,10 @@ struct PackPage: View {
                         },
                         onStart: { showDevNotice() },
                         onParked: { showDevNotice() },
-                        onBack: { learnFlowAnimate { pointPick = false } },
+                        onBack: {
+                            learnFlowAnimate { pointPick = false }
+                            onPointPickBack?()
+                        },
                         onDismiss: { learnFlowAnimate { pointPick = false } }
                     )
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -272,6 +279,16 @@ struct PackPage: View {
             if await PracticeRemote.generate(accessToken: accessToken, packId: packId) {
                 snap = await loadPack(accessToken: accessToken, packId: packId)
             }
+        }
+        .onAppear {
+            guard autoOpenPointPick, !didAutoOpenPointPick else { return }
+            didAutoOpenPointPick = true
+            learnFlowHaptic()
+            learnFlowAnimate { pointPick = true }
+            onAutoOpenPointPickConsumed()
+        }
+        .onChange(of: packId) { _, _ in
+            didAutoOpenPointPick = false
         }
     }
 

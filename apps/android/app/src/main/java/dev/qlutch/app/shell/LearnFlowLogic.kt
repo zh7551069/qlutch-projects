@@ -49,6 +49,15 @@ internal object LearnFlowLogic {
         val list = rows.orEmpty()
         return MineCatalogApply(list, selectedId ?: list.firstOrNull()?.let(idOf))
     }
+
+    /**
+     * 选择知识包「开始学习」目标 id：已选非空优先，否则列表第一项；都没有则 null（toast 占位）。
+     */
+    fun resolveStartPackId(selectedId: String?, firstId: String?): String? {
+        val selected = selectedId?.takeIf { it.isNotEmpty() }
+        if (selected != null) return selected
+        return firstId?.takeIf { it.isNotEmpty() }
+    }
 }
 
 internal data class MineCatalogApply<T>(val rows: List<T>, val selectedId: String?)
