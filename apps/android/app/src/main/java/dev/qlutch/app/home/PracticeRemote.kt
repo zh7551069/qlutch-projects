@@ -70,7 +70,7 @@ internal object PracticeRemote {
             accessToken,
             key(),
         )
-        if (call.status != 200) return PracticeResult.Failed(message(call.text))
+        if (call.status != 200) return PracticeResult.Failed(message(call.text), errorCode(call.text))
         return runCatching {
             val parsed = parsePracticeAnswerResponse(call.text)
             val flags = runCatching {
@@ -83,7 +83,7 @@ internal object PracticeRemote {
                 )
             }.getOrDefault(PracticeRewardFlags(checkIn = false, yellowDropped = false, comboHit3 = parsed.combo_hit_3))
             PracticeResult.Ready(parsed, flags)
-        }.getOrElse { PracticeResult.Failed(message(call.text)) }
+        }.getOrElse { PracticeResult.Failed(message(call.text), errorCode(call.text)) }
     }
 
     fun hint(accessToken: String, sessionId: String, cardId: String): PracticeResult<PracticeHintResponse> {
@@ -168,6 +168,10 @@ internal object PracticeRemote {
         return runCatching { JSONObject(text).getJSONObject("error").getString("message") }.getOrDefault("服务暂时不可用")
     }
 
+    private fun errorCode(text: String): String {
+        return runCatching { JSONObject(text).getJSONObject("error").getString("code") }.getOrDefault("")
+    }
+
     private fun encode(value: String): String = dev.qlutch.app.encodeQuery(value)
 
     private fun key(): String = UUID.randomUUID().toString()
@@ -181,5 +185,5 @@ internal data class PracticeRewardFlags(
 
 internal sealed class PracticeResult<out T> {
     data class Ready<T>(val value: T, val rewards: PracticeRewardFlags = PracticeRewardFlags()) : PracticeResult<T>()
-    data class Failed(val message: String) : PracticeResult<Nothing>()
+    data class Failed(val message: String, val code: String = "") : PracticeResult<Nothing>()
 }

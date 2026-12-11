@@ -66,6 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.min
 
+private const val PracticeFocusCooldownCode = "PRACTICE_FOCUS_COOLDOWN"
 private val paper = Color(0xFFF6F8FF)
 private val ink = Color(0xFF20244A)
 private val muted = Color(0xFF9298BC)
@@ -242,7 +243,8 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 }
                                 busy = false
                                 if (response is PracticeResult.Failed) {
-                                    pending = response.message
+                                    // 契约 §7.2：蓝心用尽后的答错、或会话已 focus_exhausted 后再作答，返回 403 PRACTICE_FOCUS_COOLDOWN → 打开专注耗尽半屏
+                                    if (response.code == PracticeFocusCooldownCode) focusOpen = true else pending = response.message
                                     return@launch
                                 }
                                 val ready = response as PracticeResult.Ready
@@ -315,7 +317,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 }
                                 busy = false
                                 if (response is PracticeResult.Failed) {
-                                    pending = response.message
+                                    if (response.code == PracticeFocusCooldownCode) focusOpen = true else pending = response.message
                                     return@launch
                                 }
                                 val answer = (response as PracticeResult.Ready).value
@@ -380,7 +382,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 }
                                 busy = false
                                 if (response is PracticeResult.Failed) {
-                                    pending = response.message
+                                    if (response.code == PracticeFocusCooldownCode) focusOpen = true else pending = response.message
                                     return@launch
                                 }
                                 val answer = (response as PracticeResult.Ready).value

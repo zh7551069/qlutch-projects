@@ -53,9 +53,19 @@ enum PracticeRules {
 }
 
 private struct PracticeFailure: Decodable {
-    struct Body: Decodable { let message: String }
+    struct Body: Decodable {
+        let message: String
+        let code: String?
+    }
     let error: Body
 }
+
+struct PracticeRemoteFailure: Error {
+    let message: String
+    let code: String
+}
+
+private let practiceFocusCooldownCode = ErrorBodyErrorCodePRACTICEFOCUSCOOLDOWN
 
 enum PracticeRemote {
     static func generate(accessToken: String, packId: String) async -> Bool {
@@ -77,33 +87,39 @@ enum PracticeRemote {
         return .success(session)
     }
 
-    static func answer(accessToken: String, sessionId: String, cardId: String, optionId: String?, action: String) async -> Result<PracticeAnswerResponse, String> {
+    static func answer(accessToken: String, sessionId: String, cardId: String, optionId: String?, action: String) async -> Result<PracticeAnswerResponse, PracticeRemoteFailure> {
         let body = try? JSONEncoder().encode(PracticeAnswerRequest(card_id: cardId, option_id: optionId, action: action))
-        return decode(await send("POST", "/v1/knowledge/practice-sessions/\(encoded(sessionId))/answers", body, accessToken, UUID().uuidString), as: PracticeAnswerResponse.self)
+        guard let call = await send("POST", "/v1/knowledge/practice-sessions/\(encoded(sessionId))/answers", body, accessToken, UUID().uuidString) else {
+            return .failure(PracticeRemoteFailure(message: "服务暂时不可用", code: ""))
+        }
+        guard call.status == 200, let answer = try? JSONDecoder().decode(PracticeAnswerResponse.self, from: call.data) else {
+            return .failure(failure(call.data))
+        }
+        return .success(answer)
     }
 
-    static func judge(accessToken: String, sessionId: String, cardId: String, optionId: String) async -> Result<PracticeAnswerResponse, String> {
+    static func judge(accessToken: String, sessionId: String, cardId: String, optionId: String) async -> Result<PracticeAnswerResponse, PracticeRemoteFailure> {
         await answer(accessToken: accessToken, sessionId: sessionId, cardId: cardId, optionId: optionId, action: "judge")
     }
 
-    static func judgeBundle(accessToken: String, sessionId: String, cardId: String, optionId: String) async -> Result<PracticeAnswerBundle, String> {
+    fileprivate static func judgeBundle(accessToken: String, sessionId: String, cardId: String, optionId: String) async -> Result<PracticeAnswerBundle, PracticeRemoteFailure> {
         let body = try? JSONEncoder().encode(PracticeAnswerRequest(card_id: cardId, option_id: optionId, action: "judge"))
         guard let call = await send("POST", "/v1/knowledge/practice-sessions/\(encoded(sessionId))/answers", body, accessToken, UUID().uuidString) else {
-            return .failure("服务暂时不可用")
+            return .failure(PracticeRemoteFailure(message: "服务暂时不可用", code: ""))
         }
         guard call.status == 200, let answer = try? JSONDecoder().decode(PracticeAnswerResponse.self, from: call.data) else {
-            return .failure(message(call.data))
+            return .failure(failure(call.data))
         }
         var rewards = PracticeRewardFlags.parse(from: call.data)
         if answer.combo_hit_3 { rewards.comboHit3 = true }
         return .success(PracticeAnswerBundle(answer: answer, rewards: rewards))
     }
 
-    static func reveal(accessToken: String, sessionId: String, cardId: String) async -> Result<PracticeAnswerResponse, String> {
+    static func reveal(accessToken: String, sessionId: String, cardId: String) async -> Result<PracticeAnswerResponse, PracticeRemoteFailure> {
         await answer(accessToken: accessToken, sessionId: sessionId, cardId: cardId, optionId: nil, action: "reveal")
     }
 
-    static func advance(accessToken: String, sessionId: String, cardId: String) async -> Result<PracticeAnswerResponse, String> {
+    static func advance(accessToken: String, sessionId: String, cardId: String) async -> Result<PracticeAnswerResponse, PracticeRemoteFailure> {
         await answer(accessToken: accessToken, sessionId: sessionId, cardId: cardId, optionId: nil, action: "advance")
     }
 
@@ -130,6 +146,11 @@ enum PracticeRemote {
         let body = try? JSONEncoder().encode(PracticeFocusSkipRequest(method: method))
         let call = await send("POST", "/v1/knowledge/practice-sessions/\(encoded(sessionId))/focus-skips", body, accessToken, nil)
         return message(call?.data ?? Data())
+    }
+
+    private static func failure(_ data: Data) -> PracticeRemoteFailure {
+        let body = (try? JSONDecoder().decode(PracticeFailure.self, from: data))?.error
+        return PracticeRemoteFailure(message: body?.message ?? "服务暂时不可用", code: body?.code ?? "")
     }
 
     private static func decode<T: Decodable>(_ call: PracticeHTTP?, as type: T.Type) -> Result<T, String> {
@@ -725,8 +746,9 @@ struct PracticeFlow: View {
         busy = true
         let prevYellow = yellowHearts
         switch await PracticeRemote.judgeBundle(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id, optionId: optionId) {
-        case .failure(let message):
-            pending = message
+        case .failure(let failure):
+            // 契约 §7.2：蓝心用尽后的答错、或会话已 focus_exhausted 后再作答，返回 403 PRACTICE_FOCUS_COOLDOWN → 打开专注耗尽半屏
+            if failure.code == practiceFocusCooldownCode { focusOpen = true } else { pending = failure.message }
         case .success(let bundle):
             let answer = bundle.answer
             let rewards = bundle.rewards
@@ -782,7 +804,8 @@ struct PracticeFlow: View {
         guard !busy else { return }
         busy = true
         switch await PracticeRemote.advance(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
-        case .failure(let message): pending = message
+        case .failure(let failure):
+            if failure.code == practiceFocusCooldownCode { focusOpen = true } else { pending = failure.message }
         case .success(let answer):
             elapsed = answer.elapsed_ms
             syncTop(session, answer: answer)
@@ -820,7 +843,8 @@ struct PracticeFlow: View {
         guard !busy else { return }
         busy = true
         switch await PracticeRemote.reveal(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
-        case .failure(let message): pending = message
+        case .failure(let failure):
+            if failure.code == practiceFocusCooldownCode { focusOpen = true } else { pending = failure.message }
         case .success(let answer):
             judged = answer
             rememberedWrong.insert(card.card_id)

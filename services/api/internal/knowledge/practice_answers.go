@@ -155,6 +155,7 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 	comboHit3 := false
 	yellowDrop := false
 	ledgerSummaries := []map[string]any{}
+	exhaustedCooldown := false
 
 	if card.Type == "multiple_choice" {
 		if !correctOption {
@@ -167,7 +168,11 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 				requeued = true
 				session.Combo = 0
 				if heartErr := s.consumeHeart(ctx, session, wallet, card.ID); heartErr != nil {
-					return Result{Err: heartErr}
+					if heartErr.Code != "PRACTICE_FOCUS_COOLDOWN" {
+						return Result{Err: heartErr}
+					}
+					// 契约 §7.2：蓝心用尽后的本应扣专注答错返回 403；但该次答错结算与 focus_exhausted 须落库。
+					exhaustedCooldown = true
 				}
 			}
 		} else {
@@ -195,7 +200,11 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 			requeued = true
 			session.Combo = 0
 			if heartErr := s.consumeHeart(ctx, session, wallet, card.ID); heartErr != nil {
-				return Result{Err: heartErr}
+				if heartErr.Code != "PRACTICE_FOCUS_COOLDOWN" {
+					return Result{Err: heartErr}
+				}
+				// 契约 §7.2：蓝心用尽后的本应扣专注答错返回 403；但该次答错结算与 focus_exhausted 须落库。
+				exhaustedCooldown = true
 			}
 		}
 	}
@@ -278,6 +287,10 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 		return Result{Err: codeErr("INTERNAL")}
 	}
 	_ = completed
+	if exhaustedCooldown {
+		// 结算已落库后再返回 403；该错误不写入幂等回放，重试会因会话已 focus_exhausted 再次得到同一错误码。
+		return Result{Err: codeErr("PRACTICE_FOCUS_COOLDOWN")}
+	}
 	return result
 }
 

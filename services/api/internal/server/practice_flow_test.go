@@ -486,3 +486,114 @@ func wrongOptionID(card practiceCardSnap) string {
 		return "b"
 	}
 }
+
+// 专注 1 + 蓝心 1：连续答错直到蓝心用尽后，再一次本应扣专注的答错。
+// 契约 §7.2：此时返回 PRACTICE_FOCUS_COOLDOWN（403）；§5.5 / §7.1：会话须落为 focus_exhausted；
+// 该次答错仍按答错结算（0 XP / 0 金币、再入队、stay_on_card），结算须落库。
+func TestPracticeBlueExhaustedThenWrongPersistsFocusExhausted(t *testing.T) {
+	h := newKnowledge(t)
+	access, _, userID := h.register(t, "13800091014")
+	h.onboard(t, access)
+	packID := h.createPack(t, access).Body.Pack_id
+	if err := h.know.TestingSeedMap(context.Background(), packID, []knowledge.SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "包", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "章", Position: 1},
+		{ID: "pt", ParentID: "ch", Kind: "point", Title: "蓝心用尽", Position: 2, Crystal: "unlearned"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	gen := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{"node_id":"pt"}`, "gen-blue-exhaust", access)
+	if gen.StatusCode != http.StatusAccepted {
+		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
+	}
+	if err := h.know.TestingSeedEconomyWallet(context.Background(), userID, 1, 1); err != nil {
+		t.Fatal(err)
+	}
+	started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt"}`, "start-blue-exhaust", access)
+	if started.StatusCode != http.StatusCreated {
+		t.Fatalf("start = %d %s", started.StatusCode, started.Body)
+	}
+	session := decodeSession(t, started.Body.Bytes())
+	if session.Focus != 1 {
+		t.Fatalf("want focus 1 got %+v body=%s", session, started.Body)
+	}
+	sid := session.ID
+
+	current := func() practiceCardSnap {
+		live := decodeSession(t, h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+sid, "", "", access).Body.Bytes())
+		card := cardByID(live, live.Current)
+		if card.ID == "" {
+			card = live.Cards[0]
+		}
+		return card
+	}
+	judgeWrong := func(card practiceCardSnap, key string) rawResponse {
+		return h.raw(t, http.MethodPost, "/v1/knowledge/practice-sessions/"+sid+"/answers",
+			`{"card_id":"`+card.ID+`","option_id":"`+wrongOptionID(card)+`","action":"judge"}`, key, access)
+	}
+	advance := func(card practiceCardSnap, key string) rawResponse {
+		return h.raw(t, http.MethodPost, "/v1/knowledge/practice-sessions/"+sid+"/answers",
+			`{"card_id":"`+card.ID+`","action":"advance"}`, key, access)
+	}
+
+	c1 := session.Cards[0]
+	a1 := judgeWrong(c1, "bx-wrong-1")
+	if a1.StatusCode != http.StatusOK || !strings.Contains(a1.Body.String(), `"focus_remaining":0`) ||
+		!strings.Contains(a1.Body.String(), `"blue_heart_inventory":1`) || !strings.Contains(a1.Body.String(), `"session_status":"in_progress"`) {
+		t.Fatalf("wrong1 = %d %s", a1.StatusCode, a1.Body)
+	}
+	if adv := advance(c1, "bx-adv-1"); adv.StatusCode != http.StatusOK {
+		t.Fatalf("adv1 = %d %s", adv.StatusCode, adv.Body)
+	}
+
+	c2 := current()
+	a2 := judgeWrong(c2, "bx-wrong-2")
+	if a2.StatusCode != http.StatusOK || !strings.Contains(a2.Body.String(), `"focus_remaining":0`) ||
+		!strings.Contains(a2.Body.String(), `"blue_heart_inventory":0`) || !strings.Contains(a2.Body.String(), `"session_status":"in_progress"`) {
+		t.Fatalf("wrong2 (blue continuation) = %d %s", a2.StatusCode, a2.Body)
+	}
+	if adv := advance(c2, "bx-adv-2"); adv.StatusCode != http.StatusOK {
+		t.Fatalf("adv2 = %d %s", adv.StatusCode, adv.Body)
+	}
+
+	c3 := current()
+	a3 := judgeWrong(c3, "bx-wrong-3")
+	if a3.StatusCode != http.StatusForbidden || !strings.Contains(a3.Body.String(), "PRACTICE_FOCUS_COOLDOWN") {
+		t.Fatalf("wrong3 after blue exhausted must be 403 PRACTICE_FOCUS_COOLDOWN: %d %s", a3.StatusCode, a3.Body)
+	}
+
+	live := h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+sid, "", "", access)
+	if live.StatusCode != http.StatusOK || !strings.Contains(live.Body.String(), `"status":"focus_exhausted"`) {
+		t.Fatalf("session after wrong3 must be focus_exhausted: %d %s", live.StatusCode, live.Body)
+	}
+	var snap struct {
+		Cards []struct {
+			ID       string   `json:"card_id"`
+			Ever     bool     `json:"ever_wrong_in_session"`
+			Selected []string `json:"selected_option_ids"`
+		} `json:"cards"`
+		Combo int `json:"combo"`
+	}
+	if err := json.Unmarshal(live.Body.Bytes(), &snap); err != nil {
+		t.Fatal(err)
+	}
+	settled := false
+	for _, c := range snap.Cards {
+		if c.ID == c3.ID && c.Ever && len(c.Selected) > 0 {
+			settled = true
+		}
+	}
+	if !settled {
+		t.Fatalf("wrong3 must be settled as a wrong answer on card %s: %s", c3.ID, live.Body)
+	}
+
+	// 会话已 focus_exhausted：后续作答 / advance 均返回 PRACTICE_FOCUS_COOLDOWN。
+	again := judgeWrong(c3, "bx-wrong-4")
+	if again.StatusCode != http.StatusForbidden || !strings.Contains(again.Body.String(), "PRACTICE_FOCUS_COOLDOWN") {
+		t.Fatalf("judge on exhausted session = %d %s", again.StatusCode, again.Body)
+	}
+	advAfter := advance(c3, "bx-adv-3")
+	if advAfter.StatusCode != http.StatusForbidden || !strings.Contains(advAfter.Body.String(), "PRACTICE_FOCUS_COOLDOWN") {
+		t.Fatalf("advance on exhausted session = %d %s", advAfter.StatusCode, advAfter.Body)
+	}
+}
