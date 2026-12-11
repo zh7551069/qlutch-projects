@@ -7,10 +7,10 @@ enum PracticeRules {
     static let next = "下一题"
     static let submit = "提交"
     static let pending = "即将开放"
-    static let cooldown = "30 分钟后将恢复专注心"
+    static let cooldown = "专注恢复中，大约每 10 分钟回 1 颗"
     static let focusTitle = "专注心耗尽"
-    static let skipCoins = "花费 2000 金币跳过"
-    static let openVip = "开通 VIP"
+    static let skipCoins = "花费2000金币跳过"
+    static let openVip = "✦ 开通VIP"
     static let continueTitle = "继续"
     static let hard = "来一轮艰难模式"
     static let speed = "来一轮竞速模式"
@@ -395,11 +395,11 @@ struct PracticeFlow: View {
                         if let hint = hints[card.card_id] { Text(hint).foregroundStyle(.secondary) }
                         if !showOptions && !browsing {
                             VStack(spacing: 16 * scale) {
-                                Text(PracticeRules.recallHint).foregroundStyle(.secondary)
+                                Text(PracticeRules.recallHint).font(qlutchFont("NotoSansSC-Regular", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                                 Button(PracticeRules.showOptions) { showOptions = true }
-                                    .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(.white)
-                                    .frame(maxWidth: .infinity).frame(height: 48 * scale)
-                                    .background(Color(red: 108/255, green: 92/255, blue: 231/255), in: Capsule())
+                                    .font(qlutchFont("NotoSansSC-Bold", 16 * scale))
+                                    .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                                    .frame(maxWidth: .infinity).frame(height: 56 * scale)
                             }
                             .padding(20 * scale).background(.white, in: RoundedRectangle(cornerRadius: 20 * scale))
                         } else {
@@ -472,21 +472,59 @@ struct PracticeFlow: View {
 
     private func resultPage(scale: CGFloat) -> some View {
         VStack(spacing: 12 * scale) {
-            Spacer().frame(height: 48 * scale)
-            Text("答题完成").font(qlutchFont("NotoSansSC-SemiBold", 24 * scale))
-            Text("正确 \(result?.correct_count ?? 0) · 错误 \(result?.wrong_count ?? 0)").foregroundStyle(.secondary)
-            if result?.check_in_feedback == true {
-                Text("今日打卡奖励已发放").foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
+            Spacer().frame(height: 36 * scale)
+            HStack(alignment: .bottom, spacing: 4 * scale) {
+                Text("答题").font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(Color(red: 108/255, green: 92/255, blue: 231/255))
+                Text("完成").font(qlutchFont("NotoSansSC-SemiBold", 34 * scale)).foregroundStyle(Color(red: 108/255, green: 92/255, blue: 231/255))
             }
+            HStack(spacing: 8 * scale) {
+                Text("+\(result?.experience ?? 0) 经验").font(qlutchFont("NotoSansSC-Bold", 12 * scale))
+                    .foregroundStyle(Color(red: 108/255, green: 92/255, blue: 231/255))
+                    .padding(.horizontal, 10 * scale).padding(.vertical, 6 * scale)
+                    .background(Color(red: 236/255, green: 233/255, blue: 1), in: Capsule())
+                Text("+\(result?.coins_earned ?? 0) 金币").font(qlutchFont("NotoSansSC-Bold", 12 * scale))
+                    .padding(.horizontal, 10 * scale).padding(.vertical, 6 * scale)
+                    .background(Color(red: 1, green: 246/255, blue: 217/255), in: Capsule())
+            }
+            VStack(spacing: 10 * scale) {
+                Text("正确 \(result?.correct_count ?? 0) · 错误 \(result?.wrong_count ?? 0)")
+                    .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
+                Circle().fill(Color(red: 229/255, green: 231/255, blue: 235/255).opacity(0.35))
+                    .frame(width: 128 * scale, height: 128 * scale)
+                    .overlay(Text("环占位").font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(Color(red: 107/255, green: 114/255, blue: 128/255)))
+                Text("知识点尽入脑海").font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                if result?.check_in_feedback == true {
+                    Text("今日打卡奖励已发放").foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
+                }
+                resultModeRow("来一轮艰难模式", scale: scale)
+                resultModeRow("来一轮竞速模式", scale: scale)
+            }
+            .padding(18 * scale)
+            .frame(maxWidth: .infinity)
+            .background(.white, in: RoundedRectangle(cornerRadius: 22 * scale))
+            Button("用这套卡组挑战好友") { TopToastCenter.shared.showCapsule(PracticeRules.comingSoon) }
+                .font(qlutchFont("NotoSansSC-Regular", 13 * scale))
+                .foregroundStyle(Color(red: 91/255, green: 33/255, blue: 182/255))
+                .frame(maxWidth: .infinity).frame(height: 44 * scale)
+                .background(.white, in: RoundedRectangle(cornerRadius: 14 * scale))
+                .overlay(RoundedRectangle(cornerRadius: 14 * scale).stroke(Color(red: 224/255, green: 229/255, blue: 242/255), lineWidth: 1))
             Spacer()
-            pendingRow("来一轮艰难模式", scale: scale)
-            pendingRow("来一轮竞速模式", scale: scale)
-            pendingRow("用这套卡组挑战好友", scale: scale)
             Button(PracticeRules.continueTitle) { onLeave() }
                 .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(.white)
                 .frame(maxWidth: .infinity).frame(height: 50 * scale)
                 .background(Color(red: 108/255, green: 92/255, blue: 231/255), in: Capsule())
-        }.padding(24 * scale)
+        }.padding(.horizontal, 24 * scale)
+    }
+
+    private func resultModeRow(_ title: String, scale: CGFloat) -> some View {
+        Button(title) { TopToastCenter.shared.showCapsule(PracticeRules.comingSoon) }
+            .font(qlutchFont("NotoSansSC-Bold", 12 * scale))
+            .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 14 * scale)
+            .frame(height: 48 * scale)
+            .background(.white, in: RoundedRectangle(cornerRadius: 12 * scale))
+            .overlay(RoundedRectangle(cornerRadius: 12 * scale).stroke(Color(red: 229/255, green: 231/255, blue: 235/255), lineWidth: 1))
     }
 
     private func solutionPage(scale: CGFloat) -> some View {
@@ -506,34 +544,56 @@ struct PracticeFlow: View {
     }
 
     private var focusSheet: some View {
-        PublicSheet(onDismiss: closeFocus, onClose: closeFocus, title: AnyView(Text(PracticeRules.focusTitle).font(qlutchFont("NotoSansSC-SemiBold", 17)))) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(PracticeRules.cooldown).foregroundStyle(.secondary)
+        PublicSheet(onDismiss: closeFocus, onClose: closeFocus, title: AnyView(Text(PracticeRules.focusTitle).font(qlutchFont("NotoSansSC-SemiBold", 18)))) {
+            VStack(spacing: 12) {
+                Text("0").font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(Color(red: 55/255, green: 65/255, blue: 81/255))
+                Text(PracticeRules.cooldown).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color(red: 229/255, green: 231/255, blue: 235/255)).frame(height: 8)
+                    Capsule().fill(Color(red: 248/255, green: 90/255, blue: 90/255)).frame(width: 100, height: 8)
+                }.frame(maxWidth: .infinity).padding(.horizontal, 24)
+                Text("开通VIP，进入无限制专注心模式").font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
                 Button(PracticeRules.skipCoins) {
                     Task {
                         _ = await PracticeRemote.focusSkip(accessToken: accessToken, sessionId: session?.session_id ?? "", method: "coins")
                         TopToastCenter.shared.showCapsule("支付未接通，未扣款")
                     }
-                }.frame(maxWidth: .infinity).padding().background(Color(red: 243/255, green: 241/255, blue: 250/255), in: Capsule())
+                }
+                .font(qlutchFont("NotoSansSC-SemiBold", 14))
+                .frame(maxWidth: .infinity).frame(height: 52)
+                .background(.white, in: Capsule())
+                .overlay(Capsule().stroke(Color(red: 224/255, green: 229/255, blue: 242/255), lineWidth: 1.5))
                 Button(PracticeRules.openVip) {
                     TopToastCenter.shared.showCapsule("Unlimited 未接通，未开通")
-                }.frame(maxWidth: .infinity).padding().foregroundStyle(.white).background(Color(red: 108/255, green: 92/255, blue: 231/255), in: Capsule())
+                }
+                .font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(.white)
+                .frame(maxWidth: .infinity).frame(height: 52)
+                .background(Color(red: 108/255, green: 92/255, blue: 231/255), in: Capsule())
             }
         }
     }
 
     private var hintShopSheet: some View {
-        PublicSheet(onDismiss: { hintShopOpen = false }, onClose: { hintShopOpen = false }, title: AnyView(Text("补充提示").font(qlutchFont("NotoSansSC-SemiBold", 17)))) {
+        PublicSheet(onDismiss: { hintShopOpen = false }, onClose: { hintShopOpen = false }, title: AnyView(Text("补充提示").font(qlutchFont("NotoSansSC-SemiBold", 18)))) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("今日提示已用完或库存不足。可购买提示包，或开通 Unlimited。").foregroundStyle(.secondary)
+                Text("今日提示已用完或库存不足。可购买提示包，或开通 Unlimited。")
+                    .font(qlutchFont("NotoSansSC-Regular", 13))
+                    .foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
                 Button("购买提示包") {
                     TopToastCenter.shared.showCapsule("支付未接通，未扣款")
                     hintShopOpen = false
-                }.frame(maxWidth: .infinity).padding().background(Color(red: 243/255, green: 241/255, blue: 250/255), in: Capsule())
-                Button("开通 Unlimited") {
+                }
+                .font(qlutchFont("NotoSansSC-SemiBold", 14))
+                .frame(maxWidth: .infinity).frame(height: 52)
+                .background(.white, in: Capsule())
+                .overlay(Capsule().stroke(Color(red: 224/255, green: 229/255, blue: 242/255), lineWidth: 1.5))
+                Button(PracticeRules.openVip) {
                     TopToastCenter.shared.showCapsule("Unlimited 未接通，未开通")
                     hintShopOpen = false
-                }.frame(maxWidth: .infinity).padding().foregroundStyle(.white).background(Color(red: 108/255, green: 92/255, blue: 231/255), in: Capsule())
+                }
+                .font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(.white)
+                .frame(maxWidth: .infinity).frame(height: 52)
+                .background(Color(red: 108/255, green: 92/255, blue: 231/255), in: Capsule())
             }
         }
     }

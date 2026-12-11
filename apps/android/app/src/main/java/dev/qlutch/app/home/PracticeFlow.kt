@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -645,12 +646,12 @@ private fun QuestionPage(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(d(16f)),
                     ) {
-                        Text("先想出答案，再看选项", color = muted, fontFamily = regular, fontSize = spx(15f))
+                        Text("先想出答案，再看选项", color = ink, fontFamily = regular, fontSize = spx(16f))
                         Box(
-                            Modifier.fillMaxWidth().height(d(48f)).clip(RoundedCornerShape(999.dp)).background(brand).clickable(onClick = onShowOptions),
+                            Modifier.fillMaxWidth().height(d(56f)).clickable(onClick = onShowOptions),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("显示选项", color = Color.White, fontFamily = semi, fontSize = spx(16f))
+                            Text("显示选项", color = ink, fontFamily = semi, fontSize = spx(16f))
                         }
                     }
                 } else {
@@ -725,35 +726,63 @@ private fun QuestionPage(
 
 @Composable
 private fun ResultPage(result: PracticeSessionResult?, onLeave: () -> Unit, onPendingMode: () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().padding(24.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp)) {
         val scale = min(maxWidth.value, 430f) / 390f
+        fun d(v: Float) = (v * scale).dp
+        fun spx(v: Float) = (v * scale).sp
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height((48f * scale).dp))
-            Text("答题完成", color = ink, fontFamily = semi, fontSize = (24f * scale).sp)
-            Text(
-                "正确 ${result?.correct_count ?: 0} · 错误 ${result?.wrong_count ?: 0}",
-                color = muted,
-                fontFamily = regular,
-                fontSize = (14f * scale).sp,
-                modifier = Modifier.padding(top = (12f * scale).dp),
-            )
-            if (result?.check_in_feedback == true) {
-                Text("今日打卡奖励已发放", color = greenNew, fontFamily = semi, fontSize = (14f * scale).sp, modifier = Modifier.padding(top = (8f * scale).dp))
+            Spacer(Modifier.height(d(36f)))
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(d(4f))) {
+                Text("答题", color = brand, fontFamily = semi, fontSize = spx(14f))
+                Text("完成", color = brand, fontFamily = semi, fontSize = spx(34f))
             }
-            Spacer(Modifier.weight(1f))
-            PendingRow("来一轮艰难模式", onPendingMode)
-            Spacer(Modifier.height((10f * scale).dp))
-            PendingRow("来一轮竞速模式", onPendingMode)
-            Spacer(Modifier.height((10f * scale).dp))
-            PendingRow("用这套卡组挑战好友", onPendingMode)
-            Spacer(Modifier.height((16f * scale).dp))
+            Row(Modifier.padding(top = d(8f)), horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+                Text("+${result?.experience ?: 0} 经验", color = brand, fontFamily = semi, fontSize = spx(12f), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFECE9FF)).padding(horizontal = d(10f), vertical = d(6f)))
+                Text("+${result?.coins_earned ?: 0} 金币", color = ink, fontFamily = semi, fontSize = spx(12f), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFF6DB)).padding(horizontal = d(10f), vertical = d(6f)))
+            }
+            Spacer(Modifier.height(d(16f)))
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(d(22f))).background(Color.White).padding(d(18f)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(d(10f)),
+            ) {
+                Text("正确 ${result?.correct_count ?: 0} · 错误 ${result?.wrong_count ?: 0}", color = ink, fontFamily = semi, fontSize = spx(16f))
+                Box(Modifier.size(d(128f)).clip(CircleShape).background(Color(0x59E5E7EB)), contentAlignment = Alignment.Center) {
+                    Text(PracticeRules.crystalLabel(result?.crystal_state.orEmpty()).ifBlank { "环占位" }, color = Color(0xFF6B7280), fontFamily = regular, fontSize = spx(12f))
+                }
+                Text("知识点尽入脑海", color = Color(0xFF5A6082), fontFamily = regular, fontSize = spx(13f))
+                if (result?.check_in_feedback == true) {
+                    Text("今日打卡奖励已发放", color = greenNew, fontFamily = semi, fontSize = spx(13f))
+                }
+                ResultModeRow("来一轮艰难模式", onPendingMode, scale)
+                ResultModeRow("来一轮竞速模式", onPendingMode, scale)
+            }
+            Spacer(Modifier.height(d(12f)))
             Box(
-                Modifier.fillMaxWidth().height((50f * scale).dp).clip(RoundedCornerShape(999.dp)).background(brand).clickable(onClick = onLeave),
+                Modifier.fillMaxWidth().height(d(44f)).clip(RoundedCornerShape(d(14f))).background(Color.White).border(1.dp, Color(0xFFE0E5F2), RoundedCornerShape(d(14f))).clickable(onClick = onPendingMode),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(PracticeRules.CONTINUE, color = Color.White, fontFamily = semi, fontSize = (16f * scale).sp)
+                Text("用这套卡组挑战好友", color = Color(0xFF5B21B6), fontFamily = regular, fontSize = spx(13f))
             }
+            Spacer(Modifier.weight(1f))
+            Box(
+                Modifier.fillMaxWidth().height(d(50f)).clip(RoundedCornerShape(999.dp)).background(brand).clickable(onClick = onLeave),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(PracticeRules.CONTINUE, color = Color.White, fontFamily = semi, fontSize = spx(16f))
+            }
+            Spacer(Modifier.height(d(16f)))
         }
+    }
+}
+
+@Composable
+private fun ResultModeRow(label: String, onClick: () -> Unit, scale: Float) {
+    Box(
+        Modifier.fillMaxWidth().height((48f * scale).dp).clip(RoundedCornerShape((12f * scale).dp)).background(Color.White).border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape((12f * scale).dp)).clickable(onClick = onClick),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(label, color = ink, fontFamily = semi, fontSize = (12f * scale).sp, modifier = Modifier.padding(start = (14f * scale).dp))
     }
 }
 
@@ -778,13 +807,27 @@ private fun SolutionPage(body: String, followup: String, onFollowup: (String) ->
 @Composable
 private fun FocusSheet(reduceMotion: Boolean, onClose: () -> Unit, onSkip: () -> Unit, onVip: () -> Unit) {
     PublicSheet(onDismiss = onClose, reduceMotion = reduceMotion, onClose = onClose, title = {
-        Text(PracticeRules.FOCUS_TITLE, color = ink, fontFamily = semi, fontSize = 17.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Text(PracticeRules.FOCUS_TITLE, color = Color(0xFF1F2A44), fontFamily = semi, fontSize = 18.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     }) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(PracticeRules.COOLDOWN, color = muted, fontFamily = regular, fontSize = 14.sp)
-            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFFFD1C7)))
-            Text(PracticeRules.SKIP_COINS, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(optionBg).clickable(onClick = onSkip).padding(14.dp), color = ink, fontFamily = semi, fontSize = 15.sp)
-            Text(PracticeRules.OPEN_VIP, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(brand).clickable(onClick = onVip).padding(14.dp), color = Color.White, fontFamily = semi, fontSize = 15.sp)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("0", color = Color(0xFF374151), fontFamily = semi, fontSize = 15.sp)
+            Text(PracticeRules.COOLDOWN, color = Color(0xFF5A6082), fontFamily = regular, fontSize = 13.sp)
+            Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFE5E7EB))) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(0.4f).clip(RoundedCornerShape(4.dp)).background(Color(0xFFF85A5A)))
+            }
+            Text("开通VIP，进入无限制专注心模式", color = Color(0xFF5A6082), fontFamily = regular, fontSize = 12.sp)
+            Box(
+                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(Color.White).border(1.5.dp, Color(0xFFE0E5F2), RoundedCornerShape(999.dp)).clickable(onClick = onSkip),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(PracticeRules.SKIP_COINS, color = ink, fontFamily = semi, fontSize = 14.sp)
+            }
+            Box(
+                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(brand).clickable(onClick = onVip),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(PracticeRules.OPEN_VIP, color = Color.White, fontFamily = semi, fontSize = 14.sp)
+            }
         }
     }
 }
@@ -792,12 +835,22 @@ private fun FocusSheet(reduceMotion: Boolean, onClose: () -> Unit, onSkip: () ->
 @Composable
 private fun HintShopSheet(reduceMotion: Boolean, onClose: () -> Unit, onBuyPack: () -> Unit, onUnlimited: () -> Unit) {
     PublicSheet(onDismiss = onClose, reduceMotion = reduceMotion, onClose = onClose, title = {
-        Text("补充提示", color = ink, fontFamily = semi, fontSize = 17.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Text("补充提示", color = Color(0xFF1F2A44), fontFamily = semi, fontSize = 18.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     }) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("今日提示已用完或库存不足。可购买提示包，或开通 Unlimited。", color = muted, fontFamily = regular, fontSize = 14.sp)
-            Text("购买提示包", modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(optionBg).clickable(onClick = onBuyPack).padding(14.dp), color = ink, fontFamily = semi, fontSize = 15.sp)
-            Text("开通 Unlimited", modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(brand).clickable(onClick = onUnlimited).padding(14.dp), color = Color.White, fontFamily = semi, fontSize = 15.sp)
+            Text("今日提示已用完或库存不足。可购买提示包，或开通 Unlimited。", color = Color(0xFF5A6082), fontFamily = regular, fontSize = 13.sp)
+            Box(
+                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(Color.White).border(1.5.dp, Color(0xFFE0E5F2), RoundedCornerShape(999.dp)).clickable(onClick = onBuyPack),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("购买提示包", color = ink, fontFamily = semi, fontSize = 14.sp)
+            }
+            Box(
+                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(brand).clickable(onClick = onUnlimited),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(PracticeRules.OPEN_VIP, color = Color.White, fontFamily = semi, fontSize = 14.sp)
+            }
         }
     }
 }
