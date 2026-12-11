@@ -846,6 +846,8 @@ public struct PracticeSessionCard: Codable, Sendable {
     public let correct: Bool?
     public let correct_option_ids: [String]?
     public let option_verdicts: [PracticeOptionVerdict]?
+    public let needs_recall: Bool?
+    public let eliminated_option_ids: [String]?
 }
 
 public let PracticeSessionMode_labelValue = "强化记忆"
@@ -872,6 +874,11 @@ public struct PracticeSession: Codable, Sendable {
     public let wallet: WalletSummary
     public let account: AccountSummary
     public let next_step: NextStep
+    public let yellow_heart_count: Int?
+    public let blue_heart_inventory: Int?
+    public let hint_inventory: Int?
+    public let session_free_hints_remaining: Int?
+    public let focus_daily_cap: Int?
 }
 
 public struct PracticeActiveSessionResponse: Codable, Sendable {
@@ -958,6 +965,9 @@ public struct PracticeHintResponse: Codable, Sendable {
     public let hint_remaining_today: Int
     public let account: AccountSummary
     public let next_step: NextStep
+    public let eliminated_option_ids: [String]?
+    public let hint_inventory: Int?
+    public let session_free_hints_remaining: Int?
 }
 
 public struct PracticeSolutionFollowupRequest: Codable, Sendable {

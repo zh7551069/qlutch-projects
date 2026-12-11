@@ -452,6 +452,10 @@ func (s *Service) persistAnswer(ctx context.Context, session *practiceSession, w
 }
 
 func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practiceSession, wallet *economyWallet, card practiceCard, action string, correct, cardComplete, stay, autoAdvance, requeued bool, xpDelta, coinsDelta int, comboHit3, yellowDrop bool, rt *cardRuntime, ledgers []map[string]any) map[string]any {
+	hintLeft := hintDailyCapDefault
+	if quota, qerr := s.store.PracticeQuota(context.Background(), account.UserID, s.practiceDay()); qerr == nil {
+		hintLeft = hintRemaining(quota.Hint)
+	}
 	verdicts := make([]verdictView, 0, len(rt.Verdicts))
 	for _, v := range rt.Verdicts {
 		verdicts = append(verdicts, verdictView(v))
@@ -482,7 +486,7 @@ func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practi
 		"yellow_heart_count":    session.YellowHearts,
 		"blue_heart_inventory":  session.BlueHearts,
 		"hint_inventory":        session.HintInventory,
-		"hint_remaining_today":  0,
+		"hint_remaining_today":  hintLeft,
 		"session_free_hints_remaining": session.SessionFreeHints,
 		"combo":                 session.Combo,
 		"max_combo":             session.MaxCombo,

@@ -320,21 +320,17 @@ func (s *Service) SubmitPracticeAnswer(ctx context.Context, accessToken, idemKey
 
 func (s *Service) CreatePracticeHint(ctx context.Context, accessToken, idemKey, sessionID string, raw []byte) Result {
 	return s.withPracticeCard(ctx, accessToken, idemKey, opPracticeHint, sessionID, raw, func(account identity.AccountSnapshot, session *practiceSession, card practiceCard) Result {
-		if text, ok := session.Hints[card.ID]; ok {
-			quota, err := s.store.PracticeQuota(ctx, account.UserID, s.practiceDay())
-			if err != nil {
-				return Result{Err: codeErr("INTERNAL")}
-			}
-			return s.marshal(http.StatusOK, hintView(card.ID, text, practiceRemaining(quota.Hint), account))
-		}
+		session.ensureRuntime()
+		rt := session.runtime(card.ID)
 		quota, err := s.store.PracticeQuota(ctx, account.UserID, s.practiceDay())
 		if err != nil {
 			return Result{Err: codeErr("INTERNAL")}
 		}
-		session.ensureRuntime()
-		rt := session.runtime(card.ID)
+		if text, ok := session.Hints[card.ID]; ok {
+			return s.marshal(http.StatusOK, hintView(card.ID, text, hintRemaining(quota.Hint), account, rt.Eliminated, session.HintInventory, session.SessionFreeHints))
+		}
 		if rt.HintUsed >= 1 {
-			return s.marshal(http.StatusOK, hintView(card.ID, session.Hints[card.ID], hintRemaining(quota.Hint), account))
+			return s.marshal(http.StatusOK, hintView(card.ID, session.Hints[card.ID], hintRemaining(quota.Hint), account, rt.Eliminated, session.HintInventory, session.SessionFreeHints))
 		}
 		day := s.practiceDay()
 		wallet, werr := s.loadWallet(ctx, account.UserID, day, account)
@@ -344,33 +340,35 @@ func (s *Service) CreatePracticeHint(ctx context.Context, accessToken, idemKey, 
 		if quota.Hint >= hintDailyCapDefault {
 			return Result{Err: codeErr("PRACTICE_HINT_EXHAUSTED")}
 		}
-		usedFree := false
-		usedInv := false
 		if session.SessionFreeHints > 0 {
 			session.SessionFreeHints--
-			usedFree = true
 		} else if wallet.HintInventory > 0 {
-			usedInv = true
 			_ = s.applyLedger(ctx, wallet, ledgerEntry{
 				UserID: wallet.UserID, Asset: "hint_inventory", Delta: -1, Source: "quiz.hint_use",
 				DedupeKey: session.ID + ":" + card.ID + ":hint", RefType: "practice_card", RefID: card.ID,
 			})
 		} else if wallet.HintInventory == 0 && session.SessionFreeHints == 0 {
-			// allow consuming daily quota with zero purchased inventory for baseline learning path
+			// baseline learning path: allow daily quota without purchased inventory
 		} else {
 			return Result{Err: codeErr("PRACTICE_HINT_EXHAUSTED")}
 		}
-		_ = usedFree
-		_ = usedInv
 		text := practiceHintText(card)
 		if session.Hints == nil {
 			session.Hints = map[string]string{}
 		}
 		session.Hints[card.ID] = text
+		if card.Type == "true_false" && len(rt.Eliminated) == 0 {
+			for _, opt := range card.Options {
+				if !optionIsCorrect(card, opt.ID) {
+					rt.Eliminated = []string{opt.ID}
+					break
+				}
+			}
+		}
 		rt.HintUsed++
 		quota.Hint++
 		session.HintInventory = wallet.HintInventory
-		result := s.marshal(http.StatusOK, hintView(card.ID, text, hintRemaining(quota.Hint), account))
+		result := s.marshal(http.StatusOK, hintView(card.ID, text, hintRemaining(quota.Hint), account, rt.Eliminated, session.HintInventory, session.SessionFreeHints))
 		if result.Err != nil {
 			return result
 		}
@@ -769,6 +767,7 @@ type sessionCardView struct {
 	Passed      bool         `json:"passed_in_session,omitempty"`
 	Revealed    bool         `json:"revealed,omitempty"`
 	HintUsed    int          `json:"hint_used_count,omitempty"`
+	Eliminated  []string     `json:"eliminated_option_ids,omitempty"`
 }
 
 type walletView struct {
@@ -793,6 +792,11 @@ type sessionView struct {
 	SolutionRemaining int               `json:"solution_remaining_today"`
 	PracticeRemaining int               `json:"practice_remaining_today"`
 	Experience        int               `json:"experience"`
+	YellowHearts      int               `json:"yellow_heart_count"`
+	BlueHearts        int               `json:"blue_heart_inventory"`
+	HintInventory     int               `json:"hint_inventory"`
+	SessionFreeHints  int               `json:"session_free_hints_remaining"`
+	FocusCap          int               `json:"focus_daily_cap,omitempty"`
 	Cards             []sessionCardView `json:"cards"`
 	CooldownEnds      *string           `json:"focus_cooldown_ends_at,omitempty"`
 	Wallet            walletView        `json:"wallet"`
@@ -833,6 +837,9 @@ func (s *Service) sessionViewWithQuota(account identity.AccountSnapshot, session
 		view.Passed = rt.Passed
 		view.Revealed = rt.Revealed
 		view.HintUsed = rt.HintUsed
+		if len(rt.Eliminated) > 0 {
+			view.Eliminated = append([]string(nil), rt.Eliminated...)
+		}
 		if len(rt.Selected) > 0 {
 			view.Selected = append([]string(nil), rt.Selected...)
 			view.Verdicts = make([]verdictView, 0, len(rt.Verdicts))
@@ -858,7 +865,9 @@ func (s *Service) sessionViewWithQuota(account identity.AccountSnapshot, session
 		ElapsedMs: session.ElapsedMs, Answered: session.passedCount(), Total: len(session.Cards),
 		CurrentCardID: current.ID, HintRemaining: hintRemaining(quota.Hint),
 		SolutionRemaining: practiceRemaining(quota.Solution), PracticeRemaining: practiceRemaining(quota.Practice),
-		Experience: session.XPEarned, Cards: cards, Wallet: walletView{Coins: session.CoinsEarned}, Account: accountOf(account), NextStep: account.NextStep,
+		Experience: session.XPEarned, YellowHearts: session.YellowHearts, BlueHearts: session.BlueHearts,
+		HintInventory: session.HintInventory, SessionFreeHints: session.SessionFreeHints, FocusCap: session.FocusCap,
+		Cards: cards, Wallet: walletView{Coins: session.CoinsEarned, XPTotal: session.XPEarned}, Account: accountOf(account), NextStep: account.NextStep,
 	}
 	if session.Status == "focus_exhausted" && session.CooldownEnds != nil {
 		text := session.CooldownEnds.UTC().Format(time.RFC3339)
@@ -945,15 +954,21 @@ func (s *Service) answerView(account identity.AccountSnapshot, session *practice
 }
 
 type hintViewBody struct {
-	CardID    string      `json:"card_id"`
-	HintText  string      `json:"hint_text"`
-	Remaining int         `json:"hint_remaining_today"`
-	Account   accountView `json:"account"`
-	NextStep  string      `json:"next_step"`
+	CardID     string      `json:"card_id"`
+	HintText   string      `json:"hint_text"`
+	Remaining  int         `json:"hint_remaining_today"`
+	Eliminated []string    `json:"eliminated_option_ids,omitempty"`
+	Inventory  int         `json:"hint_inventory,omitempty"`
+	FreeLeft   int         `json:"session_free_hints_remaining,omitempty"`
+	Account    accountView `json:"account"`
+	NextStep   string      `json:"next_step"`
 }
 
-func hintView(cardID, text string, remaining int, account identity.AccountSnapshot) hintViewBody {
-	return hintViewBody{CardID: cardID, HintText: text, Remaining: remaining, Account: accountOf(account), NextStep: account.NextStep}
+func hintView(cardID, text string, remaining int, account identity.AccountSnapshot, eliminated []string, inventory, freeLeft int) hintViewBody {
+	return hintViewBody{
+		CardID: cardID, HintText: text, Remaining: remaining, Eliminated: append([]string(nil), eliminated...),
+		Inventory: inventory, FreeLeft: freeLeft, Account: accountOf(account), NextStep: account.NextStep,
+	}
 }
 
 type solutionViewBody struct {
