@@ -74,9 +74,21 @@ enum PracticeRemote {
         return .success(session)
     }
 
-    static func answer(accessToken: String, sessionId: String, cardId: String, selected: [String], action: String) async -> Result<PracticeAnswerResponse, String> {
-        let body = try? JSONEncoder().encode(PracticeAnswerRequest(card_id: cardId, selected_option_ids: selected, action: action))
+    static func answer(accessToken: String, sessionId: String, cardId: String, optionId: String?, action: String) async -> Result<PracticeAnswerResponse, String> {
+        let body = try? JSONEncoder().encode(PracticeAnswerRequest(card_id: cardId, option_id: optionId, action: action))
         return decode(await send("POST", "/v1/knowledge/practice-sessions/\(encoded(sessionId))/answers", body, accessToken, UUID().uuidString), as: PracticeAnswerResponse.self)
+    }
+
+    static func judge(accessToken: String, sessionId: String, cardId: String, optionId: String) async -> Result<PracticeAnswerResponse, String> {
+        await answer(accessToken: accessToken, sessionId: sessionId, cardId: cardId, optionId: optionId, action: "judge")
+    }
+
+    static func reveal(accessToken: String, sessionId: String, cardId: String) async -> Result<PracticeAnswerResponse, String> {
+        await answer(accessToken: accessToken, sessionId: sessionId, cardId: cardId, optionId: nil, action: "reveal")
+    }
+
+    static func advance(accessToken: String, sessionId: String, cardId: String) async -> Result<PracticeAnswerResponse, String> {
+        await answer(accessToken: accessToken, sessionId: sessionId, cardId: cardId, optionId: nil, action: "advance")
     }
 
     static func hint(accessToken: String, sessionId: String, cardId: String) async -> Result<PracticeHintResponse, String> {
@@ -303,7 +315,7 @@ struct PracticeFlow: View {
                 Button(PracticeRules.primaryLabel(isLast: card.is_last)) { Task { await submit(session, card) } }
                     .disabled(!enabled)
                     .font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(.white)
-                    .frame(maxWidth: .infinity).frame(height: 50)
+                    .frame(maxWidth: 240, maxHeight: 205).frame(height: 50)
                     .background(enabled ? Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255) : Color.gray, in: Capsule())
             }.padding(16)
         }
@@ -328,7 +340,7 @@ struct PracticeFlow: View {
                 pendingRow(PracticeRules.speed)
                 pendingRow(PracticeRules.challenge)
                 Button(PracticeRules.continueTitle, action: onLeave).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(.white)
-                    .frame(maxWidth: .infinity).frame(height: 50).background(Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255), in: Capsule())
+                    .frame(maxWidth: 240, maxHeight: 205).frame(height: 50).background(Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255), in: Capsule())
             }.padding(16)
         }
     }
@@ -347,7 +359,7 @@ struct PracticeFlow: View {
                 tool(PracticeRules.askFriend) { pending = PracticeRules.pending }
             }
             Button(PracticeRules.continueTitle) { phase = .question }.font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(.white)
-                .frame(maxWidth: .infinity).frame(height: 50).background(Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255), in: Capsule())
+                .frame(maxWidth: 240, maxHeight: 205).frame(height: 50).background(Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255), in: Capsule())
         }.padding(16)
     }
 
@@ -359,9 +371,9 @@ struct PracticeFlow: View {
                 Text(PracticeRules.cooldown).foregroundStyle(.secondary)
                 Button(PracticeRules.skipCoins) { Task { pending = await PracticeRemote.focusSkip(accessToken: accessToken, sessionId: session?.session_id ?? "", method: "coins") } }
                 Button(PracticeRules.openVip) { Task { pending = await PracticeRemote.focusSkip(accessToken: accessToken, sessionId: session?.session_id ?? "", method: "vip") } }
-                    .foregroundStyle(.white).frame(maxWidth: .infinity).padding().background(Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255), in: Capsule())
+                    .foregroundStyle(.white).frame(maxWidth: 240, maxHeight: 205).padding().background(Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255), in: Capsule())
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: 240, maxHeight: 205)
         }
     }
 
@@ -394,15 +406,45 @@ struct PracticeFlow: View {
     }
 
     private func pendingRow(_ title: String) -> some View {
-        Button(title) { pending = PracticeRules.pending }.frame(maxWidth: .infinity).padding().background(.white, in: Capsule())
+        Button(title) { pending = PracticeRules.pending }.frame(maxWidth: 240, maxHeight: 205).padding().background(.white, in: Capsule())
     }
 
     private func toggle(_ id: String, _ card: PracticeSessionCard) {
-        guard judged?.card_id != card.card_id else { return }
-        if card.type == "multiple_choice" {
-            if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
-        } else {
-            selected = [id]
+        if judged?.card_id == card.card_id && judged?.stay_on_card == true { return }
+        Task { await judgeOption(id, card) }
+    }
+
+    private func judgeOption(_ id: String, _ card: PracticeSessionCard) async {
+        guard let session else { return }
+        let response = await PracticeRemote.judge(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id, optionId: id)
+        switch response {
+        case .failure(let message):
+            pending = message
+        case .success(let answer):
+            judged = answer
+            selected = Set(answer.selected_option_ids ?? [])
+            elapsed = answer.elapsed_ms
+            comboOpen = answer.combo_hit_3
+            focusOpen = answer.session_status == "focus_exhausted"
+            if answer.session_status == "completed" {
+                if let inline = answer.result {
+                    result = inline
+                } else {
+                    result = try? await PracticeRemote.result(accessToken: accessToken, sessionId: session.session_id).get()
+                }
+                if !focusOpen { phase = .result }
+                return
+            }
+            if answer.auto_advance == true && answer.stay_on_card != true {
+                try? await Task.sleep(nanoseconds: 480_000_000)
+                if let nextId = answer.current_card_id, let idx = session.cards.firstIndex(where: { $0.card_id == nextId }) {
+                    cardIndex = idx
+                } else {
+                    cardIndex = min(cardIndex + 1, session.cards.count - 1)
+                }
+                selected = []
+                judged = nil
+            }
         }
     }
 
@@ -414,32 +456,29 @@ struct PracticeFlow: View {
     }
 
     private func submit(_ session: PracticeSession, _ card: PracticeSessionCard) async {
-        guard PracticeRules.primaryEnabled(selectedCount: selected.count), judged?.card_id != card.card_id else { return }
-        let response = await PracticeRemote.answer(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id, selected: Array(selected), action: card.is_last ? "submit" : "next")
+        guard judged?.card_id == card.card_id, judged?.stay_on_card == true else { return }
+        let response = await PracticeRemote.advance(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id)
         switch response {
         case .failure(let message):
-            failure = message
-            phase = .failed
+            pending = message
         case .success(let answer):
-            judged = answer
             elapsed = answer.elapsed_ms
-            comboOpen = answer.combo_hit_3
-            focusOpen = answer.focus_remaining == 0 || answer.session_status == "focus_exhausted"
             if answer.session_status == "completed" {
                 if let inline = answer.result {
                     result = inline
                 } else {
                     result = try? await PracticeRemote.result(accessToken: accessToken, sessionId: session.session_id).get()
                 }
-                if !focusOpen { phase = .result }
+                phase = .result
                 return
             }
-            if !focusOpen {
-                try? await Task.sleep(nanoseconds: 700_000_000)
+            if let nextId = answer.current_card_id, let idx = session.cards.firstIndex(where: { $0.card_id == nextId }) {
+                cardIndex = idx
+            } else {
                 cardIndex = min(cardIndex + 1, session.cards.count - 1)
-                selected = []
-                judged = nil
             }
+            selected = []
+            judged = nil
         }
     }
 

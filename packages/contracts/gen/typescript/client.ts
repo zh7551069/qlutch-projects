@@ -40,7 +40,7 @@ export type PracticeSessionStatus = "in_progress" | "focus_exhausted" | "complet
 
 export type PracticeCardType = "single_choice" | "multiple_choice" | "true_false"
 
-export type PracticeAnswerAction = "next" | "submit"
+export type PracticeAnswerAction = "judge" | "reveal" | "advance"
 
 export interface HealthStatus {
   status: string
@@ -661,6 +661,11 @@ export interface PracticeCardGenerationJob {
   next_step: NextStep
 }
 
+export interface PracticeWallet {
+  coins: number
+  xp_total: number
+}
+
 export interface PracticeSessionCreateRequest {
   node_id: string
 }
@@ -724,8 +729,8 @@ export interface PracticeActiveSessionResponse {
 
 export interface PracticeAnswerRequest {
   card_id: string
-  selected_option_ids: string[]
-  action: string
+  option_id?: string
+  action: PracticeAnswerAction
 }
 
 export interface PracticeSessionResult {
@@ -749,22 +754,38 @@ export interface PracticeAnswerResponse {
   session_id: string
   card_id: string
   correct: boolean
-  selected_option_ids: string[]
-  correct_option_ids: string[]
+  card_complete?: boolean
+  stay_on_card?: boolean
+  auto_advance?: boolean
+  requeued?: boolean
+  selected_option_ids?: string[]
+  correct_option_ids?: string[]
   option_verdicts: PracticeOptionVerdict[]
-  is_last: boolean
+  is_last?: boolean
   action: PracticeAnswerAction
   focus_remaining: number
+  focus_daily_cap?: number
+  focus_next_regen_at?: string | null
+  yellow_heart_count?: number
+  blue_heart_inventory?: number
+  hint_inventory?: number
+  hint_remaining_today?: number
+  session_free_hints_remaining?: number
   combo: number
   max_combo: number
   combo_hit_3: boolean
+  xp_total?: number
   experience: number
   experience_delta: number
   coins_delta: number
   answered_count: number
   total_count: number
+  progress_numerator?: number
+  progress_denominator?: number
+  current_card_id?: string
   session_status: PracticeSessionStatus
   elapsed_ms: number
+  wallet?: PracticeWallet
   result?: PracticeSessionResult
   account: AccountSummary
   next_step: NextStep

@@ -263,3 +263,51 @@ func clonePracticeGen(in *practiceGenJob) *practiceGenJob {
 	}
 	return &out
 }
+
+func cloneWallet(in *economyWallet) *economyWallet {
+	if in == nil {
+		return nil
+	}
+	out := *in
+	return &out
+}
+
+func (m *memoryStore) GetEconomyWallet(_ context.Context, userID string) (*economyWallet, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return cloneWallet(m.wallets[userID]), nil
+}
+
+func (m *memoryStore) SaveEconomyWallet(_ context.Context, wallet economyWallet) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.wallets[wallet.UserID] = cloneWallet(&wallet)
+	return nil
+}
+
+func ledgerKey(userID, source, dedupe string) string {
+	return userID + "\n" + source + "\n" + dedupe
+}
+
+func (m *memoryStore) FindLedgerByDedupe(_ context.Context, userID, source, dedupeKey string) (*ledgerEntry, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	entry := m.ledgers[ledgerKey(userID, source, dedupeKey)]
+	if entry == nil {
+		return nil, nil
+	}
+	out := *entry
+	return &out, nil
+}
+
+func (m *memoryStore) SaveLedgerEntry(_ context.Context, entry ledgerEntry) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key := ledgerKey(entry.UserID, entry.Source, entry.DedupeKey)
+	if m.ledgers[key] != nil {
+		return nil
+	}
+	stored := entry
+	m.ledgers[key] = &stored
+	return nil
+}

@@ -30,6 +30,7 @@ type answerBody struct {
 	CardID   string   `json:"card_id"`
 	Selected []string `json:"selected_option_ids"`
 	Action   string   `json:"action"`
+	OptionID string   `json:"option_id"`
 }
 
 type cardRefBody struct {
@@ -220,11 +221,6 @@ func (s *Service) CreatePracticeSession(ctx context.Context, accessToken, idemKe
 	if len(cards) == 0 {
 		return Result{Err: codeErr("PRACTICE_NO_CARDS")}
 	}
-	if locked, err := s.focusLocked(ctx, account.UserID); err != nil {
-		return Result{Err: codeErr("INTERNAL")}
-	} else if locked {
-		return Result{Err: codeErr("PRACTICE_FOCUS_COOLDOWN")}
-	}
 	quota, err := s.store.PracticeQuota(ctx, account.UserID, day)
 	if err != nil {
 		return Result{Err: codeErr("INTERNAL")}
@@ -232,17 +228,32 @@ func (s *Service) CreatePracticeSession(ctx context.Context, accessToken, idemKe
 	if quota.Practice >= practiceDailyLimit {
 		return Result{Err: codeErr("PRACTICE_QUOTA_EXHAUSTED")}
 	}
+	wallet, werr := s.loadWallet(ctx, account.UserID, day, account)
+	if werr != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
 	session := practiceSession{
-		ID:        newID("psn_"),
-		UserID:    account.UserID,
-		PackID:    packID,
-		NodeID:    body.NodeID,
-		Status:    "in_progress",
-		Focus:     practiceFocusStart,
-		StartedAt: s.now(),
-		Cards:     cards,
-		Hints:     map[string]string{},
-		Solutions: map[string]string{},
+		ID:               newID("psn_"),
+		UserID:           account.UserID,
+		PackID:           packID,
+		NodeID:           body.NodeID,
+		Status:           "in_progress",
+		Focus:            wallet.Focus,
+		FocusCap:         wallet.FocusCap,
+		BlueHearts:       wallet.BlueHearts,
+		HintInventory:    wallet.HintInventory,
+		SessionFreeHints: hintSessionFreeDefault,
+		StartedAt:        s.now(),
+		Cards:            cards,
+		Hints:            map[string]string{},
+		Solutions:        map[string]string{},
+		RulesetVersion:   rulesetVersion,
+		ProgressDen:      len(cards),
+		YellowHearts:     0,
+	}
+	session.ensureRuntime()
+	if err := s.store.SaveEconomyWallet(ctx, *wallet); err != nil {
+		return Result{Err: codeErr("INTERNAL")}
 	}
 	quota.Practice++
 	result := s.sessionResultWithQuota(ctx, account, &session, quota, http.StatusCreated)
@@ -304,103 +315,7 @@ func (s *Service) PracticeSession(ctx context.Context, accessToken, sessionID st
 }
 
 func (s *Service) SubmitPracticeAnswer(ctx context.Context, accessToken, idemKey, sessionID string, raw []byte) Result {
-	account, authErr := s.identity.AccountFromAccess(ctx, accessToken)
-	if authErr != nil {
-		return Result{Err: fromIdentity(authErr)}
-	}
-	if !validIdempotencyKey(idemKey) {
-		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
-	}
-	canon, err := canonicalJSON(raw)
-	if err != nil {
-		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
-	}
-	var body answerBody
-	if decErr := decodeObject(raw, &body); decErr != nil {
-		return Result{Err: decErr}
-	}
-	hash := bodyHash(canon)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if replay, ok := s.replayPractice(ctx, account.UserID, opPracticeAnswer, idemKey, hash); ok {
-		return replay
-	}
-	session, ownErr := s.ownedSession(ctx, account, sessionID)
-	if ownErr != nil {
-		return Result{Err: ownErr}
-	}
-	if session.Status == "completed" {
-		return Result{Err: codeErr("PRACTICE_SESSION_NOT_ACTIVE")}
-	}
-	if session.Status == "focus_exhausted" {
-		locked, err := s.focusLocked(ctx, account.UserID)
-		if err != nil {
-			return Result{Err: codeErr("INTERNAL")}
-		}
-		if locked {
-			return Result{Err: codeErr("PRACTICE_FOCUS_COOLDOWN")}
-		}
-		session.Status = "in_progress"
-	}
-	s.touchElapsed(session)
-	current, ok := session.currentCard()
-	if !ok || current.ID != body.CardID {
-		return Result{Err: codeErr("PRACTICE_CARD_NOT_CURRENT")}
-	}
-	if _, done := session.answerFor(current.ID); done {
-		return Result{Err: codeErr("PRACTICE_CARD_NOT_CURRENT")}
-	}
-	if selectionErr := validateSelection(current, body.Selected); selectionErr != nil {
-		return Result{Err: selectionErr}
-	}
-	last := current.Position == session.Cards[len(session.Cards)-1].Position
-	if (body.Action == "next" && last) || (body.Action == "submit" && !last) || (body.Action != "next" && body.Action != "submit") {
-		return Result{Err: codeErr("PRACTICE_ACTION_MISMATCH")}
-	}
-	correct, verdicts := gradePracticeCard(current, body.Selected)
-	var cooldown *time.Time
-	if correct {
-		session.Combo++
-		if session.Combo > session.MaxCombo {
-			session.MaxCombo = session.Combo
-		}
-	} else {
-		session.Combo = 0
-		if session.Focus > 0 {
-			session.Focus--
-		}
-		if session.Focus == 0 {
-			ends := s.now().Add(practiceFocusCooldown)
-			cooldown = &ends
-			session.CooldownEnds = &ends
-			session.Status = "focus_exhausted"
-		}
-	}
-	session.Answers = append(session.Answers, practiceAnswer{
-		CardID: current.ID, Selected: append([]string(nil), body.Selected...), Correct: correct,
-		CorrectIDs: append([]string(nil), current.CorrectIDs...), Verdicts: verdicts,
-	})
-	var crystal string
-	if last {
-		session.Status = "completed"
-		session.CheckIn = true
-		crystal = crystalHalfCleared
-		if sessionCorrectCount(session) == len(session.Cards) {
-			crystal = crystalMastered
-		}
-		session.Crystal = crystal
-	}
-	day := s.practiceDay()
-	response := s.answerView(account, session, current, body, correct, verdicts, last)
-	result := s.marshal(http.StatusOK, response)
-	if result.Err != nil {
-		return result
-	}
-	idem := s.practiceIdem(account.UserID, opPracticeAnswer, idemKey, hash, result)
-	if err := s.store.SavePracticeSession(ctx, *session, day, practiceDailyLimit, practiceQuota{}, cooldown, crystal, idem); err != nil {
-		return Result{Err: codeErr("INTERNAL")}
-	}
-	return result
+	return s.submitPracticeAnswerV2(ctx, accessToken, idemKey, sessionID, raw)
 }
 
 func (s *Service) CreatePracticeHint(ctx context.Context, accessToken, idemKey, sessionID string, raw []byte) Result {
@@ -416,20 +331,53 @@ func (s *Service) CreatePracticeHint(ctx context.Context, accessToken, idemKey, 
 		if err != nil {
 			return Result{Err: codeErr("INTERNAL")}
 		}
-		if quota.Hint >= practiceDailyLimit {
+		session.ensureRuntime()
+		rt := session.runtime(card.ID)
+		if rt.HintUsed >= 1 {
+			return s.marshal(http.StatusOK, hintView(card.ID, session.Hints[card.ID], hintRemaining(quota.Hint), account))
+		}
+		day := s.practiceDay()
+		wallet, werr := s.loadWallet(ctx, account.UserID, day, account)
+		if werr != nil {
+			return Result{Err: codeErr("INTERNAL")}
+		}
+		if quota.Hint >= hintDailyCapDefault {
 			return Result{Err: codeErr("PRACTICE_HINT_EXHAUSTED")}
 		}
+		usedFree := false
+		usedInv := false
+		if session.SessionFreeHints > 0 {
+			session.SessionFreeHints--
+			usedFree = true
+		} else if wallet.HintInventory > 0 {
+			usedInv = true
+			_ = s.applyLedger(ctx, wallet, ledgerEntry{
+				UserID: wallet.UserID, Asset: "hint_inventory", Delta: -1, Source: "quiz.hint_use",
+				DedupeKey: session.ID + ":" + card.ID + ":hint", RefType: "practice_card", RefID: card.ID,
+			})
+		} else if wallet.HintInventory == 0 && session.SessionFreeHints == 0 {
+			// allow consuming daily quota with zero purchased inventory for baseline learning path
+		} else {
+			return Result{Err: codeErr("PRACTICE_HINT_EXHAUSTED")}
+		}
+		_ = usedFree
+		_ = usedInv
 		text := practiceHintText(card)
 		if session.Hints == nil {
 			session.Hints = map[string]string{}
 		}
 		session.Hints[card.ID] = text
+		rt.HintUsed++
 		quota.Hint++
-		result := s.marshal(http.StatusOK, hintView(card.ID, text, practiceRemaining(quota.Hint), account))
+		session.HintInventory = wallet.HintInventory
+		result := s.marshal(http.StatusOK, hintView(card.ID, text, hintRemaining(quota.Hint), account))
 		if result.Err != nil {
 			return result
 		}
-		if err := s.store.SavePracticeSession(ctx, *session, s.practiceDay(), practiceDailyLimit, practiceQuota{Hint: 1}, nil, "", nil); err != nil {
+		if err := s.store.SaveEconomyWallet(ctx, *wallet); err != nil {
+			return Result{Err: codeErr("INTERNAL")}
+		}
+		if err := s.store.SavePracticeSession(ctx, *session, day, practiceDailyLimit, practiceQuota{Hint: 1}, nil, "", nil); err != nil {
 			if err == errQuota {
 				return Result{Err: codeErr("PRACTICE_HINT_EXHAUSTED")}
 			}
@@ -576,7 +524,7 @@ func (s *Service) withPracticeCard(ctx context.Context, accessToken, idemKey, op
 		return Result{Err: fromIdentity(authErr)}
 	}
 	if !validIdempotencyKey(idemKey) {
-		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+		return Result{Err: codeErr("IDEMPOTENCY_KEY_REQUIRED")}
 	}
 	canon, err := canonicalJSON(raw)
 	if err != nil {
@@ -816,10 +764,16 @@ type sessionCardView struct {
 	Correct    *bool         `json:"correct,omitempty"`
 	CorrectIDs []string      `json:"correct_option_ids,omitempty"`
 	Verdicts   []verdictView `json:"option_verdicts,omitempty"`
+	NeedsRecall bool         `json:"needs_recall,omitempty"`
+	EverWrong   bool         `json:"ever_wrong_in_session,omitempty"`
+	Passed      bool         `json:"passed_in_session,omitempty"`
+	Revealed    bool         `json:"revealed,omitempty"`
+	HintUsed    int          `json:"hint_used_count,omitempty"`
 }
 
 type walletView struct {
-	Coins int `json:"coins"`
+	Coins   int `json:"coins"`
+	XPTotal int `json:"xp_total"`
 }
 
 type sessionView struct {
@@ -873,26 +827,38 @@ func (s *Service) sessionViewWithQuota(account identity.AccountSnapshot, session
 		for _, opt := range card.Options {
 			view.Options = append(view.Options, optionView(opt))
 		}
-		if answer, ok := session.answerFor(card.ID); ok {
-			view.Selected = append([]string(nil), answer.Selected...)
-			flag := answer.Correct
-			view.Correct = &flag
-			view.CorrectIDs = append([]string(nil), answer.CorrectIDs...)
-			view.Verdicts = make([]verdictView, 0, len(answer.Verdicts))
-			for _, verdict := range answer.Verdicts {
+		rt := session.runtime(card.ID)
+		view.NeedsRecall = rt.EverWrong && !rt.Passed
+		view.EverWrong = rt.EverWrong
+		view.Passed = rt.Passed
+		view.Revealed = rt.Revealed
+		view.HintUsed = rt.HintUsed
+		if len(rt.Selected) > 0 {
+			view.Selected = append([]string(nil), rt.Selected...)
+			view.Verdicts = make([]verdictView, 0, len(rt.Verdicts))
+			for _, verdict := range rt.Verdicts {
 				view.Verdicts = append(view.Verdicts, verdictView(verdict))
+			}
+			if rt.Passed {
+				flag := true
+				view.Correct = &flag
+				view.CorrectIDs = append([]string(nil), card.CorrectIDs...)
 			}
 		}
 		cards = append(cards, view)
 	}
 	current, _ := session.currentCard()
+	session.ensureRuntime()
+	if currentID := ""; true {
+		_ = currentID
+	}
 	view := sessionView{
 		SessionID: session.ID, PackID: session.PackID, NodeID: session.NodeID, Status: session.Status,
 		ModeLabel: practiceModeLabel, Focus: session.Focus, Combo: session.Combo, MaxCombo: session.MaxCombo,
-		ElapsedMs: session.ElapsedMs, Answered: len(session.Answers), Total: len(session.Cards),
-		CurrentCardID: current.ID, HintRemaining: practiceRemaining(quota.Hint),
+		ElapsedMs: session.ElapsedMs, Answered: session.passedCount(), Total: len(session.Cards),
+		CurrentCardID: current.ID, HintRemaining: hintRemaining(quota.Hint),
 		SolutionRemaining: practiceRemaining(quota.Solution), PracticeRemaining: practiceRemaining(quota.Practice),
-		Experience: 0, Cards: cards, Wallet: walletView{Coins: 0}, Account: accountOf(account), NextStep: account.NextStep,
+		Experience: session.XPEarned, Cards: cards, Wallet: walletView{Coins: session.CoinsEarned}, Account: accountOf(account), NextStep: account.NextStep,
 	}
 	if session.Status == "focus_exhausted" && session.CooldownEnds != nil {
 		text := session.CooldownEnds.UTC().Format(time.RFC3339)

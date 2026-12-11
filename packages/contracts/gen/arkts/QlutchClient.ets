@@ -131,8 +131,9 @@ export class PracticeCardTypeValues {
 }
 
 export class PracticeAnswerActionValues {
-  static readonly PracticeAnswerActionNext: string = "next"
-  static readonly PracticeAnswerActionSubmit: string = "submit"
+  static readonly PracticeAnswerActionJudge: string = "judge"
+  static readonly PracticeAnswerActionReveal: string = "reveal"
+  static readonly PracticeAnswerActionAdvance: string = "advance"
 }
 
 export class HealthStatus {
@@ -754,6 +755,11 @@ export class PracticeCardGenerationJob {
   next_step: string = ''
 }
 
+export class PracticeWallet {
+  coins: number = 0
+  xp_total: number = 0
+}
+
 export class PracticeSessionCreateRequest {
   node_id: string = ''
 }
@@ -817,7 +823,7 @@ export class PracticeActiveSessionResponse {
 
 export class PracticeAnswerRequest {
   card_id: string = ''
-  selected_option_ids: Array<string> = []
+  option_id: string = ''
   action: string = ''
 }
 
@@ -842,22 +848,38 @@ export class PracticeAnswerResponse {
   session_id: string = ''
   card_id: string = ''
   correct: boolean = false
+  card_complete: boolean = false
+  stay_on_card: boolean = false
+  auto_advance: boolean = false
+  requeued: boolean = false
   selected_option_ids: Array<string> = []
   correct_option_ids: Array<string> = []
   option_verdicts: Array<PracticeOptionVerdict> = []
   is_last: boolean = false
   action: string = ''
   focus_remaining: number = 0
+  focus_daily_cap: number = 0
+  focus_next_regen_at: string | null = null
+  yellow_heart_count: number = 0
+  blue_heart_inventory: number = 0
+  hint_inventory: number = 0
+  hint_remaining_today: number = 0
+  session_free_hints_remaining: number = 0
   combo: number = 0
   max_combo: number = 0
   combo_hit_3: boolean = false
+  xp_total: number = 0
   experience: number = 0
   experience_delta: number = 0
   coins_delta: number = 0
   answered_count: number = 0
   total_count: number = 0
+  progress_numerator: number = 0
+  progress_denominator: number = 0
+  current_card_id: string = ''
   session_status: string = ''
   elapsed_ms: number = 0
+  wallet: PracticeWallet = new PracticeWallet()
   result: PracticeSessionResult = new PracticeSessionResult()
   account: AccountSummary = new AccountSummary()
   next_step: string = ''
@@ -5366,6 +5388,23 @@ function readPracticeCardGenerationJob(parsed: Record<string, Object>): Practice
   return body
 }
 
+function readPracticeWallet(parsed: Record<string, Object>): PracticeWallet {
+  const body = new PracticeWallet()
+  const coinsValue = parsed['coins']
+  if (coinsValue === null) {
+    body.coins = 0
+  } else if (coinsValue !== undefined) {
+    body.coins = coinsValue as number
+  }
+  const xp_totalValue = parsed['xp_total']
+  if (xp_totalValue === null) {
+    body.xp_total = 0
+  } else if (xp_totalValue !== undefined) {
+    body.xp_total = xp_totalValue as number
+  }
+  return body
+}
+
 function readPracticeSessionCreateRequest(parsed: Record<string, Object>): PracticeSessionCreateRequest {
   const body = new PracticeSessionCreateRequest()
   const node_idValue = parsed['node_id']
@@ -5639,11 +5678,11 @@ function readPracticeAnswerRequest(parsed: Record<string, Object>): PracticeAnsw
   } else if (card_idValue !== undefined) {
     body.card_id = card_idValue as string
   }
-  const selected_option_idsValue = parsed['selected_option_ids']
-  if (selected_option_idsValue === null) {
-    body.selected_option_ids = []
-  } else if (selected_option_idsValue !== undefined) {
-    body.selected_option_ids = selected_option_idsValue as Array<string>
+  const option_idValue = parsed['option_id']
+  if (option_idValue === null) {
+    body.option_id = ''
+  } else if (option_idValue !== undefined) {
+    body.option_id = option_idValue as string
   }
   const actionValue = parsed['action']
   if (actionValue === null) {
@@ -5761,6 +5800,30 @@ function readPracticeAnswerResponse(parsed: Record<string, Object>): PracticeAns
   } else if (correctValue !== undefined) {
     body.correct = correctValue as boolean
   }
+  const card_completeValue = parsed['card_complete']
+  if (card_completeValue === null) {
+    body.card_complete = false
+  } else if (card_completeValue !== undefined) {
+    body.card_complete = card_completeValue as boolean
+  }
+  const stay_on_cardValue = parsed['stay_on_card']
+  if (stay_on_cardValue === null) {
+    body.stay_on_card = false
+  } else if (stay_on_cardValue !== undefined) {
+    body.stay_on_card = stay_on_cardValue as boolean
+  }
+  const auto_advanceValue = parsed['auto_advance']
+  if (auto_advanceValue === null) {
+    body.auto_advance = false
+  } else if (auto_advanceValue !== undefined) {
+    body.auto_advance = auto_advanceValue as boolean
+  }
+  const requeuedValue = parsed['requeued']
+  if (requeuedValue === null) {
+    body.requeued = false
+  } else if (requeuedValue !== undefined) {
+    body.requeued = requeuedValue as boolean
+  }
   const selected_option_idsValue = parsed['selected_option_ids']
   if (selected_option_idsValue === null) {
     body.selected_option_ids = []
@@ -5792,6 +5855,48 @@ function readPracticeAnswerResponse(parsed: Record<string, Object>): PracticeAns
   } else if (focus_remainingValue !== undefined) {
     body.focus_remaining = focus_remainingValue as number
   }
+  const focus_daily_capValue = parsed['focus_daily_cap']
+  if (focus_daily_capValue === null) {
+    body.focus_daily_cap = 0
+  } else if (focus_daily_capValue !== undefined) {
+    body.focus_daily_cap = focus_daily_capValue as number
+  }
+  const focus_next_regen_atValue = parsed['focus_next_regen_at']
+  if (focus_next_regen_atValue === null) {
+    body.focus_next_regen_at = null
+  } else if (focus_next_regen_atValue !== undefined) {
+    body.focus_next_regen_at = focus_next_regen_atValue as string
+  }
+  const yellow_heart_countValue = parsed['yellow_heart_count']
+  if (yellow_heart_countValue === null) {
+    body.yellow_heart_count = 0
+  } else if (yellow_heart_countValue !== undefined) {
+    body.yellow_heart_count = yellow_heart_countValue as number
+  }
+  const blue_heart_inventoryValue = parsed['blue_heart_inventory']
+  if (blue_heart_inventoryValue === null) {
+    body.blue_heart_inventory = 0
+  } else if (blue_heart_inventoryValue !== undefined) {
+    body.blue_heart_inventory = blue_heart_inventoryValue as number
+  }
+  const hint_inventoryValue = parsed['hint_inventory']
+  if (hint_inventoryValue === null) {
+    body.hint_inventory = 0
+  } else if (hint_inventoryValue !== undefined) {
+    body.hint_inventory = hint_inventoryValue as number
+  }
+  const hint_remaining_todayValue = parsed['hint_remaining_today']
+  if (hint_remaining_todayValue === null) {
+    body.hint_remaining_today = 0
+  } else if (hint_remaining_todayValue !== undefined) {
+    body.hint_remaining_today = hint_remaining_todayValue as number
+  }
+  const session_free_hints_remainingValue = parsed['session_free_hints_remaining']
+  if (session_free_hints_remainingValue === null) {
+    body.session_free_hints_remaining = 0
+  } else if (session_free_hints_remainingValue !== undefined) {
+    body.session_free_hints_remaining = session_free_hints_remainingValue as number
+  }
   const comboValue = parsed['combo']
   if (comboValue === null) {
     body.combo = 0
@@ -5809,6 +5914,12 @@ function readPracticeAnswerResponse(parsed: Record<string, Object>): PracticeAns
     body.combo_hit_3 = false
   } else if (combo_hit_3Value !== undefined) {
     body.combo_hit_3 = combo_hit_3Value as boolean
+  }
+  const xp_totalValue = parsed['xp_total']
+  if (xp_totalValue === null) {
+    body.xp_total = 0
+  } else if (xp_totalValue !== undefined) {
+    body.xp_total = xp_totalValue as number
   }
   const experienceValue = parsed['experience']
   if (experienceValue === null) {
@@ -5840,6 +5951,24 @@ function readPracticeAnswerResponse(parsed: Record<string, Object>): PracticeAns
   } else if (total_countValue !== undefined) {
     body.total_count = total_countValue as number
   }
+  const progress_numeratorValue = parsed['progress_numerator']
+  if (progress_numeratorValue === null) {
+    body.progress_numerator = 0
+  } else if (progress_numeratorValue !== undefined) {
+    body.progress_numerator = progress_numeratorValue as number
+  }
+  const progress_denominatorValue = parsed['progress_denominator']
+  if (progress_denominatorValue === null) {
+    body.progress_denominator = 0
+  } else if (progress_denominatorValue !== undefined) {
+    body.progress_denominator = progress_denominatorValue as number
+  }
+  const current_card_idValue = parsed['current_card_id']
+  if (current_card_idValue === null) {
+    body.current_card_id = ''
+  } else if (current_card_idValue !== undefined) {
+    body.current_card_id = current_card_idValue as string
+  }
   const session_statusValue = parsed['session_status']
   if (session_statusValue === null) {
     body.session_status = ''
@@ -5851,6 +5980,10 @@ function readPracticeAnswerResponse(parsed: Record<string, Object>): PracticeAns
     body.elapsed_ms = 0
   } else if (elapsed_msValue !== undefined) {
     body.elapsed_ms = elapsed_msValue as number
+  }
+  const walletValue = parsed['wallet']
+  if (walletValue !== undefined && walletValue !== null) {
+    body.wallet = readPracticeWallet(walletValue as Record<string, Object>)
   }
   const resultValue = parsed['result']
   if (resultValue !== undefined && resultValue !== null) {

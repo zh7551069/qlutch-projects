@@ -1,0 +1,6 @@
+<svg width="10" height="22" viewBox="0 0 10 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="stroke0_1394_400" fill="white">
+<path d="M10 11C10 17.0751 7.76142 22 5 22C2.23858 22 0 17.0751 0 11C0 4.92487 2.23858 0 5 0C7.76142 0 10 4.92487 10 11Z"/>
+</mask>
+<ellipse cx="5" cy="11" rx="5" ry="11" stroke-width="3" stroke="#4B5563" mask="url(#stroke0_1394_400)"/>
+</svg>

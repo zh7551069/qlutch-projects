@@ -368,3 +368,58 @@ func emptyJSON(body []byte) []byte {
 	}
 	return body
 }
+
+
+func (p *postgresStore) GetEconomyWallet(ctx context.Context, userID string) (*economyWallet, error) {
+	row := p.pool.QueryRow(ctx, `SELECT payload FROM knowledge_economy_wallets WHERE user_id = $1`, userID)
+	var payload []byte
+	err := row.Scan(&payload)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var wallet economyWallet
+	if err := json.Unmarshal(payload, &wallet); err != nil {
+		return nil, err
+	}
+	return &wallet, nil
+}
+
+func (p *postgresStore) SaveEconomyWallet(ctx context.Context, wallet economyWallet) error {
+	payload, err := json.Marshal(wallet)
+	if err != nil {
+		return err
+	}
+	_, err = p.pool.Exec(ctx, `INSERT INTO knowledge_economy_wallets (user_id, payload) VALUES ($1, $2::jsonb)
+		ON CONFLICT (user_id) DO UPDATE SET payload = EXCLUDED.payload`, wallet.UserID, string(payload))
+	return err
+}
+
+func (p *postgresStore) FindLedgerByDedupe(ctx context.Context, userID, source, dedupeKey string) (*ledgerEntry, error) {
+	row := p.pool.QueryRow(ctx, `SELECT payload FROM knowledge_economy_ledger WHERE user_id = $1 AND source = $2 AND dedupe_key = $3`, userID, source, dedupeKey)
+	var payload []byte
+	err := row.Scan(&payload)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var entry ledgerEntry
+	if err := json.Unmarshal(payload, &entry); err != nil {
+		return nil, err
+	}
+	return &entry, nil
+}
+
+func (p *postgresStore) SaveLedgerEntry(ctx context.Context, entry ledgerEntry) error {
+	payload, err := json.Marshal(entry)
+	if err != nil {
+		return err
+	}
+	_, err = p.pool.Exec(ctx, `INSERT INTO knowledge_economy_ledger (entry_id, user_id, source, dedupe_key, payload) VALUES ($1,$2,$3,$4,$5::jsonb)
+		ON CONFLICT (user_id, source, dedupe_key) DO NOTHING`, entry.EntryID, entry.UserID, entry.Source, entry.DedupeKey, string(payload))
+	return err
+}

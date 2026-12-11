@@ -50,11 +50,23 @@ internal object PracticeRemote {
         return runCatching { PracticeResult.Ready(parsePracticeSession(call.text)) }.getOrElse { PracticeResult.Failed(message(call.text)) }
     }
 
-    fun answer(accessToken: String, sessionId: String, cardId: String, selected: List<String>, action: String): PracticeResult<PracticeAnswerResponse> {
+    fun judge(accessToken: String, sessionId: String, cardId: String, optionId: String): PracticeResult<PracticeAnswerResponse> {
+        return answer(accessToken, sessionId, PracticeAnswerRequest(cardId, optionId, "judge"))
+    }
+
+    fun reveal(accessToken: String, sessionId: String, cardId: String): PracticeResult<PracticeAnswerResponse> {
+        return answer(accessToken, sessionId, PracticeAnswerRequest(cardId, null, "reveal"))
+    }
+
+    fun advance(accessToken: String, sessionId: String, cardId: String): PracticeResult<PracticeAnswerResponse> {
+        return answer(accessToken, sessionId, PracticeAnswerRequest(cardId, null, "advance"))
+    }
+
+    private fun answer(accessToken: String, sessionId: String, body: PracticeAnswerRequest): PracticeResult<PracticeAnswerResponse> {
         val call = request(
             "POST",
             "/v1/knowledge/practice-sessions/${encode(sessionId)}/answers",
-            PracticeAnswerRequest(cardId, selected, action).toJSON().toString(),
+            body.toJSON().toString(),
             accessToken,
             key(),
         )

@@ -173,8 +173,9 @@ public let PracticeCardTypeMultipleChoice: PracticeCardType = "multiple_choice"
 public let PracticeCardTypeTrueFalse: PracticeCardType = "true_false"
 
 public typealias PracticeAnswerAction = String
-public let PracticeAnswerActionNext: PracticeAnswerAction = "next"
-public let PracticeAnswerActionSubmit: PracticeAnswerAction = "submit"
+public let PracticeAnswerActionJudge: PracticeAnswerAction = "judge"
+public let PracticeAnswerActionReveal: PracticeAnswerAction = "reveal"
+public let PracticeAnswerActionAdvance: PracticeAnswerAction = "advance"
 
 public struct HealthStatus: Codable, Sendable {
     public let status: String
@@ -812,6 +813,11 @@ public struct PracticeCardGenerationJob: Codable, Sendable {
     public let next_step: NextStep
 }
 
+public struct PracticeWallet: Codable, Sendable {
+    public let coins: Int
+    public let xp_total: Int
+}
+
 public struct PracticeSessionCreateRequest: Codable, Sendable {
     public let node_id: String
 }
@@ -875,12 +881,10 @@ public struct PracticeActiveSessionResponse: Codable, Sendable {
     public let next_step: NextStep
 }
 
-public let PracticeAnswerRequestActionNext = "next"
-public let PracticeAnswerRequestActionSubmit = "submit"
 public struct PracticeAnswerRequest: Codable, Sendable {
     public let card_id: String
-    public let selected_option_ids: [String]
-    public let action: String
+    public let option_id: String?
+    public let action: PracticeAnswerAction
 }
 
 public let PracticeSessionResultExperienceValue0 = "0"
@@ -903,28 +907,42 @@ public struct PracticeSessionResult: Codable, Sendable {
     public let next_step: NextStep
 }
 
-public let PracticeAnswerResponseExperienceValue0 = "0"
-public let PracticeAnswerResponseExperience_deltaValue0 = "0"
 public struct PracticeAnswerResponse: Codable, Sendable {
     public let session_id: String
     public let card_id: String
     public let correct: Bool
-    public let selected_option_ids: [String]
-    public let correct_option_ids: [String]
+    public let card_complete: Bool?
+    public let stay_on_card: Bool?
+    public let auto_advance: Bool?
+    public let requeued: Bool?
+    public let selected_option_ids: [String]?
+    public let correct_option_ids: [String]?
     public let option_verdicts: [PracticeOptionVerdict]
-    public let is_last: Bool
+    public let is_last: Bool?
     public let action: PracticeAnswerAction
     public let focus_remaining: Int
+    public let focus_daily_cap: Int?
+    public let focus_next_regen_at: String?
+    public let yellow_heart_count: Int?
+    public let blue_heart_inventory: Int?
+    public let hint_inventory: Int?
+    public let hint_remaining_today: Int?
+    public let session_free_hints_remaining: Int?
     public let combo: Int
     public let max_combo: Int
     public let combo_hit_3: Bool
+    public let xp_total: Int?
     public let experience: Int
     public let experience_delta: Int
     public let coins_delta: Int
     public let answered_count: Int
     public let total_count: Int
+    public let progress_numerator: Int?
+    public let progress_denominator: Int?
+    public let current_card_id: String?
     public let session_status: PracticeSessionStatus
     public let elapsed_ms: Int
+    public let wallet: PracticeWallet?
     public let result: PracticeSessionResult?
     public let account: AccountSummary
     public let next_step: NextStep

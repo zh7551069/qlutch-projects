@@ -97,6 +97,8 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     var pending by remember { mutableStateOf("") }
     var elapsed by remember { mutableLongStateOf(0L) }
     var busy by remember { mutableStateOf(false) }
+    var rememberedWrong by remember { mutableStateOf(setOf<String>()) }
+    var showOptions by remember { mutableStateOf(true) }
     val frames = remember { loadRunFrames(context) }
     var frame by remember { mutableIntStateOf(0) }
     var glyph by remember { mutableIntStateOf(0) }
@@ -167,35 +169,32 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                         elapsed = elapsed,
                         onClose = onLeave,
                         onToggle = { id ->
-                            if (judged?.card_id == card.card_id) return@QuestionPage
-                            selected = if (card.type == "multiple_choice") {
-                                if (id in selected) selected - id else selected + id
-                            } else {
-                                setOf(id)
-                            }
-                        },
-                        onPrimary = {
-                            if (busy || !PracticeRules.primaryEnabled(selected.size) || judged?.card_id == card.card_id) return@QuestionPage
+                            if (busy) return@QuestionPage
+                            val stay = judged?.card_id == card.card_id && judged?.stay_on_card == true
+                            if (stay) return@QuestionPage
+                            if (judged?.card_id == card.card_id && judged?.auto_advance == true) return@QuestionPage
                             busy = true
-                            val picked = selected.toList()
-                            val last = card.is_last
                             val cardId = card.card_id
                             scope.launch {
                                 val response = withContext(Dispatchers.IO) {
-                                    PracticeRemote.answer(accessToken, live.session_id, cardId, picked, if (last) "submit" else "next")
+                                    PracticeRemote.judge(accessToken, live.session_id, cardId, id)
                                 }
+                                busy = false
                                 if (response is PracticeResult.Failed) {
-                                    busy = false
-                                    failure = response.message
-                                    phase = PracticePhase.Failed
+                                    pending = response.message
+                                    if (response.message.contains("提示") || response.message.contains("专注")) {
+                                        // keep page
+                                    }
                                     return@launch
                                 }
                                 val answer = (response as PracticeResult.Ready).value
                                 judged = answer
+                                if (answer.requeued == true || answer.correct.not()) rememberedWrong = rememberedWrong + cardId
+                                selected = answer.selected_option_ids.orEmpty().toSet()
                                 elapsed = answer.elapsed_ms
                                 comboOpen = answer.combo_hit_3
-                                comboWhale = answer.max_combo > 3L
-                                focusOpen = answer.focus_remaining == 0L || answer.session_status == "focus_exhausted"
+                                comboWhale = answer.combo_hit_3
+                                focusOpen = answer.session_status == "focus_exhausted"
                                 if (answer.session_status == "completed") {
                                     result = answer.result ?: withContext(Dispatchers.IO) {
                                         (PracticeRemote.result(accessToken, live.session_id) as? PracticeResult.Ready)?.value
@@ -203,22 +202,79 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                     if (!focusOpen) phase = PracticePhase.Result
                                     return@launch
                                 }
-                                if (!focusOpen) {
-                                    delay(700)
-                                    cardIndex = (cardIndex + 1).coerceAtMost(live.cards.lastIndex)
+                                if (answer.auto_advance == true && answer.stay_on_card != true) {
+                                    delay(if (reduceMotion) 160 else 480)
+                                    val nextId = answer.current_card_id
+                                    val nextIndex = live.cards.indexOfFirst { it.card_id == nextId }.takeIf { it >= 0 }
+                                        ?: (cardIndex + 1).coerceAtMost(live.cards.lastIndex)
+                                    cardIndex = nextIndex
                                     selected = emptySet()
                                     judged = null
+                                    // refresh session snapshot fields from answer
+                                }
+                            }
+                        },
+                        onPrimary = {
+                            val currentJudged = judged
+                            if (busy || currentJudged == null || currentJudged.card_id != card.card_id) return@QuestionPage
+                            if (currentJudged.stay_on_card != true) return@QuestionPage
+                            busy = true
+                            val cardId = card.card_id
+                            scope.launch {
+                                val response = withContext(Dispatchers.IO) {
+                                    PracticeRemote.advance(accessToken, live.session_id, cardId)
                                 }
                                 busy = false
+                                if (response is PracticeResult.Failed) {
+                                    pending = response.message
+                                    return@launch
+                                }
+                                val answer = (response as PracticeResult.Ready).value
+                                elapsed = answer.elapsed_ms
+                                if (answer.session_status == "completed") {
+                                    result = answer.result ?: withContext(Dispatchers.IO) {
+                                        (PracticeRemote.result(accessToken, live.session_id) as? PracticeResult.Ready)?.value
+                                    }
+                                    phase = PracticePhase.Result
+                                    return@launch
+                                }
+                                val nextId = answer.current_card_id
+                                val nextIndex = live.cards.indexOfFirst { it.card_id == nextId }.takeIf { it >= 0 }
+                                    ?: (cardIndex + 1).coerceAtMost(live.cards.lastIndex)
+                                cardIndex = nextIndex
+                                selected = emptySet()
+                                judged = null
                             }
                         },
                         onHint = {
                             scope.launch {
                                 when (val response = withContext(Dispatchers.IO) { PracticeRemote.hint(accessToken, live.session_id, card.card_id) }) {
-                                    is PracticeResult.Failed -> pending = response.message
+                                    is PracticeResult.Failed -> {
+                                        pending = response.message
+                                        if (response.message.contains("提示") || response.message.contains("用完") || response.message.contains("已用完")) {
+                                            pending = "提示不足：可买提示包或开通 Unlimited（未开放）"
+                                        }
+                                    }
                                     is PracticeResult.Ready -> {
                                         hints = hints + (card.card_id to response.value.hint_text)
                                         hintLeft = response.value.hint_remaining_today.toInt()
+                                    }
+                                }
+                            }
+                        },
+                        onReveal = {
+                            if (busy) return@QuestionPage
+                            busy = true
+                            val cardId = card.card_id
+                            scope.launch {
+                                val response = withContext(Dispatchers.IO) { PracticeRemote.reveal(accessToken, live.session_id, cardId) }
+                                busy = false
+                                when (response) {
+                                    is PracticeResult.Failed -> pending = response.message
+                                    is PracticeResult.Ready -> {
+                                        judged = response.value
+                                        selected = response.value.selected_option_ids.orEmpty().toSet()
+                                        elapsed = response.value.elapsed_ms
                                     }
                                 }
                             }
@@ -321,7 +377,8 @@ private fun LoadingPage(frames: List<androidx.compose.ui.graphics.ImageBitmap>, 
         if (frames.isEmpty()) {
             Text(PracticeRules.ALPHA_FAILED, color = ink, fontFamily = regular, fontSize = 15.sp)
         } else {
-            Image(frames[frame], contentDescription = "小松鼠奔跑", modifier = Modifier.fillMaxWidth().weight(1f), contentScale = ContentScale.Fit)
+            // 方案 B：松鼠可见高度约屏高 24%（稿 205@2x / 780）
+            Image(frames[frame], contentDescription = "小松鼠奔跑", modifier = Modifier.fillMaxWidth(0.62f).height(205.dp), contentScale = ContentScale.Fit)
         }
     }
 }
@@ -349,10 +406,12 @@ private fun QuestionPage(
     onToggle: (String) -> Unit,
     onPrimary: () -> Unit,
     onHint: () -> Unit,
+    onReveal: () -> Unit,
     onSolution: () -> Unit,
     onPending: () -> Unit,
 ) {
-    val enabled = PracticeRules.primaryEnabled(selected.size) && judged == null
+    val stay = judged?.stay_on_card == true
+    val enabled = stay
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             CircleButton(onClose, close = true)
@@ -361,7 +420,9 @@ private fun QuestionPage(
         }
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Stat(PracticeRules.elapsedLabel(elapsed))
-            Stat("专注 ${if (judged != null) judged.focus_remaining else session.focus_remaining}")
+            Stat("钥匙 ${session.experience}")
+            Stat("红心 ${if (judged != null) judged.focus_remaining else session.focus_remaining}")
+            Stat(heartExtras(judged))
             Stat("连击 ${if (judged != null) judged.combo else session.combo}")
             Stat("0 ${PracticeRules.EXPERIENCE}")
         }
@@ -398,17 +459,19 @@ private fun QuestionPage(
         }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Tool(PracticeRules.HINT, onHint)
-            Tool(PracticeRules.ANSWER, onPending)
+            Tool(PracticeRules.ANSWER, onReveal)
         }
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Tool(PracticeRules.SOLUTION, onSolution)
             Tool(PracticeRules.ASK_FRIEND, onPending)
         }
-        Box(
-            Modifier.padding(16.dp).fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(if (enabled) brand else brand.copy(alpha = 0.35f)).clickable(enabled = enabled) { onPrimary() },
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(PracticeRules.primaryLabel(card.is_last), color = Color.White, fontFamily = semi, fontSize = 16.sp)
+        if (stay) {
+            Box(
+                Modifier.padding(16.dp).fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(brand).clickable { onPrimary() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(PracticeRules.NEXT, color = Color.White, fontFamily = semi, fontSize = 16.sp)
+            }
         }
     }
 }
@@ -540,4 +603,14 @@ private fun loadRunFrames(context: android.content.Context): List<androidx.compo
         return emptyList()
     }
     return frames.map { it.asImageBitmap() }
+}
+
+
+private fun heartExtras(judged: PracticeAnswerResponse?): String {
+    val yellow = judged?.yellow_heart_count ?: 0L
+    val blue = judged?.blue_heart_inventory ?: 0L
+    val parts = mutableListOf<String>()
+    if (yellow > 0L) parts += "黄心 $yellow"
+    if (blue > 0L) parts += "蓝心 $blue"
+    return parts.joinToString(" · ").ifBlank { "心" }
 }

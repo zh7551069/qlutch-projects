@@ -1,0 +1,547 @@
+package knowledge
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strconv"
+
+	"github.com/zh7551069/qlutch-projects/services/api/internal/identity"
+)
+
+type answerBodyV2 struct {
+	CardID             string   `json:"card_id"`
+	Action             string   `json:"action"`
+	OptionID           string   `json:"option_id"`
+	SelectedOptionIDs  []string `json:"selected_option_ids"`
+}
+
+func decodeAnswerBody(raw []byte) (answerBodyV2, *Error) {
+	var probe map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &probe); err != nil {
+		return answerBodyV2{}, codeErr("VALIDATION_MISSING_FIELD")
+	}
+	if _, ok := probe["selected_option_ids"]; ok {
+		return answerBodyV2{}, codeErr("VALIDATION_ERROR")
+	}
+	var body answerBodyV2
+	if decErr := decodeObject(raw, &body); decErr != nil {
+		return answerBodyV2{}, decErr
+	}
+	if body.CardID == "" || body.Action == "" {
+		return answerBodyV2{}, codeErr("VALIDATION_MISSING_FIELD")
+	}
+	return body, nil
+}
+
+func (s *Service) submitPracticeAnswerV2(ctx context.Context, accessToken, idemKey, sessionID string, raw []byte) Result {
+	account, authErr := s.identity.AccountFromAccess(ctx, accessToken)
+	if authErr != nil {
+		return Result{Err: fromIdentity(authErr)}
+	}
+	if !validIdempotencyKey(idemKey) {
+		return Result{Err: codeErr("IDEMPOTENCY_KEY_REQUIRED")}
+	}
+	canon, err := canonicalJSON(raw)
+	if err != nil {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	body, bodyErr := decodeAnswerBody(raw)
+	if bodyErr != nil {
+		return Result{Err: bodyErr}
+	}
+	hash := bodyHash(canon)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if replay, ok := s.replayPractice(ctx, account.UserID, opPracticeAnswer, idemKey, hash); ok {
+		return replay
+	}
+	session, ownErr := s.ownedSession(ctx, account, sessionID)
+	if ownErr != nil {
+		return Result{Err: ownErr}
+	}
+	session.ensureRuntime()
+	if session.Status == "completed" {
+		return Result{Err: codeErr("PRACTICE_SESSION_NOT_ACTIVE")}
+	}
+	day := s.practiceDay()
+	wallet, err := s.loadWallet(ctx, account.UserID, day, account)
+	if err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	session.Focus = wallet.Focus
+	session.FocusCap = wallet.FocusCap
+	session.BlueHearts = wallet.BlueHearts
+	session.HintInventory = wallet.HintInventory
+
+	if session.Status == "focus_exhausted" {
+		s.regenFocus(wallet, day)
+		session.Focus = wallet.Focus
+		if wallet.Focus <= 0 && session.YellowHearts <= 0 && wallet.BlueHearts <= 0 {
+			return Result{Err: codeErr("PRACTICE_FOCUS_COOLDOWN")}
+		}
+		session.Status = "in_progress"
+	}
+
+	s.touchElapsed(session)
+	current, ok := session.currentCard()
+	if !ok || current.ID != body.CardID {
+		return Result{Err: codeErr("PRACTICE_CARD_NOT_CURRENT")}
+	}
+	rt := session.runtime(current.ID)
+
+	var result Result
+	switch body.Action {
+	case "next", "submit":
+		return Result{Err: codeErr("PRACTICE_ACTION_MISMATCH")}
+	case "judge":
+		result = s.handleJudge(ctx, account, session, wallet, current, rt, body, day)
+	case "reveal":
+		result = s.handleReveal(ctx, account, session, wallet, current, rt, body, day)
+	case "advance":
+		result = s.handleAdvance(ctx, account, session, wallet, current, rt, body, day)
+	default:
+		return Result{Err: codeErr("PRACTICE_ACTION_MISMATCH")}
+	}
+	if result.Err != nil {
+		return result
+	}
+	return s.rememberPractice(ctx, account.UserID, opPracticeAnswer, idemKey, hash, result)
+}
+
+func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnapshot, session *practiceSession, wallet *economyWallet, card practiceCard, rt *cardRuntime, body answerBodyV2, day string) Result {
+	if rt.Stay {
+		return Result{Err: codeErr("PRACTICE_ACTION_MISMATCH")}
+	}
+	if rt.Passed {
+		return Result{Err: codeErr("PRACTICE_CARD_NOT_CURRENT")}
+	}
+	if body.OptionID == "" {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	known := false
+	for _, opt := range card.Options {
+		if opt.ID == body.OptionID {
+			known = true
+			break
+		}
+	}
+	if !known {
+		return Result{Err: codeErr("PRACTICE_OPTION_INVALID")}
+	}
+	for _, id := range rt.Selected {
+		if id == body.OptionID {
+			return Result{Err: codeErr("PRACTICE_ACTION_MISMATCH")}
+		}
+	}
+
+	correctOption := optionIsCorrect(card, body.OptionID)
+	verdict := practiceVerdict{OptionID: body.OptionID, Selected: true, IsCorrect: correctOption}
+	rt.Verdicts = append(rt.Verdicts, verdict)
+	rt.Selected = append(rt.Selected, body.OptionID)
+
+	xpDelta, coinsDelta := 0, 0
+	requeued := false
+	cardComplete := false
+	stay := false
+	autoAdvance := false
+	correctEvent := false
+	comboHit3 := false
+	yellowDrop := false
+	ledgerSummaries := []map[string]any{}
+
+	if card.Type == "multiple_choice" {
+		if !correctOption {
+			stay = true
+			rt.Stay = true
+			rt.EverWrong = true
+			if !rt.WrongSettled {
+				rt.WrongSettled = true
+				rt.Requeued = true
+				requeued = true
+				session.Combo = 0
+				if heartErr := s.consumeHeart(ctx, session, wallet, card.ID); heartErr != nil {
+					return Result{Err: heartErr}
+				}
+			}
+		} else {
+			selectedCorrect := 0
+			for _, id := range rt.Selected {
+				if optionIsCorrect(card, id) {
+					selectedCorrect++
+				}
+			}
+			if selectedCorrect >= len(card.CorrectIDs) && !rt.WrongSettled {
+				cardComplete = true
+				correctEvent = true
+			}
+		}
+	} else {
+		cardComplete = true
+		if correctOption {
+			correctEvent = true
+		} else {
+			stay = true
+			rt.Stay = true
+			rt.EverWrong = true
+			rt.WrongSettled = true
+			rt.Requeued = true
+			requeued = true
+			session.Combo = 0
+			if heartErr := s.consumeHeart(ctx, session, wallet, card.ID); heartErr != nil {
+				return Result{Err: heartErr}
+			}
+		}
+	}
+
+	if correctEvent {
+		isRetry := rt.EverWrong || rt.Revealed
+		session.Combo++
+		if session.Combo > session.MaxCombo {
+			session.MaxCombo = session.Combo
+		}
+		if session.Combo == 3 {
+			comboHit3 = true
+		}
+		xp := xpFirstCorrectDefault
+		source := "quiz.first_correct_xp"
+		if isRetry {
+			xp = xpRetryCorrectDefault
+			source = "quiz.retry_correct_xp"
+		}
+		xpDelta = xp
+		session.XPEarned += xp
+		_ = s.applyLedger(ctx, wallet, ledgerEntry{
+			UserID: wallet.UserID, Asset: "xp", Delta: xp, Source: source,
+			DedupeKey: session.ID + ":" + card.ID + ":xp", RefType: "practice_card", RefID: card.ID,
+		})
+		ledgerSummaries = append(ledgerSummaries, map[string]any{"source": source, "asset": "xp", "delta": xp})
+		if !isRetry {
+			coinsDelta = coinsFirstCorrectDefault
+			session.CoinsEarned += coinsDelta
+			_ = s.applyLedger(ctx, wallet, ledgerEntry{
+				UserID: wallet.UserID, Asset: "coins", Delta: coinsDelta, Source: "quiz.first_correct_coins",
+				DedupeKey: session.ID + ":" + card.ID + ":first_correct_coins", RefType: "practice_card", RefID: card.ID,
+			})
+			ledgerSummaries = append(ledgerSummaries, map[string]any{"source": "quiz.first_correct_coins", "asset": "coins", "delta": coinsDelta})
+		}
+		if s.maybeDropYellow(session, wallet) {
+			yellowDrop = true
+			_ = s.applyLedger(ctx, wallet, ledgerEntry{
+				UserID: wallet.UserID, Asset: "yellow_heart", Delta: 1, Source: "quiz.yellow_drop",
+				DedupeKey: session.ID + ":" + card.ID + ":yellow_drop", RefType: "practice_card", RefID: card.ID,
+			})
+		}
+		rt.Passed = true
+		rt.Stay = false
+		session.ProgressNum = session.passedCount()
+		session.popCurrentIf(card.ID)
+		autoAdvance = true
+		session.Answers = append(session.Answers, practiceAnswer{
+			CardID: card.ID, Selected: append([]string(nil), rt.Selected...), Correct: true,
+			CorrectIDs: append([]string(nil), card.CorrectIDs...), Verdicts: append([]practiceVerdict(nil), rt.Verdicts...),
+		})
+	} else if stay {
+		session.Answers = append(session.Answers, practiceAnswer{
+			CardID: card.ID, Selected: append([]string(nil), rt.Selected...), Correct: false,
+			CorrectIDs: append([]string(nil), card.CorrectIDs...), Verdicts: append([]practiceVerdict(nil), rt.Verdicts...),
+		})
+	}
+
+	if wallet.FirstAnswerDay == "" {
+		wallet.FirstAnswerDay = day
+		session.CheckIn = true
+	}
+
+	s.syncSessionEconomy(session, wallet)
+	completed := s.maybeCompleteSession(session)
+	view := s.answerViewV2(account, session, wallet, card, body.Action, correctEvent, cardComplete, stay, autoAdvance, requeued, xpDelta, coinsDelta, comboHit3, yellowDrop, rt, ledgerSummaries)
+	result := s.marshal(http.StatusOK, view)
+	if result.Err != nil {
+		return result
+	}
+	idem := s.practiceIdem(account.UserID, opPracticeAnswer, "", [32]byte{}, result)
+	_ = idem
+	if err := s.persistAnswer(ctx, session, wallet, day, result, account.UserID, body); err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	_ = completed
+	return result
+}
+
+func (s *Service) handleReveal(ctx context.Context, account identity.AccountSnapshot, session *practiceSession, wallet *economyWallet, card practiceCard, rt *cardRuntime, body answerBodyV2, day string) Result {
+	if rt.Passed {
+		return Result{Err: codeErr("PRACTICE_ACTION_MISMATCH")}
+	}
+	if rt.Revealed {
+		s.syncSessionEconomy(session, wallet)
+		view := s.answerViewV2(account, session, wallet, card, "reveal", false, false, true, false, rt.Requeued, 0, 0, false, false, rt, nil)
+		result := s.marshal(http.StatusOK, view)
+		return result
+	}
+	rt.Revealed = true
+	rt.EverWrong = true
+	rt.Stay = true
+	rt.Requeued = true
+	session.Combo = 0
+	verdicts := make([]practiceVerdict, 0, len(card.Options))
+	for _, opt := range card.Options {
+		verdicts = append(verdicts, practiceVerdict{OptionID: opt.ID, Selected: false, IsCorrect: optionIsCorrect(card, opt.ID)})
+	}
+	rt.Verdicts = verdicts
+	session.Answers = append(session.Answers, practiceAnswer{
+		CardID: card.ID, Selected: nil, Correct: false,
+		CorrectIDs: append([]string(nil), card.CorrectIDs...), Verdicts: verdicts,
+	})
+	s.syncSessionEconomy(session, wallet)
+	view := s.answerViewV2(account, session, wallet, card, "reveal", false, false, true, false, true, 0, 0, false, false, rt, nil)
+	result := s.marshal(http.StatusOK, view)
+	if result.Err != nil {
+		return result
+	}
+	if err := s.persistAnswer(ctx, session, wallet, day, result, account.UserID, body); err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	return result
+}
+
+func (s *Service) handleAdvance(ctx context.Context, account identity.AccountSnapshot, session *practiceSession, wallet *economyWallet, card practiceCard, rt *cardRuntime, body answerBodyV2, day string) Result {
+	if !rt.Stay && !rt.Revealed {
+		return Result{Err: codeErr("PRACTICE_ACTION_MISMATCH")}
+	}
+	if rt.Passed {
+		return Result{Err: codeErr("PRACTICE_ACTION_MISMATCH")}
+	}
+	session.requeueCurrent(card.ID)
+	s.syncSessionEconomy(session, wallet)
+	completed := s.maybeCompleteSession(session)
+	view := s.answerViewV2(account, session, wallet, card, "advance", false, false, false, true, true, 0, 0, false, false, rt, nil)
+	if completed {
+		resultBody := s.resultViewV2(account, session, wallet)
+		view["result"] = resultBody
+		view["session_status"] = "completed"
+	}
+	result := s.marshal(http.StatusOK, view)
+	if result.Err != nil {
+		return result
+	}
+	if err := s.persistAnswer(ctx, session, wallet, day, result, account.UserID, body); err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	return result
+}
+
+func (s *Service) consumeHeart(ctx context.Context, session *practiceSession, wallet *economyWallet, cardID string) *Error {
+	attempt := len(session.Answers) + 1
+	if session.YellowHearts > 0 {
+		session.YellowHearts--
+		_ = s.applyLedger(ctx, wallet, ledgerEntry{
+			UserID: wallet.UserID, Asset: "yellow_heart", Delta: -1, Source: "quiz.wrong_focus",
+			DedupeKey: session.ID + ":" + cardID + ":" + itoa(attempt) + ":wrong_heart",
+			RefType: "practice_card", RefID: cardID,
+		})
+		return nil
+	}
+	if wallet.Focus > 0 {
+		_ = s.applyLedger(ctx, wallet, ledgerEntry{
+			UserID: wallet.UserID, Asset: "focus", Delta: -1, Source: "quiz.wrong_focus",
+			DedupeKey: session.ID + ":" + cardID + ":" + itoa(attempt) + ":wrong_heart",
+			RefType: "practice_card", RefID: cardID,
+		})
+		session.Focus = wallet.Focus
+		if wallet.Focus == 0 {
+			wallet.FocusUpdatedAt = s.now()
+		}
+		return s.afterFocusZero(ctx, session, wallet, cardID, attempt)
+	}
+	// focus already 0: consume blue if held beforehand
+	if wallet.BlueHearts > 0 {
+		_ = s.applyLedger(ctx, wallet, ledgerEntry{
+			UserID: wallet.UserID, Asset: "blue_heart", Delta: -1, Source: "quiz.blue_consume",
+			DedupeKey: session.ID + ":" + cardID + ":" + itoa(attempt) + ":blue",
+			RefType: "practice_card", RefID: cardID,
+		})
+		session.BlueHearts = wallet.BlueHearts
+		session.BlueContinuation = true
+		session.Status = "in_progress"
+		session.Focus = 0
+		return nil
+	}
+	session.Status = "focus_exhausted"
+	return nil
+}
+
+func (s *Service) afterFocusZero(ctx context.Context, session *practiceSession, wallet *economyWallet, cardID string, attempt int) *Error {
+	if wallet.Focus > 0 {
+		return nil
+	}
+	if wallet.BlueHearts > 0 {
+		_ = s.applyLedger(ctx, wallet, ledgerEntry{
+			UserID: wallet.UserID, Asset: "blue_heart", Delta: -1, Source: "quiz.blue_consume",
+			DedupeKey: session.ID + ":" + cardID + ":" + itoa(attempt) + ":blue",
+			RefType: "practice_card", RefID: cardID,
+		})
+		session.BlueHearts = wallet.BlueHearts
+		session.BlueContinuation = true
+		session.Focus = 0
+		session.Status = "in_progress"
+		return nil
+	}
+	session.Status = "focus_exhausted"
+	session.Focus = 0
+	return nil
+}
+
+func (s *Service) maybeDropYellow(session *practiceSession, wallet *economyWallet) bool {
+	if session.YellowDropped >= yellowHeartMaxDefault || session.YellowHearts >= yellowHeartMaxDefault {
+		return false
+	}
+	if wallet.BlueHearts > 0 {
+		return false
+	}
+	if session.Focus < 1 || session.Focus > 5 {
+		return false
+	}
+	// deterministic drop using formula 1/(focus+1) approximated by focus==1 always, else every (focus+1)th correct
+	if session.ProgressNum%(session.Focus+1) != 0 {
+		return false
+	}
+	session.YellowHearts++
+	session.YellowDropped++
+	return true
+}
+
+func (s *Service) maybeCompleteSession(session *practiceSession) bool {
+	if session.passedCount() < len(session.Cards) {
+		return false
+	}
+	session.Status = "completed"
+	session.Queue = nil
+	crystal := crystalHalfCleared
+	wrong := 0
+	for _, card := range session.Cards {
+		if session.runtime(card.ID).EverWrong {
+			wrong++
+		}
+	}
+	if wrong == 0 {
+		crystal = crystalMastered
+	}
+	session.Crystal = crystal
+	session.CheckIn = true
+	return true
+}
+
+func (s *Service) syncSessionEconomy(session *practiceSession, wallet *economyWallet) {
+	session.Focus = wallet.Focus
+	session.FocusCap = wallet.FocusCap
+	session.BlueHearts = wallet.BlueHearts
+	session.HintInventory = wallet.HintInventory
+	session.ProgressNum = session.passedCount()
+	session.ProgressDen = len(session.Cards)
+}
+
+func (s *Service) persistAnswer(ctx context.Context, session *practiceSession, wallet *economyWallet, day string, result Result, userID string, body answerBodyV2) error {
+	if err := s.store.SaveEconomyWallet(ctx, *wallet); err != nil {
+		return err
+	}
+	_ = body
+	_ = userID
+	_ = result
+	return s.store.SavePracticeSession(ctx, *session, day, practiceDailyLimit, practiceQuota{}, nil, session.Crystal, nil)
+}
+
+func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practiceSession, wallet *economyWallet, card practiceCard, action string, correct, cardComplete, stay, autoAdvance, requeued bool, xpDelta, coinsDelta int, comboHit3, yellowDrop bool, rt *cardRuntime, ledgers []map[string]any) map[string]any {
+	verdicts := make([]verdictView, 0, len(rt.Verdicts))
+	for _, v := range rt.Verdicts {
+		verdicts = append(verdicts, verdictView(v))
+	}
+	correctIDs := []string{}
+	if action == "reveal" || cardComplete || rt.Revealed {
+		correctIDs = append([]string(nil), card.CorrectIDs...)
+	}
+	nextID := ""
+	if next, ok := session.currentCard(); ok {
+		nextID = next.ID
+	}
+	out := map[string]any{
+		"session_id":            session.ID,
+		"card_id":               card.ID,
+		"action":                action,
+		"correct":               correct,
+		"card_complete":         cardComplete,
+		"stay_on_card":          stay,
+		"auto_advance":          autoAdvance,
+		"requeued":              requeued,
+		"option_verdicts":       verdicts,
+		"correct_option_ids":    correctIDs,
+		"selected_option_ids":   append([]string(nil), rt.Selected...),
+		"focus_remaining":       session.Focus,
+		"focus_daily_cap":       session.FocusCap,
+		"focus_next_regen_at":   s.focusNextRegenAt(wallet),
+		"yellow_heart_count":    session.YellowHearts,
+		"blue_heart_inventory":  session.BlueHearts,
+		"hint_inventory":        session.HintInventory,
+		"hint_remaining_today":  0,
+		"session_free_hints_remaining": session.SessionFreeHints,
+		"combo":                 session.Combo,
+		"max_combo":             session.MaxCombo,
+		"combo_hit_3":           comboHit3,
+		"xp_total":              wallet.XPTotal,
+		"experience":            wallet.XPTotal,
+		"experience_delta":      xpDelta,
+		"coins_delta":           coinsDelta,
+		"answered_count":        session.ProgressNum,
+		"total_count":           session.ProgressDen,
+		"progress_numerator":    session.ProgressNum,
+		"progress_denominator":  session.ProgressDen,
+		"session_status":        session.Status,
+		"elapsed_ms":            session.ElapsedMs,
+		"current_card_id":       nextID,
+		"wallet":                map[string]any{"coins": wallet.Coins, "xp_total": wallet.XPTotal},
+		"account":               accountOf(account),
+		"next_step":             account.NextStep,
+		"is_last":               session.ProgressNum >= session.ProgressDen && session.Status == "completed",
+		"rewards_flags": map[string]any{
+			"check_in":        session.CheckIn && action == "judge" && correct,
+			"yellow_dropped":  yellowDrop,
+			"combo_hit_3":     comboHit3,
+		},
+	}
+	if ledgers != nil {
+		out["ledger_entries"] = ledgers
+	}
+	if session.Status == "completed" {
+		result := s.resultViewV2(account, session, wallet)
+		out["result"] = result
+	}
+	return out
+}
+
+func (s *Service) resultViewV2(account identity.AccountSnapshot, session *practiceSession, wallet *economyWallet) resultViewBody {
+	correct := session.passedCount()
+	total := len(session.Cards)
+	wrong := 0
+	for _, card := range session.Cards {
+		if session.runtime(card.ID).EverWrong && !session.runtime(card.ID).Passed {
+			wrong++
+		}
+	}
+	if wrong == 0 && correct < total {
+		wrong = total - correct
+	}
+	crystal := session.Crystal
+	if crystal == "" {
+		crystal = crystalHalfCleared
+	}
+	return resultViewBody{
+		SessionID: session.ID, PackID: session.PackID, NodeID: session.NodeID,
+		Correct: correct, Wrong: total - correct, Total: total, ElapsedMs: session.ElapsedMs,
+		CoinsEarned: session.CoinsEarned, Experience: wallet.XPTotal, MaxCombo: session.MaxCombo,
+		Crystal: crystal, CheckIn: session.CheckIn, Account: accountOf(account), NextStep: account.NextStep,
+	}
+}
+
+func itoa(v int) string {
+	return strconv.Itoa(v)
+}
