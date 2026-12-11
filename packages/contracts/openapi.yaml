@@ -1837,7 +1837,7 @@ paths:
       summary: 提交本题作答并判定对错
       description: |
         先选再调用。点选本身不判定。
-        非末题 action 必须为 next；末题必须为 submit。
+        action 为 judge / reveal / advance；禁止 next/submit 与 selected_option_ids。
         末题 submit 且全部题卡已作答后收卷，并附带 result。
         不以时长或固定 10 题收卷。不扣练习额度。答错不扣金币，经验增量必须为 0。
       parameters:
@@ -3724,6 +3724,17 @@ components:
           $ref: "#/components/schemas/AccountSummary"
         next_step:
           $ref: "#/components/schemas/NextStep"
+    PracticeWallet:
+      type: object
+      additionalProperties: false
+      required: [coins, xp_total]
+      properties:
+        coins:
+          type: integer
+          minimum: 0
+        xp_total:
+          type: integer
+          minimum: 0
     PracticeSessionCreateRequest:
       type: object
       additionalProperties: false
@@ -3806,6 +3817,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PracticeOptionVerdict"
+        needs_recall:
+          type: boolean
+          description: 曾错过且未过关时出现阅题思考。
+        eliminated_option_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: 判断题提示后排除的选项，置灰不可点。
     PracticeSession:
       type: object
       additionalProperties: false
@@ -3848,7 +3868,6 @@ components:
         focus_remaining:
           type: integer
           minimum: 0
-          maximum: 15
         combo:
           type: integer
           minimum: 0
@@ -3893,6 +3912,21 @@ components:
           $ref: "#/components/schemas/AccountSummary"
         next_step:
           $ref: "#/components/schemas/NextStep"
+        yellow_heart_count:
+          type: integer
+          minimum: 0
+        blue_heart_inventory:
+          type: integer
+          minimum: 0
+        hint_inventory:
+          type: integer
+          minimum: 0
+        session_free_hints_remaining:
+          type: integer
+          minimum: 0
+        focus_daily_cap:
+          type: integer
+          minimum: 0
     PracticeActiveSessionResponse:
       type: object
       additionalProperties: false
@@ -3912,23 +3946,20 @@ components:
     PracticeAnswerRequest:
       type: object
       additionalProperties: false
-      required: [card_id, selected_option_ids, action]
+      required: [card_id, action]
       properties:
         card_id:
           type: string
           minLength: 1
-        selected_option_ids:
-          type: array
-          minItems: 1
-          items:
-            type: string
-            minLength: 1
-        action:
+        option_id:
           type: string
-          enum: [next, submit]
+          minLength: 1
+          description: judge 时必填
+        action:
+          $ref: "#/components/schemas/PracticeAnswerAction"
     PracticeAnswerAction:
       type: string
-      enum: [next, submit]
+      enum: [judge, reveal, advance]
     PracticeSessionResult:
       type: object
       additionalProperties: false
@@ -3994,10 +4025,7 @@ components:
         - session_id
         - card_id
         - correct
-        - selected_option_ids
-        - correct_option_ids
         - option_verdicts
-        - is_last
         - action
         - focus_remaining
         - combo
@@ -4021,6 +4049,14 @@ components:
           minLength: 1
         correct:
           type: boolean
+        card_complete:
+          type: boolean
+        stay_on_card:
+          type: boolean
+        auto_advance:
+          type: boolean
+        requeued:
+          type: boolean
         selected_option_ids:
           type: array
           items:
@@ -4042,7 +4078,28 @@ components:
         focus_remaining:
           type: integer
           minimum: 0
-          maximum: 15
+        focus_daily_cap:
+          type: integer
+          minimum: 0
+        focus_next_regen_at:
+          type: string
+          format: date-time
+          nullable: true
+        yellow_heart_count:
+          type: integer
+          minimum: 0
+        blue_heart_inventory:
+          type: integer
+          minimum: 0
+        hint_inventory:
+          type: integer
+          minimum: 0
+        hint_remaining_today:
+          type: integer
+          minimum: 0
+        session_free_hints_remaining:
+          type: integer
+          minimum: 0
         combo:
           type: integer
           minimum: 0
@@ -4051,26 +4108,37 @@ components:
           minimum: 0
         combo_hit_3:
           type: boolean
-        experience:
-          type: integer
-          enum: [0]
-        experience_delta:
-          type: integer
-          enum: [0]
-        coins_delta:
+        xp_total:
           type: integer
           minimum: 0
+        experience:
+          type: integer
+          minimum: 0
+        experience_delta:
+          type: integer
+        coins_delta:
+          type: integer
         answered_count:
           type: integer
           minimum: 0
         total_count:
           type: integer
-          minimum: 1
+          minimum: 0
+        progress_numerator:
+          type: integer
+          minimum: 0
+        progress_denominator:
+          type: integer
+          minimum: 0
+        current_card_id:
+          type: string
         session_status:
           $ref: "#/components/schemas/PracticeSessionStatus"
         elapsed_ms:
           type: integer
           minimum: 0
+        wallet:
+          $ref: "#/components/schemas/PracticeWallet"
         result:
           $ref: "#/components/schemas/PracticeSessionResult"
         account:
@@ -4097,6 +4165,17 @@ components:
           type: string
           minLength: 1
         hint_remaining_today:
+          type: integer
+          minimum: 0
+        eliminated_option_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        hint_inventory:
+          type: integer
+          minimum: 0
+        session_free_hints_remaining:
           type: integer
           minimum: 0
         account:

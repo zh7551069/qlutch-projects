@@ -8,17 +8,28 @@ import (
 )
 
 const (
-	practiceDailyLimit    = 5
-	practiceFocusStart    = 15
-	practiceFocusCooldown = 30 * time.Minute
-	practiceModeLabel     = "强化记忆"
-	opPracticeGen         = "practice_gen"
-	opPracticeStart       = "practice_start"
-	opPracticeAnswer      = "practice_answer"
-	opPracticeHint        = "practice_hint"
-	opPracticeSolution    = "practice_solution"
-	opPracticeFollowup    = "practice_followup"
+	practiceDailyLimit       = 5
+	hintDailyCapDefault      = 5
+	focusDailyDefault        = 10
+	focusSignupDayDefault    = 15
+	focusRegenSecondsDefault = 600
+	xpFirstCorrectDefault    = 10
+	xpRetryCorrectDefault    = 10
+	coinsFirstCorrectDefault = 1
+	yellowHeartMaxDefault    = 3
+	hintSessionFreeDefault   = 0
+	practiceModeLabel        = "强化记忆"
+	rulesetVersion           = "quiz-rebuild-v1"
+	opPracticeGen            = "practice_gen"
+	opPracticeStart          = "practice_start"
+	opPracticeAnswer         = "practice_answer"
+	opPracticeHint           = "practice_hint"
+	opPracticeSolution       = "practice_solution"
+	opPracticeFollowup       = "practice_followup"
 )
+
+// Deprecated constants kept only as comments in older docs:
+// practiceFocusStart=15 and practiceFocusCooldown=30m are removed.
 
 type practiceOption struct {
 	ID   string `json:"option_id"`
@@ -70,25 +81,51 @@ type practiceAnswer struct {
 	Verdicts   []practiceVerdict `json:"option_verdicts"`
 }
 
+type cardRuntime struct {
+	Passed       bool              `json:"passed"`
+	Revealed     bool              `json:"revealed"`
+	EverWrong    bool              `json:"ever_wrong"`
+	HintUsed     int               `json:"hint_used"`
+	Stay         bool              `json:"stay"`
+	WrongSettled bool              `json:"wrong_settled"`
+	Requeued     bool              `json:"requeued"`
+	Selected     []string          `json:"selected"`
+	Verdicts     []practiceVerdict `json:"verdicts"`
+	Eliminated   []string          `json:"eliminated_option_ids,omitempty"`
+}
+
 type practiceSession struct {
-	ID           string            `json:"session_id"`
-	UserID       string            `json:"user_id"`
-	PackID       string            `json:"pack_id"`
-	NodeID       string            `json:"node_id"`
-	Status       string            `json:"status"`
-	Focus        int               `json:"focus_remaining"`
-	Combo        int               `json:"combo"`
-	MaxCombo     int               `json:"max_combo"`
-	ElapsedMs    int64             `json:"elapsed_ms"`
-	StartedAt    time.Time         `json:"started_at"`
-	Cards        []practiceCard    `json:"cards"`
-	Answers      []practiceAnswer  `json:"answers"`
-	Hints        map[string]string `json:"hints"`
-	Solutions    map[string]string `json:"solutions"`
-	CooldownEnds *time.Time        `json:"cooldown_ends,omitempty"`
-	CoinsEarned  int               `json:"coins_earned"`
-	CheckIn      bool              `json:"check_in"`
-	Crystal      string            `json:"crystal_state,omitempty"`
+	ID               string                  `json:"session_id"`
+	UserID           string                  `json:"user_id"`
+	PackID           string                  `json:"pack_id"`
+	NodeID           string                  `json:"node_id"`
+	Status           string                  `json:"status"`
+	Focus            int                     `json:"focus_remaining"`
+	FocusCap         int                     `json:"focus_daily_cap"`
+	Combo            int                     `json:"combo"`
+	MaxCombo         int                     `json:"max_combo"`
+	ElapsedMs        int64                   `json:"elapsed_ms"`
+	StartedAt        time.Time               `json:"started_at"`
+	Cards            []practiceCard          `json:"cards"`
+	Answers          []practiceAnswer        `json:"answers"`
+	Hints            map[string]string       `json:"hints"`
+	Solutions        map[string]string       `json:"solutions"`
+	CooldownEnds     *time.Time              `json:"cooldown_ends,omitempty"`
+	CoinsEarned      int                     `json:"coins_earned"`
+	XPEarned         int                     `json:"xp_earned"`
+	CheckIn          bool                    `json:"check_in"`
+	Crystal          string                  `json:"crystal_state,omitempty"`
+	Queue            []string                `json:"queue"`
+	CardState        map[string]*cardRuntime `json:"card_state"`
+	YellowHearts     int                     `json:"yellow_heart_count"`
+	YellowDropped    int                     `json:"yellow_heart_dropped"`
+	BlueHearts       int                     `json:"blue_heart_inventory"`
+	HintInventory    int                     `json:"hint_inventory"`
+	SessionFreeHints int                     `json:"session_free_hints_remaining"`
+	RulesetVersion   string                  `json:"ruleset_version"`
+	ProgressNum      int                     `json:"progress_numerator"`
+	ProgressDen      int                     `json:"progress_denominator"`
+	BlueContinuation bool                    `json:"blue_continuation"`
 }
 
 type practiceQuota struct {
@@ -105,6 +142,34 @@ type practiceIdem struct {
 	UserID  string
 	Op      string
 	Key     string
+}
+
+type economyWallet struct {
+	UserID           string    `json:"user_id"`
+	XPTotal          int       `json:"xp_total"`
+	Coins            int       `json:"coins"`
+	Focus            int       `json:"focus_remaining"`
+	FocusCap         int       `json:"focus_daily_cap"`
+	FocusDay         string    `json:"focus_day"`
+	FocusUpdatedAt   time.Time `json:"focus_updated_at"`
+	BlueHearts       int       `json:"blue_heart_inventory"`
+	HintInventory    int       `json:"hint_inventory"`
+	FirstAnswerDay   string    `json:"first_answer_day,omitempty"`
+	CheckInRewardDay string    `json:"check_in_reward_day,omitempty"`
+	SignupDay        string    `json:"signup_day,omitempty"`
+}
+
+type ledgerEntry struct {
+	EntryID      string    `json:"entry_id"`
+	UserID       string    `json:"user_id"`
+	Asset        string    `json:"asset"`
+	Delta        int       `json:"delta"`
+	BalanceAfter int       `json:"balance_after"`
+	Source       string    `json:"source"`
+	DedupeKey    string    `json:"dedupe_key"`
+	RefType      string    `json:"ref_type,omitempty"`
+	RefID        string    `json:"ref_id,omitempty"`
+	CreatedAt    time.Time `json:"created_at"`
 }
 
 func examClauses(title string) []string {
@@ -130,8 +195,6 @@ func examClauses(title string) []string {
 	if base == "" && len(out) > 0 {
 		base = out[0]
 	}
-	// A single phrase still has three angles so single, multiple, and true/false all appear.
-	// Longer titles keep one card per clause, which is how a long set can spend the 15 focus.
 	for len(out) < 3 && base != "" {
 		out = append(out, base)
 	}
@@ -250,25 +313,77 @@ func gradePracticeCard(card practiceCard, selected []string) (bool, []practiceVe
 	return ok, verdicts
 }
 
+func optionIsCorrect(card practiceCard, optionID string) bool {
+	for _, id := range card.CorrectIDs {
+		if id == optionID {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *practiceSession) ensureRuntime() {
+	if s.CardState == nil {
+		s.CardState = map[string]*cardRuntime{}
+	}
+	if s.Hints == nil {
+		s.Hints = map[string]string{}
+	}
+	if s.Solutions == nil {
+		s.Solutions = map[string]string{}
+	}
+	if s.Queue == nil {
+		s.Queue = make([]string, 0, len(s.Cards))
+		for _, card := range s.Cards {
+			s.Queue = append(s.Queue, card.ID)
+			if s.CardState[card.ID] == nil {
+				s.CardState[card.ID] = &cardRuntime{}
+			}
+		}
+	}
+	if s.ProgressDen == 0 {
+		s.ProgressDen = len(s.Cards)
+	}
+	if s.RulesetVersion == "" {
+		s.RulesetVersion = rulesetVersion
+	}
+}
+
+func (s *practiceSession) runtime(cardID string) *cardRuntime {
+	s.ensureRuntime()
+	rt := s.CardState[cardID]
+	if rt == nil {
+		rt = &cardRuntime{}
+		s.CardState[cardID] = rt
+	}
+	return rt
+}
+
 func (s *practiceSession) answerFor(cardID string) (practiceAnswer, bool) {
-	for _, answer := range s.Answers {
-		if answer.CardID == cardID {
-			return answer, true
+	for i := len(s.Answers) - 1; i >= 0; i-- {
+		if s.Answers[i].CardID == cardID {
+			return s.Answers[i], true
 		}
 	}
 	return practiceAnswer{}, false
 }
 
 func (s *practiceSession) currentCard() (practiceCard, bool) {
-	for _, card := range s.Cards {
-		if _, done := s.answerFor(card.ID); !done {
+	s.ensureRuntime()
+	for _, id := range s.Queue {
+		rt := s.runtime(id)
+		if rt.Passed {
+			continue
+		}
+		card, ok := s.cardByID(id)
+		if ok {
 			return card, true
 		}
 	}
 	if len(s.Cards) == 0 {
 		return practiceCard{}, false
 	}
-	return s.Cards[len(s.Cards)-1], true
+	return s.Cards[len(s.Cards)-1], false
 }
 
 func (s *practiceSession) cardByID(id string) (practiceCard, bool) {
@@ -278,6 +393,38 @@ func (s *practiceSession) cardByID(id string) (practiceCard, bool) {
 		}
 	}
 	return practiceCard{}, false
+}
+
+func (s *practiceSession) passedCount() int {
+	s.ensureRuntime()
+	n := 0
+	for _, card := range s.Cards {
+		if s.runtime(card.ID).Passed {
+			n++
+		}
+	}
+	return n
+}
+
+func (s *practiceSession) requeueCurrent(cardID string) {
+	s.ensureRuntime()
+	if len(s.Queue) == 0 || s.Queue[0] != cardID {
+		return
+	}
+	s.Queue = append(s.Queue[1:], cardID)
+	rt := s.runtime(cardID)
+	rt.Stay = false
+	rt.WrongSettled = false
+	rt.Requeued = true
+	rt.Selected = nil
+	rt.Verdicts = nil
+}
+
+func (s *practiceSession) popCurrentIf(cardID string) {
+	s.ensureRuntime()
+	if len(s.Queue) > 0 && s.Queue[0] == cardID {
+		s.Queue = s.Queue[1:]
+	}
 }
 
 func clonePracticeSession(in *practiceSession) *practiceSession {
@@ -292,12 +439,7 @@ func clonePracticeSession(in *practiceSession) *practiceSession {
 	if json.Unmarshal(raw, &out) != nil {
 		return nil
 	}
-	if out.Hints == nil {
-		out.Hints = map[string]string{}
-	}
-	if out.Solutions == nil {
-		out.Solutions = map[string]string{}
-	}
+	out.ensureRuntime()
 	return &out
 }
 
@@ -318,6 +460,14 @@ func clonePracticeCards(in []practiceCard) []practiceCard {
 
 func practiceRemaining(used int) int {
 	left := practiceDailyLimit - used
+	if left < 0 {
+		return 0
+	}
+	return left
+}
+
+func hintRemaining(used int) int {
+	left := hintDailyCapDefault - used
 	if left < 0 {
 		return 0
 	}

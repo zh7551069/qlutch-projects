@@ -182,8 +182,9 @@ object PracticeCardTypeValues {
 typealias PracticeAnswerAction = String
 
 object PracticeAnswerActionValues {
-    const val PracticeAnswerActionNext: String = "next"
-    const val PracticeAnswerActionSubmit: String = "submit"
+    const val PracticeAnswerActionJudge: String = "judge"
+    const val PracticeAnswerActionReveal: String = "reveal"
+    const val PracticeAnswerActionAdvance: String = "advance"
 }
 
 class HealthStatus(
@@ -2769,6 +2770,29 @@ fun parsePracticeCardGenerationJobObject(root: JSONObject): PracticeCardGenerati
     )
 }
 
+class PracticeWallet(
+    val coins: Long,
+    val xp_total: Long
+) {
+    fun toJSON(): JSONObject {
+        val out = JSONObject()
+        out.put("coins", coins)
+    out.put("xp_total", xp_total)
+        return out
+    }
+}
+
+fun parsePracticeWallet(text: String): PracticeWallet {
+    return parsePracticeWalletObject(JSONObject(text))
+}
+
+fun parsePracticeWalletObject(root: JSONObject): PracticeWallet {
+    return PracticeWallet(
+        root.getLong("coins"),
+        root.getLong("xp_total")
+    )
+}
+
 class PracticeSessionCreateRequest(
     val node_id: String
 ) {
@@ -2850,7 +2874,9 @@ class PracticeSessionCard(
     val selected_option_ids: List<String>?,
     val correct: Boolean?,
     val correct_option_ids: List<String>?,
-    val option_verdicts: List<PracticeOptionVerdict>?
+    val option_verdicts: List<PracticeOptionVerdict>?,
+    val needs_recall: Boolean?,
+    val eliminated_option_ids: List<String>?
 ) {
     fun toJSON(): JSONObject {
         val out = JSONObject()
@@ -2866,6 +2892,8 @@ class PracticeSessionCard(
     if (correct != null) out.put("correct", correct)
     if (correct_option_ids != null) out.put("correct_option_ids", JSONArray(correct_option_ids))
     if (option_verdicts != null) out.put("option_verdicts", JSONArray(option_verdicts))
+    if (needs_recall != null) out.put("needs_recall", needs_recall)
+    if (eliminated_option_ids != null) out.put("eliminated_option_ids", JSONArray(eliminated_option_ids))
         return out
     }
 }
@@ -2887,7 +2915,9 @@ fun parsePracticeSessionCardObject(root: JSONObject): PracticeSessionCard {
         if (root.has("selected_option_ids") && !root.isNull("selected_option_ids")) readValueArray(root, "selected_option_ids") else null,
         if (root.has("correct") && !root.isNull("correct")) root.getBoolean("correct") else null,
         if (root.has("correct_option_ids") && !root.isNull("correct_option_ids")) readValueArray(root, "correct_option_ids") else null,
-        if (root.has("option_verdicts") && !root.isNull("option_verdicts")) readPracticeOptionVerdictArray(root, "option_verdicts") else null
+        if (root.has("option_verdicts") && !root.isNull("option_verdicts")) readPracticeOptionVerdictArray(root, "option_verdicts") else null,
+        if (root.has("needs_recall") && !root.isNull("needs_recall")) root.getBoolean("needs_recall") else null,
+        if (root.has("eliminated_option_ids") && !root.isNull("eliminated_option_ids")) readValueArray(root, "eliminated_option_ids") else null
     )
 }
 
@@ -2912,7 +2942,12 @@ class PracticeSession(
     val focus_cooldown_ends_at: String?,
     val wallet: WalletSummary,
     val account: AccountSummary,
-    val next_step: String
+    val next_step: String,
+    val yellow_heart_count: Long?,
+    val blue_heart_inventory: Long?,
+    val hint_inventory: Long?,
+    val session_free_hints_remaining: Long?,
+    val focus_daily_cap: Long?
 ) {
     fun toJSON(): JSONObject {
         val out = JSONObject()
@@ -2937,6 +2972,11 @@ class PracticeSession(
     out.put("wallet", wallet.toJSON())
     out.put("account", account.toJSON())
     out.put("next_step", next_step)
+    if (yellow_heart_count != null) out.put("yellow_heart_count", yellow_heart_count)
+    if (blue_heart_inventory != null) out.put("blue_heart_inventory", blue_heart_inventory)
+    if (hint_inventory != null) out.put("hint_inventory", hint_inventory)
+    if (session_free_hints_remaining != null) out.put("session_free_hints_remaining", session_free_hints_remaining)
+    if (focus_daily_cap != null) out.put("focus_daily_cap", focus_daily_cap)
         return out
     }
 }
@@ -2967,7 +3007,12 @@ fun parsePracticeSessionObject(root: JSONObject): PracticeSession {
         if (root.has("focus_cooldown_ends_at") && !root.isNull("focus_cooldown_ends_at")) root.getString("focus_cooldown_ends_at") else null,
         parseWalletSummaryObject(root.getJSONObject("wallet")),
         parseAccountSummaryObject(root.getJSONObject("account")),
-        root.getString("next_step")
+        root.getString("next_step"),
+        if (root.has("yellow_heart_count") && !root.isNull("yellow_heart_count")) root.getLong("yellow_heart_count") else null,
+        if (root.has("blue_heart_inventory") && !root.isNull("blue_heart_inventory")) root.getLong("blue_heart_inventory") else null,
+        if (root.has("hint_inventory") && !root.isNull("hint_inventory")) root.getLong("hint_inventory") else null,
+        if (root.has("session_free_hints_remaining") && !root.isNull("session_free_hints_remaining")) root.getLong("session_free_hints_remaining") else null,
+        if (root.has("focus_daily_cap") && !root.isNull("focus_daily_cap")) root.getLong("focus_daily_cap") else null
     )
 }
 
@@ -3002,13 +3047,13 @@ fun parsePracticeActiveSessionResponseObject(root: JSONObject): PracticeActiveSe
 
 class PracticeAnswerRequest(
     val card_id: String,
-    val selected_option_ids: List<String>,
+    val option_id: String?,
     val action: String
 ) {
     fun toJSON(): JSONObject {
         val out = JSONObject()
         out.put("card_id", card_id)
-    out.put("selected_option_ids", selected_option_ids)
+    if (option_id != null) out.put("option_id", option_id)
     out.put("action", action)
         return out
     }
@@ -3021,7 +3066,7 @@ fun parsePracticeAnswerRequest(text: String): PracticeAnswerRequest {
 fun parsePracticeAnswerRequestObject(root: JSONObject): PracticeAnswerRequest {
     return PracticeAnswerRequest(
         root.getString("card_id"),
-        readValueArray(root, "selected_option_ids"),
+        if (root.has("option_id") && !root.isNull("option_id")) root.getString("option_id") else null,
         root.getString("action")
     )
 }
@@ -3089,22 +3134,38 @@ class PracticeAnswerResponse(
     val session_id: String,
     val card_id: String,
     val correct: Boolean,
-    val selected_option_ids: List<String>,
-    val correct_option_ids: List<String>,
+    val card_complete: Boolean?,
+    val stay_on_card: Boolean?,
+    val auto_advance: Boolean?,
+    val requeued: Boolean?,
+    val selected_option_ids: List<String>?,
+    val correct_option_ids: List<String>?,
     val option_verdicts: List<PracticeOptionVerdict>,
-    val is_last: Boolean,
+    val is_last: Boolean?,
     val action: String,
     val focus_remaining: Long,
+    val focus_daily_cap: Long?,
+    val focus_next_regen_at: String?,
+    val yellow_heart_count: Long?,
+    val blue_heart_inventory: Long?,
+    val hint_inventory: Long?,
+    val hint_remaining_today: Long?,
+    val session_free_hints_remaining: Long?,
     val combo: Long,
     val max_combo: Long,
     val combo_hit_3: Boolean,
+    val xp_total: Long?,
     val experience: Long,
     val experience_delta: Long,
     val coins_delta: Long,
     val answered_count: Long,
     val total_count: Long,
+    val progress_numerator: Long?,
+    val progress_denominator: Long?,
+    val current_card_id: String?,
     val session_status: String,
     val elapsed_ms: Long,
+    val wallet: PracticeWallet?,
     val result: PracticeSessionResult?,
     val account: AccountSummary,
     val next_step: String
@@ -3114,22 +3175,38 @@ class PracticeAnswerResponse(
         out.put("session_id", session_id)
     out.put("card_id", card_id)
     out.put("correct", correct)
-    out.put("selected_option_ids", selected_option_ids)
-    out.put("correct_option_ids", correct_option_ids)
+    if (card_complete != null) out.put("card_complete", card_complete)
+    if (stay_on_card != null) out.put("stay_on_card", stay_on_card)
+    if (auto_advance != null) out.put("auto_advance", auto_advance)
+    if (requeued != null) out.put("requeued", requeued)
+    if (selected_option_ids != null) out.put("selected_option_ids", JSONArray(selected_option_ids))
+    if (correct_option_ids != null) out.put("correct_option_ids", JSONArray(correct_option_ids))
     out.put("option_verdicts", option_verdicts)
-    out.put("is_last", is_last)
+    if (is_last != null) out.put("is_last", is_last)
     out.put("action", action)
     out.put("focus_remaining", focus_remaining)
+    if (focus_daily_cap != null) out.put("focus_daily_cap", focus_daily_cap)
+    if (focus_next_regen_at != null) out.put("focus_next_regen_at", focus_next_regen_at)
+    if (yellow_heart_count != null) out.put("yellow_heart_count", yellow_heart_count)
+    if (blue_heart_inventory != null) out.put("blue_heart_inventory", blue_heart_inventory)
+    if (hint_inventory != null) out.put("hint_inventory", hint_inventory)
+    if (hint_remaining_today != null) out.put("hint_remaining_today", hint_remaining_today)
+    if (session_free_hints_remaining != null) out.put("session_free_hints_remaining", session_free_hints_remaining)
     out.put("combo", combo)
     out.put("max_combo", max_combo)
     out.put("combo_hit_3", combo_hit_3)
+    if (xp_total != null) out.put("xp_total", xp_total)
     out.put("experience", experience)
     out.put("experience_delta", experience_delta)
     out.put("coins_delta", coins_delta)
     out.put("answered_count", answered_count)
     out.put("total_count", total_count)
+    if (progress_numerator != null) out.put("progress_numerator", progress_numerator)
+    if (progress_denominator != null) out.put("progress_denominator", progress_denominator)
+    if (current_card_id != null) out.put("current_card_id", current_card_id)
     out.put("session_status", session_status)
     out.put("elapsed_ms", elapsed_ms)
+    if (wallet != null) out.put("wallet", wallet.toJSON())
     if (result != null) out.put("result", result.toJSON())
     out.put("account", account.toJSON())
     out.put("next_step", next_step)
@@ -3146,22 +3223,38 @@ fun parsePracticeAnswerResponseObject(root: JSONObject): PracticeAnswerResponse 
         root.getString("session_id"),
         root.getString("card_id"),
         root.getBoolean("correct"),
-        readValueArray(root, "selected_option_ids"),
-        readValueArray(root, "correct_option_ids"),
+        if (root.has("card_complete") && !root.isNull("card_complete")) root.getBoolean("card_complete") else null,
+        if (root.has("stay_on_card") && !root.isNull("stay_on_card")) root.getBoolean("stay_on_card") else null,
+        if (root.has("auto_advance") && !root.isNull("auto_advance")) root.getBoolean("auto_advance") else null,
+        if (root.has("requeued") && !root.isNull("requeued")) root.getBoolean("requeued") else null,
+        if (root.has("selected_option_ids") && !root.isNull("selected_option_ids")) readValueArray(root, "selected_option_ids") else null,
+        if (root.has("correct_option_ids") && !root.isNull("correct_option_ids")) readValueArray(root, "correct_option_ids") else null,
         readPracticeOptionVerdictArray(root, "option_verdicts"),
-        root.getBoolean("is_last"),
+        if (root.has("is_last") && !root.isNull("is_last")) root.getBoolean("is_last") else null,
         root.getString("action"),
         root.getLong("focus_remaining"),
+        if (root.has("focus_daily_cap") && !root.isNull("focus_daily_cap")) root.getLong("focus_daily_cap") else null,
+        if (root.has("focus_next_regen_at") && !root.isNull("focus_next_regen_at")) root.getString("focus_next_regen_at") else null,
+        if (root.has("yellow_heart_count") && !root.isNull("yellow_heart_count")) root.getLong("yellow_heart_count") else null,
+        if (root.has("blue_heart_inventory") && !root.isNull("blue_heart_inventory")) root.getLong("blue_heart_inventory") else null,
+        if (root.has("hint_inventory") && !root.isNull("hint_inventory")) root.getLong("hint_inventory") else null,
+        if (root.has("hint_remaining_today") && !root.isNull("hint_remaining_today")) root.getLong("hint_remaining_today") else null,
+        if (root.has("session_free_hints_remaining") && !root.isNull("session_free_hints_remaining")) root.getLong("session_free_hints_remaining") else null,
         root.getLong("combo"),
         root.getLong("max_combo"),
         root.getBoolean("combo_hit_3"),
+        if (root.has("xp_total") && !root.isNull("xp_total")) root.getLong("xp_total") else null,
         root.getLong("experience"),
         root.getLong("experience_delta"),
         root.getLong("coins_delta"),
         root.getLong("answered_count"),
         root.getLong("total_count"),
+        if (root.has("progress_numerator") && !root.isNull("progress_numerator")) root.getLong("progress_numerator") else null,
+        if (root.has("progress_denominator") && !root.isNull("progress_denominator")) root.getLong("progress_denominator") else null,
+        if (root.has("current_card_id") && !root.isNull("current_card_id")) root.getString("current_card_id") else null,
         root.getString("session_status"),
         root.getLong("elapsed_ms"),
+        if (root.has("wallet") && !root.isNull("wallet")) parsePracticeWalletObject(root.getJSONObject("wallet")) else null,
         if (root.has("result") && !root.isNull("result")) parsePracticeSessionResultObject(root.getJSONObject("result")) else null,
         parseAccountSummaryObject(root.getJSONObject("account")),
         root.getString("next_step")
@@ -3192,6 +3285,9 @@ class PracticeHintResponse(
     val card_id: String,
     val hint_text: String,
     val hint_remaining_today: Long,
+    val eliminated_option_ids: List<String>?,
+    val hint_inventory: Long?,
+    val session_free_hints_remaining: Long?,
     val account: AccountSummary,
     val next_step: String
 ) {
@@ -3200,6 +3296,9 @@ class PracticeHintResponse(
         out.put("card_id", card_id)
     out.put("hint_text", hint_text)
     out.put("hint_remaining_today", hint_remaining_today)
+    if (eliminated_option_ids != null) out.put("eliminated_option_ids", JSONArray(eliminated_option_ids))
+    if (hint_inventory != null) out.put("hint_inventory", hint_inventory)
+    if (session_free_hints_remaining != null) out.put("session_free_hints_remaining", session_free_hints_remaining)
     out.put("account", account.toJSON())
     out.put("next_step", next_step)
         return out
@@ -3215,6 +3314,9 @@ fun parsePracticeHintResponseObject(root: JSONObject): PracticeHintResponse {
         root.getString("card_id"),
         root.getString("hint_text"),
         root.getLong("hint_remaining_today"),
+        if (root.has("eliminated_option_ids") && !root.isNull("eliminated_option_ids")) readValueArray(root, "eliminated_option_ids") else null,
+        if (root.has("hint_inventory") && !root.isNull("hint_inventory")) root.getLong("hint_inventory") else null,
+        if (root.has("session_free_hints_remaining") && !root.isNull("session_free_hints_remaining")) root.getLong("session_free_hints_remaining") else null,
         parseAccountSummaryObject(root.getJSONObject("account")),
         root.getString("next_step")
     )

@@ -4,12 +4,14 @@ internal object PracticeRules {
     const val LOADING = "加载中"
     const val MODE = "强化记忆"
     const val NEXT = "下一题"
+    const val REVEAL = "答案"
+    const val ASK_FRIEND_TOAST = "即将开放"
     const val SUBMIT = "提交"
     const val PENDING = "功能待开始"
-    const val COOLDOWN = "30 分钟后将恢复专注心"
+    const val COOLDOWN = "专注恢复中，大约每 10 分钟回 1 颗"
     const val FOCUS_TITLE = "专注心耗尽"
-    const val SKIP_COINS = "花费 2000 金币跳过"
-    const val OPEN_VIP = "开通 VIP"
+    const val SKIP_COINS = "花费2000金币跳过"
+    const val OPEN_VIP = "✦ 开通VIP"
     const val CONTINUE = "继续"
     const val HARD = "来一轮艰难模式"
     const val SPEED = "来一轮竞速模式"
@@ -27,9 +29,9 @@ internal object PracticeRules {
 
     fun cardLine(count: Int): String = "$count 张题卡"
 
-    fun primaryLabel(isLast: Boolean): String = if (isLast) SUBMIT else NEXT
+    fun primaryLabel(isLast: Boolean): String = NEXT
 
-    fun primaryEnabled(selectedCount: Int): Boolean = selectedCount >= 1
+    fun primaryEnabled(selectedCount: Int): Boolean = true
 
     fun showConfetti(reduceMotion: Boolean): Boolean = !reduceMotion
 

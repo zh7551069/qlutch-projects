@@ -50,16 +50,40 @@ internal object PracticeRemote {
         return runCatching { PracticeResult.Ready(parsePracticeSession(call.text)) }.getOrElse { PracticeResult.Failed(message(call.text)) }
     }
 
-    fun answer(accessToken: String, sessionId: String, cardId: String, selected: List<String>, action: String): PracticeResult<PracticeAnswerResponse> {
+    fun judge(accessToken: String, sessionId: String, cardId: String, optionId: String): PracticeResult<PracticeAnswerResponse> {
+        return answer(accessToken, sessionId, PracticeAnswerRequest(cardId, optionId, "judge"))
+    }
+
+    fun reveal(accessToken: String, sessionId: String, cardId: String): PracticeResult<PracticeAnswerResponse> {
+        return answer(accessToken, sessionId, PracticeAnswerRequest(cardId, null, "reveal"))
+    }
+
+    fun advance(accessToken: String, sessionId: String, cardId: String): PracticeResult<PracticeAnswerResponse> {
+        return answer(accessToken, sessionId, PracticeAnswerRequest(cardId, null, "advance"))
+    }
+
+    private fun answer(accessToken: String, sessionId: String, body: PracticeAnswerRequest): PracticeResult<PracticeAnswerResponse> {
         val call = request(
             "POST",
             "/v1/knowledge/practice-sessions/${encode(sessionId)}/answers",
-            PracticeAnswerRequest(cardId, selected, action).toJSON().toString(),
+            body.toJSON().toString(),
             accessToken,
             key(),
         )
-        if (call.status != 200) return PracticeResult.Failed(message(call.text))
-        return runCatching { PracticeResult.Ready(parsePracticeAnswerResponse(call.text)) }.getOrElse { PracticeResult.Failed(message(call.text)) }
+        if (call.status != 200) return PracticeResult.Failed(message(call.text), errorCode(call.text))
+        return runCatching {
+            val parsed = parsePracticeAnswerResponse(call.text)
+            val flags = runCatching {
+                val root = JSONObject(call.text)
+                val rewards = root.optJSONObject("rewards_flags")
+                PracticeRewardFlags(
+                    checkIn = rewards?.optBoolean("check_in") == true,
+                    yellowDropped = rewards?.optBoolean("yellow_dropped") == true,
+                    comboHit3 = rewards?.optBoolean("combo_hit_3") == true || parsed.combo_hit_3,
+                )
+            }.getOrDefault(PracticeRewardFlags(checkIn = false, yellowDropped = false, comboHit3 = parsed.combo_hit_3))
+            PracticeResult.Ready(parsed, flags)
+        }.getOrElse { PracticeResult.Failed(message(call.text), errorCode(call.text)) }
     }
 
     fun hint(accessToken: String, sessionId: String, cardId: String): PracticeResult<PracticeHintResponse> {
@@ -144,12 +168,22 @@ internal object PracticeRemote {
         return runCatching { JSONObject(text).getJSONObject("error").getString("message") }.getOrDefault("服务暂时不可用")
     }
 
+    private fun errorCode(text: String): String {
+        return runCatching { JSONObject(text).getJSONObject("error").getString("code") }.getOrDefault("")
+    }
+
     private fun encode(value: String): String = dev.qlutch.app.encodeQuery(value)
 
     private fun key(): String = UUID.randomUUID().toString()
 }
 
+internal data class PracticeRewardFlags(
+    val checkIn: Boolean = false,
+    val yellowDropped: Boolean = false,
+    val comboHit3: Boolean = false,
+)
+
 internal sealed class PracticeResult<out T> {
-    data class Ready<T>(val value: T) : PracticeResult<T>()
-    data class Failed(val message: String) : PracticeResult<Nothing>()
+    data class Ready<T>(val value: T, val rewards: PracticeRewardFlags = PracticeRewardFlags()) : PracticeResult<T>()
+    data class Failed(val message: String, val code: String = "") : PracticeResult<Nothing>()
 }

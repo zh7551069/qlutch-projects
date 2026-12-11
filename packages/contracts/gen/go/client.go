@@ -840,6 +840,11 @@ type PracticeCardGenerationJob struct {
 	Next_step       NextStep                     `json:"next_step"`
 }
 
+type PracticeWallet struct {
+	Coins    int64 `json:"coins"`
+	Xp_total int64 `json:"xp_total"`
+}
+
 type PracticeSessionCreateRequest struct {
 	Node_id string `json:"node_id"`
 }
@@ -872,42 +877,49 @@ type PracticeOptionVerdict struct {
 }
 
 type PracticeSessionCard struct {
-	Card_id             string                  `json:"card_id"`
-	Node_id             string                  `json:"node_id"`
-	Position            int64                   `json:"position"`
-	Type                PracticeCardType        `json:"type"`
-	Type_label          *string                 `json:"type_label,omitempty"`
-	Stem                string                  `json:"stem"`
-	Options             []PracticeOption        `json:"options"`
-	Is_last             bool                    `json:"is_last"`
-	Selected_option_ids []string                `json:"selected_option_ids,omitempty"`
-	Correct             *bool                   `json:"correct,omitempty"`
-	Correct_option_ids  []string                `json:"correct_option_ids,omitempty"`
-	Option_verdicts     []PracticeOptionVerdict `json:"option_verdicts,omitempty"`
+	Card_id               string                  `json:"card_id"`
+	Node_id               string                  `json:"node_id"`
+	Position              int64                   `json:"position"`
+	Type                  PracticeCardType        `json:"type"`
+	Type_label            *string                 `json:"type_label,omitempty"`
+	Stem                  string                  `json:"stem"`
+	Options               []PracticeOption        `json:"options"`
+	Is_last               bool                    `json:"is_last"`
+	Selected_option_ids   []string                `json:"selected_option_ids,omitempty"`
+	Correct               *bool                   `json:"correct,omitempty"`
+	Correct_option_ids    []string                `json:"correct_option_ids,omitempty"`
+	Option_verdicts       []PracticeOptionVerdict `json:"option_verdicts,omitempty"`
+	Needs_recall          *bool                   `json:"needs_recall,omitempty"`
+	Eliminated_option_ids []string                `json:"eliminated_option_ids,omitempty"`
 }
 
 type PracticeSession struct {
-	Session_id               string                `json:"session_id"`
-	Pack_id                  string                `json:"pack_id"`
-	Node_id                  string                `json:"node_id"`
-	Status                   PracticeSessionStatus `json:"status"`
-	Mode_label               string                `json:"mode_label"`
-	Focus_remaining          int64                 `json:"focus_remaining"`
-	Combo                    int64                 `json:"combo"`
-	Max_combo                int64                 `json:"max_combo"`
-	Elapsed_ms               int64                 `json:"elapsed_ms"`
-	Answered_count           int64                 `json:"answered_count"`
-	Total_count              int64                 `json:"total_count"`
-	Current_card_id          string                `json:"current_card_id"`
-	Hint_remaining_today     int64                 `json:"hint_remaining_today"`
-	Solution_remaining_today int64                 `json:"solution_remaining_today"`
-	Practice_remaining_today int64                 `json:"practice_remaining_today"`
-	Experience               int64                 `json:"experience"`
-	Cards                    []PracticeSessionCard `json:"cards"`
-	Focus_cooldown_ends_at   *string               `json:"focus_cooldown_ends_at,omitempty"`
-	Wallet                   WalletSummary         `json:"wallet"`
-	Account                  AccountSummary        `json:"account"`
-	Next_step                NextStep              `json:"next_step"`
+	Session_id                   string                `json:"session_id"`
+	Pack_id                      string                `json:"pack_id"`
+	Node_id                      string                `json:"node_id"`
+	Status                       PracticeSessionStatus `json:"status"`
+	Mode_label                   string                `json:"mode_label"`
+	Focus_remaining              int64                 `json:"focus_remaining"`
+	Combo                        int64                 `json:"combo"`
+	Max_combo                    int64                 `json:"max_combo"`
+	Elapsed_ms                   int64                 `json:"elapsed_ms"`
+	Answered_count               int64                 `json:"answered_count"`
+	Total_count                  int64                 `json:"total_count"`
+	Current_card_id              string                `json:"current_card_id"`
+	Hint_remaining_today         int64                 `json:"hint_remaining_today"`
+	Solution_remaining_today     int64                 `json:"solution_remaining_today"`
+	Practice_remaining_today     int64                 `json:"practice_remaining_today"`
+	Experience                   int64                 `json:"experience"`
+	Cards                        []PracticeSessionCard `json:"cards"`
+	Focus_cooldown_ends_at       *string               `json:"focus_cooldown_ends_at,omitempty"`
+	Wallet                       WalletSummary         `json:"wallet"`
+	Account                      AccountSummary        `json:"account"`
+	Next_step                    NextStep              `json:"next_step"`
+	Yellow_heart_count           *int64                `json:"yellow_heart_count,omitempty"`
+	Blue_heart_inventory         *int64                `json:"blue_heart_inventory,omitempty"`
+	Hint_inventory               *int64                `json:"hint_inventory,omitempty"`
+	Session_free_hints_remaining *int64                `json:"session_free_hints_remaining,omitempty"`
+	Focus_daily_cap              *int64                `json:"focus_daily_cap,omitempty"`
 }
 
 const (
@@ -923,21 +935,17 @@ type PracticeActiveSessionResponse struct {
 }
 
 type PracticeAnswerRequest struct {
-	Card_id             string   `json:"card_id"`
-	Selected_option_ids []string `json:"selected_option_ids"`
-	Action              string   `json:"action"`
+	Card_id   string               `json:"card_id"`
+	Option_id *string              `json:"option_id,omitempty"`
+	Action    PracticeAnswerAction `json:"action"`
 }
-
-const (
-	PracticeAnswerRequestActionNext   = "next"
-	PracticeAnswerRequestActionSubmit = "submit"
-)
 
 type PracticeAnswerAction string
 
 const (
-	PracticeAnswerActionNext   PracticeAnswerAction = "next"
-	PracticeAnswerActionSubmit PracticeAnswerAction = "submit"
+	PracticeAnswerActionJudge   PracticeAnswerAction = "judge"
+	PracticeAnswerActionReveal  PracticeAnswerAction = "reveal"
+	PracticeAnswerActionAdvance PracticeAnswerAction = "advance"
 )
 
 type PracticeSessionResult struct {
@@ -964,45 +972,59 @@ const (
 )
 
 type PracticeAnswerResponse struct {
-	Session_id          string                  `json:"session_id"`
-	Card_id             string                  `json:"card_id"`
-	Correct             bool                    `json:"correct"`
-	Selected_option_ids []string                `json:"selected_option_ids"`
-	Correct_option_ids  []string                `json:"correct_option_ids"`
-	Option_verdicts     []PracticeOptionVerdict `json:"option_verdicts"`
-	Is_last             bool                    `json:"is_last"`
-	Action              PracticeAnswerAction    `json:"action"`
-	Focus_remaining     int64                   `json:"focus_remaining"`
-	Combo               int64                   `json:"combo"`
-	Max_combo           int64                   `json:"max_combo"`
-	Combo_hit_3         bool                    `json:"combo_hit_3"`
-	Experience          int64                   `json:"experience"`
-	Experience_delta    int64                   `json:"experience_delta"`
-	Coins_delta         int64                   `json:"coins_delta"`
-	Answered_count      int64                   `json:"answered_count"`
-	Total_count         int64                   `json:"total_count"`
-	Session_status      PracticeSessionStatus   `json:"session_status"`
-	Elapsed_ms          int64                   `json:"elapsed_ms"`
-	Result              *PracticeSessionResult  `json:"result,omitempty"`
-	Account             AccountSummary          `json:"account"`
-	Next_step           NextStep                `json:"next_step"`
+	Session_id                   string                  `json:"session_id"`
+	Card_id                      string                  `json:"card_id"`
+	Correct                      bool                    `json:"correct"`
+	Card_complete                *bool                   `json:"card_complete,omitempty"`
+	Stay_on_card                 *bool                   `json:"stay_on_card,omitempty"`
+	Auto_advance                 *bool                   `json:"auto_advance,omitempty"`
+	Requeued                     *bool                   `json:"requeued,omitempty"`
+	Selected_option_ids          []string                `json:"selected_option_ids,omitempty"`
+	Correct_option_ids           []string                `json:"correct_option_ids,omitempty"`
+	Option_verdicts              []PracticeOptionVerdict `json:"option_verdicts"`
+	Is_last                      *bool                   `json:"is_last,omitempty"`
+	Action                       PracticeAnswerAction    `json:"action"`
+	Focus_remaining              int64                   `json:"focus_remaining"`
+	Focus_daily_cap              *int64                  `json:"focus_daily_cap,omitempty"`
+	Focus_next_regen_at          *string                 `json:"focus_next_regen_at"`
+	Yellow_heart_count           *int64                  `json:"yellow_heart_count,omitempty"`
+	Blue_heart_inventory         *int64                  `json:"blue_heart_inventory,omitempty"`
+	Hint_inventory               *int64                  `json:"hint_inventory,omitempty"`
+	Hint_remaining_today         *int64                  `json:"hint_remaining_today,omitempty"`
+	Session_free_hints_remaining *int64                  `json:"session_free_hints_remaining,omitempty"`
+	Combo                        int64                   `json:"combo"`
+	Max_combo                    int64                   `json:"max_combo"`
+	Combo_hit_3                  bool                    `json:"combo_hit_3"`
+	Xp_total                     *int64                  `json:"xp_total,omitempty"`
+	Experience                   int64                   `json:"experience"`
+	Experience_delta             int64                   `json:"experience_delta"`
+	Coins_delta                  int64                   `json:"coins_delta"`
+	Answered_count               int64                   `json:"answered_count"`
+	Total_count                  int64                   `json:"total_count"`
+	Progress_numerator           *int64                  `json:"progress_numerator,omitempty"`
+	Progress_denominator         *int64                  `json:"progress_denominator,omitempty"`
+	Current_card_id              *string                 `json:"current_card_id,omitempty"`
+	Session_status               PracticeSessionStatus   `json:"session_status"`
+	Elapsed_ms                   int64                   `json:"elapsed_ms"`
+	Wallet                       *PracticeWallet         `json:"wallet,omitempty"`
+	Result                       *PracticeSessionResult  `json:"result,omitempty"`
+	Account                      AccountSummary          `json:"account"`
+	Next_step                    NextStep                `json:"next_step"`
 }
-
-const (
-	PracticeAnswerResponseExperienceValue0       = "0"
-	PracticeAnswerResponseExperience_deltaValue0 = "0"
-)
 
 type PracticeCardRefRequest struct {
 	Card_id string `json:"card_id"`
 }
 
 type PracticeHintResponse struct {
-	Card_id              string         `json:"card_id"`
-	Hint_text            string         `json:"hint_text"`
-	Hint_remaining_today int64          `json:"hint_remaining_today"`
-	Account              AccountSummary `json:"account"`
-	Next_step            NextStep       `json:"next_step"`
+	Card_id                      string         `json:"card_id"`
+	Hint_text                    string         `json:"hint_text"`
+	Hint_remaining_today         int64          `json:"hint_remaining_today"`
+	Eliminated_option_ids        []string       `json:"eliminated_option_ids,omitempty"`
+	Hint_inventory               *int64         `json:"hint_inventory,omitempty"`
+	Session_free_hints_remaining *int64         `json:"session_free_hints_remaining,omitempty"`
+	Account                      AccountSummary `json:"account"`
+	Next_step                    NextStep       `json:"next_step"`
 }
 
 type PracticeSolutionFollowupRequest struct {
