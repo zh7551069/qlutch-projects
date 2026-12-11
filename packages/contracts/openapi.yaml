@@ -3817,6 +3817,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PracticeOptionVerdict"
+        needs_recall:
+          type: boolean
+          description: 曾错过且未过关时出现阅题思考。
+        eliminated_option_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: 判断题提示后排除的选项，置灰不可点。
     PracticeSession:
       type: object
       additionalProperties: false
@@ -3903,6 +3912,21 @@ components:
           $ref: "#/components/schemas/AccountSummary"
         next_step:
           $ref: "#/components/schemas/NextStep"
+        yellow_heart_count:
+          type: integer
+          minimum: 0
+        blue_heart_inventory:
+          type: integer
+          minimum: 0
+        hint_inventory:
+          type: integer
+          minimum: 0
+        session_free_hints_remaining:
+          type: integer
+          minimum: 0
+        focus_daily_cap:
+          type: integer
+          minimum: 0
     PracticeActiveSessionResponse:
       type: object
       additionalProperties: false
@@ -4141,6 +4165,17 @@ components:
           type: string
           minLength: 1
         hint_remaining_today:
+          type: integer
+          minimum: 0
+        eliminated_option_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        hint_inventory:
+          type: integer
+          minimum: 0
+        session_free_hints_remaining:
           type: integer
           minimum: 0
         account:

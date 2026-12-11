@@ -963,11 +963,11 @@ public struct PracticeHintResponse: Codable, Sendable {
     public let card_id: String
     public let hint_text: String
     public let hint_remaining_today: Int
-    public let account: AccountSummary
-    public let next_step: NextStep
     public let eliminated_option_ids: [String]?
     public let hint_inventory: Int?
     public let session_free_hints_remaining: Int?
+    public let account: AccountSummary
+    public let next_step: NextStep
 }
 
 public struct PracticeSolutionFollowupRequest: Codable, Sendable {

@@ -2875,8 +2875,8 @@ class PracticeSessionCard(
     val correct: Boolean?,
     val correct_option_ids: List<String>?,
     val option_verdicts: List<PracticeOptionVerdict>?,
-    val needs_recall: Boolean? = null,
-    val eliminated_option_ids: List<String>? = null
+    val needs_recall: Boolean?,
+    val eliminated_option_ids: List<String>?
 ) {
     fun toJSON(): JSONObject {
         val out = JSONObject()
@@ -2943,11 +2943,11 @@ class PracticeSession(
     val wallet: WalletSummary,
     val account: AccountSummary,
     val next_step: String,
-    val yellow_heart_count: Long? = null,
-    val blue_heart_inventory: Long? = null,
-    val hint_inventory: Long? = null,
-    val session_free_hints_remaining: Long? = null,
-    val focus_daily_cap: Long? = null
+    val yellow_heart_count: Long?,
+    val blue_heart_inventory: Long?,
+    val hint_inventory: Long?,
+    val session_free_hints_remaining: Long?,
+    val focus_daily_cap: Long?
 ) {
     fun toJSON(): JSONObject {
         val out = JSONObject()
@@ -3285,22 +3285,22 @@ class PracticeHintResponse(
     val card_id: String,
     val hint_text: String,
     val hint_remaining_today: Long,
+    val eliminated_option_ids: List<String>?,
+    val hint_inventory: Long?,
+    val session_free_hints_remaining: Long?,
     val account: AccountSummary,
-    val next_step: String,
-    val eliminated_option_ids: List<String>? = null,
-    val hint_inventory: Long? = null,
-    val session_free_hints_remaining: Long? = null
+    val next_step: String
 ) {
     fun toJSON(): JSONObject {
         val out = JSONObject()
         out.put("card_id", card_id)
     out.put("hint_text", hint_text)
     out.put("hint_remaining_today", hint_remaining_today)
-    out.put("account", account.toJSON())
-    out.put("next_step", next_step)
     if (eliminated_option_ids != null) out.put("eliminated_option_ids", JSONArray(eliminated_option_ids))
     if (hint_inventory != null) out.put("hint_inventory", hint_inventory)
     if (session_free_hints_remaining != null) out.put("session_free_hints_remaining", session_free_hints_remaining)
+    out.put("account", account.toJSON())
+    out.put("next_step", next_step)
         return out
     }
 }
@@ -3314,11 +3314,11 @@ fun parsePracticeHintResponseObject(root: JSONObject): PracticeHintResponse {
         root.getString("card_id"),
         root.getString("hint_text"),
         root.getLong("hint_remaining_today"),
-        parseAccountSummaryObject(root.getJSONObject("account")),
-        root.getString("next_step"),
         if (root.has("eliminated_option_ids") && !root.isNull("eliminated_option_ids")) readValueArray(root, "eliminated_option_ids") else null,
         if (root.has("hint_inventory") && !root.isNull("hint_inventory")) root.getLong("hint_inventory") else null,
-        if (root.has("session_free_hints_remaining") && !root.isNull("session_free_hints_remaining")) root.getLong("session_free_hints_remaining") else null
+        if (root.has("session_free_hints_remaining") && !root.isNull("session_free_hints_remaining")) root.getLong("session_free_hints_remaining") else null,
+        parseAccountSummaryObject(root.getJSONObject("account")),
+        root.getString("next_step")
     )
 }
 

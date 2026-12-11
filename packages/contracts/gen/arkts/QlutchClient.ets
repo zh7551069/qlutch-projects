@@ -788,6 +788,8 @@ export class PracticeSessionCard {
   correct: boolean = false
   correct_option_ids: Array<string> = []
   option_verdicts: Array<PracticeOptionVerdict> = []
+  needs_recall: boolean = false
+  eliminated_option_ids: Array<string> = []
 }
 
 export class PracticeSession {
@@ -812,6 +814,11 @@ export class PracticeSession {
   wallet: WalletSummary = new WalletSummary()
   account: AccountSummary = new AccountSummary()
   next_step: string = ''
+  yellow_heart_count: number = 0
+  blue_heart_inventory: number = 0
+  hint_inventory: number = 0
+  session_free_hints_remaining: number = 0
+  focus_daily_cap: number = 0
 }
 
 export class PracticeActiveSessionResponse {
@@ -893,6 +900,9 @@ export class PracticeHintResponse {
   card_id: string = ''
   hint_text: string = ''
   hint_remaining_today: number = 0
+  eliminated_option_ids: Array<string> = []
+  hint_inventory: number = 0
+  session_free_hints_remaining: number = 0
   account: AccountSummary = new AccountSummary()
   next_step: string = ''
 }
@@ -5520,6 +5530,18 @@ function readPracticeSessionCard(parsed: Record<string, Object>): PracticeSessio
     body.correct_option_ids = correct_option_idsValue as Array<string>
   }
   body.option_verdicts = readPracticeOptionVerdictArray(parsed['option_verdicts'])
+  const needs_recallValue = parsed['needs_recall']
+  if (needs_recallValue === null) {
+    body.needs_recall = false
+  } else if (needs_recallValue !== undefined) {
+    body.needs_recall = needs_recallValue as boolean
+  }
+  const eliminated_option_idsValue = parsed['eliminated_option_ids']
+  if (eliminated_option_idsValue === null) {
+    body.eliminated_option_ids = []
+  } else if (eliminated_option_idsValue !== undefined) {
+    body.eliminated_option_ids = eliminated_option_idsValue as Array<string>
+  }
   return body
 }
 
@@ -5641,6 +5663,36 @@ function readPracticeSession(parsed: Record<string, Object>): PracticeSession {
     body.next_step = ''
   } else if (next_stepValue !== undefined) {
     body.next_step = next_stepValue as string
+  }
+  const yellow_heart_countValue = parsed['yellow_heart_count']
+  if (yellow_heart_countValue === null) {
+    body.yellow_heart_count = 0
+  } else if (yellow_heart_countValue !== undefined) {
+    body.yellow_heart_count = yellow_heart_countValue as number
+  }
+  const blue_heart_inventoryValue = parsed['blue_heart_inventory']
+  if (blue_heart_inventoryValue === null) {
+    body.blue_heart_inventory = 0
+  } else if (blue_heart_inventoryValue !== undefined) {
+    body.blue_heart_inventory = blue_heart_inventoryValue as number
+  }
+  const hint_inventoryValue = parsed['hint_inventory']
+  if (hint_inventoryValue === null) {
+    body.hint_inventory = 0
+  } else if (hint_inventoryValue !== undefined) {
+    body.hint_inventory = hint_inventoryValue as number
+  }
+  const session_free_hints_remainingValue = parsed['session_free_hints_remaining']
+  if (session_free_hints_remainingValue === null) {
+    body.session_free_hints_remaining = 0
+  } else if (session_free_hints_remainingValue !== undefined) {
+    body.session_free_hints_remaining = session_free_hints_remainingValue as number
+  }
+  const focus_daily_capValue = parsed['focus_daily_cap']
+  if (focus_daily_capValue === null) {
+    body.focus_daily_cap = 0
+  } else if (focus_daily_capValue !== undefined) {
+    body.focus_daily_cap = focus_daily_capValue as number
   }
   return body
 }
@@ -6032,6 +6084,24 @@ function readPracticeHintResponse(parsed: Record<string, Object>): PracticeHintR
     body.hint_remaining_today = 0
   } else if (hint_remaining_todayValue !== undefined) {
     body.hint_remaining_today = hint_remaining_todayValue as number
+  }
+  const eliminated_option_idsValue = parsed['eliminated_option_ids']
+  if (eliminated_option_idsValue === null) {
+    body.eliminated_option_ids = []
+  } else if (eliminated_option_idsValue !== undefined) {
+    body.eliminated_option_ids = eliminated_option_idsValue as Array<string>
+  }
+  const hint_inventoryValue = parsed['hint_inventory']
+  if (hint_inventoryValue === null) {
+    body.hint_inventory = 0
+  } else if (hint_inventoryValue !== undefined) {
+    body.hint_inventory = hint_inventoryValue as number
+  }
+  const session_free_hints_remainingValue = parsed['session_free_hints_remaining']
+  if (session_free_hints_remainingValue === null) {
+    body.session_free_hints_remaining = 0
+  } else if (session_free_hints_remainingValue !== undefined) {
+    body.session_free_hints_remaining = session_free_hints_remainingValue as number
   }
   const accountValue = parsed['account']
   if (accountValue !== undefined && accountValue !== null) {

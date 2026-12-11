@@ -694,6 +694,8 @@ export interface PracticeSessionCard {
   correct?: boolean
   correct_option_ids?: string[]
   option_verdicts?: PracticeOptionVerdict[]
+  needs_recall?: boolean
+  eliminated_option_ids?: string[]
 }
 
 export interface PracticeSession {
@@ -718,6 +720,11 @@ export interface PracticeSession {
   wallet: WalletSummary
   account: AccountSummary
   next_step: NextStep
+  yellow_heart_count?: number
+  blue_heart_inventory?: number
+  hint_inventory?: number
+  session_free_hints_remaining?: number
+  focus_daily_cap?: number
 }
 
 export interface PracticeActiveSessionResponse {
@@ -799,6 +806,9 @@ export interface PracticeHintResponse {
   card_id: string
   hint_text: string
   hint_remaining_today: number
+  eliminated_option_ids?: string[]
+  hint_inventory?: number
+  session_free_hints_remaining?: number
   account: AccountSummary
   next_step: NextStep
 }
