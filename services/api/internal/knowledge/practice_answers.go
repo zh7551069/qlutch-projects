@@ -10,10 +10,10 @@ import (
 )
 
 type answerBodyV2 struct {
-	CardID             string   `json:"card_id"`
-	Action             string   `json:"action"`
-	OptionID           string   `json:"option_id"`
-	SelectedOptionIDs  []string `json:"selected_option_ids"`
+	CardID            string   `json:"card_id"`
+	Action            string   `json:"action"`
+	OptionID          string   `json:"option_id"`
+	SelectedOptionIDs []string `json:"selected_option_ids"`
 }
 
 func decodeAnswerBody(raw []byte) (answerBodyV2, *Error) {
@@ -77,10 +77,16 @@ func (s *Service) submitPracticeAnswerV2(ctx context.Context, accessToken, idemK
 	if session.Status == "focus_exhausted" {
 		s.regenFocus(wallet, day)
 		session.Focus = wallet.Focus
-		if wallet.Focus <= 0 && session.YellowHearts <= 0 && wallet.BlueHearts <= 0 {
+		// 事后获得的蓝心不能接续当前耗尽场次；须等专注自然回满（或仍有黄心护盾）。
+		if wallet.Focus > 0 || session.YellowHearts > 0 {
+			session.Status = "in_progress"
+			if wallet.Focus > 0 {
+				// 专注回满后进入新周期，后续耗尽时再按当时持有的蓝心判定接续资格。
+				session.BlueContinuation = false
+			}
+		} else {
 			return Result{Err: codeErr("PRACTICE_FOCUS_COOLDOWN")}
 		}
-		session.Status = "in_progress"
 	}
 
 	s.touchElapsed(session)
@@ -248,14 +254,20 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 		})
 	}
 
+	checkInJustNow := false
 	if wallet.FirstAnswerDay == "" {
 		wallet.FirstAnswerDay = day
+	}
+	// 打卡奖励卡：当天首次「答对」触发一次；不在完成页无条件再置位。
+	if correctEvent && wallet.CheckInRewardDay != day {
+		wallet.CheckInRewardDay = day
 		session.CheckIn = true
+		checkInJustNow = true
 	}
 
 	s.syncSessionEconomy(session, wallet)
 	completed := s.maybeCompleteSession(session)
-	view := s.answerViewV2(account, session, wallet, card, body.Action, correctEvent, cardComplete, stay, autoAdvance, requeued, xpDelta, coinsDelta, comboHit3, yellowDrop, rt, ledgerSummaries)
+	view := s.answerViewV2(account, session, wallet, card, body.Action, correctEvent, cardComplete, stay, autoAdvance, requeued, xpDelta, coinsDelta, comboHit3, yellowDrop, checkInJustNow, rt, ledgerSummaries)
 	result := s.marshal(http.StatusOK, view)
 	if result.Err != nil {
 		return result
@@ -275,7 +287,7 @@ func (s *Service) handleReveal(ctx context.Context, account identity.AccountSnap
 	}
 	if rt.Revealed {
 		s.syncSessionEconomy(session, wallet)
-		view := s.answerViewV2(account, session, wallet, card, "reveal", false, false, true, false, rt.Requeued, 0, 0, false, false, rt, nil)
+		view := s.answerViewV2(account, session, wallet, card, "reveal", false, false, true, false, rt.Requeued, 0, 0, false, false, false, rt, nil)
 		result := s.marshal(http.StatusOK, view)
 		return result
 	}
@@ -294,7 +306,7 @@ func (s *Service) handleReveal(ctx context.Context, account identity.AccountSnap
 		CorrectIDs: append([]string(nil), card.CorrectIDs...), Verdicts: verdicts,
 	})
 	s.syncSessionEconomy(session, wallet)
-	view := s.answerViewV2(account, session, wallet, card, "reveal", false, false, true, false, true, 0, 0, false, false, rt, nil)
+	view := s.answerViewV2(account, session, wallet, card, "reveal", false, false, true, false, true, 0, 0, false, false, false, rt, nil)
 	result := s.marshal(http.StatusOK, view)
 	if result.Err != nil {
 		return result
@@ -315,7 +327,7 @@ func (s *Service) handleAdvance(ctx context.Context, account identity.AccountSna
 	session.requeueCurrent(card.ID)
 	s.syncSessionEconomy(session, wallet)
 	completed := s.maybeCompleteSession(session)
-	view := s.answerViewV2(account, session, wallet, card, "advance", false, false, false, true, true, 0, 0, false, false, rt, nil)
+	view := s.answerViewV2(account, session, wallet, card, "advance", false, false, false, true, true, 0, 0, false, false, false, rt, nil)
 	if completed {
 		resultBody := s.resultViewV2(account, session, wallet)
 		view["result"] = resultBody
@@ -338,7 +350,7 @@ func (s *Service) consumeHeart(ctx context.Context, session *practiceSession, wa
 		_ = s.applyLedger(ctx, wallet, ledgerEntry{
 			UserID: wallet.UserID, Asset: "yellow_heart", Delta: -1, Source: "quiz.wrong_focus",
 			DedupeKey: session.ID + ":" + cardID + ":" + itoa(attempt) + ":wrong_heart",
-			RefType: "practice_card", RefID: cardID,
+			RefType:   "practice_card", RefID: cardID,
 		})
 		return nil
 	}
@@ -346,49 +358,44 @@ func (s *Service) consumeHeart(ctx context.Context, session *practiceSession, wa
 		_ = s.applyLedger(ctx, wallet, ledgerEntry{
 			UserID: wallet.UserID, Asset: "focus", Delta: -1, Source: "quiz.wrong_focus",
 			DedupeKey: session.ID + ":" + cardID + ":" + itoa(attempt) + ":wrong_heart",
-			RefType: "practice_card", RefID: cardID,
+			RefType:   "practice_card", RefID: cardID,
 		})
 		session.Focus = wallet.Focus
 		if wallet.Focus == 0 {
 			wallet.FocusUpdatedAt = s.now()
+			// 专注刚变为 0：若当时持有提前持有的蓝心，仅标记可接续，本拍不消耗蓝心。
+			return s.markBlueContinuationOrExhaust(session, wallet)
 		}
-		return s.afterFocusZero(ctx, session, wallet, cardID, attempt)
+		return nil
 	}
-	// focus already 0: consume blue if held beforehand
-	if wallet.BlueHearts > 0 {
+	// focus 已为 0：下一次应扣专注的答错才消耗蓝心（须为本耗尽周期开始前/当时持有的接续资格）。
+	if session.BlueContinuation && wallet.BlueHearts > 0 {
 		_ = s.applyLedger(ctx, wallet, ledgerEntry{
 			UserID: wallet.UserID, Asset: "blue_heart", Delta: -1, Source: "quiz.blue_consume",
 			DedupeKey: session.ID + ":" + cardID + ":" + itoa(attempt) + ":blue",
-			RefType: "practice_card", RefID: cardID,
+			RefType:   "practice_card", RefID: cardID,
 		})
 		session.BlueHearts = wallet.BlueHearts
-		session.BlueContinuation = true
 		session.Status = "in_progress"
 		session.Focus = 0
 		return nil
 	}
-	session.Status = "focus_exhausted"
-	return nil
-}
-
-func (s *Service) afterFocusZero(ctx context.Context, session *practiceSession, wallet *economyWallet, cardID string, attempt int) *Error {
-	if wallet.Focus > 0 {
-		return nil
-	}
-	if wallet.BlueHearts > 0 {
-		_ = s.applyLedger(ctx, wallet, ledgerEntry{
-			UserID: wallet.UserID, Asset: "blue_heart", Delta: -1, Source: "quiz.blue_consume",
-			DedupeKey: session.ID + ":" + cardID + ":" + itoa(attempt) + ":blue",
-			RefType: "practice_card", RefID: cardID,
-		})
-		session.BlueHearts = wallet.BlueHearts
-		session.BlueContinuation = true
-		session.Focus = 0
-		session.Status = "in_progress"
-		return nil
-	}
+	session.BlueContinuation = false
 	session.Status = "focus_exhausted"
 	session.Focus = 0
+	return codeErr("PRACTICE_FOCUS_COOLDOWN")
+}
+
+func (s *Service) markBlueContinuationOrExhaust(session *practiceSession, wallet *economyWallet) *Error {
+	session.Focus = 0
+	if wallet.BlueHearts > 0 {
+		session.BlueContinuation = true
+		session.BlueHearts = wallet.BlueHearts
+		session.Status = "in_progress"
+		return nil
+	}
+	session.BlueContinuation = false
+	session.Status = "focus_exhausted"
 	return nil
 }
 
@@ -428,7 +435,6 @@ func (s *Service) maybeCompleteSession(session *practiceSession) bool {
 		crystal = crystalMastered
 	}
 	session.Crystal = crystal
-	session.CheckIn = true
 	return true
 }
 
@@ -451,7 +457,7 @@ func (s *Service) persistAnswer(ctx context.Context, session *practiceSession, w
 	return s.store.SavePracticeSession(ctx, *session, day, practiceDailyLimit, practiceQuota{}, nil, session.Crystal, nil)
 }
 
-func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practiceSession, wallet *economyWallet, card practiceCard, action string, correct, cardComplete, stay, autoAdvance, requeued bool, xpDelta, coinsDelta int, comboHit3, yellowDrop bool, rt *cardRuntime, ledgers []map[string]any) map[string]any {
+func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practiceSession, wallet *economyWallet, card practiceCard, action string, correct, cardComplete, stay, autoAdvance, requeued bool, xpDelta, coinsDelta int, comboHit3, yellowDrop, checkInJustNow bool, rt *cardRuntime, ledgers []map[string]any) map[string]any {
 	hintLeft := hintDailyCapDefault
 	if quota, qerr := s.store.PracticeQuota(context.Background(), account.UserID, s.practiceDay()); qerr == nil {
 		hintLeft = hintRemaining(quota.Hint)
@@ -469,47 +475,47 @@ func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practi
 		nextID = next.ID
 	}
 	out := map[string]any{
-		"session_id":            session.ID,
-		"card_id":               card.ID,
-		"action":                action,
-		"correct":               correct,
-		"card_complete":         cardComplete,
-		"stay_on_card":          stay,
-		"auto_advance":          autoAdvance,
-		"requeued":              requeued,
-		"option_verdicts":       verdicts,
-		"correct_option_ids":    correctIDs,
-		"selected_option_ids":   append([]string(nil), rt.Selected...),
-		"focus_remaining":       session.Focus,
-		"focus_daily_cap":       session.FocusCap,
-		"focus_next_regen_at":   s.focusNextRegenAt(wallet),
-		"yellow_heart_count":    session.YellowHearts,
-		"blue_heart_inventory":  session.BlueHearts,
-		"hint_inventory":        session.HintInventory,
-		"hint_remaining_today":  hintLeft,
+		"session_id":                   session.ID,
+		"card_id":                      card.ID,
+		"action":                       action,
+		"correct":                      correct,
+		"card_complete":                cardComplete,
+		"stay_on_card":                 stay,
+		"auto_advance":                 autoAdvance,
+		"requeued":                     requeued,
+		"option_verdicts":              verdicts,
+		"correct_option_ids":           correctIDs,
+		"selected_option_ids":          append([]string(nil), rt.Selected...),
+		"focus_remaining":              session.Focus,
+		"focus_daily_cap":              session.FocusCap,
+		"focus_next_regen_at":          s.focusNextRegenAt(wallet),
+		"yellow_heart_count":           session.YellowHearts,
+		"blue_heart_inventory":         session.BlueHearts,
+		"hint_inventory":               session.HintInventory,
+		"hint_remaining_today":         hintLeft,
 		"session_free_hints_remaining": session.SessionFreeHints,
-		"combo":                 session.Combo,
-		"max_combo":             session.MaxCombo,
-		"combo_hit_3":           comboHit3,
-		"xp_total":              wallet.XPTotal,
-		"experience":            wallet.XPTotal,
-		"experience_delta":      xpDelta,
-		"coins_delta":           coinsDelta,
-		"answered_count":        session.ProgressNum,
-		"total_count":           session.ProgressDen,
-		"progress_numerator":    session.ProgressNum,
-		"progress_denominator":  session.ProgressDen,
-		"session_status":        session.Status,
-		"elapsed_ms":            session.ElapsedMs,
-		"current_card_id":       nextID,
-		"wallet":                map[string]any{"coins": wallet.Coins, "xp_total": wallet.XPTotal},
-		"account":               accountOf(account),
-		"next_step":             account.NextStep,
-		"is_last":               session.ProgressNum >= session.ProgressDen && session.Status == "completed",
+		"combo":                        session.Combo,
+		"max_combo":                    session.MaxCombo,
+		"combo_hit_3":                  comboHit3,
+		"xp_total":                     wallet.XPTotal,
+		"experience":                   wallet.XPTotal,
+		"experience_delta":             xpDelta,
+		"coins_delta":                  coinsDelta,
+		"answered_count":               session.ProgressNum,
+		"total_count":                  session.ProgressDen,
+		"progress_numerator":           session.ProgressNum,
+		"progress_denominator":         session.ProgressDen,
+		"session_status":               session.Status,
+		"elapsed_ms":                   session.ElapsedMs,
+		"current_card_id":              nextID,
+		"wallet":                       map[string]any{"coins": wallet.Coins, "xp_total": wallet.XPTotal},
+		"account":                      accountOf(account),
+		"next_step":                    account.NextStep,
+		"is_last":                      session.ProgressNum >= session.ProgressDen && session.Status == "completed",
 		"rewards_flags": map[string]any{
-			"check_in":        session.CheckIn && action == "judge" && correct,
-			"yellow_dropped":  yellowDrop,
-			"combo_hit_3":     comboHit3,
+			"check_in":       checkInJustNow,
+			"yellow_dropped": yellowDrop,
+			"combo_hit_3":    comboHit3,
 		},
 	}
 	if ledgers != nil {

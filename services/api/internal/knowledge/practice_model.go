@@ -95,37 +95,37 @@ type cardRuntime struct {
 }
 
 type practiceSession struct {
-	ID                string                 `json:"session_id"`
-	UserID            string                 `json:"user_id"`
-	PackID            string                 `json:"pack_id"`
-	NodeID            string                 `json:"node_id"`
-	Status            string                 `json:"status"`
-	Focus             int                    `json:"focus_remaining"`
-	FocusCap          int                    `json:"focus_daily_cap"`
-	Combo             int                    `json:"combo"`
-	MaxCombo          int                    `json:"max_combo"`
-	ElapsedMs         int64                  `json:"elapsed_ms"`
-	StartedAt         time.Time              `json:"started_at"`
-	Cards             []practiceCard         `json:"cards"`
-	Answers           []practiceAnswer       `json:"answers"`
-	Hints             map[string]string      `json:"hints"`
-	Solutions         map[string]string      `json:"solutions"`
-	CooldownEnds       *time.Time             `json:"cooldown_ends,omitempty"`
-	CoinsEarned       int                    `json:"coins_earned"`
-	XPEarned          int                    `json:"xp_earned"`
-	CheckIn           bool                   `json:"check_in"`
-	Crystal           string                 `json:"crystal_state,omitempty"`
-	Queue             []string               `json:"queue"`
-	CardState         map[string]*cardRuntime `json:"card_state"`
-	YellowHearts      int                    `json:"yellow_heart_count"`
-	YellowDropped     int                    `json:"yellow_heart_dropped"`
-	BlueHearts        int                    `json:"blue_heart_inventory"`
-	HintInventory     int                    `json:"hint_inventory"`
-	SessionFreeHints  int                    `json:"session_free_hints_remaining"`
-	RulesetVersion    string                 `json:"ruleset_version"`
-	ProgressNum       int                    `json:"progress_numerator"`
-	ProgressDen       int                    `json:"progress_denominator"`
-	BlueContinuation  bool                   `json:"blue_continuation"`
+	ID               string                  `json:"session_id"`
+	UserID           string                  `json:"user_id"`
+	PackID           string                  `json:"pack_id"`
+	NodeID           string                  `json:"node_id"`
+	Status           string                  `json:"status"`
+	Focus            int                     `json:"focus_remaining"`
+	FocusCap         int                     `json:"focus_daily_cap"`
+	Combo            int                     `json:"combo"`
+	MaxCombo         int                     `json:"max_combo"`
+	ElapsedMs        int64                   `json:"elapsed_ms"`
+	StartedAt        time.Time               `json:"started_at"`
+	Cards            []practiceCard          `json:"cards"`
+	Answers          []practiceAnswer        `json:"answers"`
+	Hints            map[string]string       `json:"hints"`
+	Solutions        map[string]string       `json:"solutions"`
+	CooldownEnds     *time.Time              `json:"cooldown_ends,omitempty"`
+	CoinsEarned      int                     `json:"coins_earned"`
+	XPEarned         int                     `json:"xp_earned"`
+	CheckIn          bool                    `json:"check_in"`
+	Crystal          string                  `json:"crystal_state,omitempty"`
+	Queue            []string                `json:"queue"`
+	CardState        map[string]*cardRuntime `json:"card_state"`
+	YellowHearts     int                     `json:"yellow_heart_count"`
+	YellowDropped    int                     `json:"yellow_heart_dropped"`
+	BlueHearts       int                     `json:"blue_heart_inventory"`
+	HintInventory    int                     `json:"hint_inventory"`
+	SessionFreeHints int                     `json:"session_free_hints_remaining"`
+	RulesetVersion   string                  `json:"ruleset_version"`
+	ProgressNum      int                     `json:"progress_numerator"`
+	ProgressDen      int                     `json:"progress_denominator"`
+	BlueContinuation bool                    `json:"blue_continuation"`
 }
 
 type practiceQuota struct {
@@ -145,17 +145,18 @@ type practiceIdem struct {
 }
 
 type economyWallet struct {
-	UserID          string     `json:"user_id"`
-	XPTotal         int        `json:"xp_total"`
-	Coins           int        `json:"coins"`
-	Focus           int        `json:"focus_remaining"`
-	FocusCap        int        `json:"focus_daily_cap"`
-	FocusDay        string     `json:"focus_day"`
-	FocusUpdatedAt  time.Time  `json:"focus_updated_at"`
-	BlueHearts      int        `json:"blue_heart_inventory"`
-	HintInventory   int        `json:"hint_inventory"`
-	FirstAnswerDay  string     `json:"first_answer_day,omitempty"`
-	SignupDay       string     `json:"signup_day,omitempty"`
+	UserID           string    `json:"user_id"`
+	XPTotal          int       `json:"xp_total"`
+	Coins            int       `json:"coins"`
+	Focus            int       `json:"focus_remaining"`
+	FocusCap         int       `json:"focus_daily_cap"`
+	FocusDay         string    `json:"focus_day"`
+	FocusUpdatedAt   time.Time `json:"focus_updated_at"`
+	BlueHearts       int       `json:"blue_heart_inventory"`
+	HintInventory    int       `json:"hint_inventory"`
+	FirstAnswerDay   string    `json:"first_answer_day,omitempty"`
+	CheckInRewardDay string    `json:"check_in_reward_day,omitempty"`
+	SignupDay        string    `json:"signup_day,omitempty"`
 }
 
 type ledgerEntry struct {

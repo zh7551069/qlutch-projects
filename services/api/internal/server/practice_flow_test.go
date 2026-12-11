@@ -297,3 +297,192 @@ func indexOfCard(session practiceSessionSnap, id string) int {
 	}
 	return 0
 }
+
+func TestPracticeBlueHeartContinuationTiming(t *testing.T) {
+	h := newKnowledge(t)
+	access, _, userID := h.register(t, "13800091011")
+	h.onboard(t, access)
+	packID := h.createPack(t, access).Body.Pack_id
+	if err := h.know.TestingSeedMap(context.Background(), packID, []knowledge.SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "包", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "章", Position: 1},
+		{ID: "pt", ParentID: "ch", Kind: "point", Title: "蓝心接续", Position: 2, Crystal: "unlearned"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	gen := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{"node_id":"pt"}`, "gen-blue", access)
+	if gen.StatusCode != http.StatusAccepted {
+		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
+	}
+	if err := h.know.TestingSeedEconomyWallet(context.Background(), userID, 1, 2); err != nil {
+		t.Fatal(err)
+	}
+	started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt"}`, "start-blue", access)
+	if started.StatusCode != http.StatusCreated {
+		t.Fatalf("start = %d %s", started.StatusCode, started.Body)
+	}
+	session := decodeSession(t, started.Body.Bytes())
+	if session.Focus != 1 {
+		t.Fatalf("want focus 1 got %+v body=%s", session, started.Body)
+	}
+
+	card1 := session.Cards[0]
+	wrong1 := wrongOptionID(card1)
+	ans1 := h.raw(t, http.MethodPost, "/v1/knowledge/practice-sessions/"+session.ID+"/answers",
+		`{"card_id":"`+card1.ID+`","option_id":"`+wrong1+`","action":"judge"}`, "blue-wrong-1", access)
+	if ans1.StatusCode != http.StatusOK {
+		t.Fatalf("wrong1 = %d %s", ans1.StatusCode, ans1.Body)
+	}
+	body1 := ans1.Body.String()
+	if !strings.Contains(body1, `"focus_remaining":0`) || !strings.Contains(body1, `"blue_heart_inventory":2`) || !strings.Contains(body1, `"session_status":"in_progress"`) {
+		t.Fatalf("focus->0 must keep blue and in_progress: %s", body1)
+	}
+
+	adv := h.raw(t, http.MethodPost, "/v1/knowledge/practice-sessions/"+session.ID+"/answers",
+		`{"card_id":"`+card1.ID+`","action":"advance"}`, "blue-adv-1", access)
+	if adv.StatusCode != http.StatusOK {
+		t.Fatalf("advance = %d %s", adv.StatusCode, adv.Body)
+	}
+	live := decodeSession(t, h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access).Body.Bytes())
+	card2 := cardByID(live, live.Current)
+	if card2.ID == "" {
+		card2 = live.Cards[0]
+	}
+	wrong2 := wrongOptionID(card2)
+	ans2 := h.raw(t, http.MethodPost, "/v1/knowledge/practice-sessions/"+session.ID+"/answers",
+		`{"card_id":"`+card2.ID+`","option_id":"`+wrong2+`","action":"judge"}`, "blue-wrong-2", access)
+	if ans2.StatusCode != http.StatusOK {
+		t.Fatalf("wrong2 = %d %s", ans2.StatusCode, ans2.Body)
+	}
+	body2 := ans2.Body.String()
+	if !strings.Contains(body2, `"focus_remaining":0`) || !strings.Contains(body2, `"blue_heart_inventory":1`) || !strings.Contains(body2, `"session_status":"in_progress"`) {
+		t.Fatalf("next wrong at focus 0 must consume 1 blue: %s", body2)
+	}
+}
+
+func TestPracticePostExhaustBlueHeartDoesNotRescue(t *testing.T) {
+	h := newKnowledge(t)
+	access, _, userID := h.register(t, "13800091012")
+	h.onboard(t, access)
+	packID := h.createPack(t, access).Body.Pack_id
+	if err := h.know.TestingSeedMap(context.Background(), packID, []knowledge.SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "包", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "章", Position: 1},
+		{ID: "pt", ParentID: "ch", Kind: "point", Title: "事后蓝心", Position: 2, Crystal: "unlearned"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	gen := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{"node_id":"pt"}`, "gen-post-blue", access)
+	if gen.StatusCode != http.StatusAccepted {
+		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
+	}
+	if err := h.know.TestingSeedEconomyWallet(context.Background(), userID, 1, 0); err != nil {
+		t.Fatal(err)
+	}
+	started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt"}`, "start-post-blue", access)
+	if started.StatusCode != http.StatusCreated {
+		t.Fatalf("start = %d %s", started.StatusCode, started.Body)
+	}
+	session := decodeSession(t, started.Body.Bytes())
+	card := session.Cards[0]
+	wrong := wrongOptionID(card)
+	ans1 := h.raw(t, http.MethodPost, "/v1/knowledge/practice-sessions/"+session.ID+"/answers",
+		`{"card_id":"`+card.ID+`","option_id":"`+wrong+`","action":"judge"}`, "post-blue-wrong-1", access)
+	if ans1.StatusCode != http.StatusOK || !strings.Contains(ans1.Body.String(), `"session_status":"focus_exhausted"`) {
+		t.Fatalf("expect focus_exhausted after last focus: %d %s", ans1.StatusCode, ans1.Body)
+	}
+
+	// 商店桩不能发蓝心；测试直接种入「事后获得」的蓝心，验证服务端判定。
+	if err := h.know.TestingSeedEconomyWallet(context.Background(), userID, 0, 3); err != nil {
+		t.Fatal(err)
+	}
+	blocked := h.raw(t, http.MethodPost, "/v1/knowledge/practice-sessions/"+session.ID+"/answers",
+		`{"card_id":"`+card.ID+`","option_id":"`+wrong+`","action":"judge"}`, "post-blue-blocked", access)
+	if blocked.StatusCode != http.StatusForbidden || !strings.Contains(blocked.Body.String(), "PRACTICE_FOCUS_COOLDOWN") {
+		t.Fatalf("post-exhaust blue must not rescue: %d %s", blocked.StatusCode, blocked.Body)
+	}
+}
+
+func TestPracticeCheckInOnlyOnFirstCorrectNotComplete(t *testing.T) {
+	h := newKnowledge(t)
+	access, _, _ := h.register(t, "13800091013")
+	h.onboard(t, access)
+	packID := h.createPack(t, access).Body.Pack_id
+	if err := h.know.TestingSeedMap(context.Background(), packID, []knowledge.SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "包", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "章", Position: 1},
+		{ID: "pt", ParentID: "ch", Kind: "point", Title: "打卡", Position: 2, Crystal: "unlearned"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	gen := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{"node_id":"pt"}`, "gen-checkin", access)
+	if gen.StatusCode != http.StatusAccepted {
+		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
+	}
+	started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt"}`, "start-checkin", access)
+	if started.StatusCode != http.StatusCreated {
+		t.Fatalf("start = %d %s", started.StatusCode, started.Body)
+	}
+	session := decodeSession(t, started.Body.Bytes())
+	first := judgeCorrect(t, h, access, session.ID, session.Cards[0])
+	if !strings.Contains(string(first), `"check_in":true`) {
+		t.Fatalf("first correct should flag check_in reward: %s", first)
+	}
+	var last []byte
+	for i := 0; i < session.Total; i++ {
+		live := decodeSession(t, h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access).Body.Bytes())
+		if strings.Contains(string(h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access).Body.Bytes()), `"status":"completed"`) {
+			break
+		}
+		card := cardByID(live, live.Current)
+		if card.ID == "" {
+			for _, c := range live.Cards {
+				if !c.Passed {
+					card = c
+					break
+				}
+			}
+		}
+		if card.ID == "" {
+			break
+		}
+		last = judgeCorrect(t, h, access, session.ID, card)
+	}
+	if last == nil {
+		last = first
+	}
+	if !strings.Contains(string(last), `"session_status":"completed"`) && !strings.Contains(string(last), `"status":"completed"`) {
+		// result nested
+		res := h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID+"/result", "", "", access)
+		if res.StatusCode != http.StatusOK {
+			t.Fatalf("result = %d %s", res.StatusCode, res.Body)
+		}
+		if !strings.Contains(res.Body.String(), `"check_in_feedback":true`) {
+			t.Fatalf("completed result should keep check_in_feedback from first correct: %s", res.Body)
+		}
+		return
+	}
+	res := h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID+"/result", "", "", access)
+	if res.StatusCode != http.StatusOK || !strings.Contains(res.Body.String(), `"check_in_feedback":true`) {
+		t.Fatalf("result check_in_feedback = %d %s", res.StatusCode, res.Body)
+	}
+}
+
+func wrongOptionID(card practiceCardSnap) string {
+	switch card.Type {
+	case "true_false":
+		if len(card.Options) >= 2 {
+			// seed cards: even index opt_right correct; pick the other
+			for _, opt := range card.Options {
+				if opt.ID != correctOptionID(card, 0) {
+					return opt.ID
+				}
+			}
+		}
+		return "opt_wrong"
+	case "multiple_choice":
+		return "b"
+	default:
+		return "b"
+	}
+}

@@ -18,6 +18,38 @@ func (s *Service) TestingSetClock(now func() time.Time) {
 	s.mu.Unlock()
 }
 
+// TestingSeedEconomyWallet upserts wallet fields used by practice heart tests.
+func (s *Service) TestingSeedEconomyWallet(ctx context.Context, userID string, focus, blueHearts int) error {
+	if s == nil {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	day := s.practiceDay()
+	wallet, err := s.store.GetEconomyWallet(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if wallet == nil {
+		wallet = &economyWallet{UserID: userID, SignupDay: day, FocusDay: day, FocusUpdatedAt: s.now()}
+	}
+	wallet.Focus = focus
+	if focus < 0 {
+		wallet.Focus = 0
+	}
+	wallet.FocusCap = focusSignupDayDefault
+	if wallet.FocusCap < focus {
+		wallet.FocusCap = focus
+	}
+	wallet.FocusDay = day
+	wallet.FocusUpdatedAt = s.now()
+	wallet.BlueHearts = blueHearts
+	if blueHearts < 0 {
+		wallet.BlueHearts = 0
+	}
+	return s.store.SaveEconomyWallet(ctx, *wallet)
+}
+
 type genBody struct {
 	NodeID *string `json:"node_id"`
 }
@@ -750,24 +782,24 @@ type verdictView struct {
 }
 
 type sessionCardView struct {
-	CardID     string        `json:"card_id"`
-	NodeID     string        `json:"node_id"`
-	Position   int           `json:"position"`
-	Type       string        `json:"type"`
-	TypeLabel  string        `json:"type_label,omitempty"`
-	Stem       string        `json:"stem"`
-	Options    []optionView  `json:"options"`
-	IsLast     bool          `json:"is_last"`
-	Selected   []string      `json:"selected_option_ids,omitempty"`
-	Correct    *bool         `json:"correct,omitempty"`
-	CorrectIDs []string      `json:"correct_option_ids,omitempty"`
-	Verdicts   []verdictView `json:"option_verdicts,omitempty"`
-	NeedsRecall bool         `json:"needs_recall,omitempty"`
-	EverWrong   bool         `json:"ever_wrong_in_session,omitempty"`
-	Passed      bool         `json:"passed_in_session,omitempty"`
-	Revealed    bool         `json:"revealed,omitempty"`
-	HintUsed    int          `json:"hint_used_count,omitempty"`
-	Eliminated  []string     `json:"eliminated_option_ids,omitempty"`
+	CardID      string        `json:"card_id"`
+	NodeID      string        `json:"node_id"`
+	Position    int           `json:"position"`
+	Type        string        `json:"type"`
+	TypeLabel   string        `json:"type_label,omitempty"`
+	Stem        string        `json:"stem"`
+	Options     []optionView  `json:"options"`
+	IsLast      bool          `json:"is_last"`
+	Selected    []string      `json:"selected_option_ids,omitempty"`
+	Correct     *bool         `json:"correct,omitempty"`
+	CorrectIDs  []string      `json:"correct_option_ids,omitempty"`
+	Verdicts    []verdictView `json:"option_verdicts,omitempty"`
+	NeedsRecall bool          `json:"needs_recall,omitempty"`
+	EverWrong   bool          `json:"ever_wrong_in_session,omitempty"`
+	Passed      bool          `json:"passed_in_session,omitempty"`
+	Revealed    bool          `json:"revealed,omitempty"`
+	HintUsed    int           `json:"hint_used_count,omitempty"`
+	Eliminated  []string      `json:"eliminated_option_ids,omitempty"`
 }
 
 type walletView struct {

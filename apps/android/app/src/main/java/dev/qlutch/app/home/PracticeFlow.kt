@@ -111,6 +111,9 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     var focusOpen by remember { mutableStateOf(false) }
     var hintShopOpen by remember { mutableStateOf(false) }
     var comboOpen by remember { mutableStateOf(false) }
+    var rewardKind by remember { mutableStateOf<PracticeRewardKind?>(null) }
+    var lastXpDelta by remember { mutableIntStateOf(0) }
+    var lastCoinsDelta by remember { mutableIntStateOf(0) }
     var motion by remember { mutableStateOf<PracticeMotionKind?>(null) }
     var pending by remember { mutableStateOf("") }
     var elapsed by remember { mutableLongStateOf(0L) }
@@ -241,26 +244,41 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                     pending = response.message
                                     return@launch
                                 }
-                                val answer = (response as PracticeResult.Ready).value
+                                val ready = response as PracticeResult.Ready
+                                val answer = ready.value
+                                val rewards = ready.rewards
                                 val prevYellow = yellowHearts
                                 judged = answer
                                 syncTopBar(live, answer)
                                 if (answer.requeued == true || !answer.correct) rememberedWrong = rememberedWrong + cardId
                                 selected = answer.selected_option_ids.orEmpty().toSet()
                                 elapsed = answer.elapsed_ms
+                                lastXpDelta = answer.experience_delta.toInt()
+                                lastCoinsDelta = answer.coins_delta.toInt()
                                 if (answer.correct) {
                                     PracticeSound.play(context, "correct")
                                     if (answer.combo >= 2L) PracticeSound.play(context, "combo")
-                                    if ((answer.yellow_heart_count ?: 0L).toInt() > prevYellow) {
+                                    if ((answer.yellow_heart_count ?: 0L).toInt() > prevYellow || rewards.yellowDropped) {
                                         motion = PracticeMotionKind.YellowHeart
+                                    }
+                                    when {
+                                        rewards.comboHit3 || answer.combo_hit_3 -> {
+                                            rewardKind = PracticeRewardKind.Combo3
+                                            comboOpen = true
+                                            motion = PracticeMotionKind.Bullseye
+                                        }
+                                        rewards.yellowDropped || (answer.yellow_heart_count ?: 0L).toInt() > prevYellow -> {
+                                            rewardKind = PracticeRewardKind.YellowBonus
+                                            comboOpen = true
+                                        }
+                                        rewards.checkIn -> {
+                                            rewardKind = PracticeRewardKind.CheckIn
+                                            comboOpen = true
+                                        }
                                     }
                                 } else {
                                     PracticeSound.play(context, "wrong")
                                     PracticeSound.vibrateWrong(context)
-                                }
-                                if (answer.combo_hit_3) {
-                                    comboOpen = true
-                                    motion = PracticeMotionKind.Bullseye
                                 }
                                 focusOpen = answer.session_status == "focus_exhausted"
                                 if (answer.session_status == "completed") {
@@ -446,7 +464,17 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
             )
         }
         if (comboOpen) {
-            ComboCard(onClose = { comboOpen = false })
+            LaunchedEffect(rewardKind, comboOpen) {
+                delay(if (reduceMotion) 200 else 750)
+                comboOpen = false
+                rewardKind = null
+            }
+            RewardCardOverlay(
+                kind = rewardKind ?: PracticeRewardKind.Combo3,
+                xpDelta = lastXpDelta,
+                coinsDelta = lastCoinsDelta,
+                onClose = { comboOpen = false; rewardKind = null },
+            )
         }
         PracticeMotionOverlay(kind = motion, onFinished = { motion = null })
         if (pending.isNotBlank()) {
@@ -667,26 +695,26 @@ private fun QuestionPage(
                 }
             }
             if (!browsing && showOptions) {
-                Row(Modifier.padding(horizontal = d(24f)), horizontalArrangement = Arrangement.spacedBy(d(10f))) {
-                    Tool("提示", onHint)
-                    Tool("答案", onReveal)
-                    Tool("解答", onSolution)
-                    Tool("求助好友", onAskFriend)
+                Column(Modifier.padding(horizontal = d(24f)), verticalArrangement = Arrangement.spacedBy(d(10f))) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
+                        Tool("提示", scale, Modifier.weight(1f), onHint)
+                        Tool("答案", scale, Modifier.weight(1f), onReveal)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
+                        Tool("解答", scale, Modifier.weight(1f), onSolution)
+                        Tool("求助好友", scale, Modifier.weight(1f), onAskFriend)
+                    }
                 }
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = d(24f), vertical = d(16f)),
                 horizontalArrangement = Arrangement.spacedBy(d(12f)),
             ) {
-                OutlineNav("上一题", enabled = canBrowsePrev, scale = scale, modifier = Modifier.weight(1f), onClick = onBrowsePrev)
-                if (stay && !browsing) {
-                    FilledNav("下一题", enabled = true, scale = scale, modifier = Modifier.weight(1f), onClick = onAdvance)
-                } else {
-                    OutlineNav("下一题", enabled = canBrowseNext || stay, scale = scale, modifier = Modifier.weight(1f)) {
-                        when {
-                            stay && !browsing -> onAdvance()
-                            canBrowseNext -> onBrowseNext()
-                        }
+                SoftNav("上一题", enabled = canBrowsePrev, scale = scale, modifier = Modifier.weight(1f), onClick = onBrowsePrev)
+                OutlineNav("下一题", enabled = (stay && !browsing) || canBrowseNext, scale = scale, modifier = Modifier.weight(1f)) {
+                    when {
+                        stay && !browsing -> onAdvance()
+                        canBrowseNext -> onBrowseNext()
                     }
                 }
             }
@@ -738,8 +766,8 @@ private fun SolutionPage(body: String, followup: String, onFollowup: (String) ->
             Text(body, color = ink, fontFamily = regular, fontSize = 15.sp)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tool(PracticeRules.FOLLOW, onAsk)
-            Tool(PracticeRules.PLAIN) { onFollowup("小白解答"); onAsk() }
+            Tool(PracticeRules.FOLLOW, 1f, Modifier.weight(1f), onAsk)
+            Tool(PracticeRules.PLAIN, 1f, Modifier.weight(1f)) { onFollowup("小白解答"); onAsk() }
         }
         Box(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(brand).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
             Text(PracticeRules.CONTINUE, color = Color.White, fontFamily = semi, fontSize = 16.sp)
@@ -774,16 +802,72 @@ private fun HintShopSheet(reduceMotion: Boolean, onClose: () -> Unit, onBuyPack:
     }
 }
 
+private enum class PracticeRewardKind { CheckIn, YellowBonus, Combo3 }
+
 @Composable
-private fun ComboCard(onClose: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color(0x660F172A)).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier.clip(RoundedCornerShape(24.dp)).background(Color.White).padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text("3 连命中", color = ink, fontFamily = semi, fontSize = 20.sp)
-            Text("继续保持手感", color = muted, fontFamily = regular, fontSize = 14.sp)
+private fun RewardCardOverlay(kind: PracticeRewardKind, xpDelta: Int, coinsDelta: Int, onClose: () -> Unit) {
+    val context = LocalContext.current
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0x660F172A)).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+        val scale = min(maxWidth.value, 430f) / 390f
+        fun d(v: Float) = (v * scale).dp
+        fun spx(v: Float) = (v * scale).sp
+        val art = remember(kind) {
+            val asset = if (kind == PracticeRewardKind.Combo3) "practice/chick.png" else if (kind == PracticeRewardKind.CheckIn) "practice/chick.png" else "practice/chick.png"
+            runCatching {
+                context.assets.open(asset).use { stream ->
+                    android.graphics.BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                }
+            }.getOrNull()
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (kind == PracticeRewardKind.YellowBonus) {
+                Box(
+                    Modifier.width(d(318f)).height(d(56f)).clip(RoundedCornerShape(d(24f))).background(Color(0xFFFEC632)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("黄心奖励！", color = Color(0xFF111827), fontFamily = semi, fontSize = spx(18f))
+                }
+                Spacer(Modifier.height(d(8f)))
+            }
+            if (kind == PracticeRewardKind.Combo3) {
+                Box(
+                    Modifier.width(d(318f)).height(d(56f)).clip(RoundedCornerShape(d(24f))).background(Color(0xFFFF5A5F)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("3连命中", color = Color.White, fontFamily = semi, fontSize = spx(18f))
+                }
+                Spacer(Modifier.height(d(8f)))
+            }
+            Column(
+                Modifier.width(d(318f)).clip(RoundedCornerShape(d(18f))).background(Color.White).padding(d(14f)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(d(8f)),
+            ) {
+                if (art != null) {
+                    Image(art, contentDescription = null, modifier = Modifier.size(d(148f)), contentScale = ContentScale.Fit)
+                }
+                Text(
+                    when (kind) {
+                        PracticeRewardKind.CheckIn -> "+1 天"
+                        PracticeRewardKind.YellowBonus -> "+1 天"
+                        PracticeRewardKind.Combo3 -> "3 连命中"
+                    },
+                    color = ink,
+                    fontFamily = semi,
+                    fontSize = spx(28f),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+                    if (xpDelta != 0) {
+                        Text("+$xpDelta 经验", color = ink, fontFamily = semi, fontSize = spx(13f), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFDCF5EC)).padding(horizontal = d(12f), vertical = d(6f)))
+                    }
+                    if (coinsDelta != 0) {
+                        Text("+$coinsDelta 金币", color = ink, fontFamily = semi, fontSize = spx(13f), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFF6DB)).padding(horizontal = d(12f), vertical = d(6f)))
+                    }
+                    if (kind == PracticeRewardKind.YellowBonus) {
+                        Text("+1 黄心", color = ink, fontFamily = semi, fontSize = spx(13f), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFECF2)).padding(horizontal = d(12f), vertical = d(6f)))
+                    }
+                }
+            }
         }
     }
 }
@@ -809,14 +893,18 @@ private fun CircleButton(onClick: () -> Unit, close: Boolean = false, size: andr
 }
 
 @Composable
-private fun Tool(label: String, onClick: () -> Unit) {
-    Text(
-        label,
-        color = ink,
-        fontFamily = semi,
-        fontSize = 13.sp,
-        modifier = Modifier.clip(RoundedCornerShape(22.dp)).background(Color.White).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
-    )
+private fun Tool(label: String, scale: Float, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .height((44f * scale).dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(Color.White)
+            .border((1f * scale).dp, Color(0xFFE4E8F5), RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = ink, fontFamily = regular, fontSize = (13f * scale).sp)
+    }
 }
 
 @Composable
@@ -828,6 +916,20 @@ private fun PendingRow(label: String, onClick: () -> Unit) {
         fontSize = 15.sp,
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White).clickable(onClick = onClick).padding(14.dp),
     )
+}
+
+@Composable
+private fun SoftNav(label: String, enabled: Boolean, scale: Float, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .height((52f * scale).dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (enabled) Color(0xFFEFEBFF) else Color(0xFFEFEBFF).copy(alpha = 0.5f))
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = if (enabled) brand else muted, fontFamily = semi, fontSize = (16f * scale).sp)
+    }
 }
 
 @Composable

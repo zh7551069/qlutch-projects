@@ -86,6 +86,19 @@ enum PracticeRemote {
         await answer(accessToken: accessToken, sessionId: sessionId, cardId: cardId, optionId: optionId, action: "judge")
     }
 
+    static func judgeBundle(accessToken: String, sessionId: String, cardId: String, optionId: String) async -> Result<PracticeAnswerBundle, String> {
+        let body = try? JSONEncoder().encode(PracticeAnswerRequest(card_id: cardId, option_id: optionId, action: "judge"))
+        guard let call = await send("POST", "/v1/knowledge/practice-sessions/\(encoded(sessionId))/answers", body, accessToken, UUID().uuidString) else {
+            return .failure("服务暂时不可用")
+        }
+        guard call.status == 200, let answer = try? JSONDecoder().decode(PracticeAnswerResponse.self, from: call.data) else {
+            return .failure(message(call.data))
+        }
+        var rewards = PracticeRewardFlags.parse(from: call.data)
+        if answer.combo_hit_3 { rewards.comboHit3 = true }
+        return .success(PracticeAnswerBundle(answer: answer, rewards: rewards))
+    }
+
     static func reveal(accessToken: String, sessionId: String, cardId: String) async -> Result<PracticeAnswerResponse, String> {
         await answer(accessToken: accessToken, sessionId: sessionId, cardId: cardId, optionId: nil, action: "reveal")
     }
@@ -155,6 +168,29 @@ private struct PracticeHTTP {
     let data: Data
 }
 
+private struct PracticeRewardFlags {
+    var checkIn = false
+    var yellowDropped = false
+    var comboHit3 = false
+
+    static func parse(from data: Data) -> PracticeRewardFlags {
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return PracticeRewardFlags() }
+        let flags = obj["rewards_flags"] as? [String: Any] ?? [:]
+        return PracticeRewardFlags(
+            checkIn: flags["check_in"] as? Bool ?? false,
+            yellowDropped: flags["yellow_dropped"] as? Bool ?? false,
+            comboHit3: flags["combo_hit_3"] as? Bool ?? false
+        )
+    }
+}
+
+private enum PracticeRewardKind { case checkIn, yellowBonus, combo3 }
+
+private struct PracticeAnswerBundle {
+    let answer: PracticeAnswerResponse
+    let rewards: PracticeRewardFlags
+}
+
 
 private enum PracticePhase { case loading, failed, question, result, solution }
 
@@ -187,6 +223,9 @@ struct PracticeFlow: View {
     @State private var focusOpen = false
     @State private var hintShopOpen = false
     @State private var comboOpen = false
+    @State private var rewardKind: PracticeRewardKind? = nil
+    @State private var lastXpDelta = 0
+    @State private var lastCoinsDelta = 0
     @State private var motion: PracticeMotionKind? = nil
     @State private var pending = ""
     @State private var elapsed = 0
@@ -390,24 +429,28 @@ struct PracticeFlow: View {
                     }
                 }
                 if !browsing && showOptions {
-                    HStack {
-                        tool(PracticeRules.hint) { Task { await askHint(session, card) } }
-                        tool(PracticeRules.answer) { Task { await reveal(session, card) } }
-                        tool(PracticeRules.solution) { Task { await openSolution(session, card) } }
-                        tool(PracticeRules.askFriend) {
-                            TopToastCenter.shared.showCapsule(PracticeRules.comingSoon)
+                    VStack(spacing: 10 * scale) {
+                        HStack(spacing: 10 * scale) {
+                            tool(PracticeRules.hint, scale: scale) { Task { await askHint(session, card) } }
+                            tool(PracticeRules.answer, scale: scale) { Task { await reveal(session, card) } }
+                        }
+                        HStack(spacing: 10 * scale) {
+                            tool(PracticeRules.solution, scale: scale) { Task { await openSolution(session, card) } }
+                            tool(PracticeRules.askFriend, scale: scale) {
+                                TopToastCenter.shared.showCapsule(PracticeRules.comingSoon)
+                            }
                         }
                     }
                 }
                 HStack(spacing: 12 * scale) {
-                    outlineNav("上一题", enabled: displayIndex > 0, scale: scale) {
+                    softNav("上一题", enabled: displayIndex > 0, scale: scale) {
                         let idx = displayIndex - 1
                         if idx >= 0 { browseIndex = idx }
                     }
-                    if stay {
-                        filledNav("下一题", enabled: true, scale: scale) { Task { await advance(session, card) } }
-                    } else {
-                        outlineNav("下一题", enabled: displayIndex < session.cards.count - 1, scale: scale) {
+                    outlineNav("下一题", enabled: stay || displayIndex < session.cards.count - 1, scale: scale) {
+                        if stay {
+                            Task { await advance(session, card) }
+                        } else {
                             let idx = displayIndex + 1
                             if idx == answerCursor { browseIndex = nil } else if idx < session.cards.count { browseIndex = idx }
                         }
@@ -496,12 +539,56 @@ struct PracticeFlow: View {
     }
 
     private var comboCard: some View {
-        ZStack {
-            Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { comboOpen = false }
-            VStack(spacing: 10) {
-                Text("3 连命中").font(qlutchFont("NotoSansSC-SemiBold", 20))
-                Text("继续保持手感").foregroundStyle(.secondary)
-            }.padding(24).background(.white, in: RoundedRectangle(cornerRadius: 24))
+        let kind = rewardKind ?? .combo3
+        return ZStack {
+            Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { comboOpen = false; rewardKind = nil }
+                .task(id: rewardKind) {
+                    try? await Task.sleep(nanoseconds: UInt64((reduceMotion ? 0.2 : 0.75) * 1_000_000_000))
+                    comboOpen = false
+                    rewardKind = nil
+                }
+            VStack(spacing: 8) {
+                if kind == .yellowBonus {
+                    Text("黄心奖励！")
+                        .font(qlutchFont("NotoSansSC-Bold", 18))
+                        .frame(width: 318, height: 56)
+                        .background(Color(red: 254/255, green: 198/255, blue: 50/255), in: RoundedRectangle(cornerRadius: 24))
+                }
+                if kind == .combo3 {
+                    Text("3连命中")
+                        .font(qlutchFont("NotoSansSC-Bold", 18))
+                        .foregroundStyle(.white)
+                        .frame(width: 318, height: 56)
+                        .background(Color(red: 1, green: 90/255, blue: 95/255), in: RoundedRectangle(cornerRadius: 24))
+                }
+                VStack(spacing: 8) {
+                    if let path = Bundle.main.path(forResource: "chick", ofType: "png", inDirectory: "PracticeRun"),
+                       let chick = UIImage(contentsOfFile: path) {
+                        Image(uiImage: chick).resizable().scaledToFit().frame(width: 148, height: 148)
+                    }
+                    Text(kind == .combo3 ? "3 连命中" : "+1 天").font(qlutchFont("NotoSansSC-Bold", 28))
+                    HStack(spacing: 8) {
+                        if lastXpDelta != 0 {
+                            Text("+\(lastXpDelta) 经验").font(qlutchFont("NotoSansSC-Bold", 13))
+                                .padding(.horizontal, 12).padding(.vertical, 6)
+                                .background(Color(red: 220/255, green: 245/255, blue: 236/255), in: Capsule())
+                        }
+                        if lastCoinsDelta != 0 {
+                            Text("+\(lastCoinsDelta) 金币").font(qlutchFont("NotoSansSC-Bold", 13))
+                                .padding(.horizontal, 12).padding(.vertical, 6)
+                                .background(Color(red: 1, green: 246/255, blue: 217/255), in: Capsule())
+                        }
+                        if kind == .yellowBonus {
+                            Text("+1 黄心").font(qlutchFont("NotoSansSC-Bold", 13))
+                                .padding(.horizontal, 12).padding(.vertical, 6)
+                                .background(Color(red: 1, green: 236/255, blue: 242/255), in: Capsule())
+                        }
+                    }
+                }
+                .frame(width: 318)
+                .padding(14)
+                .background(.white, in: RoundedRectangle(cornerRadius: 18))
+            }
         }
     }
 
@@ -521,8 +608,22 @@ struct PracticeFlow: View {
         }
     }
 
-    private func tool(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(title, action: action).font(qlutchFont("NotoSansSC-SemiBold", 13)).padding(.horizontal, 14).padding(.vertical, 10).background(.white, in: Capsule())
+    private func tool(_ title: String, scale: CGFloat = 1, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .font(qlutchFont("NotoSansSC-Regular", 13 * scale))
+            .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+            .frame(maxWidth: .infinity)
+            .frame(height: 44 * scale)
+            .background(.white, in: Capsule())
+            .overlay(Capsule().stroke(Color(red: 228/255, green: 232/255, blue: 245/255), lineWidth: 1 * scale))
+    }
+
+    private func softNav(_ title: String, enabled: Bool, scale: CGFloat, action: @escaping () -> Void) -> some View {
+        Button(title, action: action).disabled(!enabled)
+            .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
+            .foregroundStyle(enabled ? Color(red: 108/255, green: 92/255, blue: 231/255) : .secondary)
+            .frame(maxWidth: .infinity).frame(height: 52 * scale)
+            .background(Color(red: 239/255, green: 235/255, blue: 1), in: Capsule())
     }
 
     private func pendingRow(_ title: String, scale: CGFloat) -> some View {
@@ -563,26 +664,37 @@ struct PracticeFlow: View {
         if judged?.card_id == card.card_id && judged?.stay_on_card == true { return }
         busy = true
         let prevYellow = yellowHearts
-        switch await PracticeRemote.judge(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id, optionId: optionId) {
+        switch await PracticeRemote.judgeBundle(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id, optionId: optionId) {
         case .failure(let message):
             pending = message
-        case .success(let answer):
+        case .success(let bundle):
+            let answer = bundle.answer
+            let rewards = bundle.rewards
             judged = answer
             syncTop(session, answer: answer)
             if answer.requeued == true || !answer.correct { rememberedWrong.insert(card.card_id) }
             selected = Set(answer.selected_option_ids ?? [])
             elapsed = answer.elapsed_ms
+            lastXpDelta = answer.experience_delta
+            lastCoinsDelta = answer.coins_delta
             if answer.correct {
                 PracticeSound.play("correct")
                 if answer.combo >= 2 { PracticeSound.play("combo") }
-                if (answer.yellow_heart_count ?? 0) > prevYellow { motion = .yellowHeart }
+                if (answer.yellow_heart_count ?? 0) > prevYellow || rewards.yellowDropped { motion = .yellowHeart }
+                if rewards.comboHit3 || answer.combo_hit_3 {
+                    rewardKind = .combo3
+                    comboOpen = true
+                    motion = .bullseye
+                } else if rewards.yellowDropped || (answer.yellow_heart_count ?? 0) > prevYellow {
+                    rewardKind = .yellowBonus
+                    comboOpen = true
+                } else if rewards.checkIn {
+                    rewardKind = .checkIn
+                    comboOpen = true
+                }
             } else {
                 PracticeSound.play("wrong")
                 await PracticeSound.vibrateWrong()
-            }
-            if answer.combo_hit_3 {
-                comboOpen = true
-                motion = .bullseye
             }
             focusOpen = answer.session_status == PracticeSessionStatusFocusExhausted
             if answer.session_status == PracticeSessionStatusCompleted {
