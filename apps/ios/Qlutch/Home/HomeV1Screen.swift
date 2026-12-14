@@ -544,7 +544,7 @@ struct HomeV1Screen: View {
                 SidebarEntry(
                     title: "邀请好友来Qlutch",
                     subtitle: "每邀请一位好友得 1,000 金币",
-                    onClick: { raise("邀请好友只留入口，分享链路不在本包"); setDrawer(false) },
+                    onClick: { ShareFlowCenter.shared.openInvite(); setDrawer(false) },
                     icon: AnyView(
                         PublicIconMark(icon: .Share)
                             .frame(width: 18 * scale, height: 18 * scale)

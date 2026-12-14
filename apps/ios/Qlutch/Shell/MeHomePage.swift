@@ -113,7 +113,7 @@ struct MeHomePage: View {
                 }
             }
             HStack {
-                ShellPrimaryButton(label: "查找好友") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
+                ShellPrimaryButton(label: "查找好友") { ShareFlowCenter.shared.openFind() }
                 IconButton(mark: "✎") { place = .edit }
                 IconButton(mark: "↗") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
             }
@@ -146,7 +146,7 @@ struct MeHomePage: View {
                 ink("邀请好友", "NotoSansSC-ExtraBold", 16)
                 ink("1,000", "NotoSansSC-ExtraBold", 28)
                 muted("每次邀请一位好友，即可获得 1,000 枚免费金币")
-                ShellPrimaryButton(label: "邀请好友") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
+                ShellPrimaryButton(label: "邀请好友") { ShareFlowCenter.shared.openInvite() }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -312,7 +312,7 @@ struct MeHomePage: View {
             }.padding(16).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 18)).padding(.horizontal, 16)
             let scale = PublicScale.of(tabContentWidth)
             GroupedListSection(scale: scale) {
-                GroupedListRow(title: "邀请好友", trailing: .Chevron, subtitle: "每邀请一位好友，即可获得 1,000 金币", showLeading: false, scale: scale, onClick: { TopToastCenter.shared.showCapsule(ShellCopy.pending) })
+                GroupedListRow(title: "邀请好友", trailing: .Chevron, subtitle: "每邀请一位好友，即可获得 1,000 金币", showLeading: false, scale: scale, onClick: { ShareFlowCenter.shared.openInvite() })
                 GroupedListRow(title: "联系我们", trailing: .Chevron, showLeading: false, scale: scale, onClick: { place = .contact })
                 GroupedListRow(title: "帮助", trailing: .Chevron, showLeading: false, scale: scale, onClick: { TopToastCenter.shared.showCapsule(ShellCopy.pending) })
                 GroupedListRow(title: "加入我们的 Discord", trailing: .Chevron, showLeading: false, showDivider: false, scale: scale, onClick: { TopToastCenter.shared.showCapsule(ShellCopy.pending) })

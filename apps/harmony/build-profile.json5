@@ -7,7 +7,7 @@
         "compatibleSdkVersion": "26.0.0",
         "targetSdkVersion": "26.0.0",
         "runtimeOS": "HarmonyOS",
-        "bundleName": "dev.qlutch.app",
+        "bundleName": "cn.com.qlutch.app",
         "bundleType": "app",
         "buildOption": {
           "arkOptions": {
@@ -22,7 +22,7 @@
         "compatibleSdkVersion": "26.0.0",
         "targetSdkVersion": "26.0.0",
         "runtimeOS": "HarmonyOS",
-        "bundleName": "dev.qlutch.app",
+        "bundleName": "cn.com.qlutch.app",
         "bundleType": "app",
         "buildOption": {
           "arkOptions": {

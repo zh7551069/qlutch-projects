@@ -320,39 +320,15 @@ struct PackHomePage: View {
     }
 
     private var shareSheet: some View {
-        ShellSheet(tall: true, onDismiss: { open(.none) }, onClose: { open(.none) }, title: "分享知识包") {
-            Text("金字塔原理").font(qlutchFont("NotoSansSC-ExtraBold", 16))
-            Text("71 张").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
-            Text("分享时允许编辑").font(qlutchFont("NotoSansSC-SemiBold", 15))
-            HStack {
-                ForEach(["复制链接", "显示二维码", "发消息", "分享到…"], id: \.self) { label in
-                    Button(label) {
-                        guard ShellRules.canOpenPack(selectedId) else { return }
-                        Task { await submit("/v1/knowledge/packs/\(selectedId)/shares", KnowledgePackShareRequest(permission: allowEdit ? "edit" : "view")) }
-                    }.font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.brand).buttonStyle(.plain)
-                    if label != "分享到…" { Spacer() }
-                }
-            }
-            Text("搜索好友或群组").foregroundStyle(ShellTone.muted)
-            Text("好友").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
-            sharePerson("林小夏", "")
-            sharePerson("阿哲", "")
-            Text("通讯录").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
-            sharePerson("小周", "7 位共同好友")
-            sharePerson("陈默", "")
-        }
-    }
-
-    private func sharePerson(_ name: String, _ sub: String) -> some View {
-        HStack {
-            Text(String(name.prefix(1))).frame(width: 40, height: 40).background(ShellTone.chip).clipShape(Circle())
-            VStack(alignment: .leading) {
-                Text(name).font(qlutchFont("NotoSansSC-ExtraBold", 15))
-                if !sub.isEmpty { Text(sub).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted) }
-            }
-            Spacer()
-            Button("分享") { pending() }.foregroundStyle(ShellTone.brand).buttonStyle(.plain)
-        }.frame(height: 56)
+        let deck = loadedMine.first { $0.packId == selectedId }
+        return SharePackSheet(
+            request: SharePackRequest(
+                title: deck?.title ?? "金字塔原理",
+                sheets: deck?.sheets ?? "71 张卡片",
+                packId: selectedId
+            ),
+            onClose: { open(.none) }
+        )
     }
 
     private var moveSheet: some View {

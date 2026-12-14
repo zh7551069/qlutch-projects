@@ -266,7 +266,7 @@ struct FriendsPage: View {
             Text("你可以与相互关注的好友学习、聊天、PK")
                 .font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(ShellTone.muted).multilineTextAlignment(.center)
             ShellPrimaryButton(label: "创建学习组") { go(.create) }.padding(.top, 8)
-            ShellSecondaryButton(label: "查找朋友") { findExpanded = false; go(.find) }
+            ShellSecondaryButton(label: "查找好友") { findExpanded = false; go(.find) }
         }
         .padding(16)
     }
@@ -286,58 +286,7 @@ struct FriendsPage: View {
     }
 
     private var findBody: some View {
-        let people = findExpanded ? invitesCollapsed + invitesMore : invitesCollapsed
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    IconButton(mark: "‹") { go(.entry) }
-                    Text("查找朋友").font(qlutchFont("NotoSansSC-ExtraBold", 20)).foregroundStyle(ShellTone.ink)
-                }.padding(.horizontal, 8).frame(height: 56)
-                HStack {
-                    ForEach(["复制链接", "显示二维码", "短信", "分享到"], id: \.self) { label in
-                        Button {
-                            Task {
-                                let link = await ShellRemote.inviteLink(bearer: accessToken)
-                                guard link.ok, let url = link.value?.url else { raise(link.message); return }
-                                if label == "复制链接" { UIPasteboard.general.string = url }
-                                else if label == "短信" { if let sms = URL(string: "sms:&body=\(url.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? url)") { await UIApplication.shared.open(sms) } }
-                                else if label == "分享到" { raise(url)}
-                                else { raise(link.value?.qr_payload ?? url)}
-                            }
-                        } label: {
-                            VStack {
-                                Text(String(label.prefix(1))).frame(width: 48, height: 48).background(Color.white).clipShape(Circle()).overlay(Circle().stroke(ShellTone.line, lineWidth: 1.5))
-                                Text(label).font(qlutchFont("NotoSansSC-Regular", 11)).foregroundStyle(ShellTone.muted)
-                            }
-                        }.buttonStyle(.plain)
-                        if label != "分享到" { Spacer() }
-                    }
-                }.padding(.horizontal, 16)
-                Text("查找好友").font(qlutchFont("NotoSansSC-ExtraBold", 16)).padding(.horizontal, 16).padding(.top, 12)
-                Text("剩余邀请 3/3").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted).padding(.horizontal, 16)
-                ForEach(people) { person in
-                    PersonCard(
-                        layout: .ListRow,
-                        name: person.name,
-                        subtitle: person.mutual,
-                        ctaLabel: "邀请",
-                        scale: PublicScale.of(tabContentWidth),
-                        onCta: { raise("找不到对应内容") }
-                    ) {
-                        Text(String(person.name.prefix(1)))
-                            .font(qlutchFont("NotoSansSC-ExtraBold", 16))
-                            .foregroundStyle(ShellTone.ink)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(ShellTone.chip)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                if !findExpanded {
-                    Button("查看另外 12 人") { findExpanded = true }
-                        .font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.brand).padding(16)
-                }
-            }
-        }
+        FindFriendsPage(accessToken: accessToken, onClose: { go(.entry) })
     }
 
     private var createSheet: some View {

@@ -37,12 +37,12 @@ androidComponents {
 }
 
 android {
-    namespace = "dev.qlutch.app"
+    namespace = "cn.com.qlutch.app"
     compileSdk = libs.versions.compileSdk.get().toInt()
     compileSdkMinor = libs.versions.compileSdkMinor.get().toInt()
 
     defaultConfig {
-        applicationId = "dev.qlutch.app"
+        applicationId = "cn.com.qlutch.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         // Visible name is SemVer X.Y.Z with no suffix. versionCode is
@@ -132,5 +132,6 @@ dependencies {
     implementation(libs.camera.core)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
+    implementation(libs.zxing.core)
     testImplementation(libs.junit)
 }

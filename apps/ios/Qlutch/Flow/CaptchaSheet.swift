@@ -44,13 +44,13 @@ struct CaptchaSheet: View {
         PublicSheet(
             onDismiss: { if !busy { onDismiss() } },
             onClose: { if !busy { onDismiss() } },
-            bottomInset: keyboardOverlap,
             title: AnyView(
                 Text("安全验证")
                     .font(qlutchFont("NotoSansSC-SemiBold", 17))
                     .foregroundStyle(QlutchTone.ink)
                     .frame(maxWidth: .infinity, alignment: .center)
-            )
+            ),
+            bottomInset: keyboardOverlap
         ) {
             VStack(spacing: 0) {
                 Text("为避免频繁发送短信，请先完成图形验证")

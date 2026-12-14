@@ -20,6 +20,7 @@ struct RootView: View {
             phaseBody
             TopToastHost()
         }
+        .task(id: accessToken) { ShareFlowCenter.shared.accessToken = accessToken }
         .onOpenURL { url in
             if let id = PackLink.parse(url) {
                 pendingPack = id
@@ -196,6 +197,8 @@ struct RootView: View {
             if !homeDrawer && !homeImport && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil && !hidesDock {
                 tabFooter
             }
+            ShareFlowHost()
+                .zIndex(9)
         }
         .onChange(of: tab) { _, next in
             if next != .home {

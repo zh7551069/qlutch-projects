@@ -189,7 +189,7 @@ struct LiveHomePage: View {
                 .background(row.selfRow ? ShellTone.mint : Color.white)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
             }
-            ShellSecondaryButton(label: "查找好友") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
+            ShellSecondaryButton(label: "查找好友") { ShareFlowCenter.shared.openFind() }
         }
         .padding(.horizontal, 16)
     }

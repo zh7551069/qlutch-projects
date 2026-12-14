@@ -737,7 +737,13 @@ struct PackPage: View {
 
     private func shareButton(_ scale: CGFloat) -> some View {
         ActionButton(type: .Secondary, label: PackPageLogic.share, scale: scale, action: {
-            TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed)
+            ShareFlowCenter.shared.openPackShare(
+                SharePackRequest(
+                    title: snap.title.isEmpty ? "金字塔原理" : snap.title,
+                    sheets: "\(snap.cards.count) 张卡片",
+                    packId: packId
+                )
+            )
         }) {
             glyph(.share, PublicTone.ink)
         }
