@@ -1851,19 +1851,25 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
     Box(Modifier.padding(horizontal = px(16f)).fillMaxWidth().height(px(1f)).background(MeV2Tone.divider))
     if (!customTab) {
         Spacer(Modifier.height(px(16f)))
-        Column(verticalArrangement = Arrangement.spacedBy(px(12f))) {
+        // 原始 APP（08）：滚动裁切容器可见 ≈4.5 行（网格区占 44.41%H）；圆形头像格 Ø67.8（17.38%W），
+        // 左右边距 34.7（8.89%W，内容区已缩 20 → 再缩 14.7）、列节距 84.4（gap 16.6）、行节距 84.7（gap 16.9）。
+        Box(Modifier.fillMaxWidth().height(px(374.8f)).verticalScroll(rememberScrollState())) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = px(14.7f)),
+                verticalArrangement = Arrangement.spacedBy(px(16.9f)),
+            ) {
             meAvatarGrid.chunked(4).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(px(14f))) {
+                Row(horizontalArrangement = Arrangement.spacedBy(px(16.6f))) {
                     row.forEach { slug ->
                         val selected = slug != null && picked == slug
                         Box(
                             rememberQuietClick { if (slug != null) picked = slug }
-                                .requiredSize(px(78f))
-                                .clip(RoundedCornerShape(px(18f)))
+                                .requiredSize(px(67.8f))
+                                .clip(CircleShape)
                                 .background(MeV2Tone.iconCircle)
                                 .then(
                                     if (selected) {
-                                        Modifier.border(px(2f), ShellTone.ink, RoundedCornerShape(px(18f)))
+                                        Modifier.border(px(2f), ShellTone.ink, CircleShape)
                                     } else {
                                         Modifier
                                     },
@@ -1875,7 +1881,7 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
                                 Image(
                                     painterResource(res),
                                     contentDescription = null,
-                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(px(18f))),
+                                    modifier = Modifier.fillMaxSize().clip(CircleShape),
                                     contentScale = ContentScale.Crop,
                                 )
                             }
@@ -1896,25 +1902,28 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
                     }
                 }
             }
+            }
         }
         Spacer(Modifier.height(px(16f)))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(px(19f))) {
+        // 原始 APP（08）：色点 Ø39（10%W，figma 32）；节距 52.5（gap 13.5）；选中同尺寸加环。
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(px(13.5f))) {
             meAvatarPalette.forEachIndexed { index, color ->
                 val selected = pickedColor == index
                 Box(contentAlignment = Alignment.Center) {
                     if (selected) {
                         Box(
                             Modifier
-                                .requiredSize(px(40f))
+                                .requiredSize(px(47f))
                                 .clip(CircleShape)
                                 .background(color ?: Color.White)
                                 .then(if (color == null) Modifier.border(px(1.5f), MeV2Tone.fieldBorder, CircleShape) else Modifier),
                         )
-                        Box(Modifier.requiredSize(px(36f)).clip(CircleShape).background(Color.White))
+                        Box(Modifier.requiredSize(px(43f)).clip(CircleShape).background(Color.White))
+                        Box(Modifier.requiredSize(px(39f)).clip(CircleShape).background(color ?: Color.White))
                     } else {
                         Box(
                             Modifier
-                                .requiredSize(px(32f))
+                                .requiredSize(px(39f))
                                 .clip(CircleShape)
                                 .background(color ?: Color.White)
                                 .then(
@@ -1929,12 +1938,12 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
                     if (selected) {
                         Box(
                             rememberQuietClick { pickedColor = index }
-                                .requiredSize(px(40f)),
+                                .requiredSize(px(47f)),
                         )
                     } else {
                         Box(
                             rememberQuietClick { pickedColor = index }
-                                .requiredSize(px(32f)),
+                                .requiredSize(px(39f)),
                         )
                     }
                 }

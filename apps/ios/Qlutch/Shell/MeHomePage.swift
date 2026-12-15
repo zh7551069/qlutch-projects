@@ -888,20 +888,27 @@ struct MeHomePage: View {
             if !avatarCustom {
                 Spacer().frame(height: 16)
                 let items = avatarGridItems
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(0..<(items.count + 3) / 4, id: \.self) { row in
-                        HStack(spacing: 12) {
-                            ForEach(0..<4, id: \.self) { column in
-                                let index = row * 4 + column
-                                if index < items.count {
-                                    avatarCell(items[index])
+                // 原始 APP（08）：滚动裁切容器可见 ≈4.5 行（网格区占 44.41%H）；圆形头像格 Ø67.8（17.38%W），
+                // 左右边距 34.7（8.89%W，内容区已缩 20 → 再缩 14.7）、列节距 84.4（gap 16.6）、行节距 84.7（gap 16.9）。
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 16.9) {
+                        ForEach(0..<(items.count + 3) / 4, id: \.self) { row in
+                            HStack(spacing: 16.6) {
+                                ForEach(0..<4, id: \.self) { column in
+                                    let index = row * 4 + column
+                                    if index < items.count {
+                                        avatarCell(items[index])
+                                    }
                                 }
                             }
                         }
                     }
+                    .padding(.horizontal, 14.7)
                 }
+                .frame(height: 374.8)
                 Spacer().frame(height: 16)
-                HStack(spacing: 19) {
+                // 原始 APP（08）：色点 Ø39（10%W，figma 32）；节距 52.5（gap 13.5）；选中同尺寸加环。
+                HStack(spacing: 13.5) {
                     ForEach(Array(avatarPalette.enumerated()), id: \.offset) { index, color in
                         avatarColorDot(index: index, color: color)
                     }
@@ -961,12 +968,12 @@ struct MeHomePage: View {
 
     private func avatarCell(_ slug: String?) -> some View {
         let selected = slug != nil && avatarPick == slug
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let shape = Circle()
         return ZStack(alignment: .bottomTrailing) {
             shape.fill(MeV2Tone.iconCircle)
             if let slug {
                 ZooFaceImage(slug: slug)
-                    .frame(width: 78, height: 78)
+                    .frame(width: 67.8, height: 67.8)
                     .clipShape(shape)
             }
             if selected {
@@ -978,7 +985,7 @@ struct MeHomePage: View {
                 .offset(x: -2, y: -2)
             }
         }
-        .frame(width: 78, height: 78)
+        .frame(width: 67.8, height: 67.8)
         .overlay(shape.stroke(selected ? ShellTone.ink : Color.clear, lineWidth: 2))
         .contentShape(Rectangle())
         .onTapGesture {
@@ -988,7 +995,7 @@ struct MeHomePage: View {
 
     private func avatarColorDot(index: Int, color: UInt32?) -> some View {
         let selected = avatarColor == index
-        let outer = selected ? CGFloat(40) : 32
+        let outer = selected ? CGFloat(47) : 39
         return ZStack {
             Circle()
                 .fill(color.map { Color(meHex: $0) } ?? Color.white)
@@ -997,10 +1004,13 @@ struct MeHomePage: View {
                     Circle().stroke(color == nil ? MeV2Tone.fieldBorder : Color.clear, lineWidth: 1.5)
                 )
             if selected {
-                Circle().fill(Color.white).frame(width: 36, height: 36)
+                Circle().fill(Color.white).frame(width: 43, height: 43)
+                Circle()
+                    .fill(color.map { Color(meHex: $0) } ?? Color.white)
+                    .frame(width: 39, height: 39)
             }
         }
-        .frame(width: 40, height: 40)
+        .frame(width: 47, height: 47)
         .contentShape(Rectangle())
         .onTapGesture { avatarColor = index }
     }
