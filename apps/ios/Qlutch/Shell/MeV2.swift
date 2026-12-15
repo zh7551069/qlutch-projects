@@ -136,7 +136,7 @@ struct MeSectionLabel: View {
             .font(meFont("NotoSansSC-SemiBold", 14))
             .foregroundStyle(ShellTone.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .padding(.vertical, 4)
     }
 }
@@ -203,20 +203,20 @@ struct MeSettingRow: View {
                 }
             }
             .padding(.horizontal, 16)
-            .frame(height: 65)
+            .frame(height: 77.5)
             .contentShape(Rectangle())
             .onTapGesture { row.onClick?() }
             if showDivider {
+                // 原始 APP：分隔线通栏（figma 稿两侧各内缩 16pt）。
                 Rectangle()
                     .fill(MeV2Tone.divider)
                     .frame(height: 1)
-                    .padding(.horizontal, 16)
             }
         }
     }
 }
 
-/// 开关 48×28 r14：开=teal，关=灰，白色滑块带投影。
+/// 开关 50×32：开=teal，关=灰，白色滑块带投影（原始 APP 实测 50×32）。
 struct MeToggle: View {
     let on: Bool
     let onChange: (Bool) -> Void
@@ -226,11 +226,11 @@ struct MeToggle: View {
             Capsule().fill(on ? MeV2Tone.toggleOn : MeV2Tone.toggleOff)
             Circle()
                 .fill(Color.white)
-                .frame(width: 24, height: 24)
+                .frame(width: 28, height: 28)
                 .shadow(color: Color(meHex: 0x0F172A, alpha: 0.16), radius: 1, x: 0, y: 1)
                 .padding(.horizontal, 2)
         }
-        .frame(width: 48, height: 28)
+        .frame(width: 50, height: 32)
         .contentShape(Rectangle())
         .onTapGesture { onChange(!on) }
         .accessibilityAddTraits(.isButton)

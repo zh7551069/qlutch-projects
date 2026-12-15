@@ -75,13 +75,14 @@ internal object MeV2Spec {
     const val navRadius = 20
     const val cardRadius = 20
     const val planRadius = 24
-    const val rowHeight = 65
+    const val rowHeight = 77.5f
     const val iconCircle = 36
     const val iconRadius = 18
     const val iconGlyph = 18
-    const val toggleW = 48
-    const val toggleH = 28
-    const val toggleKnob = 24
+    // 原始 APP 实测（2026-12-16 对比报告）：开关 50×32（figma 48×28）。
+    const val toggleW = 50
+    const val toggleH = 32
+    const val toggleKnob = 28
     const val radioSize = 22
     const val buttonHeight = 52
     const val buttonRadius = 26
@@ -273,7 +274,7 @@ internal class MeRowData(
     val danger: Boolean = false,
 )
 
-/** 设置行：36 图标圆 + 16 bold 标题（+12 灰副标/值）+ 右侧 chevron/值/开关，65 行高。 */
+/** 设置行：36 图标圆 + 16 bold 标题（+12 灰副标/值）+ 右侧 chevron/值/开关；原始 APP 行距 77.5（figma 稿 65），分隔线通栏。 */
 @Composable
 internal fun MeSettingRow(
     row: MeRowData,
@@ -320,9 +321,9 @@ internal fun MeSettingRow(
         }
     }
     if (showDivider) {
+        // 原始 APP：分隔线通栏（figma 稿两侧各内缩 16pt）。
         Box(
             Modifier
-                .padding(horizontal = px(MeV2Spec.pageInset.toFloat()))
                 .fillMaxWidth()
                 .height(px(1f))
                 .background(MeV2Tone.divider),
@@ -330,14 +331,14 @@ internal fun MeSettingRow(
     }
 }
 
-/** 开关 48×28 r14：开=teal，关=灰，白色滑块带投影。 */
+/** 开关 50×32 r16：开=teal，关=灰，白色滑块带投影（原始 APP 实测 50×32）。 */
 @Composable
 internal fun MeToggle(on: Boolean, onChange: (Boolean) -> Unit, contentWidthDp: Float) {
     fun px(d: Float) = meDesignDp(d, contentWidthDp).dp
     Box(
         Modifier
             .requiredSize(px(MeV2Spec.toggleW.toFloat()), px(MeV2Spec.toggleH.toFloat()))
-            .clip(RoundedCornerShape(px(14f)))
+            .clip(RoundedCornerShape(px(16f)))
             .background(if (on) MeV2Tone.toggleOn else MeV2Tone.toggleOff)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -410,14 +411,14 @@ internal fun MePrimaryButton(
     )
 }
 
-/** 小节标题（14 bold，左缩进 20）。 */
+/** 小节标题（14 bold，左缩进 16：原始 APP 节标题与卡片左缘平齐）。 */
 @Composable
 internal fun MeSectionLabel(label: String, contentWidthDp: Float) {
     Text(
         label,
         style = MeV2Type.groupLabel(contentWidthDp),
         modifier = Modifier
-            .padding(horizontal = meDesignDp(20f, contentWidthDp).dp)
+            .padding(horizontal = meDesignDp(16f, contentWidthDp).dp)
             .padding(vertical = meDesignDp(4f, contentWidthDp).dp),
     )
 }

@@ -611,7 +611,8 @@ struct MeHomePage: View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer().frame(height: 8)
             MePlanCard(onPending: pending)
-            Spacer().frame(height: 14)
+            // 原始 APP：方案卡→快捷卡 31pt（figma 稿 14pt）。
+            Spacer().frame(height: 31)
 
             VStack(spacing: 0) {
                 MeSettingRow(row: MeRowData(icon: .gift, title: "邀请好友", subtitle: "每邀请一位好友，即可获得 1,000 金币", onClick: { ShareFlowCenter.shared.openInvite() }))
@@ -654,14 +655,15 @@ struct MeHomePage: View {
             .meCard(radius: 20)
             .padding(.horizontal, 16)
 
-            Spacer().frame(height: 20)
+            // 原始 APP：删除卡→法务链接 47.9pt（figma 稿 26pt）、页底留白 83.3pt（figma 稿 49pt）。
+            Spacer().frame(height: 48)
             VStack(spacing: 24) {
                 MeFooterLink(label: "隐私政策", onClick: pending)
                 MeFooterLink(label: "使用条款", onClick: pending)
                 MeFooterLink(label: "恢复购买", onClick: pending)
             }
             .frame(maxWidth: .infinity)
-            .padding(.bottom, 24)
+            .padding(.bottom, 58)
         }
     }
 
@@ -709,7 +711,8 @@ struct MeHomePage: View {
             }
             .meCard(radius: 20)
             .padding(.horizontal, 16)
-            Spacer().frame(height: 12)
+            // 原始 APP：创作者卡→应用信息标题 0.0976W≈38pt（字形口径），figma 稿 8pt。
+            Spacer().frame(height: 30)
             MeSectionLabel(label: "应用信息")
             VStack(spacing: 0) {
                 let rows = meAppInfoRows(userId: account.userId, versionName: versionName, versionCode: versionCode)
@@ -2038,10 +2041,10 @@ private struct MeProfileRow: View {
 
 private struct MeCardDivider: View {
     var body: some View {
+        // 原始 APP：键值行分隔线通栏（figma 稿两侧内缩 16pt）。
         Rectangle()
             .fill(MeV2Tone.divider)
             .frame(height: 1)
-            .padding(.horizontal, 16)
     }
 }
 
@@ -2173,7 +2176,8 @@ private struct MeInfoRow: View {
             }
         }
         .padding(.horizontal, 16)
-        .frame(height: 52)
+        // 原始 APP：键值行距 0.1675W=65.3pt（figma 稿 52pt）。
+        .frame(height: 65.3)
     }
 }
 

@@ -1217,9 +1217,9 @@ private fun EditBody(
 
 @Composable
 private fun MeCardDivider(contentWidthDp: Float) {
+    // 原始 APP：键值行分隔线通栏（figma 稿两侧内缩 16pt）。
     Box(
         Modifier
-            .padding(horizontal = meDesignDp(16f, contentWidthDp).dp)
             .fillMaxWidth()
             .height(meDesignDp(1f, contentWidthDp).dp)
             .background(MeV2Tone.divider),
@@ -1295,7 +1295,8 @@ private fun SettingsBody(
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     Spacer(Modifier.height(px(8f)))
     MePlanCard(contentWidthDp, onPending)
-    Spacer(Modifier.height(px(14f)))
+    // 原始 APP：方案卡→快捷卡 31pt（figma 稿 14pt）。
+    Spacer(Modifier.height(px(31f)))
     MeCard(contentWidthDp, Modifier.padding(horizontal = px(16f))) {
         Column {
             MeSettingRow(
@@ -1340,9 +1341,10 @@ private fun SettingsBody(
             showDivider = false,
         )
     }
-    Spacer(Modifier.height(px(20f)))
+    // 原始 APP：删除卡→法务链接 47.9pt（figma 稿 26pt）、页底留白 83.3pt（figma 稿 49pt）。
+    Spacer(Modifier.height(px(48f)))
     Column(
-        Modifier.fillMaxWidth().padding(bottom = px(24f)),
+        Modifier.fillMaxWidth().padding(bottom = px(58f)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(px(24f)),
     ) {
@@ -1468,7 +1470,8 @@ private fun AccountBody(
     MeCard(contentWidthDp, Modifier.padding(horizontal = px(16f))) {
         MeSettingRow(MeRowData(icon = MeIcon.Ticket, title = "创作者设置", onClick = onCreator), contentWidthDp, showDivider = false)
     }
-    Spacer(Modifier.height(px(12f)))
+    // 原始 APP：创作者卡→应用信息标题 0.0976W≈38pt（字形口径），figma 稿 8pt。
+    Spacer(Modifier.height(px(30f)))
     MeSectionLabel("应用信息", contentWidthDp)
     MeCard(contentWidthDp, Modifier.padding(horizontal = px(16f))) {
         Column {
@@ -1486,7 +1489,8 @@ private fun AccountBody(
 private fun MeInfoRow(contentWidthDp: Float, row: MeInfoRow, onPending: () -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     Row(
-        Modifier.fillMaxWidth().height(px(52f)).padding(horizontal = px(16f)),
+        // 原始 APP：键值行距 0.1675W=65.3pt（figma 稿 52pt）。
+        Modifier.fillMaxWidth().height(px(65.3f)).padding(horizontal = px(16f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(row.key, style = MeV2Type.infoKey(contentWidthDp), modifier = Modifier.weight(1f))
