@@ -1122,7 +1122,7 @@ struct MeHomePage: View {
 
     private var typeSheet: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Spacer().frame(height: 8)
+            Spacer().frame(height: 6)
             ForEach(Array(MeHomeRules.typeSizes.enumerated()), id: \.offset) { index, size in
                 HStack(spacing: 0) {
                     Text(MeHomeRules.typeLabel(size))
@@ -1147,11 +1147,11 @@ struct MeHomePage: View {
     private var phoneSheet: some View {
         let region = account.regionCode.isEmpty ? "+86" : account.regionCode
         return VStack(alignment: .leading, spacing: 0) {
-            Spacer().frame(height: 12)
+            Spacer().frame(height: 4)
             Text("请输入新的手机号。我们会发一条验证码到你的手机，用来确认这是你的号码。")
                 .font(meFont("NotoSansSC-Regular", 15))
                 .foregroundStyle(ShellTone.muted)
-            Spacer().frame(height: 12)
+            Spacer().frame(height: 10)
             HStack(spacing: 8) {
                 HStack(spacing: 4) {
                     Text("🇨🇳").font(.system(size: 16))
@@ -1163,10 +1163,10 @@ struct MeHomePage: View {
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 MeField($phoneDraft, "")
             }
-            Spacer().frame(height: 16)
+            Spacer().frame(height: 12)
             MePrimaryButton("发送验证码", enabled: !phoneDraft.isEmpty, action: pending)
-            Spacer().frame(height: 14)
-            VStack(spacing: 4) {
+            Spacer().frame(height: 8)
+            VStack(spacing: 2) {
                 Button(action: pending) {
                     Text("移除手机号")
                         .font(meFont("NotoSansSC-SemiBold", 16))
@@ -1199,19 +1199,19 @@ struct MeHomePage: View {
 
     private var editEmailSheet: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Spacer().frame(height: 12)
+            Spacer().frame(height: 6)
             Text("当前邮箱地址")
                 .font(meFont("NotoSansSC-SemiBold", 13))
                 .foregroundStyle(ShellTone.muted)
-            Spacer().frame(height: 8)
+            Spacer().frame(height: 4)
             MeField(.constant("已绑定邮箱"), "", readOnly: true)
-            Spacer().frame(height: 12)
+            Spacer().frame(height: 6)
             Text("新邮箱地址")
                 .font(meFont("NotoSansSC-SemiBold", 13))
                 .foregroundStyle(ShellTone.muted)
-            Spacer().frame(height: 8)
+            Spacer().frame(height: 4)
             MeField($emailDraft, "请输入新邮箱")
-            Spacer().frame(height: 16)
+            Spacer().frame(height: 12)
             MePrimaryButton("发送确认链接", action: pending)
         }
     }
@@ -1229,7 +1229,7 @@ struct MeHomePage: View {
 
     private func passwordSheet(changing: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Spacer().frame(height: 12)
+            Spacer().frame(height: 6)
             if changing {
                 Text("请输入当前密码，并设置新密码。")
                     .font(meFont("NotoSansSC-Regular", 15))

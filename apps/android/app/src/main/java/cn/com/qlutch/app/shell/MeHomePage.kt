@@ -2025,7 +2025,7 @@ private fun LanguageSheet(contentWidthDp: Float, locale: String, onLocale: (Stri
 @Composable
 private fun TypeSheet(contentWidthDp: Float, current: TypeSize, onType: (TypeSize) -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
-    Spacer(Modifier.height(px(8f)))
+    Spacer(Modifier.height(px(6f)))
     MeHomeRules.typeSizes.forEachIndexed { index, size ->
         Row(
             rememberQuietClick { onType(size) }
@@ -2048,9 +2048,9 @@ private fun TypeSheet(contentWidthDp: Float, current: TypeSize, onType: (TypeSiz
 private fun PhoneSheet(contentWidthDp: Float, region: String, onPending: () -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     var number by remember { mutableStateOf("") }
-    Spacer(Modifier.height(px(12f)))
+    Spacer(Modifier.height(px(4f)))
     Text("请输入新的手机号。我们会发一条验证码到你的手机，用来确认这是你的号码。", style = MeV2Type.body(contentWidthDp))
-    Spacer(Modifier.height(px(12f)))
+    Spacer(Modifier.height(px(10f)))
     Row(horizontalArrangement = Arrangement.spacedBy(px(8f)), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
@@ -2071,18 +2071,18 @@ private fun PhoneSheet(contentWidthDp: Float, region: String, onPending: () -> U
             MeField(number, "", contentWidthDp, onValue = { number = it })
         }
     }
-    Spacer(Modifier.height(px(16f)))
+    Spacer(Modifier.height(px(12f)))
     MePrimaryButton("发送验证码", contentWidthDp, enabled = number.isNotEmpty()) {
         onPending()
     }
-    Spacer(Modifier.height(px(14f)))
+    Spacer(Modifier.height(px(8f)))
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             "移除手机号",
             style = meStyle(meSc, FontWeight.Bold, 16, 22, ShellTone.muted, contentWidthDp),
             modifier = rememberQuietClick(onPending),
         )
-        Spacer(Modifier.height(px(4f)))
+        Spacer(Modifier.height(px(2f)))
         Text(
             "请先添加密码、Google 或 Apple 登录，再移除手机号。",
             style = meStyle(meSc, FontWeight.Normal, 13, 20, ShellTone.muted, contentWidthDp),
@@ -2107,15 +2107,15 @@ private fun AddEmailSheet(contentWidthDp: Float, onSent: () -> Unit) {
 private fun EditEmailSheet(contentWidthDp: Float, onPending: () -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     var text by remember { mutableStateOf("") }
-    Spacer(Modifier.height(px(12f)))
+    Spacer(Modifier.height(px(6f)))
     Text("当前邮箱地址", style = MeV2Type.labelSm(contentWidthDp))
-    Spacer(Modifier.height(px(8f)))
+    Spacer(Modifier.height(px(4f)))
     MeField("已绑定邮箱", "", contentWidthDp, readOnly = true, onValue = {})
-    Spacer(Modifier.height(px(12f)))
+    Spacer(Modifier.height(px(6f)))
     Text("新邮箱地址", style = MeV2Type.labelSm(contentWidthDp))
-    Spacer(Modifier.height(px(8f)))
+    Spacer(Modifier.height(px(4f)))
     MeField(text, "请输入新邮箱", contentWidthDp, onValue = { text = it })
-    Spacer(Modifier.height(px(16f)))
+    Spacer(Modifier.height(px(12f)))
     MePrimaryButton("发送确认链接", contentWidthDp) { onPending() }
 }
 
@@ -2141,7 +2141,7 @@ private fun PasswordSheet(
     var first by remember { mutableStateOf("") }
     var second by remember { mutableStateOf("") }
     var current by remember { mutableStateOf("") }
-    Spacer(Modifier.height(px(12f)))
+    Spacer(Modifier.height(px(6f)))
     if (changing) {
         Text("请输入当前密码，并设置新密码。", style = MeV2Type.body(contentWidthDp))
         Spacer(Modifier.height(px(12f)))
