@@ -115,32 +115,14 @@ extension View {
             .shadow(color: Color(meHex: 0x0F172A, alpha: 0.03), radius: 0, x: 0, y: 1)
     }
 }
-
-/// 二级页导航：56 高，左 40×40 r20 浅灰圆返回钮（18px 左箭头），标题整宽居中。
+/// 二级页导航：直接复用公共 PageTopBar（56 高 / 358 宽：左 Ghost 40 圆返回钮 = CircleIconMark(.Back)，
+/// 17 bold 标题居中）。原先自建的 MeNavBar 与公共件同规格，属于重复造轮子。
 struct MeNavBar: View {
     let title: String
     let onBack: () -> Void
 
     var body: some View {
-        ZStack {
-            Text(title)
-                .font(meFont("NotoSansSC-SemiBold", 17))
-                .foregroundStyle(ShellTone.ink)
-            HStack {
-                Button(action: onBack) {
-                    MeIconMark(.navBack, tint: ShellTone.ink, w: 18)
-                        .frame(width: 40, height: 40)
-                        .background(MeV2Tone.iconCircle)
-                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("返回")
-                Spacer()
-                Color.clear.frame(width: 40, height: 40)
-            }
-        }
-        .padding(.horizontal, 16)
-        .frame(height: 56)
+        PageTopBar(title: title, onLeadingClick: onBack)
     }
 }
 
@@ -279,65 +261,40 @@ struct MeRadio: View {
         .accessibilityLabel(selected ? "已选中" : "未选中")
     }
 }
-
-/// 主按钮 350×52 r26 深墨 + 大投影；disabled=灰紫 rgb(139,147,176)。
+/// 主按钮：直接复用公共 ActionButton（Primary：52 高 r26 深墨、0 8 20 0.16 投影、16 bold 白字，禁用走公共 disabledFill）。
+/// width 按稿件传：弹层内 350、联系我们页 358。
 struct MePrimaryButton: View {
     let label: String
     var enabled: Bool = true
+    var width: CGFloat = 350
     let action: () -> Void
 
-    init(_ label: String, enabled: Bool = true, action: @escaping () -> Void) {
+    init(_ label: String, enabled: Bool = true, width: CGFloat = 350, action: @escaping () -> Void) {
         self.label = label
         self.enabled = enabled
+        self.width = width
         self.action = action
     }
 
     var body: some View {
-        Button {
-            if enabled { action() }
-        } label: {
-            Text(label)
-                .font(meFont("NotoSansSC-SemiBold", 16))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(enabled ? MeV2Tone.navy : MeV2Tone.buttonDisabled)
-                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                .shadow(color: Color(meHex: 0x0F172A, alpha: 0.16), radius: 10, x: 0, y: 8)
-        }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
+        ActionButton(type: .Primary, label: label, enabled: enabled, scale: 1, widthPx: width, action: action)
     }
 }
-
-/// 白底 1.5px 描边胶囊按钮（关注/上传/移除教育信息等次级钮）。
+/// 次级描边按钮：直接复用公共 ActionButton（Secondary：48 高 r24 白底 + 1.5 描边、16 bold 墨色字）。
+/// 原自建版把「移除教育信息」画成红字——07 稿实为墨色字 rgb(32,36,74)，一并修正。
 struct MeGhostButton: View {
     let label: String
-    var height: CGFloat = 48
-    var radius: CGFloat = 24
-    var textColor: Color = ShellTone.ink
+    var width: CGFloat = 350
     let action: () -> Void
 
-    init(_ label: String, height: CGFloat = 48, radius: CGFloat = 24, textColor: Color = ShellTone.ink, action: @escaping () -> Void) {
+    init(_ label: String, width: CGFloat = 350, action: @escaping () -> Void) {
         self.label = label
-        self.height = height
-        self.radius = radius
-        self.textColor = textColor
+        self.width = width
         self.action = action
     }
 
     var body: some View {
-        Button(action: action) {
-            Text(label)
-                .font(meFont("NotoSansSC-SemiBold", 16))
-                .foregroundStyle(textColor)
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(MeV2Tone.pillLine, lineWidth: 1.5))
-        }
-        .buttonStyle(.plain)
+        ActionButton(type: .Secondary, label: label, scale: 1, widthPx: width, heightPx: 48, action: action)
     }
 }
 
@@ -408,8 +365,7 @@ struct MeField: View {
         )
     }
 }
-
-/// 搜索胶囊 350×44 r22：白底 1.5px 描边，占位 14 浅灰紫、值 15 深色。
+/// 搜索胶囊：复用公共 SearchCapsule（44 高胶囊、放大镜 17、占位 14 浅灰紫、1px 浅描边；宽度按弹层内容宽 350）。
 struct MeSearchField: View {
     @Binding var text: String
     let placeholder: String
@@ -420,29 +376,18 @@ struct MeSearchField: View {
     }
 
     var body: some View {
-        ZStack(alignment: .leading) {
-            if text.isEmpty {
-                Text(placeholder)
-                    .font(meFont("NotoSansSC-Regular", 14))
-                    .foregroundStyle(MeV2Tone.placeholder)
-                    .lineLimit(1)
-            }
-            TextField("", text: $text)
-                .font(meFont("NotoSansSC-Regular", 15))
-                .foregroundStyle(ShellTone.ink)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-        }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: 44)
-        .background(Color.white)
-        .clipShape(Capsule())
-        .overlay(Capsule().stroke(MeV2Tone.fieldBorder, lineWidth: 1.5))
+        SearchCapsule(
+            text: text,
+            placeholder: placeholder,
+            onChange: { text = $0 },
+            onClear: { text = "" },
+            showClear: !text.isEmpty,
+            scale: 1,
+            widthPx: 350
+        )
     }
 }
-
-/// 进度环（知识包卡 28 / 萌宠蛋 88）：teal 弧 + 浅轨。
+/// 进度环（知识包卡 28 / 萌宠蛋 88）：复用公共空心环 ProgressRing（teal 弧 + 浅轨，12 点起顺时针）。
 struct MeProgressRing: View {
     let progress: CGFloat
     var side: CGFloat = 28
@@ -455,22 +400,13 @@ struct MeProgressRing: View {
     }
 
     var body: some View {
-        Canvas { context, size in
-            let inset = stroke / 2
-            let rect = CGRect(x: inset, y: inset, width: size.width - stroke, height: size.height - stroke)
-            context.stroke(Path(ellipseIn: rect), with: .color(MeV2Tone.divider), style: StrokeStyle(lineWidth: stroke, lineCap: .round))
-            let clamped = min(max(progress, 0), 1)
-            var arc = Path()
-            arc.addArc(
-                center: CGPoint(x: size.width / 2, y: size.height / 2),
-                radius: (size.width - stroke) / 2,
-                startAngle: .degrees(-90),
-                endAngle: .degrees(-90 + 360 * clamped),
-                clockwise: false
-            )
-            context.stroke(arc, with: .color(MeV2Tone.success), style: StrokeStyle(lineWidth: stroke, lineCap: .round))
-        }
-        .frame(width: side, height: side)
+        ProgressRing(
+            fraction: Double(min(max(progress, 0), 1)),
+            diameter: side,
+            strokeWidth: stroke,
+            trackColor: MeV2Tone.divider,
+            progressColor: MeV2Tone.success
+        )
     }
 }
 

@@ -321,4 +321,40 @@ class PublicComponentsPackTest {
         }
         error("Missing $relative")
     }
+
+    @Test
+    fun meModuleReusesPublicComponentsInsteadOfPrivateClones() {
+        val meV2 = repo("apps/android/app/src/main/java/cn/com/qlutch/app/shell/MeV2.kt")
+        val nav = meV2.substring(meV2.indexOf("internal fun MeNavBar("), meV2.indexOf("internal fun MeCard("))
+        assertTrue(nav.contains("PageTopBar("))
+        assertFalse(nav.contains("MeIconMark(MeIcon.NavBack"))
+        val primary = meV2.substring(meV2.indexOf("internal fun MePrimaryButton("), meV2.indexOf("internal fun MeSectionLabel("))
+        assertTrue(primary.contains("ActionButton(") && primary.contains("ActionButtonType.Primary"))
+        val ghost = meV2.substring(meV2.indexOf("internal fun MeGhostButton("), meV2.indexOf("internal fun MeCheckBadge("))
+        assertTrue(ghost.contains("ActionButton(") && ghost.contains("ActionButtonType.Secondary"))
+        val search = meV2.substring(meV2.indexOf("internal fun MeSearchField("), meV2.indexOf("internal fun MeGhostButton("))
+        assertTrue(search.contains("SearchCapsule("))
+        val ring = meV2.substring(meV2.indexOf("internal fun MeProgressRing("), meV2.indexOf("meV2BannerGradient"))
+        assertTrue(ring.contains("ProgressRing(") && ring.contains("ProgressRingProgress.fraction"))
+        val me = repo("apps/android/app/src/main/java/cn/com/qlutch/app/shell/MeHomePage.kt")
+        assertTrue(me.contains("SectionHeader(title = \"好友（1）\""))
+        assertTrue(me.contains("SectionHeader(title = \"你的学习组\", onAction = onPending, scale = scale, trailing = SectionTrailing.Plus)"))
+        assertFalse(me.contains("private fun ZooFace("))
+        assertFalse(me.contains("private fun zooRes("))
+        assertFalse(me.contains("textColor = MeV2Tone.danger"))
+        assertTrue(me.contains("MeGhostButton(\"移除教育信息\", contentWidthDp, widthPx = 326f)"))
+        val iosV2 = repo("apps/ios/Qlutch/Shell/MeV2.swift")
+        assertTrue(iosV2.contains("PageTopBar(title: title, onLeadingClick: onBack)"))
+        assertTrue(iosV2.contains("ActionButton(type: .Primary, label: label"))
+        assertTrue(iosV2.contains("ActionButton(type: .Secondary, label: label"))
+        assertTrue(iosV2.contains("SearchCapsule("))
+        assertTrue(iosV2.contains("ProgressRing("))
+        val iosMe = repo("apps/ios/Qlutch/Shell/MeHomePage.swift")
+        assertTrue(iosMe.contains("SectionHeader(title: \"好友（1）\""))
+        assertTrue(iosMe.contains("SectionHeader(title: \"你的学习组\", trailing: .Plus, onAction: onPending)"))
+        assertFalse(iosMe.contains("private func zooImage"))
+        assertFalse(iosMe.contains("textColor: MeV2Tone.danger"))
+        assertTrue(iosMe.contains("MeGhostButton(\"移除教育信息\", width: 326)"))
+    }
+
 }

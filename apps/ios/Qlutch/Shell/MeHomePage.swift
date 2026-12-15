@@ -537,10 +537,10 @@ struct MeHomePage: View {
             .padding(.horizontal, 16)
 
             Spacer().frame(height: 16)
-            MeGhostButton("移除教育信息", textColor: MeV2Tone.danger) {
+            MeGhostButton("移除教育信息", width: 326) {
                 schoolName = ""
             }
-            .padding(.horizontal, 32)
+            .frame(maxWidth: .infinity)
             Spacer().frame(height: 16)
 
             HStack(spacing: 12) {
@@ -648,7 +648,7 @@ struct MeHomePage: View {
             Spacer().frame(height: 8)
             MeField($noteDraft, "把你想说的写在这里…", gray: false, height: 140, singleLine: false).padding(.horizontal, 16)
             Spacer().frame(height: 16)
-            MePrimaryButton("发送留言", action: pending).padding(.horizontal, 16)
+            MePrimaryButton("发送留言", width: 358, action: pending).frame(maxWidth: .infinity)
         }
     }
 
@@ -851,20 +851,10 @@ struct MeHomePage: View {
                 Spacer().frame(height: 16)
                 Text("生成自定义头像").font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
                 Spacer().frame(height: 16)
-                Group {
-                    if let res = zooImage(avatarPick ?? account.avatarSlug) {
-                        Image(uiImage: res)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 160, height: 160)
-                            .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
-                    } else {
-                        RoundedRectangle(cornerRadius: 36, style: .continuous)
-                            .fill(MeV2Tone.iconCircle)
-                            .frame(width: 160, height: 160)
-                    }
-                }
-                .frame(maxWidth: .infinity)
+                ZooFaceImage(slug: avatarPick ?? account.avatarSlug)
+                    .frame(width: 160, height: 160)
+                    .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
+                    .frame(maxWidth: .infinity)
                 Spacer().frame(height: 24)
                 MePrimaryButton("自拍", action: pending)
                 Spacer().frame(height: 12)
@@ -913,10 +903,8 @@ struct MeHomePage: View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         return ZStack(alignment: .bottomTrailing) {
             shape.fill(MeV2Tone.iconCircle)
-            if let slug, let image = zooImage(slug) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
+            if let slug {
+                ZooFaceImage(slug: slug)
                     .frame(width: 78, height: 78)
                     .clipShape(shape)
             }
@@ -954,11 +942,6 @@ struct MeHomePage: View {
         .frame(width: 40, height: 40)
         .contentShape(Rectangle())
         .onTapGesture { avatarColor = index }
-    }
-
-    private func zooImage(_ slug: String?) -> UIImage? {
-        guard let slug, let index = ZooFace.index(of: slug) else { return nil }
-        return bundled("flow_zoo_\(index)", "png")
     }
 
     // MARK: - 10/11 姓名/年龄等输入弹层
@@ -1770,23 +1753,19 @@ private struct MeActivityTab: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            sectionHeader(title: "好友（1）", more: "查看全部")
+            SectionHeader(title: "好友（1）", trailing: .ViewAll, onAction: onPending)
             Spacer().frame(height: 8.67)
             MeFriendCard(onPlay: onPending)
             Spacer().frame(height: 18)
 
-            Button(action: onPending) {
-                Text("排行榜")
-                    .font(meFont("NotoSansSC-SemiBold", 17))
-                    .foregroundStyle(ShellTone.ink)
-                    .frame(height: 24, alignment: .center)
-            }
-            .buttonStyle(.plain)
+            SectionHeader(title: "排行榜", trailing: .None)
+                .contentShape(Rectangle())
+                .onTapGesture { onPending() }
             Spacer().frame(height: 8.67)
             MeRankCard(onPending: onPending)
             Spacer().frame(height: 18)
 
-            sectionHeader(title: "可能认识的人", more: "查看全部")
+            SectionHeader(title: "可能认识的人", trailing: .ViewAll, onAction: onPending)
             Spacer().frame(height: 8.67)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -1801,7 +1780,7 @@ private struct MeActivityTab: View {
             }
             Spacer().frame(height: 18)
 
-            sectionHeader(title: "学校里的知识包", more: "查看全部")
+            SectionHeader(title: "学校里的知识包", trailing: .ViewAll, onAction: onPending)
             Spacer().frame(height: 8.67)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -1812,20 +1791,7 @@ private struct MeActivityTab: View {
             }
             Spacer().frame(height: 18)
 
-            HStack {
-                Text("你的学习组")
-                    .font(meFont("NotoSansSC-SemiBold", 17))
-                    .foregroundStyle(ShellTone.ink)
-                Spacer()
-                Button(action: onPending) {
-                    MeIconMark(.plusTiny, tint: ShellTone.ink, w: 20)
-                        .frame(width: 20, height: 20)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("新建学习组")
-            }
-            .frame(height: 24)
+            SectionHeader(title: "你的学习组", trailing: .Plus, onAction: onPending)
             Spacer().frame(height: 8.67)
             MeGroupRow(onOpen: onPending)
             Spacer().frame(height: 18)
@@ -1833,10 +1799,7 @@ private struct MeActivityTab: View {
             MeInviteCard { ShareFlowCenter.shared.openInvite() }
             Spacer().frame(height: 18)
 
-            Text("动态记录")
-                .font(meFont("NotoSansSC-SemiBold", 17))
-                .foregroundStyle(ShellTone.ink)
-                .frame(height: 24)
+            SectionHeader(title: "动态记录", trailing: .None)
             Spacer().frame(height: 16)
             // 动态记录：与 Live 首页共用公共组件 MomentCard（figma 动态卡），不再维护私有卡片。
             VStack(spacing: 16) {
@@ -1861,21 +1824,6 @@ private struct MeActivityTab: View {
         .padding(.top, 30)
     }
 
-    private func sectionHeader(title: String, more: String) -> some View {
-        HStack {
-            Text(title)
-                .font(meFont("NotoSansSC-SemiBold", 17))
-                .foregroundStyle(ShellTone.ink)
-            Spacer()
-            Button(action: onPending) {
-                Text(more)
-                    .font(meFont("NotoSansSC-Regular", 13))
-                    .foregroundStyle(ShellTone.muted)
-            }
-            .buttonStyle(.plain)
-        }
-        .frame(height: 24)
-    }
 }
 
 // MARK: - 设置域子件

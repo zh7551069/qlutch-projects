@@ -69,9 +69,13 @@ import cn.com.qlutch.app.ui.MomentCardKind
 import cn.com.qlutch.app.ui.MomentReaction
 import cn.com.qlutch.app.ui.MomentReactionSheet
 import cn.com.qlutch.app.ui.PublicRaster
+import cn.com.qlutch.app.ui.SectionHeader
+import cn.com.qlutch.app.ui.SectionTrailing
+import cn.com.qlutch.app.ui.ZooFace
 import cn.com.qlutch.app.ui.PublicRasterImage
 import cn.com.qlutch.app.ui.publicContentScale
 import cn.com.qlutch.app.ui.showCapsule
+import cn.com.qlutch.app.ui.zooFaceRes
 import cn.com.qlutch.app.home.HomeDockMetrics
 import cn.com.qlutch.app.home.SavedSchool
 
@@ -433,7 +437,7 @@ private fun Header(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.requiredSize(px(MeDynamicSpec.avatarDp.toFloat()))) {
-            ZooFace(face, px(MeDynamicSpec.avatarDp.toFloat()), rememberQuietClick(onEdit))
+            ZooFace(face, Modifier.requiredSize(px(MeDynamicSpec.avatarDp.toFloat())).clip(CircleShape).then(rememberQuietClick(onEdit)))
             Box(
                 Modifier
                     .align(Alignment.TopStart)
@@ -543,32 +547,17 @@ private fun ActivityTab(
                 .padding(horizontal = px(MeDynamicSpec.pageInsetDp.toFloat()))
                 .padding(top = px(MeDynamicSpec.cardTopGapDp.toFloat())),
         ) {
-            Row(
-                Modifier.fillMaxWidth().height(px(MeDynamicSpec.sectionHeightDp.toFloat())),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("好友（1）", style = MeDynamicType.section(contentWidthDp), modifier = Modifier.weight(1f))
-                Text("查看全部", style = MeDynamicType.more(contentWidthDp), modifier = rememberQuietClick(onPending))
-            }
+            SectionHeader(title = "好友（1）", onAction = onPending, scale = scale, trailing = SectionTrailing.ViewAll)
             Spacer(Modifier.height(px(MeDynamicSpec.friendCardGapDp)))
             MeFriendCard(contentWidthDp, onPending)
             Spacer(Modifier.height(px(MeDynamicSpec.sectionGapDp.toFloat())))
-            Row(
-                Modifier.fillMaxWidth().height(px(MeDynamicSpec.sectionHeightDp.toFloat())),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("排行榜", style = MeDynamicType.section(contentWidthDp), modifier = rememberQuietClick(onPending))
+            Box(rememberQuietClick(onPending)) {
+                SectionHeader(title = "排行榜", scale = scale, trailing = SectionTrailing.None)
             }
             Spacer(Modifier.height(px(MeDynamicSpec.friendCardGapDp)))
             MeRankCard(contentWidthDp, onPending)
             Spacer(Modifier.height(px(MeDynamicSpec.sectionGapDp.toFloat())))
-            Row(
-                Modifier.fillMaxWidth().height(px(MeDynamicSpec.sectionHeightDp.toFloat())),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("可能认识的人", style = MeDynamicType.section(contentWidthDp), modifier = Modifier.weight(1f))
-                Text("查看全部", style = MeDynamicType.more(contentWidthDp), modifier = rememberQuietClick(onPending))
-            }
+            SectionHeader(title = "可能认识的人", onAction = onPending, scale = scale, trailing = SectionTrailing.ViewAll)
             Spacer(Modifier.height(px(MeDynamicSpec.friendCardGapDp)))
             Row(
                 Modifier
@@ -583,13 +572,7 @@ private fun ActivityTab(
                 }
             }
             Spacer(Modifier.height(px(MeDynamicSpec.sectionGapDp.toFloat())))
-            Row(
-                Modifier.fillMaxWidth().height(px(MeDynamicSpec.sectionHeightDp.toFloat())),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("学校里的知识包", style = MeDynamicType.section(contentWidthDp), modifier = Modifier.weight(1f))
-                Text("查看全部", style = MeDynamicType.more(contentWidthDp), modifier = rememberQuietClick(onPending))
-            }
+            SectionHeader(title = "学校里的知识包", onAction = onPending, scale = scale, trailing = SectionTrailing.ViewAll)
             Spacer(Modifier.height(px(MeDynamicSpec.friendCardGapDp)))
             Row(
                 Modifier
@@ -602,21 +585,13 @@ private fun ActivityTab(
                 }
             }
             Spacer(Modifier.height(px(MeDynamicSpec.sectionGapDp.toFloat())))
-            Row(
-                Modifier.fillMaxWidth().height(px(MeDynamicSpec.sectionHeightDp.toFloat())),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("你的学习组", style = MeDynamicType.section(contentWidthDp), modifier = Modifier.weight(1f))
-                Box(rememberQuietClick(onPending).requiredSize(px(20f)), contentAlignment = Alignment.Center) {
-                    MeIconMark(MeIcon.PlusTiny, ShellTone.ink, Modifier.requiredSize(px(20f)))
-                }
-            }
+            SectionHeader(title = "你的学习组", onAction = onPending, scale = scale, trailing = SectionTrailing.Plus)
             Spacer(Modifier.height(px(MeDynamicSpec.friendCardGapDp)))
             MeGroupRow(contentWidthDp, onPending)
             Spacer(Modifier.height(px(MeDynamicSpec.sectionGapDp.toFloat())))
             MeInviteCard(contentWidthDp) { ShareFlowCenter.openInvite() }
             Spacer(Modifier.height(px(MeDynamicSpec.sectionGapDp.toFloat())))
-            Text("动态记录", style = MeDynamicType.section(contentWidthDp))
+            SectionHeader(title = "动态记录", scale = scale, trailing = SectionTrailing.None)
             Spacer(Modifier.height(px(16f)))
             // 动态记录：与 Live 首页共用公共组件 MomentCard（figma 动态卡），不再维护私有卡片。
             Column(verticalArrangement = Arrangement.spacedBy(px(16f))) {
@@ -907,7 +882,7 @@ private fun DataTab(coins: Long?, onPending: () -> Unit, contentWidthDp: Float) 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(px(10f))) {
             Box(Modifier.requiredSize(px(112f)).meFeedCard(contentWidthDp, 18f), contentAlignment = Alignment.Center) {
                 Box(Modifier.requiredSize(px(88f))) {
-                    MeProgressRing(0.75f, contentWidthDp, modifier = Modifier.requiredSize(px(88f)))
+                    MeProgressRing(0.75f, px(88f), px(3f))
                     PublicRasterImage(PublicRaster.PetEgg, Modifier.requiredSize(px(80f)).align(Alignment.Center))
                 }
             }
@@ -950,7 +925,7 @@ private fun PacksTab(onPending: () -> Unit, contentWidthDp: Float) {
                 }
                 MeDots(ShellTone.ink, Modifier.requiredSize(px(22f)))
                 Spacer(Modifier.width(px(8f)))
-                MeProgressRing(progress, contentWidthDp, modifier = Modifier.requiredSize(px(28f)))
+                MeProgressRing(progress, px(28f), px(3f))
                 Spacer(Modifier.width(px(16f)))
             }
         }
@@ -1095,7 +1070,7 @@ private fun EditBody(
     Spacer(Modifier.height(px(12f)))
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(Modifier.requiredSize(px(96f))) {
-            ZooFace(account.avatarSlug, px(96f), rememberQuietClick { onSheet(MeSheet.Avatar) })
+            ZooFace(account.avatarSlug, Modifier.requiredSize(px(96f)).clip(CircleShape).then(rememberQuietClick { onSheet(MeSheet.Avatar) }))
             Box(
                 rememberQuietClick { onSheet(MeSheet.Avatar) }
                     .align(Alignment.BottomEnd)
@@ -1129,8 +1104,8 @@ private fun EditBody(
         }
     }
     Spacer(Modifier.height(px(16f)))
-    Box(Modifier.fillMaxWidth().padding(horizontal = px(32f))) {
-        MeGhostButton("移除教育信息", contentWidthDp, Modifier.fillMaxWidth(), textColor = MeV2Tone.danger) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        MeGhostButton("移除教育信息", contentWidthDp, widthPx = 326f) {
             onClearSchool()
         }
     }
@@ -1386,8 +1361,10 @@ private fun ContactBody(contentWidthDp: Float, onPending: () -> Unit) {
         onValue = { note = it },
     )
     Spacer(Modifier.height(px(16f)))
-    MePrimaryButton("发送留言", contentWidthDp, Modifier.padding(horizontal = px(16f))) {
-        onPending()
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        MePrimaryButton("发送留言", contentWidthDp, widthPx = 358f) {
+            onPending()
+        }
     }
 }
 
@@ -1763,7 +1740,7 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
-                            val res = slug?.let(::zooRes)
+                            val res = slug?.let(::zooFaceRes)
                             if (res != null) {
                                 Image(
                                     painterResource(res),
@@ -1847,7 +1824,7 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
         Text("生成自定义头像", style = MeV2Type.rowTitle(contentWidthDp))
         Spacer(Modifier.height(px(16f)))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val res = current?.let(::zooRes)
+            val res = current?.let(::zooFaceRes)
             if (res != null) {
                 Image(
                     painterResource(res),
@@ -1867,7 +1844,7 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
         Spacer(Modifier.height(px(24f)))
         MePrimaryButton("自拍", contentWidthDp) { onPending() }
         Spacer(Modifier.height(px(12f)))
-        MeGhostButton("上传", contentWidthDp, Modifier.fillMaxWidth(), heightDp = 48f, radiusDp = 24f) { onPending() }
+        MeGhostButton("上传", contentWidthDp) { onPending() }
         Spacer(Modifier.height(px(12f)))
         Text(
             "关闭",
@@ -2202,34 +2179,6 @@ private fun DeleteSheet(contentWidthDp: Float, text: String, onText: (String) ->
     }
 }
 
-@Composable
-private fun ZooFace(slug: String?, side: Dp, modifier: Modifier = Modifier) {
-    val res = zooRes(slug)
-    if (res != null) {
-        Image(
-            painterResource(res),
-            contentDescription = MeHomeRules.avatarLabels[MeHomeRules.avatarSlugs.indexOf(slug)],
-            modifier = modifier.size(side).clip(CircleShape),
-            contentScale = ContentScale.Crop,
-        )
-    } else {
-        Box(modifier.size(side).clip(CircleShape).background(ShellTone.line))
-    }
-}
-
-private fun zooRes(slug: String?): Int? = when (slug) {
-    "lion" -> R.drawable.flow_zoo_0
-    "tiger" -> R.drawable.flow_zoo_1
-    "panda" -> R.drawable.flow_zoo_2
-    "elephant" -> R.drawable.flow_zoo_3
-    "giraffe" -> R.drawable.flow_zoo_4
-    "zebra" -> R.drawable.flow_zoo_5
-    "penguin" -> R.drawable.flow_zoo_6
-    "monkey" -> R.drawable.flow_zoo_7
-    "hippo" -> R.drawable.flow_zoo_8
-    "flamingo" -> R.drawable.flow_zoo_9
-    else -> null
-}
 
 /** 01 稿可能认识的人（横滑两张）。 */
 private data class MePerson(val name: String, val grade: String)

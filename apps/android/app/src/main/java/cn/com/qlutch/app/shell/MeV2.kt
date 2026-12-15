@@ -1,6 +1,12 @@
 package cn.com.qlutch.app.shell
 
+import cn.com.qlutch.app.ui.ActionButton
+import cn.com.qlutch.app.ui.ActionButtonType
+import cn.com.qlutch.app.ui.PageTopBar
+import cn.com.qlutch.app.ui.ProgressRing
+import cn.com.qlutch.app.ui.ProgressRingProgress
 import cn.com.qlutch.app.ui.PublicSheet
+import cn.com.qlutch.app.ui.SearchCapsule
 import cn.com.qlutch.app.splash.ReduceMotion
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.Canvas
@@ -215,33 +221,18 @@ internal fun MeIconMark(icon: MeIcon, tint: Color, modifier: Modifier = Modifier
     }
 }
 
-/** 二级页导航：56 高，左 40×40 r20 浅灰圆返回钮（figma 18px 左箭头），标题整宽居中。 */
+/**
+ * 二级页导航：直接复用公共 [PageTopBar]（56 高、358 宽：左 Ghost 40 圆返回钮 = CircleIconMark(Back)，
+ * 17 bold 标题居中）。原先自建的 MeNavBar 与公共件同规格，属于重复造轮子。
+ */
 @Composable
 internal fun MeNavBar(title: String, contentWidthDp: Float, onBack: () -> Unit) {
-    fun px(d: Float) = meDesignDp(d, contentWidthDp).dp
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(px(MeV2Spec.navHeight.toFloat()))
-            .padding(horizontal = px(MeV2Spec.pageInset.toFloat())),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            rememberQuietClick(onBack)
-                .requiredSize(px(MeV2Spec.navButton.toFloat()))
-                .clip(RoundedCornerShape(px(MeV2Spec.navRadius.toFloat())))
-                .background(MeV2Tone.iconCircle),
-            contentAlignment = Alignment.Center,
-        ) {
-            MeIconMark(MeIcon.NavBack, ShellTone.ink, Modifier.size(px(MeV2Spec.iconGlyph.toFloat())))
-        }
-        Text(
-            title,
-            style = MeV2Type.navTitle(contentWidthDp),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f),
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        PageTopBar(
+            title = title,
+            onLeadingClick = onBack,
+            scale = meDesignDp(1f, contentWidthDp),
         )
-        Spacer(Modifier.requiredSize(px(MeV2Spec.navButton.toFloat())))
     }
 }
 
@@ -392,33 +383,28 @@ internal fun MeRadio(selected: Boolean, contentWidthDp: Float) {
     }
 }
 
-/** 主按钮 350×52 r26 深墨 + 大投影；disabled=灰紫 rgb(139,147,176)。 */
+/**
+ * 主按钮：直接复用公共 [ActionButton]（Primary：52 高 r26 深墨、0 8 20 0.16 投影、16 bold 白字，
+ * 禁用态走公共 disabledFill）。[widthPx] 按稿件传：弹层内 350、联系我们页 358。
+ */
 @Composable
 internal fun MePrimaryButton(
     label: String,
     contentWidthDp: Float,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    widthPx: Float = 350f,
     onClick: () -> Unit,
 ) {
-    fun px(d: Float) = meDesignDp(d, contentWidthDp).dp
-    Box(
-        modifier
-            .fillMaxWidth()
-            .dropShadow(RoundedCornerShape(px(MeV2Spec.buttonRadius.toFloat())), Shadow(radius = 10.dp, spread = 0.dp, offset = DpOffset(0.dp, px(8f)), color = Color(0x290F172A)))
-            .clip(RoundedCornerShape(px(MeV2Spec.buttonRadius.toFloat())))
-            .background(if (enabled) MeV2Tone.navy else MeV2Tone.buttonDisabled)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                enabled = enabled,
-                onClick = onClick,
-            )
-            .height(px(MeV2Spec.buttonHeight.toFloat())),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, style = MeV2Type.button(contentWidthDp))
-    }
+    ActionButton(
+        type = ActionButtonType.Primary,
+        label = label,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        scale = meDesignDp(1f, contentWidthDp),
+        widthPx = widthPx,
+    )
 }
 
 /** 小节标题（14 bold，左缩进 20）。 */
@@ -515,34 +501,16 @@ internal fun MeField(
     }
 }
 
-/** 进度环（知识包卡 28 / 萌宠蛋 80 外圈）：teal 弧 + 浅轨。 */
+/** 进度环（知识包卡 28 / 萌宠蛋 88 外圈）：复用公共空心环 [ProgressRing]（teal 弧 + 浅轨，12 点起顺时针）。 */
 @Composable
-internal fun MeProgressRing(progress: Float, contentWidthDp: Float, strokeDp: Float = 3f, modifier: Modifier = Modifier) {
-    Box(modifier) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = meDesignDp(strokeDp, contentWidthDp) * density
-            val inset = stroke / 2f
-            val arc = Size(size.width - stroke, size.height - stroke)
-            drawArc(
-                Color(0xFFE4E8F5),
-                startAngle = -90f,
-                sweepAngle = 360f,
-                useCenter = false,
-                topLeft = Offset(inset, inset),
-                size = arc,
-                style = Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
-            )
-            drawArc(
-                MeV2Tone.success,
-                startAngle = -90f,
-                sweepAngle = 360f * progress.coerceIn(0f, 1f),
-                useCenter = false,
-                topLeft = Offset(inset, inset),
-                size = arc,
-                style = Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
-            )
-        }
-    }
+internal fun MeProgressRing(progress: Float, side: Dp, stroke: Dp) {
+    ProgressRing(
+        progress = ProgressRingProgress.fraction(progress.coerceIn(0f, 1f).toDouble()),
+        diameter = side,
+        strokeWidth = stroke,
+        trackColor = MeV2Tone.divider,
+        progressColor = MeV2Tone.success,
+    )
 }
 
 /** 紫→浅紫对角渐变（邀请 banner / 联赛横幅）。 */
@@ -617,68 +585,41 @@ internal fun MeSheetChrome(
     }
 }
 
-/** 搜索胶囊 350×44 r22：白底 1.5px 描边，占位 14 浅灰紫（放大镜不在 MeIcon 枚举内，从略）。 */
+/** 搜索胶囊：复用公共 [SearchCapsule]（44 高胶囊、放大镜 17、占位 14 浅灰紫、1px 浅描边；宽度按弹层内容宽 350）。 */
 @Composable
 internal fun MeSearchField(value: String, placeholder: String, contentWidthDp: Float, onValue: (String) -> Unit) {
-    fun px(d: Float) = meDesignDp(d, contentWidthDp).dp
-    val shape = RoundedCornerShape(px(22f))
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(px(44f))
-            .clip(shape)
-            .background(Color.White)
-            .border(px(1.5f), MeV2Tone.fieldBorder, shape)
-            .padding(horizontal = px(16f)),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValue,
-            singleLine = true,
-            textStyle = MeV2Type.searchText(contentWidthDp),
-            cursorBrush = SolidColor(ShellTone.ink),
-            decorationBox = { inner ->
-                if (value.isEmpty()) {
-                    Text(placeholder, style = MeV2Type.searchHint(contentWidthDp), maxLines = 1)
-                } else {
-                    inner()
-                }
-            },
-        )
-    }
+    SearchCapsule(
+        text = value,
+        onChange = onValue,
+        onClear = { onValue("") },
+        placeholder = placeholder,
+        showClear = value.isNotEmpty(),
+        scale = meDesignDp(1f, contentWidthDp),
+        widthPx = 350f,
+    )
 }
 
-/** 白底 1.5px 描边胶囊按钮（关注/上传/移除教育信息等次级钮）。 */
+/**
+ * 次级描边按钮：直接复用公共 [ActionButton]（Secondary：48 高 r24 白底 + 1.5 描边、16 bold 墨色字）。
+ * 原自建版还把「移除教育信息」画成红字——07 稿实为墨色字 rgb(32,36,74)，一并修正。
+ */
 @Composable
 internal fun MeGhostButton(
     label: String,
     contentWidthDp: Float,
     modifier: Modifier = Modifier,
-    heightDp: Float = 48f,
-    radiusDp: Float = 24f,
-    textSize: Int = 16,
-    weight: FontWeight = FontWeight.Bold,
-    textColor: Color = ShellTone.ink,
+    widthPx: Float = 350f,
     onClick: () -> Unit,
 ) {
-    fun px(d: Float) = meDesignDp(d, contentWidthDp).dp
-    val shape = RoundedCornerShape(px(radiusDp))
-    Box(
-        modifier
-            .height(px(heightDp))
-            .clip(shape)
-            .background(Color.White)
-            .border(px(1.5f), MeV2Tone.pillLine, shape)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, style = meStyle(meSc, weight, textSize, textSize + 6, textColor, contentWidthDp))
-    }
+    ActionButton(
+        type = ActionButtonType.Secondary,
+        label = label,
+        onClick = onClick,
+        modifier = modifier,
+        scale = meDesignDp(1f, contentWidthDp),
+        widthPx = widthPx,
+        heightPx = 48f,
+    )
 }
 
 /** 深色圆勾徽标 18（方案卡 ✓ 行；圆底可换色）。 */
