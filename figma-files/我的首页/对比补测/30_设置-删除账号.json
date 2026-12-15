@@ -1,0 +1,116 @@
+{
+  "refShot": "我的主页-Settings-Delete your account.jpg",
+  "figmaFrame": "30 设置-删除账号",
+  "matched": true,
+  "matchNote": "两图为同一页面同一状态：设置页上覆「删除账号」底部弹层。双方弹层均为全宽白底、顶部圆角、上方内容加 scrim 变暗，弹层内元素顺序完全一致（标题+关闭钮 → 插画 → 2 行警告文案 → 1 行确认提示 → 确认输入框 → 确认按钮 → 底部留白）。忽略项：文案语言（EN/CN）、插画图形、配色、状态栏样式。状态差异（标注不计入结构差异）：① 弹层后方设置列表滚动位置不同——ref 已滚至 Card reminder notifications/Font size/Account information/Sign in and security 段，figma 为页首方案卡段；② ref 输入框为占位态、右侧无 × 清除钮，figma 占位态即绘出 ×（已列 low 条目）。机型：Android 实机 1260×2720（420×906.7pt）vs 设计稿 390×844pt，整页宽高比 0.4632 vs 0.4621（差 +0.25%），占比口径可直接对比；注意 ref 页高多 62.7pt，个别「pt 值接近、占比不同」项（如弹层顶 393 vs 394pt）属页高差带来的占比漂移。figma 帧 PNG 实测 1170×2625（顶部 31pt 画板标注条已剔除），figma 侧数字一律取自 specs/30_设置-删除账号.txt 并经 PNG 列探针核验一致（弹层顶 394pt、输入框 704..752/20..370、按钮 52pt 高）。digests/30_设置-删除账号.md 不存在（已核实 digests/ 目录），未参与对比。",
+  "longShot": false,
+  "findings": [
+    {
+      "element": "弹层形态与覆盖范围（顶缘/高度/宽度/遮罩）",
+      "refSpec": "全宽白底底部弹层：顶缘 1179px→393.0pt（43.35%H），高 1541px→513.7pt（56.65%H），宽 1260px=100%W，顶部圆角；上方内容 scrim 变暗（采样 (179,179,179)）",
+      "figmaSpec": "全宽白底底部弹层：top=394pt（46.68%H），高 450pt（53.32%H），宽 390pt=100%W，顶部圆角（PNG 可见，spec 未标半径值）；上方内容同样变暗",
+      "delta": "弹层顶占比 −3.33pp（相对 −7.1%）、弹层高 +3.33pp（相对 +6.3%）→ low；注意绝对顶缘 393 vs 394pt 几乎相同，占比差主要来自 ref 页高 906.7pt>844pt；形态（全宽/圆角/遮罩）双方一致",
+      "severity": "low",
+      "evidence": "measure30.py sheet_top_px=1179、全白行判定与 sheet x extents 0..1259；measure30b.py dim-bg-above(630,1000)=(179,179,179)、c1_top.png（圆角顶+标题+关闭钮）；spec 行 [frame w=390px] h=450px] left=0px] top=394px]"
+    },
+    {
+      "element": "弹层内标题行（标题+关闭钮）纵向偏移与居中",
+      "refSpec": "标题 «Delete your account» 字形行 1271..1316px，中心 y=1293.5px→431.2pt（47.56%H），相对弹层顶 38.2pt；水平居中（字形 x 377..885，中心 50.08%W）",
+      "figmaSpec": "标题 «删除你的账号» 帧顶 421pt（49.88%H），行中心 432pt（51.18%H），相对弹层顶 38pt；帧 x 20..370 水平居中",
+      "delta": "行中心相对弹层顶 38.2 vs 38pt（+0.5%）完全一致；绝对占比 −3.62pp（相对 −7.1%）随弹层顶整体上移 → low",
+      "severity": "low",
+      "evidence": "measure30b.py title extents x377..885 ctr50.08%W、gaps 表 sheet_top→title_top=92px；measure30c.py close-x glyph rows 1271..1307 与标题行对齐；spec 行 [text w=350px] left=20px] top=27px]«删除你的账号»（在 top=394 弹层内）"
+    },
+    {
+      "element": "关闭按钮（圆钮）尺寸与右边距",
+      "refSpec": "圆形白底描边钮 Ø≈138px→46.0pt（10.95%W），x 1074..1211、y 1222..1361，中心 (90.68%W, 47.49%H)；右缘距屏 48px→16pt（3.81%W）",
+      "figmaSpec": "40×40pt（10.26%W），(330..370, 412..452)，中心 (89.74%W, 51.18%H)；右缘距屏 20pt（5.13%W），描边 inset 1.5px",
+      "delta": "直径 +0.69pp（相对 +6.7%，AA 误差内）low；右边距 −1.32pp（相对 −25.7%）→ medium，ref 关闭钮更贴屏右缘",
+      "severity": "medium",
+      "evidence": "measure30c.py close row1291 cols 1074..1211、col1142 rows 1222..1361、circle ctr (90.67%W,47.46%H)；c1_top.png（描边圆钮+×）；spec 行 [frame w=40px] h=40px] left=330px] top=18px]（弹层内）"
+    },
+    {
+      "element": "警告文案块（2 行）位置与行距",
+      "refSpec": "两行均水平居中：行1 字形 1790..1837px（顶 596.7pt，64.84%H，宽 381.3pt=90.8%W），行2 1868..1905px；行距（顶到顶）78px→26pt；块高 116px→38.7pt",
+      "figmaSpec": "帧顶 606pt（71.80%H），w=334 left=28，15px/lh22 两行，渲染居中；块（帧）606..650pt",
+      "delta": "块顶占比 −6.96pp（相对 −9.7%）→ medium（处 medium 阈值边缘）；行距 26 vs 22pt（+18.2%）→ low；行数 2=2、居中对齐一致",
+      "severity": "medium",
+      "evidence": "measure30b.py warn-line1/line2 extents（ctr 49.96%/49.92%W）与 gaps 表；c2_text.png（两行居中）；spec 行 [text w=334px] left=28px] top=212px]«确定要删除账号吗？…»"
+    },
+    {
+      "element": "警告块→确认提示行间距",
+      "refSpec": "块底 1905px → 提示行字形顶 2024px：118px→39.3pt（4.34%H）",
+      "figmaSpec": "警告帧底 650pt → 提示帧顶 671pt：21pt（2.49%H）",
+      "delta": "+18.3pt（占比相对 +74%）→ high，ref 该段间距明显更大",
+      "severity": "high",
+      "evidence": "measure30b.py gaps 表 warn2_bot→prompt_top=119px、prompt extents y2024..2071；spec 帧底 606+44=650 与 top=277pt"
+    },
+    {
+      "element": "确认提示行位置及其→输入框间距",
+      "refSpec": "提示行 «Type \"delete my account\" to confirm» 字形 2024..2071px，顶 674.7pt（74.54%H），1 行居中（宽 300pt）；→输入框上缘 2102px：30px→10pt（1.10%H）",
+      "figmaSpec": "帧顶 671pt（79.50%H），1 行；→输入框顶 704pt：11pt（1.30%H）",
+      "delta": "提示行顶占比 −4.96pp（相对 −6.9%）low；间距 10 vs 11pt（−9%）low；两项均轻微，行数 1=1、居中一致",
+      "severity": "low",
+      "evidence": "measure30b.py prompt extents x179..1078 ctr49.88%W、gaps 表 prompt_bot→input_top；c2_text.png 底部提示行；spec 行 [text w=350px] left=20px] top=277px] 与输入框 top=310pt"
+    },
+    {
+      "element": "确认输入框高度与纵向位置",
+      "refSpec": "白底描边胶囊框：上缘 2102..2107px、下缘 2290..2296px（外高 ≈195px→65.0pt，7.17%H），顶 700.7pt（77.28%H）；下方另有约 12px 淡影至 2308px",
+      "figmaSpec": "350×48pt（5.69%H），top=704pt（83.41%H），r=16，bg rgb(244,246,251)（PNG 探针核验同色）",
+      "delta": "高度 +17pt（占比相对 +26.2%）→ high，ref 输入框明显更高；顶占比 −6.13pp（相对 −7.3%）low",
+      "severity": "high",
+      "evidence": "measure30c.py col900 底缘 rows 2290..2296、col630 顶缘 rows 2102..2107、input col900 nonwhite 2104..2329（含按钮段）；c3_input.png（胶囊形+描边）；figma 探针 col699 rows 2205..2348→704.0..751.7pt；spec 行 [frame w=350px] h=48px] left=20px] top=310px]"
+    },
+    {
+      "element": "输入框横向边距/宽度、圆角形态与 × 清除钮",
+      "refSpec": "x 49..1210px→宽 387.3pt（92.1%W），左右边距 16.3pt（3.89%W）；完全胶囊（r≈h/2≈32.5pt）；占位文本 «delete my account» 左对齐（字形 x119..571，距框左缘 22.7pt）；右侧无 × 清除钮（y2175..2209、x600..1205 无深色像素）",
+      "figmaSpec": "350pt（89.74%W），左右边距 20pt（5.13%W）；r=16 圆角矩形；占位 «删除我的账号» 16px 左对齐 inset 16pt；右侧 × 18×18 圆钮（距框右缘 16pt）",
+      "delta": "宽度 +2.6% low；左右边距 −1.24pp（相对 −24.1%）→ medium；形态胶囊 vs r16 → low；figma 多绘 × 清除钮（占位态 ref 不显示）→ low；占位文本左 inset 22.7 vs 16pt（+42%）随边距方向一致",
+      "severity": "medium",
+      "evidence": "measure30b.py input-field extents 48..1211、row2210 左缘 51..54(234)/右缘 1205..1208、placeholder extents 119..571；measure30c 复核 dark cols 600..1205=0（无 ×）、c3_input.png；figma 探针 row2253 x 60..1109→20..369.7pt；spec 行 [frame w=18px] h=18px] left=316px] top=15px]«×»"
+    },
+    {
+      "element": "输入框→确认按钮间距",
+      "refSpec": "框下缘 2296px（不含淡影）→ 按钮顶 2323px：26px→8.7pt（0.95%H）",
+      "figmaSpec": "框底 752pt → 按钮顶 768pt：16pt（1.90%H）",
+      "delta": "−7.3pt（占比相对 −44%~−50%，取不同下缘口径；处 high 阈值边缘）→ medium，ref 两控件贴得更近",
+      "severity": "medium",
+      "evidence": "measure30b.py 按钮带 2323..2511 + measure30c 底缘 2290..2296（若含影至 2308 则 gap=5pt，−69%）；c3_input.png 底部可见按钮顶紧随框后；spec top=374pt−(310+48)=16pt"
+    },
+    {
+      "element": "确认按钮高度/宽度与纵向位置",
+      "refSpec": "深灰胶囊 «Delete account»：x 52..1207→宽 385.3pt（91.74%W），y 2323..2511→高 189px→63.0pt（6.96%H），顶 774.3pt（85.40%H），左右边距 17.3pt（4.13%W），填充 (100,116,139)",
+      "figmaSpec": "350×52pt（89.74%W×6.16%H），top=768pt（91.00%H），r=26（胶囊），边距 20pt（5.13%W），bg rgb(139,147,176)",
+      "delta": "高度 +11pt（占比相对 +12.9%）→ medium；顶占比 −5.60pp（相对 −6.2%）low；宽 +2.2% low；胶囊形一致",
+      "severity": "medium",
+      "evidence": "measure30b.py button extents x52..1207、col630 rows 2323..2511、button-fill(630,2400)=(100,116,139)；c4_button.png；figma 探针 col699 rows 2397..2552→52.0pt；spec 行 [frame w=350px] h=52px] left=20px] top=374px]"
+    },
+    {
+      "element": "按钮底→弹层底留白（页底收尾）",
+      "refSpec": "按钮底 2511px → 屏底 2720px：208px→69.3pt（7.65%H），纯白无元素",
+      "figmaSpec": "按钮底 820pt → 弹层/屏底 844pt：24pt（2.84%H）",
+      "delta": "+45.3pt（占比相对 +169%）→ high，ref 弹层底部留白大得多（内容整体收得更高）",
+      "severity": "high",
+      "evidence": "measure30.py 末带 2512..2719 W、measure30b.py gaps 表 button_bot→sheet_bottom=209px；spec 帧高 844、按钮底 374+52+394=820"
+    },
+    {
+      "element": "弹层内插画（垃圾桶）实占与居中",
+      "refSpec": "图形实占 x 531..729（66.0pt=15.71%W）、y 1478..1709（77.3pt=8.53%H），中心 (50.0%W, 62.91%H)",
+      "figmaSpec": "spec 框 120×120pt @(135,474..594)；PNG 实测图形实占 62.0×79.3pt（15.90%W×9.40%H），中心 y 534.5pt（64.28%H），水平居中",
+      "delta": "实占宽 −0.7%、高 −0.9pp（相对 −9.4%）→ low；中心占比 −1.37pp → low；插画图形内容按规则忽略，仅核对占位节奏一致",
+      "severity": "low",
+      "evidence": "measure30b.py illustration extents 531..729/rows 1478..1709、illus col630 rows 1478..1709；figma PNG 扫描 bbox 3x(492..677,1602..1839)；spec 行 [frame w=120px] h=120px] left=135px] top=80px]"
+    }
+  ],
+  "summary": "两图同为全宽白底圆角底部弹层覆于变暗设置页上，弹层内顺序完全一致（标题+关闭钮→插画→2行警告→1行提示→输入框→按钮→留白），弹层顶缘绝对值几乎相同（393 vs 394pt）、标题行弹层内偏移完全一致（38.2 vs 38pt）。主要结构差异集中在弹层内容纵向密度：ref 警告块→提示行间距 39.3 vs 21pt（+74%）、输入框高 65 vs 48pt（+26%）、按钮高 63 vs 52pt（+13%）、按钮下留白 69.3 vs 24pt（+169%，ref 内容更满），输入框→按钮间距约 8.7 vs 16pt（−44~50%）；横向边距 ref（输入框/按钮 16.3~17.3pt、关闭钮 16pt）普遍小于 figma 的 20pt（−24~26%）。次要：输入框 ref 为白底描边胶囊且占位态无 × 清除钮（figma r16 灰底含 ×），关闭钮直径与插画实占双方基本一致。弹层后方列表滚动位置不同属状态差异未计入。",
+  "refMeasure": {
+    "script": "/tmp/measure30.py, /tmp/measure30b.py, /tmp/measure30c.py",
+    "crops": ["/tmp/c1_top.png", "/tmp/c2_text.png", "/tmp/c3_input.png", "/tmp/c4_button.png"],
+    "keyPx": {
+      "sheetTop": 1179, "titleBand": [1271, 1316], "closeCircleX": [1074, 1211], "closeCircleY": [1222, 1361],
+      "illustration": [[531, 729], [1478, 1709]], "warnLine1": [1790, 1837], "warnLine2": [1868, 1905],
+      "prompt": [2024, 2071], "inputTopBorder": [2102, 2107], "inputBottomBorder": [2290, 2296],
+      "placeholder": [[119, 571], [2175, 2209]], "button": [[52, 1207], [2323, 2511]]
+    }
+  }
+}

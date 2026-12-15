@@ -1,0 +1,1613 @@
+[#root]
+[frame w=390px] h=875px] left=13330px] top=0px] gap=12px] itemsS COL abs]
+  [text] «31 功能待开放» F=medium 16px] rgb(124,132,144)] rgb(124,132,144) lh= trk=
+    [span]
+  [frame w=390px] h=844px] bg=rgb(246,248,255)]
+    [frame w=390px] h=47px] left=0px] top=0px] justifyB abs]
+      [text] «9:41» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=18px] trk=-0.02em]
+        [span]
+      [frame h=18px] gap=6px] itemsC]
+        [frame w=17px] h=12px]]
+          [svg]
+            [img] img=svgs/xeligq.svg
+          [svg]
+            [img] img=svgs/vbbn9w.svg
+          [svg]
+            [img] img=svgs/1njru5x.svg
+          [svg]
+            [img] img=svgs/uaxiz4.svg
+        [frame w=16px] h=12px]]
+          [svg]
+            [img] img=svgs/5ygiof.svg
+          [svg]
+            [img] img=svgs/yj77lt.svg
+          [svg]
+            [img] img=svgs/oxkd7f.svg
+          [svg]
+            [img] img=svgs/tafpvj.svg
+        [frame w=25px] h=12px]]
+          [svg]
+            [img] img=svgs/2dahxs.svg
+          [svg]
+            [img] img=svgs/3zq76w.svg
+          [svg]
+            [img] img=svgs/bg70cq.svg
+    [frame w=390px] h=291px] left=0px] top=47px] abs]
+      [text left=16px] top=12px] abs] «林小夏» F=bold 28px] rgb(32,36,74)] rgb(32,36,74) lh=36px] trk=-0.03em]
+        [span]
+      [frame w=40px] h=40px] left=238px] top=8px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=11px] top=11px] abs]
+          [svg]
+            [img] img=svgs/9w7w8m.svg
+          [svg]
+            [img] img=svgs/1u6jas7.svg
+      [frame w=40px] h=40px] left=286px] top=8px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=11px] top=11px] abs]
+          [svg]
+            [img] img=svgs/17coryz.svg
+          [svg]
+            [img] img=svgs/198pavc.svg
+      [frame w=40px] h=40px] left=334px] top=8px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=11px] top=11px] abs]
+          [svg]
+            [img] img=svgs/ppjw7w.svg
+          [svg]
+            [img] img=svgs/1dcbhsy.svg
+      [frame w=80px] h=80px] left=16px] top=72px] abs]
+        [frame w=80px] h=80px] left=0px] top=0px] abs r=40]
+        [frame w=14px] h=14px] left=64px] top=2px] abs r=7 bg=rgb(255,77,79) shadow=inset 0 0 0 2px rgb(246,248,255)]
+      [frame w=262px] h=54px] left=112px] top=85px] gap=6px] itemsS COL abs]
+        [text] «星河中学 · 十年级（15-16 岁）» F=normal 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+          [span]
+        [text] «1 位关注者 · 2 个正在关注» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+      [frame w=114px] h=44px] left=16px] top=168px] gap=6px] itemsC abs r=22 bg=rgb(15,23,42)]
+        [frame w=18px] h=18px]]
+          [svg]
+            [img] img=svgs/qjwev6.svg
+          [svg]
+            [img] img=svgs/ztcvji.svg
+          [svg]
+            [img] img=svgs/bxq2oc.svg
+          [svg]
+            [img] img=svgs/1is4nju.svg
+        [text] «查找好友» F=bold 15px] rgb(255,255,255)] rgb(255,255,255) lh=22px] trk=
+          [span]
+      [frame w=44px] h=44px] left=140px] top=168px] abs r=22 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=13px] top=13px] abs]
+          [svg]
+            [img] img=svgs/17ey13v.svg
+          [svg]
+            [img] img=svgs/32tfny.svg
+          [svg]
+            [img] img=svgs/17ey13v.svg
+      [frame w=44px] h=44px] left=194px] top=168px] abs r=22 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=13px] top=13px] abs]
+          [svg]
+            [img] img=svgs/12jo8r6.svg
+          [svg]
+            [img] img=svgs/1iu16mb.svg
+          [svg]
+            [img] img=svgs/i2px4z.svg
+      [frame w=358px] h=43px] left=16px] top=230px] abs]
+        [frame w=87.5px] itemsC COL]
+          [text] «动态» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=56px] h=2.5px] left=15.75px] top=42px] abs r=2 bg=rgb(32,36,74)]
+        [frame w=87.5px] itemsC COL]
+          [text] «数据» F=normal 16px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+            [span]
+        [frame w=87.5px] itemsC COL]
+          [text] «知识包» F=normal 16px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+            [span]
+        [frame w=87.5px] itemsC COL]
+          [text] «学校» F=normal 16px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+            [span]
+    [frame w=390px] h=404px] left=0px] top=338px] abs]
+      [frame w=358px] h=175px] left=16px] top=12px] abs r=22]
+        [frame w=56px] h=56px] left=-12px] top=16px] abs]
+          [frame w=56px] h=56px] left=-6.63px] top=8.8px] abs]
+        [frame w=44px] h=44px] left=244px] top=8px] abs]
+          [frame w=44px] h=44px] left=-2.85px] top=3.28px] abs]
+        [frame w=72px] h=72px] left=294px] top=-10px] abs]
+          [frame w=72px] h=72px] left=12.89px] top=-9.36px] abs]
+        [text w=322px] left=18px] top=16px] abs] «邀请好友» F=normal 14px] rgba(255,255,255,0.95)]  lh=14px] trk=
+          [span]
+        [text w=322px] left=18px] top=34px] abs] «1,000» F=bold 36px] rgb(255,255,255)] rgb(255,255,255) lh=40px] trk=-0.03em]
+          [span]
+        [text w=322px] left=18px] top=80px] abs] «每次邀请一位好友，即可获得 1,000 枚免费金币» F=normal 13px] rgba(255,255,255,0.95)]  lh=18px] trk=
+          [span]
+        [frame w=322px] h=44px] left=18px] top=117px] itemsC abs r=22 bg=rgb(255,255,255)]
+          [text] «邀请好友» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+      [frame w=358px] h=24px] left=16px] top=205px] justifyB abs]
+        [text] «好友（1）» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text] «查看全部» F=normal 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+          [span]
+      [frame w=168px] h=139px] left=16px] top=237.67px] abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=144px] h=64px] left=12px] top=14px] gap=8px] itemsC abs]
+          [frame w=36px] h=36px] r=18]
+          [text] «阿哲» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+        [frame w=144px] h=36px] left=12px] top=90px] gap=6px] itemsC abs r=18 bg=rgb(255,255,255) shadow=inset 0 0 0 1.5px rgb(228,232,245)]
+          [frame w=18px] h=18px]]
+          [text] «开打» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+            [span]
+      [frame w=358px] h=24px] left=16px] top=394.67px] itemsS abs]
+        [text] «排行榜» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+    [frame w=390px] h=81.6px] left=0px] top=742px] abs]
+      [frame w=390px] h=81.6px] left=0px] top=0px] abs]
+        [frame w=358px] h=54.4px] left=16px] top=14.4px] gap=33.7px] itemsC abs bg=rgb(255,255,255) shadow=inset 0 0 0 1px rgb(228,232,245)]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=38.13px] h=38.13px] left=-4.67px] top=8.53px] abs]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=47.47px] h=47.47px] left=-9.33px] top=4px] abs]
+          [frame w=50.8px] h=54.4px] itemsS COL]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=46.93px] h=46.93px] left=-9.07px] top=4.53px] abs]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=28.8px] h=28.8px] left=0px] top=12.8px] abs]
+              [frame w=48.38px] h=48.38px] left=-9.79px] top=-9.39px] abs]
+        [svg]
+          [img] img=svgs/d2j6h4.svg
+        [frame w=49.6px] h=49.6px] left=170.2px] top=10.4px] abs]
+      [div bg=rgb(108,92,231)]
+    [frame w=56px] h=56px] left=318px] top=674px] abs r=28 bg=rgb(15,23,42) shadow=0 8px 20px 0 rgba(15,23,42,0.22)]
+      [frame w=24px] h=24px] left=16px] top=16px] abs]
+        [svg]
+          [img] img=svgs/jh0610.svg
+        [svg]
+          [img] img=svgs/k4fqrk.svg
+    [frame w=114px] h=44px] left=138px] top=412px] itemsC abs r=22 bg=rgb(15,23,42) shadow=0 8px 24px 0 rgba(15,23,42,0.24)]
+      [text] «功能待开放» F=bold 14px] rgb(255,255,255)] rgb(255,255,255) lh=20px] trk=
+        [span]
+[frame w=390px] h=1291px] left=860px] top=960px] gap=12px] itemsS COL abs]
+  [text] «02 数据-完整滚动» F=medium 16px] rgb(124,132,144)] rgb(124,132,144) lh= trk=
+    [span]
+  [frame w=390px] h=1260px] bg=rgb(246,248,255)]
+    [frame w=390px] h=47px] left=0px] top=0px] justifyB abs]
+      [text] «9:41» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=18px] trk=-0.02em]
+        [span]
+      [frame h=18px] gap=6px] itemsC]
+        [frame w=17px] h=12px]]
+          [svg]
+            [img] img=svgs/xeligq.svg
+          [svg]
+            [img] img=svgs/vbbn9w.svg
+          [svg]
+            [img] img=svgs/1njru5x.svg
+          [svg]
+            [img] img=svgs/uaxiz4.svg
+        [frame w=16px] h=12px]]
+          [svg]
+            [img] img=svgs/1cldkt6.svg
+          [svg]
+            [img] img=svgs/td25is.svg
+          [svg]
+            [img] img=svgs/fo25l4.svg
+          [svg]
+            [img] img=svgs/tafpvj.svg
+        [frame w=25px] h=12px]]
+          [svg]
+            [img] img=svgs/10n8l96.svg
+          [svg]
+            [img] img=svgs/3zq76w.svg
+          [svg]
+            [img] img=svgs/bg70cq.svg
+    [frame w=390px] h=291px] left=0px] top=47px] abs]
+      [text left=16px] top=12px] abs] «林小夏» F=bold 28px] rgb(32,36,74)] rgb(32,36,74) lh=36px] trk=-0.03em]
+        [span]
+      [frame w=40px] h=40px] left=238px] top=8px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=11px] top=11px] abs]
+          [svg]
+            [img] img=svgs/9w7w8m.svg
+          [svg]
+            [img] img=svgs/1u6jas7.svg
+      [frame w=40px] h=40px] left=286px] top=8px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=11px] top=11px] abs]
+          [svg]
+            [img] img=svgs/17coryz.svg
+          [svg]
+            [img] img=svgs/198pavc.svg
+      [frame w=40px] h=40px] left=334px] top=8px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=11px] top=11px] abs]
+          [svg]
+            [img] img=svgs/ppjw7w.svg
+          [svg]
+            [img] img=svgs/1dcbhsy.svg
+      [frame w=80px] h=80px] left=16px] top=72px] abs]
+        [frame w=80px] h=80px] left=0px] top=0px] abs r=40]
+        [frame w=14px] h=14px] left=64px] top=2px] abs r=7 bg=rgb(255,77,79) shadow=inset 0 0 0 2px rgb(246,248,255)]
+      [frame w=262px] h=54px] left=112px] top=85px] gap=6px] itemsS COL abs]
+        [text] «星河中学 · 十年级（15-16 岁）» F=normal 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+          [span]
+        [text] «1 位关注者 · 2 个正在关注» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+      [frame w=114px] h=44px] left=16px] top=168px] gap=6px] itemsC abs r=22 bg=rgb(15,23,42)]
+        [frame w=18px] h=18px]]
+          [svg]
+            [img] img=svgs/qjwev6.svg
+          [svg]
+            [img] img=svgs/ztcvji.svg
+          [svg]
+            [img] img=svgs/bxq2oc.svg
+          [svg]
+            [img] img=svgs/1is4nju.svg
+        [text] «查找好友» F=bold 15px] rgb(255,255,255)] rgb(255,255,255) lh=22px] trk=
+          [span]
+      [frame w=44px] h=44px] left=140px] top=168px] abs r=22 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=13px] top=13px] abs]
+          [svg]
+            [img] img=svgs/17ey13v.svg
+          [svg]
+            [img] img=svgs/32tfny.svg
+          [svg]
+            [img] img=svgs/17ey13v.svg
+      [frame w=44px] h=44px] left=194px] top=168px] abs r=22 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=13px] top=13px] abs]
+          [svg]
+            [img] img=svgs/12jo8r6.svg
+          [svg]
+            [img] img=svgs/1iu16mb.svg
+          [svg]
+            [img] img=svgs/i2px4z.svg
+      [frame w=358px] h=43px] left=16px] top=230px] abs]
+        [frame w=87.5px] itemsC COL]
+          [text] «动态» F=normal 16px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+            [span]
+        [frame w=87.5px] itemsC COL]
+          [text] «数据» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=56px] h=2.5px] left=15.75px] top=42px] abs r=2 bg=rgb(32,36,74)]
+        [frame w=87.5px] itemsC COL]
+          [text] «知识包» F=normal 16px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+            [span]
+        [frame w=87.5px] itemsC COL]
+          [text] «学校» F=normal 16px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+            [span]
+    [frame w=390px] h=837px] left=0px] top=321px] abs]
+      [frame w=358px] h=136px] left=16px] top=12px] gap=16px] itemsS abs r=22 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=155px] gap=12px] itemsS COL]
+          [frame gap=10px] itemsC]
+            [frame w=48px] h=56px]]
+              [frame w=48px] h=56px] left=0px] top=0px] abs]
+              [text w=48px] left=0px] top=14px] abs] «7» F=bold 16px] rgb(255,255,255)] rgb(255,255,255) lh=20px] trk=
+                [span]
+            [frame gap=2px] itemsS COL]
+              [text] «老兵» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+                [span]
+              [text] «等级 7» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+                [span]
+          [frame h=36px] itemsC r=18 bg=rgb(228,250,245)]
+            [text] «969 经验» F=bold 14px] rgb(0,191,166)] rgb(0,191,166) lh=20px] trk=
+              [span]
+        [frame w=155px] gap=12px] itemsS COL]
+          [frame gap=8px] itemsC]
+            [frame w=40px] h=40px]]
+            [frame itemsS COL]
+              [text] «796» F=bold 20px] rgb(32,36,74)] rgb(32,36,74) lh=24px] trk=
+                [span]
+              [text] «金币» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+                [span]
+          [frame h=36px] itemsC r=18 bg=rgb(255,255,255) shadow=inset 0 0 0 1.5px rgb(228,232,245)]
+            [text] «商店» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+              [span]
+      [frame w=358px] h=72px] left=16px] top=160px] gap=10px] itemsC abs r=20]
+        [frame w=52px] h=52px]]
+        [frame w=246px] gap=4px] itemsS COL]
+          [text] «新芽联赛» F=bold 16px] rgb(255,255,255)] rgb(255,255,255) lh=22px] trk=
+            [span]
+          [frame h=22px] gap=4px] itemsC r=11]
+            [frame w=12px] h=12px]]
+              [svg]
+                [img] img=svgs/127410l.svg
+              [svg]
+                [img] img=svgs/1ralq12.svg
+            [text] «剩余 6 天» F=normal 12px] rgb(255,255,255)] rgb(255,255,255) lh=16px] trk=
+              [span]
+        [frame w=16px] h=16px]]
+          [svg]
+            [img] img=svgs/mc641g.svg
+      [frame w=358px] h=24px] left=16px] top=250px] justifyB abs]
+        [text] «萌宠图鉴» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text] «查看全部» F=normal 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+          [span]
+      [frame w=358px] h=112px] left=16px] top=282.67px] gap=10px] itemsS abs]
+        [frame w=112px] h=112px] r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+          [frame w=112px] h=112px] left=0px] top=0px] abs]
+            [svg]
+              [img] img=svgs/ds30f9.svg
+            [svg]
+              [img] img=svgs/1a9j2ja.svg
+          [frame w=80px] h=80px] left=16px] top=16px] abs]
+        [frame w=112px] h=112px] r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+          [frame w=88px] h=88px] left=12px] top=12px] abs]
+        [frame w=112px] h=112px] r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+          [frame w=88px] h=88px] left=12px] top=12px] abs]
+      [frame w=390px] h=837px] left=0px] top=0px] abs]
+        [text w=200px] left=16px] top=419px] abs] «热门收藏» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=112px] h=146px] left=16px] top=445px] abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+          [frame w=72px] h=72px] left=20px] top=14px] abs]
+          [text w=104px] left=4px] top=94px] abs] «龙» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+            [span]
+          [text w=104px] left=4px] top=116px] abs] «30 天» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+            [span]
+        [frame w=112px] h=146px] left=139px] top=445px] abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+          [frame w=72px] h=72px] left=20px] top=14px] abs]
+          [text w=104px] left=4px] top=94px] abs] «海豚» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+            [span]
+          [text w=104px] left=4px] top=116px] abs] «2 天» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+            [span]
+        [frame w=112px] h=146px] left=262px] top=445px] abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+          [frame w=72px] h=72px] left=20px] top=14px] abs]
+          [text w=104px] left=4px] top=94px] abs] «小鸡» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+            [span]
+          [text w=104px] left=4px] top=116px] abs] «1 天» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+            [span]
+        [text w=200px] left=16px] top=616px] abs] «徽章» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=112px] h=146px] left=16px] top=642px] abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+          [frame w=72px] h=72px] left=20px] top=14px] abs]
+          [text w=104px] left=4px] top=94px] abs] «最长连续学习» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+            [span]
+          [text w=104px] left=4px] top=116px] abs] «2 天» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+            [span]
+        [frame w=112px] h=146px] left=139px] top=642px] abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+          [frame w=72px] h=72px] left=20px] top=14px] abs]
+          [text w=104px] left=4px] top=94px] abs] «知识卡» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+            [span]
+          [text w=104px] left=4px] top=116px] abs] «29 张» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+            [span]
+        [frame w=112px] h=146px] left=262px] top=642px] abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+          [frame w=72px] h=72px] left=20px] top=14px] abs]
+          [text w=104px] left=4px] top=94px] abs] «皇冠» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+            [span]
+          [text w=104px] left=4px] top=116px] abs] «0 枚» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+            [span]
+    [frame w=390px] h=81.6px] left=0px] top=1158px] abs]
+      [frame w=390px] h=81.6px] left=0px] top=0px] abs]
+        [frame w=358px] h=54.4px] left=16px] top=14.4px] gap=33.7px] itemsC abs bg=rgb(255,255,255) shadow=inset 0 0 0 1px rgb(228,232,245)]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=38.13px] h=38.13px] left=-4.67px] top=8.53px] abs]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=47.47px] h=47.47px] left=-9.33px] top=4px] abs]
+          [frame w=50.8px] h=54.4px] itemsS COL]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=46.93px] h=46.93px] left=-9.07px] top=4.53px] abs]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=28.8px] h=28.8px] left=0px] top=12.8px] abs]
+              [frame w=48.38px] h=48.38px] left=-9.79px] top=-9.39px] abs]
+        [svg]
+          [img] img=svgs/d2j6h4.svg
+        [frame w=49.6px] h=49.6px] left=170.2px] top=10.4px] abs]
+      [div bg=rgb(108,92,231)]
+    [frame w=56px] h=56px] left=318px] top=1090px] abs r=28 bg=rgb(15,23,42) shadow=0 8px 20px 0 rgba(15,23,42,0.22)]
+      [frame w=24px] h=24px] left=16px] top=16px] abs]
+        [svg]
+          [img] img=svgs/jh0610.svg
+        [svg]
+          [img] img=svgs/k4fqrk.svg
+[frame w=390px] h=1595px] left=1290px] top=960px] gap=12px] itemsS COL abs]
+  [text] «05 学校-有数据-完整滚动» F=medium 16px] rgb(124,132,144)] rgb(124,132,144) lh= trk=
+    [span]
+  [frame w=390px] h=1564px] bg=rgb(246,248,255)]
+    [frame w=390px] h=47px] left=0px] top=0px] justifyB abs]
+      [text] «9:41» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=18px] trk=-0.02em]
+        [span]
+      [frame h=18px] gap=6px] itemsC]
+        [frame w=17px] h=12px]]
+          [svg]
+            [img] img=svgs/xeligq.svg
+          [svg]
+            [img] img=svgs/vbbn9w.svg
+          [svg]
+            [img] img=svgs/1njru5x.svg
+          [svg]
+            [img] img=svgs/uaxiz4.svg
+        [frame w=16px] h=12px]]
+          [svg]
+            [img] img=svgs/1e79xrn.svg
+          [svg]
+            [img] img=svgs/1tn4hwd.svg
+          [svg]
+            [img] img=svgs/1paqvbc.svg
+          [svg]
+            [img] img=svgs/tafpvj.svg
+        [frame w=25px] h=12px]]
+          [svg]
+            [img] img=svgs/10n8l96.svg
+          [svg]
+            [img] img=svgs/3zq76w.svg
+          [svg]
+            [img] img=svgs/bg70cq.svg
+    [frame w=390px] h=291px] left=0px] top=47px] abs]
+      [text left=16px] top=12px] abs] «林小夏» F=bold 28px] rgb(32,36,74)] rgb(32,36,74) lh=36px] trk=-0.03em]
+        [span]
+      [frame w=40px] h=40px] left=238px] top=8px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=11px] top=11px] abs]
+          [svg]
+            [img] img=svgs/9w7w8m.svg
+          [svg]
+            [img] img=svgs/1u6jas7.svg
+      [frame w=40px] h=40px] left=286px] top=8px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=11px] top=11px] abs]
+          [svg]
+            [img] img=svgs/17coryz.svg
+          [svg]
+            [img] img=svgs/198pavc.svg
+      [frame w=40px] h=40px] left=334px] top=8px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=11px] top=11px] abs]
+          [svg]
+            [img] img=svgs/ppjw7w.svg
+          [svg]
+            [img] img=svgs/1dcbhsy.svg
+      [frame w=80px] h=80px] left=16px] top=72px] abs]
+        [frame w=80px] h=80px] left=0px] top=0px] abs r=40]
+        [frame w=14px] h=14px] left=64px] top=2px] abs r=7 bg=rgb(255,77,79) shadow=inset 0 0 0 2px rgb(246,248,255)]
+      [frame w=262px] h=54px] left=112px] top=85px] gap=6px] itemsS COL abs]
+        [text] «星河中学 · 十年级（15-16 岁）» F=normal 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+          [span]
+        [text] «1 位关注者 · 2 个正在关注» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+      [frame w=114px] h=44px] left=16px] top=168px] gap=6px] itemsC abs r=22 bg=rgb(15,23,42)]
+        [frame w=18px] h=18px]]
+          [svg]
+            [img] img=svgs/qjwev6.svg
+          [svg]
+            [img] img=svgs/ztcvji.svg
+          [svg]
+            [img] img=svgs/bxq2oc.svg
+          [svg]
+            [img] img=svgs/1is4nju.svg
+        [text] «查找好友» F=bold 15px] rgb(255,255,255)] rgb(255,255,255) lh=22px] trk=
+          [span]
+      [frame w=44px] h=44px] left=140px] top=168px] abs r=22 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=13px] top=13px] abs]
+          [svg]
+            [img] img=svgs/17ey13v.svg
+          [svg]
+            [img] img=svgs/32tfny.svg
+          [svg]
+            [img] img=svgs/17ey13v.svg
+      [frame w=44px] h=44px] left=194px] top=168px] abs r=22 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=13px] top=13px] abs]
+          [svg]
+            [img] img=svgs/12jo8r6.svg
+          [svg]
+            [img] img=svgs/1iu16mb.svg
+          [svg]
+            [img] img=svgs/i2px4z.svg
+      [frame w=358px] h=43px] left=16px] top=230px] abs]
+        [frame w=87.5px] itemsC COL]
+          [text] «动态» F=normal 16px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+            [span]
+        [frame w=87.5px] itemsC COL]
+          [text] «数据» F=normal 16px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+            [span]
+        [frame w=87.5px] itemsC COL]
+          [text] «知识包» F=normal 16px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+            [span]
+        [frame w=87.5px] itemsC COL]
+          [text] «学校» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=56px] h=2.5px] left=15.75px] top=42px] abs r=2 bg=rgb(32,36,74)]
+    [frame w=390px] h=1141px] left=0px] top=321px] abs]
+      [frame w=358px] h=44px] left=16px] top=12px] gap=8px] itemsC abs r=22 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=22px] h=22px]]
+        [text] «在星河中学很受欢迎» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+          [span]
+      [frame w=358px] h=92px] left=16px] top=68px] itemsC abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=8px] bg=rgb(0,191,166)]
+        [frame w=14px] h=1px]]
+        [frame w=302px] itemsS COL]
+          [text] «力学基础» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame itemsS COL]
+            [text] «71 张知识卡» F=normal 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+              [span]
+          [frame gap=6px] itemsC]
+            [text] «by 官方» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+              [span]
+        [frame w=22px] itemsS COL]
+          [frame w=22px] h=22px]]
+            [frame w=18px] h=18px] left=2px] top=2px] abs]
+              [svg]
+                [img] img=svgs/14z2cwd.svg
+              [svg]
+                [img] img=svgs/14z2cwd.svg
+              [svg]
+                [img] img=svgs/14z2cwd.svg
+      [frame w=358px] h=92px] left=16px] top=170px] itemsC abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=8px] bg=rgb(108,92,231)]
+        [frame w=14px] h=1px]]
+        [frame w=302px] itemsS COL]
+          [text] «细胞与代谢» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame itemsS COL]
+            [text] «105 张知识卡» F=normal 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+              [span]
+          [frame gap=6px] itemsC]
+            [frame w=18px] h=18px] r=9]
+            [text] «阿哲» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+              [span]
+        [frame w=22px] itemsS COL]
+          [frame w=22px] h=22px]]
+            [frame w=18px] h=18px] left=2px] top=2px] abs]
+              [svg]
+                [img] img=svgs/14z2cwd.svg
+              [svg]
+                [img] img=svgs/14z2cwd.svg
+              [svg]
+                [img] img=svgs/14z2cwd.svg
+      [frame w=358px] h=92px] left=16px] top=273px] itemsC abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=8px] bg=rgb(255,201,60)]
+        [frame w=14px] h=1px]]
+        [frame w=302px] itemsS COL]
+          [text] «英语词汇» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame itemsS COL]
+            [text] «48 张知识卡» F=normal 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+              [span]
+          [frame gap=6px] itemsC]
+            [text] «by 官方» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+              [span]
+        [frame w=22px] itemsS COL]
+          [frame w=22px] h=22px]]
+            [frame w=18px] h=18px] left=2px] top=2px] abs]
+              [svg]
+                [img] img=svgs/14z2cwd.svg
+              [svg]
+                [img] img=svgs/14z2cwd.svg
+              [svg]
+                [img] img=svgs/14z2cwd.svg
+      [frame w=358px] h=92px] left=16px] top=375px] itemsC abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=8px] bg=rgb(255,107,74)]
+        [frame w=14px] h=1px]]
+        [frame w=302px] itemsS COL]
+          [text] «阅读第一节» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame itemsS COL]
+            [text] «12 张知识卡» F=normal 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+              [span]
+          [frame gap=6px] itemsC]
+            [frame w=18px] h=18px] r=9]
+            [text] «小周» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+              [span]
+        [frame w=22px] itemsS COL]
+          [frame w=22px] h=22px]]
+            [frame w=18px] h=18px] left=2px] top=2px] abs]
+              [svg]
+                [img] img=svgs/14z2cwd.svg
+              [svg]
+                [img] img=svgs/14z2cwd.svg
+              [svg]
+                [img] img=svgs/14z2cwd.svg
+      [frame w=390px] h=1141px] left=0px] top=0px] abs]
+        [frame w=358px] h=92px] left=16px] top=478px] itemsC abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+          [frame w=8px] h=68px] bg=rgb(59,107,255)]
+          [frame w=14px] h=1px]]
+          [frame w=302px] itemsS COL]
+            [text] «代数入门» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+              [span]
+            [frame itemsS COL]
+              [text] «36 张知识卡» F=normal 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+                [span]
+            [frame gap=6px] itemsC]
+              [text] «by 官方» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+                [span]
+          [frame w=22px] itemsS COL]
+            [frame w=22px] h=22px]]
+              [frame w=18px] h=18px] left=2px] top=2px] abs]
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+        [frame w=358px] h=92px] left=16px] top=580px] itemsC abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+          [frame w=8px] h=68px] bg=rgb(0,191,166)]
+          [frame w=14px] h=1px]]
+          [frame w=302px] itemsS COL]
+            [text] «世界地理» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+              [span]
+            [frame itemsS COL]
+              [text] «22 张知识卡» F=normal 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+                [span]
+            [frame gap=6px] itemsC]
+              [frame w=18px] h=18px] r=9]
+              [text] «陈默» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+                [span]
+          [frame w=22px] itemsS COL]
+            [frame w=22px] h=22px]]
+              [frame w=18px] h=18px] left=2px] top=2px] abs]
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+        [frame w=358px] h=92px] left=16px] top=682px] itemsC abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+          [frame w=8px] h=68px] bg=rgb(108,92,231)]
+          [frame w=14px] h=1px]]
+          [frame w=302px] itemsS COL]
+            [text] «化学基础» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+              [span]
+            [frame itemsS COL]
+              [text] «64 张知识卡» F=normal 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+                [span]
+            [frame gap=6px] itemsC]
+              [text] «by 官方» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+                [span]
+          [frame w=22px] itemsS COL]
+            [frame w=22px] h=22px]]
+              [frame w=18px] h=18px] left=2px] top=2px] abs]
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+        [frame w=358px] h=92px] left=16px] top=784px] itemsC abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+          [frame w=8px] h=68px] bg=rgb(255,201,60)]
+          [frame w=14px] h=1px]]
+          [frame w=302px] itemsS COL]
+            [text] «中国历史» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+              [span]
+            [frame itemsS COL]
+              [text] «18 张知识卡» F=normal 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+                [span]
+            [frame gap=6px] itemsC]
+              [frame w=18px] h=18px] r=9]
+              [text] «林小夏» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+                [span]
+          [frame w=22px] itemsS COL]
+            [frame w=22px] h=22px]]
+              [frame w=18px] h=18px] left=2px] top=2px] abs]
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+        [frame w=358px] h=92px] left=16px] top=887px] itemsC abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+          [frame w=8px] h=68px] bg=rgb(255,107,74)]
+          [frame w=14px] h=1px]]
+          [frame w=302px] itemsS COL]
+            [text] «阅读进阶» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+              [span]
+            [frame itemsS COL]
+              [text] «27 张知识卡» F=normal 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+                [span]
+            [frame gap=6px] itemsC]
+              [text] «by 官方» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+                [span]
+          [frame w=22px] itemsS COL]
+            [frame w=22px] h=22px]]
+              [frame w=18px] h=18px] left=2px] top=2px] abs]
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+        [frame w=358px] h=92px] left=16px] top=989px] itemsC abs r=18 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+          [frame w=8px] h=68px] bg=rgb(59,107,255)]
+          [frame w=14px] h=1px]]
+          [frame w=302px] itemsS COL]
+            [text] «生物实验» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+              [span]
+            [frame itemsS COL]
+              [text] «19 张知识卡» F=normal 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+                [span]
+            [frame gap=6px] itemsC]
+              [frame w=18px] h=18px] r=9]
+              [text] «苏秋» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+                [span]
+          [frame w=22px] itemsS COL]
+            [frame w=22px] h=22px]]
+              [frame w=18px] h=18px] left=2px] top=2px] abs]
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+                [svg]
+                  [img] img=svgs/14z2cwd.svg
+    [frame w=390px] h=81.6px] left=0px] top=1462px] abs]
+      [frame w=390px] h=81.6px] left=0px] top=0px] abs]
+        [frame w=358px] h=54.4px] left=16px] top=14.4px] gap=33.7px] itemsC abs bg=rgb(255,255,255) shadow=inset 0 0 0 1px rgb(228,232,245)]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=38.13px] h=38.13px] left=-4.67px] top=8.53px] abs]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=47.47px] h=47.47px] left=-9.33px] top=4px] abs]
+          [frame w=50.8px] h=54.4px] itemsS COL]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=46.93px] h=46.93px] left=-9.07px] top=4.53px] abs]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=28.8px] h=28.8px] left=0px] top=12.8px] abs]
+              [frame w=48.38px] h=48.38px] left=-9.79px] top=-9.39px] abs]
+        [svg]
+          [img] img=svgs/d2j6h4.svg
+        [frame w=49.6px] h=49.6px] left=170.2px] top=10.4px] abs]
+      [div bg=rgb(108,92,231)]
+    [frame w=56px] h=56px] left=318px] top=1394px] abs r=28 bg=rgb(15,23,42) shadow=0 8px 20px 0 rgba(15,23,42,0.22)]
+      [frame w=24px] h=24px] left=16px] top=16px] abs]
+        [svg]
+          [img] img=svgs/jh0610.svg
+        [svg]
+          [img] img=svgs/k4fqrk.svg
+[frame w=390px] h=1821px] left=1720px] top=960px] gap=12px] itemsS COL abs]
+  [text] «15 设置-主列表-完整滚动» F=medium 16px] rgb(124,132,144)] rgb(124,132,144) lh= trk=
+    [span]
+  [frame w=390px] h=1790px] bg=rgb(246,248,255)]
+    [frame w=390px] h=47px] left=0px] top=0px] justifyB abs]
+      [text] «9:41» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=18px] trk=-0.02em]
+        [span]
+      [frame h=18px] gap=6px] itemsC]
+        [frame w=17px] h=12px]]
+          [svg]
+            [img] img=svgs/xeligq.svg
+          [svg]
+            [img] img=svgs/vbbn9w.svg
+          [svg]
+            [img] img=svgs/1njru5x.svg
+          [svg]
+            [img] img=svgs/uaxiz4.svg
+        [frame w=16px] h=12px]]
+          [svg]
+            [img] img=svgs/1e79xrn.svg
+          [svg]
+            [img] img=svgs/1tn4hwd.svg
+          [svg]
+            [img] img=svgs/1paqvbc.svg
+          [svg]
+            [img] img=svgs/tafpvj.svg
+        [frame w=25px] h=12px]]
+          [svg]
+            [img] img=svgs/10n8l96.svg
+          [svg]
+            [img] img=svgs/3zq76w.svg
+          [svg]
+            [img] img=svgs/bg70cq.svg
+    [frame w=390px] h=1743px] left=0px] top=47px] abs]
+      [frame w=390px] h=56px] left=0px] top=0px] abs]
+        [frame w=40px] h=40px] left=16px] top=8px] abs r=20 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=11px] top=11px] abs]
+            [svg]
+              [img] img=svgs/1h1f4sz.svg
+        [text w=390px] left=0px] top=17px] abs] «设置» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+      [frame w=358px] h=248px] left=16px] top=64px] abs r=24]
+        [frame w=92px] h=92px] left=258px] top=10px] abs]
+        [text w=200px] left=18px] top=20px] abs] «当前方案» F=bold 13px] rgb(15,23,42)] rgb(15,23,42) lh=18px] trk=
+          [span]
+        [text w=240px] left=18px] top=40px] abs] «基础版» F=bold 42px] rgb(15,23,42)] rgb(15,23,42) lh=46px] trk=-0.03em]
+          [span]
+        [frame w=322px] h=20px] left=18px] top=96px] abs]
+          [frame w=18px] h=18px] left=0px] top=1px] abs r=9 bg=rgb(15,23,42)]
+            [frame w=12px] h=12px] left=3px] top=3px] abs]
+              [svg]
+                [img] img=svgs/klwasd.svg
+          [text w=296px] left=26px] top=0px] abs] «知识卡、知识包和测验不限量» F=normal 14px] rgb(15,23,42)] rgb(15,23,42) lh=20px] trk=
+            [span]
+        [frame w=322px] h=20px] left=18px] top=122px] abs]
+          [frame w=18px] h=18px] left=0px] top=1px] abs r=9 bg=rgb(15,23,42)]
+            [frame w=12px] h=12px] left=3px] top=3px] abs]
+              [svg]
+                [img] img=svgs/klwasd.svg
+          [text w=296px] left=26px] top=0px] abs] «测验中失去 15 颗专注心，会进入 10 分钟冷却» F=normal 14px] rgb(15,23,42)] rgb(15,23,42) lh=20px] trk=
+            [span]
+        [frame w=322px] h=20px] left=18px] top=148px] abs]
+          [frame w=18px] h=18px] left=0px] top=1px] abs r=9 bg=rgb(15,23,42)]
+            [frame w=12px] h=12px] left=3px] top=3px] abs]
+              [svg]
+                [img] img=svgs/klwasd.svg
+          [text w=296px] left=26px] top=0px] abs] «每日 AI 建议和加题次数有限» F=normal 14px] rgb(15,23,42)] rgb(15,23,42) lh=20px] trk=
+            [span]
+        [frame w=322px] h=48px] left=18px] top=184px] gap=8px] itemsC abs r=24 bg=rgb(15,23,42)]
+          [frame w=22px] h=22px]]
+          [text] «试用无限版» F=bold 16px] rgb(255,255,255)] rgb(255,255,255) lh=22px] trk=
+            [span]
+      [frame w=358px] h=262px] left=16px] top=326px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=36px] h=36px] left=16px] top=16px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/y43e0n.svg
+            [svg]
+              [img] img=svgs/1tt3z0f.svg
+            [svg]
+              [img] img=svgs/ulxybb.svg
+            [svg]
+              [img] img=svgs/18l2n03.svg
+            [svg]
+              [img] img=svgs/6kosde.svg
+        [text w=200px] left=64px] top=14px] abs] «邀请好友» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=250px] left=64px] top=38px] abs] «每邀请一位好友，即可获得 1,000 金币» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=26px] abs]
+          [svg]
+            [img] img=svgs/1uqawi6.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=82px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/8d5d7e.svg
+            [svg]
+              [img] img=svgs/12lm78k.svg
+            [svg]
+              [img] img=svgs/1abdrg0.svg
+        [text w=200px] left=64px] top=82px] abs] «联系我们» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=92px] abs]
+          [svg]
+            [img] img=svgs/1uqawi6.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=147px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/19yw0ep.svg
+            [svg]
+              [img] img=svgs/t6vg9n.svg
+            [svg]
+              [img] img=svgs/jydka2.svg
+        [text w=200px] left=64px] top=147px] abs] «帮助» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=157px] abs]
+          [svg]
+            [img] img=svgs/1uqawi6.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=212px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/dp8aoj.svg
+            [svg]
+              [img] img=svgs/16zzq6a.svg
+            [svg]
+              [img] img=svgs/s1uhlt.svg
+            [svg]
+              [img] img=svgs/1xdbzdv.svg
+        [text w=230px] left=64px] top=212px] abs] «加入我们的 Discord» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=222px] abs]
+          [svg]
+            [img] img=svgs/1uqawi6.svg
+      [text w=200px] left=20px] top=588px] abs] «账号设置» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+        [span]
+      [frame w=358px] h=848px] left=16px] top=632px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=36px] h=36px] left=16px] top=14px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/2vcqr1.svg
+            [svg]
+              [img] img=svgs/1wque75.svg
+            [svg]
+              [img] img=svgs/r4vmy9.svg
+            [svg]
+              [img] img=svgs/5292sh.svg
+        [text w=200px] left=64px] top=21px] abs] «语言» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=90px] left=232px] top=24px] abs] «英语（英国）» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=24px] abs]
+          [svg]
+            [img] img=svgs/1uqawi6.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=79px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/14sf4qc.svg
+            [svg]
+              [img] img=svgs/1t9avch.svg
+            [svg]
+              [img] img=svgs/ro124e.svg
+        [text w=200px] left=64px] top=86px] abs] «声音» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=83px] abs r=14 bg=rgb(0,191,166)]
+          [svg]
+            [img] img=svgs/4hugf5.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=144px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/1qq881l.svg
+            [svg]
+              [img] img=svgs/1qq881l.svg
+            [svg]
+              [img] img=svgs/1o2q440.svg
+        [text w=200px] left=64px] top=151px] abs] «音乐» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=148px] abs r=14 bg=rgb(0,191,166)]
+          [svg]
+            [img] img=svgs/1xre4ad.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=209px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/10g5117.svg
+            [svg]
+              [img] img=svgs/saim99.svg
+            [svg]
+              [img] img=svgs/saim99.svg
+            [svg]
+              [img] img=svgs/195yzzm.svg
+            [svg]
+              [img] img=svgs/195yzzm.svg
+        [text w=200px] left=64px] top=216px] abs] «触感» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=213px] abs r=14 bg=rgb(0,191,166)]
+          [svg]
+            [img] img=svgs/19ckrth.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=276px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/1fv9imr.svg
+        [text w=200px] left=64px] top=274px] abs] «深色模式» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=200px] left=64px] top=298px] abs] «从商店解锁» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=286px] abs]
+          [svg]
+            [img] img=svgs/1uqawi6.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=343px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/g6f8mo.svg
+            [svg]
+              [img] img=svgs/7hpv6g.svg
+            [svg]
+              [img] img=svgs/198pavc.svg
+            [svg]
+              [img] img=svgs/1d8halz.svg
+        [text w=200px] left=64px] top=350px] abs] «免打扰» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=347px] abs r=14 bg=rgb(228,232,245)]
+          [svg]
+            [img] img=svgs/1grtjp5.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=408px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/dd9uj6.svg
+            [svg]
+              [img] img=svgs/1ss8pdt.svg
+        [text w=200px] left=64px] top=415px] abs] «邮件提醒» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=412px] abs r=14 bg=rgb(0,191,166)]
+          [svg]
+            [img] img=svgs/tewr1l.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=473px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/dd9uj6.svg
+            [svg]
+              [img] img=svgs/1ss8pdt.svg
+            [svg]
+              [img] img=svgs/7ejil7.svg
+        [text w=200px] left=64px] top=480px] abs] «知识卡复习提醒» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=477px] abs r=14 bg=rgb(0,191,166)]
+          [svg]
+            [img] img=svgs/10b9ag1.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=538px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/ax20yd.svg
+            [svg]
+              [img] img=svgs/1uyqto.svg
+            [svg]
+              [img] img=svgs/1ym0un3.svg
+        [text w=200px] left=64px] top=545px] abs] «知识包公开» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=542px] abs r=14 bg=rgb(0,191,166)]
+          [svg]
+            [img] img=svgs/11473h9.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=603px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/2vcqr1.svg
+            [svg]
+              [img] img=svgs/1wque75.svg
+            [svg]
+              [img] img=svgs/r4vmy9.svg
+            [svg]
+              [img] img=svgs/5292sh.svg
+        [text w=200px] left=64px] top=610px] abs] «字号» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=40px] left=282px] top=613px] abs] «默认» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=613px] abs]
+          [svg]
+            [img] img=svgs/1loye2q.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=668px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/19yw0ep.svg
+            [svg]
+              [img] img=svgs/57caao.svg
+            [svg]
+              [img] img=svgs/10fgr10.svg
+        [text w=200px] left=64px] top=675px] abs] «账号信息» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=678px] abs]
+          [svg]
+            [img] img=svgs/1loye2q.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=733px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/14y0brh.svg
+            [svg]
+              [img] img=svgs/16k9cnc.svg
+        [text w=200px] left=64px] top=740px] abs] «登录与安全» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=743px] abs]
+          [svg]
+            [img] img=svgs/1loye2q.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=798px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/16nh2u1.svg
+            [svg]
+              [img] img=svgs/1by4r9.svg
+            [svg]
+              [img] img=svgs/zacwdj.svg
+        [text w=200px] left=64px] top=805px] abs] «退出登录» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=808px] abs]
+          [svg]
+            [img] img=svgs/1loye2q.svg
+      [frame w=358px] h=64px] left=16px] top=1494px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=36px] h=36px] left=16px] top=14px] abs r=18 bg=rgb(255,240,235)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/lm889m.svg
+            [svg]
+              [img] img=svgs/qlyol5.svg
+            [svg]
+              [img] img=svgs/o5ab5k.svg
+        [text w=200px] left=64px] top=21px] abs] «删除账号» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=24px] abs]
+          [svg]
+            [img] img=svgs/1loye2q.svg
+      [frame w=390px] h=160px] left=0px] top=1572px] abs]
+        [text w=390px] left=0px] top=12px] abs] «隐私政策» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=390px] left=0px] top=58px] abs] «使用条款» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=390px] left=0px] top=104px] abs] «恢复购买» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+[frame w=390px] h=971px] left=2150px] top=960px] gap=12px] itemsS COL abs]
+  [text] «19 设置-账号信息-完整滚动» F=medium 16px] rgb(124,132,144)] rgb(124,132,144) lh= trk=
+    [span]
+  [frame w=390px] h=940px] bg=rgb(246,248,255)]
+    [frame w=390px] h=47px] left=0px] top=0px] justifyB abs]
+      [text] «9:41» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=18px] trk=-0.02em]
+        [span]
+      [frame h=18px] gap=6px] itemsC]
+        [frame w=17px] h=12px]]
+          [svg]
+            [img] img=svgs/xeligq.svg
+          [svg]
+            [img] img=svgs/vbbn9w.svg
+          [svg]
+            [img] img=svgs/1njru5x.svg
+          [svg]
+            [img] img=svgs/uaxiz4.svg
+        [frame w=16px] h=12px]]
+          [svg]
+            [img] img=svgs/1e79xrn.svg
+          [svg]
+            [img] img=svgs/1tn4hwd.svg
+          [svg]
+            [img] img=svgs/1paqvbc.svg
+          [svg]
+            [img] img=svgs/tafpvj.svg
+        [frame w=25px] h=12px]]
+          [svg]
+            [img] img=svgs/1fk4o0t.svg
+          [svg]
+            [img] img=svgs/3zq76w.svg
+          [svg]
+            [img] img=svgs/bg70cq.svg
+    [frame w=390px] h=893px] left=0px] top=47px] abs]
+      [frame w=390px] h=56px] left=0px] top=0px] abs]
+        [frame w=40px] h=40px] left=16px] top=8px] abs r=20 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=11px] top=11px] abs]
+            [svg]
+              [img] img=svgs/1h1f4sz.svg
+        [text w=390px] left=0px] top=17px] abs] «账号信息» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+      [frame w=358px] h=64px] left=16px] top=64px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=36px] h=36px] left=16px] top=14px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/30u3k5.svg
+            [svg]
+              [img] img=svgs/17y7q3h.svg
+            [svg]
+              [img] img=svgs/1uexxqg.svg
+            [svg]
+              [img] img=svgs/1ts5hem.svg
+            [svg]
+              [img] img=svgs/1fh14u5.svg
+        [text w=240px] left=64px] top=21px] abs] «创作者设置» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=24px] abs]
+          [svg]
+            [img] img=svgs/19yqbh4.svg
+      [text w=300px] left=20px] top=136px] abs] «应用信息» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+        [span]
+      [frame w=358px] h=676px] left=16px] top=170px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [text w=160px] left=16px] top=15px] abs] «用户 ID» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=210px] left=132px] top=16px] abs] «10086001» F=normal 14px] rgb(91,97,133)] rgb(91,97,133) lh=20px] trk=
+          [span]
+        [frame w=326px] h=1px] left=16px] top=51px] abs bg=rgb(228,232,245)]
+        [text w=160px] left=16px] top=67px] abs] «已安装应用版本» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=210px] left=132px] top=68px] abs] «1.4.2» F=normal 14px] rgb(91,97,133)] rgb(91,97,133) lh=20px] trk=
+          [span]
+        [frame w=326px] h=1px] left=16px] top=103px] abs bg=rgb(228,232,245)]
+        [text w=160px] left=16px] top=119px] abs] «原生构建号» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=210px] left=132px] top=120px] abs] «140200» F=normal 14px] rgb(91,97,133)] rgb(91,97,133) lh=20px] trk=
+          [span]
+        [frame w=326px] h=1px] left=16px] top=155px] abs bg=rgb(228,232,245)]
+        [text w=160px] left=16px] top=171px] abs] «正在运行的源版本» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=210px] left=132px] top=172px] abs] «1.4.2» F=normal 14px] rgb(91,97,133)] rgb(91,97,133) lh=20px] trk=
+          [span]
+        [frame w=326px] h=1px] left=16px] top=207px] abs bg=rgb(228,232,245)]
+        [text w=160px] left=16px] top=223px] abs] «提交» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=210px] left=132px] top=224px] abs] «abc12def» F=normal 14px] rgb(91,97,133)] rgb(91,97,133) lh=20px] trk=
+          [span]
+        [frame w=326px] h=1px] left=16px] top=259px] abs bg=rgb(228,232,245)]
+        [text w=160px] left=16px] top=275px] abs] «测验引擎» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=210px] left=132px] top=276px] abs] «3.2.0» F=normal 14px] rgb(91,97,133)] rgb(91,97,133) lh=20px] trk=
+          [span]
+        [frame w=326px] h=1px] left=16px] top=311px] abs bg=rgb(228,232,245)]
+        [text w=160px] left=16px] top=327px] abs] «源» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=210px] left=132px] top=328px] abs] «更新» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+          [span]
+        [frame w=326px] h=1px] left=16px] top=363px] abs bg=rgb(228,232,245)]
+        [text w=160px] left=16px] top=379px] abs] «运行时版本» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=210px] left=132px] top=380px] abs] «51.0.0» F=normal 14px] rgb(91,97,133)] rgb(91,97,133) lh=20px] trk=
+          [span]
+        [frame w=326px] h=1px] left=16px] top=415px] abs bg=rgb(228,232,245)]
+        [text w=160px] left=16px] top=431px] abs] «通道» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=210px] left=132px] top=432px] abs] «production» F=normal 14px] rgb(91,97,133)] rgb(91,97,133) lh=20px] trk=
+          [span]
+        [frame w=326px] h=1px] left=16px] top=467px] abs bg=rgb(228,232,245)]
+        [text w=160px] left=16px] top=483px] abs] «更新 ID» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=210px] left=132px] top=484px] abs] «44b18f3a-0001» F=normal 14px] rgb(91,97,133)] rgb(91,97,133) lh=20px] trk=
+          [span]
+        [frame w=326px] h=1px] left=16px] top=519px] abs bg=rgb(228,232,245)]
+        [text w=160px] left=16px] top=535px] abs] «更新组» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=210px] left=132px] top=536px] abs] «default» F=normal 14px] rgb(91,97,133)] rgb(91,97,133) lh=20px] trk=
+          [span]
+        [frame w=326px] h=1px] left=16px] top=571px] abs bg=rgb(228,232,245)]
+        [text w=160px] left=16px] top=587px] abs] «OTA 操作» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=210px] left=132px] top=588px] abs] «reload» F=normal 14px] rgb(91,97,133)] rgb(91,97,133) lh=20px] trk=
+          [span]
+        [frame w=326px] h=1px] left=16px] top=623px] abs bg=rgb(228,232,245)]
+        [text w=160px] left=16px] top=639px] abs] «OTA 发布» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=210px] left=132px] top=640px] abs] «2026-11-01» F=normal 14px] rgb(91,97,133)] rgb(91,97,133) lh=20px] trk=
+          [span]
+[frame w=390px] h=2763px] left=0px] top=960px] abs]
+  [text left=0px] top=0px] abs] «01 动态-默认 · 比例约束试改 v6» F=medium 11px] rgb(152,162,179)] rgb(152,162,179) lh=19px] trk=
+    [span]
+  [frame w=390px] h=2732px] left=0px] top=31px] abs bg=rgb(249,250,252)]
+    [frame w=390px] h=47px] left=0px] top=0px] abs]
+      [text left=28px] top=21px] abs] «9:41» F=semibold 15px] rgb(15,23,42)] rgb(15,23,42) lh=18px] trk=
+        [span]
+      [frame w=70px] h=18px] left=296px] top=21px] abs]
+        [frame w=17px] h=12px] left=0px] top=3px] abs]
+          [svg]
+            [img] img=svgs/crf5kw.svg
+          [svg]
+            [img] img=svgs/lqpocj.svg
+          [svg]
+            [img] img=svgs/e7obib.svg
+          [svg]
+            [img] img=svgs/17wlkp.svg
+        [frame w=16px] h=12px] left=23px] top=3px] abs]
+          [svg]
+            [img] img=svgs/14bli5f.svg
+          [svg]
+            [img] img=svgs/xpwe22.svg
+          [svg]
+            [img] img=svgs/1fovuyz.svg
+        [frame w=25px] h=12px] left=45px] top=3px] abs]
+          [svg]
+            [img] img=svgs/ibnpyl.svg
+          [svg]
+            [img] img=svgs/8zxlez.svg
+          [svg]
+            [img] img=svgs/17qd24a.svg
+    [frame w=390px] h=279px] left=0px] top=47px] abs]
+      [frame w=358px] h=40px] left=16px] top=6px] abs]
+        [text left=0px] top=4px] abs] «林小夏» F=medium 24px] rgb(15,23,42)] rgb(15,23,42) lh=24px] trk=
+          [span]
+        [frame w=136px] h=40px] left=222px] top=0px] abs]
+          [frame w=40px] h=40px] left=0px] top=0px] abs r=20 bg=rgb(255,255,255) shadow=0 3px 9px 0 rgba(15,23,42,0.06)]
+            [frame w=40px] h=40px] left=0px] top=0px] abs]
+              [frame w=14.95px] h=14.95px] left=12.31px] top=12.31px] abs]
+                [svg]
+                  [img] img=svgs/4os5ek.svg
+                [svg]
+                  [img] img=svgs/wpv4sq.svg
+          [frame w=40px] h=40px] left=48px] top=0px] abs r=20 bg=rgb(255,255,255) shadow=0 3px 9px 0 rgba(15,23,42,0.06)]
+            [frame w=40px] h=40px] left=0px] top=0px] abs]
+              [frame w=15.91px] h=16.46px] left=11.74px] top=11.57px] abs]
+                [svg]
+                  [img] img=svgs/1kd6oyn.svg
+                [svg]
+                  [img] img=svgs/1os0vgv.svg
+          [frame w=40px] h=40px] left=96px] top=0px] abs r=20 bg=rgb(255,255,255) shadow=0 3px 9px 0 rgba(15,23,42,0.06)]
+            [frame w=40px] h=40px] left=0px] top=0px] abs]
+              [frame w=14.32px] h=16.18px] left=12.53px] top=11.6px] abs]
+                [svg]
+                  [img] img=svgs/1mits6e.svg
+                [svg]
+                  [img] img=svgs/1qcaayi.svg
+      [frame w=358px] h=111px] left=16px] top=47px] abs]
+        [frame w=97px] h=97px] left=0px] top=10px] abs]
+          [frame w=97px] h=97px] left=0px] top=0px] abs]
+            [frame w=97px] h=97px] left=0px] top=0px] abs r=48]
+          [svg]
+            [img] img=svgs/11j2m6r.svg
+        [frame w=246px] h=58px] left=112px] top=28px] abs]
+          [text left=0px] top=0px] abs] «星河中学 · 十年级（15-16 岁）» F=normal 14px] rgb(15,23,42)] rgb(15,23,42) lh=21px] trk=
+            [span]
+          [text left=0px] top=30px] abs] «1 位关注者 · 2 个正在关注» F=bold 14px] rgb(15,23,42)] rgb(15,23,42) lh=21px] trk=
+            [span]
+      [frame w=358px] h=56px] left=16px] top=158px] abs]
+        [frame w=116px] h=40px] left=0px] top=16px] gap=6px] itemsC abs r=20 bg=rgb(15,23,42)]
+          [frame w=16px] h=15.2px]]
+            [svg]
+              [img] img=svgs/2sush2.svg
+            [svg]
+              [img] img=svgs/80u2ys.svg
+            [svg]
+              [img] img=svgs/oq3b5r.svg
+          [text] «查找好友» F=medium 13px] rgb(255,255,255)] rgb(255,255,255) lh=16px] trk=
+            [span]
+        [frame w=40px] h=40px] left=126px] top=16px] abs r=20 bg=rgb(255,255,255) shadow=0 3px 9px 0 rgba(15,23,42,0.06)]
+          [frame w=40px] h=40px] left=0px] top=0px] abs]
+            [frame w=15.08px] h=16.44px] left=12.5px] top=11.19px] abs]
+              [svg]
+                [img] img=svgs/11x39if.svg
+              [svg]
+                [img] img=svgs/8okg3h.svg
+        [frame w=40px] h=40px] left=174px] top=16px] abs r=20 bg=rgb(255,255,255) shadow=0 3px 9px 0 rgba(15,23,42,0.06)]
+          [frame w=40px] h=40px] left=0px] top=0px] abs]
+            [frame w=13.29px] h=17.17px] left=13.05px] top=10.95px] abs]
+              [svg]
+                [img] img=svgs/nmw69z.svg
+              [svg]
+                [img] img=svgs/1y3d3jl.svg
+              [svg]
+                [img] img=svgs/qtvwh4.svg
+      [frame w=358px] h=56px] left=16px] top=221px] gap=20px] itemsC abs]
+        [frame w=42px] h=50px] itemsS COL]
+          [text] «动态» F=medium 16px] rgb(15,23,42)] rgb(15,23,42) lh=21px] trk=
+            [span]
+        [frame w=42px] h=50px] itemsS COL]
+          [text] «数据» F=normal 16px] rgb(100,116,139)] rgb(100,116,139) lh=21px] trk=
+            [span]
+        [frame w=58px] h=50px] itemsS COL]
+          [text] «知识包» F=normal 16px] rgb(100,116,139)] rgb(100,116,139) lh=21px] trk=
+            [span]
+        [frame w=45px] h=50px] itemsS COL]
+          [text] «学校» F=normal 16px] rgb(100,116,139)] rgb(100,116,139) lh=21px] trk=
+            [span]
+      [div bg=rgb(225,232,240)]
+    [frame w=390px] left=0px] top=326px] itemsS COL abs]
+      [frame gap=28px] itemsS COL]
+        [frame gap=16px] itemsS COL]
+          [frame h=24px]]
+            [text left=16px] top=1px] abs] «好友（1）» F=medium 16px] rgb(15,23,42)] rgb(15,23,42) lh=16px] trk=
+              [span]
+            [text left=322px] top=3px] abs] «查看全部» F=normal 13px] rgb(15,23,42)] rgb(15,23,42) lh=15px] trk=
+              [span]
+          [frame h=129px]]
+            [frame w=193px] h=116px] left=16px] top=0px] abs r=18 bg=rgb(255,255,255) shadow=0 7px 18px 0 rgba(15,23,42,0.05),0 1px 3px 0 rgba(15,23,42,0.03),inset 0 0 0 1px]
+              [frame w=161px] h=36px] left=16px] top=14px] abs]
+                [frame w=36px] h=36px] left=0px] top=0px] abs r=18]
+                  [frame w=36px] h=36px] left=0px] top=0px] abs r=48]
+                [text left=44px] top=8px] abs] «阿哲» F=medium 15px] rgb(15,23,42)] rgb(15,23,42) lh=18px] trk=
+                  [span]
+              [frame w=160px] h=40px] left=16.5px] top=64px] gap=6px] itemsC abs r=20 bg=rgb(255,255,255) shadow=inset 0 0 0 1.5px rgb(225,232,240)]
+                [frame w=20px] h=20px]]
+                [text] «开打» F=medium 13px] rgb(15,23,42)] rgb(15,23,42) lh=16px] trk=
+                  [span]
+        [frame gap=16px] itemsS COL]
+          [frame h=24px]]
+            [text left=16px] top=1px] abs] «排行榜» F=medium 16px] rgb(15,23,42)] rgb(15,23,42) lh=16px] trk=
+              [span]
+          [frame h=181px]]
+            [frame w=358px] h=181px] left=16px] top=0px] abs r=18 bg=rgb(255,255,255) shadow=0 7px 18px 0 rgba(15,23,42,0.05),0 1px 3px 0 rgba(15,23,42,0.03),inset 0 0 0 1px]
+              [frame w=358px] h=90px] left=0px] top=0px] abs]
+                [frame w=40px] h=40px] left=19px] top=25px] abs]
+                [frame w=255.64px] h=37px] left=73px] top=24px] abs]
+                  [text left=0px] top=0px] abs] «我的好友» F=medium 16px] rgb(15,23,42)] rgb(15,23,42) lh=18px] trk=
+                    [span]
+                  [text left=0px] top=22px] abs] «第 1 名» F=normal 13px] rgb(100,116,139)] rgb(100,116,139) lh=15px] trk=
+                    [span]
+                [frame w=8.36px] h=15.17px] left=331.64px] top=37.42px] abs]
+                  [svg]
+                    [img] img=svgs/15w65um.svg
+              [frame w=326px] h=1px] left=16px] top=90px] abs bg=rgb(225,232,240)]
+              [frame w=358px] h=90px] left=0px] top=91px] abs]
+                [frame w=36px] h=36px] left=16px] top=27px] abs r=18 bg=rgb(238,240,255)]
+                  [text w=36px] h=36px] left=0px] top=0px] abs] «星» F=medium 16px] rgb(91,75,219)] rgb(91,75,219) lh=36px] trk=
+                    [span]
+                [frame w=255.64px] h=37px] left=73px] top=24px] abs]
+                  [text left=0px] top=0px] abs] «星河中学» F=medium 16px] rgb(15,23,42)] rgb(15,23,42) lh=18px] trk=
+                    [span]
+                  [text left=0px] top=22px] abs] «看看你排第几» F=normal 13px] rgb(100,116,139)] rgb(100,116,139) lh=15px] trk=
+                    [span]
+                [frame w=8.36px] h=15.17px] left=331.64px] top=37.42px] abs]
+                  [svg]
+                    [img] img=svgs/15w65um.svg
+        [frame gap=16px] itemsS COL]
+          [frame h=24px]]
+            [text left=16px] top=1px] abs] «可能认识的人» F=medium 16px] rgb(15,23,42)] rgb(15,23,42) lh=16px] trk=
+              [span]
+            [text left=322px] top=3px] abs] «查看全部» F=normal 13px] rgb(15,23,42)] rgb(15,23,42) lh=15px] trk=
+              [span]
+          [frame h=129px]]
+            [frame w=193px] h=116px] left=16px] top=0px] abs r=18 bg=rgb(255,255,255) shadow=0 7px 18px 0 rgba(15,23,42,0.05),0 1px 3px 0 rgba(15,23,42,0.03),inset 0 0 0 1px]
+              [frame w=117px] h=36px] left=16px] top=14px] abs]
+                [frame w=36px] h=36px] left=0px] top=0px] abs r=18]
+                  [frame w=36px] h=36px] left=0px] top=0px] abs r=48]
+                [frame w=73px] h=32px] left=44px] top=2px] abs]
+                  [text left=0px] top=0px] abs] «陈默» F=medium 13px] rgb(15,23,42)] rgb(15,23,42) lh=16px] trk=
+                    [span]
+                  [text left=0px] top=16px] abs] «四年级» F=normal 12px] rgb(100,116,139)] rgb(100,116,139) lh=14px] trk=
+                    [span]
+              [frame w=160px] h=40px] left=16px] top=62px] gap=6px] itemsC abs r=20 bg=rgb(255,255,255) shadow=inset 0 0 0 1.5px rgb(225,232,240)]
+                [text] «关注» F=medium 13px] rgb(15,23,42)] rgb(15,23,42) lh=16px] trk=
+                  [span]
+              [frame w=11.45px] h=11.45px] left=162px] top=18px] abs]
+                [svg]
+                  [img] img=svgs/1owprmd.svg
+            [frame w=193px] h=116px] left=217px] top=0px] abs r=18 bg=rgb(255,255,255) shadow=0 7px 18px 0 rgba(15,23,42,0.05),0 1px 3px 0 rgba(15,23,42,0.03),inset 0 0 0 1px]
+              [frame w=117px] h=36px] left=16px] top=14px] abs]
+                [frame w=36px] h=36px] left=0px] top=0px] abs r=18]
+                  [frame w=36px] h=36px] left=0px] top=0px] abs r=48]
+                [frame w=73px] h=32px] left=44px] top=2px] abs]
+                  [text left=0px] top=0px] abs] «苏秋» F=medium 13px] rgb(15,23,42)] rgb(15,23,42) lh=16px] trk=
+                    [span]
+                  [text left=0px] top=16px] abs] «十年级» F=normal 12px] rgb(100,116,139)] rgb(100,116,139) lh=14px] trk=
+                    [span]
+              [frame w=160px] h=40px] left=16px] top=62px] gap=6px] itemsC abs r=20 bg=rgb(255,255,255) shadow=inset 0 0 0 1.5px rgb(225,232,240)]
+                [text] «关注» F=medium 13px] rgb(15,23,42)] rgb(15,23,42) lh=16px] trk=
+                  [span]
+              [frame w=11.45px] h=11.45px] left=162px] top=18px] abs]
+                [svg]
+                  [img] img=svgs/1cr9eot.svg
+        [frame gap=16px] itemsS COL]
+          [frame h=24px]]
+            [text left=16px] top=1px] abs] «学校里的知识包» F=medium 16px] rgb(15,23,42)] rgb(15,23,42) lh=16px] trk=
+              [span]
+            [text left=322px] top=3px] abs] «查看全部» F=normal 13px] rgb(15,23,42)] rgb(15,23,42) lh=15px] trk=
+              [span]
+          [frame h=111px]]
+            [frame w=290px] h=95px] left=16px] top=0px] abs r=18 bg=rgb(255,255,255) shadow=0 7px 18px 0 rgba(15,23,42,0.05),0 1px 3px 0 rgba(15,23,42,0.03),inset 0 0 0 1px]
+              [frame w=16px] h=111px] left=0px] top=0px] abs bg=rgb(246,226,244)]
+              [frame w=274px] h=111px] left=16px] top=0px] abs]
+                [text left=14px] top=16px] abs] «力学基础» F=medium 16px] rgb(15,23,42)] rgb(15,23,42) lh=20px] trk=
+                  [span]
+                [text left=14px] top=40px] abs] «24 个知识点» F=normal 13px] rgb(100,116,139)] rgb(100,116,139) lh=15px] trk=
+                  [span]
+                [frame w=120px] h=18px] left=14px] top=63px] abs]
+                  [frame w=18px] h=18px] left=0px] top=0px] abs r=9]
+                    [frame w=18px] h=18px] left=0px] top=0px] abs r=48]
+                  [text left=24px] top=1.5px] abs] «林小夏» F=normal 11px] rgb(32,36,74)] rgb(32,36,74) lh=15px] trk=
+                    [span]
+            [frame w=290px] h=95px] left=314px] top=0px] abs r=18 bg=rgb(255,255,255) shadow=0 7px 18px 0 rgba(15,23,42,0.05),0 1px 3px 0 rgba(15,23,42,0.03),inset 0 0 0 1px]
+              [frame w=16px] h=111px] left=0px] top=0px] abs bg=rgb(195,236,142)]
+              [frame w=274px] h=111px] left=16px] top=0px] abs]
+                [text left=14px] top=16px] abs] «细胞与代谢» F=medium 16px] rgb(15,23,42)] rgb(15,23,42) lh=20px] trk=
+                  [span]
+                [text left=14px] top=40px] abs] «18 个知识点» F=normal 13px] rgb(100,116,139)] rgb(100,116,139) lh=15px] trk=
+                  [span]
+                [frame w=120px] h=18px] left=14px] top=63px] abs]
+                  [frame w=18px] h=18px] left=0px] top=0px] abs r=9]
+                    [frame w=18px] h=18px] left=0px] top=0px] abs r=48]
+                  [text left=24px] top=1.5px] abs] «阿哲» F=normal 11px] rgb(32,36,74)] rgb(32,36,74) lh=15px] trk=
+                    [span]
+        [frame gap=16px] itemsS COL]
+          [frame h=24px]]
+            [text left=16px] top=1px] abs] «你的学习组» F=medium 16px] rgb(15,23,42)] rgb(15,23,42) lh=16px] trk=
+              [span]
+            [frame w=20px] h=20px] left=352px] top=2px] abs]
+              [svg]
+                [img] img=svgs/1v07wps.svg
+          [frame h=91px]]
+            [frame w=358px] h=91px] left=16px] top=0px] abs r=18 bg=rgb(255,255,255) shadow=0 7px 18px 0 rgba(15,23,42,0.05),0 1px 3px 0 rgba(15,23,42,0.03),inset 0 0 0 1px]
+              [frame w=36px] h=36px] left=16px] top=27.5px] abs r=18]
+                [frame w=36px] h=36px] left=0px] top=0px] abs r=48]
+              [frame w=255.64px] h=37px] left=64px] top=27px] abs]
+                [text left=0px] top=-2px] abs] «周末温习组» F=medium 16px] rgb(15,23,42)] rgb(15,23,42) lh=18px] trk=
+                  [span]
+                [text left=0px] top=21px] abs] «还没有消息» F=normal 13px] rgb(100,116,139)] rgb(100,116,139) lh=15px] trk=
+                  [span]
+              [frame w=8.36px] h=15.17px] left=331.64px] top=37.92px] abs]
+                [svg]
+                  [img] img=svgs/1bj89j.svg
+        [frame h=189px]]
+          [frame w=358px] h=189px] left=16px] top=0px] abs r=18]
+            [frame w=358px] h=100px] left=0px] top=0px] abs]
+              [text w=358px] left=0px] top=16px] abs] «邀请好友» F=medium 13px] rgb(255,255,255)] rgb(255,255,255) lh=18px] trk=
+                [span]
+              [text w=358px] left=0px] top=38px] abs] «1,000» F=bold 32px] rgb(255,255,255)] rgb(255,255,255) lh=42px] trk=
+                [span]
+              [text w=358px] left=0px] top=84px] abs] «邀请好友，双方都能得到金币» F=normal 12px] rgb(255,255,255)] rgb(255,255,255) lh=16px] trk=
+                [span]
+            [frame w=325px] h=50px] left=16.5px] top=125px] gap=10.5px] itemsC abs r=25 bg=rgb(255,255,255)]
+              [frame w=23.8px] h=22.9px]]
+                [svg]
+                  [img] img=svgs/kq7kpl.svg
+                [svg]
+                  [img] img=svgs/9a92cm.svg
+                [svg]
+                  [img] img=svgs/17mje45.svg
+              [text] «邀请好友» F=bold 13px] rgb(15,23,42)] rgb(15,23,42) lh=18px] trk=
+                [span]
+            [frame w=72px] h=72px] left=274px] top=6px] abs]
+            [frame w=56px] h=56px] left=10px] top=16px] abs]
+            [frame w=44px] h=44px] left=302px] top=78px] abs]
+        [frame gap=16px] itemsS COL]
+          [frame h=24px]]
+            [text left=16px] top=1px] abs] «动态记录» F=medium 16px] rgb(15,23,42)] rgb(15,23,42) lh=16px] trk=
+              [span]
+          [frame gap=16px] itemsS COL]
+            [frame h=229px] r=18 bg=rgb(255,255,255) shadow=0 7px 18px 0 rgba(15,23,42,0.05),0 1px 3px 0 rgba(15,23,42,0.03),inset 0 0 0 1px]
+              [frame w=326px] h=36px] left=16px] top=16px] abs]
+                [frame w=36px] h=36px] left=0px] top=0px] abs r=18]
+                  [frame w=36px] h=36px] left=0px] top=0px] abs r=48]
+                [frame w=80px] h=33px] left=45px] top=0px] abs]
+                  [text left=0px] top=0px] abs] «林小夏» F=medium 15px] rgb(15,23,42)] rgb(15,23,42) lh=18px] trk=
+                    [span]
+                  [text left=0px] top=20px] abs] «昨天» F=normal 13px] rgb(100,116,139)] rgb(100,116,139) lh=15px] trk=
+                    [span]
+              [frame w=326px] h=93px] left=16px] top=64px] abs r=18 bg=rgb(255,255,255) shadow=inset 0 0 0 1px rgba(225,232,240,0.55)]
+                [text left=16px] top=35.5px] abs] «升到 6 级！» F=medium 20px] rgb(15,23,42)] rgb(15,23,42) lh=22px] trk=
+                  [span]
+                [frame w=60px] h=70px] left=250px] top=11.5px] abs]
+                  [text left=24.5px] top=23px] abs] «6» F=semibold 16px] rgb(255,255,255)] rgb(255,255,255) lh= trk=
+                    [span]
+              [frame w=89px] h=28px] left=16px] top=174px] abs]
+                [frame w=41px] h=28px] left=0px] top=0px] abs r=14 bg=rgb(225,232,240)]
+                  [text left=9px] top=8px] abs] «❤» F=normal 11px] rgb(225,29,72)] rgb(225,29,72) lh=12px] trk=
+                    [span]
+                  [text left=25px] top=7.5px] abs] «1» F=medium 11px] rgb(32,36,74)] rgb(32,36,74) lh=13px] trk=
+                    [span]
+                [frame w=40px] h=28px] left=49px] top=0px] abs r=14 bg=rgb(255,255,255) shadow=inset 0 0 0 1.5px rgb(225,232,240)]
+                  [frame w=24px] h=24px] left=7.48px] top=2.46px] abs]
+                    [svg]
+                      [img] img=svgs/71xw41.svg
+                    [svg]
+                      [img] img=svgs/136vf0u.svg
+            [frame h=229px] r=18 bg=rgb(255,255,255) shadow=0 7px 18px 0 rgba(15,23,42,0.05),0 1px 3px 0 rgba(15,23,42,0.03),inset 0 0 0 1px]
+              [frame w=326px] h=36px] left=16px] top=16px] abs]
+                [frame w=36px] h=36px] left=0px] top=0px] abs r=18]
+                  [frame w=36px] h=36px] left=0px] top=0px] abs r=48]
+                [frame w=80px] h=33px] left=45px] top=0px] abs]
+                  [text left=0px] top=0px] abs] «林小夏» F=medium 15px] rgb(15,23,42)] rgb(15,23,42) lh=18px] trk=
+                    [span]
+                  [text left=0px] top=20px] abs] «昨天» F=normal 13px] rgb(100,116,139)] rgb(100,116,139) lh=15px] trk=
+                    [span]
+              [frame w=326px] h=93px] left=16px] top=64px] abs r=18 bg=rgb(255,255,255) shadow=inset 0 0 0 1px rgba(225,232,240,0.55)]
+                [text left=16px] top=35.5px] abs] «连续学习 2 天！» F=medium 20px] rgb(15,23,42)] rgb(15,23,42) lh=22px] trk=
+                  [span]
+                [frame w=60px] h=60px] left=250px] top=16.5px] abs]
+              [frame w=89px] h=28px] left=16px] top=174px] abs]
+                [frame w=41px] h=28px] left=0px] top=0px] abs r=14 bg=rgb(225,232,240)]
+                  [text left=9px] top=8px] abs] «❤» F=normal 11px] rgb(225,29,72)] rgb(225,29,72) lh=12px] trk=
+                    [span]
+                  [text left=25px] top=7.5px] abs] «1» F=medium 11px] rgb(32,36,74)] rgb(32,36,74) lh=13px] trk=
+                    [span]
+                [frame w=40px] h=28px] left=49px] top=0px] abs r=14 bg=rgb(255,255,255) shadow=inset 0 0 0 1.5px rgb(225,232,240)]
+                  [frame w=24px] h=24px] left=7.48px] top=2.46px] abs]
+                    [svg]
+                      [img] img=svgs/71xw41.svg
+                    [svg]
+                      [img] img=svgs/136vf0u.svg
+            [frame h=229px] r=18 bg=rgb(255,255,255) shadow=0 7px 18px 0 rgba(15,23,42,0.05),0 1px 3px 0 rgba(15,23,42,0.03),inset 0 0 0 1px]
+              [frame w=326px] h=36px] left=16px] top=16px] abs]
+                [frame w=36px] h=36px] left=0px] top=0px] abs r=18]
+                  [frame w=36px] h=36px] left=0px] top=0px] abs r=48]
+                [frame w=80px] h=33px] left=45px] top=0px] abs]
+                  [text left=0px] top=0px] abs] «阿哲» F=medium 15px] rgb(15,23,42)] rgb(15,23,42) lh=18px] trk=
+                    [span]
+                  [text left=0px] top=20px] abs] «10 天前» F=normal 13px] rgb(100,116,139)] rgb(100,116,139) lh=15px] trk=
+                    [span]
+              [frame w=326px] h=93px] left=16px] top=64px] abs r=18 bg=rgb(255,255,255) shadow=inset 0 0 0 1px rgba(225,232,240,0.55)]
+                [text left=16px] top=35.5px] abs] «连续学习 1 天！» F=medium 20px] rgb(15,23,42)] rgb(15,23,42) lh=22px] trk=
+                  [span]
+                [frame w=60px] h=60px] left=250px] top=16.5px] abs]
+              [frame w=89px] h=28px] left=16px] top=174px] abs]
+                [frame w=41px] h=28px] left=0px] top=0px] abs r=14 bg=rgb(225,232,240)]
+                  [text left=9px] top=8px] abs] «❤» F=normal 11px] rgb(225,29,72)] rgb(225,29,72) lh=12px] trk=
+                    [span]
+                  [text left=25px] top=7.5px] abs] «1» F=medium 11px] rgb(32,36,74)] rgb(32,36,74) lh=13px] trk=
+                    [span]
+                [frame w=40px] h=28px] left=49px] top=0px] abs r=14 bg=rgb(255,255,255) shadow=inset 0 0 0 1.5px rgb(225,232,240)]
+                  [frame w=24px] h=24px] left=7.48px] top=2.46px] abs]
+                    [svg]
+                      [img] img=svgs/71xw41.svg
+                    [svg]
+                      [img] img=svgs/136vf0u.svg
+            [frame h=229px] r=18 bg=rgb(255,255,255) shadow=0 7px 18px 0 rgba(15,23,42,0.05),0 1px 3px 0 rgba(15,23,42,0.03),inset 0 0 0 1px]
+              [frame w=326px] h=36px] left=16px] top=16px] abs]
+                [frame w=36px] h=36px] left=0px] top=0px] abs r=18]
+                  [frame w=36px] h=36px] left=0px] top=0px] abs r=48]
+                [frame w=80px] h=33px] left=45px] top=0px] abs]
+                  [text left=0px] top=0px] abs] «苏秋» F=medium 15px] rgb(15,23,42)] rgb(15,23,42) lh=18px] trk=
+                    [span]
+                  [text left=0px] top=20px] abs] «5 天前» F=normal 13px] rgb(100,116,139)] rgb(100,116,139) lh=15px] trk=
+                    [span]
+              [frame w=326px] h=93px] left=16px] top=66px] abs r=18 bg=rgb(255,255,255) shadow=inset 0 0 0 1px rgba(225,232,240,0.55)]
+                [text left=16px] top=35.5px] abs] «升到 5 级！» F=medium 20px] rgb(15,23,42)] rgb(15,23,42) lh=22px] trk=
+                  [span]
+                [frame w=60px] h=70px] left=250px] top=11.5px] abs]
+                  [text left=24.5px] top=23px] abs] «5» F=semibold 16px] rgb(255,255,255)] rgb(255,255,255) lh= trk=
+                    [span]
+              [frame w=89px] h=28px] left=16px] top=174px] abs]
+                [frame w=41px] h=28px] left=0px] top=0px] abs r=14 bg=rgb(225,232,240)]
+                  [text left=9px] top=8px] abs] «❤» F=normal 11px] rgb(225,29,72)] rgb(225,29,72) lh=12px] trk=
+                    [span]
+                  [text left=25px] top=7.5px] abs] «1» F=medium 11px] rgb(32,36,74)] rgb(32,36,74) lh=13px] trk=
+                    [span]
+                [frame w=40px] h=28px] left=49px] top=0px] abs r=14 bg=rgb(255,255,255) shadow=inset 0 0 0 1.5px rgb(225,232,240)]
+                  [frame w=24px] h=24px] left=7.48px] top=2.46px] abs]
+                    [svg]
+                      [img] img=svgs/71xw41.svg
+                    [svg]
+                      [img] img=svgs/136vf0u.svg
+    [frame w=390px] h=81.6px] left=0px] top=2630px] abs]
+      [frame w=390px] h=81.6px] left=0px] top=0px] abs]
+        [frame w=358px] h=54.4px] left=16px] top=14.4px] gap=33.7px] itemsC abs bg=rgb(255,255,255) shadow=inset 0 0 0 1px rgb(228,232,245)]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=38.13px] h=38.13px] left=-4.67px] top=8.53px] abs]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=47.47px] h=47.47px] left=-9.33px] top=4px] abs]
+          [frame w=50.8px] h=54.4px] itemsS COL]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=46.93px] h=46.93px] left=-9.07px] top=4.53px] abs]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=28.8px] h=28.8px] left=0px] top=12.8px] abs]
+              [frame w=48.38px] h=48.38px] left=-9.79px] top=-9.39px] abs]
+        [svg]
+          [img] img=svgs/d2j6h4.svg
+        [frame w=49.6px] h=49.6px] left=170.2px] top=10.4px] abs]
+      [div bg=rgb(108,92,231)]
+    [frame w=64px] h=64px] left=310px] top=2558px] abs r=32 bg=rgb(15,23,42) shadow=0 4px 10px 0 rgba(15,23,42,0.16)]
+      [frame w=30px] h=30px] left=17px] top=17px] abs]
+        [svg]
+          [img] img=svgs/1mfrxxc.svg
+[script]

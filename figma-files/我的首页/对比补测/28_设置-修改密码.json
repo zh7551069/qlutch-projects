@@ -1,0 +1,98 @@
+{
+  "refShot": "我的主页-Settings-Sign in and security-password（修改）.jpg",
+  "figmaFrame": "28 设置-修改密码",
+  "matched": true,
+  "matchNote": "【匹配判定】同一页面同一状态（登录与安全底页·邮箱已绑+密码已设态 + 『Update password/修改密码』半屏底部弹层），分段与元素顺序完全一致：状态栏→暗化底页(返回钮+居中标题+Phone 标签+手机卡+Email 标签+邮箱卡上部)→白色圆角弹层(居中标题+右上关闭环→说明行→『Current password』标签→输入框→粗体『I've forgotten my password』链接行→『New password』标签→输入框→深色主按钮『Update』→底部留白)；两侧均无系统键盘。整页宽高比 ref 1260×2720(h/w=2.1587) vs figma 844/390(2.1641)，差 0.25%；figma PNG 1170×2625 含顶部 31pt 画板名条（帧区起点 y=93px），PNG 实测 sheet 顶 1443=93+450×3 与 spec top=450 精确吻合，figma 侧几何以 spec 为准、PNG 复核。【digest 遗留两点已核】① sheet 圆角：两侧均有（ref ≈104px≈34.7pt，figma PNG ≈96px≈32pt，吻合；spec 无圆角字段但 PNG 渲染出圆角）；② 遮罩：两侧均有暗化遮罩（ref 实测 (174,175,177)，figma PNG (154,158,170)），透明度差异按规则忽略。【对齐修正】spec 链接行节点为 left=20/w=350 的宽框，digest 据 spec 推断『左对齐』；PNG 墨心 194.7pt=49.9%W 证实 figma 实际渲染为居中排布，已在 F5 按两侧实测对齐方式对比。本文件为轻量补测（≤6 次裁切测量：中心列/双侧列扫描+分段墨包围盒+行剖面），聚焦弹层位置、两框结构、链接行与按钮。",
+  "longShot": false,
+  "findings": [
+    {
+      "element": "底部弹层 sheet 的纵向位置、高度与底页可见范围",
+      "refSpec": "sheet 顶 ≈1152px（1150..1152 为描边/抗锯齿过渡 (164,164,166)，白色实底起于 1153）=42.39%H；高 1567px=522.3pt=57.61%H，直通屏幕底；圆角 ≈104px≈34.7pt。上方可见：header(标题 bbox (379,220,880,270) 居中 0.4996W、中心 9.01%H)→Phone 标签(墨心 15.29%H)+手机卡(描边 481..766px=95pt=10.48%H)→Email 标签(墨心 32.44%H)+邮箱卡顶 949px，卡被弹层切断（仅露 203px≈71%，密码段完全不可见）",
+      "figmaSpec": "sheet top=450/844=53.32%H；高 394pt=46.68%H，直通帧底；PNG 实测顶 1443=93+450×3 ✓，PNG 圆角 ≈96px≈32pt。上方可见：header+Phone 段+Email 段+密码段（标签 349/卡 371..440 完整可见，卡底距弹层顶 10pt），仅社交段被盖",
+      "delta": "ref 弹层顶比 figma 高 10.9pp、弹层高 +10.9pp（相对 +23%，占比差>15%）；本页两侧均无键盘，为真实结构差而非上推态。连带可见范围不同：ref 邮箱卡被切/密码段不可见，figma 密码段完整可见。圆角两侧吻合（34.7 vs 32pt，+8%）",
+      "severity": "high",
+      "evidence": "measure28.py：x=630 列 sheet_top=1153（连续白 run）、圆角行偏移 dy12/30/45/60/80→白起 x 55/31/18/10/3（拟合 r≈104px）；probe28.py：x=300 列暗描边 481..486/761..766/949..954、sheet 过渡行 1146..1153 色值；measure28.py M 段 fig585 ('S',1443,…) 与 fig px(585,1440)=(154,158,170)/(585,1450)=白；spec 行 [frame w=390 h=394 top=450]"
+    },
+    {
+      "element": "『当前密码』输入框→『I've forgotten my password』链接行 的垂直间距",
+      "refSpec": "框底缘 ≈1852px（底描边+软影带 1845..1865）→链接墨顶 1923px，间距 71px=23.7pt（±2pt 描边带模糊）=4.53%×sheet 高",
+      "figmaSpec": "框口径 12pt（框底 638→链接框顶 650）；字形口径 15.3pt（PNG：field1 底 188pt→链接墨顶 203.3pt）=3.05%/3.88%×sheet 高",
+      "delta": "原始口径 ref +55%（字形）~+97%（框），1.6~2.0×；但按弹层高差 1.326× 归一后为 +17%（字形）~+49%（框），部分由 F1 弹层整体更高所致——记 medium",
+      "severity": "medium",
+      "evidence": "measure28.py x1150 底带 1845..1858、x630 底带 1849..1865、link bbox (523,1923,1131,1967)；probe28.py FIG 链接墨 (443,2053,725,2097)→墨顶 (2053-1443)/3=203.3pt；spec 行 field1 [top=140 h=48]、链接 [top=200]"
+    },
+    {
+      "element": "『I've forgotten my password』链接行→『New password』标签 的垂直间距",
+      "refSpec": "链接墨底 1967px→标签墨顶 2070px，间距 103px=34.3pt=6.57%×sheet 高",
+      "figmaSpec": "框口径 4pt（链接框底 672→标签框顶 676）；字形口径 11pt（PNG：链接墨底 218pt→标签墨顶 229pt）=1.02%/2.79%×sheet 高",
+      "delta": "ref 3.1×（字形口径）~8.6×（框口径）；即使按弹层高差 1.326× 归一（34.3/1.326=25.9pt）仍 +135% 以上，远超 50% 阈值——本页间距放大最集中处，与 23/24/25 页『原始区块间距比 figma 大 1.6~5.2×』规律一致并更甚",
+      "severity": "high",
+      "evidence": "measure28.py link bbox 墨底 1967、probe28.py label2 bbox (55,2070,332,2105)；probe28.py FIG 链接墨底 (2097-1443)/3=218pt、FIG label2 墨顶 (2130-1443)/3=229pt；spec 行链接 [top=200 lh22]、标签 [top=226]"
+    },
+    {
+      "element": "主按钮『Update』→弹层底 的下方留白",
+      "refSpec": "按钮底 2537px→屏幕底 2720px，留白 183px=61pt=6.73%H=11.68%×sheet 高（本页弹层底=屏幕底、无键盘遮挡，为精确值）",
+      "figmaSpec": "按钮底 818→sheet 底 844，留白 26pt=3.08%H=6.60%×sheet 高",
+      "delta": "ref 2.35×（+135% pt 口径 / +5.08pp、+77% 占弹层高口径），间距差>50%；25 页同项因键盘截断仅记 medium 下限，本页量测精确、按 rubric 记 high",
+      "severity": "high",
+      "evidence": "measure28.py button bbox (52,2375,1207,2537)、x630/x1100/x100 列 2538..2719 连续白；spec 行 [frame w=350 h=52 top=316] + sheet h=394"
+    },
+    {
+      "element": "『忘记密码』链接行的水平位置与对齐方式",
+      "refSpec": "墨 (523..1131)px：墨左 41.5%W、墨右 89.76%W（距表单右缘 1207px=76px=25.3pt）、墨心 827px=65.6%W——明显偏右，既非左对齐也非以表单居中",
+      "figmaSpec": "spec 框 left=20/w=350；PNG 全宽实测墨 (443..725)px=147.7..241.7pt，墨心 194.7pt=49.9%W≈sheet 中心 195pt——实际渲染为居中排布（digest『左对齐』推断被 PNG 证伪）",
+      "delta": "对齐方式不同：ref 墨心偏右 15.7ppW（65.6% vs 49.9%W），更接近『右对齐留 25.3pt 边距』的排布；figma 居中。无元素增减、不改段落顺序，记 medium",
+      "severity": "medium",
+      "evidence": "measure28.py link bbox (523,1923,1131,1967)、y=1945 行剖面；probe28.py FIG 全范围 bbox (443,2053,725,2097) center_x=194.7pt、复测脚本 centerx=0.4991；spec 行 [text w=350 left=20 top=200]"
+    },
+    {
+      "element": "两输入框与主按钮的宽度、边距与高度",
+      "refSpec": "field1 行 y=1800：左描边 54..58/右描边 1201..1205；field2 行 y=2240：52..55/1204..1207 → 两框+按钮均跨 x≈52..1207=91.7%W、边距 4.1%W；field1 1686..1852≈166px=55.3pt=6.10%H，field2 2132..2308≈176px=58.7pt=6.47%H；按钮 162px=54pt=5.96%H",
+      "figmaSpec": "三块均 350pt=89.74%W、边距 20pt=5.13%W（spec [w=350 left=20]×3）；两框 48pt=5.69%H、按钮 52pt=6.16%H（PNG field 行 y=1965 实测 N 60..1109=20..370pt ✓）",
+      "delta": "ref 更宽 +1.9pp、边距更小 -1.0pp；框高 pt 口径 +15%/+22% 但占屏比仅 +0.41pp/+0.78pp；按钮高 -3%——量级均 <10ppW/1ppH，与 25 页口径一致记 low",
+      "severity": "low",
+      "evidence": "measure28.py 行剖面 y=1800/2240/2456、x1150 列描边带 1686..1689/1845..1858/2131..2138/2293..2306、button bbox；probe28.py FIG 行 y=1965 N 60..1109；spec 行 [h=48]×2/[h=52]"
+    },
+    {
+      "element": "输入框形式（描边 vs 填充）",
+      "refSpec": "两框均白底+浅灰描边：顶描边色 (237,237,237)/(236,236,236)、底带 (246,246,247) 含软影，内部纯白 (255,255,255)",
+      "figmaSpec": "两框均无描边、填充 rgb(244,246,251)（PNG px(585,1935)/(585,2130±) 实测同色）",
+      "delta": "形式不同：ref『白底描边』vs figma『浅灰蓝填充』（颜色本身忽略，仅计形式）；同 25 页『新邮箱框描边式』结论，本页 ref 侧两框形式一致",
+      "severity": "low",
+      "evidence": "probe28.py stroke colors 输出与 field interiors 三点均 (255,255,255)；probe28.py FIG field1/field2 fill 均 (244,246,251)；spec 行 bg=rgb(244,246,251) 无 stroke 字段"
+    },
+    {
+      "element": "弹层头部几何（标题/关闭钮）",
+      "refSpec": "标题墨 (409,1258,851,1305) 墨高 47px=15.7pt、centerx=0.5000 居中、墨顶距 sheet 顶 105px=35pt=6.70%×sheet；关闭环水平外缘 1074..1211 → d≈137px=45.7pt=10.95%W、环心 x=90.68%W、环心 y≈1279=8.04%×sheet；× 墨 36px 见 (1124,1258,1160,1294)",
+      "figmaSpec": "标题墨 (484,1534,683,1579) 墨高 45px=15pt、centerx=0.4987、墨顶距 sheet 顶 30.3pt=7.70%×sheet；关闭环 y=1557 行外缘 990..1109 → d=119px=39.7pt=10.26%W、环心 (350pt=89.74%W, 38pt=9.64%×sheet)（spec 40×40 left=330 top=18）",
+      "delta": "标题居中一致、墨高一致（15.7 vs 15pt）；ref 标题/关闭钮整体偏上 ~1.0~1.6pp×sheet；关闭环 %W 口径 +0.69pp（pt 口径 +15%，但沿用 24/25 页 %W 口径记 low）",
+      "severity": "low",
+      "evidence": "measure28.py sheet title bbox/close 行剖面 y=1276/列 x=1142；probe28.py FIG close 行 runs N 990..1109、FIG title bbox；spec 行标题 [top=27]、关闭 [40×40 left=330 top=18]"
+    },
+    {
+      "element": "弹层上部节奏与标签位（说明行→标签→框 的纵向排布）",
+      "refSpec": "各块墨顶相对 sheet 高：副文案 17.04%（墨 1420..1535，2 行行距 87px=29pt）；label1 29.80%、label2 58.53%；墨间距：标题→副文案 38.3pt、副文案→label1 28.3pt、label1 墨底→field1 顶 10pt、label2 墨底→field2 顶 9pt、field2 底→按钮顶 23.3pt",
+      "figmaSpec": "副文案墨顶 20.39%（1 行）；label1 墨顶 29.70%、label2 墨顶 58.12%；墨间距：标题→副文案 35.0pt、副文案→label1 23pt、标签→框 11.3pt×2、field2 框底→按钮顶 16pt（框口径）",
+      "delta": "label1/label2 顶位差 ≤0.4pp×sheet 完全吻合，标签→框距一致（10/9 vs 11.3pt）；ref 副文案偏上 3.3pp、标题→副文案/副文案→label1 墨口径 +9%/+23% 吻合（框口径 +42%/+77% 系 lh 空隙口径差）；field2→按钮 pt 口径 +46%/占弹层高 +10%——整体仅轻微漂移",
+      "severity": "low",
+      "evidence": "measure28.py subtitle L1/L2 bbox、label1 bbox、x630 列；probe28.py label2 bbox、FIG title/subtitle/label1/label2 墨 bbox；spec 行 top=76/114/140/200/226/252/316"
+    },
+    {
+      "element": "说明行行数与左缘（状态差异注记）",
+      "refSpec": "2 行：L1 墨 (57,1420,1099,1468)、L2 墨 (56,1507,258,1535)，行距 29pt、块墨高 38.3pt；两行墨左 56~57px=4.44%W，与表单左缘（标签 54px/框 52px）对齐",
+      "figmaSpec": "1 行（lh=22，墨 (74,1684,716,1725) 块墨高 13.7pt）；框 left=24=6.33%W（PNG 墨左 24.7pt），相对标签（20pt）右缩进 4pt",
+      "delta": "行数 2 vs 1 由英文文案折行导致——属状态差异，标注但不计入结构差异；顺带低级别差异：ref 说明行与表单左缘对齐（4.44%W），figma 缩进至 6.33%W（差 1.9ppW）",
+      "severity": "low",
+      "evidence": "measure28.py subtitle bbox (56,1420,1099,1535) 与 x100 列分行 runs；probe28.py L1/L2 分 bbox、FIG subtitle 墨 (74,1684,716,1725)；spec 行 [text w=342 left=24 top=76]"
+    },
+    {
+      "element": "底页承袭差异（Email 段位置与卡高；header/Phone 段一致性）",
+      "refSpec": "header 标题 bbox (379,220,880,270) 与 Phone 标签 (55,397,210,435) 与 25 页 ref 逐像素相同；手机卡描边高 285px=95pt=10.48%H；Email 标签墨 (55,863,188,902) 墨心 32.44%H；邮箱卡顶描边 949px",
+      "figmaSpec": "Email 标签盒 top=237 lh20 → 墨心 ≈29.27%H；三卡 69pt=8.18%H（spec 21/22 系）；社交段 461pt 起被弹层盖（两侧一致）",
+      "delta": "Email 标签 ref 偏下 3.2ppH——即 26 页已按 high 上报的分区节距放大（+27%）在本底页的承袭；手机卡高 +30%（95 vs 69pt）亦为 26 页已上报的同一差异，此处不重复计入；header/Phone 段几何完全一致",
+      "severity": "low",
+      "evidence": "measure28.py header/Phone/Email bbox 与 probe28.py x=300 列暗描边 481..486/761..766/949..954；spec 22 系行 top=237/[h=69]；对照 原始截图结构对比报告.md §2.12（26 页节距/卡高两条 high）"
+    }
+  ],
+  "summary": "两图为同一页面同一状态（登录与安全底页 + 『Update password』半屏弹层），整页宽高比差 0.25%，弹层内元素顺序与两框结构（标签→框→链接→标签→框→按钮）完全一致。最大结构差异是在两侧均无键盘的真实状态下 ref 弹层更高更靠上：顶 42.39%H vs 53.32%H、高 57.61% vs 46.68%H（+23%），连带 ref 邮箱卡被切断、密码段不可见而 figma 密码段完整可见。弹层内部节奏大部分吻合（label1/label2 顶位差 ≤0.4pp×sheet、标签→框距一致、宽度/圆角/头部几何基本对齐），系统性间距放大集中在『忘记密码』链接行下邻间距（34.3pt vs 4~11pt，3.1~8.6×，归一化后仍 +135%）与按钮下留白（61pt vs 26pt，2.35×），延续并加甚于 23/24/25 页已证的『原始区块间距比 figma 大 1.6~5.2×』规律；链接行水平位置 ref 偏右（墨心 65.6%W）vs figma 居中（49.9%W，PNG 证伪 digest 的左对齐推断）。其余为 low：输入框白底描边 vs 浅灰填充、框高 +0.4~0.8ppH、副文案英文折行 2 行（状态差异不计入）、Email 段承袭 26 页节距差异。共 11 条：high 3 / medium 2 / low 6。"
+}

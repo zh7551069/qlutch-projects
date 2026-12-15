@@ -1,0 +1,137 @@
+[#root]
+[frame w=390px] h=875px] left=11610px] top=0px] gap=12px] itemsS COL abs]
+  [text] «27 设置-添加密码» F=medium 16px] rgb(124,132,144)] rgb(124,132,144) lh= trk=
+    [span]
+  [frame w=390px] h=844px] bg=rgb(246,248,255)]
+    [frame w=390px] h=47px] left=0px] top=0px] justifyB abs]
+      [text] «9:41» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=18px] trk=-0.02em]
+        [span]
+      [frame h=18px] gap=6px] itemsC]
+        [frame w=17px] h=12px]]
+          [svg]
+            [img] img=svgs/xeligq.svg
+          [svg]
+            [img] img=svgs/vbbn9w.svg
+          [svg]
+            [img] img=svgs/1njru5x.svg
+          [svg]
+            [img] img=svgs/uaxiz4.svg
+        [frame w=16px] h=12px]]
+          [svg]
+            [img] img=svgs/5ygiof.svg
+          [svg]
+            [img] img=svgs/yj77lt.svg
+          [svg]
+            [img] img=svgs/oxkd7f.svg
+          [svg]
+            [img] img=svgs/tafpvj.svg
+        [frame w=25px] h=12px]]
+          [svg]
+            [img] img=svgs/2dahxs.svg
+          [svg]
+            [img] img=svgs/3zq76w.svg
+          [svg]
+            [img] img=svgs/bg70cq.svg
+    [frame w=390px] h=797px] left=0px] top=47px] abs]
+      [frame w=390px] h=56px] left=0px] top=0px] abs]
+        [frame w=40px] h=40px] left=16px] top=8px] abs r=20 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=11px] top=11px] abs]
+            [svg]
+              [img] img=svgs/1h1f4sz.svg
+        [text w=390px] left=0px] top=17px] abs] «登录与安全» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+      [text w=300px] left=20px] top=72px] abs] «手机» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+        [span]
+      [frame w=358px] h=69px] left=16px] top=100px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=36px] h=36px] left=16px] top=17px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/h05p5u.svg
+        [text w=250px] left=64px] top=14px] abs] «+86 138 0013 8000» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=250px] left=64px] top=38px] abs] «修改或移除» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=27px] abs]
+          [svg]
+            [img] img=svgs/465vo8.svg
+      [text w=300px] left=20px] top=190px] abs] «邮箱» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+        [span]
+      [frame w=358px] h=69px] left=16px] top=212px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=36px] h=36px] left=16px] top=17px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/dd9uj6.svg
+            [svg]
+              [img] img=svgs/1n1l9g.svg
+        [text w=250px] left=64px] top=14px] abs] «linxiaoxia@example.com» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=250px] left=64px] top=38px] abs] «修改» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=27px] abs]
+          [svg]
+            [img] img=svgs/ft4gxt.svg
+      [text w=300px] left=20px] top=302px] abs] «密码» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+        [span]
+      [frame w=358px] h=69px] left=16px] top=324px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=36px] h=36px] left=16px] top=17px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/1pt9y4m.svg
+            [svg]
+              [img] img=svgs/lm889m.svg
+        [text w=250px] left=64px] top=14px] abs] «密码» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=250px] left=64px] top=38px] abs] «添加» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=27px] abs]
+          [svg]
+            [img] img=svgs/ft4gxt.svg
+      [text w=300px] left=20px] top=414px] abs] «社交账号» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+        [span]
+      [frame w=358px] h=116px] left=16px] top=435px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=28px] h=28px] left=16px] top=15px] abs r=14 bg=rgb(244,246,251)]
+          [text w=28px] left=0px] top=5px] abs] «G» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=18px] trk=
+            [span]
+        [text w=200px] left=54px] top=18px] abs] «Google» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=64px] h=34px] left=278px] top=12px] abs r=17 bg=rgb(15,23,42)]
+          [text w=64px] left=0px] top=6px] abs] «绑定» F=bold 14px] rgb(255,255,255)] rgb(255,255,255) lh=20px] trk=
+            [span]
+        [frame w=326px] h=1px] left=16px] top=58px] abs bg=rgb(228,232,245)]
+        [frame w=28px] h=28px] left=16px] top=74px] abs r=14 bg=rgb(17,17,17)]
+          [frame w=16px] h=16px] left=6px] top=6px] abs]
+            [svg]
+              [img] img=svgs/qenhnt.svg
+            [svg]
+              [img] img=svgs/mm4n9f.svg
+        [text w=200px] left=54px] top=77px] abs] «Apple» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=64px] h=34px] left=278px] top=71px] abs r=17 bg=rgb(15,23,42)]
+          [text w=64px] left=0px] top=6px] abs] «绑定» F=bold 14px] rgb(255,255,255)] rgb(255,255,255) lh=20px] trk=
+            [span]
+    [frame w=390px] h=844px] left=0px] top=0px] abs]
+    [frame w=390px] h=355px] left=0px] top=489px] abs bg=rgb(255,255,255)]
+      [frame w=350px] h=44px] left=20px] top=16px] abs]
+      [text w=350px] left=20px] top=27px] abs] «添加密码» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+        [span]
+      [frame w=40px] h=40px] left=330px] top=18px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=11px] top=11px] abs]
+          [svg]
+            [img] img=svgs/101xbff.svg
+          [svg]
+            [img] img=svgs/1q27tvf.svg
+      [text w=342px] left=24px] top=76px] abs] «设置密码后，也可以用邮箱登录。» F=normal 15px] rgb(91,97,133)] rgb(91,97,133) lh=22px] trk=
+        [span]
+      [text w=350px] left=20px] top=114px] abs] «密码» F=bold 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+        [span]
+      [frame w=350px] h=48px] left=20px] top=140px] abs r=16 bg=rgb(244,246,251)]
+        [text w=318px] left=16px] top=13px] abs] «请输入密码» F=normal 16px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+          [span]
+      [text w=350px] left=20px] top=188px] abs] «确认密码» F=bold 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+        [span]
+      [frame w=350px] h=48px] left=20px] top=214px] abs r=16 bg=rgb(244,246,251)]
+        [text w=318px] left=16px] top=13px] abs] «请再输入一次» F=normal 16px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+          [span]
+      [frame w=350px] h=52px] left=20px] top=278px] abs r=26 bg=rgb(15,23,42) shadow=0 8px 20px 0 rgba(15,23,42,0.16)]
+        [text w=350px] left=0px] top=15px] abs] «添加密码» F=bold 16px] rgb(255,255,255)] rgb(255,255,255) lh=22px] trk=
+          [span]

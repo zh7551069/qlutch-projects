@@ -1,0 +1,132 @@
+[#root]
+[frame w=390px] h=875px] left=1720px] top=0px] gap=12px] itemsS COL abs]
+  [text] «04 学校-无数据» F=medium 16px] rgb(124,132,144)] rgb(124,132,144) lh= trk=
+    [span]
+  [frame w=390px] h=844px] bg=rgb(246,248,255)]
+    [frame w=390px] h=47px] left=0px] top=0px] justifyB abs]
+      [text] «9:41» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=18px] trk=-0.02em]
+        [span]
+      [frame h=18px] gap=6px] itemsC]
+        [frame w=17px] h=12px]]
+          [svg]
+            [img] img=svgs/xeligq.svg
+          [svg]
+            [img] img=svgs/vbbn9w.svg
+          [svg]
+            [img] img=svgs/1njru5x.svg
+          [svg]
+            [img] img=svgs/uaxiz4.svg
+        [frame w=16px] h=12px]]
+          [svg]
+            [img] img=svgs/zq8vb7.svg
+          [svg]
+            [img] img=svgs/1qnxe71.svg
+          [svg]
+            [img] img=svgs/48r3cu.svg
+          [svg]
+            [img] img=svgs/tafpvj.svg
+        [frame w=25px] h=12px]]
+          [svg]
+            [img] img=svgs/19y1mu6.svg
+          [svg]
+            [img] img=svgs/3zq76w.svg
+          [svg]
+            [img] img=svgs/bg70cq.svg
+    [frame w=390px] h=291px] left=0px] top=47px] abs]
+      [text left=16px] top=12px] abs] «林小夏» F=bold 28px] rgb(32,36,74)] rgb(32,36,74) lh=36px] trk=-0.03em]
+        [span]
+      [frame w=40px] h=40px] left=238px] top=8px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=11px] top=11px] abs]
+          [svg]
+            [img] img=svgs/9w7w8m.svg
+          [svg]
+            [img] img=svgs/1u6jas7.svg
+      [frame w=40px] h=40px] left=286px] top=8px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=11px] top=11px] abs]
+          [svg]
+            [img] img=svgs/17coryz.svg
+          [svg]
+            [img] img=svgs/198pavc.svg
+      [frame w=40px] h=40px] left=334px] top=8px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=11px] top=11px] abs]
+          [svg]
+            [img] img=svgs/ppjw7w.svg
+          [svg]
+            [img] img=svgs/1dcbhsy.svg
+      [frame w=358px] h=80px] left=16px] top=72px] gap=16px] itemsC abs]
+        [frame w=80px] h=80px]]
+          [frame w=80px] h=80px] left=0px] top=0px] abs r=40]
+          [frame w=14px] h=14px] left=64px] top=2px] abs r=7 bg=rgb(255,77,79) shadow=inset 0 0 0 2px rgb(246,248,255)]
+        [frame w=262px] itemsS COL]
+          [text] «1 位关注者 · 2 个正在关注» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+      [frame w=114px] h=44px] left=16px] top=168px] gap=6px] itemsC abs r=22 bg=rgb(15,23,42)]
+        [frame w=18px] h=18px]]
+          [svg]
+            [img] img=svgs/qjwev6.svg
+          [svg]
+            [img] img=svgs/ztcvji.svg
+          [svg]
+            [img] img=svgs/bxq2oc.svg
+          [svg]
+            [img] img=svgs/1is4nju.svg
+        [text] «查找好友» F=bold 15px] rgb(255,255,255)] rgb(255,255,255) lh=22px] trk=
+          [span]
+      [frame w=44px] h=44px] left=140px] top=168px] abs r=22 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=13px] top=13px] abs]
+          [svg]
+            [img] img=svgs/17ey13v.svg
+          [svg]
+            [img] img=svgs/32tfny.svg
+          [svg]
+            [img] img=svgs/17ey13v.svg
+      [frame w=44px] h=44px] left=194px] top=168px] abs r=22 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=13px] top=13px] abs]
+          [svg]
+            [img] img=svgs/12jo8r6.svg
+          [svg]
+            [img] img=svgs/1iu16mb.svg
+          [svg]
+            [img] img=svgs/i2px4z.svg
+      [frame w=358px] h=43px] left=16px] top=230px] abs]
+        [frame w=87.5px] itemsC COL]
+          [text] «动态» F=normal 16px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+            [span]
+        [frame w=87.5px] itemsC COL]
+          [text] «数据» F=normal 16px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+            [span]
+        [frame w=87.5px] itemsC COL]
+          [text] «知识包» F=normal 16px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+            [span]
+        [frame w=87.5px] itemsC COL]
+          [text] «学校» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=56px] h=2.5px] left=15.75px] top=42px] abs r=2 bg=rgb(32,36,74)]
+    [frame w=390px] h=442px] left=0px] top=300px] itemsS COL abs]
+      [frame gap=16px] itemsC COL]
+        [frame w=120px] h=120px]]
+        [text] «还没有学校» F=bold 20px] rgb(32,36,74)] rgb(32,36,74) lh=24px] trk=
+          [span]
+    [frame w=390px] h=81.6px] left=0px] top=742px] abs]
+      [frame w=390px] h=81.6px] left=0px] top=0px] abs]
+        [frame w=358px] h=54.4px] left=16px] top=14.4px] gap=33.7px] itemsC abs bg=rgb(255,255,255) shadow=inset 0 0 0 1px rgb(228,232,245)]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=38.13px] h=38.13px] left=-4.67px] top=8.53px] abs]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=47.47px] h=47.47px] left=-9.33px] top=4px] abs]
+          [frame w=50.8px] h=54.4px] itemsS COL]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=46.93px] h=46.93px] left=-9.07px] top=4.53px] abs]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=28.8px] h=28.8px] left=0px] top=12.8px] abs]
+              [frame w=48.38px] h=48.38px] left=-9.79px] top=-9.39px] abs]
+        [svg]
+          [img] img=svgs/d2j6h4.svg
+        [frame w=49.6px] h=49.6px] left=170.2px] top=10.4px] abs]
+      [div bg=rgb(108,92,231)]
+    [frame w=56px] h=56px] left=318px] top=674px] abs r=28 bg=rgb(15,23,42) shadow=0 8px 20px 0 rgba(15,23,42,0.22)]
+      [frame w=24px] h=24px] left=16px] top=16px] abs]
+        [svg]
+          [img] img=svgs/jh0610.svg
+        [svg]
+          [img] img=svgs/k4fqrk.svg

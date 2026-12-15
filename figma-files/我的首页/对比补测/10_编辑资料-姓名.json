@@ -1,0 +1,49 @@
+{
+  "refShot": "我的主页-edit-index-name.jpg",
+  "figmaFrame": "10 编辑资料-姓名",
+  "matched": true,
+  "matchNote": "两图为同一页面/状态：姓名编辑底部弹层覆盖在编辑资料页上，弹层内分段顺序一致（标题行[标题居中+右上关闭钮]→输入框→深色主按钮）。整页宽高比 ref 1260/2720=0.4632 vs figma 390/844=0.4621（+0.25%）；原图约 420×906.7pt@3x vs figma 390×844pt，统一按 ref÷1260/÷2720、figma÷390/÷844 归一对比。状态差异（按规则只标注、不计入 findings）：① ref 系统键盘弹出（键盘顶 y=1795px=0.6599H，键盘区 925px=34.01%H，QWERTY+中文键座），把弹层顶起——ref 弹层顶实测 1119px=0.4114H vs figma spec top=606pt=0.7180H；弹层可见高 ref 676px=0.2485H vs figma 238pt=0.2820H，ref 弹层真底被键盘遮挡不可测（保存钮底 1742px 距键盘顶仅 53px=17.7pt）；figma 无键盘节点。② 因弹层被顶起，ref 弹层上方仅露背景至 0.4114H（状态栏/返回+Edit profile/头像/姓名卡 Name 行+Age 标签局部），figma 露至 0.7180H（另多露移除教育信息按钮下半、其被弹层盖住）。③ 输入框形式：ref 白底浅描边 vs figma 浅灰蓝填充 rgb(244,246,251)（形式/颜色差异从轻）。几何一致项（未列 findings）：保存按钮两侧吻合（ref ≈1128×163px=376×54.3pt=0.895W×0.0599H、左右边距≈66px=22pt=0.0524W vs figma 350×52pt=0.8974W×0.0616H、边距 20pt=0.0513W，各项差≤5%）；输入框宽度与水平边距吻合（ref 外沿 1140px=380pt=0.9048W、边距 60px=20pt=0.0476W 两侧对称 vs figma 350pt=0.8974W、20pt=0.0513W）；输入值左缩进一致（ref 53px=17.7pt≈4.7%框宽 vs figma 16pt=4.6%）；背景头像 Ø311px=0.2468W、顶 0.1386H，姓名卡顶 738px=0.2713H，与 figma（0.2462W、0.1363H、0.2713H）吻合；标题居中一致（ref ink 中心 x631 vs 页宽中心 630）。figma 侧以 spec 为准并经 PNG 实测校验：PNG 1170×2625=390×875pt@3x（页框偏移 31pt），sheet top 1912px→606.3pt（spec 606 ✓）、输入框顶 2196px→701.0pt（spec 701 ✓）、保存钮 2388-2543px→765.0-816.7pt（spec 765-817 ✓）、标签行墨迹 2136-2172px→681-693pt（spec 盒 678-696 ✓）。素材说明：specs/10_编辑资料-姓名.txt 存在并已使用；digests 实际文件为 digests/10.md（任务所给 10_编辑资料-姓名.md 不存在），已使用。",
+  "longShot": false,
+  "findings": [
+    {
+      "element": "弹层内表单标签行（输入框上方的小标签）",
+      "refSpec": "无：标题墨迹底 y1260 与输入框顶边框 y1362 之间 102px（sheet-rel 47.7-80.3pt）带内扫描 x100-1160，阈值 <170/<200/<230 均无任何墨迹（count=0），标题行下直接接输入框",
+      "figmaSpec": "有：«姓名» bold 13px rgb(91,97,133) lh18，sheet-rel 盒 top=72-90pt（abs 678-696pt，0.3472-0.3697 帧高），PNG 实测墨迹 681-693pt ✓",
+      "delta": "figma 多一行表单标签、ref 缺失（元素级差异）；ref 标题→输入框之间 102px=34pt 全为空白，figma 同段由标签行占位（标题盒底 49pt→标签 72pt→输入框 95pt）",
+      "severity": "high",
+      "evidence": "exec python3（临时脚本仅写 /tmp）：ref a[1262:1360,100:1160] min-channel<170/<200/<230 计数均=0；dark-run 扫描 y1119-1795 全弹层仅 3 段墨迹（标题 1223-1260 / 输入内容 1407-1483 / 保存 1580-1742）；figma PNG a2[fs+210:fs+276,60:400] 检出墨迹 2136-2172px；spec 节点 [text w=350px top=72px]«姓名»"
+    },
+    {
+      "element": "输入框内清除钮（×）尺寸与形式",
+      "refSpec": "深色描边圆环+× 图标（无实心底），外径 Ø77px=25.7pt=0.0611W（bbox x1088-1164、y1407-1483），右缘距输入框内右缘 28px=9.3pt，垂直居中（中心 y1445≈框心 1446）",
+      "figmaSpec": "18×18pt（0.0462W）实心浅灰圆 r=9 bg rgb(197,202,216) 内白色 ×（12px），位于输入框内 left=316/top=15（右距框右缘 16pt=0.0410W）",
+      "delta": "ref 清除钮外径比 figma 大 32.3%（0.0611W vs 0.0462W，>15%）；更贴右缘（9.3pt vs 16pt，-42%）；形式不同：ref 深色描边圆环图标 vs figma 浅灰实心圆",
+      "severity": "high",
+      "evidence": "exec python3：clear bbox x1088-1164/y1407-1483（x[950,1200] min<130）；输入框描边列 x60-67/x1192-1199（y1395-1405 列扫描）作右距基准；/tmp/crop_ref_input10.png 目视确认描边圆环+×；spec 节点 [frame w=18px h=18px left=316px top=15px] r=9 bg=rgb(197,202,216)"
+    },
+    {
+      "element": "弹层头部（标题行+关闭钮）",
+      "refSpec": "标题 ink y1223-1260、x559-703（中心 x631 居中 ✓），ink 顶距弹层顶 104px=34.7pt；X 字形 37px=12.3pt=0.0294W（x1124-1160/y1223-1259）；X 外极淡描边白圆 Ø≈132px=44pt=0.1048W（annulus r66 处 min≈238.2，r46-62 与 r70-78 均≈250-255）",
+      "figmaSpec": "«姓名» bold 17px 盒 top=27（ink 顶≈+29.5pt）于 350pt 内居中；X 字形 18×18pt=0.0462W，置于 40×40pt 描边圆钮（Ø=0.1026W，left=330/top=18，inset 1.5px rgb(228,232,245)）内",
+      "delta": "X 字形 ref 比 figma 小 36.4%（0.0294W vs 0.0462W，与 14 帧同元素同量级，按其口径记 medium）；关闭圆直径吻合（44 vs 40pt，+2.1%）；标题 ink 顶距弹层顶 ref 34.7pt vs figma ≈29.5pt（+17.6%，含 latin/CJK 墨迹口径噪声）",
+      "severity": "medium",
+      "evidence": "exec python3：title bbox x559-703/y1223-1260；X glyph bbox x1124-1160/y1223-1259；annulus 半径扫描 r46-78（仅 r66=238.2）；/tmp/crop_ref_input10.png 目视：白圆内粗笔画 ×；spec [frame 40×40 left=330 top=18] 内 [frame 18×18]"
+    },
+    {
+      "element": "背景姓名卡行结构（弹层上方可见段）",
+      "refSpec": "两行堆叠：Name 标签 ink y822-856（top 0.3022H）、值 zeng hui ink y890-939（top 0.3272H），行顶距 68px=22.7pt，两行左缘同列 x≈264px=0.2095W；卡顶边线 738px=0.2713H；Age 行仅露标签 ink y1096-1112（值行已被弹层遮住）",
+      "figmaSpec": "单行：«姓名» bold 16px 盒 left=64（abs 81pt=0.2077W，ink top≈253pt=0.2998H）、值«林小夏» 12px 盒 left=190（abs 206pt=0.5282W，ink top≈259pt=0.3069H）与标签同一行；卡顶 229pt=0.2713H",
+      "delta": "行内结构不同：ref 值换行堆叠在标签正下方且与标签同列左对齐（值左缘 0.2095W），figma 值与标签同行、位于行中右（值左缘 0.5282W，相对差 >150%）；标签左缘、卡顶位置两侧吻合（0.2095 vs 0.2077W、0.2713 vs 0.2713H）",
+      "severity": "medium",
+      "evidence": "exec python3：cardline runs（x[250,990] min<130）y822-856 x264-387 / y890-939 x263-466 / y1096-1112 x267-343；卡顶剖面 x[600,660] 行均值 738-740 处 175→163→179；/tmp/crop_ref_card10.png 目视两行堆叠+右侧 chevron；spec [text w=80 left=64]«姓名»、[text w=120 left=190]«林小夏»"
+    },
+    {
+      "element": "输入框高度、圆角与形式",
+      "refSpec": "外沿 y1362-1531，高 170px=56.7pt=0.0625H（内沿 163px=54.3pt=0.0599H）；白底+浅灰描边（顶边框≈236/2-3px、底边框≈230/4px）；两端近半圆大圆角（r≈框高一半 ≈28pt，crop 目测）；宽外沿 1140px=380pt=0.9048W、边距各 60px=20pt=0.0476W",
+      "figmaSpec": "350×48pt（0.8974W×0.0569H）r=16，填充 rgb(244,246,251) 无描边；PNG 实测顶 2196px→701.0pt ✓",
+      "delta": "ref 输入框更高 +9.9%（0.0625H vs 0.0569H，内沿口径 +5.4%）；宽度/水平边距吻合（0.9048 vs 0.8974W、边距 20pt 两侧对称）；圆角 ref 近半圆 vs figma r=16；形式 ref 白底描边 vs figma 浅灰填充",
+      "severity": "low",
+      "evidence": "exec python3：x[600,660] 列带行剖面（1362-1364≈236、1528-1531≈230，其间 255 白底）；y[1395,1405] 列扫描描边 x60-67/x1192-1199；/tmp/crop_ref_input10.png 目视药丸形；figma PNG fill 顶 2196px→701.0pt"
+    }
+  ]
+}

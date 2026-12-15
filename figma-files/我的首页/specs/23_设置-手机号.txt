@@ -1,0 +1,65 @@
+[#root]
+[frame w=390px] h=875px] left=9890px] top=0px] gap=12px] itemsS COL abs]
+  [text] «23 设置-手机号» F=medium 16px] rgb(124,132,144)] rgb(124,132,144) lh= trk=
+    [span]
+  [frame w=390px] h=844px] bg=rgb(246,248,255)]
+    [frame w=390px] h=47px] left=0px] top=0px] justifyB abs]
+      [text] «9:41» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=18px] trk=-0.02em]
+        [span]
+      [frame h=18px] gap=6px] itemsC]
+        [frame w=17px] h=12px]]
+          [svg]
+            [img] img=svgs/xeligq.svg
+          [svg]
+            [img] img=svgs/vbbn9w.svg
+          [svg]
+            [img] img=svgs/1njru5x.svg
+          [svg]
+            [img] img=svgs/uaxiz4.svg
+        [frame w=16px] h=12px]]
+          [svg]
+            [img] img=svgs/5ygiof.svg
+          [svg]
+            [img] img=svgs/yj77lt.svg
+          [svg]
+            [img] img=svgs/oxkd7f.svg
+          [svg]
+            [img] img=svgs/tafpvj.svg
+        [frame w=25px] h=12px]]
+          [svg]
+            [img] img=svgs/2dahxs.svg
+          [svg]
+            [img] img=svgs/3zq76w.svg
+          [svg]
+            [img] img=svgs/bg70cq.svg
+    [frame w=390px] h=797px] left=0px] top=47px] abs]
+      [frame w=390px] h=56px] left=0px] top=0px] abs]
+        [frame w=40px] h=40px] left=16px] top=8px] abs r=20 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=11px] top=11px] abs]
+            [svg]
+              [img] img=svgs/1h1f4sz.svg
+        [text w=390px] left=0px] top=17px] abs] «手机号» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+      [text w=350px] left=20px] top=64px] abs] «请输入新的手机号。我们会发一条验证码到你的手机，用来确认这是你的号码。» F=normal 15px] rgb(91,97,133)] rgb(91,97,133) lh=22px] trk=
+        [span]
+      [frame w=94px] h=48px] left=16px] top=132px] abs r=16 bg=rgb(244,246,251)]
+        [text w=22px] left=12px] top=13px] abs] «🇨🇳» F=normal 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=30px] left=36px] top=13px] abs] «+86» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=12px] h=12px] left=68px] top=18px] abs]
+          [svg]
+            [img] img=svgs/8jvwn8.svg
+      [frame w=256px] h=48px] left=118px] top=132px] abs r=16 bg=rgb(244,246,251)]
+        [text w=180px] left=16px] top=13px] abs] «138 0013 8000» F=normal 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=18px] h=18px] left=222px] top=15px] abs r=9 bg=rgb(197,202,216)]
+          [text w=18px] left=0px] top=1px] abs] «×» F=normal 12px] rgb(255,255,255)] rgb(255,255,255) lh=16px] trk=
+            [span]
+      [frame w=358px] h=52px] left=16px] top=196px] abs r=26 bg=rgb(139,147,176)]
+        [text w=358px] left=0px] top=15px] abs] «发送验证码» F=bold 16px] rgb(255,255,255)] rgb(255,255,255) lh=22px] trk=
+          [span]
+      [text w=390px] left=0px] top=262px] abs] «移除手机号» F=bold 16px] rgb(91,97,133)] rgb(91,97,133) lh=22px] trk=
+        [span]
+      [text w=334px] left=28px] top=290px] abs] «请先添加密码、Google 或 Apple 登录，再移除手机号。» F=normal 13px] rgb(91,97,133)] rgb(91,97,133) lh=20px] trk=
+        [span]

@@ -1,0 +1,89 @@
+{
+  "refShot": "我的主页-edit-index-editbtn-custom.jpg",
+  "figmaFrame": "09 编辑头像-自定义",
+  "matched": true,
+  "matchNote": "两图为同一页面/状态：编辑资料页上的「编辑头像」弹层且停在 Custom/自定义页签（分段顺序一致：状态栏条→弹层[标题+×→页签行→标题区→预览→自拍/上传/关闭]）。整页宽高比 ref 1260/2720=0.4632 vs figma 390/844=0.4621（+0.25%）；原图约 420×906.7pt@3x vs figma 390×844pt，已按各自页宽/页高归一（弹层内相对位置另按 sheet 高归一：ref sheet=130..2720 即 2590px，figma sheet=792pt）。figma 侧以 spec 为准并用 PNG 实测校验（PNG 1170×2625=390×875pt@3x，页框偏移 31pt/93px，page-pt=(PNG_y-93)/3）：sheet 顶 249px→52.0pt ✓、下划线 y603-608→170.0pt 且 x60-584px→20-194.67pt ✓、自拍深钮 1416-1571→441-492.7pt（52pt）✓、上传描边竖边中带 1645-1714→517.3-540.3pt（与 r=24 圆角几何一致）✓、关闭文字 1799-1842→535.7-583pt≈spec top513+lh22 ✓、标题 «生成自定义头像» ink 712-756→206.3-221pt≈spec top151(sheet) ✓。内容差异按规则忽略不计入：ref 为英文文案（Edit profile picture/Custom/Avatar/Generate a custom Profile Pic/Take a selfie/Upload/Close）、三个按钮带图标（相机/图片/分享上传）、预览为紫龙八边形插画（带白色八角描边框）vs figma 熊猫 r36 圆角方图、状态栏样式、预览角标图标样式。与 08 帧差异一致性核查：一致 ✓——两 ref（editbtn-custom 与 editbtn-Avatar）弹层骨架逐项相同（sheet 顶同 130、标题带同 233-282、页签带同 436-474、分隔线同 533-534、底部文字钮同 2411-2448），内容按页签切换（ref-08=头像格 4 行 sat 带 639-859/912-1132/1184-1406/1458-1678 + 4 项横带 1731-1847 + 6 圆点色板 1913-2043 + 保存/取消 vs ref-09=两行标题+预览+自拍/上传/关闭），与 figma 08/09「共用弹层骨架、仅内容区不同」的差异模式一致；两侧共同的系统性偏差也一致（ref 均无选中态下划线、内容边距均 52px、底部文字钮同位）。ref-08 头像格为 4 行 vs figma-08 3 行属 08 页自身差异，不在本对计入。digests/09.md 未给出分隔线与两行标题信息，本条以上述实测为准。",
+  "longShot": false,
+  "findings": [
+    {
+      "element": "弹层起点与高度",
+      "refSpec": "白色弹层顶 y=130px=0.0478×页高（中心带亮度 y60=173.6→y150=255.0 跳变），顶角圆角≈30px，直落屏底（高 2590px=0.9522×页高），上方仅露状态栏条（深色文字带 y51-92）",
+      "figmaSpec": "[frame w=390 h=792 top=52] → 顶 52/844=0.0616×帧高，高 792/844=0.9384 直落屏底，顶部圆角≈24px（PNG 观察同 digests/09.md），上方仅 52pt 状态栏条；PNG 校验 sheet 顶 249px→52.0pt ✓",
+      "delta": "结构一致（均为状态栏下方全屏弹层、无把手、直落屏底、遮罩只露顶部一条）；仅起点占比相对差 22.4%（0.0478 vs 0.0616，绝对差 1.38pp），弹层高占比 0.9522 vs 0.9384（+1.5%）",
+      "severity": "medium",
+      "evidence": "exec /tmp/m09a.py：SHEET_TOP 130 ratio 0.0478、CTR y60=173.6/y150=255.0/y2712=255.0；exec /tmp/m09png.py：PNG_SHEETTOP 249 pt 52.0"
+    },
+    {
+      "element": "头部关闭×圆钮直径",
+      "refSpec": "白底浅灰描边圆钮 ring Ø≈135px=45pt（chords y236-272 为 131-135px，中心 (1142.5,254)=0.9068W、sheet-rel 0.0479），内 × glyph 36px=12pt",
+      "figmaSpec": "[frame 40×40 r20 left=330 top=18]（sheet 内）白底 inset 0 0 0 1.5px rgb(228,232,245)+shadow，中心 (350,38)pt=0.8974W、sheet-rel 38/792=0.0480，glyph 18×18pt",
+      "delta": "ref 圆钮直径比 figma 大 12.5%（45 vs 40pt）；钮中心位置一致（x +1.0%、y 一致）；× 图标本身尺寸差异（12pt vs 18pt）属图标内容不计",
+      "severity": "medium",
+      "evidence": "exec /tmp/m09d.py：CLOSE max chord 135 at y248、/tmp/c09_close.png 目视白圆浅环+深色×；exec /tmp/m09a.py：CLOSEBTN [235,271]、CLOSEGLYPH_X 1138-1146"
+    },
+    {
+      "element": "页签行选中态标识与分隔结构（下划线/分隔线）",
+      "refSpec": "页签文字带 y436-473/474（«Custom» ink x220-411、«Avatar» x860-1028），其下 y533-534 有一条通栏浅灰分隔线（色≈236，覆盖 x60-1200 的 >90%），两 ref（09/08）完全一致；y475-570 内以 thr<215、run≥80 全窗扫描无任何选中态短下划线",
+      "figmaSpec": "页签文字 top=84（sheet 内），«自定义»/«头像» 各居中于 175pt 分区（PNG 实测文字中心 108.2pt/282.5pt=0.2774W/0.7244W）；选中态下划线 175×2pt bg rgb(32,36,74) 仅随 «自定义»（sheet-rel top=118，PNG 实测 y603-608→170.0pt、x60-584px→20-194.67pt ✓）；spec 与 PNG 均无通栏分隔线（PNG y555-660 无分隔行）",
+      "delta": "双方各多一个元素：ref 多全宽浅灰分隔线（figma 缺）、figma 多 175pt 深色选中下划线（ref 缺）；两者纵向位置接近（sheet-rel 0.1556 vs 0.1490，+4.4%），但形态与覆盖范围不同（通栏浅灰 vs 半宽深色）",
+      "severity": "high",
+      "evidence": "exec /tmp/m09c.py：REF09/REF08 DIVIDER rows [533,534] color 236.2、PNG DIVIDER none in 555-660、PNG_TAB_L (511,555,257,392)、PNG_TAB_R (512,555,802,893)、REF09_TAB_L (436,473,220,411)、REF09_TAB_R (436,474,860,1028)；exec /tmp/m09b.py：UL 09/08 L/R 全为空；exec /tmp/m09png.py：UL (603,60,584)"
+    },
+    {
+      "element": "页签文字水平定位",
+      "refSpec": "«Custom»/«Avatar» 文字中心 x315.5/944px=0.2504W/0.7492W（按屏幕左右半宽 0-630/630-1260 居中），中心距 0.4988W",
+      "figmaSpec": "文字中心 108.2/282.5pt=0.2774W/0.7244W（按内容区两个 175pt 分区 20-195/195-370pt 居中），中心距 0.4470W",
+      "delta": "ref 页签文字更向两侧展开：左页签中心 -9.7%、右 +3.4%，中心距 +11.6%；垂直位置接近（ink 中心 sheet-rel 0.1253 vs 0.1200，+4.4%）",
+      "severity": "low",
+      "evidence": "exec /tmp/m09c.py：REF09_TAB_L/R 与 PNG_TAB_L/R（ref-08 同值 219-411/860-1028）"
+    },
+    {
+      "element": "「生成自定义头像」标题区结构",
+      "refSpec": "两行居中大标题：L1 ink y770-827（57px≈19pt 字高，x277-982 居中）+ L2 display 花体 ink y878-1011（134px≈44.7pt 高，x267-974 居中）；标题块 ink 高 241px≈80.3pt，L1 顶 sheet-rel (770-130)/2590=0.2471；页签底→L1 顶 297px=0.1147 sheet",
+      "figmaSpec": "单行 «生成自定义头像» 16pt bold（PNG ink y712-756→206.3-221pt，x419-751→139.7-250.3pt 水平居中 ✓，ink 高 14.7pt），spec top=151（sheet）→0.1907；页签底→标题顶 45pt=0.0568 sheet；无第二行",
+      "delta": "figma 缺第二行 display 大字标题（元素缺失）：标题块 ink 高 80.3pt vs 14.7pt（约 5.5 倍）；L1 顶 sheet-rel +26.8%（0.2471 vs 0.1949 PNG ink 口径）；页签→标题间距 +102%（0.1147 vs 0.0568）；两侧均水平居中，对齐方式一致",
+      "severity": "high",
+      "evidence": "exec /tmp/m09b.py：LEFT_DARK_GROUPS (767,827) xext(277,982)、(881,1020) xext(267,974)、NONWHITE_ROW_GROUPS (770,827)(878,1011)；exec /tmp/m09c.py：PNG_TITLE (712,756,419,751)；/tmp/c09_mid.png 目视两行标题（第二行 Profile Pic 花体）"
+    },
+    {
+      "element": "预览图尺寸与形态",
+      "refSpec": "饱和块 y1122-1669×x355-904（549×548px=0.4357W×0.2116 sheet），含白色八角描边框后非白块至 y1704；中心 x629.5=0.4996W 居中；形态为八边形头像+白八角外框+投影",
+      "figmaSpec": "[frame 160×160 left=115 top=185]（sheet 内）r=36 圆角方图 → 0.4103W×0.2020 sheet，x115-275pt=0.2949-0.7051W 居中",
+      "delta": "尺寸接近：宽 +6.2%、高 +4.8%（<10% 轻微）；两者均水平居中；外轮廓形态不同（八边形+白框 vs r36 圆角方）属插画样式层面，记录不计入结构差异",
+      "severity": "low",
+      "evidence": "exec /tmp/m09b.py：CONTENT_SAT_GROUPS [(1122,1669,548)] cols (355,904)、NONWHITE_ROW_GROUPS (1122,1704)；/tmp/c09_mid.png 目视紫龙八边形+白框；figma 预览按 spec（PNG PREVIEW_X 455-732px 为熊猫本体非框边界）"
+    },
+    {
+      "element": "预览右下角圆钮",
+      "refSpec": "白底浅环圆钮 ring Ø≈127-130px≈42.7-43.3pt（chords y1632: 813-940），中心≈(876.5,1644)=0.6956W、sheet-rel 0.5846，骑压预览右下角（部分叠在预览上），内为深色分享/上传图标",
+      "figmaSpec": "[frame 36×36 r18] 于预览帧内 left=128/top=116 → 页面 (243,301)-(279,337)pt，中心 0.6692W、sheet-rel 0.3371，白底 inset 0 0 0 1.5px rgb(228,232,245)，内 16pt 图标，同样贴预览右下角",
+      "delta": "ref 圆钮直径比 figma 大约 +18~20%（42.7-43.3pt vs 36pt）；水平中心接近（0.6956 vs 0.6692W，+3.9% 相对）；垂直位置随预览整体下移（0.5846 vs 0.3371，已计入纵向节奏条目）；图标样式差异属内容不计",
+      "severity": "medium",
+      "evidence": "exec /tmp/m09d.py：CORNER max chord 127-130px（y1608-1680 chords）、/tmp/c09_corner.png 目视白圆+分享图标骑压预览右下角；figma 侧按 spec 36×36（PNG 该窗被预览边缘污染，不作为尺寸证据）"
+    },
+    {
+      "element": "纵向节奏整体下移（预览与按钮组锚点/间距）",
+      "refSpec": "预览块顶 y1122 → sheet-rel 0.3830；自拍深钮 y1971-2133 → top 0.7108；上传描边钮 y2160-2322 → top 0.7838；关闭文字 y2411-2448 → top 0.8807；预览→自拍净空 267px=0.1031 sheet；上传→关闭 89px=0.0344 sheet；关闭文字底以下留白 272px=0.1050×页高",
+      "figmaSpec": "预览 top 185pt=0.2336；自拍 top 389pt=0.4911（PNG 校验 441-492.7pt ✓）；上传 top 453pt=0.5720；关闭文字 top 513pt=0.6477；预览→自拍 44pt=0.0556 sheet；上传→关闭 12pt=0.0152 sheet；底部留白 257pt=0.3045×帧高",
+      "delta": "各锚点 sheet-rel 依次 +64.0%/+44.8%/+37.0%/+36.0%（整体下移）；预览→自拍间距 +85%、上传→关闭间距 +127%（>50%）；figma 底部空白为 ref 的 2.9 倍——主因是 ref 两行大标题+更大预览净空把内容整体推低",
+      "severity": "high",
+      "evidence": "exec /tmp/m09b.py：CONTENT_SAT_GROUPS (1122,1669)、UPLOAD_BORDER_ROWS [2160,2166][2316,2322]、NONWHITE_ROW_GROUPS (1122,1704)(1971,1989)；exec /tmp/m09a.py：DARKBTN (1971,2133,163)、CENTER_TEXT_AFTER [2206,2276][2411,2448]；exec /tmp/m09png.py：DARKCENTER (1416,1571)、CLOSE_TXT (1799,1842)"
+    },
+    {
+      "element": "内容区左右边距与按钮宽度",
+      "refSpec": "自拍/上传药丸均 x52-1207（y2100 实测 68-1191，按 r≈82px 圆角修正回 52-1207；描边钮竖边外缘 52-57/1202-1207 同值），边距 52px=0.0413W，钮宽 1155px=0.9167W；分隔线亦通栏 x≈52-1207",
+      "figmaSpec": "按钮 [w=350 left=20] → 边距 20pt=0.0513W，宽 0.8974W",
+      "delta": "ref 边距比 figma 窄 19.5%（0.0413 vs 0.0513W，与 12/13/14 页 ref 52px 边距同款系统性偏差）；钮宽仅 +2.2%",
+      "severity": "medium",
+      "evidence": "exec /tmp/m09c.py：REF09_BTN_X at y2100 (68,1191)、REF08_BTN_X (62,1197)（同为 52-1207 药丸）；exec /tmp/m09b.py：UPLOAD_XL 52-57 XR 1202-1207"
+    },
+    {
+      "element": "按钮组高度与层内间距",
+      "refSpec": "自拍深钮 h163px≈54.3pt（0.0630 sheet）、上传描边钮 h163px≈54.3pt（0.0630）——两钮等高；钮间距 27px≈9pt=0.0104 sheet；自拍钮内白色内容带（图标+文字）x417-842",
+      "figmaSpec": "自拍 350×52pt（0.0657 sheet）、上传 350×48pt（0.0606），52→48 递减；间距 12pt=0.0152 sheet",
+      "delta": "高度占比差 -4.2%/+3.9%（<10%）；差异在层级语法：ref 双钮等高 vs figma 52/48 微递减；钮间距 -32%（9pt vs 12pt）但绝对值小，判低",
+      "severity": "low",
+      "evidence": "exec /tmp/m09a.py：DARKBTN (1971,2133,163)；exec /tmp/m09b.py：UPLOAD_BORDER_ROWS [2160,2166][2316,2322]、BTN_TEXT_ROWS [2033,2070] x(417,842)；exec /tmp/m09png.py：DARKCENTER (1416,1571)=52.0pt、UPLOAD_ROWS (1645,1714) 与 r24 圆角一致"
+    }
+  ]
+}

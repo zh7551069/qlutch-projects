@@ -1,0 +1,97 @@
+{
+ "refShot": "我的主页-Settings-language.jpg",
+ "figmaFrame": "16 设置-语言",
+ "matched": true,
+ "matchNote": "同页同状态：设置页上的语言选择弹层——压暗背景 + 白色大圆角面板（居中标题 + 右上关闭钮 + 圆角描边搜索框 + 「旗标 + 双行文字 + 右侧单选圆」语言行列表），行序一致（English UK→Australia→Canada→US→Afrikaans→Bahasa Indonesia→Bahasa Malaysia…），首行均为选中态。整页宽高比 ref 1260×2720=2.159 vs figma 390×844=2.164（差 0.23%），比例口径可直接对比；figma PNG 顶部 0-92px 为画板标注«16 设置-语言»，已剔除、只按 844pt 页面主体计。口径：ref 元素÷1260（宽）/÷2720（高），figma ÷390/÷844。内容层差异按规则忽略：状态栏 Android/iOS 样式、界面文案（ref 为英文界面 Language/Search/English (UK)，figma 为中文）、旗标样式本身（ref 圆形旗徽 vs figma 波浪旗 emoji）与副标词形（Malaysian vs Bahasa Melayu）；旗标尺寸与位置计入结构差异。",
+ "longShot": false,
+ "findings": [
+  {
+   "element": "弹层（白色圆角面板）顶部起点与上方可见背景带",
+   "refSpec": "ref 1260×2720：弹层顶 y≈389px（行均亮度 172→244 跃变于 y388-390）= 0.1430H；上方暗背景带可见 Android 状态栏 + 设置页导航 + «Invite frien…/Get 1,000 coins…» 邀请卡文案（背景亮度≈175，约 30% 黑遮罩）；顶角圆角 r≈100-105px≈33-35pt（y391 白 x82-1177 → y409 x42-1217 拟合）",
+   "figmaSpec": "specs/16_设置-语言.txt：[frame 390×792 top=52] bg 白 → 弹层顶 52pt=0.0616H，上方仅露 52pt 状态栏灰暗条；渲染顶角圆角 r≈95-100px≈32-33pt（y250 白 x81-1088 → y274 x31-1138 拟合）",
+   "delta": "figma 弹层顶比 ref 高 8.14pp（ref 可见背景 0.1430H vs figma 0.0616H，相对 +132%）——与 12/13 页弹层同向；顶角圆角两侧一致（差 ≤2pt，不构成差异）",
+   "severity": "high",
+   "evidence": "/tmp/cmp16b.py 行亮度剖面+白行游程；/tmp/cmp16c.py y385-409 白跨度扫描；/tmp/cmp16e 底部 figma y246-274 白跨度扫描；specs/16 树 sheet top=52；目视 /tmp/cmp16_overview.png、/tmp/c16_ref_top.png"
+  },
+  {
+   "element": "搜索框高度",
+   "refSpec": "ref：上下边框灰线 y607-609 / y773-776（x600 竖切）→ 外高 170px = 6.25%H（56.7pt），顶距弹层顶 218px=72.7pt；r22 圆角描边胶囊",
+   "figmaSpec": "specs/16：[frame 350×44 top=72]（sheet-rel）→ 44pt = 5.21%H，顶距弹层顶 72pt；渲染边框 y464-596px",
+   "delta": "ref 搜索框高 +1.04pp（相对 +19.9%，>15%），ref 更高；顶距弹层顶一致（72.7 vs 72pt）",
+   "severity": "high",
+   "evidence": "/tmp/cmp16c.py x600 竖切灰线 [607-609, 773-776]；/tmp/cmp16b.py FIG 灰线 (465,469)/(592,596)；specs/16 树搜索框 350×44"
+  },
+  {
+   "element": "语言行行距（分隔线间距）",
+   "refSpec": "ref：分隔线 y=1074/1326/1578/1830/2082/2334px，等距 252px = 84pt = 9.26%H",
+   "figmaSpec": "specs/16：行 [w=350 h=67] 行距 67pt = 7.94%H；渲染分隔线 y=831/1032/1233/…/2439px 等距 201px=67pt",
+   "delta": "ref 行距占比 +1.33pp（84 vs 67pt，相对 +16.6%，>15%）——与 15 页「原始行距系统性更大」同向，ref 行更高",
+   "severity": "high",
+   "evidence": "/tmp/cmp16b.py REF 灰线序列与 FIG 灰线序列（pitch 252 vs 201px）；旗标中心验证（row1 旗中心 y949 / row2 y1201，Δ252px）；specs/16 树行高 67"
+  },
+  {
+   "element": "行分隔线通铺 vs 内缩",
+   "refSpec": "ref：y1074 / y1326 分隔线 x=0-1259px 通栏，左右留白 0",
+   "figmaSpec": "specs/16：分隔线 [w=350 h=1]（行内 left=0，行 frame left=20）→ 渲染 y1032 线 x60-1109px=20-369.7pt，两侧各内缩 20pt（5.13%W）",
+   "delta": "ref 通栏 vs figma 两侧内缩 20pt——内缩边距差 -100%（间距差 >50%）",
+   "severity": "high",
+   "evidence": "/tmp/cmp16c.py REF divider y1074/y1326 x-runs (0,1259)、FIG divider y1032 x-runs (60,1109)"
+  },
+  {
+   "element": "旗标（行首图标）尺寸与左缘",
+   "refSpec": "ref：圆形旗徽 sat bbox 117×117px（x52-168、y891-1007；row2 AU 同位同尺寸）→ Ø39pt = 9.29%W，左缘 52px=4.13%W，行内垂直居中（旗中心 949 vs 行中心 948）",
+   "figmaSpec": "specs/16：旗标 [text w=32 left=4]（行 frame left=20）→ 槽位 32pt、左缘 24pt=6.15%W；渲染墨迹 68×47px=22.7×15.7pt（x86-153）= 5.81%W 宽",
+   "delta": "ref 旗标直径/墨迹宽占比 +60%（0.0929W vs 0.0581W；若按 figma 32pt 槽位算 +22%，>15%）；figma 旗标左缘右移 2.0-3.2pp（6.15-7.35%W vs 4.13%W）；形状差异（圆徽章 vs 矩形旗）按图标样式不计",
+   "severity": "high",
+   "evidence": "/tmp/cmp16d.py sat_bbox REF row1/row2 (117×117px)、FIG row1/row2 (68×47px)；specs/16 树旗标槽位 w=32 left=4"
+  },
+  {
+   "element": "搜索框内部左内边距与放大镜尺寸",
+   "refSpec": "ref：放大镜 ink x125-194（69px=23pt），距框左缘 76px=25.3pt；«Search» 占位文字 ink 左 x231=77pt，距框左缘 60.7pt",
+   "figmaSpec": "specs/16：放大镜 [16×16 left=16]（框 left=20）→ 距框左缘 16pt；«搜索» left=40 → 距框左缘 40pt",
+   "delta": "ref 左内边距 +58%（放大镜 25.3 vs 16pt）/+52%（文字 60.7 vs 40pt），均 >50%；放大镜 ink 尺寸 ref 23pt vs figma 16pt（+44%）——ref 搜索框内容整体更靠内、图标更大",
+   "severity": "high",
+   "evidence": "/tmp/cmp16c.py REF search inner ink runs (125,194)(231,…397)；/tmp/cmp16d.py REF y690 边框 x49-1210、FIG y530 边框 x60-1109；specs/16 树放大镜 16×16@left16、文字 left=40"
+  },
+  {
+   "element": "可视行数与列表收尾（底部留白）",
+   "refSpec": "ref：列表首行顶 y≈822（=1074-252，旗标/文字中心验证）；row1-6 共 6 行完整（至分隔线 y2334），第 7 行（Bahasa Malaysia）在 y≈2490 被硬截断（副标题墨迹只剩顶部 10px、右侧单选圆下半缺失），其下 230px=8.46%H 纯白至屏底 → 可视 ≈6.6 行；首行顶距搜索框底 46px=15.3pt",
+   "figmaSpec": "specs/16：列表窗 [350×640 top=128]（page 180-820pt）裁剪：9 行完整（分隔线 831-2439px）+ 第 10 行露 55%（783-820pt），其下 24pt=2.84%H 白至页底 → 可视 ≈9.55 行；首行顶距搜索框底 12pt",
+   "delta": "figma 同屏多 ≈3 行（9.55 vs 6.6，+45%）；底部留白 ref 8.46%H vs figma 2.84%H（ref 大 3 倍）；首行顶距搜索框 ref +27%（15.3 vs 12pt）——两侧均为「整行+截断行+底部留白」同构，差异在行距带来的一屏容量",
+   "severity": "medium",
+   "evidence": "/tmp/cmp16e REF y2584-2588 无分隔线、底部 y2660-2719 白占比 1.0、row7 文本带 (2413,2463)/(2477,2486)；目视 /tmp/c16_ref_bottom.png（副标与单选圆拦腰截断）；FIG y2560-2620 白占比 1.0；specs/16 树列表 640pt/行高 67"
+  },
+  {
+   "element": "选中态单选圆（标记结构）与右侧位置",
+   "refSpec": "ref：选中(row1) dark bbox 78×78px=26pt=0.0619W（x1130-1207、y911-988），横剖：外环≈6px(2pt) + 白缝≈9px(3pt) + 实心圆点 Ø46px=15.3pt（点径占 59%）；未选中(row2+) 同尺寸细环≈2pt；中心 x1168.5=0.9274W、右缘距屏 53px=17.7pt=4.21%W，行内垂直居中",
+   "figmaSpec": "specs/16：单选圆 [22×22 r11]（行 frame left=20 → page x344-366pt），选中=白底 inset 0 0 0 6px 深色 → 渲染 bbox 66×66px=22pt=0.0564W（x1032-1097、y699-764），横剖：环 18px=6pt + 白心 30px=10pt（无实心点）；未选中= inset 1.5px rgb(197,202,216) 浅灰细环；中心 x354.8pt=0.9098W、右缘距屏 24.3pt=6.23%W",
+   "delta": "选中标记内外结构相反：ref=细环+白缝+实心大点，figma=粗环+大白心（同心环画法、无实心点）；直径占比 +9.6%（26 vs 22pt，<10% 为低）；右缘距屏 figma +48%（0.0623 vs 0.0421W，明显间距漂移）；未选中环色深浅属颜色差异不计",
+   "severity": "medium",
+   "evidence": "/tmp/cmp16c.py REF row1/row2 radio bbox+中部灰度剖面、FIG row1 selected bbox+剖面；/tmp/cmp16d.py FIG row2 未选环 thr200 无深色像素（浅灰）；specs/16 树单选圆 22×22 shadow=inset 6px/1.5px；目视 /tmp/c16_ref_rows.png、/tmp/c16_fig_rows.png"
+  },
+  {
+   "element": "搜索框水平边距与宽度",
+   "refSpec": "ref：框 x49-1210px（边框灰 234）→ 宽 1161px=92.14%W，左右边距 49/50px=3.89%/3.97%W",
+   "figmaSpec": "specs/16：[w=350 left=20] → 宽 350pt=89.74%W，边距各 20pt=5.13%W（渲染 x60-1109px 吻合）",
+   "delta": "figma 边距比 ref 大 1.16-1.24pp（相对 +30~32%，明显间距漂移）、框宽 -2.4pp——与 12 页国家弹层同款",
+   "severity": "medium",
+   "evidence": "/tmp/cmp16d.py REF y690/y700 非白 x49-1210、边框灰值 (234,234,236)；FIG y530 非白 x60-1109、边框 (228,232,245)"
+  },
+  {
+   "element": "标题行（标题居中 + 关闭钮）",
+   "refSpec": "ref：«Language» ink x506-755、y494-542（250×49px）→ 墨迹高 16.3pt、中心 x630.5=0.5004W 居中、墨迹顶距弹层顶 105px=35pt；关闭钮=白圆+软阴影 Ø≈134px≈44.7pt（圆心 x≈1142=0.9063W、cy≈512，距弹层顶 41pt），X ink 37×37px=12.3pt，圆右缘距屏 ≈51px=4.05%W",
+   "figmaSpec": "specs/16：«语言» bold17 350pt 内居中（ink x536-632、y341-387px → 高 15.7pt、中心 0.499W、墨迹顶距弹层顶 31pt）；关闭钮 [40×40 left=330 top=18] 白底+inset 1.5px 描边+微阴影，X ink 30×30px=10pt，右距 20pt=5.13%W，圆心距弹层顶 38pt",
+   "delta": "标题居中一致、字号一致（ink 高差 0.6pt）、墨迹顶距差 4pt（35 vs 31pt）；关闭钮直径 ref +11.7%（44.7 vs 40pt）、右距 figma +27% 相对（5.13 vs 4.05%W）、X 墨迹 ref +23%——均为轻微",
+   "severity": "low",
+   "evidence": "/tmp/cmp16c.py REF title ink bbox (506-755,494-542)/close X bbox (1124-1160,494-530)、FIG title ink (536-632,341-387)/close X (1035-1064,348-377)；目视 /tmp/c16_ref_top.png（白圆阴影钮）与 /tmp/c16_fig_rows.png（描边圆钮）"
+  },
+  {
+   "element": "行内双行文本布局（两行行距/左缘/字号）",
+   "refSpec": "ref：row1 两文本带 y898-951 / y961-1008 → 名称 ink 高 53px=17.7pt、副标 47px=15.7pt，两行行顶距 63px=21pt；文本块中心 953 vs 行中心 948（居中）；名称 ink 左缘 x212=16.83%W",
+   "figmaSpec": "specs/16：名称 bold16/lh22 top=12、副标 normal13/lh18 top=36 → 行顶距 24pt；名称左缘 left=48（行 frame left=20）→ 68pt=17.44%W（ink x206px=68.7pt 吻合）",
+   "delta": "行内两行行顶距 ref -12.5%（21 vs 24pt）；名称左缘 +3.6%（16.83 vs 17.44%W）；ref 名称/副标 ink 高推出字号约 17-18/14-15pt，比 figma 16/13pt 大 1-2pt（ink 含括号升降部，估 ±1pt）",
+   "severity": "low",
+   "evidence": "/tmp/cmp16c.py REF row1/row2/row3 text bands (898,951)(961,1008)/(1150,1203)(1213,1260)/(1402,1455)(1465,1512)、REF row1 ink runs 文字左缘 x212、FIG row1 ink runs 文字左缘 x206；specs/16 树名称 top=12 lh22/副标 top=36 lh18"
+  }
+ ]
+}

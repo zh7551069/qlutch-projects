@@ -1,0 +1,65 @@
+{
+  "refShot": "我的主页-edit-index.jpg",
+  "figmaFrame": "07 编辑资料",
+  "matched": true,
+  "matchNote": "同页同状态：编辑资料底层页（无弹层/键盘/输入态）。分段顺序一致：状态栏→返回钮+居中标题→头像+右下编辑角标→信息卡1（姓名/年龄/国家 3 行）→信息卡2（学校/年级 2 行）→«移除教育信息»按钮→虚线分隔→«私密主页»开关行→底部 dock。口径说明：本图 ref 为 1260×2942（高≠批内常规 2720，按宽度口径 3.2308px/pt 折算页面等效 390×910.6pt vs figma 390×844pt，纵向整页占比含 +7.9% 宽高比系统偏差，故纵向一律以 pt 等效值对比为主、页高占比仅作参考）；figma PNG 1170×2625（3x），顶部 0-93px 为画板标注条（31pt）已剔除，figma 数字以 specs/07_编辑资料.txt 为准（digest 实际为 digests/07.md，任务所写 digests/07_编辑资料.md 不存在）。内容层差异按规则忽略：Android/iOS 状态栏样式、英文/中文文案、人设数据（zeng hui/28/Hong Kong/KGV vs 林小夏/16/中国香港/星河中学/十年级）、头像插画形状（ref 八边形龙头像 vs figma 圆形熊猫）与 dock 插画、行内标签/值的字号字重层级（ref 小标签在上/大值在下、figma 反向——排版层，其两行堆叠结构已计入行结构 finding）。已核实一致项：返回钮 d≈122-130px≈38-40pt、cy≈75pt（figma 40pt/cy75）、左距 17.3pt vs 16pt；标题居中 cy 75.5pt vs 75pt；头像 312px=96.6pt @（146.7,116.7）vs 96pt@（147,115）；卡片宽 0.9175W/左右边距 16.1pt、卡1 顶 229.4pt vs 229pt；卡内图标圆 d≈113-117px=35-36.2pt @left≈32pt、行标签左缘 81.4pt vs 80pt；开关轨道右距 16.1pt vs 16pt、关闭态两侧一致；卡内行界 hairline 两侧均有（各 3 条，行界位置一致）。",
+  "longShot": false,
+  "findings": [
+    {
+      "element": "信息卡行内部结构与行高（姓名/年龄/国家/学校/年级 5 行）",
+      "refSpec": "ref 1260×2942：卡1 y741-1561（h=821px=254.1pt，top 229.4pt）、卡2 y1614-2160（h=547px=169.3pt，top 499.6pt）；行界分隔线 y1014/1288/1887 → 行高均 273-274px=84.5-84.8pt；每行为两行堆叠：小字标签（Name，ink y823-856 h=10.5pt）在上、大字值（zeng hui，ink y890-939 h=15.5pt）在下，左缘同为 x263=81.4pt（卡2 School/KGV、Year/Grade10 同构）",
+      "figmaSpec": "specs/07_编辑资料.txt：卡1 358×194 @top=229（3 行 65/65/64pt）、卡2 358×129 @top=437（2 行 65/64pt）；每行单行结构：标签左（«姓名» left=64 card-rel→abs 80pt，16px bold）+ 值右（«林小夏» left=190→abs 206pt，12px 灰）同行",
+      "delta": "布局型不同（结构级）：ref 标签/值上下堆叠同左缘 vs figma 标签左/值右单行；行高 ref 84.8pt vs figma 65pt（+30.5%）；卡1 高 +31.0%（254.1 vs 194pt）、卡2 高 +31.2%（169.3 vs 129pt）；级联下推：卡2 顶 +62.6pt（499.6 vs 437pt）、移除按钮顶 +104.1pt（685.1 vs 581pt）、卡间距 16.4 vs 14pt（+17%，轻微）",
+      "severity": "high",
+      "evidence": "measure_07v2/v5：whitefrac>0.45 行带扫描（y741-1561/1614-2160）、divider y1014/1288/1887、card ink clusters + text col y-splits（row1 y823-856||y890-939 等 5 组）；specs/07_编辑资料.txt 卡与行帧；/tmp/crop_card1.png 目检堆叠结构"
+    },
+    {
+      "element": "«移除教育信息»按钮下方虚线分隔线",
+      "refSpec": "ref：虚线带 y2429-2433（cy≈752.4pt），横贯近全宽 x≈46-1243（左边距≈14.2pt、右≈5.3pt，比卡片边距 16.1pt 更宽）；虚线节距≈16.3px（dash≈11px/gap≈5px）；位于按钮底（2374px=734.9pt）下 17.5pt、私密行 ink（2555px=790.8pt）上 38.4pt",
+      "figmaSpec": "specs/07_编辑资料.txt：按钮（bottom 629pt）与«私密主页»行（top=637pt）之间无任何分隔元素；PNG 核验 y1975-2365px（page 627.3-757.3pt）仅页面底色，无灰带/虚线",
+      "delta": "ref 有全宽虚线分隔、figma 缺失该元素（元素缺失级，同 15 设置页虚线分隔的判例）",
+      "severity": "high",
+      "evidence": "measure_07v3/v5：dash profile y2429-2433（n_runs=75，短 run 11px 周期 16.3px）+ figma v5『NO dashed separator below remove button』+ specs 元素树无此项；/tmp/crop_bottom.png 目检"
+    },
+    {
+      "element": "底部 TabBar/dock 形态",
+      "refSpec": "ref：全宽白色底栏 y2684-2941（h=258px=79.9pt，top 830.8pt=0.9125 页高，左右 0 边距、贴底 0）；5 个平铺图标（cx=0.0984/0.2992/0.5/0.7/0.8996W，位距 253px=78.3pt，icon ink 高≈26-32pt），无中央凸起钮；末位 tab 带 208×119px=64.4×36.9pt 浅灰胶囊高亮",
+      "figmaSpec": "specs：悬浮白色胶囊 358×54.4pt（abs top=756.4pt=0.8962 帧高，left=16 即左右边距 16pt=0.041W，底距帧底 33.2pt，inset 1px 描边）+ 5 tab（列宽 28.8 gap 33.7，位距 62.5pt）+ 中央凸出圆钮 49.6×49.6 @x170.2（含紫色 rgb(108,92,231) 元素）",
+      "delta": "结构形态不同：ref 全宽贴底白条 vs figma 悬浮胶囊（栏体高 79.9 vs 54.4pt +47%；左右边距 0 vs 16pt；底距 0 vs 33.2pt）；ref 5 等距平铺+末位胶囊高亮、无中央凸起 vs figma 中央凸起钮；位距 78.3 vs 62.5pt（+25%）。与 04 学校-无数据页 dock 差异同型",
+      "severity": "high",
+      "evidence": "measure_07v2/v5：full-width pure-white rows y2684-2941、icon x-clusters 5 簇及各行高、『ink above strip top(center)=0』证无凸起、last-pill bbox x1030-1237 y2751-2870；specs TabBar 帧；/tmp/crop_bottom.png 目检"
+    },
+    {
+      "element": "«移除教育信息»按钮左右边距与宽度",
+      "refSpec": "ref：按钮外沿 x52-1207（w=1156px=0.9175W），左右边距各 52px=16.1pt（与其卡片边距一致）；高≈161px=49.8pt（y2213-2374），top 685.1pt，白底+浅描边 rgb(225,232,240)",
+      "figmaSpec": "specs：[frame w=326 h=48 left=32 top=534]（abs top=581pt）→ 宽 326pt=0.8359W，左右边距各 32pt=0.0821W，r=24 inset 描边",
+      "delta": "ref 边距 16.1pt vs figma 32pt（-50%，间距差达阈值）；按钮宽 0.9175W vs 0.8359W（+9.7% 相对）；对齐关系不同：ref 按钮与卡片同边距（16.1pt），figma 按钮边距（32pt）与其自身卡片边距（16pt）不一致。高 49.8 vs 48pt（+3.8%，一致）",
+      "severity": "medium",
+      "evidence": "measure_07v3：y2290 非底色 runs (52,58)/(1201,1207) 边界、white full rows y2220-2368、边框色采样；specs 按钮帧"
+    },
+    {
+      "element": "头像右下编辑角标尺寸",
+      "refSpec": "ref：白色圆 bbox x687-807 y565-684 → d=121px=37.5pt=0.0961W，圆心（0.5929W，193.3pt），叠于头像右下",
+      "figmaSpec": "specs：[frame w=32 h=32 left=219 top=78(头像区 rel)] → d=32pt=0.0821W，圆心（0.6026W，197pt）",
+      "delta": "ref 角标直径 +17.2%（37.5 vs 32pt，占宽比 0.0961 vs 0.0821W）；圆心位置一致（x 差 -1.0pp、y 差 -3.7pt）。同 14 年级页判例（ref 116-122px、+12~18% 判 low）",
+      "severity": "low",
+      "evidence": "measure_07v2 badge bbox（t=252/行列计数>45）；specs 头像区角标帧；/tmp/crop_top.png 目检"
+    },
+    {
+      "element": "«私密主页»行图标容器",
+      "refSpec": "ref：锁置于浅灰圆底内：圆 x53-167 → d=115px=35.6pt、left 16.4pt（与表单行图标圆 d≈113px 同款），锁 ink x83-137 y2555-2588",
+      "figmaSpec": "specs：[frame w=24 h=24 left=16(row rel)] 裸锁图标 24×24（abs left=32pt），无圆底容器",
+      "delta": "ref 有圆底容器（d 35.6pt）、figma 无（小件元素缺失）；图标左缘 ref 16.4pt vs figma 32pt——ref 与页边距平齐、figma 与表单行图标圆平齐，对齐基准不同。行内开关右距/关闭态一致（轨道 w≈50pt vs 48pt，轻微）",
+      "severity": "low",
+      "evidence": "measure_07v5：fine rows y2549-2569 首段 run (53,167)、private ink clusters x83-137/x213-548、track bbox 右距 16.1pt；specs 私密行帧；/tmp/crop_bottom.png 目检"
+    },
+    {
+      "element": "表单卡内部分隔线（行界 hairline）内缩",
+      "refSpec": "ref：3 条 hairline y1014/1288/1887（1px，色≈rgb(230,231,235)）x104-1155 → 距卡缘左右各内缩 16.1pt",
+      "figmaSpec": "specs 元素树无独立分隔元素；PNG 核验：card1 hairline y972-974（page 293.0-293.7pt）与 y1167-1169（page 358.0pt）、card2 y1596-1598（page 501.0pt），色 rgb(228,232,245)，均 x48-1121 通到卡缘（内缩 0）",
+      "delta": "ref 分隔线两端内缩 16.1pt vs figma 全宽通到卡缘（内缩 0，线长差 32px=2.9% 卡宽）；条数（3 条）与位置（行界）一致，同 21 登录与安全页分隔线内缩判例方向相反、幅度相当，判 low",
+      "severity": "low",
+      "evidence": "measure_07v5：divider extents（minc<242，y1014/1288/1887 inset 16.1pt 对称）+ figma divider rows x48-1121 全宽；specs 行帧（行界 294/359/502pt）"
+    }
+  ]
+}

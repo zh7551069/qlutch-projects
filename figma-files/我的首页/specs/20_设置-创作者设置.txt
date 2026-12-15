@@ -1,0 +1,92 @@
+[#root]
+[frame w=390px] h=875px] left=8600px] top=0px] gap=12px] itemsS COL abs]
+  [text] «20 设置-创作者设置» F=medium 16px] rgb(124,132,144)] rgb(124,132,144) lh= trk=
+    [span]
+  [frame w=390px] h=844px] bg=rgb(246,248,255)]
+    [frame w=390px] h=47px] left=0px] top=0px] justifyB abs]
+      [text] «9:41» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=18px] trk=-0.02em]
+        [span]
+      [frame h=18px] gap=6px] itemsC]
+        [frame w=17px] h=12px]]
+          [svg]
+            [img] img=svgs/xeligq.svg
+          [svg]
+            [img] img=svgs/vbbn9w.svg
+          [svg]
+            [img] img=svgs/1njru5x.svg
+          [svg]
+            [img] img=svgs/uaxiz4.svg
+        [frame w=16px] h=12px]]
+          [svg]
+            [img] img=svgs/5ygiof.svg
+          [svg]
+            [img] img=svgs/yj77lt.svg
+          [svg]
+            [img] img=svgs/oxkd7f.svg
+          [svg]
+            [img] img=svgs/tafpvj.svg
+        [frame w=25px] h=12px]]
+          [svg]
+            [img] img=svgs/2dahxs.svg
+          [svg]
+            [img] img=svgs/3zq76w.svg
+          [svg]
+            [img] img=svgs/bg70cq.svg
+    [frame w=390px] h=797px] left=0px] top=47px] abs]
+      [frame w=390px] h=56px] left=0px] top=0px] abs]
+        [frame w=40px] h=40px] left=16px] top=8px] abs r=20 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=11px] top=11px] abs]
+            [svg]
+              [img] img=svgs/1h1f4sz.svg
+        [text w=390px] left=0px] top=17px] abs] «创作者设置» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+      [frame w=358px] h=203px] left=16px] top=64px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=36px] h=36px] left=16px] top=14px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/12jl5nv.svg
+            [svg]
+              [img] img=svgs/1wque75.svg
+            [svg]
+              [img] img=svgs/r4vmy9.svg
+            [svg]
+              [img] img=svgs/5292sh.svg
+        [text w=160px] left=64px] top=21px] abs] «字号» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=80px] left=230px] top=24px] abs] «默认» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=24px] abs]
+          [svg]
+            [img] img=svgs/465vo8.svg
+        [frame w=326px] h=1px] left=16px] top=64px] abs bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=81.5px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/64rxh.svg
+            [svg]
+              [img] img=svgs/1ijq1v.svg
+            [svg]
+              [img] img=svgs/1153uy8.svg
+        [text w=210px] left=64px] top=79px] abs] «显示词标» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=210px] left=64px] top=103px] abs] «在答题顶栏显示 Qlutch 词标» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=85.5px] abs r=14 bg=rgb(228,232,245)]
+          [svg]
+            [img] img=svgs/hfdd9b.svg
+        [frame w=326px] h=1px] left=16px] top=134px] abs bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=151px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/a2byt0.svg
+            [svg]
+              [img] img=svgs/1jyxxqd.svg
+            [svg]
+              [img] img=svgs/1tva2ry.svg
+        [text w=240px] left=64px] top=149px] abs] «加入创作者学校» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=240px] left=64px] top=173px] abs] «面向 UGC 创作者的非公开学校» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=161px] abs]
+          [svg]
+            [img] img=svgs/ft4gxt.svg

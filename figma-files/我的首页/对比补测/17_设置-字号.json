@@ -1,0 +1,66 @@
+{
+  "refShot": "我的主页-Settings- Fontsize.jpg",
+  "figmaFrame": "17 设置-字号",
+  "matched": true,
+  "matchNote": "同一页面同一状态：字号底部弹层（居中标题 + 右上关闭圆钮 + 4 个选项行），行顺序完全一致（小/默认/大/特大 ↔ Small/Default/Large/Extra large），选中行一致（均第 2 行 Default/默认），弹层顶大圆角与标题居中一致。状态/内容差异（按规则不计入结构）：ref 全部文案为英文（Font size/Small/…）；未选单选环 ref 为深色细环 vs figma 浅灰细环 rgb(197,202,216)（颜色差异，PNG 实测 figma 环 min L=202、ref 环墨迹 <130）；弹层上方两侧均为压暗的主列表背景。口径：ref ÷1260(W)/÷2720(H)，figma ÷390/÷844；figma 数字以 specs/17_设置-字号.txt 为准（PNG /3 仅核对：分隔线 x20–369.7pt、未选环浅灰、选中 donut 渲染均与 spec 相符）。ref 单屏 1260×2720 与 figma 帧体 844pt 一一对应，无长图拼接。",
+  "longShot": false,
+  "findings": [
+    {
+      "element": "弹层覆盖范围（顶起点与高度占比）",
+      "refSpec": "弹层白面板顶 y=1387px=0.5099H（462.3pt/906.7pt 视口），贴底延伸至屏底，高 1333px=0.4901H；弹层上方压暗背景可见 0.5099H",
+      "figmaSpec": "弹层 390×317 top=527 → 0.6244H，高 317pt=0.3756H，上方遮罩背景可见 0.6244H",
+      "delta": "ref 弹层显著更高：高度占比 +30.5%（0.4901 vs 0.3756），顶起点高 11.45pp（相对 18.3%）；ref 弹层内容下方留白 147.2pt（末分隔线 sheet-rel 297.2pt → 屏底）vs figma 26pt（abs +466%）",
+      "severity": "high",
+      "evidence": "/tmp/m17.py 逐行亮度扫描 sheet_top=1387（1386 行中心值 164→1387 行 255）、行 1687 白色通栏 x0–1259；/tmp/m17c.py y2440–2719 无墨迹无分隔线；specs/17 树 [frame 390×317 top=527]"
+    },
+    {
+      "element": "选项行内缩结构（分隔线宽度/文字左缘/单选钮右距）",
+      "refSpec": "分隔线通栏 x0–1259（100%W，色值≈231）；选项文字墨迹左缘 x55–58=0.0437–0.0460W（≈18.3pt）；radio 右缘 x1207=0.9579W（右距屏边 53px=17.7pt=0.0421W）",
+      "figmaSpec": "行容器/分隔线 350pt=0.8974W（x20–370，两侧内缩 20pt，PNG 实测分隔线 x20.0–369.7pt）；文字 text left=4+行 left=20 → 24pt=0.0615W；radio left=324+20=344 → 右缘 366pt=0.9385W（右距 24pt=0.0615W）",
+      "delta": "行体系横向结构不同：ref 全宽通栏、内容更贴边（文字左缘 −29%、radio 右距 −31.5%）；figma 多『20pt 内缩行容器』、ref 多『通栏分隔线』",
+      "severity": "high",
+      "evidence": "/tmp/m17b.py divider xextent 0..1259（y1843/1844/2055/2056/2278/2279）、行文字 lefttext x55–58；/tmp/m17d.py FIG divider y2040 xextent 60–1109px=20–369.7pt；specs/17 树 [frame w=350 left=20]×4 + 行内 [frame w=350 h=1] 通栏 350"
+    },
+    {
+      "element": "选项行行距（行高节奏）",
+      "refSpec": "radio 顶间距 211/218/229px = 70.3/72.7/76.3pt → 0.0776/0.0801/0.0841H，逐行增大；分隔线间距 212/223px 互证",
+      "figmaSpec": "行高 55/56/57pt（行 top=68/123/179/236）→ 0.0652/0.0664/0.0675H，基本等距",
+      "delta": "ref 行距 +19.0%/+20.6%/+24.6%（占比差均 >15%），且 ref 节奏递增、figma 等距——纵向密度系统性放大",
+      "severity": "high",
+      "evidence": "/tmp/m17b.py radio arcs groups [(1701,1774),(1912,1985),(2130,2203),(2359,2432)]；divider y1843/2055/2278；specs/17 树四行 top/height"
+    },
+    {
+      "element": "选项标签字号阶梯（预览式渲染 vs 统一字号）",
+      "refSpec": "四行标签墨迹高 11.0/13.0/18.7/21.0pt（Small 33px、Default 39px、Large 56px、Extra large 63px），估渲染字号 ≈15/17/20/23px 逐行放大；Extra large 单行宽 113.7pt（x58–398）",
+      "figmaSpec": "四行标签统一 normal 16px（墨迹高≈13.3pt），无逐行放大",
+      "delta": "ref 标签为『所见即所得』字号预览（墨迹 −17%/−2%/+40%/+58% vs figma 统一值），figma 统一 16px——排版结构不同；该阶梯亦是 ref 行距递增的主因",
+      "severity": "medium",
+      "evidence": "/tmp/m17c.py 各行 ink 精测（x<1000 排除 radio 列）；refB_rows.png 目视 Default<Large<Extra large 渐大；specs/17 树四行 [text 16px]"
+    },
+    {
+      "element": "单选钮选中态 glyph 与尺寸",
+      "refSpec": "选中（第 2 行 Default）=深色粗外环 + 环心留白 + 实心深色圆点（dot-in-ring）；未选=细深色空心环；radio 外径≈74px=24.7pt（0.0587W），中心 x=1168.5=0.9274W",
+      "figmaSpec": "选中=inset 0 0 0 6px rgb(32,36,74) 粗环 + 白色环心（空心 donut）；未选=白底 inset 1.5px rgb(197,202,216) 细浅灰环（PNG min L=202）；radio 22×22pt（0.0564W），中心 x=355=0.9103W",
+      "delta": "选中态内芯结构相反（ref 实心圆点 vs figma 白心）；未选环深浅色不同（颜色按规则忽略，仅记录）；尺寸/位置接近：外径 +4.1%、中心 x +1.7pp、选中行位置一致（均第 2 行）",
+      "severity": "medium",
+      "evidence": "refC_radios.png ×3 目视四钮形态（选中=环+实点心）；/tmp/m17d.py FIG 未选环 min 202 无深色像素；/tmp/m17b.py radio x1130–1207；specs/17 树 radio 22×22 r11 shadow 定义"
+    },
+    {
+      "element": "末行（特大/Extra large）底部分隔线",
+      "refSpec": "不存在：特大行 radio 底 y2432 之下至屏底无任何分隔线与墨迹，全弹层仅 3 条分隔线（行 1/2/3 底）",
+      "figmaSpec": "每行底部均有 350×1pt 分隔线（sheet-rel 122/178/235/291），共 4 条，含特大行底 1 条",
+      "delta": "figma 多 1 条末行分隔线（元素多余/ref 缺失；1px hairline 视觉影响小，按元素缺失口径并沿用前批『下划线缺失记 high』先例记 high）",
+      "severity": "high",
+      "evidence": "/tmp/m17c.py y2440–2719 无均匀灰线、dark px=0；/tmp/m17b.py 仅检出 3 条 divider；specs/17 树特大行 [frame w=350 h=1 top=55]"
+    },
+    {
+      "element": "关闭圆钮尺寸与收边（含标题块位置）",
+      "refSpec": "圆钮可见直径≈138px=46pt（X 心行弦向 x1074–1211；纵向含阴影 146px），钮右缘距屏 49px=16.3pt；X 墨迹 37×37px，钮心 sheet-rel 深度 123px=41pt；标题墨迹顶 sheet-rel 104px=34.7pt、居中（墨迹中心 0.5008W）",
+      "figmaSpec": "关闭钮 40×40pt r20（left=330 top=18），右缘距屏 20pt，钮心深度 38pt，X 18×18；标题 «字号» bold 17px 文字 top=27（墨迹≈30pt）居中",
+      "delta": "ref 钮径 +15%、右缘收边 −18.5%（更贴边）；钮心深度一致（41 vs 38pt）；标题块深度 +8~15%（墨迹口径误差内）；弹层顶圆角占比一致（ref 0.0825W vs fig 0.0821W，+0.5%）",
+      "severity": "medium",
+      "evidence": "/tmp/m17d.py REF close y1510 d=138px、x1142 纵向 146px；/tmp/m17b.py X ink x1124–1160 y1492–1528、close ring bbox；/tmp/m17c.py title ink y1491–1529 x521–741；/tmp/m17d.py FIG 顶缘 profile 拟合 r≈96px=32pt；specs/17 树 close [frame 40×40 left=330 top=18]"
+    }
+  ],
+  "summary": "两图同为『字号』底部弹层且骨架一致：居中标题+右上关闭钮、4 个选项行顺序与选中行（均第 2 行 Default/默认）完全一致、弹层顶大圆角占比一致（+0.5%）。结构差异四处为 high——ref 弹层更高（高占比 0.4901H vs 0.3756H，+30.5%，顶起点 0.5099H vs 0.6244H，底部空白 147pt vs 26pt）；行体系 ref 全宽通栏（分隔线 100%W、文字左缘 0.0437W、radio 右距 0.0421W）vs figma 350pt 内缩（20/24/24pt）；ref 行距 70.3/72.7/76.3pt 递增（0.0776→0.0841H）vs figma 等距 55–57pt（0.0652→0.0675H，+19~25%）；ref 特大行下无分隔线（3 条 vs figma 4 条，hairline 按元素缺失记 high）。medium 三处：ref 选项标签为预览式字号阶梯（墨迹 11→21pt，≈15/17/20/23px）而 figma 统一 16px、这是行距递增主因；选中态 glyph 相反（ref 粗环+实心圆点 vs figma 粗环+白心，选中行与外径≈位置一致）；关闭钮 ref≈46pt vs figma 40×40（+15%）且右缘收边更贴（16.3 vs 20pt）。内容/状态差异（不计）：ref 英文文案、未选单选环深色 vs 浅灰。"
+}
