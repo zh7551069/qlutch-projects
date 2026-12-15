@@ -1240,7 +1240,8 @@ private fun MeProfileRow(
     Row(
         rememberQuietClick(onClick)
             .fillMaxWidth()
-            .height(px(65f))
+            // 原始 APP（07 编辑资料）：每行「小标签上 + 大值下」两行堆叠，行高 84.8pt（figma 稿 65 单行）。
+            .height(px(84.8f))
             .padding(horizontal = px(16f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1259,8 +1260,11 @@ private fun MeProfileRow(
             Text(flag, style = meStyle(meSc, FontWeight.Normal, 22, 26, ShellTone.ink, contentWidthDp))
             Spacer(Modifier.width(px(10f)))
         }
-        Text(title, style = MeV2Type.rowTitle(contentWidthDp), modifier = Modifier.weight(1f))
-        Text(value, style = MeV2Type.rowValue(contentWidthDp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = meStyle(meSc, FontWeight.Normal, 13, 18, ShellTone.muted, contentWidthDp))
+            Spacer(Modifier.height(px(2f)))
+            Text(value, style = meStyle(meSc, FontWeight.Medium, 18, 24, ShellTone.ink, contentWidthDp))
+        }
         Spacer(Modifier.width(px(10f)))
         MeIconMark(MeIcon.Chevron, ShellTone.ink, Modifier.requiredSize(px(16f), px(16f)))
     }
@@ -1990,9 +1994,8 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
 private fun FieldSheet(contentWidthDp: Float, label: String, initial: String, onClose: () -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     var text by remember { mutableStateOf(initial) }
-    Spacer(Modifier.height(px(12f)))
-    Text(label, style = MeV2Type.labelSm(contentWidthDp))
-    Spacer(Modifier.height(px(8f)))
+    // 原始 APP（10/11）：标题与输入框之间无小标签、纯留白 34pt（figma 稿多一行 label）。
+    Spacer(Modifier.height(px(34f)))
     MeField(text, label, contentWidthDp, onValue = { text = it })
     Spacer(Modifier.height(px(16f)))
     MePrimaryButton("保存", contentWidthDp) { onClose() }

@@ -1017,11 +1017,8 @@ struct MeHomePage: View {
 
     private func fieldSheet(_ label: String, _ text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Spacer().frame(height: 12)
-            Text(label)
-                .font(meFont("NotoSansSC-SemiBold", 13))
-                .foregroundStyle(ShellTone.muted)
-            Spacer().frame(height: 8)
+            // 原始 APP（10/11）：标题与输入框之间无小标签、纯留白 34pt（figma 稿多一行 label）。
+            Spacer().frame(height: 34)
             MeField(text, label)
             Spacer().frame(height: 16)
             MePrimaryButton("保存") { sheet = .none }
@@ -2050,14 +2047,17 @@ private struct MeProfileRow: View {
                     Text(flag).font(.system(size: 22))
                     Spacer().frame(width: 10)
                 }
-                Text(title).font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                // 原始 APP（07 编辑资料）：每行「小标签上 + 大值下」两行堆叠，行高 84.8pt（figma 稿 65 单行）。
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(meFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
+                    Text(value).font(meFont("NotoSansSC-Medium", 18)).foregroundStyle(ShellTone.ink)
+                }
                 Spacer(minLength: 0)
-                Text(value).font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
                 Spacer().frame(width: 10)
                 MeIconMark(.chevron, tint: ShellTone.ink, w: 16, h: 16)
             }
             .padding(.horizontal, 16)
-            .frame(height: 65)
+            .frame(height: 84.8)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
