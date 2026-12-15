@@ -256,7 +256,7 @@ internal object MeHomeRules {
     )
 
     val badges = listOf(
-        Badge("最长连续学习", ""),
+        Badge("最长连续学习", "2 天"),
         Badge("知识卡", "29 张"),
         Badge("皇冠", "0 枚"),
     )

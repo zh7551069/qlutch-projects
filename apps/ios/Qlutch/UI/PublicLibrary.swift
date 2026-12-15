@@ -68,6 +68,12 @@ enum PublicRaster: String {
     case emptySpiral = "empty-spiral"
     case waveHand = "wave-hand"
     case heart3D = "heart-3d"
+    case favDragon = "fav-dragon"
+    case favDolphin = "fav-dolphin"
+    case favChick = "fav-chick"
+    case badgeFlame = "badge-flame"
+    case badgeCap = "badge-cap"
+    case badgeCrown = "badge-crown"
 }
 
 enum ZooFace {

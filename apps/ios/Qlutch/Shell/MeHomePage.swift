@@ -189,7 +189,7 @@ struct MeHomePage: View {
     // MARK: - 数据 tab（02 稿）
 
     private var dataTab: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 10) {
@@ -247,6 +247,7 @@ struct MeHomePage: View {
             .frame(height: 136)
             .meFeedCard(radius: 22)
 
+            Spacer().frame(height: 12)
             // 新芽联赛横幅 358×72 r20 紫渐变。
             Button(action: pending) {
                 HStack(spacing: 0) {
@@ -284,6 +285,7 @@ struct MeHomePage: View {
             }
             .buttonStyle(.plain)
 
+            Spacer().frame(height: 18)
             // 萌宠图鉴标题行 + 三卡 112×112。
             HStack {
                 Text("萌宠图鉴").font(meFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
@@ -295,6 +297,7 @@ struct MeHomePage: View {
             }
             .frame(height: 24)
 
+            Spacer().frame(height: 8.67)
             HStack(spacing: 10) {
                 ZStack {
                     MeProgressRing(progress: 0.75, side: 88)
@@ -312,6 +315,24 @@ struct MeHomePage: View {
                     .frame(width: 88, height: 88)
                     .frame(width: 112, height: 112)
                     .meFeedCard(radius: 18)
+            }
+
+            // ---- 02 数据-完整滚动 下半部分（specs/31 尾部）：热门收藏 3 卡 + 徽章 3 卡（112×146 r18）----
+            Spacer().frame(height: 24)
+            Text("热门收藏").font(meFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
+            Spacer().frame(height: 4)
+            HStack(spacing: 11) {
+                ForEach(MeHomeRules.favorites, id: \.name) { fav in
+                    MeDataCell(asset: meFavRaster(fav.name), title: fav.name, sub: fav.days)
+                }
+            }
+            Spacer().frame(height: 25)
+            Text("徽章").font(meFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
+            Spacer().frame(height: 4)
+            HStack(spacing: 11) {
+                ForEach(MeHomeRules.badges, id: \.name) { badge in
+                    MeDataCell(asset: meBadgeRaster(badge.name), title: badge.name, sub: badge.detail)
+                }
             }
         }
         .padding(.horizontal, 16)
@@ -1424,7 +1445,52 @@ private let schoolHotPacks: [MeHotPack] = [
     MeHotPack(title: "细胞与代谢", meta: "105 张知识卡", author: "阿哲", bar: Color(meHex: 0x6C5CE7)),
     MeHotPack(title: "英语词汇", meta: "48 张知识卡", author: nil, bar: Color(meHex: 0xFFFFC93C)),
     MeHotPack(title: "阅读第一节", meta: "12 张知识卡", author: "小周", bar: Color(meHex: 0xFFFF6B4A)),
+    // 05 学校-有数据-完整滚动（specs/31 尾部）：再 6 张，共 10 张。
+    MeHotPack(title: "代数入门", meta: "36 张知识卡", author: nil, bar: Color(meHex: 0x3B6BFF)),
+    MeHotPack(title: "世界地理", meta: "22 张知识卡", author: "陈默", bar: Color(meHex: 0x00BFA6)),
+    MeHotPack(title: "化学基础", meta: "64 张知识卡", author: nil, bar: Color(meHex: 0x6C5CE7)),
+    MeHotPack(title: "中国历史", meta: "18 张知识卡", author: "林小夏", bar: Color(meHex: 0xFFFFC93C)),
+    MeHotPack(title: "阅读进阶", meta: "27 张知识卡", author: nil, bar: Color(meHex: 0xFFFF6B4A)),
+    MeHotPack(title: "生物实验", meta: "19 张知识卡", author: "苏秋", bar: Color(meHex: 0x3B6BFF)),
 ]
+
+/// 数据 tab 收藏/徽章小卡 112×146 r18：72 图 + 14 bold 标题 + 12 灰副标（02 数据-完整滚动）。
+private struct MeDataCell: View {
+    let asset: PublicRaster
+    let title: String
+    let sub: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Spacer().frame(height: 14)
+            PublicRasterImage(asset: asset).frame(width: 72, height: 72)
+            Spacer().frame(height: 8)
+            Text(title).font(meFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.ink).lineLimit(1)
+            Spacer().frame(height: 2)
+            Text(sub).font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted).lineLimit(1)
+        }
+        .frame(width: 112, height: 146)
+        .meCard(radius: 18)
+    }
+}
+
+private func meFavRaster(_ name: String) -> PublicRaster {
+    switch name {
+    case "龙": return .favDragon
+    case "海豚": return .favDolphin
+    case "小鸡": return .favChick
+    default: return .star
+    }
+}
+
+private func meBadgeRaster(_ name: String) -> PublicRaster {
+    switch name {
+    case "最长连续学习": return .badgeFlame
+    case "知识卡": return .badgeCap
+    case "皇冠": return .badgeCrown
+    default: return .star
+    }
+}
 
 private enum MeDynamicArt {
     static let coin = "39c2e44eaa789c72289aea0e185702ddc750a606"

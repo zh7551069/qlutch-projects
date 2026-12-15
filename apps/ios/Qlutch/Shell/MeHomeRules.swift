@@ -263,7 +263,7 @@ enum MeHomeRules {
     ]
 
     static let badges = [
-        Badge(name: "最长连续学习", detail: ""),
+        Badge(name: "最长连续学习", detail: "2 天"),
         Badge(name: "知识卡", detail: "29 张"),
         Badge(name: "皇冠", detail: "0 枚"),
     ]

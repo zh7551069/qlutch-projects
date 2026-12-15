@@ -786,7 +786,6 @@ private fun DataTab(coins: Long?, onPending: () -> Unit, contentWidthDp: Float) 
             .fillMaxWidth()
             .padding(horizontal = px(MeDynamicSpec.pageInsetDp.toFloat()))
             .padding(top = px(12f)),
-        verticalArrangement = Arrangement.spacedBy(px(12f)),
     ) {
         // 等级/金币卡 358×136 r22 双列。
         Box(Modifier.fillMaxWidth().height(px(136f)).meFeedCard(contentWidthDp, 22f)) {
@@ -847,6 +846,7 @@ private fun DataTab(coins: Long?, onPending: () -> Unit, contentWidthDp: Float) 
                 }
             }
         }
+        Spacer(Modifier.height(px(12f)))
         // 新芽联赛横幅 358×72 r20 紫渐变。
         Row(
             rememberQuietClick(onPending)
@@ -876,11 +876,13 @@ private fun DataTab(coins: Long?, onPending: () -> Unit, contentWidthDp: Float) 
             }
             MeIconMark(MeIcon.RowArrow, Color.White, Modifier.requiredSize(px(8.36f), px(15.17f)))
         }
+        Spacer(Modifier.height(px(18f)))
         // 萌宠图鉴标题行 + 三卡 112×112。
         Row(Modifier.fillMaxWidth().height(px(24f)), verticalAlignment = Alignment.CenterVertically) {
             Text("萌宠图鉴", style = MeV2Type.section(contentWidthDp), modifier = Modifier.weight(1f))
             Text("查看全部", style = MeV2Type.cardSub(contentWidthDp), modifier = rememberQuietClick(onPending))
         }
+        Spacer(Modifier.height(px(8.67f)))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(px(10f))) {
             Box(Modifier.requiredSize(px(112f)).meFeedCard(contentWidthDp, 18f), contentAlignment = Alignment.Center) {
                 Box(Modifier.requiredSize(px(88f))) {
@@ -895,8 +897,57 @@ private fun DataTab(coins: Long?, onPending: () -> Unit, contentWidthDp: Float) 
                 PublicRasterImage(PublicRaster.PetDeer, Modifier.requiredSize(px(88f)))
             }
         }
+        // ---- 02 数据-完整滚动 下半部分（specs/31 尾部）：热门收藏 3 卡 + 徽章 3 卡（112×146 r18）----
+        Spacer(Modifier.height(px(24f)))
+        Text("热门收藏", style = MeV2Type.section(contentWidthDp))
+        Spacer(Modifier.height(px(4f)))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(px(11f))) {
+            MeHomeRules.favorites.forEach { fav ->
+                MeDataCell(contentWidthDp, meFavRaster(fav.name), fav.name, fav.days)
+            }
+        }
+        Spacer(Modifier.height(px(25f)))
+        Text("徽章", style = MeV2Type.section(contentWidthDp))
+        Spacer(Modifier.height(px(4f)))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(px(11f))) {
+            MeHomeRules.badges.forEach { badge ->
+                MeDataCell(contentWidthDp, meBadgeRaster(badge.name), badge.name, badge.detail)
+            }
+        }
     }
 }
+
+/** 数据 tab 收藏/徽章小卡 112×146 r18：72 图 + 14 bold 标题 + 12 灰副标（02 数据-完整滚动）。 */
+@Composable
+private fun MeDataCell(contentWidthDp: Float, asset: PublicRaster, title: String, sub: String) {
+    fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
+    MeCard(contentWidthDp, Modifier.requiredSize(px(112f), px(146f)), radius = 18f) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(px(14f)))
+            PublicRasterImage(asset, Modifier.requiredSize(px(72f)))
+            Spacer(Modifier.height(px(8f)))
+            Text(title, style = meStyle(meSc, FontWeight.Bold, 14, 20, ShellTone.ink, contentWidthDp), maxLines = 1)
+            Spacer(Modifier.height(px(2f)))
+            Text(sub, style = meStyle(meSc, FontWeight.Normal, 12, 16, ShellTone.muted, contentWidthDp), maxLines = 1)
+        }
+    }
+}
+
+private fun meFavRaster(name: String): PublicRaster = when (name) {
+    "龙" -> PublicRaster.FavDragon
+    "海豚" -> PublicRaster.FavDolphin
+    "小鸡" -> PublicRaster.FavChick
+    else -> PublicRaster.Star
+}
+
+private fun meBadgeRaster(name: String): PublicRaster = when (name) {
+    "最长连续学习" -> PublicRaster.BadgeFlame
+    "知识卡" -> PublicRaster.BadgeCap
+    "皇冠" -> PublicRaster.BadgeCrown
+    else -> PublicRaster.Star
+}
+
+
 
 @Composable
 private fun PacksTab(onPending: () -> Unit, contentWidthDp: Float) {
@@ -2210,6 +2261,13 @@ private val meSchoolHotPacks = listOf(
     MeHotPack("细胞与代谢", "105 张知识卡", "阿哲", Color(0xFF6C5CE7)),
     MeHotPack("英语词汇", "48 张知识卡", null, Color(0xFFFFC93C)),
     MeHotPack("阅读第一节", "12 张知识卡", "小周", Color(0xFFFF6B4A)),
+    // 05 学校-有数据-完整滚动（specs/31 尾部）：再 6 张，共 10 张。
+    MeHotPack("代数入门", "36 张知识卡", null, Color(0xFF3B6BFF)),
+    MeHotPack("世界地理", "22 张知识卡", "陈默", Color(0xFF00BFA6)),
+    MeHotPack("化学基础", "64 张知识卡", null, Color(0xFF6C5CE7)),
+    MeHotPack("中国历史", "18 张知识卡", "林小夏", Color(0xFFFFC93C)),
+    MeHotPack("阅读进阶", "27 张知识卡", null, Color(0xFFFF6B4A)),
+    MeHotPack("生物实验", "19 张知识卡", "苏秋", Color(0xFF3B6BFF)),
 )
 
 /** 08 稿头像网格 11 格（10 动物 + 1 空格）与 7 色板。 */

@@ -177,6 +177,12 @@ internal enum class PublicRaster(val file: String) {
     EmptySpiral("empty-spiral.png"),
     WaveHand("wave-hand.png"),
     Heart3D("heart-3d.png"),
+    FavDragon("fav-dragon.png"),
+    FavDolphin("fav-dolphin.png"),
+    FavChick("fav-chick.png"),
+    BadgeFlame("badge-flame.png"),
+    BadgeCap("badge-cap.png"),
+    BadgeCrown("badge-crown.png"),
     Wordmark("wordmark.png"),
 }
 

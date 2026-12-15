@@ -119,6 +119,35 @@ class MeDynamicTypeTest {
         assertTrue(data.contains("PetDeer"))
         assertTrue(data.contains("MeProgressRing"))
         assertFalse(data.contains("shellBold"))
+        // 02 数据-完整滚动（specs/31 尾部）：热门收藏 3 卡 + 徽章 3 卡（112×146 r18），不能只做首屏。
+        assertTrue(data.contains("热门收藏"))
+        assertTrue(data.contains("徽章"))
+        assertTrue(data.contains("MeHomeRules.favorites"))
+        assertTrue(data.contains("MeHomeRules.badges"))
+        assertTrue(data.contains("MeDataCell"))
+        assertTrue(page.contains("PublicRaster.FavDragon"))
+        assertTrue(page.contains("PublicRaster.BadgeCrown"))
+        assertEquals("2 天", MeHomeRules.badges.first().detail)
+        assertEquals(3, MeHomeRules.favorites.size)
+        assertEquals(3, MeHomeRules.badges.size)
+        // 05 学校-有数据-完整滚动（specs/31 尾部）：热门包共 10 张（首屏 4 + 追加 6）。
+        for (hot in listOf("代数入门", "世界地理", "化学基础", "中国历史", "阅读进阶", "生物实验")) {
+            assertTrue(hot, page.contains(hot))
+        }
+        assertEquals(10, Regex("MeHotPack\\(\"").findAll(page).count())
+        val library = source("src/main/java/cn/com/qlutch/app/ui/PublicLibrary.kt")
+        for (asset in listOf("fav-dragon.png", "fav-dolphin.png", "fav-chick.png", "badge-flame.png", "badge-cap.png", "badge-crown.png")) {
+            assertTrue(asset, library.contains(asset))
+        }
+        val iosMeData = repoFile("apps/ios/Qlutch/Shell/MeHomePage.swift").readText()
+        assertTrue(iosMeData.contains("ForEach(MeHomeRules.favorites, id: \\.name)"))
+        assertTrue(iosMeData.contains("ForEach(MeHomeRules.badges, id: \\.name)"))
+        assertTrue(iosMeData.contains("MeDataCell(asset: meFavRaster(fav.name)"))
+        assertTrue(iosMeData.contains("MeDataCell(asset: meBadgeRaster(badge.name)"))
+        val iosLib = repoFile("apps/ios/Qlutch/UI/PublicLibrary.swift").readText()
+        for (asset in listOf("fav-dragon", "fav-dolphin", "fav-chick", "badge-flame", "badge-cap", "badge-crown")) {
+            assertTrue(asset, iosLib.contains(asset))
+        }
         // 03 稿知识包 tab：76 高色条卡（⋮ + 进度环）。
         assertTrue(packs.contains("demoPacks"))
         assertTrue(packs.contains("MeProgressRing"))
