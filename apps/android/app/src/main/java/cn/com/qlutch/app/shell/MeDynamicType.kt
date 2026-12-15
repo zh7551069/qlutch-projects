@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import cn.com.qlutch.app.R
+import cn.com.qlutch.app.ui.PublicRaster
+import cn.com.qlutch.app.ui.PublicRasterImage
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -462,7 +464,8 @@ internal fun MeFriendCard(contentWidthDp: Float, onPlay: () -> Unit) {
                 Alignment.CenterHorizontally,
             ),
         ) {
-            ShellImage(MeDynamicSpec.gamepad, Modifier.size(px(MeDynamicSpec.friendPlayIconDp.toFloat())))
+            // 开打左侧图标：摇杆（PublicRaster.Joystick），替换原手柄插画。
+            PublicRasterImage(PublicRaster.Joystick, Modifier.size(px(MeDynamicSpec.friendPlayIconDp.toFloat())))
             Text("开打", style = MeDynamicType.play(contentWidthDp))
         }
     }

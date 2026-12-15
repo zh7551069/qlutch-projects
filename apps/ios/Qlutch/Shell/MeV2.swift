@@ -115,14 +115,15 @@ extension View {
             .shadow(color: Color(meHex: 0x0F172A, alpha: 0.03), radius: 0, x: 0, y: 1)
     }
 }
-/// 二级页导航：直接复用公共 PageTopBar（56 高 / 358 宽：左 Ghost 40 圆返回钮 = CircleIconMark(.Back)，
+/// 二级页导航：直接复用公共 PageTopBar（56 高 / 358 宽：左 40 圆返回钮 = 共用 Default 样式 CircleIconMark(.Back)，
 /// 17 bold 标题居中）。原先自建的 MeNavBar 与公共件同规格，属于重复造轮子。
 struct MeNavBar: View {
     let title: String
     let onBack: () -> Void
 
     var body: some View {
-        PageTopBar(title: title, onLeadingClick: onBack)
+        // 左上角返回钮用全工程共用的圆形返回样式（.Default：白底 + 1.5 环，同 BackButton/其它页面），不再用 Ghost 灰底。
+        PageTopBar(title: title, leadingStyle: .Default, onLeadingClick: onBack)
     }
 }
 

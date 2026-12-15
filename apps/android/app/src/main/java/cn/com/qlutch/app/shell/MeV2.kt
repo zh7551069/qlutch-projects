@@ -1,6 +1,7 @@
 package cn.com.qlutch.app.shell
 
 import cn.com.qlutch.app.ui.ActionButton
+import cn.com.qlutch.app.ui.CircleIconStyle
 import cn.com.qlutch.app.ui.ActionButtonType
 import cn.com.qlutch.app.ui.PageTopBar
 import cn.com.qlutch.app.ui.ProgressRing
@@ -231,6 +232,8 @@ internal fun MeNavBar(title: String, contentWidthDp: Float, onBack: () -> Unit) 
         PageTopBar(
             title = title,
             onLeadingClick = onBack,
+            // 左上角返回钮用全工程共用的圆形返回样式（CircleIconStyle.Default：白底 + 1.5 环，同 BackButton/其它页面），不再用 Ghost 灰底。
+            leadingStyle = CircleIconStyle.Default,
             scale = meDesignDp(1f, contentWidthDp),
         )
     }

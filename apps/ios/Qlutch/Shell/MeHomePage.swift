@@ -1552,7 +1552,8 @@ private struct MeFriendCard: View {
             Spacer(minLength: 0)
             Button(action: onPlay) {
                 HStack(spacing: 6) {
-                    ShellAsset(name: MeDynamicArt.gamepad).frame(width: 18, height: 18)
+                    // 开打左侧图标：摇杆（PublicRaster.joystick），替换原手柄插画。
+                    PublicRasterImage(asset: .joystick).frame(width: 18, height: 18)
                     Text("开打").font(meFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.ink)
                 }
                 .frame(maxWidth: .infinity)
