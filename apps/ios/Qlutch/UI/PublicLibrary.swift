@@ -59,6 +59,15 @@ enum PublicRaster: String {
     case chatBubbles = "chat-bubbles"
     case histChat = "hist-chat"
     case pack, lion, panda, penguin, monkey, wordmark
+    case tiger, elephant, giraffe, zebra, hippo, flamingo
+    case shieldBlue = "shield-blue"
+    case petEgg = "pet-egg"
+    case petDolphin = "pet-dolphin"
+    case petDeer = "pet-deer"
+    case rocket, trashCan = "trash-can"
+    case emptySpiral = "empty-spiral"
+    case waveHand = "wave-hand"
+    case heart3D = "heart-3d"
 }
 
 enum ZooFace {

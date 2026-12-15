@@ -14,10 +14,12 @@ internal object MeHomeRules {
 
     val tabs = listOf("动态", "数据", "知识包", "学校")
 
-    /** 动态 tab 底部活动卡占位数据（接真实数据后替换）。 */
+    /** 动态 tab 底部动态记录占位数据（01 稿 4 条；mark=盾牌数字，空=火焰）。 */
     val moments = listOf(
         Moment("林小夏", "昨天", "升到 6 级！", "6"),
-        Moment("小周", "昨天", "连续学习 2 天！", ""),
+        Moment("林小夏", "昨天", "连续学习 2 天！", ""),
+        Moment("阿哲", "10 天前", "连续学习 1 天！", ""),
+        Moment("苏秋", "5 天前", "升到 5 级！", "5"),
     )
 
     internal data class Moment(val name: String, val whenLabel: String, val title: String, val mark: String)
@@ -194,11 +196,36 @@ internal object MeHomeRules {
         return languages.filter { it.title.contains(needle) || it.subtitle.contains(needle) }
     }
 
+    /** 16 稿语言行旗帜 emoji（按行标题）。 */
+    fun languageFlag(title: String): String = languageFlags[title] ?: "🌐"
+
+    val languageFlags = mapOf(
+        "简体中文" to "🇨🇳", "繁体中文" to "🇨🇳",
+        "英语（英国）" to "🇬🇧", "英语（澳大利亚）" to "🇦🇺", "英语（加拿大）" to "🇨🇦",
+        "英语（美国）" to "🇺🇸", "南非荷兰语" to "🇿🇦", "印度尼西亚语" to "🇮🇩",
+        "马来语" to "🇲🇾", "西班牙语" to "🇪🇸", "法语" to "🇫🇷", "德语" to "🇩🇪",
+        "日语" to "🇯🇵", "韩语" to "🇰🇷", "葡萄牙语" to "🇵🇹", "意大利语" to "🇮🇹",
+        "荷兰语" to "🇳🇱", "阿拉伯语" to "🇸🇦",
+    )
+
     fun filterCountries(query: String): List<String> {
         val needle = query.trim()
         if (needle.isEmpty()) return countries
         return countries.filter { it.contains(needle) }
     }
+
+    /** 12 稿国家行旗帜 emoji（与 [countries] 同序）。 */
+    fun countryFlag(name: String): String = countryFlags[name] ?: "🌐"
+
+    val countryFlags = mapOf(
+        "阿富汗" to "🇦🇫", "阿尔巴尼亚" to "🇦🇱", "阿尔及利亚" to "🇩🇿", "安道尔" to "🇦🇩",
+        "安哥拉" to "🇦🇴", "阿根廷" to "🇦🇷", "亚美尼亚" to "🇦🇲", "澳大利亚" to "🇦🇺",
+        "奥地利" to "🇦🇹", "阿塞拜疆" to "🇦🇿", "巴哈马" to "🇧🇸", "巴林" to "🇧🇭",
+        "孟加拉国" to "🇧🇩", "比利时" to "🇧🇪", "巴西" to "🇧🇷", "加拿大" to "🇨🇦",
+        "中国" to "🇨🇳", "中国香港" to "🇭🇰", "中国澳门" to "🇲🇴", "中国台湾" to "🇹🇼",
+        "法国" to "🇫🇷", "德国" to "🇩🇪", "日本" to "🇯🇵", "韩国" to "🇰🇷",
+        "美国" to "🇺🇸", "英国" to "🇬🇧",
+    )
 
     fun filterSchools(query: String): List<SchoolDemo> {
         val needle = query.trim()
@@ -251,6 +278,7 @@ internal enum class MeSheet {
     AddPassword,
     ChangePassword,
     ForgotPassword,
+    Delete,
 }
 
 internal enum class TypeSize { Small, Default, Large, Extra }

@@ -229,7 +229,7 @@ internal fun meDesignDp(designPx: Float, contentWidthDp: Float): Float {
     return designPx * capped / MeDynamicSpec.designWidthDp
 }
 
-private fun meStyle(
+internal fun meStyle(
     family: FontFamily,
     weight: FontWeight,
     sizePx: Int,

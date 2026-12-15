@@ -2,8 +2,8 @@ import CoreGraphics
 import Foundation
 
 enum MeTab: Int, CaseIterable { case activity, data, packs, school }
-enum MePlace { case root, notice, edit, settings, contact, account, creator, security, securityBound, deleteAccount }
-enum MeSheet { case none, avatar, name, age, country, school, grade, language, type, phone, addEmail, editEmail, emailSent, addPassword, changePassword, forgotPassword }
+enum MePlace { case root, notice, edit, settings, contact, account, creator, security, securityBound }
+enum MeSheet { case none, avatar, name, age, country, school, grade, language, type, phone, addEmail, editEmail, emailSent, addPassword, changePassword, forgotPassword, delete }
 enum TypeSize { case small, normal, large, extra }
 
 struct ProfileFill {
@@ -76,7 +76,9 @@ enum MeHomeRules {
 
     static let moments: [Moment] = [
         Moment(name: "林小夏", whenLabel: "昨天", title: "升到 6 级！", mark: "6"),
-        Moment(name: "小周", whenLabel: "昨天", title: "连续学习 2 天！", mark: ""),
+        Moment(name: "林小夏", whenLabel: "昨天", title: "连续学习 2 天！", mark: ""),
+        Moment(name: "阿哲", whenLabel: "10 天前", title: "连续学习 1 天！", mark: ""),
+        Moment(name: "苏秋", whenLabel: "5 天前", title: "升到 5 级！", mark: "5"),
     ]
     static let avatarSlugs = ["lion", "tiger", "panda", "elephant", "giraffe", "zebra", "penguin", "monkey", "hippo", "flamingo"]
     static let avatarLabels = ["狮子", "老虎", "熊猫", "大象", "长颈鹿", "斑马", "企鹅", "猴子", "河马", "火烈鸟"]
@@ -195,6 +197,18 @@ enum MeHomeRules {
         LanguageRow(title: "阿拉伯语", subtitle: "العربية", code: nil),
     ]
 
+    /// 16 稿语言行旗帜 emoji（按行标题）。
+    static func languageFlag(_ title: String) -> String { languageFlags[title] ?? "🌐" }
+
+    static let languageFlags: [String: String] = [
+        "简体中文": "🇨🇳", "繁体中文": "🇨🇳",
+        "英语（英国）": "🇬🇧", "英语（澳大利亚）": "🇦🇺", "英语（加拿大）": "🇨🇦",
+        "英语（美国）": "🇺🇸", "南非荷兰语": "🇿🇦", "印度尼西亚语": "🇮🇩",
+        "马来语": "🇲🇾", "西班牙语": "🇪🇸", "法语": "🇫🇷", "德语": "🇩🇪",
+        "日语": "🇯🇵", "韩语": "🇰🇷", "葡萄牙语": "🇵🇹", "意大利语": "🇮🇹",
+        "荷兰语": "🇳🇱", "阿拉伯语": "🇸🇦",
+    ]
+
     static func filterLanguages(_ query: String) -> [LanguageRow] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
         if needle.isEmpty { return languages }
@@ -206,6 +220,19 @@ enum MeHomeRules {
         if needle.isEmpty { return countries }
         return countries.filter { $0.contains(needle) }
     }
+
+    /// 12 稿国家行旗帜 emoji（与 countries 同序）。
+    static func countryFlag(_ name: String) -> String { countryFlags[name] ?? "🌐" }
+
+    static let countryFlags: [String: String] = [
+        "阿富汗": "🇦🇫", "阿尔巴尼亚": "🇦🇱", "阿尔及利亚": "🇩🇿", "安道尔": "🇦🇩",
+        "安哥拉": "🇦🇴", "阿根廷": "🇦🇷", "亚美尼亚": "🇦🇲", "澳大利亚": "🇦🇺",
+        "奥地利": "🇦🇹", "阿塞拜疆": "🇦🇿", "巴哈马": "🇧🇸", "巴林": "🇧🇭",
+        "孟加拉国": "🇧🇩", "比利时": "🇧🇪", "巴西": "🇧🇷", "加拿大": "🇨🇦",
+        "中国": "🇨🇳", "中国香港": "🇭🇰", "中国澳门": "🇲🇴", "中国台湾": "🇹🇼",
+        "法国": "🇫🇷", "德国": "🇩🇪", "日本": "🇯🇵", "韩国": "🇰🇷",
+        "美国": "🇺🇸", "英国": "🇬🇧",
+    ]
 
     static func filterSchools(_ query: String) -> [SchoolDemo] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)

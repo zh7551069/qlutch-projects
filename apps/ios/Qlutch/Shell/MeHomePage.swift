@@ -24,18 +24,22 @@ struct MeHomePage: View {
     @State private var deleteText = ""
     @State private var nameDraft = ""
     @State private var ageDraft = ""
+    @State private var country = ""
+    @State private var grade = ""
+    @State private var schoolName = ""
+    @State private var forgotBanner = false
     @State private var countryQuery = ""
     @State private var schoolQuery = ""
     @State private var languageQuery = ""
     @State private var phoneDraft = ""
-    @State private var momentLiked: [Bool] = [false, false]
-    @State private var momentPicked: [PublicRaster?] = [nil, nil]
-    @State private var momentSheetFor = -1
     @State private var emailDraft = ""
     @State private var noteDraft = ""
-    @State private var gradePick = ""
+    @State private var pwFirst = ""
+    @State private var pwSecond = ""
+    @State private var pwCurrent = ""
     @State private var avatarCustom = false
     @State private var avatarPick: String? = nil
+    @State private var avatarColor = 1
 
     private var versionName: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -48,10 +52,12 @@ struct MeHomePage: View {
     }
     private var dockPad: CGFloat { MeHomeRules.hidesDock(place) ? 24 : 130 }
 
+    private func pending() { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
+
     var body: some View {
         ZStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
                     bodyForPlace
                 }
                 .padding(.bottom, dockPad + (MeHomeRules.showsPlus(place) ? 72 : 12))
@@ -60,7 +66,10 @@ struct MeHomePage: View {
             if MeHomeRules.showsPlus(place) {
                 VStack {
                     Spacer()
-                    HStack { Spacer(); PageFab { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.padding(.trailing, 16).padding(.bottom, dockPad) }
+                    HStack {
+                        Spacer()
+                        PageFab { pending() }.padding(.trailing, 16).padding(.bottom, dockPad)
+                    }
                 }
             }
             if sheet != .none { sheetHost }
@@ -69,19 +78,16 @@ struct MeHomePage: View {
         .onChange(of: openSettingsToken) { _, token in
             if token > 0 { place = .settings }
         }
-        .onDisappear { hidesDock = false }
+        .onAppear { MeV2TextScale.factor = MeHomeRules.typeScale(typeSize) }
+        .onDisappear {
+            hidesDock = false
+            MeV2TextScale.factor = 1
+        }
         .task(id: accessToken) {
             let next = await loadShellAccount(accessToken: accessToken)
             account = next
             if !localeTouched { locale = next.locale }
         }
-    }
-
-    private func ink(_ text: String, _ weight: String = "NotoSansSC-Medium", _ size: CGFloat = 16) -> some View {
-        Text(text).font(qlutchFont(weight, size * MeHomeRules.typeScale(typeSize))).foregroundStyle(ShellTone.ink)
-    }
-    private func muted(_ text: String, _ size: CGFloat = 13) -> some View {
-        Text(text).font(qlutchFont("NotoSansSC-Regular", size * MeHomeRules.typeScale(typeSize))).foregroundStyle(ShellTone.muted)
     }
 
     @ViewBuilder private var bodyForPlace: some View {
@@ -93,433 +99,594 @@ struct MeHomePage: View {
         case .contact: contactBody
         case .account: accountBody
         case .creator: creatorBody
-        case .security: securityBody(false)
-        case .securityBound: securityBody(true)
-        case .deleteAccount: deleteBody
+        case .security: securityBody(bound: false)
+        case .securityBound: securityBody(bound: true)
         }
     }
 
+    // MARK: - 我的首页（标准版头部 + 四页签）
+
     private var rootBody: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                ink(account.nickname, "NotoSansSC-SemiBold", 22)
-                Spacer()
-                IconButton(mark: "⌕") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-                IconButton(mark: "铃") { place = .notice }
-                IconButton(mark: "⚙") { place = .settings }
-            }
-            HStack {
-                zooFace(account.avatarSlug, 72).onTapGesture { place = .edit }
-                VStack(alignment: .leading) {
-                    if !MeHomeRules.headerSchoolLine().isEmpty { ink(MeHomeRules.headerSchoolLine(), "NotoSansSC-Medium", 13) }
-                    if !MeHomeRules.headerFollowLine().isEmpty { muted(MeHomeRules.headerFollowLine()) }
-                }
-            }
-            HStack {
-                ShellPrimaryButton(label: "查找好友") { ShareFlowCenter.shared.openFind() }
-                IconButton(mark: "✎") { place = .edit }
-                IconButton(mark: "↗") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-            }
-            HStack {
-                ForEach(Array(MeTab.allCases.enumerated()), id: \.offset) { index, item in
-                    Button { tab = item } label: {
-                        VStack(spacing: 6) {
-                            Text(MeHomeRules.tabs[index])
-                                .font(qlutchFont(tab == item ? "NotoSansSC-SemiBold" : "NotoSansSC-Regular", 15 * MeHomeRules.typeScale(typeSize)))
-                                .foregroundStyle(tab == item ? ShellTone.ink : ShellTone.muted)
-                            Capsule().fill(tab == item ? ShellTone.brand : Color.clear).frame(width: 18, height: 3)
-                        }
-                        .frame(maxWidth: .infinity)
-                    }.buttonStyle(.plain)
-                }
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            MeHeader(
+                account: account,
+                onNotice: { place = .notice },
+                onSettings: { place = .settings },
+                onEdit: { openEdit() },
+                onPending: pending
+            )
+            MeTabs(tab: tab) { tab = $0 }
             switch tab {
-            case .activity: activityTab
+            case .activity: MeActivityTab(onPending: pending)
             case .data: dataTab
             case .packs: packsTab
             case .school: schoolTab
             }
         }
-        .padding(.horizontal, 16)
     }
 
-    @ViewBuilder private var activityTab: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                ink("邀请好友", "NotoSansSC-SemiBold", 16)
-                ink("1,000", "NotoSansSC-SemiBold", 28)
-                muted("每次邀请一位好友，即可获得 1,000 枚免费金币")
-                ShellPrimaryButton(label: "邀请好友") { ShareFlowCenter.shared.openInvite() }
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(ShellTone.mint)
-            .clipShape(RoundedRectangle(cornerRadius: 18))
-            HStack {
-                ink("好友（1）", "NotoSansSC-SemiBold", 17)
-                Spacer()
-                Button("查看全部") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted).buttonStyle(.plain)
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    ShellAsset(name: "742500dca9c0576cf9cc83fb6cdced388988a72e", crop: true).frame(width: 36, height: 36).clipShape(Circle())
-                    ink("阿哲", "NotoSansSC-SemiBold", 15)
-                }
-                Button("开打") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-                    .font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.ink)
-                    .frame(maxWidth: .infinity).frame(height: 36)
-                    .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
-                    .buttonStyle(.plain)
-            }
-            .padding(12)
-            .frame(width: 168, alignment: .leading)
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 18))
-            Button("排行榜") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink).buttonStyle(.plain)
-        }
-        VStack(alignment: .leading, spacing: 6) {
-            Text("动态").font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
-            ForEach(Array(MeHomeRules.moments.enumerated()), id: \.offset) { index, moment in
-                MomentCard(
-                    name: moment.name,
-                    time: moment.whenLabel,
-                    text: moment.title,
-                    kind: moment.mark.isEmpty ? .Streak : .Upgrade,
-                    level: moment.mark,
-                    liked: momentLiked[index],
-                    likeCount: LiveHomeRules.localLikeCount(momentLiked[index]),
-                    reactions: momentPicked[index].map { [MomentReaction(asset: $0, count: "1")] } ?? [],
-                    onLike: { momentLiked[index].toggle() },
-                    onAddReaction: { momentSheetFor = index },
-                    avatar: { ShellAsset(name: LiveHomeRules.portrait(moment.name), crop: true) }
-                )
-            }
-        }
-        if momentSheetFor >= 0 {
-            MomentReactionSheet(
-                reactions: LiveHomeRules.reactionOptions,
-                onDismiss: { momentSheetFor = -1 },
-                onPick: { asset in
-                    momentPicked[momentSheetFor] = asset
-                    momentSheetFor = -1
-                }
-            )
-        }
+    private func openEdit() {
+        place = .edit
     }
+
+    // MARK: - 数据 tab（02 稿）
 
     private var dataTab: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading) {
-                ink("7", "NotoSansSC-SemiBold", 36).foregroundStyle(ShellTone.brand)
-                ink("老兵", "NotoSansSC-SemiBold", 16)
-                muted("等级 7")
-                Text(MeHomeRules.experienceText()).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.mintLine)
-            }
-            .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 20))
-            HStack {
-                VStack(alignment: .leading) {
-                    ink(MeHomeRules.coinsText(account.coins), "NotoSansSC-SemiBold", 22)
-                    muted("金币")
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 10) {
+                        ZStack(alignment: .top) {
+                            PublicRasterImage(asset: .shieldBlue)
+                                .frame(width: 48, height: 56)
+                            Text("7")
+                                .font(meFont("NotoSansSC-SemiBold", 16))
+                                .foregroundStyle(.white)
+                                .padding(.top, 13)
+                        }
+                        .frame(width: 48, height: 56)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("老兵").font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                            Text("等级 7").font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    Text(MeHomeRules.experienceText())
+                        .font(meFont("NotoSansSC-SemiBold", 14))
+                        .foregroundStyle(Color(meHex: 0x00BFA6))
+                        .padding(.horizontal, 12)
+                        .frame(height: 36)
+                        .background(MeV2Tone.mintChip)
+                        .clipShape(RoundedRectangle(cornerRadius: 18))
                 }
-                Spacer()
-                Button("商店") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(.white)
-                    .padding(.horizontal, 16).padding(.vertical, 8).background(ShellTone.button).clipShape(Capsule()).buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 10) {
+                        PublicRasterImage(asset: .coin)
+                            .frame(width: 40, height: 40)
+                        VStack(alignment: .leading, spacing: 0) {
+                            let coinText = account.coins.flatMap { MeHomeRules.coinsText($0) }.flatMap { $0.isEmpty ? nil : $0 } ?? "0"
+                            Text(coinText).font(meFont("NotoSansSC-SemiBold", 20)).foregroundStyle(ShellTone.ink)
+                            Text("金币").font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    Button(action: pending) {
+                        Text("商店")
+                            .font(meFont("NotoSansSC-SemiBold", 14))
+                            .foregroundStyle(ShellTone.ink)
+                            .padding(.horizontal, 12)
+                            .frame(height: 36)
+                            .background(Color.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                            .overlay(RoundedRectangle(cornerRadius: 18).stroke(ShellTone.line, lineWidth: 1.5))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(16).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 20))
-            Button { TopToastCenter.shared.showCapsule(ShellCopy.pending) } label: {
-                VStack(alignment: .leading) {
-                    ink("新芽联赛", "NotoSansSC-SemiBold", 16)
-                    muted("剩余 6 天")
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(16).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 20))
-            }.buttonStyle(.plain)
+            .padding(16)
+            .frame(height: 136)
+            .meFeedCard(radius: 22)
+
+            // 新芽联赛横幅 358×72 r20 紫渐变。
+            Button(action: pending) {
+                HStack(spacing: 0) {
+                    PublicRasterImage(asset: .sprout).frame(width: 52, height: 52)
+                    Spacer().frame(width: 10)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("新芽联赛").font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(.white)
+                        Spacer().frame(height: 4)
+                        HStack(spacing: 4) {
+                            MeClock(tint: .white, side: 12)
+                            Text("剩余 6 天").font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(.white)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Color.white.opacity(0.18))
+                        .clipShape(RoundedRectangle(cornerRadius: 11))
+                    }
+                    Spacer(minLength: 0)
+                    MeIconMark(.rowArrow, tint: .white, w: 9, h: 16)
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 72)
+                .background(
+                    LinearGradient(
+                        stops: [
+                            .init(color: MeV2Tone.bannerStart, location: 0),
+                            .init(color: MeV2Tone.bannerMid, location: 0.45),
+                            .init(color: MeV2Tone.bannerEnd, location: 1),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            }
+            .buttonStyle(.plain)
+
+            // 萌宠图鉴标题行 + 三卡 112×112。
             HStack {
-                ink("萌宠图鉴", "NotoSansSC-SemiBold", 17)
+                Text("萌宠图鉴").font(meFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
                 Spacer()
-                Button("查看全部") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.buttonStyle(.plain).foregroundStyle(ShellTone.muted)
+                Button("查看全部", action: pending)
+                    .font(meFont("NotoSansSC-Regular", 13))
+                    .foregroundStyle(ShellTone.muted)
+                    .buttonStyle(.plain)
             }
-            ink("热门收藏", "NotoSansSC-SemiBold", 17)
-            ForEach(MeHomeRules.favorites, id: \.name) { item in
-                HStack { ink(item.name, "NotoSansSC-SemiBold", 15); Spacer(); muted(item.days) }
-                    .padding(14).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 14))
-            }
-            ink("徽章", "NotoSansSC-SemiBold", 17)
-            ForEach(MeHomeRules.badges, id: \.name) { item in
-                HStack { ink(item.name); Spacer(); if !item.detail.isEmpty { muted(item.detail) } }
-                    .padding(14).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 14))
+            .frame(height: 24)
+
+            HStack(spacing: 10) {
+                ZStack {
+                    MeProgressRing(progress: 0.75, side: 88)
+                    PublicRasterImage(asset: .petEgg).frame(width: 80, height: 80)
+                }
+                .frame(width: 112, height: 112)
+                .meFeedCard(radius: 18)
+
+                PublicRasterImage(asset: .petDolphin)
+                    .frame(width: 88, height: 88)
+                    .frame(width: 112, height: 112)
+                    .meFeedCard(radius: 18)
+
+                PublicRasterImage(asset: .petDeer)
+                    .frame(width: 88, height: 88)
+                    .frame(width: 112, height: 112)
+                    .meFeedCard(radius: 18)
             }
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 30)
     }
+
+    // MARK: - 知识包 tab（03 稿）
 
     private var packsTab: some View {
-        let colors = [ShellTone.brand, ShellTone.mintLine, ShellTone.classmate, Color(red: 1, green: 0.54, blue: 0.36)]
-        let scale = PublicScale.of(tabContentWidth)
-        return VStack(spacing: 10) {
+        let bars: [Color] = [Color(meHex: 0x00BFA6), Color(meHex: 0x6C5CE7), Color(meHex: 0xFFFFC93C), Color(meHex: 0xFFFF6B4A)]
+        let progress: [CGFloat] = [0.35, 0.6, 0.5, 0.8]
+        return VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(MeHomeRules.demoPacks.enumerated()), id: \.offset) { index, pack in
-                PublicKnowledgePack(
-                    layout: .ListRow,
-                    owner: .Others,
-                    title: pack.title,
-                    meta: pack.cards,
-                    accent: colors[index],
-                    scale: scale,
-                    onOpen: {
-                        if !MeHomeRules.demoPackOpensPage(pack) { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
+                Button {
+                    if !MeHomeRules.demoPackOpensPage(pack) { pending() }
+                } label: {
+                    HStack(spacing: 0) {
+                        Rectangle().fill(bars[index % bars.count]).frame(width: 8)
+                        Spacer().frame(width: 14)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(pack.title).font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                            Text(pack.cards).font(meFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
+                        }
+                        Spacer(minLength: 0)
+                        MeDots(tint: ShellTone.ink, side: 22)
+                        Spacer().frame(width: 8)
+                        MeProgressRing(progress: progress[index % progress.count], side: 28)
+                        Spacer().frame(width: 16)
                     }
-                )
+                    .frame(height: 76)
+                    .frame(maxWidth: .infinity)
+                    .meFeedCard(radius: 18)
+                }
+                .buttonStyle(.plain)
             }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 30)
+    }
+
+    // MARK: - 学校 tab（04 空态 / 05 有数据态）
+
+    @ViewBuilder private var schoolTab: some View {
+        if !MeHomeRules.schoolHasAccountData() {
+            VStack(spacing: 16) {
+                PublicRasterImage(asset: .emptySpiral).frame(width: 120, height: 120)
+                Text("还没有学校").font(meFont("NotoSansSC-SemiBold", 20)).foregroundStyle(ShellTone.ink)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 110)
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    PublicRasterImage(asset: .flame).frame(width: 22, height: 22)
+                    Text("在星河中学很受欢迎").font(meFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.ink)
+                }
+                .padding(.horizontal, 14)
+                .frame(height: 44)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .meFeedCard(radius: 22)
+
+                ForEach(Array(schoolHotPacks.enumerated()), id: \.offset) { _, pack in
+                    Button(action: pending) {
+                        HStack(spacing: 0) {
+                            Rectangle().fill(pack.bar).frame(width: 8)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(pack.title).font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                                Text(pack.meta).font(meFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
+                                Spacer(minLength: 0)
+                                HStack(spacing: 6) {
+                                    if let author = pack.author {
+                                        ShellAsset(name: LiveHomeRules.portrait(author), crop: true)
+                                            .frame(width: 18, height: 18)
+                                            .clipShape(Circle())
+                                        Text(author).font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
+                                    } else {
+                                        Text("by 官方").font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
+                                    }
+                                }
+                            }
+                            .padding(.leading, 14)
+                            .padding(.vertical, 14)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                            MeDots(tint: ShellTone.ink, side: 22)
+                            Spacer().frame(width: 16)
+                        }
+                        .frame(height: 92)
+                        .meFeedCard(radius: 18)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 30)
         }
     }
 
-    private var schoolTab: some View {
-        Group {
-            if !MeHomeRules.schoolHasAccountData() {
-                muted("还没有学校", 16).frame(maxWidth: .infinity).padding(.top, 80)
-            }
-        }
-    }
+    // MARK: - 通知页（06 稿）
 
     private var noticeBody: some View {
-        VStack(alignment: .leading) {
-            nav("通知") { place = .root }
-            noticeRow("阿哲", "想请你回关", "回关对方", "2 周前")
-            noticeRow("小周", "关注了你！", "", "")
+        VStack(alignment: .leading, spacing: 0) {
+            MeNavBar(title: "通知") { place = .root }
+            Spacer().frame(height: 8)
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    PublicRasterImage(asset: .tiger)
+                        .frame(width: 48, height: 48)
+                        .clipShape(Circle())
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 0) {
+                            Text("阿哲").font(meFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
+                            Text(" 想请你回关").font(meFont("NotoSansSC-Regular", 15)).foregroundStyle(ShellTone.ink)
+                        }
+                        Text("回关对方").font(meFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
+                        Text("2 周前").font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(MeV2Tone.noticeTime)
+                    }
+                    Spacer(minLength: 0)
+                    PublicRasterImage(asset: .waveHand).frame(width: 36, height: 36)
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 92)
+
+                Rectangle().fill(MeV2Tone.divider).frame(height: 1).padding(.horizontal, 16)
+
+                HStack(spacing: 12) {
+                    PublicRasterImage(asset: .penguin)
+                        .frame(width: 48, height: 48)
+                        .clipShape(Circle())
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 0) {
+                            Text("小周").font(meFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
+                            Text(" 关注了你！").font(meFont("NotoSansSC-Regular", 15)).foregroundStyle(ShellTone.ink)
+                        }
+                        Text("2 周前").font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(MeV2Tone.noticeTime)
+                    }
+                    Spacer(minLength: 0)
+                    PublicRasterImage(asset: .waveHand).frame(width: 36, height: 36)
+                    Spacer().frame(width: 8)
+                    Button(action: pending) {
+                        PublicRasterImage(asset: .chatBubbles)
+                            .frame(width: 22, height: 22)
+                            .frame(width: 36, height: 36)
+                            .background(Color.white)
+                            .clipShape(Circle())
+                            .overlay(Circle().stroke(MeV2Tone.fieldBorder, lineWidth: 1.5))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("发消息")
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 77)
+            }
+            .meCard(radius: 20)
+            .padding(.horizontal, 16)
         }
     }
 
-    private func noticeRow(_ name: String, _ body: String, _ action: String, _ time: String) -> some View {
-        HStack {
-            VStack(alignment: .leading) {
-                ink(name, "NotoSansSC-SemiBold", 15)
-                muted(body)
-                if !time.isEmpty { muted(time, 12) }
-            }
-            Spacer()
-            if !action.isEmpty {
-                Button(action) { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(.white)
-                    .padding(.horizontal, 12).padding(.vertical, 8).background(ShellTone.button).clipShape(Capsule()).buttonStyle(.plain)
-            }
-        }.padding(.horizontal, 16)
-    }
+    // MARK: - 编辑资料页（07 稿）
 
     private var editBody: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            nav("编辑资料") { place = .root }
-            zooFace(account.avatarSlug, 88).frame(maxWidth: .infinity).onTapGesture { avatarPick = account.avatarSlug; sheet = .avatar }
-            editRow("姓名", account.nickname) { nameDraft = account.nickname; sheet = .name }
-            editRow("年龄", account.age) { ageDraft = account.age; sheet = .age }
-            editRow("国家", "") { sheet = .country }
-            editRow("学校", "") { sheet = .school }
-            editRow("年级", "") { sheet = .grade }
-            Button("移除教育信息") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-Medium", 15)).foregroundStyle(Color(red: 0.89, green: 0.23, blue: 0.18)).padding(.horizontal, 16).buttonStyle(.plain)
-            HStack {
-                ink("私密主页")
-                Spacer()
-                ShellToggle(on: $privatePage)
-            }.padding(.horizontal, 16)
+        VStack(alignment: .leading, spacing: 0) {
+            MeNavBar(title: "编辑资料") { place = .root }
+            Spacer().frame(height: 12)
+            ZStack(alignment: .bottomTrailing) {
+                Button {
+                    avatarPick = account.avatarSlug
+                    avatarCustom = false
+                    avatarColor = 1
+                    sheet = .avatar
+                } label: {
+                    ZooFaceImage(slug: account.avatarSlug)
+                        .frame(width: 96, height: 96)
+                        .clipShape(Circle())
+                }
+                .buttonStyle(.plain)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white)
+                    RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color(meHex: 0xE1E8F0).opacity(0.06), lineWidth: 1)
+                    MeCamera(tint: ShellTone.ink, side: 18)
+                }
+                .frame(width: 32, height: 32)
+                .offset(x: 2, y: 2)
+            }
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.top, 0)
+            Spacer().frame(height: 20)
+
+            VStack(spacing: 0) {
+                MeProfileRow(icon: .contact, flag: "", title: "姓名", value: account.nickname.isEmpty ? "0" : account.nickname) {
+                    nameDraft = account.nickname
+                    sheet = .name
+                }
+                MeCardDivider()
+                MeProfileRow(icon: .info, flag: "", title: "年龄", value: account.age.isEmpty ? "0" : account.age) {
+                    ageDraft = account.age
+                    sheet = .age
+                }
+                MeCardDivider()
+                MeProfileRow(
+                    icon: nil,
+                    flag: MeHomeRules.countryFlag(country.isEmpty ? "中国香港" : country),
+                    title: "国家",
+                    value: country.isEmpty ? "0" : country
+                ) {
+                    countryQuery = ""
+                    sheet = .country
+                }
+            }
+            .meCard(radius: 20)
+            .padding(.horizontal, 16)
+
+            Spacer().frame(height: 14)
+
+            VStack(spacing: 0) {
+                MeProfileRow(icon: .gradCap, flag: "", title: "学校", value: schoolName.isEmpty ? "0" : schoolName) {
+                    schoolQuery = ""
+                    sheet = .school
+                }
+                MeCardDivider()
+                MeProfileRow(icon: .letterA, flag: "", title: "年级", value: grade.isEmpty ? "0" : grade) {
+                    sheet = .grade
+                }
+            }
+            .meCard(radius: 20)
+            .padding(.horizontal, 16)
+
+            Spacer().frame(height: 16)
+            MeGhostButton("移除教育信息", textColor: MeV2Tone.danger) {
+                schoolName = ""
+            }
+            .padding(.horizontal, 32)
+            Spacer().frame(height: 16)
+
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous).fill(MeV2Tone.iconCircle)
+                    MeIconMark(.lock, tint: ShellTone.ink, w: 18)
+                }
+                .frame(width: 36, height: 36)
+                Text("私密主页").font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                Spacer(minLength: 0)
+                MeToggle(on: privatePage) { privatePage = $0 }
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 66)
         }
     }
 
-    private func editRow(_ title: String, _ value: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                ink(title)
-                Spacer()
-                muted(value, 15)
-                Text("›").foregroundStyle(ShellTone.muted)
-            }.padding(.horizontal, 16).padding(.vertical, 14)
-        }.buttonStyle(.plain)
-    }
+    // MARK: - 设置主列表（15 稿）
 
     private var settingsBody: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            nav("设置") { place = .root }
-            VStack(alignment: .leading, spacing: 4) {
-                muted("当前方案", 12)
-                ink("基础版", "NotoSansSC-SemiBold", 18)
-                ink("知识卡、知识包和测验不限量", "NotoSansSC-Regular", 14)
-                ink("测验中失去 15 颗专注心，会进入 10 分钟冷却", "NotoSansSC-Regular", 14)
-                ink("每日 AI 建议和加题次数有限", "NotoSansSC-Regular", 14)
-                ShellPrimaryButton(label: "试用无限版") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-            }.padding(16).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 18)).padding(.horizontal, 16)
-            let scale = PublicScale.of(tabContentWidth)
-            GroupedListSection(scale: scale) {
-                GroupedListRow(title: "邀请好友", trailing: .Chevron, subtitle: "每邀请一位好友，即可获得 1,000 金币", showLeading: false, scale: scale, onClick: { ShareFlowCenter.shared.openInvite() })
-                GroupedListRow(title: "联系我们", trailing: .Chevron, showLeading: false, scale: scale, onClick: { place = .contact })
-                GroupedListRow(title: "帮助", trailing: .Chevron, showLeading: false, scale: scale, onClick: { TopToastCenter.shared.showCapsule(ShellCopy.pending) })
-                GroupedListRow(title: "加入我们的 Discord", trailing: .Chevron, showLeading: false, showDivider: false, scale: scale, onClick: { TopToastCenter.shared.showCapsule(ShellCopy.pending) })
+        VStack(alignment: .leading, spacing: 0) {
+            MeNavBar(title: "设置") { place = .root }
+            Spacer().frame(height: 8)
+            MePlanCard(onPending: pending)
+            Spacer().frame(height: 14)
+
+            VStack(spacing: 0) {
+                MeSettingRow(row: MeRowData(icon: .gift, title: "邀请好友", subtitle: "每邀请一位好友，即可获得 1,000 金币", onClick: { ShareFlowCenter.shared.openInvite() }))
+                MeSettingRow(row: MeRowData(icon: .contact, title: "联系我们", onClick: { place = .contact }))
+                MeSettingRow(row: MeRowData(icon: .help, title: "帮助", onClick: pending))
+                MeSettingRow(row: MeRowData(icon: .discord, title: "加入我们的 Discord", onClick: pending), showDivider: false)
+            }
+            .meCard(radius: 20)
+            .padding(.horizontal, 16)
+
+            Spacer().frame(height: 12)
+            MeSectionLabel(label: "账号设置")
+            VStack(spacing: 0) {
+                let rows: [MeRowData] = [
+                    MeRowData(icon: .letterA, title: "语言", value: MeHomeRules.localeLabel(locale), trailing: .value, onClick: { languageQuery = ""; sheet = .language }),
+                    MeRowData(icon: .speaker, title: "声音", trailing: .toggle, checked: sound, onToggle: { sound = $0 }),
+                    MeRowData(icon: .musicNote, title: "音乐", trailing: .toggle, checked: music, onToggle: { music = $0 }),
+                    MeRowData(icon: .vibrate, title: "触感", trailing: .toggle, checked: haptic, onToggle: { haptic = $0 }),
+                    MeRowData(icon: .moon, title: "深色模式", value: "从商店解锁", trailing: .value, onClick: pending),
+                    MeRowData(icon: .bellSlash, title: "免打扰", trailing: .toggle, checked: dnd, onToggle: { dnd = $0 }),
+                    MeRowData(icon: .envelope, title: "邮件提醒", trailing: .toggle, checked: mailNotice, onToggle: { mailNotice = $0 }),
+                    MeRowData(icon: .envelope, title: "知识卡复习提醒", trailing: .toggle, checked: reviewNotice, onToggle: { reviewNotice = $0 }),
+                    MeRowData(icon: .broadcast, title: "知识包公开", trailing: .toggle, checked: packPublic, onToggle: { packPublic = $0 }),
+                    MeRowData(icon: .letterA, title: "字号", value: MeHomeRules.typeLabel(typeSize), trailing: .value, onClick: { sheet = .type }),
+                    MeRowData(icon: .info, title: "账号信息", onClick: { place = .account }),
+                    MeRowData(icon: .lock, title: "登录与安全", onClick: { place = .security }),
+                    MeRowData(icon: .signOut, title: "退出登录", onClick: pending),
+                ]
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                    MeSettingRow(row: row, showDivider: index < rows.count - 1)
+                }
+            }
+            .meCard(radius: 20)
+            .padding(.horizontal, 16)
+
+            Spacer().frame(height: 12)
+            VStack(spacing: 0) {
+                MeSettingRow(row: MeRowData(icon: .trash, title: "删除账号", iconCircleBg: MeV2Tone.warnCircle, onClick: { deleteText = ""; sheet = .delete }), showDivider: false)
+            }
+            .meCard(radius: 20)
+            .padding(.horizontal, 16)
+
+            Spacer().frame(height: 20)
+            VStack(spacing: 24) {
+                MeFooterLink(label: "隐私政策", onClick: pending)
+                MeFooterLink(label: "使用条款", onClick: pending)
+                MeFooterLink(label: "恢复购买", onClick: pending)
             }
             .frame(maxWidth: .infinity)
-            muted("账号设置").padding(.horizontal, 16)
-            GroupedListSection(scale: scale) {
-                GroupedListRow(title: "语言", trailing: .Value, valueText: MeHomeRules.localeLabel(locale), showLeading: false, scale: scale, onClick: { sheet = .language })
-                GroupedListRow(title: "声音", trailing: .Toggle, toggleOn: sound, showLeading: false, scale: scale, onToggle: { sound = $0 })
-                GroupedListRow(title: "音乐", trailing: .Toggle, toggleOn: music, showLeading: false, scale: scale, onToggle: { music = $0 })
-                GroupedListRow(title: "触感", trailing: .Toggle, toggleOn: haptic, showLeading: false, scale: scale, onToggle: { haptic = $0 })
-                GroupedListRow(title: "深色模式", trailing: .Value, valueText: "从商店解锁", showLeading: false, scale: scale, onClick: { TopToastCenter.shared.showCapsule(ShellCopy.pending) })
-                GroupedListRow(title: "免打扰", trailing: .Toggle, toggleOn: dnd, showLeading: false, scale: scale, onToggle: { dnd = $0 })
-                GroupedListRow(title: "邮件提醒", trailing: .Toggle, toggleOn: mailNotice, showLeading: false, scale: scale, onToggle: { mailNotice = $0 })
-                GroupedListRow(title: "知识卡复习提醒", trailing: .Toggle, toggleOn: reviewNotice, showLeading: false, scale: scale, onToggle: { reviewNotice = $0 })
-                GroupedListRow(title: "知识包公开", trailing: .Toggle, toggleOn: packPublic, showLeading: false, scale: scale, onToggle: { packPublic = $0 })
-                GroupedListRow(title: "字号", trailing: .Value, valueText: MeHomeRules.typeLabel(typeSize), showLeading: false, scale: scale, onClick: { sheet = .type })
-                GroupedListRow(title: "账号信息", trailing: .Chevron, showLeading: false, scale: scale, onClick: { place = .account })
-                GroupedListRow(title: "登录与安全", trailing: .Chevron, showLeading: false, scale: scale, onClick: { place = .security })
-                GroupedListRow(title: "退出登录", trailing: .Chevron, showLeading: false, showDivider: false, scale: scale, onClick: { TopToastCenter.shared.showCapsule(ShellCopy.pending) })
-            }
-            .frame(maxWidth: .infinity)
-            GroupedListSection(scale: scale) {
-                GroupedListRow(title: "删除账号", trailing: .Danger, showDivider: false, scale: scale, onClick: { place = .deleteAccount })
-            }
-            .frame(maxWidth: .infinity)
-            HStack {
-                Button("隐私政策") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-                Spacer()
-                Button("使用条款") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-                Spacer()
-                Button("恢复购买") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-            }
-            .font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted).buttonStyle(.plain).padding(16)
+            .padding(.bottom, 24)
         }
     }
+
+    // MARK: - 联系我们（18 稿）
 
     private var contactBody: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            nav("联系我们") { place = .settings }
-            muted("我们很想听到你的声音。欢迎把反馈、问题或建议发给我们。").padding(.horizontal, 16)
-            ink("你的邮箱", "NotoSansSC-Medium", 14).padding(.horizontal, 16)
-            ShellSearchField(placeholder: "请输入邮箱地址", text: $emailDraft).padding(.horizontal, 16)
-            ink("你的留言", "NotoSansSC-Medium", 14).padding(.horizontal, 16)
-            ShellSearchField(placeholder: "把你想说的写在这里…", text: $noteDraft).padding(.horizontal, 16)
-            ShellPrimaryButton(label: "发送留言") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.padding(.horizontal, 16)
+        VStack(alignment: .leading, spacing: 0) {
+            MeNavBar(title: "联系") { place = .settings }
+            Spacer().frame(height: 8)
+            Text("联系我们")
+                .font(meFont("NotoSansSC-SemiBold", 26))
+                .tracking(-0.78)
+                .foregroundStyle(ShellTone.ink)
+                .padding(.horizontal, 16)
+            Spacer().frame(height: 6)
+            Text("我们很想听到你的声音。欢迎把反馈、问题或建议发给我们。")
+                .font(meFont("NotoSansSC-Regular", 15))
+                .foregroundStyle(ShellTone.muted)
+                .padding(.horizontal, 16)
+            Spacer().frame(height: 20)
+            Text("你的邮箱")
+                .font(meFont("NotoSansSC-SemiBold", 13))
+                .foregroundStyle(ShellTone.muted)
+                .padding(.horizontal, 16)
+            Spacer().frame(height: 8)
+            MeField($emailDraft, "请输入邮箱地址").padding(.horizontal, 16)
+            Spacer().frame(height: 12)
+            Text("你的留言")
+                .font(meFont("NotoSansSC-SemiBold", 13))
+                .foregroundStyle(ShellTone.muted)
+                .padding(.horizontal, 16)
+            Spacer().frame(height: 8)
+            MeField($noteDraft, "把你想说的写在这里…", gray: false, height: 140, singleLine: false).padding(.horizontal, 16)
+            Spacer().frame(height: 16)
+            MePrimaryButton("发送留言", action: pending).padding(.horizontal, 16)
         }
     }
+
+    // MARK: - 账号信息（19 稿）
 
     private var accountBody: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            nav("账号信息") { place = .settings }
-            GroupedListSection(scale: PublicScale.of(tabContentWidth)) {
-                GroupedListRow(title: "创作者设置", trailing: .Chevron, showLeading: false, showDivider: false, scale: PublicScale.of(tabContentWidth), onClick: { place = .creator })
+        VStack(alignment: .leading, spacing: 0) {
+            MeNavBar(title: "账号信息") { place = .settings }
+            Spacer().frame(height: 8)
+            VStack(spacing: 0) {
+                MeSettingRow(row: MeRowData(icon: .ticket, title: "创作者设置", onClick: { place = .creator }), showDivider: false)
             }
-            .frame(maxWidth: .infinity)
-            muted("应用信息").padding(.horizontal, 16)
-            info("用户 ID", account.userId)
-            info("已安装应用版本", versionName)
-            info("原生构建号", versionCode)
-            info("正在运行的源版本", "")
-            info("提交", "")
-            info("测验引擎", "")
-            info("源", "")
-            info("更新", "")
-            info("运行时版本", "")
-            info("通道", "")
-            info("更新 ID", "")
-            info("更新组", "")
-            info("OTA 操作", "")
-            info("OTA 发布", "")
+            .meCard(radius: 20)
+            .padding(.horizontal, 16)
+            Spacer().frame(height: 12)
+            MeSectionLabel(label: "应用信息")
+            VStack(spacing: 0) {
+                let rows = meAppInfoRows(userId: account.userId, versionName: versionName, versionCode: versionCode)
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                    MeInfoRowView(row: row, onPending: pending)
+                    if index < rows.count - 1 { MeCardDivider() }
+                }
+            }
+            .meCard(radius: 20)
+            .padding(.horizontal, 16)
+            Spacer().frame(height: 20)
         }
     }
 
-    private func info(_ title: String, _ value: String) -> some View {
-        HStack { muted(title, 14); Spacer(); ink(value, "NotoSansSC-Medium", 14) }.padding(.horizontal, 16).padding(.vertical, 6)
-    }
+    // MARK: - 创作者设置（20 稿）
 
     private var creatorBody: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            nav("创作者设置") { place = .account }
-            GroupedListSection(scale: PublicScale.of(tabContentWidth)) {
-                GroupedListRow(title: "字号", trailing: .Value, valueText: MeHomeRules.typeLabel(typeSize), showLeading: false, showDivider: false, scale: PublicScale.of(tabContentWidth), onClick: { sheet = .type })
+        VStack(alignment: .leading, spacing: 0) {
+            MeNavBar(title: "创作者设置") { place = .account }
+            Spacer().frame(height: 8)
+            VStack(spacing: 0) {
+                MeSettingRow(row: MeRowData(icon: .letterA, title: "字号", value: MeHomeRules.typeLabel(typeSize), trailing: .value, onClick: { sheet = .type }))
+                MeSettingRow(row: MeRowData(icon: .wordmarkIcon, title: "显示词标", subtitle: "在答题顶栏显示 Qlutch 词标", trailing: .toggle, checked: showWordmark, onToggle: { showWordmark = $0 }))
+                MeSettingRow(row: MeRowData(icon: .gradCap, title: "加入创作者学校", subtitle: "面向 UGC 创作者的非公开学校", onClick: pending), showDivider: false)
             }
-            .frame(maxWidth: .infinity)
-            HStack {
-                VStack(alignment: .leading) {
-                    ink("显示词标")
-                    muted("在答题顶栏显示 Qlutch 词标")
-                }
-                Spacer()
-                ShellToggle(on: $showWordmark)
-            }.padding(.horizontal, 16)
-            Button { TopToastCenter.shared.showCapsule(ShellCopy.pending) } label: {
-                VStack(alignment: .leading) {
-                    ink("加入创作者学校")
-                    muted("面向 UGC 创作者的非公开学校")
-                }
-            }.buttonStyle(.plain).padding(.horizontal, 16)
+            .meCard(radius: 20)
+            .padding(.horizontal, 16)
+            Spacer().frame(height: 20)
         }
     }
 
-    private func securityBody(_ bound: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            nav("登录与安全") { place = bound ? .security : .settings }
-            securityRow("手机", account.regionCode, "修改或移除") { sheet = .phone }
-            if !bound {
-                securityRow("邮箱", "还没有邮箱", "添加") { sheet = .addEmail }
-                Button("修改") { place = .securityBound }.font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(ShellTone.brand).padding(.horizontal, 16).buttonStyle(.plain)
-                securityRow("密码", "请先添加邮箱", "") { sheet = .addPassword }
-            } else {
-                securityRow("邮箱", "", "修改") { sheet = .editEmail }
-                securityRow("密码", "", "添加") { sheet = .addPassword }
-                Button("修改密码") { sheet = .changePassword }.font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(ShellTone.brand).padding(.horizontal, 16).buttonStyle(.plain)
+    // MARK: - 登录与安全（21/22 稿）
+
+    private func securityBody(bound: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            MeNavBar(title: "登录与安全") { place = bound ? .security : .settings }
+            if forgotBanner {
+                Spacer().frame(height: 4)
+                MeForgotBanner { forgotBanner = false }
             }
-            muted("社交账号").padding(.horizontal, 16)
-            securityRow("Google", "", "绑定") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-            securityRow("Apple", "", "绑定") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-        }
-    }
-
-    private func securityRow(_ title: String, _ value: String, _ action: String, _ tap: @escaping () -> Void) -> some View {
-        Button(action: tap) {
-            HStack {
-                VStack(alignment: .leading) {
-                    ink(title)
-                    if !value.isEmpty { muted(value) }
-                }
-                Spacer()
-                if !action.isEmpty { Text(action).font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(ShellTone.brand) }
-            }.padding(.horizontal, 16).padding(.vertical, 10)
-        }.buttonStyle(.plain)
-    }
-
-    private var deleteBody: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            nav("删除账号") { place = .settings }
-            ink("删除你的账号", "NotoSansSC-SemiBold", 20).padding(.horizontal, 16)
-            muted("确定要删除账号吗？这将移除全部知识卡和全部知识包。").padding(.horizontal, 16)
-            ink("请输入「删除我的账号」以确认", "NotoSansSC-Medium", 14).padding(.horizontal, 16)
-            ShellSearchField(placeholder: "删除我的账号", text: $deleteText).padding(.horizontal, 16)
-            Text("删除账号")
-                .font(qlutchFont("NotoSansSC-SemiBold", 17))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(Color(red: Double(MeHomeRules.deleteRed) / 255, green: Double(MeHomeRules.deleteGreen) / 255, blue: Double(MeHomeRules.deleteBlue) / 255))
-                .clipShape(RoundedRectangle(cornerRadius: 26))
-                .padding(.horizontal, 16)
-                .accessibilityLabel(MeHomeRules.deleteCanSubmit(deleteText) ? "删除账号" : "删除账号不可提交")
-        }
-    }
-
-    private func nav(_ title: String, _ back: @escaping () -> Void) -> some View {
-        HStack {
-            Button(action: back) { Text("‹").font(.system(size: 28)).foregroundStyle(ShellTone.ink).frame(width: 40, height: 40) }.buttonStyle(.plain)
-            Spacer()
-            ink(title, "NotoSansSC-SemiBold", 17)
-            Spacer()
-            Color.clear.frame(width: 40, height: 40)
-        }
-    }
-
-    private func zooFace(_ slug: String?, _ side: CGFloat) -> some View {
-        Group {
-            if let slug, let index = MeHomeRules.avatarSlugs.firstIndex(of: slug), let image = bundled("flow_zoo_\(index)", "png") {
-                Image(uiImage: image).resizable().scaledToFill()
-            } else {
-                ShellTone.line
+            Spacer().frame(height: 8)
+            MeSectionLabel(label: "手机")
+            MeSecurityCard(icon: .phone, title: account.regionCode.isEmpty ? "+86" : account.regionCode, subtitle: "修改或移除", showArrow: true) {
+                phoneDraft = ""
+                sheet = .phone
             }
+            Spacer().frame(height: 12)
+            MeSectionLabel(label: "邮箱")
+            MeSecurityCard(icon: .envelope, title: bound ? "已绑定邮箱" : "还没有邮箱", subtitle: bound ? "修改" : "添加", showArrow: true) {
+                emailDraft = ""
+                sheet = bound ? .editEmail : .addEmail
+            }
+            Spacer().frame(height: 12)
+            MeSectionLabel(label: "密码")
+            MeSecurityCard(icon: .plusIcon, title: "密码", subtitle: bound ? "添加" : "请先添加邮箱", showArrow: bound) {
+                pwFirst = ""
+                pwSecond = ""
+                pwCurrent = ""
+                sheet = .addPassword
+            }
+            Spacer().frame(height: 12)
+            MeSectionLabel(label: "社交账号")
+            VStack(spacing: 0) {
+                MeSocialRow(google: true, onBind: pending)
+                MeCardDivider()
+                MeSocialRow(google: false, onBind: pending)
+            }
+            .meCard(radius: 20)
+            .padding(.horizontal, 16)
+            Spacer().frame(height: 20)
         }
-        .frame(width: side, height: side)
-        .clipShape(Circle())
     }
 
-    private var meSheetTitle: String {
+    // MARK: - 弹层宿主（08-30 稿）
+
+    private func meSheetTitle(_ sheet: MeSheet) -> String {
         switch sheet {
         case .none: return ""
         case .avatar: return "编辑头像"
@@ -533,190 +700,1526 @@ struct MeHomePage: View {
         case .phone: return "手机号"
         case .addEmail: return "添加邮箱"
         case .editEmail: return "修改邮箱"
-        case .emailSent, .forgotPassword: return "登录与安全"
+        case .emailSent: return "添加邮箱"
         case .addPassword: return "添加密码"
         case .changePassword: return "修改密码"
+        case .forgotPassword: return "登录与安全"
+        case .delete: return "删除你的账号"
         }
     }
 
-    private var sheetHost: some View {
-        ShellSheet(
-            tall: sheet == .avatar || sheet == .country || sheet == .school || sheet == .language || sheet == .grade,
-            onDismiss: { sheet = .none },
-            onClose: { sheet = .none },
-            title: meSheetTitle
-        ) {
-            switch sheet {
-            case .none: EmptyView()
-            case .avatar: avatarSheet
-            case .name: fieldSheet("姓名", $nameDraft)
-            case .age: fieldSheet("年龄", $ageDraft)
-            case .country: listSheet("搜索国家或代码", MeHomeRules.filterCountries(countryQuery), $countryQuery)
-            case .school: schoolSheet
-            case .grade: gradeSheet
-            case .language: languageSheet
-            case .type: typeSheet
-            case .phone: phoneSheet
-            case .addEmail: addEmailSheet
-            case .editEmail: editEmailSheet
-            case .emailSent: sentSheet("我们已向 linxiaoxia@example.com 发送邮件。请打开那封邮件完成确认。在你确认之前，这个地址不会添加到账号。")
-            case .addPassword: passwordSheet(false)
-            case .changePassword: passwordSheet(true)
-            case .forgotPassword: sentSheet("我们已向 linxiaoxia@example.com 发送了重置密码链接")
-            }
+    @ViewBuilder private var sheetHost: some View {
+        switch sheet {
+        case .none:
+            EmptyView()
+        case .avatar:
+            MeSheetChrome(meSheetTitle(.avatar), height: 792, onDismiss: { sheet = .none }) { avatarSheet }
+        case .name:
+            MeSheetChrome(meSheetTitle(.name), height: 238, onDismiss: { sheet = .none }) { fieldSheet("姓名", $nameDraft) }
+        case .age:
+            MeSheetChrome(meSheetTitle(.age), height: 238, onDismiss: { sheet = .none }) { fieldSheet("年龄", $ageDraft) }
+        case .country:
+            MeSheetChrome(meSheetTitle(.country), height: 792, onDismiss: { sheet = .none }) { countrySheet }
+        case .school:
+            MeSheetChrome(meSheetTitle(.school), height: 792, onDismiss: { sheet = .none }) { schoolSheet }
+        case .grade:
+            MeSheetChrome(meSheetTitle(.grade), height: 485, onDismiss: { sheet = .none }) { gradeSheet }
+        case .language:
+            MeSheetChrome(meSheetTitle(.language), height: 792, onDismiss: { sheet = .none }) { languageSheet }
+        case .type:
+            MeSheetChrome(meSheetTitle(.type), height: 317, onDismiss: { sheet = .none }) { typeSheet }
+        case .phone:
+            MeSheetChrome(meSheetTitle(.phone), height: 310, onDismiss: { sheet = .none }) { phoneSheet }
+        case .addEmail:
+            MeSheetChrome(meSheetTitle(.addEmail), height: 234, onDismiss: { sheet = .none }) { addEmailSheet }
+        case .editEmail:
+            MeSheetChrome(meSheetTitle(.editEmail), height: 309, onDismiss: { sheet = .none }) { editEmailSheet }
+        case .emailSent:
+            MeSheetChrome(meSheetTitle(.emailSent), height: 189, onDismiss: { sheet = .none }) { sentSheet }
+        case .addPassword:
+            MeSheetChrome(meSheetTitle(.addPassword), height: 355, onDismiss: { sheet = .none }) { passwordSheet(changing: false) }
+        case .changePassword:
+            MeSheetChrome(meSheetTitle(.changePassword), height: 394, onDismiss: { sheet = .none }) { passwordSheet(changing: true) }
+        case .forgotPassword:
+            EmptyView()
+        case .delete:
+            MeSheetChrome(meSheetTitle(.delete), height: 450, onDismiss: { sheet = .none }) { deleteSheet }
         }
     }
+
+    // MARK: - 08/09 编辑头像
 
     private var avatarSheet: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 16) {
-                Button("自定义") { avatarCustom = true }.foregroundStyle(avatarCustom ? ShellTone.ink : ShellTone.muted).buttonStyle(.plain)
-                Button("头像") { avatarCustom = false }.foregroundStyle(avatarCustom ? ShellTone.muted : ShellTone.ink).buttonStyle(.plain)
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 12)
+            HStack(spacing: 0) {
+                avatarTabButton(label: "头像", selected: !avatarCustom) {
+                    avatarCustom = false
+                }
+                avatarTabButton(label: "自定义", selected: avatarCustom) {
+                    avatarCustom = true
+                }
             }
+            .frame(height: 44)
+
             if !avatarCustom {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 5), spacing: 8) {
-                    ForEach(Array(MeHomeRules.avatarSlugs.enumerated()), id: \.offset) { index, slug in
-                        Button { avatarPick = slug } label: {
-                            VStack {
-                                zooFace(slug, 56).overlay(Circle().stroke(avatarPick == slug ? ShellTone.brand : Color.clear, lineWidth: 2))
-                                Text(MeHomeRules.avatarLabels[index]).font(qlutchFont("NotoSansSC-Regular", 11)).foregroundStyle(ShellTone.ink)
+                Spacer().frame(height: 16)
+                let items = avatarGridItems
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(0..<(items.count + 3) / 4, id: \.self) { row in
+                        HStack(spacing: 12) {
+                            ForEach(0..<4, id: \.self) { column in
+                                let index = row * 4 + column
+                                if index < items.count {
+                                    avatarCell(items[index])
+                                }
                             }
-                        }.buttonStyle(.plain)
+                        }
                     }
                 }
-                ShellPrimaryButton(label: "保存") { sheet = .none }
-                ShellSecondaryButton(label: "取消") { sheet = .none }
+                Spacer().frame(height: 16)
+                HStack(spacing: 19) {
+                    ForEach(Array(avatarPalette.enumerated()), id: \.offset) { index, color in
+                        avatarColorDot(index: index, color: color)
+                    }
+                    Spacer(minLength: 0)
+                }
+                Spacer().frame(height: 24)
+                MePrimaryButton("保存") { sheet = .none }
+                Spacer().frame(height: 12)
+                Button {
+                    sheet = .none
+                } label: {
+                    Text("取消")
+                        .font(meFont("NotoSansSC-SemiBold", 16))
+                        .foregroundStyle(ShellTone.ink)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                }
+                .buttonStyle(.plain)
             } else {
-                Button("生成自定义头像") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.buttonStyle(.plain)
-                zooFace(account.avatarSlug, 120).frame(maxWidth: .infinity)
-                ShellSecondaryButton(label: "自拍") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-                ShellSecondaryButton(label: "上传") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-                ShellSecondaryButton(label: "关闭") { sheet = .none }
+                Spacer().frame(height: 16)
+                Text("生成自定义头像").font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                Spacer().frame(height: 16)
+                Group {
+                    if let res = zooImage(avatarPick ?? account.avatarSlug) {
+                        Image(uiImage: res)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 160, height: 160)
+                            .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
+                    } else {
+                        RoundedRectangle(cornerRadius: 36, style: .continuous)
+                            .fill(MeV2Tone.iconCircle)
+                            .frame(width: 160, height: 160)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                Spacer().frame(height: 24)
+                MePrimaryButton("自拍", action: pending)
+                Spacer().frame(height: 12)
+                MeGhostButton("上传", action: pending)
+                Spacer().frame(height: 12)
+                Button {
+                    sheet = .none
+                } label: {
+                    Text("关闭")
+                        .font(meFont("NotoSansSC-SemiBold", 16))
+                        .foregroundStyle(ShellTone.ink)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                }
+                .buttonStyle(.plain)
             }
         }
     }
 
-    private func fieldSheet(_ title: String, _ text: Binding<String>) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                ShellSearchField(placeholder: title, text: text)
-                Button("×") { text.wrappedValue = "" }.buttonStyle(.plain)
+    private var avatarGridItems: [String?] {
+        MeHomeRules.avatarSlugs.map { Optional($0) } + [nil]
+    }
+
+    private var avatarPalette: [UInt32?] {
+        [nil, 0xFFFF4D6A, 0xFFFF8AB5, 0xFFFF8A3D, 0xFFFFC93C, 0xFF3DDC84, 0xFF2ED1C9]
+    }
+
+    private func avatarTabButton(label: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label)
+                .font(meFont(selected ? "NotoSansSC-SemiBold" : "NotoSansSC-Regular", 16))
+                .foregroundStyle(selected ? ShellTone.ink : MeV2Tone.tabIdle)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .bottom) {
+                    if selected {
+                        Rectangle().fill(ShellTone.ink).frame(height: 2)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func avatarCell(_ slug: String?) -> some View {
+        let selected = slug != nil && avatarPick == slug
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        return ZStack(alignment: .bottomTrailing) {
+            shape.fill(MeV2Tone.iconCircle)
+            if let slug, let image = zooImage(slug) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 78, height: 78)
+                    .clipShape(shape)
             }
-            ShellPrimaryButton(label: "保存") { sheet = .none }
+            if selected {
+                ZStack {
+                    Circle().fill(ShellTone.ink)
+                    MeIconMark(.checkBadge, tint: .white, w: 12)
+                }
+                .frame(width: 20, height: 20)
+                .offset(x: -2, y: -2)
+            }
+        }
+        .frame(width: 78, height: 78)
+        .overlay(shape.stroke(selected ? ShellTone.ink : Color.clear, lineWidth: 2))
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if let slug { avatarPick = slug }
         }
     }
 
-    private func listSheet(_ placeholder: String, _ rows: [String], _ query: Binding<String>) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ShellSearchField(placeholder: placeholder, text: query)
-            ForEach(rows, id: \.self) { row in
-                Button(row) { sheet = .none }.font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(ShellTone.ink).frame(maxWidth: .infinity, alignment: .leading).buttonStyle(.plain)
+    private func avatarColorDot(index: Int, color: UInt32?) -> some View {
+        let selected = avatarColor == index
+        let outer = selected ? CGFloat(40) : 32
+        return ZStack {
+            Circle()
+                .fill(color.map { Color(meHex: $0) } ?? Color.white)
+                .frame(width: outer, height: outer)
+                .overlay(
+                    Circle().stroke(color == nil ? MeV2Tone.fieldBorder : Color.clear, lineWidth: 1.5)
+                )
+            if selected {
+                Circle().fill(Color.white).frame(width: 36, height: 36)
+            }
+        }
+        .frame(width: 40, height: 40)
+        .contentShape(Rectangle())
+        .onTapGesture { avatarColor = index }
+    }
+
+    private func zooImage(_ slug: String?) -> UIImage? {
+        guard let slug, let index = ZooFace.index(of: slug) else { return nil }
+        return bundled("flow_zoo_\(index)", "png")
+    }
+
+    // MARK: - 10/11 姓名/年龄等输入弹层
+
+    private func fieldSheet(_ label: String, _ text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 12)
+            Text(label)
+                .font(meFont("NotoSansSC-SemiBold", 13))
+                .foregroundStyle(ShellTone.muted)
+            Spacer().frame(height: 8)
+            MeField(text, label)
+            Spacer().frame(height: 16)
+            MePrimaryButton("保存") { sheet = .none }
+        }
+    }
+
+    // MARK: - 12 国家
+
+    private var countrySheet: some View {
+        let list = MeHomeRules.filterCountries(countryQuery)
+        return VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 12)
+            MeSearchField($countryQuery, "搜索国家或代码")
+            Spacer().frame(height: 12)
+            ForEach(Array(list.enumerated()), id: \.offset) { index, name in
+                HStack(spacing: 0) {
+                    Text(MeHomeRules.countryFlag(name))
+                        .font(.system(size: 26))
+                        .foregroundStyle(ShellTone.ink)
+                    Spacer().frame(width: 16)
+                    Text(name).font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                    Spacer(minLength: 0)
+                    MeRadio(selected: country == name)
+                }
+                .frame(height: 66)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    country = name
+                    sheet = .none
+                }
+                if index < list.count - 1 { MeCardDivider() }
             }
         }
     }
+
+    // MARK: - 13 学校
 
     private var schoolSheet: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ShellSearchField(placeholder: "搜索你的学校", text: $schoolQuery)
-            ForEach(MeHomeRules.filterSchools(schoolQuery), id: \.name) { school in
-                Button { sheet = .none } label: {
-                    VStack(alignment: .leading) {
-                        ink(school.name, "NotoSansSC-SemiBold", 16)
-                        muted(school.address)
-                        Text(school.classmates).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.classmate)
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                }.buttonStyle(.plain)
+        let list = MeHomeRules.filterSchools(schoolQuery)
+        return VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 12)
+            MeSearchField($schoolQuery, "搜索你的学校")
+            Spacer().frame(height: 12)
+            ForEach(Array(list.enumerated()), id: \.offset) { index, school in
+                HStack(spacing: 0) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(MeV2Tone.schoolBadgeBg)
+                        Text(school.mark)
+                            .font(meFont("NotoSansSC-SemiBold", 16))
+                            .foregroundStyle(ShellTone.brand)
+                    }
+                    .frame(width: 36, height: 36)
+                    Spacer().frame(width: 16)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(school.name).font(meFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
+                        Text(school.address).font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
+                        Text(school.classmates).font(meFont("NotoSansSC-SemiBold", 13)).foregroundStyle(MeV2Tone.classmates)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(height: 85)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    schoolName = school.name
+                    sheet = .none
+                }
+                if index < list.count - 1 { MeCardDivider() }
             }
         }
     }
+
+    // MARK: - 14 年级
 
     private var gradeSheet: some View {
-        VStack(alignment: .leading) {
-            ForEach(MeHomeRules.grades, id: \.self) { grade in
-                ShellChoiceRow(title: grade, selected: gradePick == grade) { gradePick = grade }
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 16)
+            VStack(spacing: 10) {
+                ForEach(MeHomeRules.grades.prefix(6), id: \.self) { item in
+                    let selected = grade == item
+                    Button {
+                        grade = item
+                    } label: {
+                        Text(item)
+                            .font(meFont("NotoSansSC-SemiBold", 15))
+                            .foregroundStyle(selected ? Color.white : ShellTone.ink)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 48)
+                            .background(selected ? MeV2Tone.navy : Color.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                                    .stroke(selected ? Color.clear : MeV2Tone.fieldBorder, lineWidth: 1.5)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
             }
+            Spacer().frame(height: 20)
+            Button {
+                grade = "其他"
+            } label: {
+                Text("其他")
+                    .font(meFont("NotoSansSC-SemiBold", 16))
+                    .foregroundStyle(ShellTone.ink)
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
     }
 
+    // MARK: - 16 语言
+
     private var languageSheet: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ShellSearchField(placeholder: "搜索", text: $languageQuery)
-            ForEach(MeHomeRules.filterLanguages(languageQuery), id: \.title) { row in
-                ShellChoiceRow(title: row.title, selected: row.code == locale && row.code != nil) {
+        let list = MeHomeRules.filterLanguages(languageQuery)
+        return VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 12)
+            MeSearchField($languageQuery, "搜索")
+            Spacer().frame(height: 12)
+            ForEach(Array(list.enumerated()), id: \.offset) { index, row in
+                let selected = row.code != nil && row.code == locale
+                HStack(spacing: 0) {
+                    Text(MeHomeRules.languageFlag(row.title))
+                        .font(.system(size: 26))
+                        .foregroundStyle(ShellTone.ink)
+                    Spacer().frame(width: 14)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(row.title).font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                        if !row.subtitle.isEmpty {
+                            Text(row.subtitle).font(meFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    MeRadio(selected: selected)
+                }
+                .frame(height: 67)
+                .contentShape(Rectangle())
+                .onTapGesture {
                     if MeHomeRules.localeCanApply(row.code), let code = row.code {
                         localeTouched = true
                         locale = code
                     }
                 }
-                if !row.subtitle.isEmpty { muted(row.subtitle, 12) }
+                if index < list.count - 1 { MeCardDivider() }
             }
         }
     }
+
+    // MARK: - 17 字号
 
     private var typeSheet: some View {
-        VStack(alignment: .leading) {
-            ForEach(MeHomeRules.typeSizes, id: \.self) { size in
-                ShellChoiceRow(title: MeHomeRules.typeLabel(size), selected: size == typeSize) { typeSize = size }
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 8)
+            ForEach(Array(MeHomeRules.typeSizes.enumerated()), id: \.offset) { index, size in
+                HStack(spacing: 0) {
+                    Text(MeHomeRules.typeLabel(size))
+                        .font(meFont("NotoSansSC-Regular", 16))
+                        .foregroundStyle(ShellTone.ink)
+                    Spacer(minLength: 0)
+                    MeRadio(selected: typeSize == size)
+                }
+                .frame(height: 56)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    MeV2TextScale.factor = MeHomeRules.typeScale(size)
+                    typeSize = size
+                }
+                if index < MeHomeRules.typeSizes.count - 1 { MeCardDivider() }
             }
         }
     }
+
+    // MARK: - 23 手机号
 
     private var phoneSheet: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            muted("请输入新的手机号。我们会发一条验证码到你的手机，用来确认这是你的号码。")
-            HStack {
-                if !account.regionCode.isEmpty { ink(account.regionCode, "NotoSansSC-SemiBold", 16) }
-                ShellSearchField(placeholder: "", text: $phoneDraft)
-                Button("×") { phoneDraft = "" }.buttonStyle(.plain)
+        let region = account.regionCode.isEmpty ? "+86" : account.regionCode
+        return VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 12)
+            Text("请输入新的手机号。我们会发一条验证码到你的手机，用来确认这是你的号码。")
+                .font(meFont("NotoSansSC-Regular", 15))
+                .foregroundStyle(ShellTone.muted)
+            Spacer().frame(height: 12)
+            HStack(spacing: 8) {
+                HStack(spacing: 4) {
+                    Text("🇨🇳").font(.system(size: 16))
+                    Text(region).font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                    MeIconMark(.chevron, tint: ShellTone.ink, w: 12, h: 14).rotationEffect(.degrees(90))
+                }
+                .frame(width: 94, height: 48)
+                .background(MeV2Tone.fieldBg)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                MeField($phoneDraft, "")
             }
-            ShellPrimaryButton(label: "发送验证码") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-            Button("移除手机号") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.foregroundStyle(Color(red: 0.89, green: 0.23, blue: 0.18)).buttonStyle(.plain)
-            muted("请先添加密码、Google 或 Apple 登录，再移除手机号。", 12)
+            Spacer().frame(height: 16)
+            MePrimaryButton("发送验证码", enabled: !phoneDraft.isEmpty, action: pending)
+            Spacer().frame(height: 14)
+            VStack(spacing: 4) {
+                Button(action: pending) {
+                    Text("移除手机号")
+                        .font(meFont("NotoSansSC-SemiBold", 16))
+                        .foregroundStyle(ShellTone.muted)
+                }
+                .buttonStyle(.plain)
+                Text("请先添加密码、Google 或 Apple 登录，再移除手机号。")
+                    .font(meFont("NotoSansSC-Regular", 13))
+                    .foregroundStyle(ShellTone.muted)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
         }
     }
 
+    // MARK: - 24/25/26 邮箱三弹层
+
     private var addEmailSheet: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ink("邮箱地址", "NotoSansSC-Medium", 14)
-            ShellSearchField(placeholder: "请输入邮箱", text: $emailDraft)
-            ShellPrimaryButton(label: "发送确认链接") { sheet = .emailSent }
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 12)
+            Text("邮箱地址")
+                .font(meFont("NotoSansSC-SemiBold", 13))
+                .foregroundStyle(ShellTone.muted)
+            Spacer().frame(height: 8)
+            MeField($emailDraft, "请输入邮箱")
+            Spacer().frame(height: 16)
+            MePrimaryButton("发送确认链接") { sheet = .emailSent }
         }
     }
 
     private var editEmailSheet: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            muted("当前邮箱地址")
-            ink("新邮箱地址", "NotoSansSC-Medium", 14)
-            ShellSearchField(placeholder: "请输入新邮箱", text: $emailDraft)
-            ShellPrimaryButton(label: "发送确认链接") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 12)
+            Text("当前邮箱地址")
+                .font(meFont("NotoSansSC-SemiBold", 13))
+                .foregroundStyle(ShellTone.muted)
+            Spacer().frame(height: 8)
+            MeField(.constant("已绑定邮箱"), "", readOnly: true)
+            Spacer().frame(height: 12)
+            Text("新邮箱地址")
+                .font(meFont("NotoSansSC-SemiBold", 13))
+                .foregroundStyle(ShellTone.muted)
+            Spacer().frame(height: 8)
+            MeField($emailDraft, "请输入新邮箱")
+            Spacer().frame(height: 16)
+            MePrimaryButton("发送确认链接", action: pending)
         }
     }
 
-    private func sentSheet(_ sentence: String) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ink(sentence, "NotoSansSC-Regular", 15)
-            ShellSecondaryButton(label: "关闭") { sheet = .none }
+    private var sentSheet: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 12)
+            Text("我们已向 linxiaoxia@example.com 发送邮件。请打开那封邮件完成确认。在你确认之前，这个地址不会添加到账号。")
+                .font(meFont("NotoSansSC-Regular", 15))
+                .foregroundStyle(ShellTone.ink)
         }
     }
 
-    private func passwordSheet(_ changing: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            muted(changing ? "请输入当前密码，并设置新密码。" : "设置密码后，也可以用邮箱登录。")
+    // MARK: - 27/28 密码两弹层
+
+    private func passwordSheet(changing: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 12)
             if changing {
-                ink("当前密码", "NotoSansSC-Medium", 14)
-                ShellSearchField(placeholder: "请输入当前密码", text: $noteDraft)
-                Button("我忘记了密码") { sheet = .forgotPassword }.foregroundStyle(ShellTone.brand).buttonStyle(.plain)
-                ink("新密码", "NotoSansSC-Medium", 14)
-                ShellSearchField(placeholder: "请输入新密码", text: $phoneDraft)
-                ShellPrimaryButton(label: "更新") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
+                Text("请输入当前密码，并设置新密码。")
+                    .font(meFont("NotoSansSC-Regular", 15))
+                    .foregroundStyle(ShellTone.muted)
+                Spacer().frame(height: 12)
+                Text("当前密码")
+                    .font(meFont("NotoSansSC-SemiBold", 13))
+                    .foregroundStyle(ShellTone.muted)
+                Spacer().frame(height: 8)
+                MeField($pwCurrent, "请输入当前密码")
+                Spacer().frame(height: 12)
+                Button {
+                    forgotBanner = true
+                    sheet = .none
+                } label: {
+                    Text("我忘记了密码")
+                        .font(meFont("NotoSansSC-SemiBold", 16))
+                        .foregroundStyle(ShellTone.ink)
+                }
+                .buttonStyle(.plain)
+                Spacer().frame(height: 12)
+                Text("新密码")
+                    .font(meFont("NotoSansSC-SemiBold", 13))
+                    .foregroundStyle(ShellTone.muted)
+                Spacer().frame(height: 8)
+                MeField($pwFirst, "请输入新密码")
+                Spacer().frame(height: 16)
+                MePrimaryButton("更新", action: pending)
             } else {
-                muted("请输入密码")
-                ShellSearchField(placeholder: "请输入密码", text: $phoneDraft)
-                ink("确认密码", "NotoSansSC-Medium", 14)
-                ShellSearchField(placeholder: "请再输入一次", text: $noteDraft)
-                ShellPrimaryButton(label: "添加") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-                Button("修改密码") { sheet = .changePassword }.foregroundStyle(ShellTone.brand).buttonStyle(.plain)
+                Text("设置密码后，也可以用邮箱登录。")
+                    .font(meFont("NotoSansSC-Regular", 15))
+                    .foregroundStyle(ShellTone.muted)
+                Spacer().frame(height: 12)
+                Text("密码")
+                    .font(meFont("NotoSansSC-SemiBold", 13))
+                    .foregroundStyle(ShellTone.muted)
+                Spacer().frame(height: 8)
+                MeField($pwFirst, "请输入密码")
+                Spacer().frame(height: 12)
+                Text("确认密码")
+                    .font(meFont("NotoSansSC-SemiBold", 13))
+                    .foregroundStyle(ShellTone.muted)
+                Spacer().frame(height: 8)
+                MeField($pwSecond, "请再输入一次")
+                Spacer().frame(height: 16)
+                MePrimaryButton("添加密码", action: pending)
             }
         }
     }
+
+    // MARK: - 30 删除账号
+
+    private var deleteSheet: some View {
+        VStack(spacing: 0) {
+            Spacer().frame(height: 16)
+            PublicRasterImage(asset: .trashCan).frame(width: 120, height: 120)
+            Spacer().frame(height: 16)
+            Text("确定要删除账号吗？这将移除全部知识卡和全部知识包。")
+                .font(meFont("NotoSansSC-Regular", 15))
+                .foregroundStyle(ShellTone.muted)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 14)
+            Spacer().frame(height: 14)
+            Text("请输入「删除我的账号」以确认")
+                .font(meFont("NotoSansSC-Regular", 15))
+                .foregroundStyle(ShellTone.muted)
+                .multilineTextAlignment(.center)
+            Spacer().frame(height: 8)
+            MeField($deleteText, "删除我的账号")
+            Spacer().frame(height: 16)
+            MePrimaryButton("删除账号", enabled: MeHomeRules.deleteCanSubmit(deleteText)) {}
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - 头部 / 页签（标准版：28 名 / 80 头像+红点 / 44 按钮 / 均分页签+下划线）
+
+private struct MeHeader: View {
+    let account: ShellAccount
+    let onNotice: () -> Void
+    let onSettings: () -> Void
+    let onEdit: () -> Void
+    let onPending: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .bottom, spacing: 8) {
+                Text(account.nickname)
+                    .font(meFont("NotoSansSC-SemiBold", 28))
+                    .tracking(-0.84)
+                    .foregroundStyle(ShellTone.ink)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                CircleIconButton(action: onPending) { CircleIconMark(kind: .Search) }.accessibilityLabel("查找")
+                CircleIconButton(action: onNotice) { CircleIconMark(kind: .Bell) }.accessibilityLabel("通知")
+                CircleIconButton(action: onSettings) { CircleIconMark(kind: .Settings) }.accessibilityLabel("设置")
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .frame(height: 48, alignment: .bottom)
+
+            HStack(alignment: .top, spacing: 0) {
+                ZStack(alignment: .topLeading) {
+                    Button(action: onEdit) {
+                        ZooFaceImage(slug: account.avatarSlug)
+                            .frame(width: 80, height: 80)
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    Circle()
+                        .fill(MeV2Tone.dot)
+                        .frame(width: 14, height: 14)
+                        .overlay(Circle().stroke(ShellTone.page, lineWidth: 2))
+                        .offset(x: 64, y: 2)
+                        .allowsHitTesting(false)
+                }
+                .frame(width: 80, height: 80)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    let school = MeHomeRules.headerSchoolLine()
+                    let follow = MeHomeRules.headerFollowLine()
+                    if !school.isEmpty {
+                        Text(school).font(meFont("NotoSansSC-Regular", 14)).foregroundStyle(ShellTone.ink)
+                    }
+                    if !follow.isEmpty {
+                        Text(follow).font(meFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
+                    }
+                }
+                .padding(.leading, 16)
+                .padding(.top, 19)
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, 16)
+            .padding(.top, 24)
+
+            HStack(spacing: 10) {
+                MeFindFriendsButton { ShareFlowCenter.shared.openFind() }
+                CircleIconButton(action: onEdit) { CircleIconMark(kind: .Edit) }.accessibilityLabel("编辑")
+                CircleIconButton(action: onPending) { CircleIconMark(kind: .Share) }.accessibilityLabel("分享")
+            }
+            .padding(.leading, 16)
+            .padding(.top, 16)
+        }
+    }
+}
+
+private struct MeTabs: View {
+    let tab: MeTab
+    let onTab: (MeTab) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(MeTab.allCases.enumerated()), id: \.offset) { index, item in
+                Button {
+                    onTab(item)
+                } label: {
+                    Text(MeHomeRules.tabs[index])
+                        .font(meFont(tab == item ? "NotoSansSC-SemiBold" : "NotoSansSC-Regular", 16))
+                        .foregroundStyle(tab == item ? ShellTone.ink : MeV2Tone.tabIdle)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .overlay(alignment: .bottom) {
+                            if tab == item {
+                                RoundedRectangle(cornerRadius: 2)
+                                    .fill(ShellTone.ink)
+                                    .frame(width: 56, height: 2.5)
+                                    .offset(y: 1.5)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 4)
+        .frame(height: 43)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(ShellTone.line).frame(height: 1)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 18)
+    }
+}
+
+// MARK: - 动态 tab 卡片（01 稿）
+
+private struct MePerson {
+    let name: String
+    let grade: String
+}
+
+private struct MeMiniPack {
+    let title: String
+    let meta: String
+    let author: String
+    let bar: Color
+}
+
+private struct MeHotPack {
+    let title: String
+    let meta: String
+    let author: String?
+    let bar: Color
+}
+
+private let schoolHotPacks: [MeHotPack] = [
+    MeHotPack(title: "力学基础", meta: "71 张知识卡", author: nil, bar: Color(meHex: 0x00BFA6)),
+    MeHotPack(title: "细胞与代谢", meta: "105 张知识卡", author: "阿哲", bar: Color(meHex: 0x6C5CE7)),
+    MeHotPack(title: "英语词汇", meta: "48 张知识卡", author: nil, bar: Color(meHex: 0xFFFFC93C)),
+    MeHotPack(title: "阅读第一节", meta: "12 张知识卡", author: "小周", bar: Color(meHex: 0xFFFF6B4A)),
+]
+
+private enum MeDynamicArt {
+    static let coin = "39c2e44eaa789c72289aea0e185702ddc750a606"
+    static let friendFace = "742500dca9c0576cf9cc83fb6cdced388988a72e"
+    static let gamepad = "bf95226a365a1b8d5e995f5a7b2bbff831ed46c1"
+}
+
+private struct MeFindFriendsButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                MeAddFriendGlyph()
+                Text("查找好友")
+                    .font(meFont("NotoSansSC-SemiBold", 15))
+                    .foregroundStyle(.white)
+            }
+            .padding(.leading, 14)
+            .padding(.trailing, 16)
+            .frame(width: 114, height: 44)
+            .background(ShellTone.button)
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct MeInviteCard: View {
+    let onInvite: () -> Void
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                stops: [
+                    .init(color: MeV2Tone.bannerStart, location: 0),
+                    .init(color: MeV2Tone.bannerMid, location: 0.45),
+                    .init(color: MeV2Tone.bannerEnd, location: 1),
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            ShellAsset(name: MeDynamicArt.coin)
+                .frame(width: 56, height: 56)
+                .rotationEffect(.degrees(-16))
+                .opacity(0.95)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .offset(x: -12, y: 16)
+            ShellAsset(name: MeDynamicArt.coin)
+                .frame(width: 44, height: 44)
+                .rotationEffect(.degrees(-8))
+                .opacity(0.85)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .offset(x: -70, y: 8)
+            ShellAsset(name: MeDynamicArt.coin)
+                .frame(width: 72, height: 72)
+                .rotationEffect(.degrees(18))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .offset(x: 8, y: -10)
+
+            VStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    Text("邀请好友")
+                        .font(meFont("NotoSansSC-Regular", 14))
+                        .foregroundStyle(Color.white.opacity(0.95))
+                        .frame(maxWidth: .infinity, alignment: .center)
+                    Spacer().frame(height: 4)
+                    Text("1,000")
+                        .font(meFont("NotoSansSC-SemiBold", 36))
+                        .italic()
+                        .tracking(-1.08)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                    Spacer().frame(height: 6)
+                    Text("每次邀请一位好友，即可获得 1,000 枚免费金币")
+                        .font(meFont("NotoSansSC-Regular", 13))
+                        .foregroundStyle(Color.white.opacity(0.95))
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+                .padding(.top, 16)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .clipped()
+
+                Button(action: onInvite) {
+                    Text("邀请好友")
+                        .font(meFont("NotoSansSC-SemiBold", 15))
+                        .foregroundStyle(ShellTone.ink)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .background(Color.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 14)
+        }
+        .frame(height: 175)
+        .frame(maxWidth: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+private struct MeFriendCard: View {
+    let onPlay: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                ShellAsset(name: MeDynamicArt.friendFace, crop: true)
+                    .frame(width: 36, height: 36)
+                    .clipShape(Circle())
+                Text("阿哲")
+                    .font(meFont("NotoSansSC-SemiBold", 15))
+                    .foregroundStyle(ShellTone.ink)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .frame(height: 64)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(ShellTone.line).frame(height: 1)
+            }
+            Spacer(minLength: 0)
+            Button(action: onPlay) {
+                HStack(spacing: 6) {
+                    ShellAsset(name: MeDynamicArt.gamepad).frame(width: 18, height: 18)
+                    Text("开打").font(meFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.ink)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 36)
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(ShellTone.line, lineWidth: 1.5))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 14)
+        .padding(.bottom, 13)
+        .frame(width: 168, height: 139, alignment: .top)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color(meHex: 0x0F172A).opacity(0.03), lineWidth: 1))
+    }
+}
+
+private struct MeRankCard: View {
+    let onPending: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Button(action: onPending) {
+                HStack(spacing: 0) {
+                    PublicRasterImage(asset: .heart3D).frame(width: 40, height: 40)
+                    Spacer().frame(width: 14)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("我的好友").font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                        Text("第 1 名").font(meFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    MeIconMark(.rowArrow, tint: ShellTone.ink, w: 8.36, h: 15.17)
+                }
+                .padding(.leading, 19)
+                .padding(.trailing, 18)
+                .frame(height: 90)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Rectangle().fill(ShellTone.line).frame(height: 1).padding(.horizontal, 16)
+            Button(action: onPending) {
+                HStack(spacing: 0) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 18, style: .continuous).fill(MeV2Tone.badgeLavender)
+                        Text("星").font(meFont("NotoSansSC-Medium", 16)).foregroundStyle(MeV2Tone.starPurple)
+                    }
+                    .frame(width: 36, height: 36)
+                    Spacer().frame(width: 21)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("星河中学").font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                        Text("看看你排第几").font(meFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    MeIconMark(.rowArrow, tint: ShellTone.ink, w: 8.36, h: 15.17)
+                }
+                .padding(.leading, 19)
+                .padding(.trailing, 18)
+                .frame(height: 90)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(height: 181)
+        .meFeedCard(radius: 18)
+    }
+}
+
+private struct MePersonCard: View {
+    let person: MePerson
+    let onDismiss: () -> Void
+    @State private var followed = false
+
+    var body: some View {
+        ZStack {
+            HStack(spacing: 8) {
+                ShellAsset(name: LiveHomeRules.portrait(person.name), crop: true)
+                    .frame(width: 36, height: 36)
+                    .clipShape(Circle())
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(person.name).font(meFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.ink)
+                    Text(person.grade).font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(.leading, 16)
+            .padding(.top, 14)
+
+            Button(action: onDismiss) {
+                MeIconMark(.closeSmall, tint: ShellTone.muted, w: 11.45)
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .padding(.trailing, 12)
+            .padding(.top, 12)
+            .accessibilityLabel("关闭推荐")
+
+            Button {
+                followed.toggle()
+            } label: {
+                Text(followed ? "已关注" : "关注")
+                    .font(meFont("NotoSansSC-Medium", 13))
+                    .foregroundStyle(followed ? ShellTone.muted : ShellTone.ink)
+                    .frame(width: 160, height: 40)
+                    .background(Color.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(MeV2Tone.pillLine, lineWidth: 1.5))
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            .padding(.leading, 16)
+            .padding(.bottom, 14)
+        }
+        .frame(width: 193, height: 116)
+        .meFeedCard(radius: 18)
+    }
+}
+
+private struct MeMiniPackCard: View {
+    let pack: MeMiniPack
+    let onOpen: () -> Void
+
+    var body: some View {
+        Button(action: onOpen) {
+            HStack(spacing: 0) {
+                Rectangle().fill(pack.bar).frame(width: 16)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(pack.title)
+                        .font(meFont("NotoSansSC-Medium", 16))
+                        .foregroundStyle(ShellTone.ink)
+                        .lineLimit(2)
+                    Text(pack.meta).font(meFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
+                    Spacer(minLength: 0)
+                    HStack(spacing: 6) {
+                        ShellAsset(name: LiveHomeRules.portrait(pack.author), crop: true)
+                            .frame(width: 18, height: 18)
+                            .clipShape(Circle())
+                        Text(pack.author).font(meFont("NotoSansSC-Regular", 11)).foregroundStyle(ShellTone.ink)
+                    }
+                }
+                .padding(.leading, 14)
+                .padding(.top, 16)
+                .padding(.bottom, 16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                Spacer().frame(width: 16)
+            }
+            .frame(width: 290, height: 95)
+            .meFeedCard(radius: 18)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct MeGroupRow: View {
+    let onOpen: () -> Void
+
+    var body: some View {
+        Button(action: onOpen) {
+            HStack(spacing: 12) {
+                PublicRasterImage(asset: .studyGroup)
+                    .frame(width: 36, height: 36)
+                    .clipShape(Circle())
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("周末温习组").font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                    Text("还没有消息").font(meFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
+                }
+                Spacer(minLength: 0)
+                MeIconMark(.rowArrow, tint: ShellTone.ink, w: 8.36, h: 15.17)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 91)
+            .frame(maxWidth: .infinity)
+            .meFeedCard(radius: 18)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct MeMomentFeed: View {
+    let moment: MeHomeRules.Moment
+    let liked: Bool
+    let reaction: PublicRaster?
+    let onLike: () -> Void
+    let onAddReaction: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                ShellAsset(name: LiveHomeRules.portrait(moment.name), crop: true)
+                    .frame(width: 36, height: 36)
+                    .clipShape(Circle())
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(moment.name).font(meFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
+                    Text(moment.whenLabel).font(meFont("NotoSansSC-Regular", 13)).foregroundStyle(MeV2Tone.feedTime)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(height: 36)
+            Spacer().frame(height: 12)
+
+            HStack(spacing: 0) {
+                Text(moment.title)
+                    .font(meFont("NotoSansSC-Medium", 20))
+                    .foregroundStyle(ShellTone.ink)
+                    .lineLimit(1)
+                    .padding(.leading, 16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if moment.mark.isEmpty {
+                    PublicRasterImage(asset: .flame).frame(width: 60, height: 60)
+                } else {
+                    ZStack(alignment: .top) {
+                        PublicRasterImage(asset: .shieldBlue).frame(width: 60, height: 70)
+                        Text(moment.mark)
+                            .font(meFont("NotoSansSC-SemiBold", 16))
+                            .foregroundStyle(.white)
+                            .padding(.top, 20)
+                    }
+                    .frame(width: 60, height: 70)
+                }
+                Spacer().frame(width: 16)
+            }
+            .frame(height: 93)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(MeV2Tone.pillLine.opacity(0.55), lineWidth: 1)
+            )
+            Spacer().frame(height: 17)
+
+            HStack(spacing: 8) {
+                Button(action: onLike) {
+                    HStack(spacing: 3) {
+                        Text("❤").font(.system(size: 11)).foregroundStyle(MeV2Tone.heartRed)
+                        let count = LiveHomeRules.localLikeCount(liked)
+                        if !count.isEmpty {
+                            Text(count).font(meFont("NotoSansSC-Medium", 11)).foregroundStyle(ShellTone.ink)
+                        }
+                    }
+                    .frame(width: 41, height: 28)
+                    .background(MeV2Tone.pillLine)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                if let reaction {
+                    HStack(spacing: 3) {
+                        PublicRasterImage(asset: reaction).frame(width: 16, height: 16)
+                        Text("1").font(meFont("NotoSansSC-Medium", 11)).foregroundStyle(ShellTone.ink)
+                    }
+                    .frame(width: 41, height: 28)
+                    .background(MeV2Tone.pillLine)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                Button(action: onAddReaction) {
+                    MeIconMark(.smile, tint: ShellTone.ink, w: 24)
+                        .frame(width: 40, height: 28)
+                        .background(Color.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(MeV2Tone.pillLine, lineWidth: 1.5))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("添加表情")
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 27)
+        .frame(height: 229, alignment: .top)
+        .meFeedCard(radius: 18)
+    }
+}
+
+private struct MeActivityTab: View {
+    let onPending: () -> Void
+    @State private var liked: [Bool] = [false, false, false, false]
+    @State private var picked: [PublicRaster?] = [nil, nil, nil, nil]
+    @State private var removed: [Bool] = [false, false]
+    @State private var sheetFor = -1
+
+    private let people: [MePerson] = [
+        MePerson(name: "陈默", grade: "四年级"),
+        MePerson(name: "苏秋", grade: "十年级"),
+    ]
+    private let miniPacks: [MeMiniPack] = [
+        MeMiniPack(title: "力学基础", meta: "24 个知识点", author: "林小夏", bar: Color(meHex: 0xF6E2F4)),
+        MeMiniPack(title: "细胞与代谢", meta: "18 个知识点", author: "阿哲", bar: Color(meHex: 0xC3EC8E)),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            sectionHeader(title: "好友（1）", more: "查看全部")
+            Spacer().frame(height: 8.67)
+            MeFriendCard(onPlay: onPending)
+            Spacer().frame(height: 18)
+
+            Button(action: onPending) {
+                Text("排行榜")
+                    .font(meFont("NotoSansSC-SemiBold", 17))
+                    .foregroundStyle(ShellTone.ink)
+                    .frame(height: 24, alignment: .center)
+            }
+            .buttonStyle(.plain)
+            Spacer().frame(height: 8.67)
+            MeRankCard(onPending: onPending)
+            Spacer().frame(height: 18)
+
+            sectionHeader(title: "可能认识的人", more: "查看全部")
+            Spacer().frame(height: 8.67)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Array(people.enumerated()), id: \.offset) { index, person in
+                        if !removed[index] {
+                            MePersonCard(person: person) {
+                                removed[index] = true
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer().frame(height: 18)
+
+            sectionHeader(title: "学校里的知识包", more: "查看全部")
+            Spacer().frame(height: 8.67)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Array(miniPacks.enumerated()), id: \.offset) { _, pack in
+                        MeMiniPackCard(pack: pack, onOpen: onPending)
+                    }
+                }
+            }
+            Spacer().frame(height: 18)
+
+            HStack {
+                Text("你的学习组")
+                    .font(meFont("NotoSansSC-SemiBold", 17))
+                    .foregroundStyle(ShellTone.ink)
+                Spacer()
+                Button(action: onPending) {
+                    MeIconMark(.plusTiny, tint: ShellTone.ink, w: 20)
+                        .frame(width: 20, height: 20)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("新建学习组")
+            }
+            .frame(height: 24)
+            Spacer().frame(height: 8.67)
+            MeGroupRow(onOpen: onPending)
+            Spacer().frame(height: 18)
+
+            MeInviteCard { ShareFlowCenter.shared.openInvite() }
+            Spacer().frame(height: 18)
+
+            Text("动态记录")
+                .font(meFont("NotoSansSC-SemiBold", 17))
+                .foregroundStyle(ShellTone.ink)
+                .frame(height: 24)
+            Spacer().frame(height: 16)
+            VStack(spacing: 16) {
+                ForEach(Array(MeHomeRules.moments.enumerated()), id: \.offset) { index, moment in
+                    MeMomentFeed(
+                        moment: moment,
+                        liked: liked[index],
+                        reaction: picked[index],
+                        onLike: { liked[index].toggle() },
+                        onAddReaction: { sheetFor = index }
+                    )
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 30)
+        .overlay {
+            if sheetFor >= 0 {
+                MomentReactionSheet(
+                    reactions: LiveHomeRules.reactionOptions,
+                    onDismiss: { sheetFor = -1 },
+                    onPick: { asset in
+                        if sheetFor >= 0 { picked[sheetFor] = asset }
+                        sheetFor = -1
+                    },
+                    scale: 1
+                )
+            }
+        }
+    }
+
+    private func sectionHeader(title: String, more: String) -> some View {
+        HStack {
+            Text(title)
+                .font(meFont("NotoSansSC-SemiBold", 17))
+                .foregroundStyle(ShellTone.ink)
+            Spacer()
+            Button(action: onPending) {
+                Text(more)
+                    .font(meFont("NotoSansSC-Regular", 13))
+                    .foregroundStyle(ShellTone.muted)
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(height: 24)
+    }
+}
+
+// MARK: - 设置域子件
+
+private struct MePlanCard: View {
+    let onPending: () -> Void
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            LinearGradient(
+                colors: [MeV2Tone.planStart, MeV2Tone.planEnd],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            PublicRasterImage(asset: .gamepad)
+                .frame(width: 92, height: 92)
+                .padding(.top, 8)
+                .padding(.trailing, 16)
+
+            VStack(alignment: .leading, spacing: 0) {
+                Text("当前方案")
+                    .font(meFont("NotoSansSC-SemiBold", 13))
+                    .foregroundStyle(MeV2Tone.navy)
+                Spacer().frame(height: 4)
+                Text("基础版")
+                    .font(meFont("NotoSansSC-SemiBold", 42))
+                    .tracking(-1.26)
+                    .foregroundStyle(MeV2Tone.navy)
+                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 6) {
+                    MePlanLine(text: "知识卡、知识包和测验不限量")
+                    MePlanLine(text: "测验中失去 15 颗专注心，会进入 10 分钟冷却")
+                    MePlanLine(text: "每日 AI 建议和加题次数有限")
+                }
+                Spacer().frame(height: 14)
+                Button(action: onPending) {
+                    HStack(spacing: 8) {
+                        PublicRasterImage(asset: .rocket).frame(width: 22, height: 22)
+                        Text("试用无限版")
+                            .font(meFont("NotoSansSC-SemiBold", 16))
+                            .foregroundStyle(.white)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 48)
+                    .background(MeV2Tone.navy)
+                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(16)
+        }
+        .frame(height: 248)
+        .frame(maxWidth: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .padding(.horizontal, 16)
+    }
+}
+
+private struct MePlanLine: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            MeCheckBadge()
+            Text(text)
+                .font(meFont("NotoSansSC-Regular", 14))
+                .foregroundStyle(MeV2Tone.navy)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+        }
+    }
+}
+
+private struct MeFooterLink: View {
+    let label: String
+    let onClick: () -> Void
+
+    var body: some View {
+        Button(action: onClick) {
+            Text(label)
+                .font(meFont("NotoSansSC-SemiBold", 16))
+                .foregroundStyle(ShellTone.ink)
+                .padding(.vertical, 4)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct MeProfileRow: View {
+    let icon: MeIcon?
+    let flag: String
+    let title: String
+    let value: String
+    let onClick: () -> Void
+
+    var body: some View {
+        Button(action: onClick) {
+            HStack(spacing: 0) {
+                if let icon {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 18, style: .continuous).fill(MeV2Tone.iconCircle)
+                        MeIconMark(icon, tint: ShellTone.ink, w: 18)
+                    }
+                    .frame(width: 36, height: 36)
+                    Spacer().frame(width: 12)
+                } else if !flag.isEmpty {
+                    Text(flag).font(.system(size: 22))
+                    Spacer().frame(width: 10)
+                }
+                Text(title).font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                Spacer(minLength: 0)
+                Text(value).font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
+                Spacer().frame(width: 10)
+                MeIconMark(.chevron, tint: ShellTone.ink, w: 14, h: 16)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 65)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct MeCardDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(MeV2Tone.divider)
+            .frame(height: 1)
+            .padding(.horizontal, 16)
+    }
+}
+
+private struct MeSecurityCard: View {
+    let icon: MeIcon
+    let title: String
+    let subtitle: String
+    let showArrow: Bool
+    let onClick: () -> Void
+
+    var body: some View {
+        Button(action: onClick) {
+            HStack(spacing: 0) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous).fill(MeV2Tone.iconCircle)
+                    MeIconMark(icon, tint: ShellTone.ink, w: 18)
+                }
+                .frame(width: 36, height: 36)
+                Spacer().frame(width: 12)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                    Text(subtitle).font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
+                }
+                Spacer(minLength: 0)
+                if showArrow {
+                    MeIconMark(.chevron, tint: ShellTone.ink, w: 14, h: 16)
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 69)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .meCard(radius: 20)
+        .padding(.horizontal, 16)
+    }
+}
+
+private struct MeSocialRow: View {
+    let google: Bool
+    let onBind: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if google {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(MeV2Tone.iconCircle)
+                    Text("G").font(meFont("NotoSansSC-SemiBold", 14)).foregroundStyle(MeV2Tone.googleBlue)
+                }
+                .frame(width: 28, height: 28)
+            } else {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(MeV2Tone.appleBlack)
+                    MeIconMark(.appleLogo, tint: .white, w: 15, h: 13)
+                }
+                .frame(width: 28, height: 28)
+            }
+            Text(google ? "Google" : "Apple")
+                .font(meFont("NotoSansSC-SemiBold", 16))
+                .foregroundStyle(ShellTone.ink)
+            Spacer(minLength: 0)
+            Button(action: onBind) {
+                Text("绑定")
+                    .font(meFont("NotoSansSC-SemiBold", 14))
+                    .foregroundStyle(.white)
+                    .frame(width: 64, height: 34)
+                    .background(MeV2Tone.navy)
+                    .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 58)
+    }
+}
+
+/// 29 稿页内横幅 358×64 r16：成功绿圆白勾 + 文案 + 关闭。
+private struct MeForgotBanner: View {
+    let onClose: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ZStack {
+                Circle().fill(Color(meHex: 0x00BFA6))
+                MeIconMark(.checkBadge, tint: .white, w: 12)
+            }
+            .frame(width: 22, height: 22)
+            Spacer().frame(width: 10)
+            Text("我们已向 linxiaoxia@example.com 发送了重置密码链接")
+                .font(meFont("NotoSansSC-Regular", 15))
+                .foregroundStyle(ShellTone.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: onClose) {
+                MeIconMark(.closeSmall, tint: ShellTone.muted, w: 16)
+                    .frame(width: 20, height: 20)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("关闭提示")
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 64)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .shadow(color: Color(meHex: 0x0F172A, alpha: 0.12), radius: 14, x: 0, y: 8)
+        .padding(.horizontal, 16)
+    }
+}
+
+private struct MeInfoRow: View {
+    let key: String
+    let value: String
+    var action = false
+
+    var body: some View {
+        HStack {
+            Text(key)
+                .font(meFont("NotoSansSC-SemiBold", 15))
+                .foregroundStyle(ShellTone.ink)
+            Spacer(minLength: 8)
+            if action {
+                Text(value)
+                    .font(meFont("NotoSansSC-SemiBold", 14))
+                    .foregroundStyle(ShellTone.ink)
+            } else {
+                Text(value)
+                    .font(meFont("NotoSansSC-Regular", 14))
+                    .foregroundStyle(ShellTone.muted)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 52)
+    }
+}
+
+private struct MeInfoRowView: View {
+    let row: MeInfoRow
+    let onPending: () -> Void
+
+    var body: some View {
+        if row.action {
+            Button(action: onPending) {
+                MeInfoRow(key: row.key, value: row.value, action: true).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            MeInfoRow(key: row.key, value: row.value)
+        }
+    }
+}
+
+/// 19 稿应用信息 13 行；无后端字段的值一律 "0"，源=更新 为可点动作。
+private func meAppInfoRows(userId: String, versionName: String, versionCode: String) -> [MeInfoRow] {
+    [
+        MeInfoRow(key: "用户 ID", value: userId.isEmpty ? "0" : userId),
+        MeInfoRow(key: "已安装应用版本", value: versionName.isEmpty ? "0" : versionName),
+        MeInfoRow(key: "原生构建号", value: versionCode.isEmpty ? "0" : versionCode),
+        MeInfoRow(key: "正在运行的源版本", value: versionName.isEmpty ? "0" : versionName),
+        MeInfoRow(key: "提交", value: "0"),
+        MeInfoRow(key: "测验引擎", value: "0"),
+        MeInfoRow(key: "源", value: "更新", action: true),
+        MeInfoRow(key: "运行时版本", value: "0"),
+        MeInfoRow(key: "通道", value: "0"),
+        MeInfoRow(key: "更新 ID", value: "0"),
+        MeInfoRow(key: "更新组", value: "0"),
+        MeInfoRow(key: "OTA 操作", value: "0"),
+        MeInfoRow(key: "OTA 发布", value: "0"),
+    ]
 }
