@@ -26,6 +26,17 @@ struct LiveHomePage: View {
                 .padding(.bottom, 130)
             }
             .background(ShellTone.page)
+            // 表情弹框挂在页面根部：全局固定底部的浮动弹层，不随滚动内容排布。
+            if momentSheetFor >= 0 {
+                MomentReactionSheet(
+                    reactions: LiveHomeRules.reactionOptions,
+                    onDismiss: { momentSheetFor = -1 },
+                    onPick: { asset in
+                        if momentSheetFor >= 0 { momentPicked[momentSheetFor] = asset }
+                        momentSheetFor = -1
+                    }
+                )
+            }
         }
         .task(id: accessToken) {
             let account = await loadShellAccount(accessToken: accessToken)
@@ -242,35 +253,23 @@ struct LiveHomePage: View {
     }
 
     private var feedBlock: some View {
-        VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("动态").font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
-                ForEach(Array(LiveHomeRules.events.enumerated()), id: \.offset) { index, event in
-                    MomentCard(
-                        name: event.name,
-                        time: event.whenLabel,
-                        text: event.title,
-                        kind: event.mark.isEmpty ? .Streak : .Upgrade,
-                        level: event.mark,
-                        liked: momentLiked[index],
-                        likeCount: LiveHomeRules.localLikeCount(momentLiked[index]),
-                        reactions: momentPicked[index].map { [MomentReaction(asset: $0, count: "1")] } ?? [],
-                        onLike: { momentLiked[index].toggle() },
-                        onAddReaction: { momentSheetFor = index },
-                        avatar: { ShellAsset(name: LiveHomeRules.portrait(event.name), crop: true) }
-                    )
-                    .padding(.bottom, 10)
-                }
-            }
-            if momentSheetFor >= 0 {
-                MomentReactionSheet(
-                    reactions: LiveHomeRules.reactionOptions,
-                    onDismiss: { momentSheetFor = -1 },
-                    onPick: { asset in
-                        momentPicked[momentSheetFor] = asset
-                        momentSheetFor = -1
-                    }
+        VStack(alignment: .leading, spacing: 10) {
+            Text("动态").font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
+            ForEach(Array(LiveHomeRules.events.enumerated()), id: \.offset) { index, event in
+                MomentCard(
+                    name: event.name,
+                    time: event.whenLabel,
+                    text: event.title,
+                    kind: event.mark.isEmpty ? .Streak : .Upgrade,
+                    level: event.mark,
+                    liked: momentLiked[index],
+                    likeCount: LiveHomeRules.localLikeCount(momentLiked[index]),
+                    reactions: momentPicked[index].map { [MomentReaction(asset: $0, count: "1")] } ?? [],
+                    onLike: { momentLiked[index].toggle() },
+                    onAddReaction: { momentSheetFor = index },
+                    avatar: { ShellAsset(name: LiveHomeRules.portrait(event.name), crop: true) }
                 )
+                .padding(.bottom, 10)
             }
         }
         .padding(.horizontal, 16)

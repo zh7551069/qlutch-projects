@@ -1100,12 +1100,14 @@ internal fun MomentCard(
     scale: Float = 1f,
 ) {
     val d = { px: Float -> designDp(px, scale) }
+    val shape = RoundedCornerShape(d(22f))
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(d(22f)))
+            // 阴影必须先于白底：dropShadow 画在后续 background 之下，否则会把整张卡压成灰色。
+            .bridgeCardShadow(shape, scale)
+            .clip(shape)
             .background(PublicTone.white)
-            .bridgeCardShadow(RoundedCornerShape(d(22f)), scale)
             .padding(start = d(14f), end = d(14f), top = d(14f), bottom = d(12f)),
         verticalArrangement = Arrangement.spacedBy(d(10f)),
     ) {

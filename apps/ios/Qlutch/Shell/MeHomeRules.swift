@@ -88,8 +88,24 @@ enum MeHomeRules {
         guard let coins, coins >= 0 else { return "" }
         return "\(coins)"
     }
-    static func headerSchoolLine() -> String { "" }
-    static func headerFollowLine() -> String { "" }
+    /// 关注 / 正在关注数：无后端读，按约定默认 0。
+    static let followers = 0
+    static let following = 0
+
+    /// 头部学校行（02/03/05 稿「星河中学 · 十年级（15-16 岁）」）：无学校时不显示（04 稿无学校态只有关注行）。
+    /// 年级选项自带年龄区间（如「十年级（15-16 岁）」），未选年级时退回年龄字段。
+    static func headerSchoolLine(school: String = "", grade: String = "", age: String = "") -> String {
+        let s = school.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.isEmpty { return "" }
+        let g = grade.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !g.isEmpty { return "\(s) · \(g)" }
+        let a = age.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !a.isEmpty { return "\(s) · \(a) 岁" }
+        return s
+    }
+
+    /// 头部关注行（02-05 稿「1 位关注者 · 2 个正在关注」）：始终显示，数值默认 0。
+    static func headerFollowLine() -> String { "\(followers) 位关注者 · \(following) 个正在关注" }
 
     static func profile(nickname: String?, steps: [StepFill]) -> ProfileFill {
         let name = nickname?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""

@@ -64,6 +64,9 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
     var streak by remember { mutableStateOf(0) }
     var opponent by remember { mutableStateOf(Opponent.Zhou) }
     var span by remember { mutableStateOf(BoardSpan.Week) }
+    val momentLiked = remember { mutableStateListOf(false, false, false, false) }
+    val momentPicked = remember { mutableStateListOf<PublicRaster?>(null, null, null, null) }
+    var reactionSheetFor by remember { mutableIntStateOf(-1) }
     val context = LocalContext.current
     val dock = HomeDockMetrics.footerHeight() + bottomInset
     DisposableEffect(accessToken) {
@@ -93,7 +96,24 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
             BoardBlock(span, { span = it }) { ShareFlowCenter.openFind() }
             StudyBlock { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
             LeagueRow { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
-            FeedBlock()
+            FeedBlock(
+                liked = momentLiked,
+                picked = momentPicked,
+                onLike = { momentLiked[it] = !momentLiked[it] },
+                onAddReaction = { reactionSheetFor = it },
+            )
+        }
+        // 表情弹框挂在页面根部：全局固定底部的浮动弹层，不随滚动内容排布。
+        if (reactionSheetFor >= 0) {
+            MomentReactionSheet(
+                reactions = LiveHomeRules.reactionOptions,
+                onDismiss = { reactionSheetFor = -1 },
+                onPick = { asset ->
+                    momentPicked[reactionSheetFor] = asset
+                    reactionSheetFor = -1
+                },
+                scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat()),
+            )
         }
     }
 }
@@ -386,11 +406,13 @@ private fun LeagueRow(onPending: () -> Unit) {
 }
 
 @Composable
-private fun FeedBlock() {
+private fun FeedBlock(
+    liked: List<Boolean>,
+    picked: List<PublicRaster?>,
+    onLike: (Int) -> Unit,
+    onAddReaction: (Int) -> Unit,
+) {
     val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
-    val liked = remember { mutableStateListOf(false, false, false, false) }
-    val picked = remember { mutableStateListOf<PublicRaster?>(null, null, null, null) }
-    var sheetFor by remember { mutableIntStateOf(-1) }
     Column(Modifier.padding(horizontal = 16.dp)) {
         Text("动态", color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp)
         Spacer(Modifier.height(10.dp))
@@ -404,23 +426,12 @@ private fun FeedBlock() {
                 liked = liked[index],
                 likeCount = LiveHomeRules.localLikeCount(liked[index]),
                 reactions = picked[index]?.let { listOf(MomentReaction(it, "1")) } ?: emptyList(),
-                onLike = { liked[index] = !liked[index] },
-                onAddReaction = { sheetFor = index },
+                onLike = { onLike(index) },
+                onAddReaction = { onAddReaction(index) },
                 avatar = { ShellImage(LiveHomeRules.portrait(event.name), Modifier.fillMaxSize(), crop = true) },
                 modifier = Modifier.padding(bottom = 10.dp),
                 scale = scale,
             )
         }
-    }
-    if (sheetFor >= 0) {
-        MomentReactionSheet(
-            reactions = LiveHomeRules.reactionOptions,
-            onDismiss = { sheetFor = -1 },
-            onPick = { asset ->
-                picked[sheetFor] = asset
-                sheetFor = -1
-            },
-            scale = scale,
-        )
     }
 }

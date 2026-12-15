@@ -32,8 +32,6 @@ enum MeV2Tone {
     static let mintChip = Color(meHex: 0xE4FAF5)
     static let starPurple = Color(meHex: 0x5B4BDB)
     static let badgeLavender = Color(meHex: 0xEEE0FF)
-    static let heartRed = Color(meHex: 0xE11D48)
-    static let feedTime = Color(meHex: 0x64748B)
     static let noticeTime = Color(meHex: 0x9298BC)
     static let classmates = Color(meHex: 0x3B6BFF)
     static let schoolBadgeBg = Color(meHex: 0xEFE7FF)

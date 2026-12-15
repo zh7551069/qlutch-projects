@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -63,6 +64,8 @@ import cn.com.qlutch.app.R
 import cn.com.qlutch.app.ui.CircleIconButton
 import cn.com.qlutch.app.ui.CircleIconKind
 import cn.com.qlutch.app.ui.CircleIconMark
+import cn.com.qlutch.app.ui.MomentCard
+import cn.com.qlutch.app.ui.MomentCardKind
 import cn.com.qlutch.app.ui.MomentReaction
 import cn.com.qlutch.app.ui.MomentReactionSheet
 import cn.com.qlutch.app.ui.PublicRaster
@@ -128,6 +131,10 @@ internal fun MeHomePage(
         onDispose { worker.interrupt() }
     }
     val pending = { showCapsule(ShellCopy.pending) }
+    // 动态记录点赞 / 表情选择 / 表情弹框索引：提升到页面根部，弹框全屏固定底部（不随内容滚动）。
+    val momentLiked = remember { mutableStateListOf(false, false, false, false) }
+    val momentPicked = remember { mutableStateListOf<PublicRaster?>(null, null, null, null) }
+    var reactionSheetFor by remember { mutableIntStateOf(-1) }
     CompositionScale(density, MeHomeRules.typeScale(typeSize)) {
         Box(Modifier.fillMaxSize().background(ShellTone.page)) {
             Column(
@@ -138,7 +145,21 @@ internal fun MeHomePage(
                     .padding(bottom = dockPad + if (MeHomeRules.showsPlus(place)) 88.dp else 24.dp),
             ) {
                 when (place) {
-                    MePlace.Root -> RootBody(account, accessToken, tab, { tab = it }, { place = MePlace.Notice }, { place = MePlace.Edit }, { place = MePlace.Settings }, pending)
+                    MePlace.Root -> RootBody(
+                        account = account,
+                        accessToken = accessToken,
+                        tab = tab,
+                        onTab = { tab = it },
+                        onNotice = { place = MePlace.Notice },
+                        onEdit = { place = MePlace.Edit },
+                        onSettings = { place = MePlace.Settings },
+                        schoolLine = MeHomeRules.headerSchoolLine(schoolName, grade, account.age),
+                        liked = momentLiked,
+                        picked = momentPicked,
+                        onMomentLike = { momentLiked[it] = !momentLiked[it] },
+                        onAddReaction = { reactionSheetFor = it },
+                        onPending = pending,
+                    )
                     MePlace.Notice -> MePageWidth { width -> NoticeBody(width, { place = MePlace.Root }, pending) }
                     MePlace.Edit -> MePageWidth { width ->
                         EditBody(
@@ -249,6 +270,18 @@ internal fun MeHomePage(
                     },
                 )
             }
+            // 公共组件 MomentReactionSheet：贴页面根部渲染，全屏遮罩 + 固定底部浮动弹框。
+            if (reactionSheetFor >= 0) {
+                MomentReactionSheet(
+                    reactions = LiveHomeRules.reactionOptions,
+                    onDismiss = { reactionSheetFor = -1 },
+                    onPick = { asset ->
+                        momentPicked[reactionSheetFor] = asset
+                        reactionSheetFor = -1
+                    },
+                    scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat()),
+                )
+            }
         }
     }
 }
@@ -270,6 +303,11 @@ private fun RootBody(
     onNotice: () -> Unit,
     onEdit: () -> Unit,
     onSettings: () -> Unit,
+    schoolLine: String,
+    liked: List<Boolean>,
+    picked: List<PublicRaster?>,
+    onMomentLike: (Int) -> Unit,
+    onAddReaction: (Int) -> Unit,
     onPending: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -290,10 +328,10 @@ private fun RootBody(
                 .width(columnWidth)
                 .align(Alignment.TopCenter),
         ) {
-            Header(account, face, contentWidth, onNotice, onSettings, onEdit, onPending)
+            Header(account, face, contentWidth, schoolLine, onNotice, onSettings, onEdit, onPending)
             Tabs(tab, onTab, contentWidth)
             when (tab) {
-                MeTab.Activity -> ActivityTab(onPending, contentWidth)
+                MeTab.Activity -> ActivityTab(liked, picked, onMomentLike, onAddReaction, onPending, contentWidth)
                 MeTab.Data -> DataTab(account.coins, onPending, contentWidth)
                 MeTab.Packs -> PacksTab(onPending, contentWidth)
                 MeTab.School -> SchoolTab(contentWidth, onPending)
@@ -335,6 +373,7 @@ private fun Header(
     account: ShellAccount,
     face: String,
     contentWidthDp: Float,
+    schoolLine: String,
     onNotice: () -> Unit,
     onSettings: () -> Unit,
     onEdit: () -> Unit,
@@ -367,6 +406,7 @@ private fun Header(
             start = px(MeDynamicSpec.pageInsetDp.toFloat()),
             top = px(MeDynamicSpec.avatarTopGapDp.toFloat()),
         ),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.requiredSize(px(MeDynamicSpec.avatarDp.toFloat()))) {
             ZooFace(face, px(MeDynamicSpec.avatarDp.toFloat()), rememberQuietClick(onEdit))
@@ -384,13 +424,11 @@ private fun Header(
             )
         }
         Column(
-            Modifier.padding(
-                start = px(MeDynamicSpec.metaStartDp.toFloat()),
-                top = px(MeDynamicSpec.metaTopDp.toFloat()),
-            ),
+            Modifier.padding(start = px(MeDynamicSpec.metaStartDp.toFloat())),
             verticalArrangement = Arrangement.spacedBy(px(MeDynamicSpec.metaGapDp.toFloat())),
         ) {
-            val school = MeHomeRules.headerSchoolLine()
+            // 标准版：两行文案相对 80 头像垂直居中（02 稿 top 85 = 72 + (80-54)/2；04 稿单行居中）。
+            val school = schoolLine
             val follow = MeHomeRules.headerFollowLine()
             if (school.isNotEmpty()) Text(school, style = MeDynamicType.school(contentWidthDp))
             if (follow.isNotEmpty()) Text(follow, style = MeDynamicType.follow(contentWidthDp))
@@ -459,13 +497,17 @@ private fun Tabs(tab: MeTab, onTab: (MeTab) -> Unit, contentWidthDp: Float) {
 }
 
 @Composable
-private fun ActivityTab(onPending: () -> Unit, contentWidthDp: Float) {
+private fun ActivityTab(
+    liked: List<Boolean>,
+    picked: List<PublicRaster?>,
+    onMomentLike: (Int) -> Unit,
+    onAddReaction: (Int) -> Unit,
+    onPending: () -> Unit,
+    contentWidthDp: Float,
+) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     val scale = publicContentScale(contentWidthDp)
-    val liked = remember { mutableStateListOf(false, false, false, false) }
-    val picked = remember { mutableStateListOf<PublicRaster?>(null, null, null, null) }
     val removed = remember { mutableStateListOf(false, false) }
-    var sheetFor by remember { mutableIntStateOf(-1) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -552,30 +594,26 @@ private fun ActivityTab(onPending: () -> Unit, contentWidthDp: Float) {
             Spacer(Modifier.height(px(MeDynamicSpec.sectionGapDp.toFloat())))
             Text("动态记录", style = MeDynamicType.section(contentWidthDp))
             Spacer(Modifier.height(px(16f)))
+            // 动态记录：与 Live 首页共用公共组件 MomentCard（figma 动态卡），不再维护私有卡片。
             Column(verticalArrangement = Arrangement.spacedBy(px(16f))) {
                 MeHomeRules.moments.forEachIndexed { index, moment ->
-                    MeMomentFeed(
-                        contentWidthDp,
-                        moment,
+                    MomentCard(
+                        name = moment.name,
+                        time = moment.whenLabel,
+                        body = moment.title,
+                        kind = if (moment.mark.isNotEmpty()) MomentCardKind.Upgrade else MomentCardKind.Streak,
+                        level = moment.mark,
                         liked = liked[index],
-                        reaction = picked[index],
-                        onLike = { liked[index] = !liked[index] },
-                        onAddReaction = { sheetFor = index },
+                        likeCount = LiveHomeRules.localLikeCount(liked[index]),
+                        reactions = picked[index]?.let { listOf(MomentReaction(it, "1")) } ?: emptyList(),
+                        onLike = { onMomentLike(index) },
+                        onAddReaction = { onAddReaction(index) },
+                        avatar = { ShellImage(LiveHomeRules.portrait(moment.name), Modifier.fillMaxSize(), crop = true) },
+                        scale = scale,
                     )
                 }
             }
         }
-    }
-    if (sheetFor >= 0) {
-        MomentReactionSheet(
-            reactions = LiveHomeRules.reactionOptions,
-            onDismiss = { sheetFor = -1 },
-            onPick = { asset ->
-                picked[sheetFor] = asset
-                sheetFor = -1
-            },
-            scale = scale,
-        )
     }
 }
 
@@ -736,110 +774,6 @@ private fun MeGroupRow(contentWidthDp: Float, onOpen: () -> Unit) {
             Text("还没有消息", style = MeV2Type.cardSub(contentWidthDp))
         }
         MeIconMark(MeIcon.RowArrow, ShellTone.ink, Modifier.requiredSize(px(8.36f), px(15.17f)))
-    }
-}
-
-/** 动态记录 feed 卡 229 高：头像行 + 成就内卡 93（盾牌/火焰）+ 回应行。 */
-@Composable
-private fun MeMomentFeed(
-    contentWidthDp: Float,
-    moment: MeHomeRules.Moment,
-    liked: Boolean,
-    reaction: PublicRaster?,
-    onLike: () -> Unit,
-    onAddReaction: () -> Unit,
-) {
-    fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
-    Box(Modifier.fillMaxWidth().height(px(229f)).meFeedCard(contentWidthDp, 18f)) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(horizontal = px(16f))
-                .padding(top = px(16f), bottom = px(27f)),
-        ) {
-            Row(Modifier.fillMaxWidth().height(px(36f)), verticalAlignment = Alignment.CenterVertically) {
-                ShellImage(LiveHomeRules.portrait(moment.name), Modifier.requiredSize(px(36f)).clip(CircleShape), crop = true)
-                Spacer(Modifier.width(px(8f)))
-                Column {
-                    Text(moment.name, style = MeV2Type.feedName(contentWidthDp))
-                    Text(moment.whenLabel, style = MeV2Type.feedTime(contentWidthDp))
-                }
-            }
-            Spacer(Modifier.height(px(12f)))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(px(93f))
-                    .clip(RoundedCornerShape(px(18f)))
-                    .background(Color.White)
-                    .border(px(1f), MeV2Tone.pillLine.copy(alpha = 0.55f), RoundedCornerShape(px(18f))),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    moment.title,
-                    style = MeV2Type.feedTitle(contentWidthDp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(start = px(16f)),
-                )
-                if (moment.mark.isNotEmpty()) {
-                    Box(Modifier.requiredSize(px(60f), px(70f))) {
-                        PublicRasterImage(PublicRaster.ShieldBlue, Modifier.fillMaxSize())
-                        Text(
-                            moment.mark,
-                            style = meStyle(meSc, FontWeight.SemiBold, 16, 20, Color.White, contentWidthDp),
-                            modifier = Modifier.align(Alignment.TopCenter).padding(top = px(20f)),
-                        )
-                    }
-                    Spacer(Modifier.width(px(16f)))
-                } else {
-                    PublicRasterImage(PublicRaster.Flame, Modifier.requiredSize(px(60f)))
-                    Spacer(Modifier.width(px(16f)))
-                }
-            }
-            Spacer(Modifier.height(px(17f)))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(px(8f))) {
-                Box(
-                    rememberQuietClick(onLike)
-                        .requiredSize(px(41f), px(28f))
-                        .clip(RoundedCornerShape(px(14f)))
-                        .background(MeV2Tone.pillLine),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(px(3f))) {
-                        Text("❤", style = meStyle(meSc, FontWeight.Normal, 11, 12, MeV2Tone.heartRed, contentWidthDp))
-                        val count = LiveHomeRules.localLikeCount(liked)
-                        if (count.isNotEmpty()) {
-                            Text(count, style = meStyle(meSc, FontWeight.Medium, 11, 15, ShellTone.ink, contentWidthDp))
-                        }
-                    }
-                }
-                if (reaction != null) {
-                    Box(
-                        Modifier
-                            .requiredSize(px(41f), px(28f))
-                            .clip(RoundedCornerShape(px(14f)))
-                            .background(MeV2Tone.pillLine),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(px(3f))) {
-                            PublicRasterImage(reaction, Modifier.requiredSize(px(16f)))
-                            Text("1", style = meStyle(meSc, FontWeight.Medium, 11, 15, ShellTone.ink, contentWidthDp))
-                        }
-                    }
-                }
-                Box(
-                    rememberQuietClick(onAddReaction)
-                        .requiredSize(px(40f), px(28f))
-                        .clip(RoundedCornerShape(px(14f)))
-                        .background(Color.White)
-                        .border(px(1.5f), MeV2Tone.pillLine, RoundedCornerShape(px(14f))),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    MeIconMark(MeIcon.Smile, ShellTone.ink, Modifier.requiredSize(px(24f)))
-                }
-            }
-        }
     }
 }
 

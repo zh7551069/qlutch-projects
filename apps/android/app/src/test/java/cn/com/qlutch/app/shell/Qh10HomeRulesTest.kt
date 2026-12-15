@@ -40,7 +40,7 @@ class Qh10HomeRulesTest {
         assertEquals("0", LiveHomeRules.eggText())
         assertEquals("0", LiveHomeRules.scoreText())
         assertEquals("", MeHomeRules.headerSchoolLine())
-        assertEquals("", MeHomeRules.headerFollowLine())
+        assertEquals("0 位关注者 · 0 个正在关注", MeHomeRules.headerFollowLine())
     }
 
     @Test

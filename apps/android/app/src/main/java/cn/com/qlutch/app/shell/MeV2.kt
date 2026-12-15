@@ -122,8 +122,6 @@ internal object MeV2Tone {
     val mintChip = Color(0xFFE4FAF5)
     val starPurple = Color(0xFF5B4BDB)
     val badgeLavender = Color(0xFFEEE0FF)
-    val heartRed = Color(0xFFE11D48)
-    val feedTime = Color(0xFF64748B)
     val noticeTime = Color(0xFF9298BC)
     val classmates = Color(0xFF3B6BFF)
     val schoolBadgeBg = Color(0xFFEFE7FF)
@@ -168,11 +166,6 @@ internal object MeV2Type {
     fun noteSm(w: Float) = meStyle(meSc, FontWeight.Normal, 12, 16, ShellTone.muted, w)
     fun tinyInk(w: Float) = meStyle(meSc, FontWeight.Normal, 11, 15, ShellTone.ink, w)
     fun authorNote(w: Float) = meStyle(meSc, FontWeight.Normal, 12, 18, ShellTone.muted, w)
-
-    /** 动态记录 feed（01 稿）：姓名 15/21、时间 13/15、成就文案 20 medium。 */
-    fun feedName(w: Float) = meStyle(meSc, FontWeight.Bold, 15, 21, ShellTone.ink, w)
-    fun feedTime(w: Float) = meStyle(meSc, FontWeight.Normal, 13, 15, MeV2Tone.feedTime, w)
-    fun feedTitle(w: Float) = meStyle(meSc, FontWeight.Medium, 20, 22, ShellTone.ink, w)
 
     /** 通知页（06 稿）：正文 15/21、说明 13/18、时间 12/16。 */
     fun noticeName(w: Float) = meStyle(meSc, FontWeight.Bold, 15, 21, ShellTone.ink, w)

@@ -40,6 +40,10 @@ struct MeHomePage: View {
     @State private var avatarCustom = false
     @State private var avatarPick: String? = nil
     @State private var avatarColor = 1
+    // 动态记录点赞 / 表情选择 / 表情弹框索引：提升到页面根部，弹框全屏固定底部（不随内容滚动）。
+    @State private var momentLiked: [Bool] = [false, false, false, false]
+    @State private var momentPicked: [PublicRaster?] = [nil, nil, nil, nil]
+    @State private var momentSheetFor = -1
 
     private var versionName: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -73,6 +77,17 @@ struct MeHomePage: View {
                 }
             }
             if sheet != .none { sheetHost }
+            // 公共组件 MomentReactionSheet：贴页面根部渲染，全局固定底部的浮动弹层（不随滚动内容排布）。
+            if momentSheetFor >= 0 {
+                MomentReactionSheet(
+                    reactions: LiveHomeRules.reactionOptions,
+                    onDismiss: { momentSheetFor = -1 },
+                    onPick: { asset in
+                        if momentSheetFor >= 0 { momentPicked[momentSheetFor] = asset }
+                        momentSheetFor = -1
+                    }
+                )
+            }
         }
         .onChange(of: place) { _, next in hidesDock = MeHomeRules.hidesDock(next) }
         .onChange(of: openSettingsToken) { _, token in
@@ -110,6 +125,7 @@ struct MeHomePage: View {
         VStack(alignment: .leading, spacing: 0) {
             MeHeader(
                 account: account,
+                schoolLine: MeHomeRules.headerSchoolLine(school: schoolName, grade: grade, age: account.age),
                 onNotice: { place = .notice },
                 onSettings: { place = .settings },
                 onEdit: { openEdit() },
@@ -117,7 +133,13 @@ struct MeHomePage: View {
             )
             MeTabs(tab: tab) { tab = $0 }
             switch tab {
-            case .activity: MeActivityTab(onPending: pending)
+            case .activity: MeActivityTab(
+                liked: momentLiked,
+                picked: momentPicked,
+                onLike: { momentLiked[$0].toggle() },
+                onAddReaction: { momentSheetFor = $0 },
+                onPending: pending
+            )
             case .data: dataTab
             case .packs: packsTab
             case .school: schoolTab
@@ -1260,6 +1282,7 @@ struct MeHomePage: View {
 
 private struct MeHeader: View {
     let account: ShellAccount
+    let schoolLine: String
     let onNotice: () -> Void
     let onSettings: () -> Void
     let onEdit: () -> Void
@@ -1282,7 +1305,7 @@ private struct MeHeader: View {
             .padding(.top, 8)
             .frame(height: 48, alignment: .bottom)
 
-            HStack(alignment: .top, spacing: 0) {
+            HStack(alignment: .center, spacing: 0) {
                 ZStack(alignment: .topLeading) {
                     Button(action: onEdit) {
                         ZooFaceImage(slug: account.avatarSlug)
@@ -1300,7 +1323,8 @@ private struct MeHeader: View {
                 .frame(width: 80, height: 80)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    let school = MeHomeRules.headerSchoolLine()
+                    // 标准版：两行文案相对 80 头像垂直居中（02 稿 top 85 = 72 + (80-54)/2；04 稿单行居中）。
+                    let school = schoolLine
                     let follow = MeHomeRules.headerFollowLine()
                     if !school.isEmpty {
                         Text(school).font(meFont("NotoSansSC-Regular", 14)).foregroundStyle(ShellTone.ink)
@@ -1310,7 +1334,6 @@ private struct MeHeader: View {
                     }
                 }
                 .padding(.leading, 16)
-                .padding(.top, 19)
                 Spacer(minLength: 0)
             }
             .padding(.leading, 16)
@@ -1700,107 +1723,13 @@ private struct MeGroupRow: View {
     }
 }
 
-private struct MeMomentFeed: View {
-    let moment: MeHomeRules.Moment
-    let liked: Bool
-    let reaction: PublicRaster?
-    let onLike: () -> Void
-    let onAddReaction: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                ShellAsset(name: LiveHomeRules.portrait(moment.name), crop: true)
-                    .frame(width: 36, height: 36)
-                    .clipShape(Circle())
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(moment.name).font(meFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
-                    Text(moment.whenLabel).font(meFont("NotoSansSC-Regular", 13)).foregroundStyle(MeV2Tone.feedTime)
-                }
-                Spacer(minLength: 0)
-            }
-            .frame(height: 36)
-            Spacer().frame(height: 12)
-
-            HStack(spacing: 0) {
-                Text(moment.title)
-                    .font(meFont("NotoSansSC-Medium", 20))
-                    .foregroundStyle(ShellTone.ink)
-                    .lineLimit(1)
-                    .padding(.leading, 16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if moment.mark.isEmpty {
-                    PublicRasterImage(asset: .flame).frame(width: 60, height: 60)
-                } else {
-                    ZStack(alignment: .top) {
-                        PublicRasterImage(asset: .shieldBlue).frame(width: 60, height: 70)
-                        Text(moment.mark)
-                            .font(meFont("NotoSansSC-SemiBold", 16))
-                            .foregroundStyle(.white)
-                            .padding(.top, 20)
-                    }
-                    .frame(width: 60, height: 70)
-                }
-                Spacer().frame(width: 16)
-            }
-            .frame(height: 93)
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(MeV2Tone.pillLine.opacity(0.55), lineWidth: 1)
-            )
-            Spacer().frame(height: 17)
-
-            HStack(spacing: 8) {
-                Button(action: onLike) {
-                    HStack(spacing: 3) {
-                        Text("❤").font(.system(size: 11)).foregroundStyle(MeV2Tone.heartRed)
-                        let count = LiveHomeRules.localLikeCount(liked)
-                        if !count.isEmpty {
-                            Text(count).font(meFont("NotoSansSC-Medium", 11)).foregroundStyle(ShellTone.ink)
-                        }
-                    }
-                    .frame(width: 41, height: 28)
-                    .background(MeV2Tone.pillLine)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                if let reaction {
-                    HStack(spacing: 3) {
-                        PublicRasterImage(asset: reaction).frame(width: 16, height: 16)
-                        Text("1").font(meFont("NotoSansSC-Medium", 11)).foregroundStyle(ShellTone.ink)
-                    }
-                    .frame(width: 41, height: 28)
-                    .background(MeV2Tone.pillLine)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-                Button(action: onAddReaction) {
-                    MeIconMark(.smile, tint: ShellTone.ink, w: 24)
-                        .frame(width: 40, height: 28)
-                        .background(Color.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(MeV2Tone.pillLine, lineWidth: 1.5))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("添加表情")
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 16)
-        .padding(.bottom, 27)
-        .frame(height: 229, alignment: .top)
-        .meFeedCard(radius: 18)
-    }
-}
-
 private struct MeActivityTab: View {
+    let liked: [Bool]
+    let picked: [PublicRaster?]
+    let onLike: (Int) -> Void
+    let onAddReaction: (Int) -> Void
     let onPending: () -> Void
-    @State private var liked: [Bool] = [false, false, false, false]
-    @State private var picked: [PublicRaster?] = [nil, nil, nil, nil]
     @State private var removed: [Bool] = [false, false]
-    @State private var sheetFor = -1
 
     private let people: [MePerson] = [
         MePerson(name: "陈默", grade: "四年级"),
@@ -1881,33 +1810,27 @@ private struct MeActivityTab: View {
                 .foregroundStyle(ShellTone.ink)
                 .frame(height: 24)
             Spacer().frame(height: 16)
+            // 动态记录：与 Live 首页共用公共组件 MomentCard（figma 动态卡），不再维护私有卡片。
             VStack(spacing: 16) {
                 ForEach(Array(MeHomeRules.moments.enumerated()), id: \.offset) { index, moment in
-                    MeMomentFeed(
-                        moment: moment,
+                    MomentCard(
+                        name: moment.name,
+                        time: moment.whenLabel,
+                        text: moment.title,
+                        kind: moment.mark.isEmpty ? .Streak : .Upgrade,
+                        level: moment.mark,
                         liked: liked[index],
-                        reaction: picked[index],
-                        onLike: { liked[index].toggle() },
-                        onAddReaction: { sheetFor = index }
+                        likeCount: LiveHomeRules.localLikeCount(liked[index]),
+                        reactions: picked[index].map { [MomentReaction(asset: $0, count: "1")] } ?? [],
+                        onLike: { onLike(index) },
+                        onAddReaction: { onAddReaction(index) },
+                        avatar: { ShellAsset(name: LiveHomeRules.portrait(moment.name), crop: true) }
                     )
                 }
             }
         }
         .padding(.horizontal, 16)
         .padding(.top, 30)
-        .overlay {
-            if sheetFor >= 0 {
-                MomentReactionSheet(
-                    reactions: LiveHomeRules.reactionOptions,
-                    onDismiss: { sheetFor = -1 },
-                    onPick: { asset in
-                        if sheetFor >= 0 { picked[sheetFor] = asset }
-                        sheetFor = -1
-                    },
-                    scale: 1
-                )
-            }
-        }
     }
 
     private func sectionHeader(title: String, more: String) -> some View {

@@ -118,9 +118,29 @@ class PublicComponentsPackTest {
         val live = repo("apps/android/app/src/main/java/cn/com/qlutch/app/shell/LiveHomePage.kt")
         assertTrue(live.contains("MomentCard("))
         assertTrue(live.contains("MomentReactionSheet("))
+        // 我的首页动态记录与 Live 首页共用公共 MomentCard（不再私造 feed 卡）。
         val meHome = repo("apps/android/app/src/main/java/cn/com/qlutch/app/shell/MeHomePage.kt")
-        assertTrue(meHome.contains("MeMomentFeed("))
-        assertFalse(meHome.contains("MomentCard("))
+        assertTrue(meHome.contains("MomentCard("))
+        assertFalse(meHome.contains("MeMomentFeed"))
+        val iosMeHome = repo("apps/ios/Qlutch/Shell/MeHomePage.swift")
+        assertTrue(iosMeHome.contains("MomentCard("))
+        assertFalse(iosMeHome.contains("MeMomentFeed"))
+        // 弹框必须挂在页面根部（全局固定底部）：Live 首页与我的首页都不再把 MomentReactionSheet 放进滚动列表。
+        val liveRoot = live.substringBefore("private fun ChipRow")
+        assertTrue(liveRoot.contains("MomentReactionSheet("))
+        val feed = live.substring(live.indexOf("private fun FeedBlock"), live.length)
+        assertFalse(feed.contains("MomentReactionSheet("))
+        val meRoot = meHome.substringBefore("private fun CompositionScale")
+        assertTrue(meRoot.contains("MomentReactionSheet("))
+        val iosLive = repo("apps/ios/Qlutch/Shell/LiveHomePage.swift")
+        val iosLiveBody = iosLive.substringBefore("private var chipRow")
+        assertTrue(iosLiveBody.contains("MomentReactionSheet("))
+        val iosFeed = iosLive.substring(iosLive.indexOf("private var feedBlock"), iosLive.length)
+        assertFalse(iosFeed.contains("MomentReactionSheet("))
+        // 阴影必须先于白底：dropShadow 叠在白底之上会把动态卡整张压成灰色（截图回归）。
+        val shadowAt = moment.indexOf("bridgeCardShadow")
+        val whiteAt = moment.indexOf("background(PublicTone.white)")
+        assertTrue(shadowAt in 0 until whiteAt)
     }
 
     @Test

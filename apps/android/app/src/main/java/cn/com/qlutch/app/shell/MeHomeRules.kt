@@ -36,10 +36,26 @@ internal object MeHomeRules {
 
     fun coinsText(coins: Long?): String = if (coins == null || coins < 0) "" else coins.toString()
 
-    /** No school or follower read. The header does not borrow the picture lines. */
-    fun headerSchoolLine(): String = ""
+    /** 关注 / 正在关注数：无后端读，按约定默认 0。 */
+    const val followers = 0
+    const val following = 0
 
-    fun headerFollowLine(): String = ""
+    /**
+     * 头部学校行（02/03/05 稿「星河中学 · 十年级（15-16 岁）」）：无学校时不显示（04 稿无学校态只有关注行）。
+     * 年级选项自带年龄区间（如「十年级（15-16 岁）」），未选年级时退回年龄字段。
+     */
+    fun headerSchoolLine(school: String = "", grade: String = "", age: String = ""): String {
+        val s = school.trim()
+        if (s.isEmpty()) return ""
+        val g = grade.trim()
+        if (g.isNotEmpty()) return "$s · $g"
+        val a = age.trim()
+        if (a.isNotEmpty()) return "$s · $a 岁"
+        return s
+    }
+
+    /** 头部关注行（02-05 稿「1 位关注者 · 2 个正在关注」）：始终显示，数值默认 0。 */
+    fun headerFollowLine(): String = "$followers 位关注者 · $following 个正在关注"
 
     /**
      * A completed onboarding answer, as a slug or as one of the ten Chinese names.
