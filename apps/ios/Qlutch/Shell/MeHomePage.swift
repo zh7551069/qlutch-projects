@@ -1040,7 +1040,7 @@ struct MeHomePage: View {
         let list = MeHomeRules.filterCountries(countryQuery)
         return VStack(alignment: .leading, spacing: 0) {
             Spacer().frame(height: 12)
-            MeSearchField($countryQuery, "搜索国家或代码")
+            MeSearchField($countryQuery, "搜索国家或代码", height: .Size52)
             Spacer().frame(height: 12)
             ForEach(Array(list.enumerated()), id: \.offset) { index, name in
                 HStack(spacing: 0) {
@@ -1069,18 +1069,19 @@ struct MeHomePage: View {
         let list = MeHomeRules.filterSchools(schoolQuery)
         return VStack(alignment: .leading, spacing: 0) {
             Spacer().frame(height: 12)
-            MeSearchField($schoolQuery, "搜索你的学校")
+            MeSearchField($schoolQuery, "搜索你的学校", height: .Size52)
             Spacer().frame(height: 12)
             ForEach(Array(list.enumerated()), id: \.offset) { index, school in
                 HStack(spacing: 0) {
+                    // 原始 APP（13）：校徽 46.3（figma 36）；文本左缘 79.2（figma 72）→ 校徽 46.3 + 间隙 12.9。
                     ZStack {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(MeV2Tone.schoolBadgeBg)
+                        RoundedRectangle(cornerRadius: 13, style: .continuous).fill(MeV2Tone.schoolBadgeBg)
                         Text(school.mark)
-                            .font(meFont("NotoSansSC-SemiBold", 16))
+                            .font(meFont("NotoSansSC-SemiBold", 18))
                             .foregroundStyle(ShellTone.brand)
                     }
-                    .frame(width: 36, height: 36)
-                    Spacer().frame(width: 16)
+                    .frame(width: 46.3, height: 46.3)
+                    Spacer().frame(width: 12.9)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(school.name).font(meFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
                         Text(school.address).font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
@@ -1145,7 +1146,7 @@ struct MeHomePage: View {
         let list = MeHomeRules.filterLanguages(languageQuery)
         return VStack(alignment: .leading, spacing: 0) {
             Spacer().frame(height: 12)
-            MeSearchField($languageQuery, "搜索")
+            MeSearchField($languageQuery, "搜索", height: .Size52)
             Spacer().frame(height: 12)
             ForEach(Array(list.enumerated()), id: \.offset) { index, row in
                 let selected = row.code != nil && row.code == locale

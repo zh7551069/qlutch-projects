@@ -371,10 +371,12 @@ struct MeField: View {
 struct MeSearchField: View {
     @Binding var text: String
     let placeholder: String
+    var height: SearchCapsuleHeight = .Size44
 
-    init(_ text: Binding<String>, _ placeholder: String) {
+    init(_ text: Binding<String>, _ placeholder: String, height: SearchCapsuleHeight = .Size44) {
         self._text = text
         self.placeholder = placeholder
+        self.height = height
     }
 
     var body: some View {
@@ -385,7 +387,8 @@ struct MeSearchField: View {
             onClear: { text = "" },
             showClear: !text.isEmpty,
             scale: 1,
-            widthPx: 350
+            widthPx: 350,
+            height: height
         )
     }
 }

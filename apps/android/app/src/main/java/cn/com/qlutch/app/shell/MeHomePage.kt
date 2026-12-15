@@ -2015,7 +2015,7 @@ private fun CountrySheet(contentWidthDp: Float, picked: String, onPick: (String)
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     var query by remember { mutableStateOf("") }
     Spacer(Modifier.height(px(12f)))
-    MeSearchField(query, "搜索国家或代码", contentWidthDp, { query = it })
+    MeSearchField(query, "搜索国家或代码", contentWidthDp, { query = it }, height = cn.com.qlutch.app.ui.SearchCapsuleHeight.Size52)
     Spacer(Modifier.height(px(12f)))
     val list = MeHomeRules.filterCountries(query)
     list.forEachIndexed { index, name ->
@@ -2042,7 +2042,7 @@ private fun SchoolSheet(contentWidthDp: Float, onPick: (String) -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     var query by remember { mutableStateOf("") }
     Spacer(Modifier.height(px(12f)))
-    MeSearchField(query, "搜索你的学校", contentWidthDp, { query = it })
+    MeSearchField(query, "搜索你的学校", contentWidthDp, { query = it }, height = cn.com.qlutch.app.ui.SearchCapsuleHeight.Size52)
     Spacer(Modifier.height(px(12f)))
     val list = MeHomeRules.filterSchools(query)
     list.forEachIndexed { index, school ->
@@ -2052,16 +2052,17 @@ private fun SchoolSheet(contentWidthDp: Float, onPick: (String) -> Unit) {
                 .height(px(85f)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // 原始 APP（13）：校徽 46.3（figma 36）；文本左缘 79.2（figma 72）→ 校徽 46.3 + 间隙 12.9。
             Box(
                 Modifier
-                    .requiredSize(px(36f))
-                    .clip(RoundedCornerShape(px(10f)))
+                    .requiredSize(px(46.3f))
+                    .clip(RoundedCornerShape(px(13f)))
                     .background(MeV2Tone.schoolBadgeBg),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(school.mark, style = meStyle(meSc, FontWeight.Bold, 16, 20, ShellTone.brand, contentWidthDp))
+                Text(school.mark, style = meStyle(meSc, FontWeight.Bold, 18, 22, ShellTone.brand, contentWidthDp))
             }
-            Spacer(Modifier.width(px(16f)))
+            Spacer(Modifier.width(px(12.9f)))
             Column(Modifier.weight(1f)) {
                 Text(school.name, style = meStyle(meSc, FontWeight.Bold, 15, 20, ShellTone.ink, contentWidthDp))
                 Text(school.address, style = MeV2Type.noteSm(contentWidthDp))
@@ -2115,7 +2116,7 @@ private fun LanguageSheet(contentWidthDp: Float, locale: String, onLocale: (Stri
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     var query by remember { mutableStateOf("") }
     Spacer(Modifier.height(px(12f)))
-    MeSearchField(query, "搜索", contentWidthDp, { query = it })
+    MeSearchField(query, "搜索", contentWidthDp, { query = it }, height = cn.com.qlutch.app.ui.SearchCapsuleHeight.Size52)
     Spacer(Modifier.height(px(12f)))
     val list = MeHomeRules.filterLanguages(query)
     list.forEachIndexed { index, row ->

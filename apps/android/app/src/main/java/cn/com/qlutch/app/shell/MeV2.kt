@@ -1,5 +1,6 @@
 package cn.com.qlutch.app.shell
 
+import cn.com.qlutch.app.ui.SearchCapsuleHeight
 import cn.com.qlutch.app.ui.ActionButton
 import cn.com.qlutch.app.ui.CircleIconStyle
 import cn.com.qlutch.app.ui.ActionButtonType
@@ -590,9 +591,15 @@ internal fun MeSheetChrome(
     }
 }
 
-/** 搜索胶囊：复用公共 [SearchCapsule]（44 高胶囊、放大镜 17、占位 14 浅灰紫、1px 浅描边；宽度按弹层内容宽 350）。 */
+/** 搜索胶囊：复用公共 [SearchCapsule]（44 高默认；原始 APP 国家/学校/语言弹层搜索框 6.17~6.25%H≈52 → 传 Size52）。 */
 @Composable
-internal fun MeSearchField(value: String, placeholder: String, contentWidthDp: Float, onValue: (String) -> Unit) {
+internal fun MeSearchField(
+    value: String,
+    placeholder: String,
+    contentWidthDp: Float,
+    onValue: (String) -> Unit,
+    height: SearchCapsuleHeight = SearchCapsuleHeight.Size44,
+) {
     SearchCapsule(
         text = value,
         onChange = onValue,
@@ -601,6 +608,7 @@ internal fun MeSearchField(value: String, placeholder: String, contentWidthDp: F
         showClear = value.isNotEmpty(),
         scale = meDesignDp(1f, contentWidthDp),
         widthPx = 350f,
+        height = height,
     )
 }
 
