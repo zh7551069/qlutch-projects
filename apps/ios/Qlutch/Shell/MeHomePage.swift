@@ -873,15 +873,17 @@ struct MeHomePage: View {
     private var avatarSheet: some View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer().frame(height: 12)
+            // 原始 APP（08/09）：页签顺序「自定义 | 头像」；无选中下划线，页签下一条整宽浅灰分隔线。
             HStack(spacing: 0) {
-                avatarTabButton(label: "头像", selected: !avatarCustom) {
-                    avatarCustom = false
-                }
                 avatarTabButton(label: "自定义", selected: avatarCustom) {
                     avatarCustom = true
                 }
+                avatarTabButton(label: "头像", selected: !avatarCustom) {
+                    avatarCustom = false
+                }
             }
             .frame(height: 44)
+            Rectangle().fill(MeV2Tone.divider).frame(height: 1).padding(.horizontal, 16)
 
             if !avatarCustom {
                 Spacer().frame(height: 16)
@@ -906,18 +908,10 @@ struct MeHomePage: View {
                     Spacer(minLength: 0)
                 }
                 Spacer().frame(height: 24)
-                MePrimaryButton("保存") { sheet = .none }
+                // 原始 APP（08）：保存/取消同为 91.67%W=358pt 宽；取消是描边胶囊（figma 稿纯文字）。
+                MePrimaryButton("保存", width: 358) { sheet = .none }
                 Spacer().frame(height: 12)
-                Button {
-                    sheet = .none
-                } label: {
-                    Text("取消")
-                        .font(meFont("NotoSansSC-SemiBold", 16))
-                        .foregroundStyle(ShellTone.ink)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                }
-                .buttonStyle(.plain)
+                MeGhostButton("取消", width: 358) { sheet = .none }
             } else {
                 Spacer().frame(height: 16)
                 Text("生成自定义头像").font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
@@ -927,9 +921,10 @@ struct MeHomePage: View {
                     .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
                     .frame(maxWidth: .infinity)
                 Spacer().frame(height: 24)
-                MePrimaryButton("自拍", action: pending)
+                // 原始 APP（09）：自拍/上传按钮宽 0.9167W=358pt、左右边距 16（figma 稿 350 / 20）。
+                MePrimaryButton("自拍", width: 358, action: pending)
                 Spacer().frame(height: 12)
-                MeGhostButton("上传", action: pending)
+                MeGhostButton("上传", width: 358, action: pending)
                 Spacer().frame(height: 12)
                 Button {
                     sheet = .none
@@ -959,11 +954,6 @@ struct MeHomePage: View {
                 .font(meFont(selected ? "NotoSansSC-SemiBold" : "NotoSansSC-Regular", 16))
                 .foregroundStyle(selected ? ShellTone.ink : MeV2Tone.tabIdle)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(alignment: .bottom) {
-                    if selected {
-                        Rectangle().fill(ShellTone.ink).frame(height: 2)
-                    }
-                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

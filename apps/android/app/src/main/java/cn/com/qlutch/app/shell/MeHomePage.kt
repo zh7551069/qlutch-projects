@@ -1830,8 +1830,9 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
     var picked by remember { mutableStateOf(current) }
     var pickedColor by remember { mutableIntStateOf(1) }
     Spacer(Modifier.height(px(12f)))
+    // 原始 APP（08/09）：页签顺序「自定义 | 头像」；无选中下划线，页签下一条整宽浅灰分隔线。
     Row(Modifier.fillMaxWidth().height(px(44f))) {
-        listOf(false, true).forEach { isCustom ->
+        listOf(true, false).forEach { isCustom ->
             val selected = customTab == isCustom
             Box(
                 rememberQuietClick { customTab = isCustom }
@@ -1844,18 +1845,10 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
                     textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.Center),
                 )
-                if (selected) {
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .height(px(2f))
-                            .background(ShellTone.ink),
-                    )
-                }
             }
         }
     }
+    Box(Modifier.padding(horizontal = px(16f)).fillMaxWidth().height(px(1f)).background(MeV2Tone.divider))
     if (!customTab) {
         Spacer(Modifier.height(px(16f)))
         Column(verticalArrangement = Arrangement.spacedBy(px(12f))) {
@@ -1948,14 +1941,10 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
             }
         }
         Spacer(Modifier.height(px(24f)))
-        MePrimaryButton("保存", contentWidthDp) { onClose() }
+        // 原始 APP（08）：保存/取消同为 91.67%W=358pt 宽；取消是描边胶囊（figma 稿纯文字）。
+        MePrimaryButton("保存", contentWidthDp, widthPx = 358f) { onClose() }
         Spacer(Modifier.height(px(12f)))
-        Text(
-            "取消",
-            style = meStyle(meSc, FontWeight.Bold, 16, 22, ShellTone.ink, contentWidthDp),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(vertical = px(8f)).then(rememberQuietClick(onClose)),
-        )
+        MeGhostButton("取消", contentWidthDp, widthPx = 358f) { onClose() }
     } else {
         Spacer(Modifier.height(px(16f)))
         Text("生成自定义头像", style = MeV2Type.rowTitle(contentWidthDp))
@@ -1979,9 +1968,10 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
             }
         }
         Spacer(Modifier.height(px(24f)))
-        MePrimaryButton("自拍", contentWidthDp) { onPending() }
+        // 原始 APP（09）：自拍/上传按钮宽 0.9167W=358pt、左右边距 16（figma 稿 350 / 20）。
+        MePrimaryButton("自拍", contentWidthDp, widthPx = 358f) { onPending() }
         Spacer(Modifier.height(px(12f)))
-        MeGhostButton("上传", contentWidthDp) { onPending() }
+        MeGhostButton("上传", contentWidthDp, widthPx = 358f) { onPending() }
         Spacer(Modifier.height(px(12f)))
         Text(
             "关闭",
