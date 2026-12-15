@@ -280,6 +280,7 @@ internal fun MeSettingRow(
     row: MeRowData,
     contentWidthDp: Float,
     showDivider: Boolean,
+    rowHeightPx: Float = MeV2Spec.rowHeight,
 ) {
     fun px(d: Float) = meDesignDp(d, contentWidthDp).dp
     val clickable = row.onClick != null || row.onToggle != null
@@ -291,7 +292,7 @@ internal fun MeSettingRow(
                 indication = null,
                 onClick = { row.onClick?.invoke() },
             ) else Modifier)
-            .height(px(MeV2Spec.rowHeight.toFloat()))
+            .height(px(rowHeightPx))
             .padding(horizontal = px(MeV2Spec.pageInset.toFloat())),
         verticalAlignment = Alignment.CenterVertically,
     ) {

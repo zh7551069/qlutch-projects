@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -1311,10 +1312,19 @@ private fun SettingsBody(
     }
     Spacer(Modifier.height(px(12f)))
     MeSectionLabel("账号设置", contentWidthDp)
+    // 原始 APP：语言是独立白卡（行高 91、标题+值两行左对齐+chevron，卡高 91），与下方大卡间距仅 5.9pt。
+    MeCard(contentWidthDp, Modifier.padding(horizontal = px(16f))) {
+        MeSettingRow(
+            MeRowData(icon = MeIcon.LetterA, title = "语言", subtitle = localeLabel, onClick = onLanguage),
+            contentWidthDp,
+            showDivider = false,
+            rowHeightPx = 91f,
+        )
+    }
+    Spacer(Modifier.height(px(5.9f)))
     MeCard(contentWidthDp, Modifier.padding(horizontal = px(16f))) {
         Column {
             val accountRows = listOf(
-                MeRowData(icon = MeIcon.LetterA, title = "语言", value = localeLabel, trailing = MeTrailing.Value, onClick = onLanguage),
                 MeRowData(icon = MeIcon.Speaker, title = "声音", trailing = MeTrailing.Toggle, checked = sound, onToggle = onSound),
                 MeRowData(icon = MeIcon.MusicNote, title = "音乐", trailing = MeTrailing.Toggle, checked = music, onToggle = onMusic),
                 MeRowData(icon = MeIcon.Vibrate, title = "触感", trailing = MeTrailing.Toggle, checked = haptic, onToggle = onHaptic),
@@ -1323,7 +1333,8 @@ private fun SettingsBody(
                 MeRowData(icon = MeIcon.Envelope, title = "邮件提醒", trailing = MeTrailing.Toggle, checked = mailNotice, onToggle = onMail),
                 MeRowData(icon = MeIcon.Envelope, title = "知识卡复习提醒", trailing = MeTrailing.Toggle, checked = reviewNotice, onToggle = onReview),
                 MeRowData(icon = MeIcon.Broadcast, title = "知识包公开", trailing = MeTrailing.Toggle, checked = packPublic, onToggle = onPublic),
-                MeRowData(icon = MeIcon.LetterA, title = "字号", value = typeLabel, trailing = MeTrailing.Value, onClick = onType),
+                // 原始 APP：字号的值也在标题下方第二行（非行右侧）。
+                MeRowData(icon = MeIcon.LetterA, title = "字号", subtitle = typeLabel, onClick = onType),
                 MeRowData(icon = MeIcon.Info, title = "账号信息", onClick = onAccount),
                 MeRowData(icon = MeIcon.Lock, title = "登录与安全", onClick = onSecurity),
                 MeRowData(icon = MeIcon.SignOut, title = "退出登录", onClick = onPending),
@@ -1382,7 +1393,23 @@ private fun MePlanCard(contentWidthDp: Float, onPending: () -> Unit) {
                 MePlanLine("测验中失去 15 颗专注心，会进入 10 分钟冷却", contentWidthDp)
                 MePlanLine("每日 AI 建议和加题次数有限", contentWidthDp)
             }
-            Spacer(Modifier.height(px(14f)))
+            // 原始 APP：第三条要点与 CTA 之间有虚线分隔（figma 稿缺）。
+            Spacer(Modifier.height(px(9f)))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(px(1f))
+                    .drawBehind {
+                        drawLine(
+                            color = MeV2Tone.navy.copy(alpha = 0.28f),
+                            start = Offset(0f, size.height / 2f),
+                            end = Offset(size.width, size.height / 2f),
+                            strokeWidth = px(1f).toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(px(4f).toPx(), px(3f).toPx()), 0f),
+                        )
+                    },
+            )
+            Spacer(Modifier.height(px(9f)))
             Row(
                 rememberQuietClick(onPending)
                     .fillMaxWidth()

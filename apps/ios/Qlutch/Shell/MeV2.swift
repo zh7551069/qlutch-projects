@@ -161,6 +161,7 @@ struct MeRowData {
 struct MeSettingRow: View {
     let row: MeRowData
     var showDivider: Bool = true
+    var height: CGFloat = 77.5
 
     var body: some View {
         VStack(spacing: 0) {
@@ -203,7 +204,7 @@ struct MeSettingRow: View {
                 }
             }
             .padding(.horizontal, 16)
-            .frame(height: 77.5)
+            .frame(height: height)
             .contentShape(Rectangle())
             .onTapGesture { row.onClick?() }
             if showDivider {

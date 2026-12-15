@@ -625,9 +625,19 @@ struct MeHomePage: View {
 
             Spacer().frame(height: 12)
             MeSectionLabel(label: "账号设置")
+            // 原始 APP：语言是独立白卡（行高 91、标题+值两行左对齐+chevron），与下方大卡间距仅 5.9pt。
+            VStack(spacing: 0) {
+                MeSettingRow(
+                    row: MeRowData(icon: .letterA, title: "语言", subtitle: MeHomeRules.localeLabel(locale), onClick: { languageQuery = ""; sheet = .language }),
+                    showDivider: false,
+                    height: 91
+                )
+            }
+            .meCard(radius: 20)
+            .padding(.horizontal, 16)
+            Spacer().frame(height: 5.9)
             VStack(spacing: 0) {
                 let rows: [MeRowData] = [
-                    MeRowData(icon: .letterA, title: "语言", value: MeHomeRules.localeLabel(locale), trailing: .value, onClick: { languageQuery = ""; sheet = .language }),
                     MeRowData(icon: .speaker, title: "声音", trailing: .toggle, checked: sound, onToggle: { sound = $0 }),
                     MeRowData(icon: .musicNote, title: "音乐", trailing: .toggle, checked: music, onToggle: { music = $0 }),
                     MeRowData(icon: .vibrate, title: "触感", trailing: .toggle, checked: haptic, onToggle: { haptic = $0 }),
@@ -636,7 +646,8 @@ struct MeHomePage: View {
                     MeRowData(icon: .envelope, title: "邮件提醒", trailing: .toggle, checked: mailNotice, onToggle: { mailNotice = $0 }),
                     MeRowData(icon: .envelope, title: "知识卡复习提醒", trailing: .toggle, checked: reviewNotice, onToggle: { reviewNotice = $0 }),
                     MeRowData(icon: .broadcast, title: "知识包公开", trailing: .toggle, checked: packPublic, onToggle: { packPublic = $0 }),
-                    MeRowData(icon: .letterA, title: "字号", value: MeHomeRules.typeLabel(typeSize), trailing: .value, onClick: { sheet = .type }),
+                    // 原始 APP：字号的值也在标题下方第二行（非行右侧）。
+                    MeRowData(icon: .letterA, title: "字号", subtitle: MeHomeRules.typeLabel(typeSize), onClick: { sheet = .type }),
                     MeRowData(icon: .info, title: "账号信息", onClick: { place = .account }),
                     MeRowData(icon: .lock, title: "登录与安全", onClick: { place = .security }),
                     MeRowData(icon: .signOut, title: "退出登录", onClick: pending),
@@ -1950,7 +1961,13 @@ private struct MePlanCard: View {
                     MePlanLine(text: "测验中失去 15 颗专注心，会进入 10 分钟冷却")
                     MePlanLine(text: "每日 AI 建议和加题次数有限")
                 }
-                Spacer().frame(height: 14)
+                // 原始 APP：第三条要点与 CTA 之间有虚线分隔（figma 稿缺）。
+                Spacer().frame(height: 9)
+                Rectangle()
+                    .stroke(style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    .foregroundStyle(MeV2Tone.navy.opacity(0.28))
+                    .frame(height: 1)
+                Spacer().frame(height: 9)
                 Button(action: onPending) {
                     HStack(spacing: 8) {
                         PublicRasterImage(asset: .rocket).frame(width: 22, height: 22)
