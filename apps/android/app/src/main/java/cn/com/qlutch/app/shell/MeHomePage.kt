@@ -1955,33 +1955,39 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
         Spacer(Modifier.height(px(12f)))
         MeGhostButton("取消", contentWidthDp, widthPx = 358f) { onClose() }
     } else {
-        Spacer(Modifier.height(px(16f)))
-        Text("生成自定义头像", style = MeV2Type.rowTitle(contentWidthDp))
-        Spacer(Modifier.height(px(16f)))
+        // 原始 APP（09）：两行居中大标题（L1 小 + L2 大字）、预览 170 r36、纵向节奏整体下移（预览顶 sheet-rel 0.383、
+        // 预览→自拍 0.1031 sheet、上传→关闭 0.0344 sheet）；按钮宽 358（0.9167W）、间距 9。
+        Spacer(Modifier.height(px(104f)))
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("生成一个", style = meStyle(meSc, FontWeight.SemiBold, 17, 24, ShellTone.ink, contentWidthDp))
+            Spacer(Modifier.height(px(4f)))
+            Text("自定义头像", style = meStyle(meSc, FontWeight.Bold, 38, 46, ShellTone.ink, contentWidthDp))
+        }
+        Spacer(Modifier.height(px(26f)))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             val res = current?.let(::zooFaceRes)
             if (res != null) {
                 Image(
                     painterResource(res),
                     contentDescription = null,
-                    modifier = Modifier.requiredSize(px(160f)).clip(RoundedCornerShape(px(36f))),
+                    modifier = Modifier.requiredSize(px(170f)).clip(RoundedCornerShape(px(36f))),
                     contentScale = ContentScale.Crop,
                 )
             } else {
                 Box(
                     Modifier
-                        .requiredSize(px(160f))
+                        .requiredSize(px(170f))
                         .clip(RoundedCornerShape(px(36f)))
                         .background(MeV2Tone.iconCircle),
                 )
             }
         }
-        Spacer(Modifier.height(px(24f)))
+        Spacer(Modifier.height(px(84f)))
         // 原始 APP（09）：自拍/上传按钮宽 0.9167W=358pt、左右边距 16（figma 稿 350 / 20）。
         MePrimaryButton("自拍", contentWidthDp, widthPx = 358f) { onPending() }
-        Spacer(Modifier.height(px(12f)))
+        Spacer(Modifier.height(px(9f)))
         MeGhostButton("上传", contentWidthDp, widthPx = 358f) { onPending() }
-        Spacer(Modifier.height(px(12f)))
+        Spacer(Modifier.height(px(22f)))
         Text(
             "关闭",
             style = meStyle(meSc, FontWeight.Bold, 16, 22, ShellTone.ink, contentWidthDp),
@@ -2147,9 +2153,11 @@ private fun TypeSheet(contentWidthDp: Float, current: TypeSize, onType: (TypeSiz
                 .height(px(typeRowHeights[index.coerceAtMost(typeRowHeights.lastIndex)])),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // 原始 APP（17）：选项标签是预览式字号阶梯（逐行放大，figma 稿统一 16）。
+            val typeFontSp = intArrayOf(15, 17, 20, 24)[index.coerceAtMost(3)]
             Text(
                 MeHomeRules.typeLabel(size),
-                style = meStyle(meSc, FontWeight.Normal, 16, 22, ShellTone.ink, contentWidthDp),
+                style = meStyle(meSc, FontWeight.Normal, typeFontSp, typeFontSp + 6, ShellTone.ink, contentWidthDp),
                 modifier = Modifier.weight(1f),
             )
             MeRadio(current == size, contentWidthDp)

@@ -920,19 +920,25 @@ struct MeHomePage: View {
                 Spacer().frame(height: 12)
                 MeGhostButton("取消", width: 358) { sheet = .none }
             } else {
-                Spacer().frame(height: 16)
-                Text("生成自定义头像").font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
-                Spacer().frame(height: 16)
+                // 原始 APP（09）：两行居中大标题（L1 小 + L2 大字）、预览 170 r36、纵向节奏整体下移
+                //（预览顶 sheet-rel 0.383、预览→自拍 0.1031 sheet、上传→关闭 0.0344 sheet）；按钮宽 358、间距 9。
+                Spacer().frame(height: 104)
+                VStack(spacing: 4) {
+                    Text("生成一个").font(meFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
+                    Text("自定义头像").font(meFont("NotoSansSC-SemiBold", 38)).foregroundStyle(ShellTone.ink)
+                }
+                .frame(maxWidth: .infinity)
+                Spacer().frame(height: 26)
                 ZooFaceImage(slug: avatarPick ?? account.avatarSlug)
-                    .frame(width: 160, height: 160)
+                    .frame(width: 170, height: 170)
                     .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
                     .frame(maxWidth: .infinity)
-                Spacer().frame(height: 24)
+                Spacer().frame(height: 84)
                 // 原始 APP（09）：自拍/上传按钮宽 0.9167W=358pt、左右边距 16（figma 稿 350 / 20）。
                 MePrimaryButton("自拍", width: 358, action: pending)
-                Spacer().frame(height: 12)
+                Spacer().frame(height: 9)
                 MeGhostButton("上传", width: 358, action: pending)
-                Spacer().frame(height: 12)
+                Spacer().frame(height: 22)
                 Button {
                     sheet = .none
                 } label: {
@@ -1178,8 +1184,10 @@ struct MeHomePage: View {
             let typeRowHeights: [CGFloat] = [70.3, 72.1, 74.2, 76.3]
             ForEach(Array(MeHomeRules.typeSizes.enumerated()), id: \.offset) { index, size in
                 HStack(spacing: 0) {
+                    // 原始 APP（17）：选项标签是预览式字号阶梯（逐行放大，figma 稿统一 16）。
+                    let typeFontSp: [CGFloat] = [15, 17, 20, 24]
                     Text(MeHomeRules.typeLabel(size))
-                        .font(meFont("NotoSansSC-Regular", 16))
+                        .font(meFont("NotoSansSC-Regular", typeFontSp[min(index, 3)]))
                         .foregroundStyle(ShellTone.ink)
                     Spacer(minLength: 0)
                     MeRadio(selected: typeSize == size)
