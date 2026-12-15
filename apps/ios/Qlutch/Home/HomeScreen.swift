@@ -64,17 +64,8 @@ struct BridgeTab: View {
 
     private func px(_ design: CGFloat) -> CGFloat { TabBarMetrics.px(design, contentWidth) }
 
+    // 原始 APP dock：5 个图标同一规格平铺（无中央凸起、无大书本）。
     var body: some View {
-        if slot == .center {
-            // The disc is TabCenterBump, which speaks 知识包. This slot stays in
-            // the footer so the five names keep their order, and paints nothing.
-            Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
-        } else {
-            sideIcon
-        }
-    }
-
-    private var sideIcon: some View {
         let index = slot.index
         return HomeAsset(name: art)
             .frame(width: px(TabBarMetrics.glyphSize[index]), height: px(TabBarMetrics.glyphSize[index]))
@@ -84,73 +75,6 @@ struct BridgeTab: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .offset(x: px(TabBarMetrics.imageLeft(index)), y: px(TabBarMetrics.glyphY[index]))
-    }
-}
-
-struct TabBumpShadow: View {
-    let contentWidth: CGFloat
-
-    var body: some View {
-        Canvas { context, size in
-            let s = TabBarMetrics.scale(for: contentWidth)
-            func u(_ design: CGFloat) -> CGFloat { design * s }
-            let diameter = u(TabBarMetrics.bumpDiameter)
-            let circle = Path(ellipseIn: CGRect(
-                x: (size.width - diameter) / 2,
-                y: u(TabBarMetrics.bumpY),
-                width: diameter,
-                height: diameter
-            ))
-            let island = Path(roundedRect: CGRect(
-                x: u(TabBarMetrics.islandX),
-                y: u(TabBarMetrics.islandY),
-                width: u(TabBarMetrics.islandWidth),
-                height: u(TabBarMetrics.islandHeight)
-            ), cornerRadius: u(TabBarMetrics.islandRadius))
-            // Full disc shadow first, then punch out the island so only the
-            // part that sticks out above the bar remains.
-            context.drawLayer { layer in
-                layer.addFilter(.shadow(
-                    color: HomeTone.tabShadow,
-                    radius: u(TabBarMetrics.bumpShadowRadius),
-                    x: 0,
-                    y: u(TabBarMetrics.bumpShadowY)
-                ))
-                layer.fill(circle, with: .color(.white))
-            }
-            context.blendMode = .destinationOut
-            context.fill(island, with: .color(.white))
-        }
-        .frame(
-            width: TabBarMetrics.px(TabBarMetrics.frameWidth, contentWidth),
-            height: TabBarMetrics.px(TabBarMetrics.frameHeight, contentWidth)
-        )
-        .allowsHitTesting(false)
-    }
-}
-
-struct TabCenterBump: View {
-    let contentWidth: CGFloat
-    let selected: Bool
-    let action: () -> Void
-
-    private func px(_ design: CGFloat) -> CGFloat { TabBarMetrics.px(design, contentWidth) }
-
-    var body: some View {
-        Circle()
-            .fill(Color.white)
-            .frame(width: px(TabBarMetrics.bumpDiameter), height: px(TabBarMetrics.bumpDiameter))
-            .overlay(alignment: .top) {
-                HomeAsset(name: HomeArt.tabPk)
-                    .frame(width: px(TabBarMetrics.bumpIcon), height: px(TabBarMetrics.bumpIcon))
-                    .offset(y: px(TabBarMetrics.bumpIconTop))
-            }
-            .offset(y: px(TabBarMetrics.bumpY))
-            .contentShape(Circle())
-            .onTapGesture(perform: action)
-            .accessibilityLabel("知识包")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

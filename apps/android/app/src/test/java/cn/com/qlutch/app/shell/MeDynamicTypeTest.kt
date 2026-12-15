@@ -257,11 +257,12 @@ class MeDynamicTypeTest {
         val island = footer.substringAfter("private fun BoxScope.TabFooter")
         assertTrue(island.contains("padding(bottom = bottomInset)"))
         assertTrue(island.contains("height(px(TabBarSpec.frameHeight))"))
-        assertTrue(island.contains("width(px(TabBarSpec.frameWidth))"))
-        assertTrue(island.contains("TabBarSpec.markBottomInset()"))
+        assertTrue(island.contains("TabBarSpec.highlightLeft(selected)"))
         assertFalse(island.contains("Modifier.scale"))
-        assertEquals(358f, cn.com.qlutch.app.home.TabBarSpec.islandWidth, 0.01f)
-        assertEquals(54.4f, cn.com.qlutch.app.home.TabBarSpec.islandHeight, 0.01f)
+        assertFalse(island.contains("TabCenterBump"))
+        // 原始 APP dock：全宽白带 80pt（figma 稿为 358×54.4 悬浮胶囊 + 中央凸起）。
+        assertEquals(390f, cn.com.qlutch.app.home.TabBarSpec.frameWidth, 0.01f)
+        assertEquals(80f, cn.com.qlutch.app.home.TabBarSpec.frameHeight, 0.01f)
 
         val gradle = repoFile("apps/android/app/build.gradle.kts").readText()
         assertTrue(gradle.contains("versionName = \"0.1.29\""))

@@ -259,11 +259,7 @@ internal fun BridgeTab(
     contentWidthDp: Float,
     modifier: Modifier = Modifier,
 ) {
-    if (kind == TabKind.Center) {
-        // TabCenterBump draws the disc and owns the 知识包 control.
-        Box(Modifier.clearAndSetSemantics {})
-        return
-    }
+    // 原始 APP dock：5 个图标同一规格平铺（无中央凸起、无大书本）。
     val index = kind.ordinal
     val px = { design: Float -> tabDesignDp(design, contentWidthDp).dp }
     val interaction = remember { MutableInteractionSource() }
@@ -297,69 +293,6 @@ internal fun BridgeTab(
             art,
             Modifier.requiredSize(px(TabBarSpec.glyphSize[index])),
         )
-    }
-}
-
-@Composable
-internal fun TabCenterBump(contentWidthDp: Float, selected: Boolean, onClick: () -> Unit) {
-    val px = { design: Float -> tabDesignDp(design, contentWidthDp).dp }
-    val diameter = px(TabBarSpec.bumpDiameter)
-    val blur = px(TabBarSpec.bumpShadowRadius)
-    val drop = px(TabBarSpec.bumpShadowY)
-    // The blur spreads past the disc. The layer has to be larger than the disc
-    // or the offscreen buffer clips the shadow before the island can erase it.
-    val bleed = blur * 3 + drop
-    Box(Modifier.offset(y = px(TabBarSpec.bumpY)).size(diameter)) {
-        Box(
-            Modifier
-                .offset(x = -bleed, y = -bleed)
-                .size(diameter + bleed * 2)
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
-        ) {
-            Box(
-                Modifier
-                    .offset(x = bleed, y = bleed)
-                    .size(diameter)
-                    .bridgeDropShadow(CircleShape, blur, drop)
-                    .background(Color.White, CircleShape),
-            )
-            Canvas(Modifier.fillMaxSize()) {
-                val unit = px(1f).toPx()
-                val bleedPx = bleed.toPx()
-                val bumpLeft = (TabBarSpec.frameWidth - TabBarSpec.bumpDiameter) / 2f
-                val left = (TabBarSpec.islandX - bumpLeft) * unit + bleedPx
-                val top = (TabBarSpec.islandY - TabBarSpec.bumpY) * unit + bleedPx
-                // Drop the disc shadow where it lands on the island. The part
-                // that sticks out above the island stays, at the same blur.
-                drawRoundRect(
-                    color = Color.Black,
-                    topLeft = Offset(left, top),
-                    size = Size(TabBarSpec.islandWidth * unit, TabBarSpec.islandHeight * unit),
-                    cornerRadius = CornerRadius(TabBarSpec.islandRadius * unit),
-                    blendMode = BlendMode.DstOut,
-                )
-            }
-        }
-        Box(
-            Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .background(Color.White, CircleShape)
-                .then(Modifier.clickable(onClick = onClick))
-                .semantics {
-                    role = Role.Tab
-                    contentDescription = "知识包"
-                    this.selected = selected
-                },
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            HomeAsset(
-                HomeArt.tabPk,
-                Modifier
-                    .padding(top = px(TabBarSpec.bumpIconTop))
-                    .requiredSize(px(TabBarSpec.bumpIcon)),
-            )
-        }
     }
 }
 
