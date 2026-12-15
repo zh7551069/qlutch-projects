@@ -700,14 +700,15 @@ struct MeHomePage: View {
                 .padding(.horizontal, 16)
             Spacer().frame(height: 8)
             MeField($emailDraft, "请输入邮箱地址").padding(.horizontal, 16)
-            Spacer().frame(height: 12)
+            // 原始 APP（18）：邮箱框底→「你的留言」标签 29.7pt（figma 稿 10pt）；留言框高 0.2507H=211.6pt（figma 140）；留言框底→发送按钮 42.7pt（figma 16）。
+            Spacer().frame(height: 30)
             Text("你的留言")
                 .font(meFont("NotoSansSC-SemiBold", 13))
                 .foregroundStyle(ShellTone.muted)
                 .padding(.horizontal, 16)
             Spacer().frame(height: 8)
-            MeField($noteDraft, "把你想说的写在这里…", gray: false, height: 140, singleLine: false).padding(.horizontal, 16)
-            Spacer().frame(height: 16)
+            MeField($noteDraft, "把你想说的写在这里…", gray: false, height: 211.6, singleLine: false).padding(.horizontal, 16)
+            Spacer().frame(height: 42.7)
             MePrimaryButton("发送留言", width: 358, action: pending).frame(maxWidth: .infinity)
         }
     }
@@ -1172,6 +1173,8 @@ struct MeHomePage: View {
     private var typeSheet: some View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer().frame(height: 6)
+            // 原始 APP（17）：行距 70.3→76.3 递增（figma 稿等距 56）。
+            let typeRowHeights: [CGFloat] = [70.3, 72.1, 74.2, 76.3]
             ForEach(Array(MeHomeRules.typeSizes.enumerated()), id: \.offset) { index, size in
                 HStack(spacing: 0) {
                     Text(MeHomeRules.typeLabel(size))
@@ -1180,7 +1183,7 @@ struct MeHomePage: View {
                     Spacer(minLength: 0)
                     MeRadio(selected: typeSize == size)
                 }
-                .frame(height: 56)
+                .frame(height: typeRowHeights[min(index, typeRowHeights.count - 1)])
                 .contentShape(Rectangle())
                 .onTapGesture {
                     MeV2TextScale.factor = MeHomeRules.typeScale(size)
@@ -1341,13 +1344,14 @@ struct MeHomePage: View {
                 .foregroundStyle(ShellTone.muted)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 14)
-            Spacer().frame(height: 14)
+            // 原始 APP（30）：警告块→提示行 39.3pt（figma 稿 21）；输入框高 65pt（figma 48）。
+            Spacer().frame(height: 32)
             Text("请输入「删除我的账号」以确认")
                 .font(meFont("NotoSansSC-Regular", 15))
                 .foregroundStyle(ShellTone.muted)
                 .multilineTextAlignment(.center)
             Spacer().frame(height: 8)
-            MeField($deleteText, "删除我的账号")
+            MeField($deleteText, "删除我的账号", height: 65)
             Spacer().frame(height: 16)
             MePrimaryButton("删除账号", enabled: MeHomeRules.deleteCanSubmit(deleteText)) {}
         }

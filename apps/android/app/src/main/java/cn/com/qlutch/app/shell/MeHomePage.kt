@@ -1466,7 +1466,8 @@ private fun ContactBody(contentWidthDp: Float, onPending: () -> Unit) {
     Text("你的邮箱", style = MeV2Type.labelSm(contentWidthDp), modifier = Modifier.padding(horizontal = px(16f)))
     Spacer(Modifier.height(px(8f)))
     MeField(email, "请输入邮箱地址", contentWidthDp, Modifier.padding(horizontal = px(16f)), onValue = { email = it })
-    Spacer(Modifier.height(px(12f)))
+    // 原始 APP（18）：邮箱框底→「你的留言」标签 29.7pt（figma 稿 10pt）；留言框高 0.2507H=211.6pt（figma 140）；留言框底→发送按钮 42.7pt（figma 16）。
+    Spacer(Modifier.height(px(30f)))
     Text("你的留言", style = MeV2Type.labelSm(contentWidthDp), modifier = Modifier.padding(horizontal = px(16f)))
     Spacer(Modifier.height(px(8f)))
     MeField(
@@ -1475,11 +1476,11 @@ private fun ContactBody(contentWidthDp: Float, onPending: () -> Unit) {
         contentWidthDp,
         Modifier.padding(horizontal = px(16f)),
         gray = false,
-        heightDp = 140f,
+        heightDp = 211.6f,
         singleLine = false,
         onValue = { note = it },
     )
-    Spacer(Modifier.height(px(16f)))
+    Spacer(Modifier.height(px(42.7f)))
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         MePrimaryButton("发送留言", contentWidthDp, widthPx = 358f) {
             onPending()
@@ -2137,11 +2138,13 @@ private fun LanguageSheet(contentWidthDp: Float, locale: String, onLocale: (Stri
 private fun TypeSheet(contentWidthDp: Float, current: TypeSize, onType: (TypeSize) -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     Spacer(Modifier.height(px(6f)))
+    // 原始 APP（17）：行距 70.3→76.3 递增（figma 稿等距 56）。
+    val typeRowHeights = floatArrayOf(70.3f, 72.1f, 74.2f, 76.3f)
     MeHomeRules.typeSizes.forEachIndexed { index, size ->
         Row(
             rememberQuietClick { onType(size) }
                 .fillMaxWidth()
-                .height(px(56f)),
+                .height(px(typeRowHeights[index.coerceAtMost(typeRowHeights.lastIndex)])),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -2300,14 +2303,15 @@ private fun DeleteSheet(contentWidthDp: Float, text: String, onText: (String) ->
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = px(14f)),
         )
-        Spacer(Modifier.height(px(14f)))
+        // 原始 APP（30）：警告块→提示行 39.3pt（figma 稿 21）；输入框高 65pt（figma 48）。
+        Spacer(Modifier.height(px(32f)))
         Text(
             "请输入「删除我的账号」以确认",
             style = meStyle(meSc, FontWeight.Normal, 15, 22, ShellTone.muted, contentWidthDp),
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(px(8f)))
-        MeField(text, "删除我的账号", contentWidthDp, onValue = onText)
+        MeField(text, "删除我的账号", contentWidthDp, heightDp = 65f, onValue = onText)
         Spacer(Modifier.height(px(16f)))
         MePrimaryButton("删除账号", contentWidthDp, enabled = MeHomeRules.deleteCanSubmit(text)) { }
     }
