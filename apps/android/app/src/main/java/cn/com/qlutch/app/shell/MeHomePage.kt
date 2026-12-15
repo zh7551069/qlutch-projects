@@ -387,10 +387,12 @@ private fun MeCircleIcon(
     description: String,
     contentWidthDp: Float,
     onClick: () -> Unit,
+    diameter: Float = MeDynamicSpec.iconButtonDp.toFloat(),
 ) {
     CircleIconButton(
         onClick = onClick,
         scale = meDesignDp(1f, contentWidthDp),
+        diameter = diameter,
         modifier = Modifier.semantics { contentDescription = description },
         icon = { CircleIconMark(kind, Modifier.fillMaxSize()) },
     )
@@ -471,8 +473,8 @@ private fun Header(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MeFindFriendsButton(contentWidthDp) { ShareFlowCenter.openFind() }
-        MeCircleIcon(CircleIconKind.Edit, "编辑", contentWidthDp, onEdit)
-        MeCircleIcon(CircleIconKind.Share, "分享", contentWidthDp, onPending)
+        MeCircleIcon(CircleIconKind.Edit, "编辑", contentWidthDp, onEdit, diameter = MeDynamicSpec.roundButtonDp.toFloat())
+        MeCircleIcon(CircleIconKind.Share, "分享", contentWidthDp, onPending, diameter = MeDynamicSpec.roundButtonDp.toFloat())
     }
 }
 

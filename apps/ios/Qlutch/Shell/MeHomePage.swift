@@ -1352,8 +1352,8 @@ private struct MeHeader: View {
 
             HStack(spacing: 10) {
                 MeFindFriendsButton { ShareFlowCenter.shared.openFind() }
-                CircleIconButton(action: onEdit) { CircleIconMark(kind: .Edit) }.accessibilityLabel("编辑")
-                CircleIconButton(action: onPending) { CircleIconMark(kind: .Share) }.accessibilityLabel("分享")
+                CircleIconButton(diameter: 44, action: onEdit) { CircleIconMark(kind: .Edit) }.accessibilityLabel("编辑")
+                CircleIconButton(diameter: 44, action: onPending) { CircleIconMark(kind: .Share) }.accessibilityLabel("分享")
             }
             .padding(.leading, 16)
             .padding(.top, 16)
