@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -143,9 +144,16 @@ internal fun designDp(px: Float, scale: Float): Dp = (px * scale).dp
 
 internal enum class PublicRaster(val file: String) {
     Coin("coin.png"),
+    Egg("egg.png"),
+    FaceSad("face-sad.png"),
+    FaceStarEyes("face-stareyes.png"),
+    Flame("flame.png"),
+    FlameZero("flame-zero.png"),
     Gamepad("gamepad.png"),
+    HeartRed("heart-red.png"),
     Joystick("joystick.png"),
     Sprout("sprout.png"),
+    Star("star.png"),
     StudyGroup("study-group.png"),
     ChatBubbles("chat-bubbles.png"),
     HistChat("hist-chat.png"),
@@ -215,8 +223,16 @@ internal fun ZooFace(slug: String?, modifier: Modifier = Modifier) {
 
 internal enum class PublicIcon {
     Back, Close, Menu, Plus, Search, Chevron, More, Edit, People, Flame, Settings, Message, Note,
-    Bell, Share, Camera,
+    Bell, Share, Camera, Refresh, Heart, AddReaction,
 }
+
+/// 动态卡「添加表情」线性图标（figma 动态卡 svgs/1o0l39j + hicedd，18/15 grid，stroke 1.5）。
+private const val MOMENT_ADD_ARC_D =
+    "M 16.7183 9.45002 C 16.5819 10.9775 16.0093 12.4335 15.0688 13.6448 C 14.1282 14.8561 12.8594 15.7715 11.4133 16.282 C 9.96719 16.7925 8.40489 16.8767 6.91236 16.5244 C 5.41982 16.1722 4.05998 15.3983 2.99479 14.2951 C 1.9296 13.1919 1.20394 11.8057 0.904251 10.3017 C 0.604561 8.79781 0.743461 7.23932 1.3044 5.81209 C 1.86535 4.38482 2.8247 3.14885 4.06821 2.25139 C 5.31172 1.35392 6.78697 0.832765 8.31829 0.750015"
+private const val MOMENT_ADD_FACE_D =
+    "M 0.750122 11.95 C 1.12882 12.549 1.65292 13.0424 2.27363 13.3843 C 2.89433 13.7263 3.59143 13.9056 4.30013 13.9056 C 5.00873 13.9056 5.70593 13.7263 6.32663 13.3843 C 6.94733 13.0424 7.47143 12.549 7.85013 11.95 M 1.35012 7.75 L 1.36012 7.75 M 6.36013 7.75 L 6.37013 7.75"
+private const val MOMENT_ADD_PLUS_D =
+    "M 10.8501 0.75 L 10.8501 6.75 M 7.85013 3.75 L 13.8501 3.75"
 
 @Composable
 internal fun PublicIconMark(icon: PublicIcon, modifier: Modifier = Modifier, tint: Color = PublicTone.ink) {
@@ -268,6 +284,20 @@ internal fun PublicIconMark(icon: PublicIcon, modifier: Modifier = Modifier, tin
             PublicIcon.Bell -> drawCircleIcon(CircleIconKind.Bell, tint)
             PublicIcon.Share -> drawCircleIcon(CircleIconKind.Share, tint)
             PublicIcon.Camera -> drawCircleIcon(CircleIconKind.Camera, tint)
+            PublicIcon.Refresh -> drawPhosphor(PhosphorIcon.ArrowsClockwise, tint)
+            PublicIcon.Heart -> drawPhosphor(PhosphorIcon.Heart, tint)
+            PublicIcon.AddReaction -> {
+                val stroke = Stroke(width = s * 1.95f / 24f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                translate(s * 0.35f / 24f, s * 0.35f / 24f) {
+                    drawPath(phosphorOutline(MOMENT_ADD_ARC_D, s * 1.2941f / 24f, s * 1.2941f / 24f), tint, style = stroke)
+                }
+                translate(s * 5.82f / 24f, s * 1.48f / 24f) {
+                    drawPath(phosphorOutline(MOMENT_ADD_FACE_D, s * 1.2978f / 24f, s * 1.2978f / 24f), tint, style = stroke)
+                }
+                translate(s * 1.77f / 24f, s * 0.33f / 24f) {
+                    drawPath(phosphorOutline(MOMENT_ADD_PLUS_D, s * 1.2978f / 24f, s * 1.2978f / 24f), tint, style = stroke)
+                }
+            }
         }
     }
 }
@@ -681,7 +711,9 @@ internal enum class ResourceChipKind(val label: String) {
     Coins("金币"),
     Streak("连续"),
     StreakZero("连续为零"),
+    Egg("彩蛋"),
     Live("Live"),
+    Score("战绩"),
 }
 
 /** Kind stays on the caller's choice. A value of "0" does not switch Streak to StreakZero. */
@@ -756,9 +788,11 @@ private fun ChipGlyph(kind: ResourceChipKind, modifier: Modifier) {
     when (kind) {
         ResourceChipKind.Friends -> PublicIconMark(PublicIcon.People, modifier)
         ResourceChipKind.Coins -> PublicRasterImage(PublicRaster.Coin, modifier)
-        ResourceChipKind.Streak -> PublicIconMark(PublicIcon.Flame, modifier, PublicTone.ink)
-        ResourceChipKind.StreakZero -> PublicIconMark(PublicIcon.Flame, modifier, PublicTone.muted)
-        ResourceChipKind.Live -> PublicRasterImage(PublicRaster.Gamepad, modifier)
+        ResourceChipKind.Streak -> PublicRasterImage(PublicRaster.Flame, modifier)
+        ResourceChipKind.StreakZero -> PublicRasterImage(PublicRaster.FlameZero, modifier)
+        ResourceChipKind.Egg -> PublicRasterImage(PublicRaster.Egg, modifier)
+        ResourceChipKind.Live -> PublicRasterImage(PublicRaster.Joystick, modifier)
+        ResourceChipKind.Score -> PublicRasterImage(PublicRaster.Star, modifier)
     }
 }
 

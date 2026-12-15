@@ -114,10 +114,17 @@ struct PendingSlot: View {
 
 struct ShellPrimaryButton: View {
     let label: String
+    var icon: AnyView? = nil
     let action: () -> Void
     @Environment(\.tabContentWidth) private var tabContentWidth
     var body: some View {
-        ActionButton(type: .Primary, label: label, scale: PublicScale.of(tabContentWidth), action: action)
+        if let icon {
+            ActionButton(type: .Primary, label: label, scale: PublicScale.of(tabContentWidth), action: action) {
+                icon
+            }
+        } else {
+            ActionButton(type: .Primary, label: label, scale: PublicScale.of(tabContentWidth), action: action)
+        }
     }
 }
 
@@ -185,7 +192,7 @@ struct ShellKeyboard: View {
     private func key(_ label: String, alt: Bool = false, done: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
-                .font(qlutchFont("NotoSansSC-SemiBold", 14))
+                .font(qlutchFont("NotoSansSC-Medium", 14))
                 .foregroundStyle(done ? Color.white : ShellTone.ink)
                 .frame(minWidth: label.count > 1 ? 44 : 32, minHeight: 42)
                 .background(done ? ShellTone.brand : (alt ? ShellTone.keyAlt : Color.white))
@@ -211,7 +218,7 @@ struct ShellSheet<Content: View>: View {
             title: title.map { label in
                 AnyView(
                     Text(label)
-                        .font(qlutchFont("NotoSansSC-ExtraBold", titleSize))
+                        .font(qlutchFont("NotoSansSC-SemiBold", titleSize))
                         .foregroundStyle(ShellTone.ink)
                         .frame(maxWidth: .infinity, alignment: onClose == nil ? .center : .leading)
                 )
@@ -233,7 +240,7 @@ struct ShellActionMenu: View {
             ForEach(rows, id: \.self) { label in
                 Button { onPick(label) } label: {
                     HStack {
-                        Text(label).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                        Text(label).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(ShellTone.ink)
                         Spacer()
                         Text(menuMark(label)).foregroundStyle(ShellTone.muted)
                     }
@@ -276,7 +283,7 @@ struct PlusMenu: View {
                 Button { onPick(row.0) } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(row.0).font(qlutchFont("NotoSansSC-ExtraBold", 16)).foregroundStyle(ShellTone.ink)
+                            Text(row.0).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
                             if !row.1.isEmpty {
                                 Text(row.1).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                             }
@@ -304,7 +311,7 @@ struct FilterChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 4) {
-                Text(label).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.ink)
+                Text(label).font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(ShellTone.ink)
                 Text("▾").font(.system(size: 12)).foregroundStyle(ShellTone.muted)
             }
             .padding(.horizontal, 14)
@@ -389,7 +396,7 @@ struct ShellChoiceRow: View {
         Button(action: action) {
             HStack {
                 Text(title)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(selected ? ShellTone.brand : ShellTone.ink)
                 Spacer()
                 if selected { Text("●").font(.system(size: 12)).foregroundStyle(ShellTone.brand) }

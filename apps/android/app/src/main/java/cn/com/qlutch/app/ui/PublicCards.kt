@@ -2,6 +2,7 @@ package cn.com.qlutch.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -36,10 +37,12 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -349,70 +352,76 @@ internal fun ChallengeCard(
     scale: Float = 1f,
 ) {
     val d = { px: Float -> designDp(px, scale) }
-    val shape = RoundedCornerShape(d(24f))
-    val top = if (badge) 36f else 16f
+    val shape = RoundedCornerShape(d(16f))
     val showBar = challengeShowsProgress(mode, progress)
     val fill = challengeProgressFill(progressValue)
-    Column(
+    Box(
         modifier
-            .width(d(358f))
+            .width(d(292f))
+            .height(d(139f))
             .bridgeCardShadow(shape, scale)
             .clip(shape)
             .background(PublicTone.white),
     ) {
-        Box(Modifier.fillMaxWidth()) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = d(16f), end = d(16f), top = d(top), bottom = d(16f)),
-                verticalArrangement = Arrangement.spacedBy(d(14f)),
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(
+                    start = d(16.1f),
+                    end = d(16.1f),
+                    top = d(if (badge) 24.42f else 16f),
+                    bottom = d(11.96f),
+                ),
+            verticalArrangement = Arrangement.spacedBy(d(12f)),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(d(9.3f)),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(d(12f)),
-                ) {
-                    Box(Modifier.size(d(56f)).clip(CircleShape)) { avatar() }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(4f))) {
-                        Text(name, style = publicText(18f * scale, PublicTone.ink, PublicBold, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(packName, style = publicText(15f * scale, PublicTone.muted, PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+                Box(Modifier.size(d(50.1f)).clip(CircleShape)) { avatar() }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(2f))) {
+                    Text(name, style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(packName, style = publicText(14f * scale, PublicTone.muted, PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                ActionButton(
-                    type = ActionButtonType.Secondary,
-                    label = ctaLabel,
-                    onClick = onCta,
-                    scale = scale,
-                    widthPx = 326f,
-                    icon = { PublicRasterImage(PublicRaster.Joystick, Modifier.fillMaxSize()) },
-                )
             }
-            if (badge) {
-                Row(
-                    Modifier
-                        .align(Alignment.TopStart)
-                        .height(d(28f))
-                        .clip(RoundedCornerShape(bottomEnd = d(16f), topEnd = d(16f)))
-                        .background(PublicTone.brand)
-                        .padding(start = d(10f), end = d(14f)),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(d(6f)),
-                ) {
-                    Box(Modifier.size(d(8f)).clip(CircleShape).background(PublicTone.white))
-                    if (badgeLabel.isNotEmpty()) {
-                        Text(badgeLabel, style = publicText(11f * scale, PublicTone.white, PublicBold))
-                    }
+            ActionButton(
+                type = ActionButtonType.Secondary,
+                label = ctaLabel,
+                onClick = onCta,
+                scale = scale,
+                widthPx = 259.8f,
+                showEdge = true,
+                heightPx = 40.24f,
+                icon = { PublicRasterImage(PublicRaster.Joystick, Modifier.fillMaxSize()) },
+            )
+        }
+        if (badge) {
+            Row(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .height(d(20.12f))
+                    .clip(RoundedCornerShape(bottomEnd = d(16f)))
+                    .background(PublicTone.brand)
+                    .padding(start = d(10f), end = d(14f)),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(d(6f)),
+            ) {
+                Box(Modifier.size(d(8f)).clip(CircleShape).background(PublicTone.white))
+                if (badgeLabel.isNotEmpty()) {
+                    Text(badgeLabel, style = publicText(11f * scale, PublicTone.white, PublicBold))
                 }
             }
         }
         if (showBar) {
-            Box(Modifier.fillMaxWidth().height(d(6f)).background(PublicTone.progressTrack)) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .height(d(3.7f))
+                    .background(PublicTone.progressTrack),
+            ) {
                 if (fill > 0f) {
-                    Box(
-                        Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth(fill)
-                            .background(PublicTone.brand),
-                    )
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(fill).background(PublicTone.brand))
                 }
             }
         }
@@ -1055,3 +1064,184 @@ private fun SidebarFlatRow(
         }
     }
 }
+
+internal enum class MomentCardKind { Upgrade, Streak }
+
+/** 表情胶囊数据：icon 资产 + 次数（空串不显示）。 */
+internal data class MomentReaction(val asset: PublicRaster, val count: String)
+
+private val MomentBodyBg = Color(0xFFF6F8FF)
+private val MomentBodyLine = Color(0xFFEEF1FA)
+private val MomentLikeBg = Color(0xFFFFF0EB)
+private val MomentLikeLine = Color(0xFFFFD8CC)
+private val MomentLikeCount = Color(0xFFFF6B4A)
+private val MomentShieldOuter = Color(0xFF3B82F6)
+private val MomentShieldInner = Color(0xFF60A5FA)
+
+/**
+ * 动态卡（figma 动态卡）：40 头像 + 名 15 Bold / 时间 12；内容块 #F6F8FF 圆角 16 内描边 #EEF1FA，
+ * 右侧 64 图：Upgrade=蓝盾徽带级数、Streak=火焰；底部互动行：点赞胶囊（未赞线性心 / 已赞红心 + 计数 #FF6B4A）、
+ * 表情胶囊（icon + 次数）、添加表情胶囊（线性笑脸+加号）。
+ */
+@Composable
+internal fun MomentCard(
+    name: String,
+    time: String,
+    body: String,
+    kind: MomentCardKind,
+    level: String = "",
+    liked: Boolean,
+    likeCount: String = "",
+    reactions: List<MomentReaction> = emptyList(),
+    onLike: () -> Unit = {},
+    onAddReaction: () -> Unit = {},
+    avatar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    scale: Float = 1f,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(d(22f)))
+            .background(PublicTone.white)
+            .bridgeCardShadow(RoundedCornerShape(d(22f)), scale)
+            .padding(start = d(14f), end = d(14f), top = d(14f), bottom = d(12f)),
+        verticalArrangement = Arrangement.spacedBy(d(10f)),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(10f))) {
+            Box(Modifier.size(d(40f)).clip(CircleShape)) { avatar() }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(1f))) {
+                Text(name, style = publicText(15f * scale, PublicTone.ink, PublicBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(time, style = publicText(12f * scale, PublicTone.muted, PublicRegular), maxLines = 1)
+            }
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(d(16f)))
+                .background(MomentBodyBg)
+                .border(1.dp, MomentBodyLine, RoundedCornerShape(d(16f)))
+                .padding(horizontal = d(14f), vertical = d(16f)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(d(8f)),
+        ) {
+            Text(
+                body,
+                style = publicText(18f * scale, PublicTone.ink, PublicBold, TextAlign.Start, 24f * scale),
+                modifier = Modifier.weight(1f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Box(Modifier.size(d(64f))) {
+                when (kind) {
+                    MomentCardKind.Upgrade -> MomentShield(level, scale)
+                    MomentCardKind.Streak -> PublicRasterImage(PublicRaster.Flame, Modifier.fillMaxSize())
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+            MomentChip(
+                onClick = onLike,
+                container = if (liked) MomentLikeBg else PublicTone.white,
+                line = if (liked) MomentLikeLine else PublicTone.line,
+                scale = scale,
+            ) {
+                Box(Modifier.size(d(24f)), contentAlignment = Alignment.Center) {
+                    if (liked) {
+                        PublicRasterImage(PublicRaster.HeartRed, Modifier.fillMaxSize())
+                    } else {
+                        PublicIconMark(PublicIcon.Heart, Modifier.fillMaxSize(), tint = PublicTone.ink)
+                    }
+                }
+                if (likeCount.isNotEmpty()) {
+                    Text(likeCount, style = publicText(12f * scale, MomentLikeCount, PublicBold), maxLines = 1)
+                }
+            }
+            reactions.forEach { reaction ->
+                MomentChip(container = PublicTone.white, line = PublicTone.line, scale = scale, onClick = {}) {
+                    Box(Modifier.size(d(24f)), contentAlignment = Alignment.Center) {
+                        PublicRasterImage(reaction.asset, Modifier.fillMaxSize())
+                    }
+                    if (reaction.count.isNotEmpty()) {
+                        Text(reaction.count, style = publicText(12f * scale, PublicTone.ink, PublicBold), maxLines = 1)
+                    }
+                }
+            }
+            MomentChip(container = PublicTone.white, line = PublicTone.line, scale = scale, onClick = onAddReaction) {
+                Box(Modifier.size(d(18f))) {
+                    PublicIconMark(PublicIcon.AddReaction, Modifier.fillMaxSize(), tint = PublicTone.ink)
+                }
+            }
+        }
+    }
+}
+
+/** 互动行胶囊：高 36、圆角 18、横 12 纵 6、icon/文字 gap 4、内描边 1.5。 */
+@Composable
+private fun MomentChip(
+    container: Color,
+    line: Color,
+    scale: Float,
+    onClick: () -> Unit,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    Row(
+        Modifier
+            .height(d(36f))
+            .clip(RoundedCornerShape(d(18f)))
+            .background(container)
+            .border(d(1.5f), line, RoundedCornerShape(d(18f)))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = d(12f), vertical = d(6f)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(d(4f)),
+        content = content,
+    )
+}
+
+/** 升级蓝盾徽（figma svgs/fng7bl #3B82F6 + 76zopj #60A5FA 35%）+ 级数，64 框。 */
+@Composable
+private fun MomentShield(level: String, scale: Float) {
+    val d = { px: Float -> designDp(px, scale) }
+    Canvas(Modifier.size(d(64f))) {
+        val k = size.width / 64f
+        translate(8f * k, 4f * k) {
+            drawPath(
+                Path().apply {
+                    moveTo(24f * k, 0f)
+                    lineTo(48f * k, 10.5f * k)
+                    lineTo(48f * k, 28.5f * k)
+                    cubicTo(48f * k, 41.2f * k, 37.6f * k, 51.6f * k, 24f * k, 56.5f * k)
+                    cubicTo(10.4f * k, 51.6f * k, 0f, 41.2f * k, 0f, 28.5f * k)
+                    lineTo(0f, 10.5f * k)
+                    close()
+                },
+                MomentShieldOuter,
+            )
+        }
+        translate(12f * k, 8.2f * k) {
+            drawPath(
+                Path().apply {
+                    moveTo(20f * k, 0f)
+                    lineTo(40f * k, 8f * k)
+                    lineTo(40f * k, 24f * k)
+                    cubicTo(40f * k, 34.6f * k, 31.4f * k, 43.4f * k, 20f * k, 47.6f * k)
+                    cubicTo(8.6f * k, 43.4f * k, 0f, 34.6f * k, 0f, 24f * k)
+                    lineTo(0f, 8f * k)
+                    close()
+                },
+                MomentShieldInner.copy(alpha = 0.35f),
+            )
+        }
+    }
+    Box(Modifier.size(d(64f)), contentAlignment = Alignment.Center) {
+        Text(level, style = publicText(18f * scale, Color.White, PublicBold), maxLines = 1)
+    }
+}
+

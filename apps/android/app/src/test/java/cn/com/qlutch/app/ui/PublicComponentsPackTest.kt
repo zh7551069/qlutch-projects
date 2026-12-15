@@ -85,6 +85,44 @@ class PublicComponentsPackTest {
     }
 
     @Test
+    fun momentCardLocksTheFigmaSpec() {
+        val cards = source("PublicCards.kt")
+        val moment = cards.substring(cards.indexOf("internal fun MomentCard("), cards.indexOf("/** 互动行胶囊"))
+        assertTrue(moment.contains("MomentCardKind.Upgrade"))
+        assertTrue(moment.contains("MomentCardKind.Streak"))
+        assertTrue(cards.contains("0xFFFFF0EB"))
+        assertTrue(cards.contains("0xFFFFD8CC"))
+        assertTrue(cards.contains("0xFFFF6B4A"))
+        assertTrue(cards.contains("0xFF3B82F6"))
+        assertTrue(cards.contains("0xFF60A5FA"))
+        assertTrue(moment.contains("PublicRaster.HeartRed"))
+        assertTrue(moment.contains("PublicIcon.Heart"))
+        assertTrue(moment.contains("PublicIcon.AddReaction"))
+        assertTrue(cards.contains("internal enum class MomentCardKind"))
+        val sheetFile = source("PublicSheet.kt")
+        assertTrue(sheetFile.contains("internal fun MomentReactionSheet("))
+        assertFalse(cards.contains("PublicSheet("))
+        val ios = repo("apps/ios/Qlutch/UI/PublicCards.swift")
+        assertTrue(ios.contains("struct MomentCard"))
+        assertTrue(ios.contains("MomentCardKind"))
+        assertTrue(ios.contains("asset: .heartRed"))
+        assertTrue(repo("apps/ios/Qlutch/UI/PublicSheet.swift").contains("struct MomentReactionSheet"))
+        val library = source("PublicLibrary.kt")
+        assertTrue(library.contains("HeartRed(\"heart-red.png\")"))
+        assertTrue(library.contains("FaceSad(\"face-sad.png\")"))
+        assertTrue(library.contains("FaceStarEyes(\"face-stareyes.png\")"))
+        val phosphor = repo("apps/android/app/src/main/java/cn/com/qlutch/app/ui/PhosphorRegular.kt")
+        assertTrue(phosphor.contains("PhosphorIcon.Heart ->"))
+        val iosPhosphor = repo("apps/ios/Qlutch/UI/PhosphorRegular.swift")
+        assertTrue(iosPhosphor.contains("case .heart: return"))
+        val live = repo("apps/android/app/src/main/java/cn/com/qlutch/app/shell/LiveHomePage.kt")
+        assertTrue(live.contains("MomentCard("))
+        assertTrue(live.contains("MomentReactionSheet("))
+        val meHome = repo("apps/android/app/src/main/java/cn/com/qlutch/app/shell/MeHomePage.kt")
+        assertTrue(meHome.contains("MomentCard("))
+    }
+
+    @Test
     fun personCardLayoutsAndFreeCtaLabel() {
         assertEquals(280f, personCardWidth(PersonCardLayout.HorizontalCard), 0f)
         assertEquals(24f, 24f, 0f)
@@ -117,16 +155,16 @@ class PublicComponentsPackTest {
         assertFalse(resourceChipShowsBadge(false))
         assertTrue(resourceChipShowsBadge(true))
         assertEquals(
-            listOf("Friends", "Coins", "Streak", "StreakZero", "Live"),
+            listOf("Friends", "Coins", "Streak", "StreakZero", "Egg", "Live", "Score"),
             ResourceChipKind.entries.map { it.name },
         )
         val library = source("PublicLibrary.kt")
         assertTrue(library.contains("icon: (@Composable () -> Unit)? = null"))
-        assertFalse(library.contains("Egg"))
+        assertTrue(library.contains("ResourceChipKind.Egg"))
         val ios = repo("apps/ios/Qlutch/UI/PublicLibrary.swift")
         assertTrue(ios.contains("func resourceChipResolvedKind"))
         assertTrue(ios.contains("func resourceChipShowsBadge"))
-        assertFalse(ios.contains("case Egg"))
+        assertTrue(ios.contains("case Egg = \"彩蛋\""))
         val chrome = repo("apps/android/app/src/main/java/cn/com/qlutch/app/shell/ShellChrome.kt")
         assertTrue(chrome.contains("fun LiveChip"))
         assertTrue(chrome.contains("fun CooldownChip"))

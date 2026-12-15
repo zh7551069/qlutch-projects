@@ -1,5 +1,7 @@
 package cn.com.qlutch.app.shell
 
+import cn.com.qlutch.app.ui.PublicRaster
+
 /**
  * Live home copy and local transitions. Experience stays 0 until scoring is locked.
  * Preview coins, cooldown, and the score chip number are not account values.
@@ -7,7 +9,8 @@ package cn.com.qlutch.app.shell
 internal object LiveHomeRules {
     const val experience = 0
     const val onlineDemo = "1,284 位网友在线"
-    const val startChallenge = "发起线上挑战"
+    /** 小周：线上好友昵称（占位，接真实数据后替换）。 */
+    const val startChallenge = "挑战小周"
     const val acceptInvite = "接受邀约"
     const val emptyStudyTitle = "和好友一起学"
     const val emptyStudySub = "一起学习，一起进步"
@@ -23,7 +26,8 @@ internal object LiveHomeRules {
     fun experienceText(): String = "$experience 经验"
 
     /** No egg-count field. The chip stays, and the number stays empty. */
-    fun eggText(): String = ""
+    /** 彩蛋无后端字段：芯片默认显示 0。 */
+    fun eggText(): String = "0"
 
     /** No cooldown field on the current paths. Never fall back to the picture "2". */
     fun cooldownText(): String = ""
@@ -31,8 +35,8 @@ internal object LiveHomeRules {
     /** Null when GET /v1/home failed. Never substitute the picture 796. */
     fun coinsText(coins: Long?): String = if (coins == null || coins < 0) "" else coins.toString()
 
-    /** No score field. The slot stays, and the picture 160 is not shown as a score. */
-    fun scoreText(): String = ""
+    /** No score field: the card chip shows a default 0. */
+    fun scoreText(): String = "0"
 
     fun nextOpponent(current: Opponent): Opponent = when (current) {
         Opponent.Zhou -> Opponent.Zhe
@@ -96,8 +100,11 @@ internal object LiveHomeRules {
         LiveEvent("阿哲", "10 天前", "连续学习 1 天！", ""),
     )
 
-    /** Local like count on the expanded card. It is not an account write. */
-    fun localLikeCount(expanded: Boolean): String = if (expanded) "1" else ""
+    /** 本地点赞计数（非账号写入）。 */
+    fun localLikeCount(liked: Boolean): String = if (liked) "1" else ""
+
+    /** 表情弹框可选项：先只配已有的两个表情，后续补充。 */
+    val reactionOptions = listOf(PublicRaster.FaceSad, PublicRaster.FaceStarEyes)
 }
 
 internal enum class Opponent { Zhou, Zhe }
@@ -129,12 +136,4 @@ internal object LiveArt {
     const val rank2 = "75cbf8b3364b2701a0feba03deb1e4789b2bc61c"
     const val rank3 = "324f25ebe1da59023e4673fd8fbd5fd999c27084"
     const val league = "db5b031e4f6b4f50374a9fdcbc3edd2837e6d38d"
-    val reactions = listOf(
-        "fe0353d1bbba4b1d56d5f01414a80bdeb0f1a8a7",
-        "26f21c5dae331c69acabbe21ada586210ebf6f1b",
-        "902136a9e18a3143e2e1f7e61f2384610e0af77e",
-        "6cb7e852d4a6234c2523a0aa3545ed509c7d7f72",
-        "00b65c912a50ffa97169fafb4f40c9290ee2b985",
-        "2cba1926614370295675e6cf4627f8d82f96ba6e",
-    )
 }

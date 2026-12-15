@@ -50,6 +50,11 @@ func knowledgePackMeta(_ count: Int) -> String { "\(count) 考点" }
 
 enum PublicRaster: String {
     case coin, gamepad, joystick, sprout
+    case egg, flame, star
+    case heartRed = "heart-red"
+    case faceSad = "face-sad"
+    case faceStarEyes = "face-stareyes"
+    case flameZero = "flame-zero"
     case studyGroup = "study-group"
     case chatBubbles = "chat-bubbles"
     case histChat = "hist-chat"
@@ -93,7 +98,15 @@ func publicRasterUIImage(_ name: String) -> UIImage? {
     return UIImage(named: name)
 }
 
-enum PublicIcon { case Back, Close, Menu, Plus, Search, Chevron, More, Edit, People, Flame, Settings, Message, Note, Bell, Share, Camera }
+enum PublicIcon { case Back, Close, Menu, Plus, Search, Chevron, More, Edit, People, Flame, Settings, Message, Note, Bell, Share, Camera, Refresh, Heart, AddReaction }
+
+/// 动态卡「添加表情」线性图标（figma 动态卡 svgs/1o0l39j + hicedd，18/15 grid，stroke 1.5）。
+private let MomentAddArcD =
+    "M 16.7183 9.45002 C 16.5819 10.9775 16.0093 12.4335 15.0688 13.6448 C 14.1282 14.8561 12.8594 15.7715 11.4133 16.282 C 9.96719 16.7925 8.40489 16.8767 6.91236 16.5244 C 5.41982 16.1722 4.05998 15.3983 2.99479 14.2951 C 1.9296 13.1919 1.20394 11.8057 0.904251 10.3017 C 0.604561 8.79781 0.743461 7.23932 1.3044 5.81209 C 1.86535 4.38482 2.8247 3.14885 4.06821 2.25139 C 5.31172 1.35392 6.78697 0.832765 8.31829 0.750015"
+private let MomentAddFaceD =
+    "M 0.750122 11.95 C 1.12882 12.549 1.65292 13.0424 2.27363 13.3843 C 2.89433 13.7263 3.59143 13.9056 4.30013 13.9056 C 5.00873 13.9056 5.70593 13.7263 6.32663 13.3843 C 6.94733 13.0424 7.47143 12.549 7.85013 11.95 M 1.35012 7.75 L 1.36012 7.75 M 6.36013 7.75 L 6.37013 7.75"
+private let MomentAddPlusD =
+    "M 10.8501 0.75 L 10.8501 6.75 M 7.85013 3.75 L 13.8501 3.75"
 
 let CircleIconEdge = Color(red: 230 / 255, green: 231 / 255, blue: 233 / 255)
 let CircleIconBadge = Color(red: 255 / 255, green: 59 / 255, blue: 48 / 255)
@@ -136,6 +149,19 @@ struct PublicIconMark: View {
             case .Bell: circleIconDraw(context, .Bell, tint, size)
             case .Share: circleIconDraw(context, .Share, tint, size)
             case .Camera: circleIconDraw(context, .Camera, tint, size)
+            case .Refresh: phosphorFill(context, .arrowsClockwise, tint, size)
+            case .Heart: phosphorFill(context, .heart, tint, size)
+            case .AddReaction:
+                let stroke = StrokeStyle(lineWidth: s * 1.95 / 24, lineCap: .round, lineJoin: .round)
+                var arcContext = context
+                arcContext.translateBy(x: 0.35 * s / 24, y: 0.35 * s / 24)
+                arcContext.stroke(phosphorOutline(MomentAddArcD, sx: s * 1.2941 / 24, sy: s * 1.2941 / 24), with: .color(tint), style: stroke)
+                var faceContext = context
+                faceContext.translateBy(x: 5.82 * s / 24, y: 1.48 * s / 24)
+                faceContext.stroke(phosphorOutline(MomentAddFaceD, sx: s * 1.2978 / 24, sy: s * 1.2978 / 24), with: .color(tint), style: stroke)
+                var plusContext = context
+                plusContext.translateBy(x: 1.77 * s / 24, y: 0.33 * s / 24)
+                plusContext.stroke(phosphorOutline(MomentAddPlusD, sx: s * 1.2978 / 24, sy: s * 1.2978 / 24), with: .color(tint), style: stroke)
             }
         }
     }
@@ -458,7 +484,7 @@ struct SectionHeader: View {
     var body: some View {
         HStack {
             Text(title)
-                .font(qlutchFont("NotoSansSC-ExtraBold", 17 * scale))
+                .font(qlutchFont("NotoSansSC-SemiBold", 17 * scale))
                 .foregroundStyle(PublicTone.ink)
                 .lineLimit(1)
             Spacer(minLength: 8)
@@ -535,7 +561,7 @@ struct ActionButton<Icon: View>: View {
             HStack(spacing: 8 * scale) {
                 if showsIcon { icon().frame(width: iconSize * scale, height: iconSize * scale) }
                 Text(label)
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                    .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
                     .foregroundStyle(textColor)
                     .lineLimit(1)
             }
@@ -594,7 +620,9 @@ enum ResourceChipKind: String {
     case Coins = "金币"
     case Streak = "连续"
     case StreakZero = "连续为零"
+    case Egg = "彩蛋"
     case Live = "Live"
+    case Score = "战绩"
 }
 
 /// Kind stays on the caller's choice. A value of "0" does not switch Streak to StreakZero.
@@ -627,7 +655,7 @@ struct ResourceChip<Icon: View>: View {
             HStack(spacing: 4 * scale) {
                 icon().frame(width: 24 * scale, height: 24 * scale)
                 Text(value)
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 13 * scale))
+                    .font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
                     .foregroundStyle(PublicTone.ink)
                     .lineLimit(1)
             }
@@ -658,9 +686,11 @@ struct ChipGlyph: View {
         switch kind {
         case .Friends: PublicIconMark(icon: .People)
         case .Coins: PublicRasterImage(asset: .coin)
-        case .Streak: PublicIconMark(icon: .Flame, tint: PublicTone.ink)
-        case .StreakZero: PublicIconMark(icon: .Flame, tint: PublicTone.muted)
-        case .Live: PublicRasterImage(asset: .gamepad)
+        case .Streak: PublicRasterImage(asset: .flame)
+        case .StreakZero: PublicRasterImage(asset: .flameZero)
+        case .Egg: PublicRasterImage(asset: .egg)
+        case .Live: PublicRasterImage(asset: .joystick)
+        case .Score: PublicRasterImage(asset: .star)
         }
     }
 }

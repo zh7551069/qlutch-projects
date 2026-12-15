@@ -28,6 +28,9 @@ struct MeHomePage: View {
     @State private var schoolQuery = ""
     @State private var languageQuery = ""
     @State private var phoneDraft = ""
+    @State private var momentLiked: [Bool] = [false, false]
+    @State private var momentPicked: [PublicRaster?] = [nil, nil]
+    @State private var momentSheetFor = -1
     @State private var emailDraft = ""
     @State private var noteDraft = ""
     @State private var gradePick = ""
@@ -74,7 +77,7 @@ struct MeHomePage: View {
         }
     }
 
-    private func ink(_ text: String, _ weight: String = "NotoSansSC-SemiBold", _ size: CGFloat = 16) -> some View {
+    private func ink(_ text: String, _ weight: String = "NotoSansSC-Medium", _ size: CGFloat = 16) -> some View {
         Text(text).font(qlutchFont(weight, size * MeHomeRules.typeScale(typeSize))).foregroundStyle(ShellTone.ink)
     }
     private func muted(_ text: String, _ size: CGFloat = 13) -> some View {
@@ -99,7 +102,7 @@ struct MeHomePage: View {
     private var rootBody: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                ink(account.nickname, "NotoSansSC-ExtraBold", 22)
+                ink(account.nickname, "NotoSansSC-SemiBold", 22)
                 Spacer()
                 IconButton(mark: "⌕") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
                 IconButton(mark: "铃") { place = .notice }
@@ -108,7 +111,7 @@ struct MeHomePage: View {
             HStack {
                 zooFace(account.avatarSlug, 72).onTapGesture { place = .edit }
                 VStack(alignment: .leading) {
-                    if !MeHomeRules.headerSchoolLine().isEmpty { ink(MeHomeRules.headerSchoolLine(), "NotoSansSC-SemiBold", 13) }
+                    if !MeHomeRules.headerSchoolLine().isEmpty { ink(MeHomeRules.headerSchoolLine(), "NotoSansSC-Medium", 13) }
                     if !MeHomeRules.headerFollowLine().isEmpty { muted(MeHomeRules.headerFollowLine()) }
                 }
             }
@@ -122,7 +125,7 @@ struct MeHomePage: View {
                     Button { tab = item } label: {
                         VStack(spacing: 6) {
                             Text(MeHomeRules.tabs[index])
-                                .font(qlutchFont(tab == item ? "NotoSansSC-ExtraBold" : "NotoSansSC-Regular", 15 * MeHomeRules.typeScale(typeSize)))
+                                .font(qlutchFont(tab == item ? "NotoSansSC-SemiBold" : "NotoSansSC-Regular", 15 * MeHomeRules.typeScale(typeSize)))
                                 .foregroundStyle(tab == item ? ShellTone.ink : ShellTone.muted)
                             Capsule().fill(tab == item ? ShellTone.brand : Color.clear).frame(width: 18, height: 3)
                         }
@@ -140,11 +143,11 @@ struct MeHomePage: View {
         .padding(.horizontal, 16)
     }
 
-    private var activityTab: some View {
+    @ViewBuilder private var activityTab: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
-                ink("邀请好友", "NotoSansSC-ExtraBold", 16)
-                ink("1,000", "NotoSansSC-ExtraBold", 28)
+                ink("邀请好友", "NotoSansSC-SemiBold", 16)
+                ink("1,000", "NotoSansSC-SemiBold", 28)
                 muted("每次邀请一位好友，即可获得 1,000 枚免费金币")
                 ShellPrimaryButton(label: "邀请好友") { ShareFlowCenter.shared.openInvite() }
             }
@@ -153,17 +156,17 @@ struct MeHomePage: View {
             .background(ShellTone.mint)
             .clipShape(RoundedRectangle(cornerRadius: 18))
             HStack {
-                ink("好友（1）", "NotoSansSC-ExtraBold", 17)
+                ink("好友（1）", "NotoSansSC-SemiBold", 17)
                 Spacer()
                 Button("查看全部") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted).buttonStyle(.plain)
             }
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     ShellAsset(name: "742500dca9c0576cf9cc83fb6cdced388988a72e", crop: true).frame(width: 36, height: 36).clipShape(Circle())
-                    ink("阿哲", "NotoSansSC-ExtraBold", 15)
+                    ink("阿哲", "NotoSansSC-SemiBold", 15)
                 }
                 Button("开打") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 14)).foregroundStyle(ShellTone.ink)
+                    .font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.ink)
                     .frame(maxWidth: .infinity).frame(height: 36)
                     .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
                     .buttonStyle(.plain)
@@ -172,46 +175,74 @@ struct MeHomePage: View {
             .frame(width: 168, alignment: .leading)
             .background(Color.white)
             .clipShape(RoundedRectangle(cornerRadius: 18))
-            Button("排行榜") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(ShellTone.ink).buttonStyle(.plain)
+            Button("排行榜") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink).buttonStyle(.plain)
+        }
+        VStack(alignment: .leading, spacing: 6) {
+            Text("动态").font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
+            ForEach(Array(MeHomeRules.moments.enumerated()), id: \.offset) { index, moment in
+                MomentCard(
+                    name: moment.name,
+                    time: moment.whenLabel,
+                    text: moment.title,
+                    kind: moment.mark.isEmpty ? .Streak : .Upgrade,
+                    level: moment.mark,
+                    liked: momentLiked[index],
+                    likeCount: LiveHomeRules.localLikeCount(momentLiked[index]),
+                    reactions: momentPicked[index].map { [MomentReaction(asset: $0, count: "1")] } ?? [],
+                    onLike: { momentLiked[index].toggle() },
+                    onAddReaction: { momentSheetFor = index },
+                    avatar: { ShellAsset(name: LiveHomeRules.portrait(moment.name), crop: true) }
+                )
+            }
+        }
+        if momentSheetFor >= 0 {
+            MomentReactionSheet(
+                reactions: LiveHomeRules.reactionOptions,
+                onDismiss: { momentSheetFor = -1 },
+                onPick: { asset in
+                    momentPicked[momentSheetFor] = asset
+                    momentSheetFor = -1
+                }
+            )
         }
     }
 
     private var dataTab: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading) {
-                ink("7", "NotoSansSC-ExtraBold", 36).foregroundStyle(ShellTone.brand)
-                ink("老兵", "NotoSansSC-ExtraBold", 16)
+                ink("7", "NotoSansSC-SemiBold", 36).foregroundStyle(ShellTone.brand)
+                ink("老兵", "NotoSansSC-SemiBold", 16)
                 muted("等级 7")
-                Text(MeHomeRules.experienceText()).font(qlutchFont("NotoSansSC-ExtraBold", 16)).foregroundStyle(ShellTone.mintLine)
+                Text(MeHomeRules.experienceText()).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.mintLine)
             }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 20))
             HStack {
                 VStack(alignment: .leading) {
-                    ink(MeHomeRules.coinsText(account.coins), "NotoSansSC-ExtraBold", 22)
+                    ink(MeHomeRules.coinsText(account.coins), "NotoSansSC-SemiBold", 22)
                     muted("金币")
                 }
                 Spacer()
-                Button("商店") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-ExtraBold", 14)).foregroundStyle(.white)
+                Button("商店") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(.white)
                     .padding(.horizontal, 16).padding(.vertical, 8).background(ShellTone.button).clipShape(Capsule()).buttonStyle(.plain)
             }
             .padding(16).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 20))
             Button { TopToastCenter.shared.showCapsule(ShellCopy.pending) } label: {
                 VStack(alignment: .leading) {
-                    ink("新芽联赛", "NotoSansSC-ExtraBold", 16)
+                    ink("新芽联赛", "NotoSansSC-SemiBold", 16)
                     muted("剩余 6 天")
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(16).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 20))
             }.buttonStyle(.plain)
             HStack {
-                ink("萌宠图鉴", "NotoSansSC-ExtraBold", 17)
+                ink("萌宠图鉴", "NotoSansSC-SemiBold", 17)
                 Spacer()
                 Button("查看全部") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.buttonStyle(.plain).foregroundStyle(ShellTone.muted)
             }
-            ink("热门收藏", "NotoSansSC-ExtraBold", 17)
+            ink("热门收藏", "NotoSansSC-SemiBold", 17)
             ForEach(MeHomeRules.favorites, id: \.name) { item in
-                HStack { ink(item.name, "NotoSansSC-ExtraBold", 15); Spacer(); muted(item.days) }
+                HStack { ink(item.name, "NotoSansSC-SemiBold", 15); Spacer(); muted(item.days) }
                     .padding(14).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 14))
             }
-            ink("徽章", "NotoSansSC-ExtraBold", 17)
+            ink("徽章", "NotoSansSC-SemiBold", 17)
             ForEach(MeHomeRules.badges, id: \.name) { item in
                 HStack { ink(item.name); Spacer(); if !item.detail.isEmpty { muted(item.detail) } }
                     .padding(14).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 14))
@@ -258,13 +289,13 @@ struct MeHomePage: View {
     private func noticeRow(_ name: String, _ body: String, _ action: String, _ time: String) -> some View {
         HStack {
             VStack(alignment: .leading) {
-                ink(name, "NotoSansSC-ExtraBold", 15)
+                ink(name, "NotoSansSC-SemiBold", 15)
                 muted(body)
                 if !time.isEmpty { muted(time, 12) }
             }
             Spacer()
             if !action.isEmpty {
-                Button(action) { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-ExtraBold", 13)).foregroundStyle(.white)
+                Button(action) { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(.white)
                     .padding(.horizontal, 12).padding(.vertical, 8).background(ShellTone.button).clipShape(Capsule()).buttonStyle(.plain)
             }
         }.padding(.horizontal, 16)
@@ -279,7 +310,7 @@ struct MeHomePage: View {
             editRow("国家", "") { sheet = .country }
             editRow("学校", "") { sheet = .school }
             editRow("年级", "") { sheet = .grade }
-            Button("移除教育信息") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(Color(red: 0.89, green: 0.23, blue: 0.18)).padding(.horizontal, 16).buttonStyle(.plain)
+            Button("移除教育信息") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-Medium", 15)).foregroundStyle(Color(red: 0.89, green: 0.23, blue: 0.18)).padding(.horizontal, 16).buttonStyle(.plain)
             HStack {
                 ink("私密主页")
                 Spacer()
@@ -304,7 +335,7 @@ struct MeHomePage: View {
             nav("设置") { place = .root }
             VStack(alignment: .leading, spacing: 4) {
                 muted("当前方案", 12)
-                ink("基础版", "NotoSansSC-ExtraBold", 18)
+                ink("基础版", "NotoSansSC-SemiBold", 18)
                 ink("知识卡、知识包和测验不限量", "NotoSansSC-Regular", 14)
                 ink("测验中失去 15 颗专注心，会进入 10 分钟冷却", "NotoSansSC-Regular", 14)
                 ink("每日 AI 建议和加题次数有限", "NotoSansSC-Regular", 14)
@@ -354,9 +385,9 @@ struct MeHomePage: View {
         VStack(alignment: .leading, spacing: 12) {
             nav("联系我们") { place = .settings }
             muted("我们很想听到你的声音。欢迎把反馈、问题或建议发给我们。").padding(.horizontal, 16)
-            ink("你的邮箱", "NotoSansSC-SemiBold", 14).padding(.horizontal, 16)
+            ink("你的邮箱", "NotoSansSC-Medium", 14).padding(.horizontal, 16)
             ShellSearchField(placeholder: "请输入邮箱地址", text: $emailDraft).padding(.horizontal, 16)
-            ink("你的留言", "NotoSansSC-SemiBold", 14).padding(.horizontal, 16)
+            ink("你的留言", "NotoSansSC-Medium", 14).padding(.horizontal, 16)
             ShellSearchField(placeholder: "把你想说的写在这里…", text: $noteDraft).padding(.horizontal, 16)
             ShellPrimaryButton(label: "发送留言") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.padding(.horizontal, 16)
         }
@@ -388,7 +419,7 @@ struct MeHomePage: View {
     }
 
     private func info(_ title: String, _ value: String) -> some View {
-        HStack { muted(title, 14); Spacer(); ink(value, "NotoSansSC-SemiBold", 14) }.padding(.horizontal, 16).padding(.vertical, 6)
+        HStack { muted(title, 14); Spacer(); ink(value, "NotoSansSC-Medium", 14) }.padding(.horizontal, 16).padding(.vertical, 6)
     }
 
     private var creatorBody: some View {
@@ -421,12 +452,12 @@ struct MeHomePage: View {
             securityRow("手机", account.regionCode, "修改或移除") { sheet = .phone }
             if !bound {
                 securityRow("邮箱", "还没有邮箱", "添加") { sheet = .addEmail }
-                Button("修改") { place = .securityBound }.font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.brand).padding(.horizontal, 16).buttonStyle(.plain)
+                Button("修改") { place = .securityBound }.font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(ShellTone.brand).padding(.horizontal, 16).buttonStyle(.plain)
                 securityRow("密码", "请先添加邮箱", "") { sheet = .addPassword }
             } else {
                 securityRow("邮箱", "", "修改") { sheet = .editEmail }
                 securityRow("密码", "", "添加") { sheet = .addPassword }
-                Button("修改密码") { sheet = .changePassword }.font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.brand).padding(.horizontal, 16).buttonStyle(.plain)
+                Button("修改密码") { sheet = .changePassword }.font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(ShellTone.brand).padding(.horizontal, 16).buttonStyle(.plain)
             }
             muted("社交账号").padding(.horizontal, 16)
             securityRow("Google", "", "绑定") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
@@ -442,7 +473,7 @@ struct MeHomePage: View {
                     if !value.isEmpty { muted(value) }
                 }
                 Spacer()
-                if !action.isEmpty { Text(action).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.brand) }
+                if !action.isEmpty { Text(action).font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(ShellTone.brand) }
             }.padding(.horizontal, 16).padding(.vertical, 10)
         }.buttonStyle(.plain)
     }
@@ -450,12 +481,12 @@ struct MeHomePage: View {
     private var deleteBody: some View {
         VStack(alignment: .leading, spacing: 12) {
             nav("删除账号") { place = .settings }
-            ink("删除你的账号", "NotoSansSC-ExtraBold", 20).padding(.horizontal, 16)
+            ink("删除你的账号", "NotoSansSC-SemiBold", 20).padding(.horizontal, 16)
             muted("确定要删除账号吗？这将移除全部知识卡和全部知识包。").padding(.horizontal, 16)
-            ink("请输入「删除我的账号」以确认", "NotoSansSC-SemiBold", 14).padding(.horizontal, 16)
+            ink("请输入「删除我的账号」以确认", "NotoSansSC-Medium", 14).padding(.horizontal, 16)
             ShellSearchField(placeholder: "删除我的账号", text: $deleteText).padding(.horizontal, 16)
             Text("删除账号")
-                .font(qlutchFont("NotoSansSC-ExtraBold", 17))
+                .font(qlutchFont("NotoSansSC-SemiBold", 17))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
@@ -470,7 +501,7 @@ struct MeHomePage: View {
         HStack {
             Button(action: back) { Text("‹").font(.system(size: 28)).foregroundStyle(ShellTone.ink).frame(width: 40, height: 40) }.buttonStyle(.plain)
             Spacer()
-            ink(title, "NotoSansSC-ExtraBold", 17)
+            ink(title, "NotoSansSC-SemiBold", 17)
             Spacer()
             Color.clear.frame(width: 40, height: 40)
         }
@@ -579,7 +610,7 @@ struct MeHomePage: View {
         VStack(alignment: .leading, spacing: 8) {
             ShellSearchField(placeholder: placeholder, text: query)
             ForEach(rows, id: \.self) { row in
-                Button(row) { sheet = .none }.font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink).frame(maxWidth: .infinity, alignment: .leading).buttonStyle(.plain)
+                Button(row) { sheet = .none }.font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(ShellTone.ink).frame(maxWidth: .infinity, alignment: .leading).buttonStyle(.plain)
             }
         }
     }
@@ -590,7 +621,7 @@ struct MeHomePage: View {
             ForEach(MeHomeRules.filterSchools(schoolQuery), id: \.name) { school in
                 Button { sheet = .none } label: {
                     VStack(alignment: .leading) {
-                        ink(school.name, "NotoSansSC-ExtraBold", 16)
+                        ink(school.name, "NotoSansSC-SemiBold", 16)
                         muted(school.address)
                         Text(school.classmates).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.classmate)
                     }.frame(maxWidth: .infinity, alignment: .leading)
@@ -634,7 +665,7 @@ struct MeHomePage: View {
         VStack(alignment: .leading, spacing: 8) {
             muted("请输入新的手机号。我们会发一条验证码到你的手机，用来确认这是你的号码。")
             HStack {
-                if !account.regionCode.isEmpty { ink(account.regionCode, "NotoSansSC-ExtraBold", 16) }
+                if !account.regionCode.isEmpty { ink(account.regionCode, "NotoSansSC-SemiBold", 16) }
                 ShellSearchField(placeholder: "", text: $phoneDraft)
                 Button("×") { phoneDraft = "" }.buttonStyle(.plain)
             }
@@ -646,7 +677,7 @@ struct MeHomePage: View {
 
     private var addEmailSheet: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ink("邮箱地址", "NotoSansSC-SemiBold", 14)
+            ink("邮箱地址", "NotoSansSC-Medium", 14)
             ShellSearchField(placeholder: "请输入邮箱", text: $emailDraft)
             ShellPrimaryButton(label: "发送确认链接") { sheet = .emailSent }
         }
@@ -655,7 +686,7 @@ struct MeHomePage: View {
     private var editEmailSheet: some View {
         VStack(alignment: .leading, spacing: 8) {
             muted("当前邮箱地址")
-            ink("新邮箱地址", "NotoSansSC-SemiBold", 14)
+            ink("新邮箱地址", "NotoSansSC-Medium", 14)
             ShellSearchField(placeholder: "请输入新邮箱", text: $emailDraft)
             ShellPrimaryButton(label: "发送确认链接") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
         }
@@ -672,16 +703,16 @@ struct MeHomePage: View {
         VStack(alignment: .leading, spacing: 8) {
             muted(changing ? "请输入当前密码，并设置新密码。" : "设置密码后，也可以用邮箱登录。")
             if changing {
-                ink("当前密码", "NotoSansSC-SemiBold", 14)
+                ink("当前密码", "NotoSansSC-Medium", 14)
                 ShellSearchField(placeholder: "请输入当前密码", text: $noteDraft)
                 Button("我忘记了密码") { sheet = .forgotPassword }.foregroundStyle(ShellTone.brand).buttonStyle(.plain)
-                ink("新密码", "NotoSansSC-SemiBold", 14)
+                ink("新密码", "NotoSansSC-Medium", 14)
                 ShellSearchField(placeholder: "请输入新密码", text: $phoneDraft)
                 ShellPrimaryButton(label: "更新") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
             } else {
                 muted("请输入密码")
                 ShellSearchField(placeholder: "请输入密码", text: $phoneDraft)
-                ink("确认密码", "NotoSansSC-SemiBold", 14)
+                ink("确认密码", "NotoSansSC-Medium", 14)
                 ShellSearchField(placeholder: "请再输入一次", text: $noteDraft)
                 ShellPrimaryButton(label: "添加") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
                 Button("修改密码") { sheet = .changePassword }.foregroundStyle(ShellTone.brand).buttonStyle(.plain)

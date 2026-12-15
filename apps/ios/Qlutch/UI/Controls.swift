@@ -34,7 +34,7 @@ struct PrimaryButton: View {
         } else {
             Button(action: { if enabled { action() } }) {
                 Text(label)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(QlutchTone.white)
                     .frame(maxWidth: .infinity)
                     .frame(height: 50)
@@ -118,12 +118,12 @@ struct PromptRow: View {
             avatar
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 22))
+                    .font(qlutchFont("NotoSansSC-SemiBold", 22))
                     .foregroundStyle(QlutchTone.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let subtitle {
                     Text(subtitle)
-                        .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                        .font(qlutchFont("NotoSansSC-Medium", 16))
                         .foregroundStyle(QlutchTone.slate)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -159,7 +159,7 @@ struct ChoiceRow: View {
                         .foregroundStyle(QlutchTone.ink)
                 }
                 Text(label)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(QlutchTone.ink)
             }
             .frame(maxWidth: .infinity)
@@ -201,7 +201,7 @@ struct OtpCells: View {
                 let char = index < code.count ? String(code[code.index(code.startIndex, offsetBy: index)]) : ""
                 let focused = code.count == index
                 Text(char)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 22))
+                    .font(qlutchFont("NotoSansSC-Medium", 22))
                     .foregroundStyle(QlutchTone.ink)
                     .frame(width: 48, height: 56)
                     .background(QlutchTone.white)
@@ -331,7 +331,7 @@ struct ClosedChannel: View {
                         .frame(width: 24, height: 24)
                 } else if mark == "支" {
                     Text("支")
-                        .font(qlutchFont("NotoSansSC-ExtraBold", 14))
+                        .font(qlutchFont("NotoSansSC-SemiBold", 14))
                         .foregroundStyle(QlutchTone.white)
                         .frame(width: 24, height: 24)
                         .background(QlutchTone.alipay)
@@ -340,7 +340,7 @@ struct ClosedChannel: View {
                     Circle().fill(Color(red: 0.13, green: 0.77, blue: 0.37)).frame(width: 16, height: 16)
                 }
                 Text(label)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(QlutchTone.ink)
             }
             .frame(maxWidth: .infinity)
@@ -453,7 +453,7 @@ struct PhoneField: View {
             Button(action: onRegion) {
                 HStack(spacing: 6) {
                     FlagMark(hongKong: hongKong)
-                    Text(region).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(QlutchTone.ink)
+                    Text(region).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(QlutchTone.ink)
                     Image(systemName: "chevron.down").font(.system(size: 10)).foregroundStyle(QlutchTone.ink)
                 }
             }
@@ -477,7 +477,7 @@ struct LanguageChip: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: "globe").font(.system(size: 14)).foregroundStyle(QlutchTone.ink)
-                Text(label).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(QlutchTone.ink)
+                Text(label).font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(QlutchTone.ink)
                 Image(systemName: "chevron.down").font(.system(size: 10)).foregroundStyle(QlutchTone.ink)
             }
             .padding(.horizontal, 14)
@@ -502,7 +502,7 @@ struct OptionSheet<Rows: View>: View {
             onClose: onClose,
             title: AnyView(
                 Text(title)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 17))
+                    .font(qlutchFont("NotoSansSC-Medium", 17))
                     .foregroundStyle(QlutchTone.ink)
                     .frame(maxWidth: .infinity, alignment: .center)
             )

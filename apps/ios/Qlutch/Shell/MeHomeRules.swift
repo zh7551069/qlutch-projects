@@ -65,6 +65,19 @@ enum MeHomeRules {
     static let deleteGreen = 147
     static let deleteBlue = 176
     static let tabs = ["动态", "数据", "知识包", "学校"]
+
+    /// 动态 tab 底部活动卡占位数据（接真实数据后替换）。
+    struct Moment {
+        let name: String
+        let whenLabel: String
+        let title: String
+        let mark: String
+    }
+
+    static let moments: [Moment] = [
+        Moment(name: "林小夏", whenLabel: "昨天", title: "升到 6 级！", mark: "6"),
+        Moment(name: "小周", whenLabel: "昨天", title: "连续学习 2 天！", mark: ""),
+    ]
     static let avatarSlugs = ["lion", "tiger", "panda", "elephant", "giraffe", "zebra", "penguin", "monkey", "hippo", "flamingo"]
     static let avatarLabels = ["狮子", "老虎", "熊猫", "大象", "长颈鹿", "斑马", "企鹅", "猴子", "河马", "火烈鸟"]
 

@@ -38,6 +38,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
 
 /**
  * Full-screen scrim and bottom sheet from「01 遮罩与底部半弹」.
@@ -388,3 +393,44 @@ private fun Modifier.sheetShadows(shape: Shape, scale: Float): Modifier = this
             alpha = PublicSheetSpec.HAIRLINE_ALPHA,
         ),
     )
+
+/**
+ * 添加表情半屏弹框（复用 PublicSheet）：横排可选表情，点选回传 [onPick]。
+ * [reactions] 为可选项（先只配已有表情）。
+ */
+@Composable
+internal fun MomentReactionSheet(
+    reactions: List<PublicRaster>,
+    onDismiss: () -> Unit,
+    onPick: (PublicRaster) -> Unit,
+    scale: Float = 1f,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    PublicSheet(
+        onDismiss = onDismiss,
+        title = { Text("添加表情", style = publicText(16f * scale, PublicTone.ink, PublicBold)) },
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = d(16f), vertical = d(8f)),
+            horizontalArrangement = Arrangement.spacedBy(d(12f)),
+        ) {
+            reactions.forEach { asset ->
+                Box(
+                    Modifier
+                        .size(d(48f))
+                        .clip(RoundedCornerShape(d(24f)))
+                        .background(PublicTone.white)
+                        .border(d(1.5f), PublicTone.line, RoundedCornerShape(d(24f)))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { onPick(asset) },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PublicRasterImage(asset, Modifier.size(d(32f)))
+                }
+            }
+        }
+    }
+}

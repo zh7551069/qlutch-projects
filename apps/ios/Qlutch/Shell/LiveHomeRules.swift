@@ -41,20 +41,13 @@ enum LiveArt {
     static let rank2 = "75cbf8b3364b2701a0feba03deb1e4789b2bc61c"
     static let rank3 = "324f25ebe1da59023e4673fd8fbd5fd999c27084"
     static let league = "db5b031e4f6b4f50374a9fdcbc3edd2837e6d38d"
-    static let reactions = [
-        "fe0353d1bbba4b1d56d5f01414a80bdeb0f1a8a7",
-        "26f21c5dae331c69acabbe21ada586210ebf6f1b",
-        "902136a9e18a3143e2e1f7e61f2384610e0af77e",
-        "6cb7e852d4a6234c2523a0aa3545ed509c7d7f72",
-        "00b65c912a50ffa97169fafb4f40c9290ee2b985",
-        "2cba1926614370295675e6cf4627f8d82f96ba6e",
-    ]
 }
 
 enum LiveHomeRules {
     static let experience = 0
     static let onlineDemo = "1,284 位网友在线"
-    static let startChallenge = "发起线上挑战"
+    /// 小周：线上好友昵称（占位，接真实数据后替换）。
+    static let startChallenge = "挑战小周"
     static let acceptInvite = "接受邀约"
     static let emptyStudyTitle = "和好友一起学"
     static let emptyStudySub = "一起学习，一起进步"
@@ -68,13 +61,15 @@ enum LiveHomeRules {
     static let allTime = "全时"
 
     static func experienceText() -> String { "\(experience) 经验" }
-    static func eggText() -> String { "" }
+    /// 彩蛋无后端字段：芯片默认显示 0。
+    static func eggText() -> String { "0" }
     static func cooldownText() -> String { "" }
     static func coinsText(_ coins: Int?) -> String {
         guard let coins, coins >= 0 else { return "" }
         return "\(coins)"
     }
-    static func scoreText() -> String { "" }
+    /// 无战绩字段：卡片芯片默认显示 0。
+    static func scoreText() -> String { "0" }
 
     static func nextOpponent(_ current: Opponent) -> Opponent {
         current == .zhou ? .zhe : .zhou
@@ -143,5 +138,9 @@ enum LiveHomeRules {
         LiveEvent(name: "阿哲", whenLabel: "10 天前", title: "连续学习 1 天！", mark: ""),
     ]
 
-    static func localLikeCount(_ expanded: Bool) -> String { expanded ? "1" : "" }
+    /// 本地点赞计数（非账号写入）。
+    static func localLikeCount(_ liked: Bool) -> String { liked ? "1" : "" }
+
+    /// 表情弹框可选项：先只配已有的两个表情，后续补充。
+    static let reactionOptions: [PublicRaster] = [.faceSad, .faceStarEyes]
 }

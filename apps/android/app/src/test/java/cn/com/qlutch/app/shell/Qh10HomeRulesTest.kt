@@ -37,8 +37,8 @@ class Qh10HomeRulesTest {
         assertEquals("", MeHomeRules.coinsText(null))
         assertEquals("12", LiveHomeRules.coinsText(12))
         assertEquals("", LiveHomeRules.cooldownText())
-        assertEquals("", LiveHomeRules.eggText())
-        assertEquals("", LiveHomeRules.scoreText())
+        assertEquals("0", LiveHomeRules.eggText())
+        assertEquals("0", LiveHomeRules.scoreText())
         assertEquals("", MeHomeRules.headerSchoolLine())
         assertEquals("", MeHomeRules.headerFollowLine())
     }

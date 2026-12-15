@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,23 +39,39 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.com.qlutch.app.home.HomeArt
 import cn.com.qlutch.app.home.HomeDockMetrics
+import cn.com.qlutch.app.home.HomeRules
+import cn.com.qlutch.app.home.SavedStreak
 import cn.com.qlutch.app.ui.ChallengeCard
 import cn.com.qlutch.app.ui.ChallengeMode
+import cn.com.qlutch.app.ui.MomentCard
+import cn.com.qlutch.app.ui.MomentCardKind
+import cn.com.qlutch.app.ui.MomentReaction
+import cn.com.qlutch.app.ui.MomentReactionSheet
+import cn.com.qlutch.app.ui.PublicIcon
+import cn.com.qlutch.app.ui.PublicIconMark
+import cn.com.qlutch.app.ui.PublicRaster
+import cn.com.qlutch.app.ui.PublicRasterImage
+import cn.com.qlutch.app.ui.ResourceChip
+import cn.com.qlutch.app.ui.ResourceChipKind
 import cn.com.qlutch.app.ui.publicContentScale
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (String) -> Unit = {}) {
     var coins by remember { mutableStateOf<Long?>(null) }
+    var streak by remember { mutableStateOf(0) }
     var opponent by remember { mutableStateOf(Opponent.Zhou) }
     var span by remember { mutableStateOf(BoardSpan.Week) }
-    var expanded by remember { mutableIntStateOf(-1) }
+    val context = LocalContext.current
     val dock = HomeDockMetrics.footerHeight() + bottomInset
     DisposableEffect(accessToken) {
         val worker = Thread {
             val account = loadShellAccount(accessToken)
             Handler(Looper.getMainLooper()).post {
                 coins = account.coins
+                streak = SavedStreak.read(context, accessToken)
                 account.authMessage?.let(onAuthExpired)
             }
         }
@@ -69,51 +86,33 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = dock + 24.dp),
         ) {
-            ChipRow(coins) { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
+            ChipRow(coins, streak) { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
             MainCard(opponent, { opponent = LiveHomeRules.nextOpponent(opponent) }) { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
             OnlineChallenge { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
             RecommendBlock { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
             BoardBlock(span, { span = it }) { ShareFlowCenter.openFind() }
             StudyBlock { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
             LeagueRow { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
-            FeedBlock(expanded, { expanded = if (expanded == it) -1 else it })
+            FeedBlock()
         }
     }
 }
 
 @Composable
-private fun ChipRow(coins: Long?, onLive: () -> Unit) {
+private fun ChipRow(coins: Long?, streak: Int, onLive: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, alignment = Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconChip(LiveArt.egg, LiveHomeRules.eggText(), "彩蛋")
-        IconChip(LiveArt.coin, LiveHomeRules.coinsText(coins), "金币")
-        IconChip(LiveArt.torch, LiveHomeRules.cooldownText(), "冷却")
-        Box(rememberQuietClick(onLive)) {
-            IconChip(LiveArt.live, "Live", "Live")
-        }
-    }
-}
-
-@Composable
-private fun IconChip(art: String, label: String, description: String) {
-    Row(
-        Modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(ShellTone.white)
-            .border(1.5.dp, ShellTone.line, RoundedCornerShape(20.dp))
-            .padding(start = 6.dp, end = if (label.isEmpty()) 6.dp else 10.dp)
-            .semantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        ShellImage(art, Modifier.size(if (art == LiveArt.torch) 26.dp else 24.dp))
-        if (label.isNotEmpty()) {
-            Text(label, color = ShellTone.ink, fontFamily = shellBold, fontSize = 13.sp)
-        }
+        ResourceChip(ResourceChipKind.Egg, LiveHomeRules.eggText(), onClick = { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pendingDev) })
+        ResourceChip(ResourceChipKind.Coins, LiveHomeRules.coinsText(coins), onClick = { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pendingDev) })
+        ResourceChip(
+            if (streak > 0) ResourceChipKind.Streak else ResourceChipKind.StreakZero,
+            streak.toString(),
+            onClick = { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pendingDev) },
+        )
+        ResourceChip(ResourceChipKind.Live, "Live", onClick = onLive)
     }
 }
 
@@ -133,21 +132,7 @@ private fun MainCard(opponent: Opponent, onRefresh: () -> Unit, onStart: () -> U
                 Modifier.size(width = 142.dp, height = 24.dp).semantics { contentDescription = "Qlutch Live" },
             )
             Spacer(Modifier.weight(1f))
-            Row(
-                Modifier
-                    .height(36.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .border(1.5.dp, ShellTone.line, RoundedCornerShape(18.dp))
-                    .padding(start = 8.dp, end = 12.dp)
-                    .semantics { contentDescription = "战绩" },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ShellImage(LiveArt.star, Modifier.size(20.dp))
-                val score = LiveHomeRules.scoreText()
-                if (score.isNotEmpty()) {
-                    Text(score, color = ShellTone.ink, fontFamily = shellBold, fontSize = 14.sp)
-                }
-            }
+            ResourceChip(ResourceChipKind.Score, LiveHomeRules.scoreText(), onClick = {})
         }
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -171,7 +156,11 @@ private fun MainCard(opponent: Opponent, onRefresh: () -> Unit, onStart: () -> U
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(12.dp))
-        ShellPrimaryButton(LiveHomeRules.startChallenge, onStart)
+        ShellPrimaryButton(
+            LiveHomeRules.startChallenge,
+            onClick = onStart,
+            icon = { PublicRasterImage(PublicRaster.Joystick, Modifier.fillMaxSize()) },
+        )
     }
 }
 
@@ -192,7 +181,7 @@ private fun Fighter(name: String, art: String, refresh: Boolean, onRefresh: () -
                         .semantics { contentDescription = "刷新" },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("↻", color = ShellTone.ink, fontSize = 16.sp)
+                    PublicIconMark(PublicIcon.Refresh, Modifier.size(21.dp))
                 }
             }
         }
@@ -204,7 +193,7 @@ private fun Fighter(name: String, art: String, refresh: Boolean, onRefresh: () -
 @Composable
 private fun OnlineChallenge(onAccept: () -> Unit) {
     val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), horizontalAlignment = Alignment.Start) {
         Text(
             "线上挑战",
             color = ShellTone.ink,
@@ -397,49 +386,41 @@ private fun LeagueRow(onPending: () -> Unit) {
 }
 
 @Composable
-private fun FeedBlock(expanded: Int, onToggle: (Int) -> Unit) {
+private fun FeedBlock() {
+    val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
+    val liked = remember { mutableStateListOf(false, false, false, false) }
+    val picked = remember { mutableStateListOf<PublicRaster?>(null, null, null, null) }
+    var sheetFor by remember { mutableIntStateOf(-1) }
     Column(Modifier.padding(horizontal = 16.dp)) {
         Text("动态", color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp)
         Spacer(Modifier.height(10.dp))
         LiveHomeRules.events.forEachIndexed { index, event ->
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 10.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(ShellTone.white)
-                    .padding(14.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ShellImage(LiveHomeRules.portrait(event.name), Modifier.size(36.dp).clip(CircleShape), crop = true)
-                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                        Text(event.name, color = ShellTone.ink, fontFamily = shellBold, fontSize = 14.sp)
-                        if (event.whenLabel.isNotEmpty()) {
-                            Text(event.whenLabel, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 12.sp)
-                        }
-                    }
-                    if (event.mark.isNotEmpty()) {
-                        Text(event.mark, color = ShellTone.brand, fontFamily = shellBold, fontSize = 20.sp)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(event.title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("赞", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 13.sp, modifier = rememberQuietClick { onToggle(index) })
-                    val count = LiveHomeRules.localLikeCount(expanded == index)
-                    if (count.isNotEmpty()) {
-                        Text(count, color = ShellTone.muted, fontFamily = shellBold, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp))
-                    }
-                }
-                if (expanded == index) {
-                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        LiveArt.reactions.forEach { art ->
-                            ShellImage(art, Modifier.size(32.dp))
-                        }
-                    }
-                }
-            }
+            MomentCard(
+                name = event.name,
+                time = event.whenLabel,
+                body = event.title,
+                kind = if (event.mark.isNotEmpty()) MomentCardKind.Upgrade else MomentCardKind.Streak,
+                level = event.mark,
+                liked = liked[index],
+                likeCount = LiveHomeRules.localLikeCount(liked[index]),
+                reactions = picked[index]?.let { listOf(MomentReaction(it, "1")) } ?: emptyList(),
+                onLike = { liked[index] = !liked[index] },
+                onAddReaction = { sheetFor = index },
+                avatar = { ShellImage(LiveHomeRules.portrait(event.name), Modifier.fillMaxSize(), crop = true) },
+                modifier = Modifier.padding(bottom = 10.dp),
+                scale = scale,
+            )
         }
+    }
+    if (sheetFor >= 0) {
+        MomentReactionSheet(
+            reactions = LiveHomeRules.reactionOptions,
+            onDismiss = { sheetFor = -1 },
+            onPick = { asset ->
+                picked[sheetFor] = asset
+                sheetFor = -1
+            },
+            scale = scale,
+        )
     }
 }

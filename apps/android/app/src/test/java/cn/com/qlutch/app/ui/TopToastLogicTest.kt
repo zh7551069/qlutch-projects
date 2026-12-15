@@ -157,7 +157,7 @@ class TopToastLogicTest {
         assertTrue(ios.contains(TopToastLogic.X_PATH))
         assertTrue(ios.contains(TopToastLogic.WARNING_PATH))
         assertTrue(ios.contains("cubic-bezier") || ios.contains("0.2, 0.8, 0.2, 1"))
-        assertTrue(ios.contains("NotoSansSC-ExtraBold"))
+        assertTrue(ios.contains("NotoSansSC-SemiBold"))
         assertTrue(abs(TopToastLogic.APPEAR_MS - 240L) < 1)
     }
 

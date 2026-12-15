@@ -13,6 +13,14 @@ internal object MeHomeRules {
     const val deleteBlue = 176
 
     val tabs = listOf("动态", "数据", "知识包", "学校")
+
+    /** 动态 tab 底部活动卡占位数据（接真实数据后替换）。 */
+    val moments = listOf(
+        Moment("林小夏", "昨天", "升到 6 级！", "6"),
+        Moment("小周", "昨天", "连续学习 2 天！", ""),
+    )
+
+    internal data class Moment(val name: String, val whenLabel: String, val title: String, val mark: String)
     val avatarSlugs = listOf(
         "lion", "tiger", "panda", "elephant", "giraffe",
         "zebra", "penguin", "monkey", "hippo", "flamingo",

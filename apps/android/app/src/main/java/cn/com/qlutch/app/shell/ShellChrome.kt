@@ -139,8 +139,9 @@ internal object ShellCopy {
 }
 
 internal val shellRegular = FontFamily(Font(R.font.noto_sans_sc_regular))
-internal val shellSemi = FontFamily(Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold))
-internal val shellBold = FontFamily(Font(R.font.noto_sans_sc_extrabold, FontWeight.ExtraBold))
+// 2026-12-15 全局字重降一档：标题 800→600、次级 600→500（正文 400 不变），字体文件保留便于回退。
+internal val shellSemi = FontFamily(Font(R.font.noto_sans_sc_medium, FontWeight.Medium))
+internal val shellBold = FontFamily(Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold))
 
 @Composable
 internal fun rememberQuietClick(onClick: () -> Unit): Modifier {
@@ -192,9 +193,9 @@ internal fun PendingSlot(bottomInset: Dp) {
 }
 
 @Composable
-internal fun ShellPrimaryButton(label: String, onClick: () -> Unit) {
+internal fun ShellPrimaryButton(label: String, onClick: () -> Unit, icon: (@Composable () -> Unit)? = null) {
     val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
-    ActionButton(ActionButtonType.Primary, label, onClick, scale = scale)
+    ActionButton(ActionButtonType.Primary, label, onClick, scale = scale, icon = icon)
 }
 
 @Composable

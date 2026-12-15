@@ -32,12 +32,12 @@ struct RankEntryCard<Emblem: View>: View {
             HStack(spacing: 12 * scale) {
                 emblem().frame(width: 48 * scale, height: 48 * scale)
                 VStack(alignment: .leading, spacing: 1 * scale) {
-                    Text(schoolName).font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
+                    Text(schoolName).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
                     Text(subtitle).font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 1 * scale) {
-                    Text(countText).font(qlutchFont("NotoSansSC-ExtraBold", 20 * scale)).foregroundStyle(PublicTone.ink)
+                    Text(countText).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale)).foregroundStyle(PublicTone.ink)
                     Text(unitText).font(qlutchFont("NotoSansSC-Regular", 11 * scale)).foregroundStyle(PublicTone.muted)
                 }
             }
@@ -78,7 +78,7 @@ struct PublicKnowledgePack<Avatar: View>: View {
                 accent.frame(width: 16 * scale, height: height * scale)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title)
-                        .font(qlutchFont("NotoSansSC-ExtraBold", titleSize * scale))
+                        .font(qlutchFont("NotoSansSC-SemiBold", titleSize * scale))
                         .foregroundStyle(PublicTone.ink)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -237,58 +237,60 @@ struct ChallengeCard<Face: View>: View {
     var body: some View {
         let showBar = challengeShowsProgress(mode: mode, legacyProgress: progress)
         let fill = challengeProgressFill(progressValue)
-        VStack(spacing: 0) {
-            ZStack(alignment: .topLeading) {
-                VStack(alignment: .leading, spacing: 14 * scale) {
-                    HStack(spacing: 12 * scale) {
-                        avatar().frame(width: 56 * scale, height: 56 * scale).clipShape(Circle())
-                        VStack(alignment: .leading, spacing: 4 * scale) {
-                            Text(name).font(qlutchFont("NotoSansSC-ExtraBold", 18 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
-                            Text(packName).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
+        ZStack(alignment: .topLeading) {
+            VStack(alignment: .leading, spacing: 12 * scale) {
+                HStack(spacing: 9.3 * scale) {
+                    avatar().frame(width: 50.1 * scale, height: 50.1 * scale).clipShape(Circle())
+                    VStack(alignment: .leading, spacing: 2 * scale) {
+                        Text(name).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
+                        Text(packName).font(qlutchFont("NotoSansSC-Regular", 14 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
                     }
-                    ActionButton(
-                        type: .Secondary,
-                        label: ctaLabel,
-                        scale: scale,
-                        widthPx: 326,
-                        action: onCta
-                    ) {
-                        PublicRasterImage(asset: .joystick)
-                    }
+                    Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 16 * scale)
-                .padding(.top, (badge ? 36 : 16) * scale)
-                .padding(.bottom, 16 * scale)
-                if badge {
-                    HStack(spacing: 6 * scale) {
-                        Circle().fill(PublicTone.white).frame(width: 8 * scale, height: 8 * scale)
-                        if !badgeLabel.isEmpty {
-                            Text(badgeLabel).font(qlutchFont("NotoSansSC-ExtraBold", 11 * scale)).foregroundStyle(PublicTone.white)
-                        }
-                    }
-                    .padding(.leading, 10 * scale)
-                    .padding(.trailing, 14 * scale)
-                    .frame(height: 28 * scale)
-                    .background(PublicTone.brand, in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 16 * scale, topTrailingRadius: 16 * scale))
+                ActionButton(
+                    type: .Secondary,
+                    label: ctaLabel,
+                    scale: scale,
+                    widthPx: 259.8,
+                    showEdge: true,
+                    heightPx: 40.24,
+                    action: onCta
+                ) {
+                    PublicRasterImage(asset: .joystick)
                 }
             }
-            if showBar {
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        PublicTone.progressTrack
-                        if fill > 0 {
-                            PublicTone.brand.frame(width: geo.size.width * fill)
-                        }
+            .padding(.horizontal, 16.1 * scale)
+            .padding(.top, (badge ? 24.42 : 16) * scale)
+            .padding(.bottom, 11.96 * scale)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            if badge {
+                HStack(spacing: 6 * scale) {
+                    Circle().fill(PublicTone.white).frame(width: 8 * scale, height: 8 * scale)
+                    if !badgeLabel.isEmpty {
+                        Text(badgeLabel).font(qlutchFont("NotoSansSC-SemiBold", 11 * scale)).foregroundStyle(PublicTone.white)
                     }
                 }
-                .frame(height: 6 * scale)
+                .padding(.leading, 10 * scale)
+                .padding(.trailing, 14 * scale)
+                .frame(height: 20.12 * scale)
+                .background(PublicTone.brand, in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 16 * scale, topTrailingRadius: 16 * scale))
             }
         }
-        .frame(width: 358 * scale)
-        .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 24 * scale))
+        .frame(width: 292 * scale, height: 139 * scale, alignment: .topLeading)
+        .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 16 * scale))
         .bridgeCardShadow(scale: scale)
+        .overlay(alignment: .bottom) {
+            if showBar {
+                ZStack(alignment: .leading) {
+                    PublicTone.progressTrack
+                    if fill > 0 {
+                        PublicTone.brand.frame(width: 292 * scale * fill)
+                    }
+                }
+                .frame(height: 3.7 * scale)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
     }
 }
 
@@ -350,7 +352,7 @@ struct PersonCard<Face: View>: View {
         let identity = HStack(spacing: 12 * scale) {
             avatar().frame(width: avatarSide, height: avatarSide).clipShape(Circle())
             VStack(alignment: .leading, spacing: 2 * scale) {
-                Text(name).font(qlutchFont("NotoSansSC-ExtraBold", personCardNameSize(layout) * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
+                Text(name).font(qlutchFont("NotoSansSC-SemiBold", personCardNameSize(layout) * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
                 if !subtitle.isEmpty {
                     Text(subtitle).font(qlutchFont("NotoSansSC-Regular", personCardSubtitleSize(layout) * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
                 }
@@ -423,7 +425,7 @@ struct EmptyState: View {
                 Circle().fill(PublicTone.ghost).frame(width: 96 * scale, height: 96 * scale)
                 PublicRasterImage(asset: art).frame(width: 72 * scale, height: 72 * scale)
             }
-            Text(title).font(qlutchFont("NotoSansSC-ExtraBold", 28 * scale)).foregroundStyle(PublicTone.ink).multilineTextAlignment(.center)
+            Text(title).font(qlutchFont("NotoSansSC-SemiBold", 28 * scale)).foregroundStyle(PublicTone.ink).multilineTextAlignment(.center)
             Text(subtitle).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).foregroundStyle(PublicTone.muted).multilineTextAlignment(.center)
             if kind != .TitleOnly && !primaryLabel.isEmpty {
                 ActionButton(type: .Primary, label: primaryLabel, scale: scale, action: onPrimary)
@@ -466,7 +468,7 @@ struct ContinueLearnCard: View {
                 }
                 .frame(width: 48 * scale, height: 48 * scale)
                 VStack(alignment: .leading, spacing: 4 * scale) {
-                    Text(title).font(qlutchFont("NotoSansSC-ExtraBold", 14 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
+                    Text(title).font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
                     Text(meta).font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -507,7 +509,7 @@ struct RecentTalkCard: View {
                 }
                 .frame(width: 40 * scale, height: 40 * scale)
                 VStack(alignment: .leading, spacing: 4 * scale) {
-                    Text(title).font(qlutchFont("NotoSansSC-ExtraBold", 14 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
+                    Text(title).font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
                     Text(meta).font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -541,7 +543,7 @@ struct PublicListRow<Icon: View>: View {
                     .background(PublicTone.ghost, in: Circle())
                 VStack(alignment: .leading, spacing: 2 * scale) {
                     Text(title)
-                        .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                        .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
                         .foregroundStyle(PublicTone.ink)
                         .lineLimit(1)
                         .frame(height: 22 * scale, alignment: .center)
@@ -577,7 +579,7 @@ struct PageTopBar<Leading: View, Trailing: View>: View {
         HStack(spacing: 8 * scale) {
             CircleIconButton(style: leadingStyle, scale: scale, action: onLeadingClick) { leading() }
             Text(title)
-                .font(qlutchFont("NotoSansSC-ExtraBold", 17 * scale))
+                .font(qlutchFont("NotoSansSC-SemiBold", 17 * scale))
                 .foregroundStyle(PublicTone.ink)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
@@ -616,12 +618,12 @@ struct RankRow<Face: View>: View {
             mark.frame(width: 28 * scale, height: 28 * scale)
             avatar().frame(width: 36 * scale, height: 36 * scale).clipShape(Circle())
             Text(name)
-                .font(qlutchFont("NotoSansSC-ExtraBold", (selfRow ? 16 : 15) * scale))
+                .font(qlutchFont("NotoSansSC-SemiBold", (selfRow ? 16 : 15) * scale))
                 .foregroundStyle(PublicTone.ink)
                 .lineLimit(1)
             Spacer(minLength: 0)
             Text(experience)
-                .font(qlutchFont("NotoSansSC-ExtraBold", 13 * scale))
+                .font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
                 .foregroundStyle(selfRow ? PublicTone.white : PublicTone.xpInk)
                 .padding(.horizontal, (selfRow ? 12 : 10) * scale)
                 .frame(height: (selfRow ? 28 : 26) * scale)
@@ -640,7 +642,7 @@ struct RankRow<Face: View>: View {
         case .Medal2: MedalMark(outer: Color(red: 197 / 255, green: 204 / 255, blue: 214 / 255), inner: Color(red: 232 / 255, green: 237 / 255, blue: 243 / 255))
         case .Medal3: MedalMark(outer: Color(red: 212 / 255, green: 146 / 255, blue: 74 / 255), inner: Color(red: 240 / 255, green: 192 / 255, blue: 138 / 255))
         case .Rank, .Me:
-            Text(rankLabel).font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale)).foregroundStyle(PublicTone.muted)
+            Text(rankLabel).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(PublicTone.muted)
         }
     }
 }
@@ -696,7 +698,7 @@ struct PublicSidebar<Face: View, Mark: View>: View {
                 Color.clear.frame(height: 15 * scale)
                 HStack(spacing: 0) {
                     Text(historyTitle)
-                        .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                        .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
                         .foregroundStyle(PublicTone.ink)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button(action: onSearch) {
@@ -718,7 +720,7 @@ struct PublicSidebar<Face: View, Mark: View>: View {
                     HStack(spacing: 8 * scale) {
                         avatar().frame(width: 28 * scale, height: 28 * scale).clipShape(Circle()).layoutPriority(1)
                         Text(accountName)
-                            .font(qlutchFont("NotoSansSC-ExtraBold", 14 * scale))
+                            .font(qlutchFont("NotoSansSC-SemiBold", 14 * scale))
                             .foregroundStyle(PublicTone.ink)
                             .lineLimit(1)
                     }
@@ -751,7 +753,7 @@ struct PublicSidebar<Face: View, Mark: View>: View {
                     .frame(width: 36 * scale, height: 36 * scale)
                 VStack(alignment: .leading, spacing: 2 * scale) {
                     Text(entry.title)
-                        .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                        .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
                         .foregroundStyle(PublicTone.ink)
                         .lineLimit(1)
                         .frame(height: 22 * scale, alignment: .center)
@@ -772,6 +774,157 @@ struct PublicSidebar<Face: View, Mark: View>: View {
         .buttonStyle(.plain)
     }
 }
+
+enum MomentCardKind { case Upgrade, Streak }
+
+struct MomentReaction {
+    let asset: PublicRaster
+    let count: String
+}
+
+private let MomentBodyBg = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
+private let MomentBodyLine = Color(red: 238 / 255, green: 241 / 255, blue: 250 / 255)
+private let MomentLikeBg = Color(red: 1, green: 240 / 255, blue: 235 / 255)
+private let MomentLikeLine = Color(red: 1, green: 216 / 255, blue: 204 / 255)
+private let MomentLikeCountColor = Color(red: 1, green: 107 / 255, blue: 74 / 255)
+private let MomentShieldOuter = Color(red: 59 / 255, green: 130 / 255, blue: 246 / 255)
+private let MomentShieldInner = Color(red: 96 / 255, green: 165 / 255, blue: 250 / 255)
+
+/// 动态卡（figma 动态卡）：40 头像 + 名 15 / 时间 12；内容块 #F6F8FF 圆角 16，Upgrade=蓝盾徽带级数、Streak=火焰；
+/// 底部互动行：点赞胶囊（未赞线性心 / 已赞红心 + 计数 #FF6B4A）、表情胶囊、添加表情胶囊。
+struct MomentCard<Avatar: View>: View {
+    let name: String
+    let time: String
+    let text: String
+    let kind: MomentCardKind
+    var level: String = ""
+    var liked: Bool
+    var likeCount: String = ""
+    var reactions: [MomentReaction] = []
+    var onLike: () -> Void = {}
+    var onAddReaction: () -> Void = {}
+    var scale: CGFloat = 1
+    @ViewBuilder var avatar: () -> Avatar
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10 * scale) {
+            HStack(spacing: 10 * scale) {
+                avatar().frame(width: 40 * scale, height: 40 * scale).clipShape(Circle())
+                VStack(alignment: .leading, spacing: 1 * scale) {
+                    Text(name).font(qlutchFont("NotoSansSC-SemiBold", 15 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
+                    Text(time).font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 8 * scale) {
+                Text(text).font(qlutchFont("NotoSansSC-SemiBold", 18 * scale)).foregroundStyle(PublicTone.ink).lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                ZStack {
+                    if kind == .Upgrade {
+                        MomentShield(level: level, scale: scale)
+                    } else {
+                        PublicRasterImage(asset: .flame).frame(width: 64 * scale, height: 64 * scale)
+                    }
+                }
+            }
+            .frame(height: 64 * scale)
+            .padding(.horizontal, 14 * scale)
+            .padding(.vertical, 16 * scale)
+            .background(MomentBodyBg, in: RoundedRectangle(cornerRadius: 16 * scale))
+            .overlay(RoundedRectangle(cornerRadius: 16 * scale).stroke(MomentBodyLine, lineWidth: 1))
+            HStack(spacing: 8 * scale) {
+                MomentChip(container: liked ? MomentLikeBg : PublicTone.white, line: liked ? MomentLikeLine : PublicTone.line, scale: scale, action: onLike) {
+                    ZStack {
+                        if liked {
+                            PublicRasterImage(asset: .heartRed).frame(width: 24 * scale, height: 24 * scale)
+                        } else {
+                            PublicIconMark(icon: .Heart, tint: PublicTone.ink).frame(width: 24 * scale, height: 24 * scale)
+                        }
+                    }
+                    .frame(width: 24 * scale, height: 24 * scale)
+                    if !likeCount.isEmpty {
+                        Text(likeCount).font(qlutchFont("NotoSansSC-SemiBold", 12 * scale)).foregroundStyle(MomentLikeCountColor)
+                    }
+                }
+                ForEach(reactions.indices, id: \.self) { i in
+                    MomentChip(container: PublicTone.white, line: PublicTone.line, scale: scale, action: {}) {
+                        PublicRasterImage(asset: reactions[i].asset).frame(width: 24 * scale, height: 24 * scale)
+                        if !reactions[i].count.isEmpty {
+                            Text(reactions[i].count).font(qlutchFont("NotoSansSC-SemiBold", 12 * scale)).foregroundStyle(PublicTone.ink)
+                        }
+                    }
+                }
+                MomentChip(container: PublicTone.white, line: PublicTone.line, scale: scale, action: onAddReaction) {
+                    PublicIconMark(icon: .AddReaction, tint: PublicTone.ink).frame(width: 18 * scale, height: 18 * scale)
+                }
+            }
+        }
+        .padding(.leading, 14 * scale)
+        .padding(.trailing, 14 * scale)
+        .padding(.top, 14 * scale)
+        .padding(.bottom, 12 * scale)
+        .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 22 * scale))
+        .bridgeCardShadow(scale: scale)
+    }
+}
+
+/// 互动行胶囊：高 36、圆角 18、横 12 纵 6、内描边 1.5。
+struct MomentChip<Content: View>: View {
+    let container: Color
+    let line: Color
+    var scale: CGFloat = 1
+    let action: () -> Void
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        HStack(spacing: 4 * scale) { content() }
+            .padding(.horizontal, 12 * scale)
+            .padding(.vertical, 6 * scale)
+            .frame(height: 36 * scale)
+            .background(container, in: Capsule())
+            .overlay(Capsule().stroke(line, lineWidth: 1.5))
+            .contentShape(Capsule())
+            .onTapGesture(perform: action)
+    }
+}
+
+/// 升级蓝盾徽（figma svgs/fng7bl #3B82F6 + 76zopj #60A5FA 35%）+ 级数，64 框。
+struct MomentShield: View {
+    let level: String
+    var scale: CGFloat = 1
+
+    var body: some View {
+        ZStack {
+            Canvas { context, size in
+                let k = size.width / 64
+                var outer = Path()
+                outer.move(to: CGPoint(x: 24 * k, y: 0))
+                outer.addLine(to: CGPoint(x: 48 * k, y: 10.5 * k))
+                outer.addLine(to: CGPoint(x: 48 * k, y: 28.5 * k))
+                outer.addCurve(to: CGPoint(x: 24 * k, y: 56.5 * k), control1: CGPoint(x: 48 * k, y: 41.2 * k), control2: CGPoint(x: 37.6 * k, y: 51.6 * k))
+                outer.addCurve(to: CGPoint(x: 0, y: 28.5 * k), control1: CGPoint(x: 10.4 * k, y: 51.6 * k), control2: CGPoint(x: 0, y: 41.2 * k))
+                outer.addLine(to: CGPoint(x: 0, y: 10.5 * k))
+                outer.closeSubpath()
+                var outerContext = context
+                outerContext.translateBy(x: 8 * k, y: 4 * k)
+                outerContext.fill(outer, with: .color(MomentShieldOuter))
+                var inner = Path()
+                inner.move(to: CGPoint(x: 20 * k, y: 0))
+                inner.addLine(to: CGPoint(x: 40 * k, y: 8 * k))
+                inner.addLine(to: CGPoint(x: 40 * k, y: 24 * k))
+                inner.addCurve(to: CGPoint(x: 20 * k, y: 47.6 * k), control1: CGPoint(x: 40 * k, y: 34.6 * k), control2: CGPoint(x: 31.4 * k, y: 43.4 * k))
+                inner.addCurve(to: CGPoint(x: 0, y: 24 * k), control1: CGPoint(x: 8.6 * k, y: 43.4 * k), control2: CGPoint(x: 0, y: 34.6 * k))
+                inner.addLine(to: CGPoint(x: 0, y: 8 * k))
+                inner.closeSubpath()
+                var innerContext = context
+                innerContext.translateBy(x: 12 * k, y: 8.2 * k)
+                innerContext.fill(inner, with: .color(MomentShieldInner.opacity(0.35)))
+            }
+            Text(level).font(qlutchFont("NotoSansSC-SemiBold", 18 * scale)).foregroundStyle(.white)
+        }
+    }
+}
+
 
 @MainActor private func keyWindowSafeInsets() -> UIEdgeInsets {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }

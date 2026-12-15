@@ -318,7 +318,7 @@ private struct TopToastCard: View {
         HStack(alignment: .center, spacing: TopToastLogic.px(TopToastLogic.iconGap, scale)) {
             TopToastBadge(kind: notice.kind, scale: scale)
             Text(notice.message)
-                .font(qlutchFont("NotoSansSC-ExtraBold", TopToastLogic.px(TopToastLogic.font, scale)))
+                .font(qlutchFont("NotoSansSC-SemiBold", TopToastLogic.px(TopToastLogic.font, scale)))
                 .foregroundStyle(ink)
                 .lineSpacing(TopToastLogic.px(TopToastLogic.line - TopToastLogic.font, scale))
                 .multilineTextAlignment(.leading)

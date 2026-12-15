@@ -31,6 +31,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,6 +60,11 @@ import cn.com.qlutch.app.ui.CircleIconButton
 import cn.com.qlutch.app.ui.GroupedListRow
 import cn.com.qlutch.app.ui.GroupedListSection
 import cn.com.qlutch.app.ui.GroupedListTrailing
+import cn.com.qlutch.app.ui.MomentCard
+import cn.com.qlutch.app.ui.MomentCardKind
+import cn.com.qlutch.app.ui.MomentReaction
+import cn.com.qlutch.app.ui.MomentReactionSheet
+import cn.com.qlutch.app.ui.PublicRaster
 import cn.com.qlutch.app.ui.publicContentScale
 import cn.com.qlutch.app.ui.CircleIconKind
 import cn.com.qlutch.app.ui.CircleIconMark
@@ -403,6 +410,10 @@ private fun Tabs(tab: MeTab, onTab: (MeTab) -> Unit, contentWidthDp: Float) {
 @Composable
 private fun ActivityTab(onPending: () -> Unit, contentWidthDp: Float) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
+    val scale = publicContentScale(contentWidthDp)
+    val liked = remember { mutableStateListOf(false, false) }
+    val picked = remember { mutableStateListOf<PublicRaster?>(null, null) }
+    var sheetFor by remember { mutableIntStateOf(-1) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -433,7 +444,38 @@ private fun ActivityTab(onPending: () -> Unit, contentWidthDp: Float) {
             ) {
                 Text("排行榜", style = MeDynamicType.section(contentWidthDp), modifier = rememberQuietClick(onPending))
             }
+            Spacer(Modifier.height(px(MeDynamicSpec.sectionGapDp.toFloat())))
+            Text("动态", style = MeDynamicType.section(contentWidthDp))
+            Spacer(Modifier.height(px(MeDynamicSpec.friendCardGapDp.toFloat())))
+            MeHomeRules.moments.forEachIndexed { index, moment ->
+                MomentCard(
+                    name = moment.name,
+                    time = moment.whenLabel,
+                    body = moment.title,
+                    kind = if (moment.mark.isNotEmpty()) MomentCardKind.Upgrade else MomentCardKind.Streak,
+                    level = moment.mark,
+                    liked = liked[index],
+                    likeCount = LiveHomeRules.localLikeCount(liked[index]),
+                    reactions = picked[index]?.let { listOf(MomentReaction(it, "1")) } ?: emptyList(),
+                    onLike = { liked[index] = !liked[index] },
+                    onAddReaction = { sheetFor = index },
+                    avatar = { ShellImage(LiveHomeRules.portrait(moment.name), Modifier.fillMaxSize(), crop = true) },
+                    modifier = Modifier.padding(bottom = px(12f)),
+                    scale = scale,
+                )
+            }
         }
+    }
+    if (sheetFor >= 0) {
+        MomentReactionSheet(
+            reactions = LiveHomeRules.reactionOptions,
+            onDismiss = { sheetFor = -1 },
+            onPick = { asset ->
+                picked[sheetFor] = asset
+                sheetFor = -1
+            },
+            scale = scale,
+        )
     }
 }
 
@@ -954,7 +996,7 @@ private fun AvatarSheet(current: String?, onClose: () -> Unit, onPending: () -> 
             }
         }
         Spacer(Modifier.height(8.dp))
-        ShellPrimaryButton("保存") { onClose() }
+        ShellPrimaryButton("保存", onClick = { onClose() })
         Spacer(Modifier.height(8.dp))
         ShellSecondaryButton("取消", onClose)
     } else {
@@ -980,7 +1022,7 @@ private fun FieldSheet(title: String, initial: String, onClose: () -> Unit) {
         Text("×", color = ShellTone.muted, fontSize = 20.sp, modifier = rememberQuietClick { text = "" }.padding(start = 8.dp))
     }
     Spacer(Modifier.height(12.dp))
-    ShellPrimaryButton("保存") { onClose() }
+    ShellPrimaryButton("保存", onClick = { onClose() })
 }
 
 @Composable

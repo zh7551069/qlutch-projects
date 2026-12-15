@@ -4,9 +4,12 @@ struct LiveHomePage: View {
     let accessToken: String
     @Environment(\.tabContentWidth) private var tabContentWidth
     @State private var coins: Int? = nil
+    @State private var streak = 0
     @State private var opponent = Opponent.zhou
     @State private var span = BoardSpan.week
-    @State private var expanded = -1
+    @State private var momentLiked: [Bool] = [false, false, false, false]
+    @State private var momentPicked: [PublicRaster?] = [nil, nil, nil, nil]
+    @State private var momentSheetFor = -1
     var body: some View {
         ZStack {
             ScrollView {
@@ -27,34 +30,20 @@ struct LiveHomePage: View {
         .task(id: accessToken) {
             let account = await loadShellAccount(accessToken: accessToken)
             coins = account.coins
+            streak = SavedStreak.read(accessToken: accessToken)
         }
     }
 
     private var chipRow: some View {
-        HStack(spacing: 6) {
-            iconChip(LiveArt.egg, LiveHomeRules.eggText(), "彩蛋")
-            iconChip(LiveArt.coin, LiveHomeRules.coinsText(coins), "金币")
-            iconChip(LiveArt.torch, LiveHomeRules.cooldownText(), "冷却")
-            Button { TopToastCenter.shared.showCapsule(ShellCopy.pending) } label: { iconChip(LiveArt.live, "Live", "Live") }.buttonStyle(.plain)
+        HStack(spacing: 8) {
+            ResourceChip(kind: .Egg, value: LiveHomeRules.eggText()) { TopToastCenter.shared.showCapsule(ShellCopy.pendingDev) }
+            ResourceChip(kind: .Coins, value: LiveHomeRules.coinsText(coins)) { TopToastCenter.shared.showCapsule(ShellCopy.pendingDev) }
+            ResourceChip(kind: streak > 0 ? .Streak : .StreakZero, value: "\(streak)") { TopToastCenter.shared.showCapsule(ShellCopy.pendingDev) }
+            ResourceChip(kind: .Live, value: "Live") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
         }
+        .frame(maxWidth: .infinity, alignment: .trailing)
         .padding(.horizontal, 16)
         .padding(.top, 8)
-    }
-
-    private func iconChip(_ art: String, _ label: String, _ description: String) -> some View {
-        HStack(spacing: 4) {
-            ShellAsset(name: art).frame(width: art == LiveArt.torch ? 26 : 24, height: art == LiveArt.torch ? 26 : 24)
-            if !label.isEmpty {
-                Text(label).font(qlutchFont("NotoSansSC-ExtraBold", 13)).foregroundStyle(ShellTone.ink)
-            }
-        }
-        .padding(.leading, 6)
-        .padding(.trailing, label.isEmpty ? 6 : 10)
-        .frame(height: 40)
-        .background(Color.white)
-        .clipShape(Capsule())
-        .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
-        .accessibilityLabel(description)
     }
 
     private var mainCard: some View {
@@ -62,25 +51,15 @@ struct LiveHomePage: View {
             HStack {
                 ShellAsset(name: LiveArt.wordmark).frame(width: 142, height: 24).accessibilityLabel("Qlutch Live")
                 Spacer()
-                HStack(spacing: 4) {
-                    ShellAsset(name: LiveArt.star).frame(width: 20, height: 20)
-                    if !LiveHomeRules.scoreText().isEmpty {
-                        Text(LiveHomeRules.scoreText()).font(qlutchFont("NotoSansSC-ExtraBold", 14))
-                    }
-                }
-                .padding(.leading, 8)
-                .padding(.trailing, 12)
-                .frame(height: 36)
-                .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
-                .accessibilityLabel("战绩")
+                ResourceChip(kind: .Score, value: LiveHomeRules.scoreText()) { }
             }
             HStack(alignment: .center, spacing: 18) {
                 fighter("我", LiveArt.selfPortrait, false)
-                Text("VS").font(qlutchFont("NotoSansSC-ExtraBold", 22)).foregroundStyle(ShellTone.ink).padding(.bottom, 22)
+                Text("VS").font(qlutchFont("NotoSansSC-SemiBold", 22)).foregroundStyle(ShellTone.ink).padding(.bottom, 22)
                 fighter(LiveHomeRules.opponentName(opponent), LiveHomeRules.opponentArt(opponent), true)
             }
             Text(LiveHomeRules.onlineDemo).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
-            ShellPrimaryButton(label: LiveHomeRules.startChallenge) { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
+            ShellPrimaryButton(label: LiveHomeRules.startChallenge, icon: AnyView(PublicRasterImage(asset: .joystick))) { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
         }
         .padding(16)
         .background(Color.white)
@@ -94,7 +73,8 @@ struct LiveHomePage: View {
                 ShellAsset(name: art, crop: true).frame(width: 88, height: 88).clipShape(Circle())
                 if refresh {
                     Button { opponent = LiveHomeRules.nextOpponent(opponent) } label: {
-                        Text("↻").font(.system(size: 16)).foregroundStyle(ShellTone.ink)
+                        PublicIconMark(icon: .Refresh, tint: ShellTone.ink)
+                            .frame(width: 21.3, height: 21.3)
                             .frame(width: 32, height: 32)
                             .background(Color.white)
                             .clipShape(Circle())
@@ -105,14 +85,14 @@ struct LiveHomePage: View {
                     .accessibilityLabel("刷新")
                 }
             }
-            Text(name).font(qlutchFont("NotoSansSC-ExtraBold", 13)).foregroundStyle(ShellTone.ink)
+            Text(name).font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.ink)
         }
     }
 
     private var challengeCard: some View {
         let scale = PublicScale.of(tabContentWidth)
         return VStack(alignment: .leading, spacing: 10) {
-            Text("线上挑战").font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(ShellTone.ink)
+            Text("线上挑战").font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
             ChallengeCard(
                 name: "阿南",
                 packName: "金字塔原理",
@@ -126,7 +106,7 @@ struct LiveHomePage: View {
             ) {
                 ShellAsset(name: LiveArt.anan, crop: true)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 16)
     }
@@ -134,7 +114,7 @@ struct LiveHomePage: View {
     private var recommendBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("好友推荐").font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(ShellTone.ink)
+                Text("好友推荐").font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
                 Spacer()
                 Button("查看全部") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted).buttonStyle(.plain)
             }
@@ -142,10 +122,10 @@ struct LiveHomePage: View {
                 ForEach(LiveHomeRules.recommends, id: \.name) { person in
                     VStack(spacing: 8) {
                         ShellAsset(name: person.art, crop: true).frame(width: 56, height: 56).clipShape(Circle())
-                        Text(person.name).font(qlutchFont("NotoSansSC-ExtraBold", 14)).foregroundStyle(ShellTone.ink)
+                        Text(person.name).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.ink)
                         Text(person.since).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
                         Button("关注") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-                            .font(qlutchFont("NotoSansSC-ExtraBold", 12))
+                            .font(qlutchFont("NotoSansSC-SemiBold", 12))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 12).padding(.vertical, 6)
                             .background(ShellTone.button)
@@ -165,7 +145,7 @@ struct LiveHomePage: View {
     private var boardBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(LiveHomeRules.boardTitle).font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(ShellTone.ink)
+                Text(LiveHomeRules.boardTitle).font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
                 Spacer()
                 spanTab(LiveHomeRules.week, span == .week) { span = .week }
                 spanTab(LiveHomeRules.allTime, span == .all) { span = .all }
@@ -176,10 +156,10 @@ struct LiveHomePage: View {
                         ShellAsset(name: art).frame(width: 28, height: 28)
                     }
                     ShellAsset(name: LiveHomeRules.portrait(row.name), crop: true).frame(width: 40, height: 40).clipShape(Circle())
-                    Text(row.name).font(qlutchFont("NotoSansSC-ExtraBold", 15)).foregroundStyle(ShellTone.ink)
+                    Text(row.name).font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
                     Spacer()
                     Text(LiveHomeRules.experienceText())
-                        .font(qlutchFont("NotoSansSC-ExtraBold", 12))
+                        .font(qlutchFont("NotoSansSC-SemiBold", 12))
                         .foregroundStyle(row.selfRow ? Color.white : ShellTone.ink)
                         .padding(.horizontal, 8).padding(.vertical, 4)
                         .background(row.selfRow ? ShellTone.mintLine : ShellTone.chip)
@@ -197,7 +177,7 @@ struct LiveHomePage: View {
     private func spanTab(_ label: String, _ selected: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                Text(label).font(qlutchFont(selected ? "NotoSansSC-ExtraBold" : "NotoSansSC-Regular", 14))
+                Text(label).font(qlutchFont(selected ? "NotoSansSC-SemiBold" : "NotoSansSC-Regular", 14))
                     .foregroundStyle(selected ? ShellTone.ink : ShellTone.muted)
                 Capsule().fill(selected ? ShellTone.brand : Color.clear).frame(width: 16, height: 3)
             }
@@ -207,7 +187,7 @@ struct LiveHomePage: View {
     private var studyBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("你的学习组").font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(ShellTone.ink)
+                Text("你的学习组").font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
                 Spacer()
                 IconButton(mark: "+", action: { TopToastCenter.shared.showCapsule(ShellCopy.pending) })
             }
@@ -217,7 +197,7 @@ struct LiveHomePage: View {
                         ShellAsset(name: art, crop: true).frame(width: 36, height: 36).clipShape(Circle()).overlay(Circle().stroke(Color.white, lineWidth: 2))
                     }
                 }
-                Text(LiveHomeRules.emptyStudyTitle).font(qlutchFont("NotoSansSC-ExtraBold", 16)).foregroundStyle(ShellTone.ink)
+                Text(LiveHomeRules.emptyStudyTitle).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
                 Text(LiveHomeRules.emptyStudySub).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                 ShellPrimaryButton(label: LiveHomeRules.createGroup) { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
             }
@@ -229,7 +209,7 @@ struct LiveHomePage: View {
                 HStack {
                     ShellAsset(name: LiveArt.zhe, crop: true).frame(width: 40, height: 40).clipShape(Circle())
                     VStack(alignment: .leading) {
-                        Text(LiveHomeRules.demoGroupName).font(qlutchFont("NotoSansSC-ExtraBold", 15)).foregroundStyle(ShellTone.ink)
+                        Text(LiveHomeRules.demoGroupName).font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
                         Text(LiveHomeRules.demoGroupSub).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                     }
                     Spacer()
@@ -247,7 +227,7 @@ struct LiveHomePage: View {
             HStack {
                 ShellAsset(name: LiveArt.league).frame(width: 44, height: 44)
                 VStack(alignment: .leading) {
-                    Text(LiveHomeRules.league).font(qlutchFont("NotoSansSC-ExtraBold", 16)).foregroundStyle(ShellTone.ink)
+                    Text(LiveHomeRules.league).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
                     Text(LiveHomeRules.leagueRemain).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                 }
                 Spacer()
@@ -262,44 +242,35 @@ struct LiveHomePage: View {
     }
 
     private var feedBlock: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("动态").font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(ShellTone.ink)
-            ForEach(Array(LiveHomeRules.events.enumerated()), id: \.offset) { index, event in
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        ShellAsset(name: LiveHomeRules.portrait(event.name), crop: true).frame(width: 36, height: 36).clipShape(Circle())
-                        VStack(alignment: .leading) {
-                            Text(event.name).font(qlutchFont("NotoSansSC-ExtraBold", 14)).foregroundStyle(ShellTone.ink)
-                            if !event.whenLabel.isEmpty {
-                                Text(event.whenLabel).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
-                            }
-                        }
-                        Spacer()
-                        if !event.mark.isEmpty {
-                            Text(event.mark).font(qlutchFont("NotoSansSC-ExtraBold", 20)).foregroundStyle(ShellTone.brand)
-                        }
-                    }
-                    Text(event.title).font(qlutchFont("NotoSansSC-ExtraBold", 16)).foregroundStyle(ShellTone.ink)
-                    HStack {
-                        Button("赞") { expanded = expanded == index ? -1 : index }
-                            .font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.ink).buttonStyle(.plain)
-                        let count = LiveHomeRules.localLikeCount(expanded == index)
-                        if !count.isEmpty {
-                            Text(count).font(qlutchFont("NotoSansSC-ExtraBold", 13)).foregroundStyle(ShellTone.muted)
-                        }
-                    }
-                    if expanded == index {
-                        HStack(spacing: 8) {
-                            ForEach(LiveArt.reactions, id: \.self) { art in
-                                ShellAsset(name: art).frame(width: 32, height: 32)
-                            }
-                        }
-                    }
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("动态").font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
+                ForEach(Array(LiveHomeRules.events.enumerated()), id: \.offset) { index, event in
+                    MomentCard(
+                        name: event.name,
+                        time: event.whenLabel,
+                        text: event.title,
+                        kind: event.mark.isEmpty ? .Streak : .Upgrade,
+                        level: event.mark,
+                        liked: momentLiked[index],
+                        likeCount: LiveHomeRules.localLikeCount(momentLiked[index]),
+                        reactions: momentPicked[index].map { [MomentReaction(asset: $0, count: "1")] } ?? [],
+                        onLike: { momentLiked[index].toggle() },
+                        onAddReaction: { momentSheetFor = index },
+                        avatar: { ShellAsset(name: LiveHomeRules.portrait(event.name), crop: true) }
+                    )
+                    .padding(.bottom, 10)
                 }
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 18))
+            }
+            if momentSheetFor >= 0 {
+                MomentReactionSheet(
+                    reactions: LiveHomeRules.reactionOptions,
+                    onDismiss: { momentSheetFor = -1 },
+                    onPick: { asset in
+                        momentPicked[momentSheetFor] = asset
+                        momentSheetFor = -1
+                    }
+                )
             }
         }
         .padding(.horizontal, 16)

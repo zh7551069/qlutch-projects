@@ -65,7 +65,7 @@ struct FacetedProgressRing: View {
             .accessibilityHidden(true)
             if let shown {
                 Text(shown)
-                    .font(qlutchFont("NotoSansSC-SemiBold", labelFontSize ?? side * CGFloat(FacetedProgressRingMath.labelFraction)))
+                    .font(qlutchFont("NotoSansSC-Medium", labelFontSize ?? side * CGFloat(FacetedProgressRingMath.labelFraction)))
                     .foregroundStyle(labelColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)

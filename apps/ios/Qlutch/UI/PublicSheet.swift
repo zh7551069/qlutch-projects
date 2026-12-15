@@ -299,3 +299,32 @@ private struct PublicSheetFooterHeightKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
+
+/// 添加表情半屏弹框（复用 PublicSheet）：横排可选表情，点选回传 onPick。
+struct MomentReactionSheet: View {
+    let reactions: [PublicRaster]
+    let onDismiss: () -> Void
+    let onPick: (PublicRaster) -> Void
+    var scale: CGFloat = 1
+
+    var body: some View {
+        PublicSheet(
+            onDismiss: onDismiss,
+            title: AnyView(Text("添加表情").font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(PublicTone.ink))
+        ) {
+            HStack(spacing: 12 * scale) {
+                ForEach(reactions, id: \.self) { asset in
+                    PublicRasterImage(asset: asset)
+                        .frame(width: 32 * scale, height: 32 * scale)
+                        .frame(width: 48 * scale, height: 48 * scale)
+                        .background(PublicTone.white, in: Capsule())
+                        .overlay(Capsule().stroke(PublicTone.line, lineWidth: 1.5))
+                        .contentShape(Capsule())
+                        .onTapGesture { onPick(asset) }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+    }
+}

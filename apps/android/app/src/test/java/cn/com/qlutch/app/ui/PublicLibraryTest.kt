@@ -67,19 +67,19 @@ class PublicLibraryTest {
             "apps/android/app/src/main/java/cn/com/qlutch/app/home/ImportSheet.kt",
             "apps/android/app/src/main/java/cn/com/qlutch/app/shell/ShellChrome.kt",
             "apps/android/app/src/main/java/cn/com/qlutch/app/ui/QlutchUi.kt",
-            "apps/android/app/src/main/java/cn/com/qlutch/app/ui/PublicCards.kt",
             "apps/android/app/src/main/java/cn/com/qlutch/app/home/SchoolBoard.kt",
             "apps/ios/Qlutch/Home/ImportSheet.swift",
             "apps/ios/Qlutch/Shell/ShellChrome.swift",
             "apps/ios/Qlutch/UI/Controls.swift",
-            "apps/ios/Qlutch/UI/PublicCards.swift",
             "apps/ios/Qlutch/Home/SchoolBoard.swift",
         )) {
             assertFalse(relative, repoFile(relative).readText().contains("showEdge"))
         }
         val cards = source("PublicCards.kt")
-        assertTrue(cards.contains("widthPx = 326f"))
-        assertTrue(repoFile("apps/ios/Qlutch/UI/PublicCards.swift").readText().contains("widthPx: 326"))
+        assertTrue(cards.contains("widthPx = 259.8f"))
+        assertTrue(cards.contains("heightPx = 40.24f"))
+        assertTrue(repoFile("apps/ios/Qlutch/UI/PublicCards.swift").readText().contains("widthPx: 259.8"))
+        assertTrue(repoFile("apps/ios/Qlutch/UI/PublicCards.swift").readText().contains("heightPx: 40.24"))
     }
 
     @Test
@@ -137,12 +137,10 @@ class PublicLibraryTest {
             "apps/android/app/src/main/java/cn/com/qlutch/app/home/ImportSheet.kt",
             "apps/android/app/src/main/java/cn/com/qlutch/app/shell/ShellChrome.kt",
             "apps/android/app/src/main/java/cn/com/qlutch/app/ui/QlutchUi.kt",
-            "apps/android/app/src/main/java/cn/com/qlutch/app/ui/PublicCards.kt",
             "apps/android/app/src/main/java/cn/com/qlutch/app/home/SchoolBoard.kt",
             "apps/ios/Qlutch/Home/ImportSheet.swift",
             "apps/ios/Qlutch/Shell/ShellChrome.swift",
             "apps/ios/Qlutch/UI/Controls.swift",
-            "apps/ios/Qlutch/UI/PublicCards.swift",
             "apps/ios/Qlutch/Home/SchoolBoard.swift",
         )) {
             val text = repoFile(relative).readText()
