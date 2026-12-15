@@ -55,6 +55,28 @@ struct MeHomePage: View {
         return ""
     }
     private var dockPad: CGFloat { MeHomeRules.hidesDock(place) ? 24 : 130 }
+    private var navTitle: String? {
+        switch place {
+        case .notice: return "通知"
+        case .edit: return "编辑资料"
+        case .settings: return "设置"
+        case .contact: return "联系"
+        case .account: return "账号信息"
+        case .creator: return "创作者设置"
+        case .security, .securityBound: return "登录与安全"
+        case .root: return nil
+        }
+    }
+    private var navBack: () -> Void {
+        {
+            switch place {
+            case .contact, .account: place = .settings
+            case .creator: place = .account
+            case .securityBound: place = .security
+            default: place = .root
+            }
+        }
+    }
     /// 弹层打开时同样隐藏底部 Tab（否则 Tab 会盖在弹层上方，比如「添加表情」被 dock 遮住）。
     private var dockHidden: Bool { MeHomeRules.hidesDock(place) || sheet != .none || momentSheetFor >= 0 }
 
@@ -62,13 +84,19 @@ struct MeHomePage: View {
 
     var body: some View {
         ZStack {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    bodyForPlace
+            VStack(spacing: 0) {
+                // 二级页页头固定在顶部（不随滚动内容滚动），只有内容区滚动。
+                if let navTitle {
+                    MeNavBar(title: navTitle, onBack: navBack)
                 }
-                .padding(.bottom, dockPad + (MeHomeRules.showsPlus(place) ? 72 : 12))
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        bodyForPlace
+                    }
+                    .padding(.bottom, dockPad + (MeHomeRules.showsPlus(place) ? 72 : 12))
+                }
+                .background(ShellTone.page)
             }
-            .background(ShellTone.page)
             if MeHomeRules.showsPlus(place) {
                 VStack {
                     Spacer()
@@ -385,7 +413,6 @@ struct MeHomePage: View {
 
     private var noticeBody: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MeNavBar(title: "通知") { place = .root }
             Spacer().frame(height: 8)
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
@@ -445,7 +472,6 @@ struct MeHomePage: View {
 
     private var editBody: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MeNavBar(title: "编辑资料") { place = .root }
             Spacer().frame(height: 12)
             ZStack(alignment: .bottomTrailing) {
                 Button {
@@ -536,7 +562,6 @@ struct MeHomePage: View {
 
     private var settingsBody: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MeNavBar(title: "设置") { place = .root }
             Spacer().frame(height: 8)
             MePlanCard(onPending: pending)
             Spacer().frame(height: 14)
@@ -597,7 +622,6 @@ struct MeHomePage: View {
 
     private var contactBody: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MeNavBar(title: "联系") { place = .settings }
             Spacer().frame(height: 8)
             Text("联系我们")
                 .font(meFont("NotoSansSC-SemiBold", 26))
@@ -632,7 +656,6 @@ struct MeHomePage: View {
 
     private var accountBody: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MeNavBar(title: "账号信息") { place = .settings }
             Spacer().frame(height: 8)
             VStack(spacing: 0) {
                 MeSettingRow(row: MeRowData(icon: .ticket, title: "创作者设置", onClick: { place = .creator }), showDivider: false)
@@ -658,7 +681,6 @@ struct MeHomePage: View {
 
     private var creatorBody: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MeNavBar(title: "创作者设置") { place = .account }
             Spacer().frame(height: 8)
             VStack(spacing: 0) {
                 MeSettingRow(row: MeRowData(icon: .letterA, title: "字号", value: MeHomeRules.typeLabel(typeSize), trailing: .value, onClick: { sheet = .type }))
@@ -675,7 +697,6 @@ struct MeHomePage: View {
 
     private func securityBody(bound: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            MeNavBar(title: "登录与安全") { place = bound ? .security : .settings }
             if forgotBanner {
                 Spacer().frame(height: 4)
                 MeForgotBanner { forgotBanner = false }

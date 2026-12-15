@@ -601,9 +601,10 @@ struct MeAddFriendGlyph: View {
     }
 }
 
-/// 「我的」弹层统一骨架（08-30 稿）：全屏遮罩 rgb(15,23,42) 40% + 白色底部面板
-/// （顶部两角 24 圆角、无把手、直落屏底）+ 统一头部（标题 17 bold 居中 + 右上 40×40 白底 1.5px 描边圆内 ×）。
-/// height 为设计稿面板高（238/317/450/792 等），矮屏上压到 屏高-52。与 Android MeSheetChrome 同构。
+/// 「我的」弹层统一骨架（08-30 稿）：直接复用公共组件 PublicSheet——遮罩 40%、底部面板 r32、
+/// 标题 17 bold 居中、右上 40×40 白底 1.5px 描边圆关闭钮（圆内是公共的 CircleIconMark(.Close) 线性 ×）。
+/// 之前私搭的 MeSheetChrome 用了 18px 的 CloseSmall（粗 ×、圆角 24），与稿件和公共壳都不一致。
+/// height 为设计稿面板高（238/317/450/792…），作为 minHeight 传给公共壳，矮屏由公共壳自动夹紧。
 struct MeSheetChrome<Content: View>: View {
     let title: String
     let height: CGFloat
@@ -618,59 +619,18 @@ struct MeSheetChrome<Content: View>: View {
     }
 
     var body: some View {
-        GeometryReader { geo in
-            let panel = min(height, max(geo.size.height - 52, 200))
-            ZStack(alignment: .bottom) {
-                Color(meHex: 0x0F172A)
-                    .opacity(0.4)
-                    .contentShape(Rectangle())
-                    .onTapGesture(perform: onDismiss)
-                VStack(spacing: 0) {
-                    ZStack {
-                        Text(title)
-                            .font(meFont("NotoSansSC-SemiBold", 17))
-                            .foregroundStyle(ShellTone.ink)
-                        HStack {
-                            Spacer()
-                            Button(action: onDismiss) {
-                                MeIconMark(.closeSmall, tint: ShellTone.ink, w: 18)
-                                    .frame(width: 40, height: 40)
-                                    .background(Color.white)
-                                    .clipShape(Circle())
-                                    .overlay(Circle().stroke(MeV2Tone.fieldBorder, lineWidth: 1.5))
-                                    .shadow(color: Color(meHex: 0x0F172A, alpha: 0.03), radius: 0, x: 0, y: 1)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("关闭")
-                            .padding(.trailing, 20)
-                        }
-                    }
-                    .frame(height: 44)
-                    ScrollView(showsIndicators: false) {
-                        VStack(spacing: 0) {
-                            content
-                            Spacer().frame(height: 20)
-                        }
-                        .padding(.horizontal, 20)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .frame(height: panel, alignment: .top)
-                .background(Color.white)
-                .clipShape(
-                    UnevenRoundedRectangle(
-                        topLeadingRadius: 24,
-                        bottomLeadingRadius: 0,
-                        bottomTrailingRadius: 0,
-                        topTrailingRadius: 24,
-                        style: .continuous
-                    )
-                )
-                .contentShape(Rectangle())
-                .onTapGesture {}
-            }
-            .ignoresSafeArea()
-        }
+        PublicSheet(
+            onDismiss: onDismiss,
+            onClose: onDismiss,
+            title: AnyView(
+                Text(title)
+                    .font(meFont("NotoSansSC-SemiBold", 17))
+                    .foregroundStyle(ShellTone.ink)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            ),
+            minHeight: height,
+            heightCap: height,
+            content: { content }
+        )
     }
 }

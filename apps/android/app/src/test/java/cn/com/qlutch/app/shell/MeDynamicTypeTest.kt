@@ -169,6 +169,12 @@ class MeDynamicTypeTest {
         assertTrue(meV2.contains("val spec = meIconSpecs[icon] ?: return"))
         // 弹层打开时隐藏底部 Tab，避免 dock 盖在弹层（添加表情）上。
         assertTrue(page.contains("sheet != MeSheet.None || reactionSheetFor >= 0"))
+        // 二级页页头固定在顶部：MeNavBar 只在固定头部渲染一次，各 body 内不得再画 MeNavBar。
+        assertTrue(page.contains("MePageWidth { width -> MeNavBar(navTitle, width, navBack) }"))
+        assertEquals(1, Regex("MeNavBar\\(").findAll(page).count())
+        val iosMe = repoFile("apps/ios/Qlutch/Shell/MeHomePage.swift").readText()
+        assertTrue(iosMe.contains("if let navTitle {\n                    MeNavBar(title: navTitle, onBack: navBack)"))
+        assertEquals(1, Regex("MeNavBar\\(").findAll(iosMe).count())
         val card = sliceFun(type, "MeInviteCard")
         assertTrue(card.contains("padding(bottom = px(MeDynamicSpec.inviteButtonBottomDp.toFloat()))"))
         assertTrue(card.contains(".weight(1f)"))

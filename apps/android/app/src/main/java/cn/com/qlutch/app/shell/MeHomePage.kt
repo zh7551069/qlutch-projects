@@ -137,15 +137,38 @@ internal fun MeHomePage(
     // 弹层打开时同样隐藏底部 Tab（否则 Tab 会盖在弹层上方，比如「添加表情」被 dock 遮住）。
     val dockHidden = MeHomeRules.hidesDock(place) || sheet != MeSheet.None || reactionSheetFor >= 0
     LaunchedEffect(dockHidden) { onDockHidden(dockHidden) }
+    // 二级页页头固定在顶部（不随滚动内容滚动），只有内容区滚动。
+    val navTitle: String? = when (place) {
+        MePlace.Notice -> "通知"
+        MePlace.Edit -> "编辑资料"
+        MePlace.Settings -> "设置"
+        MePlace.Contact -> "联系"
+        MePlace.Account -> "账号信息"
+        MePlace.Creator -> "创作者设置"
+        MePlace.Security, MePlace.SecurityBound -> "登录与安全"
+        else -> null
+    }
+    val navBack: () -> Unit = {
+        place = when (place) {
+            MePlace.Contact, MePlace.Account -> MePlace.Settings
+            MePlace.Creator -> MePlace.Account
+            MePlace.SecurityBound -> MePlace.Security
+            else -> MePlace.Root
+        }
+    }
     CompositionScale(density, MeHomeRules.typeScale(typeSize)) {
         Box(Modifier.fillMaxSize().background(ShellTone.page)) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = dockPad + if (MeHomeRules.showsPlus(place)) 88.dp else 24.dp),
-            ) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                if (navTitle != null) {
+                    MePageWidth { width -> MeNavBar(navTitle, width, navBack) }
+                }
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = dockPad + if (MeHomeRules.showsPlus(place)) 88.dp else 24.dp),
+                ) {
                 when (place) {
                     MePlace.Root -> RootBody(
                         account = account,
@@ -162,7 +185,7 @@ internal fun MeHomePage(
                         onAddReaction = { reactionSheetFor = it },
                         onPending = pending,
                     )
-                    MePlace.Notice -> MePageWidth { width -> NoticeBody(width, { place = MePlace.Root }, pending) }
+                    MePlace.Notice -> MePageWidth { width -> NoticeBody(width, pending) }
                     MePlace.Edit -> MePageWidth { width ->
                         EditBody(
                             width,
@@ -172,7 +195,6 @@ internal fun MeHomePage(
                             grade,
                             schoolName,
                             { privatePage = it },
-                            { place = MePlace.Root },
                             { sheet = it },
                             {
                                 SavedSchool.clear(context, accessToken)
@@ -199,7 +221,6 @@ internal fun MeHomePage(
                             onMail = { mailNotice = it },
                             onReview = { reviewNotice = it },
                             onPublic = { packPublic = it },
-                            onBack = { place = MePlace.Root },
                             onLanguage = { sheet = MeSheet.Language },
                             onType = { sheet = MeSheet.Type },
                             onContact = { place = MePlace.Contact },
@@ -209,9 +230,9 @@ internal fun MeHomePage(
                             onPending = pending,
                         )
                     }
-                    MePlace.Contact -> MePageWidth { width -> ContactBody(width, { place = MePlace.Settings }, pending) }
-                    MePlace.Account -> MePageWidth { width -> AccountBody(width, account.userId, versionName, versionCode, { place = MePlace.Settings }, { place = MePlace.Creator }, pending) }
-                    MePlace.Creator -> MePageWidth { width -> CreatorBody(width, showWordmark, MeHomeRules.typeLabel(typeSize), { showWordmark = it }, { sheet = MeSheet.Type }, { place = MePlace.Account }, pending) }
+                    MePlace.Contact -> MePageWidth { width -> ContactBody(width, pending) }
+                    MePlace.Account -> MePageWidth { width -> AccountBody(width, account.userId, versionName, versionCode, { place = MePlace.Creator }, pending) }
+                    MePlace.Creator -> MePageWidth { width -> CreatorBody(width, showWordmark, MeHomeRules.typeLabel(typeSize), { showWordmark = it }, { sheet = MeSheet.Type }, pending) }
                     MePlace.Security -> MePageWidth { width ->
                         SecurityBody(
                             width,
@@ -219,7 +240,6 @@ internal fun MeHomePage(
                             bound = false,
                             forgotBanner = forgotBanner,
                             onBanner = { forgotBanner = it },
-                            { place = MePlace.Settings },
                             { sheet = it },
                             pending,
                         )
@@ -231,12 +251,12 @@ internal fun MeHomePage(
                             bound = true,
                             forgotBanner = forgotBanner,
                             onBanner = { forgotBanner = it },
-                            { place = MePlace.Security },
                             { sheet = it },
                             pending,
                         )
                     }
                     else -> Unit
+                }
                 }
             }
             if (MeHomeRules.showsPlus(place)) {
@@ -1001,9 +1021,8 @@ private fun SchoolTab(contentWidthDp: Float, onPending: () -> Unit) {
 }
 
 @Composable
-private fun NoticeBody(contentWidthDp: Float, onBack: () -> Unit, onPending: () -> Unit) {
+private fun NoticeBody(contentWidthDp: Float, onPending: () -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
-    MeNavBar("通知", contentWidthDp, onBack)
     Spacer(Modifier.height(px(8f)))
     MeCard(contentWidthDp, Modifier.padding(horizontal = px(16f))) {
         Column {
@@ -1069,12 +1088,10 @@ private fun EditBody(
     grade: String,
     schoolName: String,
     onPrivate: (Boolean) -> Unit,
-    onBack: () -> Unit,
     onSheet: (MeSheet) -> Unit,
     onClearSchool: () -> Unit,
 ) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
-    MeNavBar("编辑资料", contentWidthDp, onBack)
     Spacer(Modifier.height(px(12f)))
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(Modifier.requiredSize(px(96f))) {
@@ -1206,7 +1223,6 @@ private fun SettingsBody(
     onMail: (Boolean) -> Unit,
     onReview: (Boolean) -> Unit,
     onPublic: (Boolean) -> Unit,
-    onBack: () -> Unit,
     onLanguage: () -> Unit,
     onType: () -> Unit,
     onContact: () -> Unit,
@@ -1216,7 +1232,6 @@ private fun SettingsBody(
     onPending: () -> Unit,
 ) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
-    MeNavBar("设置", contentWidthDp, onBack)
     Spacer(Modifier.height(px(8f)))
     MePlanCard(contentWidthDp, onPending)
     Spacer(Modifier.height(px(14f)))
@@ -1341,11 +1356,10 @@ private fun MeFooterLink(label: String, contentWidthDp: Float, onClick: () -> Un
 }
 
 @Composable
-private fun ContactBody(contentWidthDp: Float, onBack: () -> Unit, onPending: () -> Unit) {
+private fun ContactBody(contentWidthDp: Float, onPending: () -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     var email by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    MeNavBar("联系", contentWidthDp, onBack)
     Spacer(Modifier.height(px(8f)))
     Text("联系我们", style = MeV2Type.bigTitle(contentWidthDp), modifier = Modifier.padding(horizontal = px(16f)))
     Spacer(Modifier.height(px(6f)))
@@ -1383,12 +1397,10 @@ private fun AccountBody(
     userId: String,
     versionName: String,
     versionCode: String,
-    onBack: () -> Unit,
     onCreator: () -> Unit,
     onPending: () -> Unit,
 ) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
-    MeNavBar("账号信息", contentWidthDp, onBack)
     Spacer(Modifier.height(px(8f)))
     MeCard(contentWidthDp, Modifier.padding(horizontal = px(16f))) {
         MeSettingRow(MeRowData(icon = MeIcon.Ticket, title = "创作者设置", onClick = onCreator), contentWidthDp, showDivider = false)
@@ -1434,11 +1446,9 @@ private fun CreatorBody(
     typeLabel: String,
     onWordmark: (Boolean) -> Unit,
     onType: () -> Unit,
-    onBack: () -> Unit,
     onPending: () -> Unit,
 ) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
-    MeNavBar("创作者设置", contentWidthDp, onBack)
     Spacer(Modifier.height(px(8f)))
     MeCard(contentWidthDp, Modifier.padding(horizontal = px(16f))) {
         Column {
@@ -1469,12 +1479,10 @@ private fun SecurityBody(
     bound: Boolean,
     forgotBanner: Boolean,
     onBanner: (Boolean) -> Unit,
-    onBack: () -> Unit,
     onSheet: (MeSheet) -> Unit,
     onPending: () -> Unit,
 ) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
-    MeNavBar("登录与安全", contentWidthDp, onBack)
     if (forgotBanner) {
         Spacer(Modifier.height(px(4f)))
         MeForgotBanner(contentWidthDp) { onBanner(false) }

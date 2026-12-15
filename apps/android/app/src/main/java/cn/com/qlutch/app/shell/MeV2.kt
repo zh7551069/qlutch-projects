@@ -1,5 +1,8 @@
 package cn.com.qlutch.app.shell
 
+import cn.com.qlutch.app.ui.PublicSheet
+import cn.com.qlutch.app.splash.ReduceMotion
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -574,9 +577,10 @@ internal fun Modifier.mePlanGradient(): Modifier = drawBehind {
 }
 
 /**
- * 「我的」弹层统一骨架（08-30 稿）：全屏遮罩 rgb(15,23,42) 40% + 白色底部面板（顶部两角 24 圆角、
- * 无把手、直落屏底）+ 统一头部（标题 17 bold 居中 + 右上 40×40 白底 1.5px 描边圆内 ×）。
- * [heightDp] 为设计稿面板高（如 238/317/450/792），null=包裹内容；792 等近全屏在矮屏上自动压到屏高-52。
+ * 「我的」弹层统一骨架（08-30 稿）：直接复用公共组件 [PublicSheet]——遮罩 40% 深墨、底部面板 r32、
+ * 标题 17 bold 居中、右上 40×40 白底 1.5px 描边圆关闭钮（圆内是公共的 CircleIconKind.Close 线性 ×）。
+ * 之前私搭的 MeSheetChrome 关闭钮用了 18px 的 CloseSmall（被放大成粗 ×、圆角 24）与稿件和公共壳都不一致。
+ * [heightDp] 为设计稿面板高（238/317/450/792…），作为 minHeight 传给公共壳，矮屏由公共壳自动夹紧。
  * 内容 lambda 收到页面宽度（meDesignDp 的 contentWidth）。
  */
 @Composable
@@ -586,66 +590,29 @@ internal fun MeSheetChrome(
     onDismiss: () -> Unit,
     content: @Composable (Float) -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = maxWidth.value
-        fun px(d: Float) = meDesignDp(d, w).dp
-        val capHeight = maxHeight - px(52f)
-        val panelHeight = heightDp?.let { px(it).coerceAtMost(capHeight) }
-        val shape = RoundedCornerShape(topStart = px(24f), topEnd = px(24f))
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Color(0x660F172A))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss,
-                ),
-        )
-        Column(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .then(if (panelHeight != null) Modifier.height(panelHeight) else Modifier)
-                .clip(shape)
-                .background(Color.White)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {},
-                ),
-        ) {
-            Box(Modifier.fillMaxWidth().height(px(44f))) {
+        val contentWidth = meDesignDp(MeDynamicSpec.designWidthDp.toFloat(), w)
+        val reduce = ReduceMotion.isEnabled(LocalContext.current)
+        // minHeight = heightCap = 面板高：公共壳在有 minHeight 时内容区 weight(fill) 会撑到 ceiling，
+        // 只给 minHeight 会撑满到画布最大高度，必须同时把 ceiling 压到同一高度才能得到稿件的固定面板高。
+        val panel = heightDp?.let { meDesignDp(it, contentWidth).dp }
+        PublicSheet(
+            onDismiss = onDismiss,
+            reduceMotion = reduce,
+            onClose = onDismiss,
+            title = {
                 Text(
                     title,
-                    style = MeV2Type.navTitle(w),
+                    style = MeV2Type.navTitle(contentWidth),
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                val closeShape = RoundedCornerShape(px(20f))
-                Box(
-                    rememberQuietClick(onDismiss)
-                        .align(Alignment.CenterEnd)
-                        .padding(end = px(20f))
-                        .requiredSize(px(40f))
-                        .dropShadow(closeShape, Shadow(radius = 0.dp, offset = DpOffset(0.dp, px(1f)), color = Color(0x080F172A)))
-                        .clip(closeShape)
-                        .background(Color.White)
-                        .border(px(1.5f), MeV2Tone.fieldBorder, closeShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    MeIconMark(MeIcon.CloseSmall, ShellTone.ink, Modifier.requiredSize(px(18f)))
-                }
-            }
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = px(20f))
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                content(w)
-                Spacer(Modifier.height(px(20f)))
-            }
+            },
+            minHeight = panel,
+            heightCap = panel,
+        ) {
+            content(contentWidth)
         }
     }
 }
