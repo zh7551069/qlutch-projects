@@ -339,8 +339,8 @@ class WelcomeBehaviorTest {
     fun chineseCopyUsesNotoAtTheMatchingWeight() {
         val fontDir = moduleFile("src/main/res/font")
         assertDisplays(File(fontDir, "inter_extrabold.ttf"), "Qlutch")
-        assertDisplays(File(fontDir, "noto_sans_sc_extrabold.ttf"), "。")
-        assertDisplays(File(fontDir, "noto_sans_sc_semibold.ttf"), "沉迷于学习，对学习上瘾开始已有账号")
+        assertDisplays(File(fontDir, "noto_sans_sc_semibold.ttf"), "。")
+        assertDisplays(File(fontDir, "noto_sans_sc_medium.ttf"), "沉迷于学习，对学习上瘾开始已有账号")
         assertDisplays(File(fontDir, "noto_sans_sc_regular.ttf"), WelcomeLayout.TRAINING_NOTE + WelcomeLayout.LEGAL)
         val inter = Font.createFont(Font.TRUETYPE_FONT, File(fontDir, "inter_extrabold.ttf"))
         assertFalse(inter.canDisplay('沉'))
@@ -364,9 +364,10 @@ class WelcomeBehaviorTest {
         val type = welcomeSource("WelcomeType.kt")
         assertTrue(type.contains("R.font.inter_extrabold"))
         assertTrue(type.contains("FontWeight.ExtraBold"))
-        assertTrue(type.contains("R.font.noto_sans_sc_extrabold"))
         assertTrue(type.contains("R.font.noto_sans_sc_semibold"))
+        assertTrue(type.contains("R.font.noto_sans_sc_medium"))
         assertTrue(type.contains("FontWeight.SemiBold"))
+        assertTrue(type.contains("FontWeight.Medium"))
         assertTrue(type.contains("R.font.noto_sans_sc_regular"))
         assertTrue(type.contains("FontWeight.Normal"))
     }

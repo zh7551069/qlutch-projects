@@ -185,7 +185,7 @@ struct PracticeFlow: View {
             if focusOpen { focusSheet }
             if comboOpen { comboCard }
             if !pending.isEmpty {
-                Text(pending).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(.white)
+                Text(pending).font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(.white)
                     .padding(.horizontal, 16).padding(.vertical, 10).background(Color(red: 30 / 255, green: 36 / 255, blue: 51 / 255), in: Capsule())
                     .padding(.top, 72).onTapGesture { pending = "" }
             }
@@ -229,7 +229,7 @@ struct PracticeFlow: View {
             HStack { back; Spacer() }
             HStack(spacing: 4) {
                 ForEach(Array(PracticeRules.loading.enumerated()), id: \.offset) { index, char in
-                    Text(String(char)).font(qlutchFont("NotoSansSC-SemiBold", index == glyph ? 36 : 28))
+                    Text(String(char)).font(qlutchFont("NotoSansSC-Medium", index == glyph ? 36 : 28))
                 }
             }.padding(.top, 36)
             if frames.isEmpty {
@@ -244,7 +244,7 @@ struct PracticeFlow: View {
     private var failedPage: some View {
         VStack(alignment: .leading) {
             back
-            Text(failure).font(qlutchFont("NotoSansSC-SemiBold", 18)).padding(.top, 28)
+            Text(failure).font(qlutchFont("NotoSansSC-Medium", 18)).padding(.top, 28)
             Spacer()
         }.padding(16)
     }
@@ -256,7 +256,7 @@ struct PracticeFlow: View {
             VStack(spacing: 10) {
                 HStack {
                     back
-                    Text(PracticeRules.mode).font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    Text(PracticeRules.mode).font(qlutchFont("NotoSansSC-Medium", 16))
                     Spacer()
                     Text(PracticeRules.progress(answered: session.answered_count, total: session.total_count)).foregroundStyle(.secondary)
                 }
@@ -275,7 +275,7 @@ struct PracticeFlow: View {
                             Text(card.type_label ?? PracticeRules.mode).padding(.horizontal, 8).padding(.vertical, 4).background(Color(red: 228 / 255, green: 222 / 255, blue: 1), in: Capsule())
                         }
                         Text("提示剩余 \(hintLeft) · 解答剩余 \(solutionLeft)").font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(.secondary)
-                        Text(card.stem).font(qlutchFont("NotoSansSC-SemiBold", 22))
+                        Text(card.stem).font(qlutchFont("NotoSansSC-Medium", 22))
                         if let hint = hints[card.card_id] { Text(hint).foregroundStyle(.secondary) }
                         ForEach(card.options, id: \.option_id) { option in
                             let verdict = judged?.option_verdicts.first(where: { $0.option_id == option.option_id })
@@ -302,7 +302,7 @@ struct PracticeFlow: View {
                 }
                 Button(PracticeRules.primaryLabel(isLast: card.is_last)) { Task { await submit(session, card) } }
                     .disabled(!enabled)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(.white)
+                    .font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity).frame(height: 50)
                     .background(enabled ? Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255) : Color.gray, in: Capsule())
             }.padding(16)
@@ -312,11 +312,11 @@ struct PracticeFlow: View {
     private var resultPage: some View {
         ScrollView {
             VStack(spacing: 12) {
-                Text("答题完成").font(qlutchFont("NotoSansSC-SemiBold", 28)).foregroundStyle(Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255))
+                Text("答题完成").font(qlutchFont("NotoSansSC-Medium", 28)).foregroundStyle(Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255))
                 Text("0 \(PracticeRules.experience)")
                 if let result {
                     let rate = result.total_count == 0 ? 0 : result.correct_count * 100 / result.total_count
-                    Text("\(rate)%").font(qlutchFont("NotoSansSC-SemiBold", 42))
+                    Text("\(rate)%").font(qlutchFont("NotoSansSC-Medium", 42))
                     Text("答对 \(result.correct_count) · 答错 \(result.wrong_count)")
                     Text("用时 \(PracticeRules.elapsedLabel(result.elapsed_ms))").foregroundStyle(.secondary)
                     Text("金币 \(result.coins_earned) · \(PracticeRules.experience) \(result.experience) · 最高连击 \(result.max_combo)")
@@ -327,15 +327,19 @@ struct PracticeFlow: View {
                 pendingRow(PracticeRules.hard)
                 pendingRow(PracticeRules.speed)
                 pendingRow(PracticeRules.challenge)
-                Button(PracticeRules.continueTitle, action: onLeave).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(.white)
+                Button(PracticeRules.continueTitle, action: onLeave).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity).frame(height: 50).background(Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255), in: Capsule())
             }.padding(16)
+        }
+        .task(id: result?.check_in_feedback) {
+            // 答题完成即打卡：服务端确认 check_in_feedback 后累计本地连胜（顶部芯片火焰两态的数据源）。
+            if result?.check_in_feedback == true { SavedStreak.mark(accessToken: accessToken) }
         }
     }
 
     private var solutionPage: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Qlutch").font(qlutchFont("NotoSansSC-SemiBold", 16))
+            Text("Qlutch").font(qlutchFont("NotoSansSC-Medium", 16))
             ScrollView { Text(solutionText).frame(maxWidth: .infinity, alignment: .leading) }
             TextField("追问", text: $followup).textFieldStyle(.roundedBorder)
             HStack {
@@ -346,7 +350,7 @@ struct PracticeFlow: View {
                 tool(PracticeRules.share) { pending = PracticeRules.pending }
                 tool(PracticeRules.askFriend) { pending = PracticeRules.pending }
             }
-            Button(PracticeRules.continueTitle) { phase = .question }.font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(.white)
+            Button(PracticeRules.continueTitle) { phase = .question }.font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(.white)
                 .frame(maxWidth: .infinity).frame(height: 50).background(Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255), in: Capsule())
         }.padding(16)
     }
@@ -354,8 +358,8 @@ struct PracticeFlow: View {
     private var focusSheet: some View {
         PublicSheet(onDismiss: closeFocus, onClose: closeFocus) {
             VStack(spacing: 12) {
-                Text(PracticeRules.focusTitle).font(qlutchFont("NotoSansSC-SemiBold", 20))
-                Text("0").font(qlutchFont("NotoSansSC-SemiBold", 28))
+                Text(PracticeRules.focusTitle).font(qlutchFont("NotoSansSC-Medium", 20))
+                Text("0").font(qlutchFont("NotoSansSC-Medium", 28))
                 Text(PracticeRules.cooldown).foregroundStyle(.secondary)
                 Button(PracticeRules.skipCoins) { Task { pending = await PracticeRemote.focusSkip(accessToken: accessToken, sessionId: session?.session_id ?? "", method: "coins") } }
                 Button(PracticeRules.openVip) { Task { pending = await PracticeRemote.focusSkip(accessToken: accessToken, sessionId: session?.session_id ?? "", method: "vip") } }

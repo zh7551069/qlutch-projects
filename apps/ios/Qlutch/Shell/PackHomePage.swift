@@ -120,7 +120,7 @@ struct PackHomePage: View {
         } else {
             HStack {
                 Text(subject == "生物" && tab == .publicTab ? "生物" : ShellCopy.packTitle)
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 26)).foregroundStyle(ShellTone.ink)
+                    .font(qlutchFont("NotoSansSC-SemiBold", 26)).foregroundStyle(ShellTone.ink)
                 Spacer()
                 CooldownChip()
                 LiveChip(label: "Live", art: HomeArt.fabGamepad, action: onLive)
@@ -144,7 +144,7 @@ struct PackHomePage: View {
     private func tabLabel(_ label: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 6) {
-                Text(label).font(qlutchFont("NotoSansSC-ExtraBold", 16)).foregroundStyle(on ? ShellTone.ink : ShellTone.muted)
+                Text(label).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(on ? ShellTone.ink : ShellTone.muted)
                 Capsule().fill(ShellTone.brand).frame(width: on ? 28 : 0, height: 3)
             }
         }.buttonStyle(.plain)
@@ -177,7 +177,7 @@ struct PackHomePage: View {
         HStack {
             RoundedRectangle(cornerRadius: 6).fill(deck.bar).frame(width: 6, height: 46)
             VStack(alignment: .leading, spacing: 4) {
-                Text(deck.title).font(qlutchFont("NotoSansSC-ExtraBold", 16)).foregroundStyle(ShellTone.ink)
+                Text(deck.title).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
                 Text(deck.sheets).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
             }
             Spacer()
@@ -206,7 +206,7 @@ struct PackHomePage: View {
             filterRow
             ForEach(publicRows) { deck in deckRow(deck) }
             if !subject.isEmpty {
-                Text("官方知识包").font(qlutchFont("NotoSansSC-ExtraBold", 16)).padding(.horizontal, 16).padding(.top, 8)
+                Text("官方知识包").font(qlutchFont("NotoSansSC-SemiBold", 16)).padding(.horizontal, 16).padding(.top, 8)
                 ForEach(officialRows.filter { $0.badges.isEmpty || $0.badges.contains(subject) }) { deck in deckRow(deck) }
             }
         }
@@ -227,10 +227,10 @@ struct PackHomePage: View {
                 FilterChip(label: "科目") { open(.subject) }
                 FilterChip(label: "学校") { open(.school) }
             }.padding(.horizontal, 16)
-            Text("官方知识包").font(qlutchFont("NotoSansSC-ExtraBold", 16)).padding(.horizontal, 16)
+            Text("官方知识包").font(qlutchFont("NotoSansSC-SemiBold", 16)).padding(.horizontal, 16)
             ForEach(officialRows) { deck in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(deck.title).font(qlutchFont("NotoSansSC-ExtraBold", 16))
+                    Text(deck.title).font(qlutchFont("NotoSansSC-SemiBold", 16))
                     Text(deck.sheets).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                     HStack {
                         ForEach(deck.badges, id: \.self) { badge($0) }
@@ -244,7 +244,7 @@ struct PackHomePage: View {
     }
 
     private func badge(_ text: String) -> some View {
-        Text(text).font(qlutchFont("NotoSansSC-SemiBold", 12)).foregroundStyle(ShellTone.brand)
+        Text(text).font(qlutchFont("NotoSansSC-Medium", 12)).foregroundStyle(ShellTone.brand)
             .padding(.horizontal, 8).padding(.vertical, 4).background(ShellTone.mint).clipShape(Capsule())
     }
 
@@ -300,9 +300,9 @@ struct PackHomePage: View {
     private var editSheet: some View {
         let swatches: [Color] = [ShellTone.greenBar, ShellTone.brand, .blue, .orange, .pink, ShellTone.ink]
         return ShellSheet(onDismiss: { open(.none) }, onClose: { open(.none) }, title: "编辑知识包") {
-            Text("知识包名称").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
+            Text("知识包名称").font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.muted)
             ShellSearchField(placeholder: "知识包名称", text: $editName)
-            Text("颜色").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
+            Text("颜色").font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.muted)
             HStack {
                 ForEach(Array(swatches.enumerated()), id: \.offset) { index, tint in
                     Button { editColor = index } label: {
@@ -339,7 +339,7 @@ struct PackHomePage: View {
                     guard let target = deck.packId else { return }
                     Task { await submit("/v1/knowledge/packs/\(selectedId)/moves", KnowledgePackMoveRequest(target_pack_id: target)) }
                 }
-                .font(qlutchFont("NotoSansSC-SemiBold", 16)).frame(maxWidth: .infinity, alignment: .leading).buttonStyle(.plain)
+                .font(qlutchFont("NotoSansSC-Medium", 16)).frame(maxWidth: .infinity, alignment: .leading).buttonStyle(.plain)
             }
         }
     }
@@ -348,9 +348,9 @@ struct PackHomePage: View {
         ShellSheet(onDismiss: { open(.none) }, onClose: { open(.none) }, title: "复制知识包") {
             HStack(spacing: 0) {
                 Text("在：").foregroundStyle(ShellTone.muted)
-                Text(ShellCopy.mineTab).font(qlutchFont("NotoSansSC-ExtraBold", 15))
+                Text(ShellCopy.mineTab).font(qlutchFont("NotoSansSC-SemiBold", 15))
             }
-            Text("知识包名称").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
+            Text("知识包名称").font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.muted)
             ShellSearchField(placeholder: "知识包名称", text: $copyName)
             ShellPrimaryButton(label: "复制知识包") {
                 guard ShellRules.canOpenPack(selectedId) else { return }
@@ -361,7 +361,7 @@ struct PackHomePage: View {
 
     private var archiveSheet: some View {
         ShellSheet(onDismiss: { open(.none) }) {
-            Text("归档「金字塔原理」？").font(qlutchFont("NotoSansSC-ExtraBold", 18)).frame(maxWidth: .infinity).multilineTextAlignment(.center)
+            Text("归档「金字塔原理」？").font(qlutchFont("NotoSansSC-SemiBold", 18)).frame(maxWidth: .infinity).multilineTextAlignment(.center)
             Text("之后不会再给你抽这组题").font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(ShellTone.muted).frame(maxWidth: .infinity).multilineTextAlignment(.center)
             ShellPrimaryButton(label: "归档") {
                 guard ShellRules.canOpenPack(selectedId) else { return }
@@ -390,15 +390,15 @@ struct PackHomePage: View {
                     open(.none)
                 } label: {
                     HStack(alignment: .center) {
-                        Text(String(row.name.prefix(1))).font(qlutchFont("NotoSansSC-ExtraBold", 18)).foregroundStyle(.white)
+                        Text(String(row.name.prefix(1))).font(qlutchFont("NotoSansSC-SemiBold", 18)).foregroundStyle(.white)
                             .frame(width: 44, height: 44).background(ShellTone.brand).clipShape(RoundedRectangle(cornerRadius: 10))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(row.name).font(qlutchFont("NotoSansSC-ExtraBold", 15)).foregroundStyle(ShellTone.ink)
+                            Text(row.name).font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
                             if let street = row.street, !street.isEmpty {
                                 Text(street).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                             }
                             if let mates = classmateLabel(row.classmate_count) {
-                                Text(mates).font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.classmate)
+                                Text(mates).font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.classmate)
                             }
                         }
                         Spacer()

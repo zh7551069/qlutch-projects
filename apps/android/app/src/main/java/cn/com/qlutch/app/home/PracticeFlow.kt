@@ -242,6 +242,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
             }
             PracticePhase.Result -> ResultPage(
                 result = result,
+                accessToken = accessToken,
                 reduceMotion = reduceMotion,
                 onContinue = onLeave,
                 onPending = { pending = PracticeRules.PENDING },
@@ -414,7 +415,12 @@ private fun QuestionPage(
 }
 
 @Composable
-private fun ResultPage(result: PracticeSessionResult?, reduceMotion: Boolean, onContinue: () -> Unit, onPending: () -> Unit) {
+private fun ResultPage(result: PracticeSessionResult?, accessToken: String, reduceMotion: Boolean, onContinue: () -> Unit, onPending: () -> Unit) {
+    val context = LocalContext.current
+    // 答题完成即打卡：服务端确认 check_in_feedback 后累计本地连胜（顶部芯片火焰两态的数据源）。
+    LaunchedEffect(result?.check_in_feedback) {
+        if (result?.check_in_feedback == true) SavedStreak.mark(context, accessToken)
+    }
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("答题完成", color = brand, fontFamily = semi, fontSize = 28.sp)
         Text("0 ${PracticeRules.EXPERIENCE}", color = ink, fontFamily = semi, fontSize = 14.sp)

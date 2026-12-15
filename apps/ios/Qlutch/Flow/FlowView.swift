@@ -160,11 +160,11 @@ struct FlowView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 358)
                     .padding(.top, 12)
-                Text("开始吧！").font(qlutchFont("NotoSansSC-ExtraBold", 32)).foregroundStyle(QlutchTone.ink).padding(.top, 20)
+                Text("开始吧！").font(qlutchFont("NotoSansSC-SemiBold", 32)).foregroundStyle(QlutchTone.ink).padding(.top, 20)
                 authTabs(login: login)
                     .padding(.top, 32)
                 Text(login ? "用手机号登录" : "用手机号注册")
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .padding(.top, 36)
                 PhoneField(region: region, hongKong: region == FlowLogic.regionHongKong, digits: $phone) {
                     search = ""; sheet = "region"
@@ -203,7 +203,7 @@ struct FlowView: View {
             HStack { BackButton { back() }; Spacer() }.padding(.horizontal, 16).padding(.top, 16)
             VStack(spacing: 20) {
                 bundledImage("sms_send_on", UIScreen.main.bounds.width / 5, UIScreen.main.bounds.width / 5)
-                Text("查看你的短信").font(qlutchFont("NotoSansSC-ExtraBold", 32))
+                Text("查看你的短信").font(qlutchFont("NotoSansSC-SemiBold", 32))
                 ZStack {
                     OtpCells(code: code)
                     OtpCaptureField(code: $code, focused: otpFocused)
@@ -232,7 +232,7 @@ struct FlowView: View {
     private var noAccount: some View {
         VStack {
             Spacer()
-            Text("该手机号还没有账号").font(qlutchFont("NotoSansSC-ExtraBold", 22))
+            Text("该手机号还没有账号").font(qlutchFont("NotoSansSC-SemiBold", 22))
             Text("用 \(region) \(FlowLogic.formatPhone(region: region, digits: phone)) 创建账号，\n或换一种方式登录。")
                 .font(qlutchFont("NotoSansSC-Regular", 16))
                 .multilineTextAlignment(.center)
@@ -282,7 +282,7 @@ struct FlowView: View {
             zooSwiper
             VStack(spacing: 6) {
                 Text(FlowLogic.zooFaceLabel(avatarCenter))
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(QlutchTone.ink)
                 Text("左右滑动切换")
                     .font(qlutchFont("NotoSansSC-Regular", 13))
@@ -465,7 +465,7 @@ struct FlowView: View {
                 .background(QlutchTone.slot)
                 .clipShape(Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(qlutchFont("NotoSansSC-SemiBold", 16))
+                Text(title).font(qlutchFont("NotoSansSC-Medium", 16))
                 Text(body).font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(QlutchTone.slate)
             }
             Spacer()
@@ -482,7 +482,7 @@ struct FlowView: View {
             Spacer()
             bundledImage("perm_location", 358, 186)
             Text("定位只用来找附近的学校或同学")
-                .font(qlutchFont("NotoSansSC-SemiBold", FlowLogic.locationCaptionSize))
+                .font(qlutchFont("NotoSansSC-Medium", FlowLogic.locationCaptionSize))
                 .foregroundStyle(Color.black)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -514,7 +514,7 @@ struct FlowView: View {
                 .background(QlutchTone.slot)
                 .clipShape(Circle())
                 Text("拍摄教材或课件")
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(QlutchTone.ink)
             }
             .frame(width: 358, height: 190)
@@ -549,7 +549,7 @@ struct FlowView: View {
                             .background(QlutchTone.slot)
                             .clipShape(Circle())
                             VStack(spacing: 4) {
-                                Text("上传文件").font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(QlutchTone.ink)
+                                Text("上传文件").font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(QlutchTone.ink)
                                 Text("PDF、PPT、Word、图片或音频").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.footer)
                             }
                         }
@@ -637,7 +637,7 @@ struct FlowView: View {
                 ReadingStage()
                     .id(waitEntry)
                 Text(FlowLogic.waitFootnote)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(QlutchTone.slate)
                     .multilineTextAlignment(.center)
                     .frame(width: 358)
@@ -714,7 +714,7 @@ struct FlowView: View {
                     HStack {
                         FlagMark(hongKong: choice.code == FlowLogic.regionHongKong, large: true)
                         VStack(alignment: .leading) {
-                            Text(choice.name).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(QlutchTone.ink)
+                            Text(choice.name).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(QlutchTone.ink)
                             Text(choice.code).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.slate)
                         }
                         Spacer()
@@ -734,7 +734,7 @@ struct FlowView: View {
             onClose: { sheet = "" },
             title: AnyView(
                 Text("选择环境")
-                    .font(qlutchFont("NotoSansSC-SemiBold", 17))
+                    .font(qlutchFont("NotoSansSC-Medium", 17))
                     .foregroundStyle(QlutchTone.ink)
                     .frame(maxWidth: .infinity, alignment: .center)
             )
@@ -761,7 +761,7 @@ struct FlowView: View {
                     sheet = ""
                 } label: {
                     HStack {
-                        Text(choice.label).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(QlutchTone.ink)
+                        Text(choice.label).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(QlutchTone.ink)
                         Spacer()
                         Image(systemName: locale == choice.locale ? "largecircle.fill.circle" : "circle")
                     }
@@ -799,7 +799,7 @@ struct FlowView: View {
     private func authTab(_ label: String, selected: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
-                .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                .font(qlutchFont("NotoSansSC-Medium", 16))
                 .foregroundStyle(selected ? QlutchTone.ink : QlutchTone.slate)
                 .padding(.horizontal, 22)
                 .frame(height: 40)
@@ -819,7 +819,7 @@ struct FlowView: View {
                     Image(uiImage: image).resizable().scaledToFit().frame(width: 20, height: 20)
                 }
                 Text(label)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(QlutchTone.ink)
             }
             .frame(maxWidth: .infinity)

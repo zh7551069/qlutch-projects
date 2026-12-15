@@ -14,6 +14,7 @@ struct HomeV1Screen: View {
     var onOpenSettings: () -> Void = {}
 
     @State private var live = HomeRules.unavailable()
+    @State private var streak = 0
     @State private var knownPacks: [KnownPack] = []
     @State private var drawer = false
     @State private var schoolOpen = false
@@ -119,8 +120,18 @@ struct HomeV1Screen: View {
                 gap(continues.isEmpty ? 22.0 : 20.0, s)
                 section("好友挑战", s, trailing: false) {}
                 gap(20, s)
-                challenge(s)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                ChallengeCard(
+                    name: "Kin-Ho",
+                    packName: "金字塔原理",
+                    badgeLabel: "挑战者",
+                    mode: .Online,
+                    progressValue: HomeV1Spec.progressFill / HomeV1Spec.challengeW,
+                    scale: s,
+                    onCta: { raise(HomeV1Copy.join) }
+                ) {
+                    HomeV1Image(name: HomeV1Art.squirrel, crop: true)
+                }
+                .padding(.leading, HomeV1Spec.pad * s)
                 gap(20, s)
                 section("学校排行榜", s, trailing: false) {}
                 gap(22, s)
@@ -199,26 +210,14 @@ struct HomeV1Screen: View {
             }
             Spacer()
             HStack(spacing: 8 * s) {
-                statChip(coins, HomeV1Art.coin, 28, 23, s)
-                statChip(HomeV1Spec.streakPlaceholder, HomeV1Art.flame, 19, 22, s)
-                statChip(HomeV1Spec.liveLabel, HomeV1Art.joystick, 28, 28, s, crop: true)
+                ResourceChip(kind: .Coins, value: coins, scale: s) { TopToastCenter.shared.showCapsule(ShellCopy.pendingDev) }
+                ResourceChip(kind: streak > 0 ? .Streak : .StreakZero, value: "\(streak)", scale: s) { TopToastCenter.shared.showCapsule(ShellCopy.pendingDev) }
+                ResourceChip(kind: .Live, value: HomeV1Spec.liveLabel, scale: s) { TopToastCenter.shared.showCapsule(ShellCopy.pendingDev) }
             }
         }
         .padding(.horizontal, HomeV1Spec.pad * s)
         .padding(.top, 7.9 * s)
         .frame(height: 75 * s, alignment: .top)
-    }
-
-    private func statChip(_ value: String, _ image: String, _ w: CGFloat, _ h: CGFloat, _ s: CGFloat, crop: Bool = false) -> some View {
-        HStack(spacing: 6 * s) {
-            HomeV1Image(name: image, crop: crop).frame(width: w * s, height: h * s)
-            Text(value).font(qlutchFont("NotoSansSC-SemiBold", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
-        }
-        .padding(.leading, 10 * s)
-        .padding(.trailing, 14 * s)
-        .frame(height: 40.2 * s)
-        .background(Color.white, in: Capsule())
-        .shadow(color: HomeV1Tone.shadow, radius: 6 * s, y: 3 * s)
     }
 
     /// Legacy study slot: design width 358, then this page's scale once.
@@ -276,7 +275,7 @@ struct HomeV1Screen: View {
 
     private func section(_ title: String, _ s: CGFloat, trailing: Bool = true, action: @escaping () -> Void) -> some View {
         HStack {
-            Text(title).font(qlutchFont("NotoSansSC-SemiBold", 18 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
+            Text(title).font(qlutchFont("NotoSansSC-Medium", 18 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
             Spacer(minLength: 8)
             if trailing {
                 Button(action: action) {
@@ -291,7 +290,7 @@ struct HomeV1Screen: View {
 
     private func mineHeader(_ s: CGFloat) -> some View {
         HStack {
-            Text("我的卡组").font(qlutchFont("NotoSansSC-SemiBold", 18 * s)).foregroundStyle(HomeV1Tone.ink)
+            Text("我的卡组").font(qlutchFont("NotoSansSC-Medium", 18 * s)).foregroundStyle(HomeV1Tone.ink)
             Spacer()
             Button(action: { importEntry = .packPlus }) {
                 PhosphorMark(icon: .plus, tint: HomeV1Tone.ink)
@@ -323,7 +322,7 @@ struct HomeV1Screen: View {
             if !slide.title.isEmpty || !slide.meta.isEmpty {
                 VStack(alignment: .leading, spacing: textGap * s) {
                     if !slide.title.isEmpty {
-                        Text(slide.title).font(qlutchFont("NotoSansSC-SemiBold", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
+                        Text(slide.title).font(qlutchFont("NotoSansSC-Medium", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
                     }
                     if !slide.meta.isEmpty {
                         Text(slide.meta).font(qlutchFont("NotoSansSC-Regular", 14 * s)).foregroundStyle(HomeV1Tone.meta).lineLimit(1)
@@ -339,54 +338,6 @@ struct HomeV1Screen: View {
         .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
     }
 
-    private func challenge(_ s: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
-            VStack(alignment: .leading, spacing: 12 * s) {
-                HStack(spacing: 9.3 * s) {
-                    HomeV1Image(name: HomeV1Art.squirrel, crop: true)
-                        .frame(width: HomeV1Spec.avatar * s, height: HomeV1Spec.avatar * s)
-                        .clipShape(Circle())
-                    VStack(alignment: .leading, spacing: 2 * s) {
-                        Text("Kin-Ho").font(qlutchFont("NotoSansSC-SemiBold", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
-                        Text("金字塔原理").font(qlutchFont("NotoSansSC-Regular", 14 * s)).foregroundStyle(HomeV1Tone.meta).lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                }
-                ActionButton(
-                    type: .Secondary,
-                    label: "加入游戏",
-                    scale: s,
-                    widthPx: HomeV1Spec.challengeW - HomeV1Spec.pad * 2,
-                    showEdge: true,
-                    iconSize: 24,
-                    heightPx: 40.24,
-                    action: { raise(HomeV1Copy.join)}
-                ) {
-                    HomeV1Image(name: HomeV1Art.joystick, crop: true)
-                }
-            }
-            .padding(.horizontal, HomeV1Spec.pad * s)
-            .padding(.top, HomeV1Spec.challengePadTop * s)
-            .padding(.bottom, 11.96 * s)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            HomeV1Badge().frame(width: HomeV1Spec.badgeW * s, height: HomeV1Spec.badgeH * s)
-                .offset(x: 8.04 * s)
-        }
-        .overlay(alignment: .bottom) {
-            ZStack(alignment: .leading) {
-                HomeV1Tone.progressTrack
-                HomeV1Tone.progressFill.frame(width: HomeV1Spec.progressFill * s)
-            }
-            .frame(height: HomeV1Spec.progressH * s)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(width: HomeV1Spec.challengeW * s, height: HomeV1Spec.challengeH * s)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 16 * s))
-        .clipShape(RoundedRectangle(cornerRadius: 16 * s))
-        .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
-        .padding(.leading, HomeV1Spec.pad * s)
-    }
-
     private func schoolCard(_ s: CGFloat) -> some View {
         Button(action: { setSchool(true) }) {
             HStack(spacing: 14 * s) {
@@ -394,12 +345,12 @@ struct HomeV1Screen: View {
                     .frame(width: 36 * s, height: 43 * s)
                     .clipShape(RoundedRectangle(cornerRadius: 4 * s))
                 VStack(alignment: .leading, spacing: 5 * s) {
-                    Text(HomeV1Spec.school).font(qlutchFont("NotoSansSC-SemiBold", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
+                    Text(HomeV1Spec.school).font(qlutchFont("NotoSansSC-Medium", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
                     Text(HomeV1Spec.schoolSub).font(qlutchFont("NotoSansSC-Regular", 14 * s)).foregroundStyle(HomeV1Tone.meta).lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2 * s) {
-                    Text(HomeV1Spec.schoolCount).font(qlutchFont("NotoSansSC-SemiBold", 22 * s)).foregroundStyle(HomeV1Tone.ink)
+                    Text(HomeV1Spec.schoolCount).font(qlutchFont("NotoSansSC-Medium", 22 * s)).foregroundStyle(HomeV1Tone.ink)
                     Text(HomeV1Spec.schoolUnit).font(qlutchFont("NotoSansSC-Regular", 12 * s)).foregroundStyle(HomeV1Tone.placeholder)
                 }
             }
@@ -416,7 +367,7 @@ struct HomeV1Screen: View {
     private func hotCard(_ title: String, _ meta: String, _ author: String, _ face: String, _ bar: Color, _ barWidth: CGFloat, _ s: CGFloat) -> some View {
         let faceSide = author.isEmpty ? 26.0 : 26.3
         return VStack(alignment: .leading, spacing: 6 * s) {
-            Text(title).font(qlutchFont("NotoSansSC-SemiBold", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
+            Text(title).font(qlutchFont("NotoSansSC-Medium", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
             Text(meta).font(qlutchFont("NotoSansSC-Regular", 14 * s)).foregroundStyle(HomeV1Tone.meta).lineLimit(1)
             HStack(spacing: 8 * s) {
                 HomeV1Image(name: face).frame(width: faceSide * s, height: faceSide * s).clipShape(Circle())
@@ -441,7 +392,7 @@ struct HomeV1Screen: View {
     private func mineCard(_ pack: HomeV1Pack, _ s: CGFloat) -> some View {
         HStack(spacing: 8 * s) {
             VStack(alignment: .leading, spacing: 5 * s) {
-                Text(pack.title).font(qlutchFont("NotoSansSC-SemiBold", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
+                Text(pack.title).font(qlutchFont("NotoSansSC-Medium", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
                 Text(pack.meta).font(qlutchFont("NotoSansSC-Regular", 14 * s)).foregroundStyle(HomeV1Tone.meta).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -478,7 +429,7 @@ struct HomeV1Screen: View {
                     .frame(width: 40 * s, height: 40 * s)
                 VStack(alignment: .leading, spacing: 6 * s) {
                     Text(HomeV1Spec.liveTitle)
-                        .font(qlutchFont("NotoSansSC-SemiBold", 17 * s))
+                        .font(qlutchFont("NotoSansSC-Medium", 17 * s))
                         .foregroundStyle(Color(red: 16 / 255, green: 21 / 255, blue: 43 / 255))
                         .lineLimit(1)
                     HStack(spacing: 6 * s) {
@@ -597,6 +548,7 @@ struct HomeV1Screen: View {
     }
 
     private func load() async {
+        streak = SavedStreak.read(accessToken: accessToken)
         guard !accessToken.isEmpty else {
             live = HomeRules.unavailable()
             return
@@ -762,7 +714,7 @@ private struct HomeV1Badge: View {
                 HStack(spacing: 6 * geo.size.height / HomeV1Spec.badgeH) {
                     Circle().fill(Color.white).frame(width: 6 * geo.size.width / HomeV1Spec.badgeW, height: 6 * geo.size.height / HomeV1Spec.badgeH)
                     Text("挑战者")
-                        .font(qlutchFont("NotoSansSC-SemiBold", 11 * geo.size.height / HomeV1Spec.badgeH))
+                        .font(qlutchFont("NotoSansSC-Medium", 11 * geo.size.height / HomeV1Spec.badgeH))
                         .foregroundStyle(Color.white)
                         .lineLimit(1)
                 }

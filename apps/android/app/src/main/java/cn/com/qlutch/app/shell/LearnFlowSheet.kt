@@ -439,14 +439,14 @@ internal fun PointPickSheet(
                 }
             }
         }
-        ShellPrimaryButton(ShellCopy.start) {
+        ShellPrimaryButton(ShellCopy.start, onClick = {
             when (selected) {
                 PointPickSelection.Next -> {
                     if (next != null) onNext(next) else onParked()
                 }
                 PointPickSelection.Due, PointPickSelection.All -> onParked()
             }
-        }
+        })
     }
 }
 

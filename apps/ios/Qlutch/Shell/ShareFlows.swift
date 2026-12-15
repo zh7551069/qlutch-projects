@@ -286,7 +286,7 @@ struct PackShareCard: View {
                 .frame(width: 10 * scale)
             VStack(alignment: .leading, spacing: 4 * scale) {
                 Text(title)
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 17 * scale))
+                    .font(qlutchFont("NotoSansSC-SemiBold", 17 * scale))
                     .foregroundStyle(ShellTone.ink)
                     .lineLimit(1)
                 Text(sheets)
@@ -345,13 +345,13 @@ struct SharePersonRow: View {
     var body: some View {
         HStack(spacing: 12 * scale) {
             Text(String(person.name.prefix(1)))
-                .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
                 .foregroundStyle(ShellTone.ink)
                 .frame(width: 44 * scale, height: 44 * scale)
                 .background(ShellTone.chip, in: Circle())
             VStack(alignment: .leading, spacing: 2 * scale) {
                 Text(person.name)
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                    .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
                     .foregroundStyle(ShellTone.ink)
                     .lineLimit(1)
                 if !person.subtitle.isEmpty {
@@ -364,7 +364,7 @@ struct SharePersonRow: View {
             Spacer(minLength: 8 * scale)
             Button(action: { if !done { onCta() } }) {
                 Text(cta)
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 14 * scale))
+                    .font(qlutchFont("NotoSansSC-SemiBold", 14 * scale))
                     .foregroundStyle(done ? ShellTone.muted : ShellTone.ink)
                     .lineLimit(1)
                     .padding(.horizontal, 18 * scale)
@@ -420,7 +420,7 @@ struct ShareToSheet: View {
                 } label: {
                     HStack(spacing: 6 * scale) {
                         Image(systemName: "doc.on.doc").font(.system(size: 14 * scale, weight: .medium))
-                        Text("复制").font(qlutchFont("NotoSansSC-ExtraBold", 14 * scale))
+                        Text("复制").font(qlutchFont("NotoSansSC-SemiBold", 14 * scale))
                     }
                     .foregroundStyle(ShellTone.ink)
                     .padding(.horizontal, 16 * scale)
@@ -529,7 +529,7 @@ struct InviteFriendsSheet: View {
                     title: AnyView(
                         VStack(spacing: 2 * scale) {
                             Text("邀请好友")
-                                .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                                .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
                                 .foregroundStyle(ShellTone.ink)
                             Text("每邀请一位好友加入 Qlutch，可得 1,000 金币")
                                 .font(qlutchFont("NotoSansSC-Regular", 12 * scale))
@@ -562,7 +562,7 @@ struct InviteFriendsSheet: View {
                         .padding(.top, 4 * scale)
 
                         Text("联系人")
-                            .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                            .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
                             .foregroundStyle(ShellTone.ink)
                             .padding(.top, 14 * scale)
                             .padding(.bottom, 2 * scale)
@@ -669,7 +669,7 @@ struct FindFriendsPage: View {
                     onClose: onClose,
                     title: AnyView(
                         Text("查找好友")
-                            .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                            .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
                             .foregroundStyle(ShellTone.ink)
                             .frame(maxWidth: .infinity, alignment: .center)
                     ),
@@ -752,7 +752,7 @@ struct FindFriendsPage: View {
     private func sectionBar(_ title: String, big: Bool) -> some View {
         // 通栏灰底（查找好友页整页无横向内边距），文字仍对齐内容列（padX + 16）。
         Text(title)
-            .font(qlutchFont("NotoSansSC-ExtraBold", (big ? 16 : 14) * scale))
+            .font(qlutchFont("NotoSansSC-SemiBold", (big ? 16 : 14) * scale))
             .foregroundStyle(ShellTone.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, (PublicSheetSpec.padX + 16) * scale)
@@ -857,7 +857,7 @@ struct SharePackSheet: View {
                 title: AnyView(
                     VStack(spacing: 2 * scale) {
                         Text("分享知识包")
-                            .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                            .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
                             .foregroundStyle(ShellTone.ink)
                         Text(request.title)
                             .font(qlutchFont("NotoSansSC-Regular", 12 * scale))
@@ -919,7 +919,7 @@ struct SharePackSheet: View {
 
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
-            .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+            .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
             .foregroundStyle(ShellTone.ink)
             .padding(.top, 10 * scale)
             .padding(.bottom, 2 * scale)

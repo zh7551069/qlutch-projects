@@ -12,7 +12,7 @@ struct WelcomeView: View {
                 cheer
                 wordmark
                 Text("沉迷于学习，对学习上瘾")
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(QlutchTone.ink)
                     .frame(width: 358)
             }

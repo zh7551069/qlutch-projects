@@ -120,7 +120,7 @@ private struct LearnModeRow: View {
             HStack(spacing: 14) {
                 ShellAsset(name: art).frame(width: 48, height: 48)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(ShellTone.ink)
+                    Text(title).font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
                     Text(subtitle).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                 }
                 Spacer()
@@ -142,7 +142,7 @@ private struct MoreModesRow: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Text(ShellCopy.moreModes)
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 16))
+                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
                     .foregroundStyle(ShellTone.ink)
                 ChevronDownShape()
                     .stroke(ShellTone.ink, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
@@ -166,7 +166,7 @@ private struct LockedPracticeRow: View {
             HStack(spacing: 14) {
                 ShellAsset(name: ShellArt.practice).frame(width: 52, height: 52)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(ShellCopy.practice).font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(ShellTone.ink)
+                    Text(ShellCopy.practice).font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
                     Text(ShellCopy.practiceSub).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                 }
                 Spacer()
@@ -224,7 +224,7 @@ struct NodeModeSheet: View {
         LearnFlowCard(onDismiss: onDismiss) {
             VStack(spacing: 0) {
                 Text(ShellCopy.learnTitle)
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 40))
+                    .font(qlutchFont("NotoSansSC-SemiBold", 40))
                     .foregroundStyle(ShellTone.ink)
                     .padding(.bottom, 8)
                 Group {
@@ -292,7 +292,7 @@ struct PackPickSheet: View {
                 onClose: onDismiss,
                 title: AnyView(
                     Text(ShellCopy.pickPack)
-                        .font(qlutchFont("NotoSansSC-ExtraBold", 17))
+                        .font(qlutchFont("NotoSansSC-SemiBold", 17))
                         .foregroundStyle(ShellTone.ink)
                         .frame(maxWidth: .infinity, alignment: .center)
                 ),
@@ -363,7 +363,7 @@ struct LearnFlowRing: View {
                 Circle().stroke(ShellTone.line, lineWidth: 6)
             }
             if let label = PackPageLogic.ringLabel(percent) {
-                Text(label).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.brand)
+                Text(label).font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(ShellTone.brand)
             }
         }
         .frame(width: 64, height: 64)

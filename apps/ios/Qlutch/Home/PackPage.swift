@@ -196,7 +196,7 @@ struct PackPage: View {
                 if snap.missing {
                     VStack(alignment: .leading, spacing: px(12, scale)) {
                         navCircle(scale, .back, onLeave)
-                        Text(PackPageLogic.notFound).font(qlutchFont("NotoSansSC-SemiBold", px(16, scale))).foregroundStyle(titleInk)
+                        Text(PackPageLogic.notFound).font(qlutchFont("NotoSansSC-Medium", px(16, scale))).foregroundStyle(titleInk)
                         Spacer()
                     }
                     .padding(px(16, scale))
@@ -343,7 +343,7 @@ struct PackPage: View {
     private func titleRow(_ scale: CGFloat) -> some View {
         HStack(spacing: px(12, scale)) {
             detailImage("chip").frame(width: px(26.93, scale), height: px(26.62, scale)).clipShape(RoundedRectangle(cornerRadius: px(6, scale)))
-            Text(snap.title).font(qlutchFont("NotoSansSC-SemiBold", px(20, scale))).foregroundStyle(titleInk).lineLimit(1)
+            Text(snap.title).font(qlutchFont("NotoSansSC-Medium", px(20, scale))).foregroundStyle(titleInk).lineLimit(1)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, px(16, scale))
@@ -353,7 +353,7 @@ struct PackPage: View {
     private func ownerChip(_ scale: CGFloat) -> some View {
         HStack(spacing: px(9, scale)) {
             detailImage("avatar").frame(width: px(26.31, scale), height: px(26.31, scale)).clipShape(Circle())
-            Text(PackPageLogic.owned).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(titleInk)
+            Text(PackPageLogic.owned).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(titleInk)
         }
         .padding(.leading, px(8, scale))
         .padding(.trailing, px(12, scale))
@@ -371,7 +371,7 @@ struct PackPage: View {
                 ForEach(PackTab.allCases, id: \.self) { item in
                     Button { tab = item } label: {
                         Text(item.rawValue)
-                            .font(qlutchFont(item == tab ? "NotoSansSC-SemiBold" : "NotoSansSC-Regular", px(17, scale)))
+                            .font(qlutchFont(item == tab ? "NotoSansSC-Medium" : "NotoSansSC-Regular", px(17, scale)))
                             .foregroundStyle(item == tab ? titleInk : tabMuted)
                             .frame(width: px(104.5, scale), alignment: .leading)
                     }
@@ -404,7 +404,7 @@ struct PackPage: View {
             HStack(alignment: .center, spacing: px(titleGap, scale)) {
                 nodeArt(scale, PackPageLogic.pathFace(node.crystal, current: node.isCurrent), node.progress)
                 VStack(alignment: .leading, spacing: px(4, scale)) {
-                    Text(node.title).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(titleInk).lineLimit(2)
+                    Text(node.title).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(titleInk).lineLimit(2)
                     Text(PackPageLogic.questionLine(node.cardCount)).font(qlutchFont("NotoSansSC-Regular", px(12, scale))).foregroundStyle(tabMuted)
                 }
                 Spacer(minLength: 0)
@@ -442,7 +442,7 @@ struct PackPage: View {
             HStack(alignment: .top, spacing: px(PackPageLogic.addPointTitleGap(), scale)) {
                 detailImage("plus-node").frame(width: px(68.4, scale), height: px(68.4, scale))
                 Text(PackPageLogic.addPoint)
-                    .font(qlutchFont("NotoSansSC-SemiBold", px(14, scale)))
+                    .font(qlutchFont("NotoSansSC-Medium", px(14, scale)))
                     .foregroundStyle(titleInk)
                     .padding(.top, px(PackPageLogic.addPointTitleTopInset(), scale))
                 Spacer(minLength: 0)
@@ -464,7 +464,7 @@ struct PackPage: View {
             Button { startPointPick() } label: {
                 HStack(spacing: px(8, scale)) {
                     detailImage("deck").frame(width: px(25.38, scale), height: px(16.71, scale))
-                    Text(PackPageLogic.start).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(.white)
+                    Text(PackPageLogic.start).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(.white)
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: px(50.45, scale))
@@ -599,7 +599,7 @@ struct PackPage: View {
 
     private func sectionHead(_ scale: CGFloat, _ title: String, _ action: @escaping () -> Void) -> some View {
         HStack {
-            Text(title).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(cardInk)
+            Text(title).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(cardInk)
             Spacer()
             Button(action: action) {
                 glyph(.plus, cardInk).frame(width: px(12.38, scale), height: px(12.38, scale)).frame(width: px(24, scale), height: px(24, scale))
@@ -624,7 +624,7 @@ struct PackPage: View {
 
     private func noteCard(_ scale: CGFloat, _ title: String) -> some View {
         Text(title)
-            .font(qlutchFont("NotoSansSC-SemiBold", px(14, scale)))
+            .font(qlutchFont("NotoSansSC-Medium", px(14, scale)))
             .foregroundStyle(cardInk)
             .lineLimit(2)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -641,7 +641,7 @@ struct PackPage: View {
                 detailImage("doc").frame(width: px(66, scale), height: px(90, scale))
             }
             .frame(height: px(110, scale))
-            Text(title).font(qlutchFont("NotoSansSC-SemiBold", px(12, scale))).foregroundStyle(cardInk).lineLimit(2)
+            Text(title).font(qlutchFont("NotoSansSC-Medium", px(12, scale))).foregroundStyle(cardInk).lineLimit(2)
         }
         .padding(px(12, scale))
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -662,7 +662,7 @@ struct PackPage: View {
                                 Circle().fill(well).frame(width: px(96.57, scale), height: px(96.57, scale))
                                 detailImage("telescope").frame(width: px(57.57, scale), height: px(57.57, scale))
                             }
-                            Text(PackPageLogic.emptyTitle).font(qlutchFont("NotoSansSC-SemiBold", px(18, scale))).foregroundStyle(cardInk).multilineTextAlignment(.center)
+                            Text(PackPageLogic.emptyTitle).font(qlutchFont("NotoSansSC-Medium", px(18, scale))).foregroundStyle(cardInk).multilineTextAlignment(.center)
                             Text(PackPageLogic.emptyBody).font(qlutchFont("NotoSansSC-Regular", px(14, scale))).foregroundStyle(meta).multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity)
@@ -685,13 +685,13 @@ struct PackPage: View {
         HStack(spacing: px(12, scale)) {
             detailImage("gamepad").frame(width: px(37.14, scale), height: px(37.14, scale))
             VStack(alignment: .leading, spacing: px(2, scale)) {
-                Text(PackPageLogic.liveTitle).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(cardInk)
+                Text(PackPageLogic.liveTitle).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(cardInk)
                 Text(PackPageLogic.liveSub).font(qlutchFont("NotoSansSC-Regular", px(11, scale))).foregroundStyle(meta)
             }
             Spacer()
             Button { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) } label: {
                 Text(PackPageLogic.liveStart)
-                    .font(qlutchFont("NotoSansSC-SemiBold", px(12, scale)))
+                    .font(qlutchFont("NotoSansSC-Medium", px(12, scale)))
                     .foregroundStyle(cardInk)
                     .padding(.horizontal, px(16, scale))
                     .frame(height: px(27.86, scale))
@@ -708,7 +708,7 @@ struct PackPage: View {
     private func rankRow(_ scale: CGFloat, _ name: String, _ xp: String, _ rank: Int, _ you: Bool) -> some View {
         HStack(spacing: px(8, scale)) {
             Text(rank > 0 ? "\(rank)" : "–")
-                .font(qlutchFont("NotoSansSC-SemiBold", px(14, scale)))
+                .font(qlutchFont("NotoSansSC-Medium", px(14, scale)))
                 .foregroundStyle(goldInk)
                 .frame(width: px(40, scale), height: px(40, scale))
                 .background(gold, in: Circle())
@@ -716,15 +716,15 @@ struct PackPage: View {
                 detailImage("avatar").frame(width: px(26, scale), height: px(26, scale)).clipShape(Circle())
             } else {
                 Text(String(name.prefix(1)))
-                    .font(qlutchFont("NotoSansSC-SemiBold", px(12, scale)))
+                    .font(qlutchFont("NotoSansSC-Medium", px(12, scale)))
                     .foregroundStyle(youGreen)
                     .frame(width: px(26, scale), height: px(26, scale))
                     .background(Color.white, in: Circle())
             }
-            Text(name).font(qlutchFont("NotoSansSC-SemiBold", px(14, scale))).foregroundStyle(youGreen).lineLimit(1)
+            Text(name).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(youGreen).lineLimit(1)
             Spacer(minLength: 0)
             Text(xp)
-                .font(qlutchFont("NotoSansSC-SemiBold", px(12, scale)))
+                .font(qlutchFont("NotoSansSC-Medium", px(12, scale)))
                 .foregroundStyle(.white)
                 .padding(.horizontal, px(10, scale))
                 .padding(.vertical, px(3, scale))
@@ -773,7 +773,7 @@ struct PackPage: View {
             HStack(spacing: px(12, scale)) {
                 detailImage(art).frame(width: px(40, scale), height: px(40, scale))
                 VStack(alignment: .leading, spacing: px(2, scale)) {
-                    Text(title).font(qlutchFont("NotoSansSC-SemiBold", px(18, scale))).foregroundStyle(sheetInk)
+                    Text(title).font(qlutchFont("NotoSansSC-Medium", px(18, scale))).foregroundStyle(sheetInk)
                     Text(subtitle).font(qlutchFont("NotoSansSC-Regular", px(14, scale))).foregroundStyle(sheetSub).lineLimit(2)
                 }
                 Spacer()

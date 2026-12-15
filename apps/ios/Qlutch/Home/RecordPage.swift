@@ -380,7 +380,7 @@ struct RecordPage: View {
         VStack(alignment: .leading, spacing: 0) {
             nav
             VStack(alignment: .leading, spacing: 8) {
-                Text(RecordPageLogic.copyTitle).font(qlutchFont("NotoSansSC-ExtraBold", 20)).foregroundStyle(RecordTone.ink)
+                Text(RecordPageLogic.copyTitle).font(qlutchFont("NotoSansSC-SemiBold", 20)).foregroundStyle(RecordTone.ink)
                 Text(RecordPageLogic.packLine(state.packTitle)).font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(RecordTone.slate)
                 if state.frame == .permission {
                     Text(RecordPageLogic.copyHint).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(RecordTone.muted)
@@ -410,13 +410,13 @@ struct RecordPage: View {
             Spacer()
             if RecordPageLogic.showsSegment(state) {
                 Text(RecordPageLogic.copySegment)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 13))
+                    .font(qlutchFont("NotoSansSC-Medium", 13))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .background(RecordTone.brand, in: Capsule())
             } else {
-                Text(state.packTitle).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(RecordTone.ink)
+                Text(state.packTitle).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(RecordTone.ink)
             }
             Spacer()
             if state.frame == .permission {
@@ -447,7 +447,7 @@ struct RecordPage: View {
                             }
                         }
                         .frame(maxWidth: .infinity)
-                        Text(RecordPageLogic.clock(state.elapsedSec)).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(.white)
+                        Text(RecordPageLogic.clock(state.elapsedSec)).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(.white)
                     }
                     .padding(.leading, 8)
                     .padding(.trailing, 16)
@@ -459,7 +459,7 @@ struct RecordPage: View {
                 .background(.white, in: RoundedRectangle(cornerRadius: 28))
             case .generating:
                 Text(RecordPageLogic.copyGenerating)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(RecordTone.brand)
                     .frame(maxWidth: .infinity)
                     .frame(height: 64)
@@ -489,7 +489,7 @@ struct RecordPage: View {
             onClose: { apply(.close) },
             title: AnyView(
                 Text(RecordPageLogic.copySheetTitle)
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 17))
+                    .font(qlutchFont("NotoSansSC-SemiBold", 17))
                     .foregroundStyle(RecordTone.ink)
                     .frame(maxWidth: .infinity, alignment: .center)
             )
@@ -498,7 +498,7 @@ struct RecordPage: View {
                 Text(RecordPageLogic.permissionCopy(state.packTitle)).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(RecordTone.ink)
                 if state.denied {
                     Text(RecordPageLogic.copySettings).font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(RecordTone.slate)
-                    Button("去设置打开") { apply(.settings) }.font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(RecordTone.brand)
+                    Button("去设置打开") { apply(.settings) }.font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(RecordTone.brand)
                 }
                 Text(RecordPageLogic.copyPrivacy).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(RecordTone.muted).frame(maxWidth: .infinity)
                 action(RecordPageLogic.copyContinue, enabled: true) { apply(.continueTap) }
@@ -526,7 +526,7 @@ struct RecordPage: View {
 
     private func action(_ label: String, enabled: Bool, onClick: @escaping () -> Void) -> some View {
         Button(action: { if enabled { onClick() } }) {
-            Text(label).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 50)
+            Text(label).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 50)
         }
         .background(RecordTone.brand.opacity(enabled ? 1 : 0.4), in: Capsule())
         .disabled(!enabled)
@@ -534,7 +534,7 @@ struct RecordPage: View {
 
     private func menuRow(_ label: String, onClick: @escaping () -> Void) -> some View {
         Button(action: onClick) {
-            Text(label).font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(RecordTone.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 14)
+            Text(label).font(qlutchFont("NotoSansSC-Medium", 15)).foregroundStyle(RecordTone.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 14)
         }
     }
 

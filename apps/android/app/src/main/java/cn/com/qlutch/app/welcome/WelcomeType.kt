@@ -17,11 +17,12 @@ internal object WelcomeType {
     val interExtraBold = FontFamily(
         Font(R.font.inter_extrabold, FontWeight.ExtraBold),
     )
+    // 2026-12-15 全局字重降一档：notoExtraBold 800→600、notoSemiBold 600→500（notoRegular 400 不变）。
     val notoExtraBold = FontFamily(
-        Font(R.font.noto_sans_sc_extrabold, FontWeight.ExtraBold),
+        Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold),
     )
     val notoSemiBold = FontFamily(
-        Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold),
+        Font(R.font.noto_sans_sc_medium, FontWeight.Medium),
     )
     val notoRegular = FontFamily(
         Font(R.font.noto_sans_sc_regular, FontWeight.Normal),

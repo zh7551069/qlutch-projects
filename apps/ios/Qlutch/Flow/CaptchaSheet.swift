@@ -46,7 +46,7 @@ struct CaptchaSheet: View {
             onClose: { if !busy { onDismiss() } },
             title: AnyView(
                 Text("安全验证")
-                    .font(qlutchFont("NotoSansSC-SemiBold", 17))
+                    .font(qlutchFont("NotoSansSC-Medium", 17))
                     .foregroundStyle(QlutchTone.ink)
                     .frame(maxWidth: .infinity, alignment: .center)
             ),
@@ -124,7 +124,7 @@ struct CaptchaSheet: View {
                 }
                 Button(action: confirm) {
                     Text("确认")
-                        .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                        .font(qlutchFont("NotoSansSC-Medium", 16))
                         .foregroundStyle(QlutchTone.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 50)

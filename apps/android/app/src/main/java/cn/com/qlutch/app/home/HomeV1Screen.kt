@@ -74,12 +74,18 @@ import cn.com.qlutch.app.flow.FlowLogic
 import cn.com.qlutch.app.flow.HttpIdentityApi
 import cn.com.qlutch.app.flow.WaitScreen
 import cn.com.qlutch.app.shell.PendingToast
+import cn.com.qlutch.app.shell.ShellCopy
 import cn.com.qlutch.app.ui.ActionButton
 import cn.com.qlutch.app.ui.ActionButtonType
+import cn.com.qlutch.app.ui.ChallengeCard
+import cn.com.qlutch.app.ui.ChallengeMode
 import cn.com.qlutch.app.ui.CircleIconButton
 import cn.com.qlutch.app.ui.CircleIconKind
 import cn.com.qlutch.app.ui.CircleIconMark
 import cn.com.qlutch.app.ui.PhosphorIcon
+import cn.com.qlutch.app.ui.ResourceChip
+import cn.com.qlutch.app.ui.ResourceChipKind
+import cn.com.qlutch.app.ui.showCapsule
 import cn.com.qlutch.app.ui.FacetedProgressRing
 import cn.com.qlutch.app.ui.FacetedProgressRingMath
 import cn.com.qlutch.app.ui.PublicIcon
@@ -206,6 +212,7 @@ internal fun HomeV1Screen(
     val talks = talkSlides(view)
     val packs = packRows(view)
     val coins = if (view.origin == HomeRules.ORIGIN_SERVER && view.coins != HomeRules.PLACEHOLDER) view.coins else HomeV1Spec.COIN_PLACEHOLDER
+    val streak = remember(accessToken) { SavedStreak.read(context, accessToken) }
     Box(Modifier.fillMaxSize().background(page)) {
         val scroll = rememberScrollState()
         Box(
@@ -224,7 +231,7 @@ internal fun HomeV1Screen(
                 Modifier.width(d(HomeV1Spec.WIDTH)),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                TopBand(scale, coins) { drawer = true }
+                TopBand(scale, coins, streak) { drawer = true }
                 Gap(9f, scale)
                 HeroBand(scale)
                 Gap(19.2f, scale)
@@ -254,7 +261,17 @@ internal fun HomeV1Screen(
                             .height(d(HomeV1Spec.CHALLENGE_ROW_H)),
                         contentAlignment = Alignment.TopStart,
                     ) {
-                        ChallengeBand(scale) { flash(JOIN_NOTE)}
+                        ChallengeCard(
+                            name = "Kin-Ho",
+                            packName = "金字塔原理",
+                            onCta = { flash(JOIN_NOTE) },
+                            mode = ChallengeMode.Online,
+                            progressValue = HomeV1Spec.PROGRESS_FILL / HomeV1Spec.CHALLENGE_W,
+                            badgeLabel = "挑战者",
+                            scale = scale,
+                            avatar = { HomeV1Asset(HomeV1Art.squirrel, Modifier.fillMaxSize(), crop = true) },
+                            modifier = Modifier.padding(start = d(HomeV1Spec.PAD)),
+                        )
                     }
                     Gap(20f, scale)
                     SectionBand("学校排行榜", scale, trailing = false) {}
@@ -443,7 +460,7 @@ private fun Gap(px: Float, scale: Float) {
 }
 
 @Composable
-private fun TopBand(scale: Float, coins: String, onMenu: () -> Unit) {
+private fun TopBand(scale: Float, coins: String, streak: Int, onMenu: () -> Unit) {
     val d = { px: Float -> (px * scale).dp }
     Row(
         Modifier
@@ -459,29 +476,15 @@ private fun TopBand(scale: Float, coins: String, onMenu: () -> Unit) {
             icon = { CircleIconMark(CircleIconKind.Menu, Modifier.fillMaxSize()) },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.CenterVertically) {
-            StatChip(coins, HomeV1Art.coin, 28f, 23f, scale)
-            StatChip(HomeV1Spec.STREAK_PLACEHOLDER, HomeV1Art.flame, 19f, 22f, scale)
-            StatChip(HomeV1Spec.LIVE_LABEL, HomeV1Art.joystick, 28f, 28f, scale, crop = true)
+            ResourceChip(ResourceChipKind.Coins, coins, onClick = { showCapsule(ShellCopy.pendingDev) }, scale = scale)
+            ResourceChip(
+                if (streak > 0) ResourceChipKind.Streak else ResourceChipKind.StreakZero,
+                streak.toString(),
+                onClick = { showCapsule(ShellCopy.pendingDev) },
+                scale = scale,
+            )
+            ResourceChip(ResourceChipKind.Live, HomeV1Spec.LIVE_LABEL, onClick = { showCapsule(ShellCopy.pendingDev) }, scale = scale)
         }
-    }
-}
-
-@Composable
-private fun StatChip(value: String, image: String, iconW: Float, iconH: Float, scale: Float, crop: Boolean = false) {
-    val d = { px: Float -> (px * scale).dp }
-    val shape = RoundedCornerShape(d(20.1f))
-    Row(
-        Modifier
-            .height(d(40.2f))
-            .shadow(d(6f), shape, ambientColor = cardShadow.copy(alpha = 0.10f), spotColor = cardShadow.copy(alpha = 0.10f))
-            .clip(shape)
-            .background(paper)
-            .padding(start = d(10f), end = d(14f)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(d(6f)),
-    ) {
-        HomeV1Asset(image, Modifier.size(d(iconW), d(iconH)), crop)
-        Text(value, style = v1Type(16f, scale, ink, semi), maxLines = 1)
     }
 }
 
@@ -664,96 +667,6 @@ private fun MediaCard(
                     Text(slide.meta, style = v1Type(14f, scale, meta, regular), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ChallengeBand(scale: Float, onJoin: () -> Unit) {
-    val d = { px: Float -> (px * scale).dp }
-    val shape = RoundedCornerShape(d(16f))
-    Box(
-        Modifier
-            .padding(start = d(HomeV1Spec.PAD))
-            .width(d(HomeV1Spec.CHALLENGE_W))
-            .height(d(HomeV1Spec.CHALLENGE_H))
-            .shadow(d(8f), shape, ambientColor = cardShadow.copy(alpha = 0.10f), spotColor = cardShadow.copy(alpha = 0.10f))
-            .clip(shape)
-            .background(paper),
-    ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(
-                    start = d(HomeV1Spec.PAD),
-                    end = d(HomeV1Spec.PAD),
-                    top = d(HomeV1Spec.CHALLENGE_PAD_TOP),
-                    bottom = d(11.96f),
-                ),
-            verticalArrangement = Arrangement.spacedBy(d(12f)),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(d(9.3f)),
-            ) {
-                HomeV1Asset(
-                    HomeV1Art.squirrel,
-                    Modifier.size(d(HomeV1Spec.AVATAR)).clip(CircleShape),
-                    crop = true,
-                )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(2f))) {
-                    Text("Kin-Ho", style = v1Type(16f, scale, ink, semi), maxLines = 1)
-                    Text("金字塔原理", style = v1Type(14f, scale, meta, regular), maxLines = 1)
-                }
-            }
-            ActionButton(
-                type = ActionButtonType.Secondary,
-                label = "加入游戏",
-                onClick = onJoin,
-                icon = { HomeV1Asset(HomeV1Art.joystick, Modifier.fillMaxSize(), crop = true) },
-                scale = scale,
-                widthPx = HomeV1Spec.CHALLENGE_W - HomeV1Spec.PAD * 2f,
-                showEdge = true,
-                iconSize = 24f,
-                heightPx = 40.24f,
-            )
-        }
-        Box(
-            Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .height(d(HomeV1Spec.PROGRESS_H))
-                .background(progressTrack),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(HomeV1Spec.PROGRESS_FILL / HomeV1Spec.CHALLENGE_W)
-                    .background(progressFill),
-            )
-        }
-        ChallengerBadge(
-            Modifier.offset(x = d(8.04f)),
-            scale,
-        )
-    }
-}
-
-@Composable
-private fun ChallengerBadge(modifier: Modifier, scale: Float) {
-    val d = { px: Float -> (px * scale).dp }
-    Box(modifier.size(d(HomeV1Spec.BADGE_W), d(HomeV1Spec.BADGE_H))) {
-        Canvas(Modifier.fillMaxSize()) {
-            val path = v1DesignPath(HOME_V1_BADGE_PATH, size.width / HomeV1Spec.BADGE_W, size.height / HomeV1Spec.BADGE_H)
-            drawPath(path, badgePurple)
-        }
-        Row(
-            Modifier.padding(start = d(10f), end = d(10f), top = d(3.56f)),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(d(6f)),
-        ) {
-            Box(Modifier.size(d(6f)).clip(CircleShape).background(Color.White))
-            Text("挑战者", style = v1Type(11f, scale, Color.White, semi), maxLines = 1)
         }
     }
 }
