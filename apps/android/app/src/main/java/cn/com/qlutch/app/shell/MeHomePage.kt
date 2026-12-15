@@ -540,6 +540,9 @@ private fun ActivityTab(
                 .padding(horizontal = px(MeDynamicSpec.pageInsetDp.toFloat()))
                 .padding(top = px(MeDynamicSpec.cardTopGapDp.toFloat())),
         ) {
+            // 原始 APP（01 动态）：邀请横幅紧跟头部为第 1 段（figma 稿挪到了第 6 段、学习组之后）。
+            MeInviteCard(contentWidthDp) { ShareFlowCenter.openInvite() }
+            Spacer(Modifier.height(px(MeDynamicSpec.sectionGapDp.toFloat())))
             SectionHeader(title = "好友（1）", onAction = onPending, scale = scale, trailing = SectionTrailing.ViewAll)
             Spacer(Modifier.height(px(MeDynamicSpec.friendCardGapDp)))
             MeFriendCard(contentWidthDp, onPending)
@@ -581,8 +584,6 @@ private fun ActivityTab(
             SectionHeader(title = "你的学习组", onAction = onPending, scale = scale, trailing = SectionTrailing.Plus)
             Spacer(Modifier.height(px(MeDynamicSpec.friendCardGapDp)))
             MeGroupRow(contentWidthDp, onPending)
-            Spacer(Modifier.height(px(MeDynamicSpec.sectionGapDp.toFloat())))
-            MeInviteCard(contentWidthDp) { ShareFlowCenter.openInvite() }
             Spacer(Modifier.height(px(MeDynamicSpec.sectionGapDp.toFloat())))
             SectionHeader(title = "动态记录", scale = scale, trailing = SectionTrailing.None)
             Spacer(Modifier.height(px(16f)))

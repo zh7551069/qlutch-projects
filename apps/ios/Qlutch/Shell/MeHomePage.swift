@@ -1865,6 +1865,9 @@ private struct MeActivityTab: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // 原始 APP（01 动态）：邀请横幅紧跟头部为第 1 段（figma 稿挪到了第 6 段、学习组之后）。
+            MeInviteCard { ShareFlowCenter.shared.openInvite() }
+            Spacer().frame(height: 18)
             SectionHeader(title: "好友（1）", trailing: .ViewAll, onAction: onPending)
             Spacer().frame(height: 8.67)
             MeFriendCard(onPlay: onPending)
@@ -1906,9 +1909,6 @@ private struct MeActivityTab: View {
             SectionHeader(title: "你的学习组", trailing: .Plus, onAction: onPending)
             Spacer().frame(height: 8.67)
             MeGroupRow(onOpen: onPending)
-            Spacer().frame(height: 18)
-
-            MeInviteCard { ShareFlowCenter.shared.openInvite() }
             Spacer().frame(height: 18)
 
             SectionHeader(title: "动态记录", trailing: .None)
