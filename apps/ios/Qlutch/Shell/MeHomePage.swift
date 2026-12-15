@@ -743,10 +743,11 @@ struct MeHomePage: View {
     private var creatorBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer().frame(height: 8)
+            // 原始 APP（20 创作者设置）：行高 84.7/105/105（figma 稿 65）；字号值在标题下方（非行右侧）。
             VStack(spacing: 0) {
-                MeSettingRow(row: MeRowData(icon: .letterA, title: "字号", value: MeHomeRules.typeLabel(typeSize), trailing: .value, onClick: { sheet = .type }))
-                MeSettingRow(row: MeRowData(icon: .wordmarkIcon, title: "显示词标", subtitle: "在答题顶栏显示 Qlutch 词标", trailing: .toggle, checked: showWordmark, onToggle: { showWordmark = $0 }))
-                MeSettingRow(row: MeRowData(icon: .gradCap, title: "加入创作者学校", subtitle: "面向 UGC 创作者的非公开学校", onClick: pending), showDivider: false)
+                MeSettingRow(row: MeRowData(icon: .letterA, title: "字号", subtitle: MeHomeRules.typeLabel(typeSize), onClick: { sheet = .type }), height: 84.7)
+                MeSettingRow(row: MeRowData(icon: .wordmarkIcon, title: "显示词标", subtitle: "在答题顶栏显示 Qlutch 词标", trailing: .toggle, checked: showWordmark, onToggle: { showWordmark = $0 }), height: 105)
+                MeSettingRow(row: MeRowData(icon: .gradCap, title: "加入创作者学校", subtitle: "面向 UGC 创作者的非公开学校", onClick: pending), showDivider: false, height: 105)
             }
             .meCard(radius: 20)
             .padding(.horizontal, 16)
@@ -2091,7 +2092,8 @@ private struct MeSecurityCard: View {
                 }
             }
             .padding(.horizontal, 16)
-            .frame(height: 69)
+            // 原始 APP：登录与安全页卡片高 0.1000H=84.4pt（figma 稿 69pt）。
+            .frame(height: 84.4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -2127,14 +2129,16 @@ private struct MeSocialRow: View {
                 Text("绑定")
                     .font(meFont("NotoSansSC-SemiBold", 14))
                     .foregroundStyle(.white)
-                    .frame(width: 64, height: 34)
+                    // 原始 APP：Link 按钮 0.2476W=96.6pt 宽 × 40.3pt 高（figma 稿 64×34）。
+                    .frame(width: 96.6, height: 40.3)
                     .background(MeV2Tone.navy)
-                    .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 20.1, style: .continuous))
             }
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 16)
-        .frame(height: 58)
+        // 原始 APP：社交卡 0.1919H（两行）→ 每行 80.5pt（figma 稿 58pt）。
+        .frame(height: 80.5)
     }
 }
 

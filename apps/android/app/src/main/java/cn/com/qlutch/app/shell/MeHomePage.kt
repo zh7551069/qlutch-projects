@@ -1546,20 +1546,24 @@ private fun CreatorBody(
     Spacer(Modifier.height(px(8f)))
     MeCard(contentWidthDp, Modifier.padding(horizontal = px(16f))) {
         Column {
+            // 原始 APP（20 创作者设置）：行高 84.7/105/105（figma 稿 65）；字号值在标题下方（非行右侧）。
             MeSettingRow(
-                MeRowData(icon = MeIcon.LetterA, title = "字号", value = typeLabel, trailing = MeTrailing.Value, onClick = onType),
+                MeRowData(icon = MeIcon.LetterA, title = "字号", subtitle = typeLabel, onClick = onType),
                 contentWidthDp,
                 showDivider = true,
+                rowHeightPx = 84.7f,
             )
             MeSettingRow(
                 MeRowData(icon = MeIcon.WordmarkIcon, title = "显示词标", subtitle = "在答题顶栏显示 Qlutch 词标", trailing = MeTrailing.Toggle, checked = showWordmark, onToggle = onWordmark),
                 contentWidthDp,
                 showDivider = true,
+                rowHeightPx = 105f,
             )
             MeSettingRow(
                 MeRowData(icon = MeIcon.GradCap, title = "加入创作者学校", subtitle = "面向 UGC 创作者的非公开学校", onClick = onPending),
                 contentWidthDp,
                 showDivider = false,
+                rowHeightPx = 105f,
             )
         }
     }
@@ -1634,7 +1638,8 @@ private fun MeSecurityCard(
         Row(
             rememberQuietClick(onClick)
                 .fillMaxWidth()
-                .height(px(69f))
+                // 原始 APP：登录与安全页卡片高 0.1000H=84.4pt（figma 稿 69pt）。
+                .height(px(84.4f))
                 .padding(horizontal = px(16f)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1663,7 +1668,8 @@ private fun MeSecurityCard(
 private fun MeSocialRow(contentWidthDp: Float, google: Boolean, onBind: () -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     Row(
-        Modifier.fillMaxWidth().height(px(58f)).padding(horizontal = px(16f)),
+        // 原始 APP：社交卡 0.1919H（两行）→ 每行 80.5pt（figma 稿 58pt）。
+        Modifier.fillMaxWidth().height(px(80.5f)).padding(horizontal = px(16f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (google) {
@@ -1691,8 +1697,9 @@ private fun MeSocialRow(contentWidthDp: Float, google: Boolean, onBind: () -> Un
         Text(if (google) "Google" else "Apple", style = MeV2Type.rowTitle(contentWidthDp), modifier = Modifier.weight(1f))
         Box(
             rememberQuietClick(onBind)
-                .requiredSize(px(64f), px(34f))
-                .clip(RoundedCornerShape(px(17f)))
+                // 原始 APP：Link 按钮 0.2476W=96.6pt 宽 × 40.3pt 高（figma 稿 64×34）。
+                .requiredSize(px(96.6f), px(40.3f))
+                .clip(RoundedCornerShape(px(20.1f)))
                 .background(MeV2Tone.navy),
             contentAlignment = Alignment.Center,
         ) {
