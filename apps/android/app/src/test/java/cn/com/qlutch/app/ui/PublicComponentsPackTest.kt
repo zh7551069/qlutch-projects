@@ -141,6 +141,15 @@ class PublicComponentsPackTest {
         val shadowAt = moment.indexOf("bridgeCardShadow")
         val whiteAt = moment.indexOf("background(PublicTone.white)")
         assertTrue(shadowAt in 0 until whiteAt)
+        // 添加表情图标：24 画布（弧 + 右上加号按 figma 容器框烘焙），不能退回 18 框或 0×0 画布。
+        assertTrue(moment.contains("Box(Modifier.size(d(24f)))"))
+        val lib = repo("apps/android/app/src/main/java/cn/com/qlutch/app/ui/PublicLibrary.kt")
+        assertTrue(lib.contains("s * 1.456f / 24f"))
+        assertTrue(lib.contains("phosphorOutline(MOMENT_ADD_FACE_D, s / 24f, s / 24f)"))
+        val iosLib = repo("apps/ios/Qlutch/UI/PublicLibrary.swift")
+        assertTrue(iosLib.contains("sx: s / 24, sy: s / 24"))
+        val iosCards = repo("apps/ios/Qlutch/UI/PublicCards.swift")
+        assertTrue(iosCards.contains("width: 24 * scale"))
     }
 
     @Test

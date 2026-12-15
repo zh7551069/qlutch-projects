@@ -184,13 +184,16 @@ internal object MeV2Type {
     fun planLine(w: Float) = meStyle(meSc, FontWeight.Normal, 14, 20, MeV2Tone.navy, w)
 }
 
-/** figma 源图标绘制：phosphorOutline 解析 d 串，stroke 宽随缩放，phosphor 系 evenodd 填充。 */
+/**
+ * figma 源图标绘制：MeIcons 的 path 坐标已烘焙进图标画布（spec.w × spec.h），这里只按
+ * 目标尺寸 / 画布尺寸缩放（sx, sy 相同则等比）；stroke 宽为框内线宽，随缩放；phosphor 系 evenodd 填充。
+ */
 internal fun DrawScope.meIconDraw(icon: MeIcon, tint: Color, size: Size) {
-    val parts = meIconSpecs[icon] ?: return
-    for (part in parts) {
-        if (part.vw <= 0f || part.vh <= 0f) continue
-        val sx = size.width / part.vw
-        val sy = size.height / part.vh
+    val spec = meIconSpecs[icon] ?: return
+    if (spec.w <= 0f || spec.h <= 0f || size.width <= 0f || size.height <= 0f) return
+    val sx = size.width / spec.w
+    val sy = size.height / spec.h
+    for (part in spec.parts) {
         val path = phosphorOutline(part.path, sx, sy)
         if (part.fill) {
             path.fillType = PathFillType.EvenOdd
@@ -313,7 +316,7 @@ internal fun MeSettingRow(
             }
         }
         when (row.trailing) {
-            MeTrailing.Chevron -> MeIconMark(MeIcon.Chevron, ShellTone.ink, Modifier.size(px(14f), px(16f)))
+            MeTrailing.Chevron -> MeIconMark(MeIcon.Chevron, ShellTone.ink, Modifier.size(px(16f), px(16f)))
             MeTrailing.Value -> if (!row.value.isNullOrEmpty()) Text(row.value, style = MeV2Type.rowValue(contentWidthDp))
             MeTrailing.Toggle -> MeToggle(row.checked, { row.onToggle?.invoke(it) }, contentWidthDp)
             MeTrailing.None, MeTrailing.Danger -> Unit

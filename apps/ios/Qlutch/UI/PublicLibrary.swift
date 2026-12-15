@@ -110,12 +110,10 @@ func publicRasterUIImage(_ name: String) -> UIImage? {
 enum PublicIcon { case Back, Close, Menu, Plus, Search, Chevron, More, Edit, People, Flame, Settings, Message, Note, Bell, Share, Camera, Refresh, Heart, AddReaction }
 
 /// 动态卡「添加表情」线性图标（figma 动态卡 svgs/1o0l39j + hicedd，18/15 grid，stroke 1.5）。
-private let MomentAddArcD =
-    "M 16.7183 9.45002 C 16.5819 10.9775 16.0093 12.4335 15.0688 13.6448 C 14.1282 14.8561 12.8594 15.7715 11.4133 16.282 C 9.96719 16.7925 8.40489 16.8767 6.91236 16.5244 C 5.41982 16.1722 4.05998 15.3983 2.99479 14.2951 C 1.9296 13.1919 1.20394 11.8057 0.904251 10.3017 C 0.604561 8.79781 0.743461 7.23932 1.3044 5.81209 C 1.86535 4.38482 2.8247 3.14885 4.06821 2.25139 C 5.31172 1.35392 6.78697 0.832765 8.31829 0.750015"
-private let MomentAddFaceD =
-    "M 0.750122 11.95 C 1.12882 12.549 1.65292 13.0424 2.27363 13.3843 C 2.89433 13.7263 3.59143 13.9056 4.30013 13.9056 C 5.00873 13.9056 5.70593 13.7263 6.32663 13.3843 C 6.94733 13.0424 7.47143 12.549 7.85013 11.95 M 1.35012 7.75 L 1.36012 7.75 M 6.36013 7.75 L 6.37013 7.75"
-private let MomentAddPlusD =
-    "M 10.8501 0.75 L 10.8501 6.75 M 7.85013 3.75 L 13.8501 3.75"
+// 动态卡「添加表情」线性图标（figma 动态卡 svgs/1o0l39j 弧 + hicedd 眼嘴加号）。坐标已按 figma 容器框
+// 烘焙进 24×24 画布（chip 内容区）：弧 left 2.78/top 3.35，五官 left 7.65/top 2.25；线宽 1.456 / 1.46。
+private let MomentAddArcD = "M 19.006 12.532 C 18.874 14.016 18.318 15.431 17.405 16.608 C 16.492 17.785 15.261 18.675 13.857 19.171 C 12.454 19.667 10.937 19.749 9.489 19.406 C 8.04 19.064 6.72 18.312 5.687 17.24 C 4.653 16.168 3.948 14.821 3.658 13.36 C 3.367 11.899 3.502 10.384 4.046 8.997 C 4.59 7.611 5.522 6.41 6.728 5.538 C 7.935 4.666 9.367 4.159 10.853 4.079"
+private let MomentAddFaceD = "M 8.38 13.929 C 8.749 14.515 9.259 14.997 9.863 15.331 C 10.467 15.665 11.146 15.84 11.835 15.84 C 12.525 15.84 13.204 15.665 13.808 15.331 C 14.412 14.997 14.922 14.515 15.291 13.929 M 8.964 9.824 L 8.974 9.824 M 13.841 9.824 L 13.85 9.824 M 18.211 2.983 L 18.211 8.847 M 15.291 5.915 L 21.131 5.915"
 
 let CircleIconEdge = Color(red: 230 / 255, green: 231 / 255, blue: 233 / 255)
 let CircleIconBadge = Color(red: 255 / 255, green: 59 / 255, blue: 48 / 255)
@@ -161,16 +159,8 @@ struct PublicIconMark: View {
             case .Refresh: phosphorFill(context, .arrowsClockwise, tint, size)
             case .Heart: phosphorFill(context, .heart, tint, size)
             case .AddReaction:
-                let stroke = StrokeStyle(lineWidth: s * 1.95 / 24, lineCap: .round, lineJoin: .round)
-                var arcContext = context
-                arcContext.translateBy(x: 0.35 * s / 24, y: 0.35 * s / 24)
-                arcContext.stroke(phosphorOutline(MomentAddArcD, sx: s * 1.2941 / 24, sy: s * 1.2941 / 24), with: .color(tint), style: stroke)
-                var faceContext = context
-                faceContext.translateBy(x: 5.82 * s / 24, y: 1.48 * s / 24)
-                faceContext.stroke(phosphorOutline(MomentAddFaceD, sx: s * 1.2978 / 24, sy: s * 1.2978 / 24), with: .color(tint), style: stroke)
-                var plusContext = context
-                plusContext.translateBy(x: 1.77 * s / 24, y: 0.33 * s / 24)
-                plusContext.stroke(phosphorOutline(MomentAddPlusD, sx: s * 1.2978 / 24, sy: s * 1.2978 / 24), with: .color(tint), style: stroke)
+                context.stroke(phosphorOutline(MomentAddArcD, sx: s / 24, sy: s / 24), with: .color(tint), style: StrokeStyle(lineWidth: s * 1.456 / 24, lineCap: .round, lineJoin: .round))
+                context.stroke(phosphorOutline(MomentAddFaceD, sx: s / 24, sy: s / 24), with: .color(tint), style: StrokeStyle(lineWidth: s * 1.46 / 24, lineCap: .round, lineJoin: .round))
             }
         }
     }

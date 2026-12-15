@@ -112,7 +112,6 @@ internal fun MeHomePage(
     var deleteText by remember { mutableStateOf("") }
     val density = LocalDensity.current
     val dockPad = if (MeHomeRules.hidesDock(place)) bottomInset else HomeDockMetrics.footerHeight() + bottomInset
-    LaunchedEffect(place) { onDockHidden(MeHomeRules.hidesDock(place)) }
     DisposableEffect(Unit) { onDispose { onDockHidden(false) } }
     DisposableEffect(accessToken) {
         val worker = Thread {
@@ -135,6 +134,9 @@ internal fun MeHomePage(
     val momentLiked = remember { mutableStateListOf(false, false, false, false) }
     val momentPicked = remember { mutableStateListOf<PublicRaster?>(null, null, null, null) }
     var reactionSheetFor by remember { mutableIntStateOf(-1) }
+    // 弹层打开时同样隐藏底部 Tab（否则 Tab 会盖在弹层上方，比如「添加表情」被 dock 遮住）。
+    val dockHidden = MeHomeRules.hidesDock(place) || sheet != MeSheet.None || reactionSheetFor >= 0
+    LaunchedEffect(dockHidden) { onDockHidden(dockHidden) }
     CompositionScale(density, MeHomeRules.typeScale(typeSize)) {
         Box(Modifier.fillMaxSize().background(ShellTone.page)) {
             Column(
@@ -347,7 +349,9 @@ private fun MePageWidth(content: @Composable (Float) -> Unit) {
         val rawWidth = maxWidth.value
         val contentWidth = meDesignDp(MeDynamicSpec.designWidthDp.toFloat(), rawWidth)
         val columnWidth = if (contentWidth + 0.05f >= rawWidth) maxWidth else contentWidth.dp
-        Box(Modifier.width(columnWidth).align(Alignment.TopCenter)) {
+        // 二级页内容本身就是一列（MeNavBar/Spacer/卡片…），必须放在 Column 里；
+        // 放进 Box 会让所有子项在顶部重叠（设置页/登录与安全整页错乱的根因）。
+        Column(Modifier.width(columnWidth).align(Alignment.TopCenter)) {
             content(contentWidth)
         }
     }
@@ -873,7 +877,7 @@ private fun DataTab(coins: Long?, onPending: () -> Unit, contentWidthDp: Float) 
                     Text("剩余 6 天", style = meStyle(meSc, FontWeight.Normal, 12, 16, Color.White, contentWidthDp))
                 }
             }
-            MeIconMark(MeIcon.RowArrow, Color.White, Modifier.requiredSize(px(9f), px(16f)))
+            MeIconMark(MeIcon.RowArrow, Color.White, Modifier.requiredSize(px(8.36f), px(15.17f)))
         }
         // 萌宠图鉴标题行 + 三卡 112×112。
         Row(Modifier.fillMaxWidth().height(px(24f)), verticalAlignment = Alignment.CenterVertically) {
@@ -1179,7 +1183,7 @@ private fun MeProfileRow(
         Text(title, style = MeV2Type.rowTitle(contentWidthDp), modifier = Modifier.weight(1f))
         Text(value, style = MeV2Type.rowValue(contentWidthDp))
         Spacer(Modifier.width(px(10f)))
-        MeIconMark(MeIcon.Chevron, ShellTone.ink, Modifier.requiredSize(px(14f), px(16f)))
+        MeIconMark(MeIcon.Chevron, ShellTone.ink, Modifier.requiredSize(px(16f), px(16f)))
     }
 }
 
@@ -1547,7 +1551,7 @@ private fun MeSecurityCard(
                 Text(subtitle, style = MeV2Type.rowValue(contentWidthDp))
             }
             if (showArrow) {
-                MeIconMark(MeIcon.Chevron, ShellTone.ink, Modifier.requiredSize(px(14f), px(16f)))
+                MeIconMark(MeIcon.Chevron, ShellTone.ink, Modifier.requiredSize(px(16f), px(16f)))
             }
         }
     }
@@ -1578,7 +1582,7 @@ private fun MeSocialRow(contentWidthDp: Float, google: Boolean, onBind: () -> Un
                     .background(MeV2Tone.appleBlack),
                 contentAlignment = Alignment.Center,
             ) {
-                MeIconMark(MeIcon.AppleLogo, Color.White, Modifier.requiredSize(px(15f), px(13f)))
+                MeIconMark(MeIcon.AppleLogo, Color.White, Modifier.requiredSize(px(16f), px(16f)))
             }
         }
         Spacer(Modifier.width(px(12f)))
@@ -2051,7 +2055,7 @@ private fun PhoneSheet(contentWidthDp: Float, region: String, onPending: () -> U
                 Text("🇨🇳", style = meStyle(meSc, FontWeight.Normal, 16, 22, ShellTone.ink, contentWidthDp))
                 Text(region.ifBlank { "+86" }, style = meStyle(meSc, FontWeight.Bold, 16, 22, ShellTone.ink, contentWidthDp))
                 Box(Modifier.graphicsLayer { rotationZ = 90f }) {
-                    MeIconMark(MeIcon.Chevron, ShellTone.ink, Modifier.requiredSize(px(12f), px(14f)))
+                    MeIconMark(MeIcon.Chevron, ShellTone.ink, Modifier.requiredSize(px(16f), px(16f)))
                 }
             }
         }

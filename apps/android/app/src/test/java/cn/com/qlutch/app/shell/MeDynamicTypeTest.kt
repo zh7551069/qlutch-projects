@@ -152,6 +152,23 @@ class MeDynamicTypeTest {
         assertTrue(type.contains("MeDynamicSpec.friendCardWidthDp.toFloat()"))
         assertTrue(type.contains("MeDynamicSpec.friendCardHeightDp.toFloat()"))
         assertTrue(type.contains("inviteButtonBottomDp"))
+        // 二级页内容是一列：MePageWidth 必须用 Column 承载，放进 Box 会让所有子项在顶部重叠（截图回归）。
+        val pageWidth = slice(page, "MePageWidth")
+        assertTrue(pageWidth.contains("Column("))
+        assertFalse(pageWidth.contains("Box(Modifier.width(columnWidth)"))
+        // 图标注册表：每段 path 已按 figma 容器框烘焙；Phosphor 补齐项必须是有尺寸的 Spec（曾因 0×0 被跳过而空白）。
+        val icons = source("src/main/java/cn/com/qlutch/app/shell/MeIcons.kt")
+        assertTrue(icons.contains("internal class MeIconSpec(val w: Float, val h: Float, val parts: List<MeIconPart>)"))
+        assertTrue(icons.contains("MeIcon.Trash to MeIconSpec(18f, 18f"))
+        assertTrue(icons.contains("MeIcon.Vibrate to MeIconSpec(18f, 18f"))
+        assertFalse(icons.contains("MeIconSpec(0f"))
+        assertTrue(icons.contains("MeIcon.Chevron to MeIconSpec(16f, 16f"))
+        assertTrue(icons.contains("MeIcon.AppleLogo to MeIconSpec(16f, 16f, listOf(\n        MeIconPart(true, null"))
+        val meV2 = source("src/main/java/cn/com/qlutch/app/shell/MeV2.kt")
+        assertTrue(meV2.contains("val sx = size.width / spec.w"))
+        assertTrue(meV2.contains("val spec = meIconSpecs[icon] ?: return"))
+        // 弹层打开时隐藏底部 Tab，避免 dock 盖在弹层（添加表情）上。
+        assertTrue(page.contains("sheet != MeSheet.None || reactionSheetFor >= 0"))
         val card = sliceFun(type, "MeInviteCard")
         assertTrue(card.contains("padding(bottom = px(MeDynamicSpec.inviteButtonBottomDp.toFloat()))"))
         assertTrue(card.contains(".weight(1f)"))

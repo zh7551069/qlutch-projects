@@ -55,6 +55,8 @@ struct MeHomePage: View {
         return ""
     }
     private var dockPad: CGFloat { MeHomeRules.hidesDock(place) ? 24 : 130 }
+    /// 弹层打开时同样隐藏底部 Tab（否则 Tab 会盖在弹层上方，比如「添加表情」被 dock 遮住）。
+    private var dockHidden: Bool { MeHomeRules.hidesDock(place) || sheet != .none || momentSheetFor >= 0 }
 
     private func pending() { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
 
@@ -89,11 +91,16 @@ struct MeHomePage: View {
                 )
             }
         }
-        .onChange(of: place) { _, next in hidesDock = MeHomeRules.hidesDock(next) }
+        .onChange(of: place) { _, _ in hidesDock = dockHidden }
+        .onChange(of: sheet) { _, _ in hidesDock = dockHidden }
+        .onChange(of: momentSheetFor) { _, _ in hidesDock = dockHidden }
         .onChange(of: openSettingsToken) { _, token in
             if token > 0 { place = .settings }
         }
-        .onAppear { MeV2TextScale.factor = MeHomeRules.typeScale(typeSize) }
+        .onAppear {
+            MeV2TextScale.factor = MeHomeRules.typeScale(typeSize)
+            hidesDock = dockHidden
+        }
         .onDisappear {
             hidesDock = false
             MeV2TextScale.factor = 1
@@ -230,7 +237,7 @@ struct MeHomePage: View {
                         .clipShape(RoundedRectangle(cornerRadius: 11))
                     }
                     Spacer(minLength: 0)
-                    MeIconMark(.rowArrow, tint: .white, w: 9, h: 16)
+                    MeIconMark(.rowArrow, tint: .white, w: 8.36, h: 15.17)
                 }
                 .padding(.horizontal, 16)
                 .frame(height: 72)
@@ -1128,7 +1135,7 @@ struct MeHomePage: View {
                 HStack(spacing: 4) {
                     Text("🇨🇳").font(.system(size: 16))
                     Text(region).font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
-                    MeIconMark(.chevron, tint: ShellTone.ink, w: 12, h: 14).rotationEffect(.degrees(90))
+                    MeIconMark(.chevron, tint: ShellTone.ink, w: 16, h: 16).rotationEffect(.degrees(90))
                 }
                 .frame(width: 94, height: 48)
                 .background(MeV2Tone.fieldBg)
@@ -1961,7 +1968,7 @@ private struct MeProfileRow: View {
                 Spacer(minLength: 0)
                 Text(value).font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
                 Spacer().frame(width: 10)
-                MeIconMark(.chevron, tint: ShellTone.ink, w: 14, h: 16)
+                MeIconMark(.chevron, tint: ShellTone.ink, w: 16, h: 16)
             }
             .padding(.horizontal, 16)
             .frame(height: 65)
@@ -2002,7 +2009,7 @@ private struct MeSecurityCard: View {
                 }
                 Spacer(minLength: 0)
                 if showArrow {
-                    MeIconMark(.chevron, tint: ShellTone.ink, w: 14, h: 16)
+                    MeIconMark(.chevron, tint: ShellTone.ink, w: 16, h: 16)
                 }
             }
             .padding(.horizontal, 16)
@@ -2030,7 +2037,7 @@ private struct MeSocialRow: View {
             } else {
                 ZStack {
                     RoundedRectangle(cornerRadius: 14, style: .continuous).fill(MeV2Tone.appleBlack)
-                    MeIconMark(.appleLogo, tint: .white, w: 15, h: 13)
+                    MeIconMark(.appleLogo, tint: .white, w: 16, h: 16)
                 }
                 .frame(width: 28, height: 28)
             }

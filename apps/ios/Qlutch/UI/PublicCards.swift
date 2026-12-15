@@ -855,7 +855,8 @@ struct MomentCard<Avatar: View>: View {
                     }
                 }
                 MomentChip(container: PublicTone.white, line: PublicTone.line, scale: scale, action: onAddReaction) {
-                    PublicIconMark(icon: .AddReaction, tint: PublicTone.ink).frame(width: 18 * scale, height: 18 * scale)
+                    // 动态卡 figma 的添加表情图标是 24 画布（弧 17.5 + 右上加号越出 18 框），chip 内容高正好 24。
+                    PublicIconMark(icon: .AddReaction, tint: PublicTone.ink).frame(width: 24 * scale, height: 24 * scale)
                 }
             }
         }

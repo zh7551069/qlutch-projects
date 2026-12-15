@@ -55,8 +55,8 @@ func meFont(_ name: String, _ size: CGFloat) -> Font {
     qlutchFont(name, size * MeV2TextScale.factor)
 }
 
-/// figma 源图标绘制：MeIcons.swift 的 d 串经 phosphorOutline 解析；
-/// stroke 图标线宽随缩放，fill 图标（Phosphor 系）evenodd 填充。与 Android meIconDraw 同构。
+/// figma 源图标绘制：MeIcons 的 path 坐标已烘焙进图标画布（spec.w × spec.h），这里按
+/// 目标尺寸 / 画布尺寸缩放；stroke 宽为框内线宽，随缩放；phosphor 系 evenodd 填充。
 struct MeIconMark: View {
     let icon: MeIcon
     var tint: Color = ShellTone.ink
@@ -72,11 +72,10 @@ struct MeIconMark: View {
 
     var body: some View {
         Canvas { context, size in
-            guard let parts = meIconSpecs[icon] else { return }
-            for part in parts {
-                guard part.vw > 0, part.vh > 0 else { continue }
-                let sx = size.width / part.vw
-                let sy = size.height / part.vh
+            guard let spec = meIconSpecs[icon], spec.w > 0, spec.h > 0, size.width > 0, size.height > 0 else { return }
+            let sx = size.width / spec.w
+            let sy = size.height / spec.h
+            for part in spec.parts {
                 let path = phosphorOutline(part.path, sx: sx, sy: sy)
                 if part.fill {
                     context.fill(path, with: .color(tint), style: FillStyle(eoFill: true))
@@ -206,7 +205,7 @@ struct MeSettingRow: View {
                 Spacer(minLength: 8)
                 switch row.trailing {
                 case .chevron:
-                    MeIconMark(.chevron, tint: ShellTone.ink, w: 14, h: 16)
+                    MeIconMark(.chevron, tint: ShellTone.ink, w: 16, h: 16)
                 case .value:
                     if let value = row.value, !value.isEmpty {
                         Text(value)

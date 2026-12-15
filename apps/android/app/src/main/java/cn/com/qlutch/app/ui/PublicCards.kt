@@ -1171,7 +1171,8 @@ internal fun MomentCard(
                 }
             }
             MomentChip(container = PublicTone.white, line = PublicTone.line, scale = scale, onClick = onAddReaction) {
-                Box(Modifier.size(d(18f))) {
+                // 动态卡 figma 的添加表情图标是 24 画布（弧 17.5 + 右上加号越出 18 框），chip 内容高正好 24。
+                Box(Modifier.size(d(24f))) {
                     PublicIconMark(PublicIcon.AddReaction, Modifier.fillMaxSize(), tint = PublicTone.ink)
                 }
             }
