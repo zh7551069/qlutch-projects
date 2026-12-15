@@ -1087,56 +1087,56 @@ private fun SchoolTab(contentWidthDp: Float, onPending: () -> Unit) {
 private fun NoticeBody(contentWidthDp: Float, onPending: () -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     Spacer(Modifier.height(px(8f)))
-    MeCard(contentWidthDp, Modifier.padding(horizontal = px(16f))) {
-        Column {
-            Row(
-                Modifier.fillMaxWidth().height(px(92f)).padding(horizontal = px(16f)),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PublicRasterImage(PublicRaster.Tiger, Modifier.requiredSize(px(48f)).clip(CircleShape))
-                Spacer(Modifier.width(px(12f)))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(px(2f))) {
-                    Row {
-                        Text("阿哲", style = MeV2Type.noticeName(contentWidthDp))
-                        Text(" 想请你回关", style = MeV2Type.noticeRest(contentWidthDp))
-                    }
-                    Text("回关对方", style = MeV2Type.noticeNote(contentWidthDp))
-                    Text("2 周前", style = MeV2Type.noticeTime(contentWidthDp))
+    // 原始 APP（06 通知）：无聚合白卡容器——通栏白底列表，行间 1pt 分隔线（左右缩进 16）；
+    // 头像 Ø34.7（0.0889W，figma 48）；头像→文字 13（0.0333W）；动作钮 Ø40.2（0.1032W，figma 36）、间距 8.35。
+    Column(Modifier.fillMaxWidth().background(Color.White)) {
+        Row(
+            Modifier.fillMaxWidth().height(px(92f)).padding(horizontal = px(16f)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PublicRasterImage(PublicRaster.Tiger, Modifier.requiredSize(px(34.7f)).clip(CircleShape))
+            Spacer(Modifier.width(px(13f)))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(px(2f))) {
+                Row {
+                    Text("阿哲", style = MeV2Type.noticeName(contentWidthDp))
+                    Text(" 想请你回关", style = MeV2Type.noticeRest(contentWidthDp))
                 }
-                PublicRasterImage(PublicRaster.WaveHand, Modifier.requiredSize(px(36f)))
+                Text("回关对方", style = MeV2Type.noticeNote(contentWidthDp))
+                Text("2 周前", style = MeV2Type.noticeTime(contentWidthDp))
             }
+            PublicRasterImage(PublicRaster.WaveHand, Modifier.requiredSize(px(40.2f)))
+        }
+        Box(
+            Modifier
+                .padding(horizontal = px(16f))
+                .fillMaxWidth()
+                .height(px(1f))
+                .background(MeV2Tone.divider),
+        )
+        Row(
+            Modifier.fillMaxWidth().height(px(77f)).padding(horizontal = px(16f)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PublicRasterImage(PublicRaster.Penguin, Modifier.requiredSize(px(34.7f)).clip(CircleShape))
+            Spacer(Modifier.width(px(13f)))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(px(2f))) {
+                Row {
+                    Text("小周", style = MeV2Type.noticeName(contentWidthDp))
+                    Text(" 关注了你！", style = MeV2Type.noticeRest(contentWidthDp))
+                }
+                Text("2 周前", style = MeV2Type.noticeTime(contentWidthDp))
+            }
+            PublicRasterImage(PublicRaster.WaveHand, Modifier.requiredSize(px(40.2f)))
+            Spacer(Modifier.width(px(8.35f)))
             Box(
-                Modifier
-                    .padding(horizontal = px(16f))
-                    .fillMaxWidth()
-                    .height(px(1f))
-                    .background(MeV2Tone.divider),
-            )
-            Row(
-                Modifier.fillMaxWidth().height(px(77f)).padding(horizontal = px(16f)),
-                verticalAlignment = Alignment.CenterVertically,
+                rememberQuietClick(onPending)
+                    .requiredSize(px(40.2f))
+                    .clip(CircleShape)
+                    .background(Color.White)
+                    .border(px(1.5f), MeV2Tone.fieldBorder, CircleShape),
+                contentAlignment = Alignment.Center,
             ) {
-                PublicRasterImage(PublicRaster.Penguin, Modifier.requiredSize(px(48f)).clip(CircleShape))
-                Spacer(Modifier.width(px(12f)))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(px(2f))) {
-                    Row {
-                        Text("小周", style = MeV2Type.noticeName(contentWidthDp))
-                        Text(" 关注了你！", style = MeV2Type.noticeRest(contentWidthDp))
-                    }
-                    Text("2 周前", style = MeV2Type.noticeTime(contentWidthDp))
-                }
-                PublicRasterImage(PublicRaster.WaveHand, Modifier.requiredSize(px(36f)))
-                Spacer(Modifier.width(px(8f)))
-                Box(
-                    rememberQuietClick(onPending)
-                        .requiredSize(px(36f))
-                        .clip(CircleShape)
-                        .background(Color.White)
-                        .border(px(1.5f), MeV2Tone.fieldBorder, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    PublicRasterImage(PublicRaster.ChatBubbles, Modifier.requiredSize(px(22f)))
-                }
+                PublicRasterImage(PublicRaster.ChatBubbles, Modifier.requiredSize(px(24f)))
             }
         }
     }

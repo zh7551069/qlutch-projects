@@ -461,10 +461,12 @@ struct MeHomePage: View {
     private var noticeBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer().frame(height: 8)
+            // 原始 APP（06 通知）：无聚合白卡容器——通栏白底列表，行间 1pt 分隔线（左右缩进 16）；
+            // 头像 Ø34.7（0.0889W，figma 48）；头像→文字 13；动作钮 Ø40.2（0.1032W，figma 36）、间距 8.35。
             VStack(spacing: 0) {
-                HStack(spacing: 12) {
+                HStack(spacing: 13) {
                     PublicRasterImage(asset: .tiger)
-                        .frame(width: 48, height: 48)
+                        .frame(width: 34.7, height: 34.7)
                         .clipShape(Circle())
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 0) {
@@ -475,16 +477,16 @@ struct MeHomePage: View {
                         Text("2 周前").font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(MeV2Tone.noticeTime)
                     }
                     Spacer(minLength: 0)
-                    PublicRasterImage(asset: .waveHand).frame(width: 36, height: 36)
+                    PublicRasterImage(asset: .waveHand).frame(width: 40.2, height: 40.2)
                 }
                 .padding(.horizontal, 16)
                 .frame(height: 92)
 
                 Rectangle().fill(MeV2Tone.divider).frame(height: 1).padding(.horizontal, 16)
 
-                HStack(spacing: 12) {
+                HStack(spacing: 13) {
                     PublicRasterImage(asset: .penguin)
-                        .frame(width: 48, height: 48)
+                        .frame(width: 34.7, height: 34.7)
                         .clipShape(Circle())
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 0) {
@@ -494,12 +496,12 @@ struct MeHomePage: View {
                         Text("2 周前").font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(MeV2Tone.noticeTime)
                     }
                     Spacer(minLength: 0)
-                    PublicRasterImage(asset: .waveHand).frame(width: 36, height: 36)
-                    Spacer().frame(width: 8)
+                    PublicRasterImage(asset: .waveHand).frame(width: 40.2, height: 40.2)
+                    Spacer().frame(width: 8.35)
                     Button(action: pending) {
                         PublicRasterImage(asset: .chatBubbles)
-                            .frame(width: 22, height: 22)
-                            .frame(width: 36, height: 36)
+                            .frame(width: 24, height: 24)
+                            .frame(width: 40.2, height: 40.2)
                             .background(Color.white)
                             .clipShape(Circle())
                             .overlay(Circle().stroke(MeV2Tone.fieldBorder, lineWidth: 1.5))
@@ -510,8 +512,7 @@ struct MeHomePage: View {
                 .padding(.horizontal, 16)
                 .frame(height: 77)
             }
-            .meCard(radius: 20)
-            .padding(.horizontal, 16)
+            .background(Color.white)
         }
     }
 
