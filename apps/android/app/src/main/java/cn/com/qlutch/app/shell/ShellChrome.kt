@@ -445,7 +445,7 @@ internal fun IconButton(mark: String, onClick: () -> Unit) {
 internal fun PageFab(onClick: () -> Unit) {
     Box(
         rememberQuietClick(onClick)
-            .size(56.dp)
+            .size(64.dp)
             .shadow(8.dp, CircleShape)
             .clip(CircleShape)
             .background(ShellTone.button),

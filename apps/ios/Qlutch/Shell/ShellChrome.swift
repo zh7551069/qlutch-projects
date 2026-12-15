@@ -365,7 +365,7 @@ struct PageFab: View {
             Text("+")
                 .font(.system(size: 28))
                 .foregroundStyle(.white)
-                .frame(width: 56, height: 56)
+                .frame(width: 64, height: 64)
                 .background(ShellTone.button)
                 .clipShape(Circle())
                 .shadow(color: Color.black.opacity(0.18), radius: 8, y: 4)

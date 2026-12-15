@@ -457,7 +457,7 @@ private fun Header(
             Modifier.padding(start = px(MeDynamicSpec.metaStartDp.toFloat())),
             verticalArrangement = Arrangement.spacedBy(px(MeDynamicSpec.metaGapDp.toFloat())),
         ) {
-            // 标准版：两行文案相对 80 头像垂直居中（02 稿 top 85 = 72 + (80-54)/2；04 稿单行居中）。
+            // 标准版：两行文案相对头像垂直居中（原始 APP 头像 96.6、顶缘 61.5 内容坐标）。
             val school = schoolLine
             val follow = MeHomeRules.headerFollowLine()
             if (school.isNotEmpty()) Text(school, style = MeDynamicType.school(contentWidthDp))
@@ -495,34 +495,24 @@ private fun Tabs(tab: MeTab, onTab: (MeTab) -> Unit, contentWidthDp: Float) {
                     end = Offset(size.width, size.height - stroke / 2f),
                     strokeWidth = stroke,
                 )
-            }
-            .padding(horizontal = px(MeDynamicSpec.tabStripPadDp.toFloat())),
+            },
+        horizontalArrangement = Arrangement.spacedBy(px(MeDynamicSpec.tabLabelGapDp)),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        // 原始 APP：四项从左侧起按固定间距排（原始 ink 间隙 26pt），当前项仅加粗、无下划线。
         listOf(MeTab.Activity, MeTab.Data, MeTab.Packs, MeTab.School).forEachIndexed { index, item ->
             val selected = item == tab
             Box(
-                rememberQuietClick { onTab(item) }.weight(1f).fillMaxHeight(),
-                contentAlignment = Alignment.Center,
+                rememberQuietClick { onTab(item) }.fillMaxHeight(),
+                contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
                     MeHomeRules.tabs[index],
                     style = if (selected) MeDynamicType.tabOn(contentWidthDp) else MeDynamicType.tabOff(contentWidthDp),
                 )
-                if (selected) {
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .offset(y = px(MeDynamicSpec.tabUnderlineDropDp))
-                            .requiredSize(
-                                width = px(MeDynamicSpec.tabUnderlineWidthDp.toFloat()),
-                                height = px(MeDynamicSpec.tabUnderlineHeightDp),
-                            )
-                            .clip(RoundedCornerShape(px(MeDynamicSpec.tabUnderlineRadiusDp.toFloat())))
-                            .background(ShellTone.ink),
-                    )
-                }
             }
         }
+        Spacer(Modifier.weight(1f))
     }
 }
 
@@ -846,12 +836,13 @@ private fun DataTab(coins: Long?, onPending: () -> Unit, contentWidthDp: Float) 
                 }
             }
         }
-        Spacer(Modifier.height(px(12f)))
-        // 新芽联赛横幅 358×72 r20 紫渐变。
+        // 原始 APP：等级卡→横幅 0.0191H=16.1pt；横幅高 0.1195H=100.9pt（figma 稿 72pt）。
+        Spacer(Modifier.height(px(16.1f)))
+        // 新芽联赛横幅 358×100.9 r20 紫渐变。
         Row(
             rememberQuietClick(onPending)
                 .fillMaxWidth()
-                .height(px(72f))
+                .height(px(100.9f))
                 .clip(RoundedCornerShape(px(20f)))
                 .drawBehind { meV2BannerGradient() }
                 .padding(horizontal = px(16f)),
@@ -876,24 +867,27 @@ private fun DataTab(coins: Long?, onPending: () -> Unit, contentWidthDp: Float) 
             }
             MeIconMark(MeIcon.RowArrow, Color.White, Modifier.requiredSize(px(8.36f), px(15.17f)))
         }
-        Spacer(Modifier.height(px(18f)))
-        // 萌宠图鉴标题行 + 三卡 112×112。
+        Spacer(Modifier.height(px(26f)))
+        // 萌宠图鉴标题行 + 横滚卡 128.4 宽（原始 APP：第三卡右缘出屏）。
         Row(Modifier.fillMaxWidth().height(px(24f)), verticalAlignment = Alignment.CenterVertically) {
             Text("萌宠图鉴", style = MeV2Type.section(contentWidthDp), modifier = Modifier.weight(1f))
             Text("查看全部", style = MeV2Type.cardSub(contentWidthDp), modifier = rememberQuietClick(onPending))
         }
         Spacer(Modifier.height(px(8.67f)))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(px(10f))) {
-            Box(Modifier.requiredSize(px(112f)).meFeedCard(contentWidthDp, 18f), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(px(8.4f)),
+        ) {
+            Box(Modifier.requiredSize(px(128.4f), px(112f)).meFeedCard(contentWidthDp, 18f), contentAlignment = Alignment.Center) {
                 Box(Modifier.requiredSize(px(88f))) {
                     MeProgressRing(0.75f, px(88f), px(3f))
                     PublicRasterImage(PublicRaster.PetEgg, Modifier.requiredSize(px(80f)).align(Alignment.Center))
                 }
             }
-            Box(Modifier.requiredSize(px(112f)).meFeedCard(contentWidthDp, 18f), contentAlignment = Alignment.Center) {
+            Box(Modifier.requiredSize(px(128.4f), px(112f)).meFeedCard(contentWidthDp, 18f), contentAlignment = Alignment.Center) {
                 PublicRasterImage(PublicRaster.PetDolphin, Modifier.requiredSize(px(88f)))
             }
-            Box(Modifier.requiredSize(px(112f)).meFeedCard(contentWidthDp, 18f), contentAlignment = Alignment.Center) {
+            Box(Modifier.requiredSize(px(128.4f), px(112f)).meFeedCard(contentWidthDp, 18f), contentAlignment = Alignment.Center) {
                 PublicRasterImage(PublicRaster.PetDeer, Modifier.requiredSize(px(88f)))
             }
         }
@@ -901,30 +895,56 @@ private fun DataTab(coins: Long?, onPending: () -> Unit, contentWidthDp: Float) 
         Spacer(Modifier.height(px(24f)))
         Text("热门收藏", style = MeV2Type.section(contentWidthDp))
         Spacer(Modifier.height(px(4f)))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(px(11f))) {
+        // 原始 APP：热门收藏卡 415px=128.4 宽、gap 27px=8.4，横滚（第三卡右缘出屏）。
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(px(8.4f)),
+        ) {
             MeHomeRules.favorites.forEach { fav ->
-                MeDataCell(contentWidthDp, meFavRaster(fav.name), fav.name, fav.days)
+                MeDataCell(contentWidthDp, meFavRaster(fav.name), fav.name, fav.days, widthPx = 128.4f, heightPx = 146f)
             }
         }
         Spacer(Modifier.height(px(25f)))
         Text("徽章", style = MeV2Type.section(contentWidthDp))
         Spacer(Modifier.height(px(4f)))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(px(11f))) {
-            MeHomeRules.badges.forEach { badge ->
-                MeDataCell(contentWidthDp, meBadgeRaster(badge.name), badge.name, badge.detail)
+        // 原始 APP 徽章为两列大卡（565×494px=174.9×152.9pt，行/列 gap 8.2），3 项排成 2 行（第二行右侧留空）。
+        Column(verticalArrangement = Arrangement.spacedBy(px(8.2f))) {
+            listOf(0, 2).forEach { start ->
+                Row(horizontalArrangement = Arrangement.spacedBy(px(8.2f))) {
+                    for (i in start until minOf(start + 2, MeHomeRules.badges.size)) {
+                        val badge = MeHomeRules.badges[i]
+                        MeDataCell(
+                            contentWidthDp,
+                            meBadgeRaster(badge.name),
+                            badge.name,
+                            badge.detail,
+                            widthPx = 174.9f,
+                            heightPx = 152.9f,
+                            iconPx = 88f,
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-/** 数据 tab 收藏/徽章小卡 112×146 r18：72 图 + 14 bold 标题 + 12 灰副标（02 数据-完整滚动）。 */
+/** 数据 tab 收藏/徽章卡 r18：图标 + 14 bold 标题 + 12 灰副标（尺寸按原始 APP 实测传入）。 */
 @Composable
-private fun MeDataCell(contentWidthDp: Float, asset: PublicRaster, title: String, sub: String) {
+private fun MeDataCell(
+    contentWidthDp: Float,
+    asset: PublicRaster,
+    title: String,
+    sub: String,
+    widthPx: Float,
+    heightPx: Float,
+    iconPx: Float = 72f,
+) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
-    MeCard(contentWidthDp, Modifier.requiredSize(px(112f), px(146f)), radius = 18f) {
+    MeCard(contentWidthDp, Modifier.requiredSize(px(widthPx), px(heightPx)), radius = 18f) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(px(14f)))
-            PublicRasterImage(asset, Modifier.requiredSize(px(72f)))
+            PublicRasterImage(asset, Modifier.requiredSize(px(iconPx)))
             Spacer(Modifier.height(px(8f)))
             Text(title, style = meStyle(meSc, FontWeight.Bold, 14, 20, ShellTone.ink, contentWidthDp), maxLines = 1)
             Spacer(Modifier.height(px(2f)))
@@ -957,7 +977,8 @@ private fun PacksTab(onPending: () -> Unit, contentWidthDp: Float) {
             .fillMaxWidth()
             .padding(horizontal = px(MeDynamicSpec.pageInsetDp.toFloat()))
             .padding(top = px(12f)),
-        verticalArrangement = Arrangement.spacedBy(px(10f)),
+        // 原始 APP 实测：卡间距 40px=13.9pt（figma 稿 10pt）。
+        verticalArrangement = Arrangement.spacedBy(px(13.9f)),
     ) {
         MeHomeRules.demoPacks.forEachIndexed { index, pack ->
             val tint = mePackBars[index % mePackBars.size]
@@ -969,17 +990,23 @@ private fun PacksTab(onPending: () -> Unit, contentWidthDp: Float) {
                     .meFeedCard(contentWidthDp, 18f),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.fillMaxHeight().width(px(8f)).background(tint))
-                Spacer(Modifier.width(px(14f)))
+                // 原始 APP：色条 52px=16.1pt（figma 稿 8pt），文字左缘距卡左 32.8pt（色条 16.1 + 间隙 16.7）。
+                Box(Modifier.fillMaxHeight().width(px(16.1f)).background(tint))
+                Spacer(Modifier.width(px(16.7f)))
                 Column(Modifier.weight(1f)) {
                     Text(pack.title, style = MeV2Type.rowTitle(contentWidthDp))
                     Spacer(Modifier.height(px(2f)))
                     Text(pack.cards, style = MeV2Type.cardSub(contentWidthDp))
                 }
-                MeDots(ShellTone.ink, Modifier.requiredSize(px(22f)))
-                Spacer(Modifier.width(px(8f)))
-                MeProgressRing(progress, px(28f), px(3f))
-                Spacer(Modifier.width(px(16f)))
+                // 原始 APP：⋮ 与进度环同列上下堆叠（同 x 中心 0.9016W，距卡右 22.4pt），非同行并排。
+                Column(
+                    Modifier.fillMaxHeight().padding(vertical = px(13.5f)).padding(end = px(8.4f)),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    MeDots(ShellTone.ink, Modifier.requiredSize(px(22f)))
+                    MeProgressRing(progress, px(28f), px(3f))
+                }
             }
         }
     }
@@ -989,12 +1016,18 @@ private fun PacksTab(onPending: () -> Unit, contentWidthDp: Float) {
 private fun SchoolTab(contentWidthDp: Float, onPending: () -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     if (!MeHomeRules.schoolHasAccountData()) {
-        Box(Modifier.fillMaxWidth().padding(top = px(80f)), contentAlignment = Alignment.Center) {
+        // 原始 APP 空态：浅色圆底 Ø96.6pt（0.2476W，色 rgb(241,244,249)）+ 内螺旋 ~50pt，圆底底→文案 22.6pt。
+        Box(Modifier.fillMaxWidth().padding(top = px(53.5f)), contentAlignment = Alignment.Center) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(px(16f)),
+                verticalArrangement = Arrangement.spacedBy(px(22.6f)),
             ) {
-                PublicRasterImage(PublicRaster.EmptySpiral, Modifier.requiredSize(px(120f)))
+                Box(
+                    Modifier.requiredSize(px(96.6f)).clip(CircleShape).background(Color(0xFFF1F4F9)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PublicRasterImage(PublicRaster.EmptySpiral, Modifier.requiredSize(px(50f)))
+                }
                 Text("还没有学校", style = MeV2Type.emptyTitle(contentWidthDp))
             }
         }

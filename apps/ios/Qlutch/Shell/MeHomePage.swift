@@ -247,8 +247,9 @@ struct MeHomePage: View {
             .frame(height: 136)
             .meFeedCard(radius: 22)
 
-            Spacer().frame(height: 12)
-            // 新芽联赛横幅 358×72 r20 紫渐变。
+            // 原始 APP：等级卡→横幅 0.0191H=16.1pt；横幅高 0.1195H=100.9pt（figma 稿 72pt）。
+            Spacer().frame(height: 16.1)
+            // 新芽联赛横幅 358×100.9 r20 紫渐变。
             Button(action: pending) {
                 HStack(spacing: 0) {
                     PublicRasterImage(asset: .sprout).frame(width: 52, height: 52)
@@ -269,7 +270,7 @@ struct MeHomePage: View {
                     MeIconMark(.rowArrow, tint: .white, w: 8.36, h: 15.17)
                 }
                 .padding(.horizontal, 16)
-                .frame(height: 72)
+                .frame(height: 100.9)
                 .background(
                     LinearGradient(
                         stops: [
@@ -285,8 +286,8 @@ struct MeHomePage: View {
             }
             .buttonStyle(.plain)
 
-            Spacer().frame(height: 18)
-            // 萌宠图鉴标题行 + 三卡 112×112。
+            Spacer().frame(height: 26)
+            // 萌宠图鉴标题行 + 横滚卡 128.4 宽（原始 APP：第三卡右缘出屏）。
             HStack {
                 Text("萌宠图鉴").font(meFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
                 Spacer()
@@ -298,40 +299,54 @@ struct MeHomePage: View {
             .frame(height: 24)
 
             Spacer().frame(height: 8.67)
-            HStack(spacing: 10) {
-                ZStack {
-                    MeProgressRing(progress: 0.75, side: 88)
-                    PublicRasterImage(asset: .petEgg).frame(width: 80, height: 80)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8.4) {
+                    ZStack {
+                        MeProgressRing(progress: 0.75, side: 88)
+                        PublicRasterImage(asset: .petEgg).frame(width: 80, height: 80)
+                    }
+                    .frame(width: 128.4, height: 112)
+                    .meFeedCard(radius: 18)
+
+                    PublicRasterImage(asset: .petDolphin)
+                        .frame(width: 88, height: 88)
+                        .frame(width: 128.4, height: 112)
+                        .meFeedCard(radius: 18)
+
+                    PublicRasterImage(asset: .petDeer)
+                        .frame(width: 88, height: 88)
+                        .frame(width: 128.4, height: 112)
+                        .meFeedCard(radius: 18)
                 }
-                .frame(width: 112, height: 112)
-                .meFeedCard(radius: 18)
-
-                PublicRasterImage(asset: .petDolphin)
-                    .frame(width: 88, height: 88)
-                    .frame(width: 112, height: 112)
-                    .meFeedCard(radius: 18)
-
-                PublicRasterImage(asset: .petDeer)
-                    .frame(width: 88, height: 88)
-                    .frame(width: 112, height: 112)
-                    .meFeedCard(radius: 18)
             }
 
             // ---- 02 数据-完整滚动 下半部分（specs/31 尾部）：热门收藏 3 卡 + 徽章 3 卡（112×146 r18）----
             Spacer().frame(height: 24)
             Text("热门收藏").font(meFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
             Spacer().frame(height: 4)
-            HStack(spacing: 11) {
-                ForEach(MeHomeRules.favorites, id: \.name) { fav in
-                    MeDataCell(asset: meFavRaster(fav.name), title: fav.name, sub: fav.days)
+            // 原始 APP：热门收藏卡 415px=128.4 宽、gap 27px=8.4，横滚（第三卡右缘出屏）。
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8.4) {
+                    ForEach(MeHomeRules.favorites, id: \.name) { fav in
+                        MeDataCell(asset: meFavRaster(fav.name), title: fav.name, sub: fav.days, width: 128.4, height: 146)
+                    }
                 }
             }
             Spacer().frame(height: 25)
             Text("徽章").font(meFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
             Spacer().frame(height: 4)
-            HStack(spacing: 11) {
-                ForEach(MeHomeRules.badges, id: \.name) { badge in
-                    MeDataCell(asset: meBadgeRaster(badge.name), title: badge.name, sub: badge.detail)
+            // 原始 APP 徽章为两列大卡（565×494px=174.9×152.9pt，行/列 gap 8.2），3 项排成 2 行（第二行右侧留空）。
+            VStack(spacing: 8.2) {
+                ForEach([0, 2], id: \.self) { start in
+                    HStack(spacing: 8.2) {
+                        ForEach(start..<min(start + 2, MeHomeRules.badges.count), id: \.self) { i in
+                            let badge = MeHomeRules.badges[i]
+                            MeDataCell(asset: meBadgeRaster(badge.name), title: badge.name, sub: badge.detail, width: 174.9, height: 152.9, icon: 88)
+                        }
+                        if start + 1 >= MeHomeRules.badges.count {
+                            Spacer(minLength: 0)
+                        }
+                    }
                 }
             }
         }
@@ -344,23 +359,30 @@ struct MeHomePage: View {
     private var packsTab: some View {
         let bars: [Color] = [Color(meHex: 0x00BFA6), Color(meHex: 0x6C5CE7), Color(meHex: 0xFFFFC93C), Color(meHex: 0xFFFF6B4A)]
         let progress: [CGFloat] = [0.35, 0.6, 0.5, 0.8]
-        return VStack(alignment: .leading, spacing: 10) {
+        // 原始 APP 实测：卡间距 40px=13.9pt（figma 稿 10pt）。
+        return VStack(alignment: .leading, spacing: 13.9) {
             ForEach(Array(MeHomeRules.demoPacks.enumerated()), id: \.offset) { index, pack in
                 Button {
                     if !MeHomeRules.demoPackOpensPage(pack) { pending() }
                 } label: {
                     HStack(spacing: 0) {
-                        Rectangle().fill(bars[index % bars.count]).frame(width: 8)
-                        Spacer().frame(width: 14)
+                        // 原始 APP：色条 52px=16.1pt（figma 稿 8pt），文字左缘距卡左 32.8pt。
+                        Rectangle().fill(bars[index % bars.count]).frame(width: 16.1)
+                        Spacer().frame(width: 16.7)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pack.title).font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
                             Text(pack.cards).font(meFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                         }
                         Spacer(minLength: 0)
-                        MeDots(tint: ShellTone.ink, side: 22)
-                        Spacer().frame(width: 8)
-                        MeProgressRing(progress: progress[index % progress.count], side: 28)
-                        Spacer().frame(width: 16)
+                        // 原始 APP：⋮ 与进度环同列上下堆叠（同 x 中心 0.9016W，距卡右 22.4pt），非同行并排。
+                        VStack(spacing: 0) {
+                            MeDots(tint: ShellTone.ink, side: 22)
+                            Spacer(minLength: 0)
+                            MeProgressRing(progress: progress[index % progress.count], side: 28)
+                        }
+                        .padding(.vertical, 13.5)
+                        .padding(.trailing, 8.4)
+                        .frame(height: 76)
                     }
                     .frame(height: 76)
                     .frame(maxWidth: .infinity)
@@ -377,12 +399,16 @@ struct MeHomePage: View {
 
     @ViewBuilder private var schoolTab: some View {
         if !MeHomeRules.schoolHasAccountData() {
-            VStack(spacing: 16) {
-                PublicRasterImage(asset: .emptySpiral).frame(width: 120, height: 120)
+            // 原始 APP 空态：浅色圆底 Ø96.6pt（0.2476W，色 rgb(241,244,249)）+ 内螺旋 ~50pt，圆底底→文案 22.6pt。
+            VStack(spacing: 22.6) {
+                ZStack {
+                    Circle().fill(Color(meHex: 0xF1F4F9)).frame(width: 96.6, height: 96.6)
+                    PublicRasterImage(asset: .emptySpiral).frame(width: 50, height: 50)
+                }
                 Text("还没有学校").font(meFont("NotoSansSC-SemiBold", 20)).foregroundStyle(ShellTone.ink)
             }
             .frame(maxWidth: .infinity)
-            .padding(.top, 110)
+            .padding(.top, 53.5)
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
@@ -1341,21 +1367,21 @@ private struct MeHeader: View {
                 ZStack(alignment: .topLeading) {
                     Button(action: onEdit) {
                         ZooFaceImage(slug: account.avatarSlug)
-                            .frame(width: 80, height: 80)
+                            .frame(width: 96.6, height: 96.6)
                             .clipShape(Circle())
                     }
                     .buttonStyle(.plain)
                     Circle()
                         .fill(MeV2Tone.dot)
-                        .frame(width: 14, height: 14)
+                        .frame(width: 10, height: 10)
                         .overlay(Circle().stroke(ShellTone.page, lineWidth: 2))
-                        .offset(x: 64, y: 2)
+                        .offset(x: 82.6, y: 4.6)
                         .allowsHitTesting(false)
                 }
-                .frame(width: 80, height: 80)
+                .frame(width: 96.6, height: 96.6)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    // 标准版：两行文案相对 80 头像垂直居中（02 稿 top 85 = 72 + (80-54)/2；04 稿单行居中）。
+                    // 标准版：两行文案相对头像垂直居中（原始 APP 头像 96.6、顶缘 61.5 内容坐标）。
                     let school = schoolLine
                     let follow = MeHomeRules.headerFollowLine()
                     if !school.isEmpty {
@@ -1365,16 +1391,16 @@ private struct MeHeader: View {
                         Text(follow).font(meFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
                     }
                 }
-                .padding(.leading, 16)
+                .padding(.leading, 16.8)
                 Spacer(minLength: 0)
             }
             .padding(.leading, 16)
-            .padding(.top, 24)
+            .padding(.top, 13.5)
 
-            HStack(spacing: 10) {
+            HStack(spacing: 8.4) {
                 MeFindFriendsButton { ShareFlowCenter.shared.openFind() }
-                CircleIconButton(diameter: 44, action: onEdit) { CircleIconMark(kind: .Edit) }.accessibilityLabel("编辑")
-                CircleIconButton(diameter: 44, action: onPending) { CircleIconMark(kind: .Share) }.accessibilityLabel("分享")
+                CircleIconButton(diameter: 40.2, action: onEdit) { CircleIconMark(kind: .Edit) }.accessibilityLabel("编辑")
+                CircleIconButton(diameter: 40.2, action: onPending) { CircleIconMark(kind: .Share) }.accessibilityLabel("分享")
             }
             .padding(.leading, 16)
             .padding(.top, 16)
@@ -1387,7 +1413,8 @@ private struct MeTabs: View {
     let onTab: (MeTab) -> Void
 
     var body: some View {
-        HStack(spacing: 0) {
+        // 原始 APP：四项从左侧起按固定间距 26pt 排（左聚拢），当前项仅加粗、无下划线。
+        HStack(spacing: 26) {
             ForEach(Array(MeTab.allCases.enumerated()), id: \.offset) { index, item in
                 Button {
                     onTab(item)
@@ -1395,21 +1422,13 @@ private struct MeTabs: View {
                     Text(MeHomeRules.tabs[index])
                         .font(meFont(tab == item ? "NotoSansSC-SemiBold" : "NotoSansSC-Regular", 16))
                         .foregroundStyle(tab == item ? ShellTone.ink : MeV2Tone.tabIdle)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .overlay(alignment: .bottom) {
-                            if tab == item {
-                                RoundedRectangle(cornerRadius: 2)
-                                    .fill(ShellTone.ink)
-                                    .frame(width: 56, height: 2.5)
-                                    .offset(y: 1.5)
-                            }
-                        }
+                        .frame(maxHeight: .infinity)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 4)
         .frame(height: 43)
         .overlay(alignment: .bottom) {
             Rectangle().fill(ShellTone.line).frame(height: 1)
@@ -1459,17 +1478,20 @@ private struct MeDataCell: View {
     let asset: PublicRaster
     let title: String
     let sub: String
+    var width: CGFloat = 112
+    var height: CGFloat = 146
+    var icon: CGFloat = 72
 
     var body: some View {
         VStack(spacing: 0) {
             Spacer().frame(height: 14)
-            PublicRasterImage(asset: asset).frame(width: 72, height: 72)
+            PublicRasterImage(asset: asset).frame(width: icon, height: icon)
             Spacer().frame(height: 8)
             Text(title).font(meFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.ink).lineLimit(1)
             Spacer().frame(height: 2)
             Text(sub).font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted).lineLimit(1)
         }
-        .frame(width: 112, height: 146)
+        .frame(width: width, height: height)
         .meCard(radius: 18)
     }
 }
