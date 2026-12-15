@@ -1591,12 +1591,13 @@ private fun SecurityBody(
         Spacer(Modifier.height(px(4f)))
         MeForgotBanner(contentWidthDp) { onBanner(false) }
     }
+    // 原始 APP（21）：段间距 7.24%H=61pt（figma 稿 43pt）→ 标签上下各 21 + 标签行高 28 约 61。
     Spacer(Modifier.height(px(8f)))
     MeSectionLabel("手机", contentWidthDp)
     MeSecurityCard(contentWidthDp, MeIcon.Phone, region.ifBlank { "+86" }, "修改或移除", showArrow = true) {
         onSheet(MeSheet.Phone)
     }
-    Spacer(Modifier.height(px(12f)))
+    Spacer(Modifier.height(px(21f)))
     MeSectionLabel("邮箱", contentWidthDp)
     MeSecurityCard(
         contentWidthDp,
@@ -1607,7 +1608,7 @@ private fun SecurityBody(
     ) {
         onSheet(if (bound) MeSheet.EditEmail else MeSheet.AddEmail)
     }
-    Spacer(Modifier.height(px(12f)))
+    Spacer(Modifier.height(px(21f)))
     MeSectionLabel("密码", contentWidthDp)
     MeSecurityCard(
         contentWidthDp,
@@ -1618,7 +1619,7 @@ private fun SecurityBody(
     ) {
         onSheet(MeSheet.AddPassword)
     }
-    Spacer(Modifier.height(px(12f)))
+    Spacer(Modifier.height(px(21f)))
     MeSectionLabel("社交账号", contentWidthDp)
     MeCard(contentWidthDp, Modifier.padding(horizontal = px(16f))) {
         Column {
@@ -1678,28 +1679,29 @@ private fun MeSocialRow(contentWidthDp: Float, google: Boolean, onBind: () -> Un
         Modifier.fillMaxWidth().height(px(80.5f)).padding(horizontal = px(16f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // 原始 APP（21）：社交行图标底圆 d≈34.4（9.74% 卡宽，figma 28）；文本列左缘 66（figma 54）。
         if (google) {
             Box(
                 Modifier
-                    .requiredSize(px(28f))
-                    .clip(RoundedCornerShape(px(14f)))
+                    .requiredSize(px(34.4f))
+                    .clip(CircleShape)
                     .background(MeV2Tone.iconCircle),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("G", style = meStyle(meSc, FontWeight.Bold, 14, 18, MeV2Tone.googleBlue, contentWidthDp))
+                Text("G", style = meStyle(meSc, FontWeight.Bold, 15, 18, MeV2Tone.googleBlue, contentWidthDp))
             }
         } else {
             Box(
                 Modifier
-                    .requiredSize(px(28f))
-                    .clip(RoundedCornerShape(px(14f)))
+                    .requiredSize(px(34.4f))
+                    .clip(CircleShape)
                     .background(MeV2Tone.appleBlack),
                 contentAlignment = Alignment.Center,
             ) {
-                MeIconMark(MeIcon.AppleLogo, Color.White, Modifier.requiredSize(px(16f), px(16f)))
+                MeIconMark(MeIcon.AppleLogo, Color.White, Modifier.requiredSize(px(18f), px(18f)))
             }
         }
-        Spacer(Modifier.width(px(12f)))
+        Spacer(Modifier.width(px(15.6f)))
         Text(if (google) "Google" else "Apple", style = MeV2Type.rowTitle(contentWidthDp), modifier = Modifier.weight(1f))
         Box(
             rememberQuietClick(onBind)

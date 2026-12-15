@@ -765,19 +765,20 @@ struct MeHomePage: View {
                 Spacer().frame(height: 4)
                 MeForgotBanner { forgotBanner = false }
             }
+            // 原始 APP（21）：段间距 7.24%H=61pt（figma 稿 43pt）→ 标签上下各 21 + 标签行高 28 约 61。
             Spacer().frame(height: 8)
             MeSectionLabel(label: "手机")
             MeSecurityCard(icon: .phone, title: account.regionCode.isEmpty ? "+86" : account.regionCode, subtitle: "修改或移除", showArrow: true) {
                 phoneDraft = ""
                 sheet = .phone
             }
-            Spacer().frame(height: 12)
+            Spacer().frame(height: 21)
             MeSectionLabel(label: "邮箱")
             MeSecurityCard(icon: .envelope, title: bound ? "已绑定邮箱" : "还没有邮箱", subtitle: bound ? "修改" : "添加", showArrow: true) {
                 emailDraft = ""
                 sheet = bound ? .editEmail : .addEmail
             }
-            Spacer().frame(height: 12)
+            Spacer().frame(height: 21)
             MeSectionLabel(label: "密码")
             MeSecurityCard(icon: .plusIcon, title: "密码", subtitle: bound ? "添加" : "请先添加邮箱", showArrow: bound) {
                 pwFirst = ""
@@ -785,7 +786,7 @@ struct MeHomePage: View {
                 pwCurrent = ""
                 sheet = .addPassword
             }
-            Spacer().frame(height: 12)
+            Spacer().frame(height: 21)
             MeSectionLabel(label: "社交账号")
             VStack(spacing: 0) {
                 MeSocialRow(google: true, onBind: pending)
@@ -2127,19 +2128,20 @@ private struct MeSocialRow: View {
     let onBind: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 15.6) {
+            // 原始 APP（21）：社交行图标底圆 d≈34.4（9.74% 卡宽，figma 28）；文本列左缘 66（figma 54）。
             if google {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(MeV2Tone.iconCircle)
-                    Text("G").font(meFont("NotoSansSC-SemiBold", 14)).foregroundStyle(MeV2Tone.googleBlue)
+                    Circle().fill(MeV2Tone.iconCircle)
+                    Text("G").font(meFont("NotoSansSC-SemiBold", 15)).foregroundStyle(MeV2Tone.googleBlue)
                 }
-                .frame(width: 28, height: 28)
+                .frame(width: 34.4, height: 34.4)
             } else {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(MeV2Tone.appleBlack)
-                    MeIconMark(.appleLogo, tint: .white, w: 16, h: 16)
+                    Circle().fill(MeV2Tone.appleBlack)
+                    MeIconMark(.appleLogo, tint: .white, w: 18, h: 18)
                 }
-                .frame(width: 28, height: 28)
+                .frame(width: 34.4, height: 34.4)
             }
             Text(google ? "Google" : "Apple")
                 .font(meFont("NotoSansSC-SemiBold", 16))
