@@ -100,28 +100,32 @@ private data class AnsweredPracticeRow(
 private enum class PracticePhase { Loading, Failed, Question, Result, Solution }
 
 @Composable
-internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackNodeView>, onLeave: () -> Unit) {
+// t599u：开局请求在知识包页完成，成功后把已拿到的 session 传进来，这里不再 POST 开局，直接进答题。
+internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackNodeView>, opened: PracticeSession, onLeave: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val reduceMotion = remember { ReduceMotion.isEnabled(context) }
     val current = PracticeRules.trail(nodes, nodes.firstOrNull { it.kind == "point" && it.isCurrent }?.id.orEmpty())
     val nodeId = nodes.firstOrNull { it.kind == "point" && it.isCurrent }?.id
-    var phase by remember { mutableStateOf(PracticePhase.Loading) }
+    var phase by remember { mutableStateOf(PracticePhase.Question) }
     var failure by remember { mutableStateOf("") }
-    var session by remember { mutableStateOf<PracticeSession?>(null) }
-    var cardIndex by remember { mutableIntStateOf(0) }
-    var answerCursor by remember { mutableIntStateOf(0) }
+    var session by remember { mutableStateOf<PracticeSession?>(opened) }
+    val openedIndex = opened.cards.indexOfFirst { it.card_id == opened.current_card_id }.coerceAtLeast(0)
+    var cardIndex by remember { mutableIntStateOf(openedIndex) }
+    var answerCursor by remember { mutableIntStateOf(openedIndex) }
     var browseIndex by remember { mutableStateOf<Int?>(null) }
     var selected by remember { mutableStateOf(setOf<String>()) }
     var judged by remember { mutableStateOf<PracticeAnswerResponse?>(null) }
     var hints by remember { mutableStateOf(mapOf<String, String>()) }
-    var eliminated by remember { mutableStateOf(mapOf<String, Set<String>>()) }
-    var hintLeft by remember { mutableIntStateOf(0) }
-    var hintInventory by remember { mutableIntStateOf(0) }
-    var solutionLeft by remember { mutableIntStateOf(0) }
-    var yellowHearts by remember { mutableIntStateOf(0) }
-    var blueHearts by remember { mutableIntStateOf(0) }
-    var focusLeft by remember { mutableIntStateOf(0) }
+    var eliminated by remember {
+        mutableStateOf(opened.cards.mapNotNull { card -> card.eliminated_option_ids?.let { card.card_id to it.toSet() } }.toMap())
+    }
+    var hintLeft by remember { mutableIntStateOf(opened.hint_remaining_today.toInt()) }
+    var hintInventory by remember { mutableIntStateOf((opened.hint_inventory ?: 0L).toInt()) }
+    var solutionLeft by remember { mutableIntStateOf(opened.solution_remaining_today.toInt()) }
+    var yellowHearts by remember { mutableIntStateOf((opened.yellow_heart_count ?: 0L).toInt()) }
+    var blueHearts by remember { mutableIntStateOf((opened.blue_heart_inventory ?: 0L).toInt()) }
+    var focusLeft by remember { mutableIntStateOf(opened.focus_remaining.toInt()) }
     var xpDeltaChip by remember { mutableIntStateOf(0) }
     var result by remember { mutableStateOf<PracticeSessionResult?>(null) }
     var solutionText by remember { mutableStateOf("") }
@@ -136,11 +140,24 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     var lastStreakDayCount by remember { mutableStateOf<Int?>(null) }
     var motion by remember { mutableStateOf<PracticeMotionKind?>(null) }
     var pending by remember { mutableStateOf("") }
-    var elapsed by remember { mutableLongStateOf(0L) }
+    var elapsed by remember { mutableLongStateOf(opened.elapsed_ms) }
     var busy by remember { mutableStateOf(false) }
-    var rememberedWrong by remember { mutableStateOf(setOf<String>()) }
-    var showOptions by remember { mutableStateOf(true) }
-    var answeredRows by remember { mutableStateOf(listOf<AnsweredPracticeRow>()) }
+    var rememberedWrong by remember { mutableStateOf(opened.cards.filter { it.needs_recall == true }.map { it.card_id }.toSet()) }
+    var showOptions by remember {
+        val card = opened.cards.getOrNull(openedIndex)
+        val wrong = opened.cards.filter { it.needs_recall == true }.map { it.card_id }.toSet()
+        mutableStateOf(card == null || !(card.needs_recall == true || card.card_id in wrong))
+    }
+    var answeredRows by remember {
+        var rows = listOf<AnsweredPracticeRow>()
+        opened.cards.forEach { card ->
+            val prior = card.selected_option_ids.orEmpty()
+            if (prior.isNotEmpty() || card.correct != null) {
+                rows = upsertAnswered(rows, card, prior, card.correct_option_ids)
+            }
+        }
+        mutableStateOf(rows)
+    }
     var solutionFromResult by remember { mutableStateOf(false) }
     val nodeTitle = nodes.firstOrNull { it.kind == "point" && it.isCurrent }?.title
         ?: nodes.firstOrNull { it.id == nodeId }?.title.orEmpty()
@@ -167,40 +184,6 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     }
 
     LaunchedEffect(Unit) { PracticeSound.ensure(context) }
-    LaunchedEffect(packId, nodeId) {
-        if (nodeId.isNullOrEmpty()) {
-            // t598u：开局提示类失败不进报错页，退回知识包页并用公共 toast 提示。
-            TopToastCenter.show(PracticeRules.NO_CURRENT, TopToastKind.Error)
-            onLeave()
-            return@LaunchedEffect
-        }
-        val started = withContext(Dispatchers.IO) { PracticeRemote.start(accessToken, packId, nodeId) }
-        when (started) {
-            is PracticeResult.Failed -> {
-                TopToastCenter.show(started.message, TopToastKind.Error)
-                onLeave()
-            }
-            is PracticeResult.Ready -> {
-                session = started.value
-                val idx = started.value.cards.indexOfFirst { it.card_id == started.value.current_card_id }.coerceAtLeast(0)
-                cardIndex = idx
-                answerCursor = idx
-                browseIndex = null
-                syncTopBar(started.value)
-                elapsed = started.value.elapsed_ms
-                started.value.cards.forEach { card ->
-                    if (card.needs_recall == true) rememberedWrong = rememberedWrong + card.card_id
-                    card.eliminated_option_ids?.let { eliminated = eliminated + (card.card_id to it.toSet()) }
-                    val prior = card.selected_option_ids.orEmpty()
-                    if (prior.isNotEmpty() || card.correct != null) {
-                        answeredRows = upsertAnswered(answeredRows, card, prior, card.correct_option_ids)
-                    }
-                }
-                applyCardGate(started.value.cards[idx])
-                phase = PracticePhase.Question
-            }
-        }
-    }
     LaunchedEffect(phase, frames) {
         if (phase != PracticePhase.Loading || frames.isEmpty()) return@LaunchedEffect
         while (true) {

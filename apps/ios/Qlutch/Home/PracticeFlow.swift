@@ -249,6 +249,48 @@ struct PracticeFlow: View {
     let nodes: [PackNodeView]
     let onLeave: () -> Void
 
+    // t599u：开局请求在知识包页完成，成功后把已拿到的 session 传进来；这里不再 POST 开局，直接进答题。
+    init(accessToken: String, packId: String, nodes: [PackNodeView], opened: PracticeSession, onLeave: @escaping () -> Void) {
+        self.accessToken = accessToken
+        self.packId = packId
+        self.nodes = nodes
+        self.onLeave = onLeave
+        let idx = max(0, opened.cards.firstIndex { $0.card_id == opened.current_card_id } ?? 0)
+        var wrong: Set<String> = []
+        var elim: [String: Set<String>] = [:]
+        var rows: [AnsweredPracticeRow] = []
+        for card in opened.cards {
+            if card.needs_recall == true { wrong.insert(card.card_id) }
+            if let ids = card.eliminated_option_ids { elim[card.card_id] = Set(ids) }
+            let prior = card.selected_option_ids ?? []
+            if !prior.isEmpty || card.correct != nil {
+                let ids = prior.isEmpty ? (card.correct_option_ids ?? []) : prior
+                let label = card.options.filter { ids.contains($0.option_id) }.map(\.text).joined(separator: " · ")
+                rows.removeAll { $0.id == card.card_id }
+                rows.append(AnsweredPracticeRow(id: card.card_id, stem: card.stem, answerText: label))
+            }
+        }
+        var options = true
+        if opened.cards.indices.contains(idx) {
+            let card = opened.cards[idx]
+            options = !(card.needs_recall == true || wrong.contains(card.card_id))
+        }
+        _phase = State(initialValue: .question)
+        _session = State(initialValue: opened)
+        _cardIndex = State(initialValue: idx)
+        _answerCursor = State(initialValue: idx)
+        _rememberedWrong = State(initialValue: wrong)
+        _eliminated = State(initialValue: elim)
+        _answeredRows = State(initialValue: rows)
+        _showOptions = State(initialValue: options)
+        _hintLeft = State(initialValue: opened.hint_remaining_today)
+        _focusLeft = State(initialValue: opened.focus_remaining)
+        _yellowHearts = State(initialValue: opened.yellow_heart_count ?? 0)
+        _blueHearts = State(initialValue: opened.blue_heart_inventory ?? 0)
+        _solutionLeft = State(initialValue: opened.solution_remaining_today)
+        _elapsed = State(initialValue: opened.elapsed_ms)
+    }
+
     @State private var phase = PracticePhase.loading
     @State private var failure = ""
     @State private var session: PracticeSession?
@@ -331,35 +373,6 @@ struct PracticeFlow: View {
 
     private func boot() async {
         frames = PracticeFrames.load()
-        guard let nodeId else {
-            // t598u：开局提示类失败不进报错页，退回知识包页并用公共 toast 提示。
-            TopToastCenter.shared.show(message: PracticeRules.noCurrent, kind: .error)
-            onLeave()
-            return
-        }
-        switch await PracticeRemote.start(accessToken: accessToken, packId: packId, nodeId: nodeId) {
-        case .failure(let message):
-            TopToastCenter.shared.show(message: message, kind: .error)
-            onLeave()
-        case .success(let opened):
-            session = opened
-            let idx = max(0, opened.cards.firstIndex { $0.card_id == opened.current_card_id } ?? 0)
-            cardIndex = idx
-            answerCursor = idx
-            browseIndex = nil
-            syncTop(opened)
-            elapsed = opened.elapsed_ms
-            for card in opened.cards {
-                if card.needs_recall == true { rememberedWrong.insert(card.card_id) }
-                if let ids = card.eliminated_option_ids { eliminated[card.card_id] = Set(ids) }
-                let prior = card.selected_option_ids ?? []
-                if !prior.isEmpty || card.correct != nil {
-                    upsertAnswered(card, selectedIds: prior, correctIds: card.correct_option_ids)
-                }
-            }
-            applyGate(opened.cards[idx])
-            phase = .question
-        }
     }
 
     private func syncTop(_ live: PracticeSession, answer: PracticeAnswerResponse? = nil) {

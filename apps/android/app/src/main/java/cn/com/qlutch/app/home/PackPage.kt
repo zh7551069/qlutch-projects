@@ -92,7 +92,12 @@ import dev.qlutch.contract.KnowledgePackLeaderboardEntry
 import dev.qlutch.contract.QlutchClient
 import dev.qlutch.contract.parseKnowledgePackDetail
 import dev.qlutch.contract.parseKnowledgePackMap
+import androidx.compose.runtime.rememberCoroutineScope
+import cn.com.qlutch.app.ui.TopToastCenter
+import cn.com.qlutch.app.ui.TopToastKind
+import dev.qlutch.contract.PracticeSession
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val pageBg = Color(0xFFF9FAFC)
@@ -157,6 +162,33 @@ internal fun PackPage(
     var cardsExpanded by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
     var snap by remember { mutableStateOf(PackSnapshot()) }
+    // t599u：开局请求在知识包页完成；失败留在本页用公共 toast 提示，成功才打开刷题流程。
+    var openedSession by remember { mutableStateOf<PracticeSession?>(null) }
+    var starting by remember { mutableStateOf(false) }
+    val startScope = rememberCoroutineScope()
+
+    fun beginPractice() {
+        if (starting || practice) return
+        val nodeId = snap.nodes.firstOrNull { it.kind == "point" && it.isCurrent }?.id
+        if (nodeId.isNullOrEmpty()) {
+            TopToastCenter.show(PracticeRules.NO_CURRENT, TopToastKind.Error)
+            return
+        }
+        starting = true
+        startScope.launch {
+            try {
+                when (val started = withContext(Dispatchers.IO) { PracticeRemote.start(accessToken, packId, nodeId) }) {
+                    is PracticeResult.Failed -> TopToastCenter.show(started.message, TopToastKind.Error)
+                    is PracticeResult.Ready -> {
+                        openedSession = started.value
+                        practice = true
+                    }
+                }
+            } finally {
+                starting = false
+            }
+        }
+    }
     val hapticsEarly = LocalHapticFeedback.current
     LaunchedEffect(autoOpenPointPick, packId) {
         if (!autoOpenPointPick) return@LaunchedEffect
@@ -299,7 +331,7 @@ internal fun PackPage(
                 onStart = {
                     if (learnMode == LearnMode.Memory) {
                         nodeBegin = false
-                        practice = true
+                        beginPractice()
                     } else {
                         showDev()
                     }
@@ -325,7 +357,7 @@ internal fun PackPage(
                     pointPick = false
                     val node = snap.nodes.firstOrNull { it.id == item.id }
                     if (node != null) {
-                        practice = true
+                        beginPractice()
                     } else {
                         showDev()
                     }
@@ -338,8 +370,12 @@ internal fun PackPage(
                 onDismiss = { pointPick = false },
             )
         }
-        if (practice) {
-            PracticeFlow(accessToken, packId, snap.nodes, onLeave = { practice = false })
+        val opened = openedSession
+        if (practice && opened != null) {
+            PracticeFlow(accessToken, packId, snap.nodes, opened, onLeave = {
+                practice = false
+                openedSession = null
+            })
         }
     }
 }
