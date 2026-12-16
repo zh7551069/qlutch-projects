@@ -32,6 +32,7 @@ internal object PracticeRules {
     const val ASK_FRIEND = "求助好友"
     const val SHARE = "分享"
     const val FOLLOW = "追问"
+    const val ASK_PLACEHOLDER = "输入你的问题..."
     const val PLAIN = "小白解答"
     const val EXPERIENCE = "经验"
     const val ALPHA_FAILED = "无法解出奔跑动画的透明通道"

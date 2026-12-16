@@ -33,6 +33,7 @@ enum PracticeRules {
     static let recallHint = "先想出答案，再看选项"
     static let share = "分享"
     static let follow = "追问"
+    static let askPlaceholder = "输入你的问题..."
     static let plain = "小白解答"
     static let experience = "经验"
     static let alphaFailed = "无法解出奔跑动画的透明通道"
@@ -352,6 +353,7 @@ struct PracticeFlow: View {
     @State private var solutionText = ""
     @State private var solutionCard = ""
     @State private var followup = ""
+    @State private var askingFollow = false
     @State private var focusOpen = false
     @State private var hintShopOpen = false
     @State private var comboOpen = false
@@ -581,20 +583,21 @@ struct PracticeFlow: View {
                                 .disabled(browsing || elim || picked || busy || (stay && !multi))
                             }
                         }
-                    }
-                }
-                if !browsing && showOptions {
-                    VStack(spacing: 10 * scale) {
-                        HStack(spacing: 10 * scale) {
-                            tool(PracticeRules.hint, icon: icons.key, scale: scale) { Task { await askHint(session, card) } }
-                            tool(PracticeRules.answer, icon: icons.answer, scale: scale) { Task { await reveal(session, card) } }
-                        }
-                        HStack(spacing: 10 * scale) {
-                            tool(PracticeRules.solution, icon: icons.explain, scale: scale) { Task { await openSolution(session, card) } }
-                            tool(PracticeRules.askFriend, icon: icons.askFriend, scale: scale) {
-                                TopToastCenter.shared.showCapsule(PracticeRules.comingSoon)
+                    if !browsing && showOptions {
+                        VStack(spacing: 10 * scale) {
+                            HStack(spacing: 10 * scale) {
+                                tool(PracticeRules.hint, icon: icons.key, scale: scale) { Task { await askHint(session, card) } }
+                                tool(PracticeRules.answer, icon: icons.answer, scale: scale) { Task { await reveal(session, card) } }
+                            }
+                            HStack(spacing: 10 * scale) {
+                                tool(PracticeRules.solution, icon: icons.explain, scale: scale) { Task { await openSolution(session, card) } }
+                                tool(PracticeRules.askFriend, icon: icons.askFriend, scale: scale) {
+                                    TopToastCenter.shared.showCapsule(PracticeRules.comingSoon)
+                                }
                             }
                         }
+                        .padding(.top, 4 * scale)
+                    }
                     }
                 }
                 HStack(spacing: 12 * scale) {
@@ -611,7 +614,6 @@ struct PracticeFlow: View {
                         }
                     }
                 }
-                Text(PracticeRules.elapsedLabel(elapsed)).font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(.secondary)
             }
             .padding(.horizontal, 24 * scale)
             .padding(.vertical, 12 * scale)
@@ -807,12 +809,45 @@ struct PracticeFlow: View {
             VStack(spacing: 10 * scale) {
                 HStack(spacing: 10 * scale) {
                     explainAction(PracticeRules.plain, .plain, scale) { Task { await ask(PracticeRules.plain) } }
-                    explainAction(PracticeRules.follow, .follow, scale) { Task { await ask(followup.isEmpty ? PracticeRules.follow : followup) } }
+                    explainAction(PracticeRules.follow, .follow, scale, selected: askingFollow) { askingFollow = true }
                 }
                 HStack(spacing: 10 * scale) {
                     explainAction(PracticeRules.detail, .detail, scale) { TopToastCenter.shared.showCapsule(PracticeRules.comingSoon) }
                     explainAction(PracticeRules.share, .share, scale) { TopToastCenter.shared.showCapsule(PracticeRules.comingSoon) }
                 }
+            }
+            if askingFollow {
+                HStack(spacing: 8 * scale) {
+                    ZStack(alignment: .leading) {
+                        if followup.isEmpty {
+                            Text(PracticeRules.askPlaceholder)
+                                .font(qlutchFont("NotoSansSC-Regular", 13 * scale))
+                                .foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                                .padding(.horizontal, 14 * scale)
+                        }
+                        TextField("", text: $followup)
+                            .font(qlutchFont("NotoSansSC-Regular", 13 * scale))
+                            .padding(.horizontal, 14 * scale)
+                            .submitLabel(.send)
+                            .onSubmit { sendFollow() }
+                    }
+                    .frame(height: 36 * scale)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 18 * scale))
+                    .overlay(RoundedRectangle(cornerRadius: 18 * scale).stroke(Color(red: 224/255, green: 229/255, blue: 242/255), lineWidth: 1 * scale))
+                    Button(action: sendFollow) {
+                        Text("↑").font(qlutchFont("NotoSansSC-Medium", 18 * scale)).foregroundStyle(.white)
+                            .frame(width: 36 * scale, height: 36 * scale)
+                    }
+                    .background(Color(red: 124/255, green: 92/255, blue: 252/255), in: RoundedRectangle(cornerRadius: 18 * scale))
+                    Button(action: { followup = ""; askingFollow = false }) {
+                        Text("×").font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                            .frame(width: 36 * scale, height: 36 * scale)
+                    }
+                    .background(.white, in: Circle())
+                    .overlay(Circle().stroke(Color(red: 224/255, green: 229/255, blue: 242/255), lineWidth: 1 * scale))
+                }
+                .frame(height: 48 * scale)
+                .padding(.horizontal, 16 * scale)
             }
             Button(PracticeRules.continueTitle) {
                 phase = solutionFromResult ? .result : .question
@@ -827,16 +862,25 @@ struct PracticeFlow: View {
         .background(Color(red: 246/255, green: 248/255, blue: 255/255))
     }
 
-    private func explainAction(_ title: String, _ glyph: ExplainGlyph, _ scale: CGFloat, action: @escaping () -> Void) -> some View {
+    private func sendFollow() {
+        let question = followup.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !question.isEmpty else { return }
+        followup = ""
+        askingFollow = false
+        Task { await ask(question) }
+    }
+
+    private func explainAction(_ title: String, _ glyph: ExplainGlyph, _ scale: CGFloat, selected: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6 * scale) {
                 ExplainMark(glyph: glyph).frame(width: 16 * scale, height: 16 * scale)
-                Text(title).font(qlutchFont("NotoSansSC-SemiBold", 13 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                Text(title).font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
+                    .foregroundStyle(selected ? Color(red: 108/255, green: 92/255, blue: 231/255) : Color(red: 32/255, green: 36/255, blue: 74/255))
             }
             .frame(maxWidth: .infinity).frame(height: 48 * scale)
         }
-        .background(.white, in: RoundedRectangle(cornerRadius: 16 * scale))
-        .overlay(RoundedRectangle(cornerRadius: 16 * scale).stroke(Color(red: 224/255, green: 229/255, blue: 242/255), lineWidth: 1 * scale))
+        .background(selected ? Color(red: 236/255, green: 233/255, blue: 255/255) : .white, in: RoundedRectangle(cornerRadius: 16 * scale))
+        .overlay(RoundedRectangle(cornerRadius: 16 * scale).stroke(selected ? Color(red: 108/255, green: 92/255, blue: 231/255) : Color(red: 224/255, green: 229/255, blue: 242/255), lineWidth: (selected ? 1.5 : 1) * scale))
     }
 
     private var focusSheet: some View {

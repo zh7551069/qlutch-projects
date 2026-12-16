@@ -29,6 +29,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -45,8 +48,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -58,9 +64,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -729,8 +737,9 @@ private fun QuestionPage(
                 Text(if (xpDelta >= 0) "+$xpDelta" else "$xpDelta", color = ink, fontFamily = semi, fontSize = spx(13f))
                 Text(PracticeRules.EXPERIENCE, color = ink, fontFamily = regular, fontSize = spx(13f))
             }
+            Column(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = d(24f), vertical = d(16f)),
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = d(24f), vertical = d(16f)),
                 verticalArrangement = Arrangement.spacedBy(d(12f)),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
@@ -828,18 +837,19 @@ private fun QuestionPage(
                         }
                     }
                 }
-            }
-            if (!browsing && showOptions) {
-                Column(Modifier.padding(horizontal = d(24f)), verticalArrangement = Arrangement.spacedBy(d(10f))) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
-                        Tool("提示", scale, Modifier.weight(1f), icons.key, onHint)
-                        Tool("答案", scale, Modifier.weight(1f), icons.answer, onReveal)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
-                        Tool("解答", scale, Modifier.weight(1f), icons.explain, onSolution)
-                        Tool("求助好友", scale, Modifier.weight(1f), icons.askFriend, onAskFriend)
+                if (!browsing && showOptions) {
+                    Column(Modifier.fillMaxWidth().padding(top = d(4f)), verticalArrangement = Arrangement.spacedBy(d(10f))) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
+                            Tool("提示", scale, Modifier.weight(1f), icons.key, onHint)
+                            Tool("答案", scale, Modifier.weight(1f), icons.answer, onReveal)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
+                            Tool("解答", scale, Modifier.weight(1f), icons.explain, onSolution)
+                            Tool("求助好友", scale, Modifier.weight(1f), icons.askFriend, onAskFriend)
+                        }
                     }
                 }
+            }
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = d(24f), vertical = d(16f)),
@@ -853,7 +863,6 @@ private fun QuestionPage(
                     }
                 }
             }
-            Text(PracticeRules.elapsedLabel(elapsed), color = muted, fontFamily = regular, fontSize = spx(12f), modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = d(8f)))
         }
     }
 }
@@ -1005,6 +1014,19 @@ private fun SolutionPage(
     onBack: () -> Unit,
 ) {
     val laid = PracticeRules.layoutSolution(body)
+    var asking by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf("") }
+    val askFocus = remember { FocusRequester() }
+    LaunchedEffect(asking) {
+        if (asking) askFocus.requestFocus()
+    }
+    fun sendDraft() {
+        val question = draft.trim()
+        if (question.isEmpty()) return
+        onAsk(question)
+        draft = ""
+        asking = false
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(paper).statusBarsPadding()) {
         val scale = min(maxWidth.value, 430f) / 390f
         fun d(v: Float) = (v * scale).dp
@@ -1077,11 +1099,60 @@ private fun SolutionPage(
             Column(Modifier.padding(horizontal = d(20f)), verticalArrangement = Arrangement.spacedBy(d(10f))) {
                 Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
                     ExplainAction(PracticeRules.PLAIN, ExplainGlyph.Plain, scale, Modifier.weight(1f)) { onAsk(PracticeRules.PLAIN) }
-                    ExplainAction(PracticeRules.FOLLOW, ExplainGlyph.Follow, scale, Modifier.weight(1f)) { onAsk(PracticeRules.FOLLOW) }
+                    ExplainAction(PracticeRules.FOLLOW, ExplainGlyph.Follow, scale, Modifier.weight(1f), selected = asking) {
+                        asking = true
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
-                    ExplainAction(PracticeRules.DETAIL, ExplainGlyph.Detail, scale, Modifier.weight(1f), onPending)
-                    ExplainAction(PracticeRules.SHARE, ExplainGlyph.Share, scale, Modifier.weight(1f), onPending)
+                    ExplainAction(PracticeRules.DETAIL, ExplainGlyph.Detail, scale, Modifier.weight(1f), onClick = onPending)
+                    ExplainAction(PracticeRules.SHARE, ExplainGlyph.Share, scale, Modifier.weight(1f), onClick = onPending)
+                }
+            }
+            if (asking) {
+                Row(
+                    Modifier.fillMaxWidth().height(d(48f)).padding(horizontal = d(16f), vertical = d(6f)),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(d(8f)),
+                ) {
+                    BasicTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        textStyle = TextStyle(color = ink, fontFamily = regular, fontSize = spx(13f)),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { sendDraft() }),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(d(36f))
+                            .focusRequester(askFocus)
+                            .clip(RoundedCornerShape(d(18f)))
+                            .background(Color.White)
+                            .border(d(1f), Color(0xFFE0E5F2), RoundedCornerShape(d(18f)))
+                            .padding(horizontal = d(14f)),
+                        decorationBox = { inner ->
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                                if (draft.isEmpty()) {
+                                    Text(PracticeRules.ASK_PLACEHOLDER, color = Color(0xFF5A6082), fontFamily = regular, fontSize = spx(13f))
+                                }
+                                inner()
+                            }
+                        },
+                    )
+                    Box(
+                        Modifier.size(d(36f)).clip(RoundedCornerShape(d(18f))).background(Color(0xFF7C5CFC)).clickable(onClick = { sendDraft() }),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("↑", color = Color.White, fontFamily = medium, fontSize = spx(18f))
+                    }
+                    Box(
+                        Modifier.size(d(36f)).clip(CircleShape).background(Color.White).border(d(1f), Color(0xFFE0E5F2), CircleShape).clickable {
+                            draft = ""
+                            asking = false
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("×", color = ink, fontFamily = semi, fontSize = spx(14f))
+                    }
                 }
             }
             Box(

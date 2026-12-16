@@ -32,7 +32,7 @@ internal enum class ExplainGlyph(val spec: String, val vw: Float, val vh: Float)
         14f,
     ),
     Follow(
-        "M 12.25 3 L 10.5 3 L 10.5 1.25 C 10.5 0.918479 10.3683 0.600537 10.1339 0.366117 C 9.89946 0.131696 9.58152 0 9.25 0 L 1.25 0 C 0.918479 0 0.600537 0.131696 0.366117 0.366117 C 0.131696 0.600537 0 0.918479 0 1.25 L 0 9.25 C 6.28666e-05 9.39154 0.0401785 9.53018 0.11571 9.64989 C 0.191242 9.76959 0.299107 9.86548 0.426837 9.92647 C 0.554568 9.98746 0.69695 10.0111 0.837527 9.99454 C 0.978104 9.97802 1.11114 9.92206 1.22125 9.83313 L 3 8.39563 L 3 9.75 C 3 10.0815 3.1317 10.3995 3.36612 10.6339 C 3.60054 10.8683 3.91848 11 4.25 11 L 10.0106 11 L 12.2788 12.8331 C 12.3889 12.9221 12.5219 12.978 12.6625 12.9945 C 12.8031 13.0111 12.9454 12.9875 13.0732 12.9265 C 13.2009 12.8655 13.3088 12.7696 13.3843 12.6499 C 13.4598 12.5302 13.4999 12.3915 13.5 12.25 L 13.5 4.25 C 13.5 3.91848 13.3683 3.60054 13.1339 3.36612 C 12.8995 3.1317 12.5815 3 12.25 3 Z M 1.5 7.67937 L 1.5 1.5 L 9 1.5 L 9 6.5 L 3.22375 6.5 C 3.05135 6.49952 2.88404 6.55845 2.75 6.66687 L 1.5 7.67937 Z M 12 10.6794 L 10.75 9.66687 C 10.6166 9.55899 10.4503 9.50009 10.2788 9.5 L 4.5 9.5 L 4.5 8 L 9.25 8 C 9.58152 8 9.89946 7.8683 10.1339 7.63388 C 10.3683 7.39946 10.5 7.08152 10.5 6.75 L 10.5 4.5 L 12 4.5 L 12 10.6794 Z",
+        "M 12.25 3 L 10.5 3 L 10.5 1.25 C 10.5 0.918479 10.3683 0.600537 10.1339 0.366117 C 9.89946 0.131696 9.58152 0 9.25 0 L 1.25 0 C 0.918479 0 0.600537 0.131696 0.366117 0.366117 C 0.131696 0.600537 0 0.918479 0 1.25 L 0 9.25 C 0.0000628666 9.39154 0.0401785 9.53018 0.11571 9.64989 C 0.191242 9.76959 0.299107 9.86548 0.426837 9.92647 C 0.554568 9.98746 0.69695 10.0111 0.837527 9.99454 C 0.978104 9.97802 1.11114 9.92206 1.22125 9.83313 L 3 8.39563 L 3 9.75 C 3 10.0815 3.1317 10.3995 3.36612 10.6339 C 3.60054 10.8683 3.91848 11 4.25 11 L 10.0106 11 L 12.2788 12.8331 C 12.3889 12.9221 12.5219 12.978 12.6625 12.9945 C 12.8031 13.0111 12.9454 12.9875 13.0732 12.9265 C 13.2009 12.8655 13.3088 12.7696 13.3843 12.6499 C 13.4598 12.5302 13.4999 12.3915 13.5 12.25 L 13.5 4.25 C 13.5 3.91848 13.3683 3.60054 13.1339 3.36612 C 12.8995 3.1317 12.5815 3 12.25 3 Z M 1.5 7.67937 L 1.5 1.5 L 9 1.5 L 9 6.5 L 3.22375 6.5 C 3.05135 6.49952 2.88404 6.55845 2.75 6.66687 L 1.5 7.67937 Z M 12 10.6794 L 10.75 9.66687 C 10.6166 9.55899 10.4503 9.50009 10.2788 9.5 L 4.5 9.5 L 4.5 8 L 9.25 8 C 9.58152 8 9.89946 7.8683 10.1339 7.63388 C 10.3683 7.39946 10.5 7.08152 10.5 6.75 L 10.5 4.5 L 12 4.5 L 12 10.6794 Z",
         14f,
         13f,
     ),
@@ -57,18 +57,32 @@ internal fun ExplainMark(glyph: ExplainGlyph, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun ExplainAction(label: String, glyph: ExplainGlyph, scale: Float, modifier: Modifier, onClick: () -> Unit) {
+internal fun ExplainAction(
+    label: String,
+    glyph: ExplainGlyph,
+    scale: Float,
+    modifier: Modifier,
+    selected: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val border = if (selected) Color(0xFF6C5CE7) else Color(0xFFE0E5F2)
+    val borderWidth = if (selected) 1.5f else 1f
     Row(
         modifier
             .height((48f * scale).dp)
             .clip(RoundedCornerShape((16f * scale).dp))
-            .background(Color.White)
-            .border((1f * scale).dp, Color(0xFFE0E5F2), RoundedCornerShape((16f * scale).dp))
+            .background(if (selected) Color(0xFFECE9FF) else Color.White)
+            .border((borderWidth * scale).dp, border, RoundedCornerShape((16f * scale).dp))
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy((6f * scale).dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ExplainMark(glyph, Modifier.size((16f * scale).dp))
-        Text(label, color = Color(0xFF20244A), fontSize = (13f * scale).sp, fontFamily = explainSemi)
+        Text(
+            label,
+            color = if (selected) Color(0xFF6C5CE7) else Color(0xFF20244A),
+            fontSize = (13f * scale).sp,
+            fontFamily = explainSemi,
+        )
     }
 }
