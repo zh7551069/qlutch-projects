@@ -100,6 +100,7 @@ internal object AuthSession {
      * 用 refresh_token 换新的一对令牌（单飞）。返回新的 access token；失败返回 null。
      * - 已有别的请求刚刷新过（当前 access 与 [stale] 不同）：直接返回当前 access；
      * - 服务端 400/401 拒绝 refresh：清空会话（随后原请求的 AUTH_EXPIRED 会走「登录已失效」回登录页）；
+     * - 没有 refresh_token 可换：会话已不可用，同样清空；
      * - 传输失败：保留会话，只返回 null。
      */
     fun refresh(stale: String): String? {
@@ -107,7 +108,10 @@ internal object AuthSession {
             val current = access
             if (current.isNotEmpty() && current != stale) return current
             val rt = refreshToken
-            if (rt.isEmpty()) return null
+            if (rt.isEmpty()) {
+                clear()
+                return null
+            }
             val raw = postJson(REFRESH_PATH, JSONObject().put("refresh_token", rt).toString(), "") ?: return null
             if (raw.status == 200) {
                 val session = runCatching { dev.qlutch.contract.parseSessionResponse(raw.text) }.getOrNull() ?: return null

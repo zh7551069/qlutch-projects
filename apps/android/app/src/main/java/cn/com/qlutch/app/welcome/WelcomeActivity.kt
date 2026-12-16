@@ -33,9 +33,12 @@ class WelcomeActivity : ComponentActivity() {
             WelcomeScreen(
                 onStart = {
                     startActivity(FlowActivity.intent(this, FlowLogic.PURPOSE_REGISTER))
+                    // 进注册/登录流程后欢迎页出栈：登录成功回首页后按返回不会再落回欢迎页。
+                    finish()
                 },
                 onExistingAccount = {
                     startActivity(FlowActivity.intent(this, FlowLogic.PURPOSE_LOGIN))
+                    finish()
                 },
             )
             }

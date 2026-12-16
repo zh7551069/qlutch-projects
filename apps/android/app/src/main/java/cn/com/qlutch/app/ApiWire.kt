@@ -48,8 +48,9 @@ internal fun encodeQuery(value: String): String =
 /**
  * 带上登录会话的统一 HTTP 入口：
  * - 传入的 [bearer] 非空时一律换成 [AuthSession.bearerFor]（当前有效的 access token，刷新后旧字符串仍可用）；
- * - 返回 401 `AUTH_EXPIRED` 时用 refresh_token 换新令牌（[AuthSession.refresh]）并原样重试一次；
- *   刷新失败则把原 401 响应交回调用方（既有的 onAuthExpired → 回登录页逻辑不变）。
+ * - 返回 401 `AUTH_EXPIRED` 时用 refresh_token 换新令牌（[AuthSession.refresh]）并原样重试一次：
+ *   - refresh 被服务端拒绝（会话已清空）→ 交回原 401，调用方 onAuthExpired → 「登录已失效」回登录页；
+ *   - refresh 仅网络传输失败（会话仍在）→ 返回 null，按网络异常处理：不跳登录页、不退登、不丢会话。
  */
 internal fun wireRequest(
     baseUrl: String,
@@ -64,7 +65,11 @@ internal fun wireRequest(
     val effective = AuthSession.bearerFor(bearer)
     val first = wireOnce(baseUrl, method, path, effective, body, idempotencyKey, timeoutMs) ?: return null
     if (!isAuthExpired(first)) return first
-    val fresh = AuthSession.refresh(effective) ?: return first
+    val fresh = AuthSession.refresh(effective)
+    if (fresh == null) {
+        // 刷新被服务端拒绝（会话已清）→ 交回原 401 走登录失效；仅传输失败（会话仍在）→ 当作网络异常不回登录页。
+        return if (AuthSession.hasSession()) null else first
+    }
     return wireOnce(baseUrl, method, path, fresh, body, idempotencyKey, timeoutMs) ?: first
 }
 

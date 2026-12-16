@@ -120,7 +120,11 @@ internal object PracticeRemote {
         val effective = cn.com.qlutch.app.AuthSession.bearerFor(bearer)
         val first = once(method, path, body, effective, idempotencyKey)
         if (first.status != 401 || !first.text.contains("AUTH_EXPIRED")) return first
-        val fresh = cn.com.qlutch.app.AuthSession.refresh(effective) ?: return first
+        val fresh = cn.com.qlutch.app.AuthSession.refresh(effective)
+        if (fresh == null) {
+            // 刷新被拒（会话已清）→ 交回原 401；仅传输失败（会话仍在）→ 当作网络异常（status 0），不跳登录页。
+            return if (cn.com.qlutch.app.AuthSession.hasSession()) PracticeHttp(0, "") else first
+        }
         return once(method, path, body, fresh, idempotencyKey)
     }
 
