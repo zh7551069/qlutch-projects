@@ -115,7 +115,7 @@ struct RootView: View {
                         onDrawerChange: { homeDrawer = $0 },
                         onImportChange: { homeImport = $0 },
                         onSchoolChange: { homeSchool = $0 },
-                        onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); lessonPickOpen = true } },
+                        onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); learnFlowAnimate { beginOpen = true } } },
                         onOpenSettings: {
                             tab = .profile
                             openMeSettingsToken += 1
@@ -158,7 +158,14 @@ struct RootView: View {
                 LearnModeSheet(
                     mode: learnMode,
                     expanded: beginExpanded,
-                    onMode: { learnMode = $0 },
+                    // 选「AI私教」→ 关学习方式弹框，弹「选择课程」半弹框（附件 1）；其它方式保持原行为。
+                    onMode: { next in
+                        learnMode = next
+                        if next == .tutor {
+                            beginOpen = false
+                            lessonPickOpen = true
+                        }
+                    },
                     onExpand: {
                         learnFlowAnimate { beginExpanded = true }
                         learnFlowHaptic()
@@ -167,6 +174,9 @@ struct RootView: View {
                         if learnMode == .memory {
                             beginOpen = false
                             learnFlowAnimate { packPickOpen = true }
+                        } else if learnMode == .tutor {
+                            beginOpen = false
+                            lessonPickOpen = true
                         } else {
                             showDevNotice()
                         }

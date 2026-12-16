@@ -84,7 +84,11 @@ class LessonPickSheetTest {
     fun homeFabOpensLessonPickAndSourcesReuseExistingImportEntries() {
         val main = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/MainActivity.kt").readText()
         assertTrue(main.contains("var lessonPickOpen by remember { mutableStateOf(false) }"))
-        assertTrue(main.contains("onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); lessonPickOpen = true } },"))
+        // 先弹「学习方式选择」半弹框；在其中选「AI私教」才弹「选择课程」半弹框。
+        assertTrue(main.contains("onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },"))
+        assertTrue(main.contains("onMode = { next ->\n                    learnMode = next\n                    if (next == LearnMode.Tutor) {\n                        beginOpen = false\n                        lessonPickOpen = true\n                    }\n                },"))
+        assertTrue(main.contains("LearnMode.Tutor -> {\n                            beginOpen = false\n                            lessonPickOpen = true\n                        }"))
+        assertTrue(main.contains("LearnModeSheet("))
         assertTrue(main.contains("LessonPickSheet("))
         assertTrue(main.contains("LessonSource.Pdf, LessonSource.PowerPoint -> { lessonPickOpen = false; pendingImport = ImportEntry.File }"))
         assertTrue(main.contains("LessonSource.Photo -> { lessonPickOpen = false; pendingImport = ImportEntry.Photo }"))
@@ -110,7 +114,9 @@ class LessonPickSheetTest {
 
         val iosRoot = repoFile("apps/ios/Qlutch/ContentView.swift").readText()
         assertTrue(iosRoot.contains("@State private var lessonPickOpen = false"))
-        assertTrue(iosRoot.contains("onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); lessonPickOpen = true } },"))
+        assertTrue(iosRoot.contains("onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); learnFlowAnimate { beginOpen = true } } },"))
+        assertTrue(iosRoot.contains("if next == .tutor {\n                            beginOpen = false\n                            lessonPickOpen = true\n                        }"))
+        assertTrue(iosRoot.contains("} else if learnMode == .tutor {\n                            beginOpen = false\n                            lessonPickOpen = true\n                        } else {"))
         assertTrue(iosRoot.contains("LessonPickSheet(onDismiss: { lessonPickOpen = false }) { source in"))
         assertTrue(iosRoot.contains("case .pdf, .powerpoint:\n                        lessonPickOpen = false\n                        pendingImport = .file"))
         assertTrue(iosRoot.contains("pendingImport = .note"))

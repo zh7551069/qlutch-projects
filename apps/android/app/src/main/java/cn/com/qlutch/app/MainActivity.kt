@@ -250,7 +250,7 @@ private fun Shell(accessToken: String) {
                     onDrawerChange = { homeDrawer = it },
                     onImportChange = { homeImport = it },
                     onSchoolChange = { homeSchool = it },
-                    onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); lessonPickOpen = true } },
+                    onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },
                     onOpenPack = openPack,
                     onOpenSettings = {
                         selected = 4
@@ -289,18 +289,30 @@ private fun Shell(accessToken: String) {
             LearnModeSheet(
                 expanded = beginExpanded,
                 mode = learnMode,
-                onMode = { learnMode = it },
+                // 选「AI私教」→ 关学习方式弹框，弹「选择课程」半弹框（附件 1）；其它方式保持原行为。
+                onMode = { next ->
+                    learnMode = next
+                    if (next == LearnMode.Tutor) {
+                        beginOpen = false
+                        lessonPickOpen = true
+                    }
+                },
                 onExpand = {
                     beginExpanded = true
                     learnFlowHaptics(haptics)
                 },
                 onStart = {
-                    if (learnMode == LearnMode.Memory) {
-                        beginOpen = false
-                        packPickOpen = true
-                        learnFlowHaptics(haptics)
-                    } else {
-                        showDevNotice()
+                    when (learnMode) {
+                        LearnMode.Memory -> {
+                            beginOpen = false
+                            packPickOpen = true
+                            learnFlowHaptics(haptics)
+                        }
+                        LearnMode.Tutor -> {
+                            beginOpen = false
+                            lessonPickOpen = true
+                        }
+                        else -> showDevNotice()
                     }
                 },
                 onLiveRow = { selected = 1 },
