@@ -1,8 +1,18 @@
 package cn.com.qlutch.app.home
 
+internal data class SolutionLayout(val paragraphs: List<String>, val points: List<String>)
+
 internal object PracticeRules {
     const val LOADING = "加载中"
     const val MODE = "强化记忆"
+    /** 刷题页顶栏展示名。不改变开局模式，服务端 mode_label 仍是「强化记忆」。 */
+    const val DISPLAY = "记忆模式"
+    const val LOADING_HOLD_MS = 800L
+    const val ACTIVE_ELAPSED_CAP_MS = 12L * 60L * 60L * 1000L
+    const val ELAPSED_SYNC_SLACK_MS = 5_000L
+    const val KEY_POINTS = "核心要点"
+    const val SOLUTION_AUTHOR = "Qlutch"
+    const val DETAIL = "详解"
     const val NEXT = "下一题"
     const val REVEAL = "答案"
     const val ASK_FRIEND_TOAST = "即将开放"
@@ -36,6 +46,45 @@ internal object PracticeRules {
     fun showConfetti(reduceMotion: Boolean): Boolean = !reduceMotion
 
     fun progress(answered: Int, total: Int): String = "$answered / $total"
+
+    fun progressFraction(answered: Int, total: Int): Float {
+        if (total <= 0) return 0f
+        return answered.coerceIn(0, total).toFloat() / total.toFloat()
+    }
+
+    /** 服务端旧计时把离开期间按墙钟算进 elapsed_ms。超过本轮合理上限的值不拿来当本轮用时。 */
+    fun activeElapsedBase(serverMs: Long): Long {
+        if (serverMs <= 0L) return 0L
+        if (serverMs > ACTIVE_ELAPSED_CAP_MS) return 0L
+        return serverMs
+    }
+
+    /** 前台计时为准。服务端若把离开期间加进去，会一下子超前，这时保留本地用时。 */
+    fun mergeActiveElapsed(localMs: Long, serverMs: Long): Long {
+        if (serverMs <= 0L || serverMs > ACTIVE_ELAPSED_CAP_MS) return localMs
+        if (serverMs > localMs + ELAPSED_SYNC_SLACK_MS) return localMs
+        return maxOf(localMs, serverMs)
+    }
+
+    fun layoutSolution(body: String): SolutionLayout {
+        val followParts = body.split("\n\n追问：", limit = 2)
+        val main = followParts[0].trim()
+        val follow = followParts.getOrNull(1)?.trim().orEmpty()
+        val paragraphs = mutableListOf<String>()
+        val points = mutableListOf<String>()
+        val marker = "小松鼠把这题摊开："
+        if (main.contains(marker)) {
+            val after = main.substringAfter(marker)
+            val clausePart = after.substringBefore("。")
+            val tail = after.substringAfter("。", "").trim()
+            points += clausePart.split("；").map { it.trim().trimEnd('。') }.filter { it.isNotEmpty() }
+            if (tail.isNotEmpty()) paragraphs += tail
+        }
+        if (paragraphs.isEmpty() && main.isNotEmpty()) paragraphs += main
+        if (points.isEmpty() && main.isNotEmpty()) points += main
+        if (follow.isNotEmpty()) paragraphs += "追问：$follow"
+        return SolutionLayout(paragraphs, points)
+    }
 
     fun elapsedLabel(ms: Long): String {
         val seconds = (ms / 1000L).coerceAtLeast(0L)

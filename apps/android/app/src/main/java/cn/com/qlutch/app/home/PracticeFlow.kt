@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -64,6 +66,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.com.qlutch.app.R
 import cn.com.qlutch.app.splash.ReduceMotion
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import cn.com.qlutch.app.ui.PublicIcon
+import cn.com.qlutch.app.ui.PublicIconMark
 import cn.com.qlutch.app.ui.PublicSheet
 import cn.com.qlutch.app.ui.TopToastCenter
 import cn.com.qlutch.app.ui.TopToastKind
@@ -88,6 +95,7 @@ private val wrongBg = Color(0xFFFFE8E8)
 private val optionBg = Color(0xFFF3F1FA)
 private val loadBg = Color(0xFFF2F5F7)
 private val semi = FontFamily(Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold))
+private val medium = FontFamily(Font(R.font.noto_sans_sc_medium, FontWeight.Medium))
 private val regular = FontFamily(Font(R.font.noto_sans_sc_regular))
 private val greenNew = Color(0xFF00BFA6)
 
@@ -140,7 +148,8 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     var lastStreakDayCount by remember { mutableStateOf<Int?>(null) }
     var motion by remember { mutableStateOf<PracticeMotionKind?>(null) }
     var pending by remember { mutableStateOf("") }
-    var elapsed by remember { mutableLongStateOf(opened.elapsed_ms) }
+    var elapsed by remember { mutableLongStateOf(PracticeRules.activeElapsedBase(opened.elapsed_ms)) }
+    var ticking by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var rememberedWrong by remember { mutableStateOf(opened.cards.filter { it.needs_recall == true }.map { it.card_id }.toSet()) }
     var showOptions by remember {
@@ -198,8 +207,20 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
             glyph = (glyph + 1) % 3
         }
     }
-    LaunchedEffect(phase, session?.session_id) {
-        if (phase != PracticePhase.Question) return@LaunchedEffect
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> ticking = false
+                Lifecycle.Event.ON_START -> ticking = true
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(phase, ticking, session?.session_id) {
+        if (phase != PracticePhase.Question || !ticking) return@LaunchedEffect
         while (true) {
             delay(1000)
             elapsed += 1000
@@ -242,8 +263,13 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                         onToggle = { id ->
                             if (busy || browsing || !showOptions) return@QuestionPage
                             if (id in eliminated[card.card_id].orEmpty()) return@QuestionPage
-                            val stayNow = judged?.card_id == card.card_id && judged?.stay_on_card == true
-                            if (stayNow) return@QuestionPage
+                            val currentJudged = judged
+                            val verdictsNow = if (currentJudged?.card_id == card.card_id) currentJudged.option_verdicts else card.option_verdicts.orEmpty()
+                            if (verdictsNow.any { it.option_id == id && it.selected }) return@QuestionPage
+                            val multi = card.type == "multiple_choice"
+                            val stayNow = currentJudged?.card_id == card.card_id && currentJudged.stay_on_card == true
+                            // 多选错选后仍停留，但每一项都要立刻出对错，不能当成「这题不能点」。
+                            if (stayNow && !multi) return@QuestionPage
                             if (judged?.card_id == card.card_id && judged?.auto_advance == true) return@QuestionPage
                             busy = true
                             val cardId = card.card_id
@@ -271,7 +297,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                     answer.selected_option_ids.orEmpty(),
                                     answer.correct_option_ids,
                                 )
-                                elapsed = answer.elapsed_ms
+                                elapsed = PracticeRules.mergeActiveElapsed(elapsed, answer.elapsed_ms)
                                 lastXpDelta = answer.experience_delta.toInt()
                                 lastCoinsDelta = answer.coins_delta.toInt()
                                 lastStreakDayCount = rewards.streakDayCount ?: answer.streak_day_count?.toInt()
@@ -338,7 +364,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                     return@launch
                                 }
                                 val answer = (response as PracticeResult.Ready).value
-                                elapsed = answer.elapsed_ms
+                                elapsed = PracticeRules.mergeActiveElapsed(elapsed, answer.elapsed_ms)
                                 syncTopBar(live, answer)
                                 if (answer.session_status == "completed") {
                                     result = answer.result ?: withContext(Dispatchers.IO) {
@@ -462,20 +488,27 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                 },
             )
             PracticePhase.Solution -> SolutionPage(
+                title = nodeTitle,
                 body = solutionText,
-                followup = followup,
-                onFollowup = { followup = it },
-                onAsk = {
+                answered = session?.answered_count?.toInt() ?: 0,
+                total = session?.total_count?.toInt() ?: 0,
+                hintLeft = hintLeft,
+                focusLeft = focusLeft,
+                blueHearts = blueHearts,
+                xpDelta = xpDeltaChip,
+                icons = icons,
+                onAsk = { question ->
                     val live = session ?: return@SolutionPage
                     scope.launch {
                         when (val response = withContext(Dispatchers.IO) {
-                            PracticeRemote.followup(accessToken, live.session_id, solutionCard, followup)
+                            PracticeRemote.followup(accessToken, live.session_id, solutionCard, question)
                         }) {
                             is PracticeResult.Failed -> pending = response.message
                             is PracticeResult.Ready -> solutionText = response.value.body
                         }
                     }
                 },
+                onPending = { TopToastCenter.show(PracticeRules.ASK_FRIEND_TOAST, TopToastKind.Warning) },
                 onBack = {
                     phase = if (solutionFromResult) PracticePhase.Result else PracticePhase.Question
                     solutionFromResult = false
@@ -541,6 +574,30 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }
+    }
+}
+
+@Composable
+internal fun PracticeLoadingCover(onLeave: () -> Unit) {
+    val context = LocalContext.current
+    val frames = remember { loadRunFrames(context) }
+    var frame by remember { mutableIntStateOf(0) }
+    var glyph by remember { mutableIntStateOf(0) }
+    LaunchedEffect(frames) {
+        if (frames.isEmpty()) return@LaunchedEffect
+        while (true) {
+            delay(40)
+            frame = (frame + 1) % frames.size
+        }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(420)
+            glyph = (glyph + 1) % 3
+        }
+    }
+    Box(Modifier.fillMaxSize().background(loadBg)) {
+        LoadingPage(frames, frame, glyph, onLeave)
     }
 }
 
@@ -642,13 +699,22 @@ private fun QuestionPage(
             else -> "单选"
         }
         Column(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().height(d(48f)), contentAlignment = Alignment.Center) {
+                CircleButton(onClose, close = true, size = d(36f), modifier = Modifier.align(Alignment.CenterStart).padding(start = d(16f)))
+                Text(PracticeRules.DISPLAY, color = ink, fontFamily = semi, fontSize = spx(16f))
+            }
+            val answered = session.answered_count.toInt()
+            val total = session.total_count.toInt()
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = d(24f), vertical = d(8f)),
+                Modifier.fillMaxWidth().padding(start = d(24f), end = d(24f), top = d(4f)),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(d(10f)),
             ) {
-                CircleButton(onClose, close = true, size = d(40f))
-                Text(session.mode_label.ifBlank { PracticeRules.MODE }, modifier = Modifier.weight(1f).padding(horizontal = d(12f)), color = ink, fontFamily = semi, fontSize = spx(16f))
-                Text(PracticeRules.progress(session.answered_count.toInt(), session.total_count.toInt()), color = muted, fontFamily = regular, fontSize = spx(12f))
+                val fraction = PracticeRules.progressFraction(answered, total)
+                Box(Modifier.weight(1f).height(d(6f)).clip(RoundedCornerShape(99.dp)).background(Color(0xFFE4E8F5))) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(brand))
+                }
+                Text(PracticeRules.progress(answered, total), color = muted, fontFamily = semi, fontSize = spx(12f))
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = d(24f)),
@@ -703,8 +769,9 @@ private fun QuestionPage(
                         }
                     }
                 } else {
+                    val shownVerdicts = if (judged?.card_id == card.card_id) judged.option_verdicts else card.option_verdicts.orEmpty()
                     card.options.forEachIndexed { index, option ->
-                        val verdict = judged?.option_verdicts?.firstOrNull { it.option_id == option.option_id }
+                        val verdict = shownVerdicts.firstOrNull { it.option_id == option.option_id }
                         val eliminatedOpt = option.option_id in eliminatedIds
                         val bg = when {
                             eliminatedOpt -> Color(0xFFE8EAF2)
@@ -713,11 +780,13 @@ private fun QuestionPage(
                             option.option_id in selected -> brandSoft
                             else -> optionBg
                         }
-                        val clickable = !browsing && !eliminatedOpt && judged?.stay_on_card != true
+                        val picked = verdict?.selected == true
+                        val stayLocked = card.type != "multiple_choice" && judged?.card_id == card.card_id && judged.stay_on_card == true
+                        val clickable = !browsing && !eliminatedOpt && !picked && !stayLocked
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .height(d(64f))
+                                .heightIn(min = d(64f))
                                 .clip(RoundedCornerShape(d(16f)))
                                 .background(bg)
                                 .then(if (clickable) Modifier.clickable { onToggle(option.option_id) } else Modifier)
@@ -763,12 +832,12 @@ private fun QuestionPage(
             if (!browsing && showOptions) {
                 Column(Modifier.padding(horizontal = d(24f)), verticalArrangement = Arrangement.spacedBy(d(10f))) {
                     Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
-                        Tool("提示", scale, Modifier.weight(1f), onHint)
-                        Tool("答案", scale, Modifier.weight(1f), onReveal)
+                        Tool("提示", scale, Modifier.weight(1f), icons.key, onHint)
+                        Tool("答案", scale, Modifier.weight(1f), icons.answer, onReveal)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
-                        Tool("解答", scale, Modifier.weight(1f), onSolution)
-                        Tool("求助好友", scale, Modifier.weight(1f), onAskFriend)
+                        Tool("解答", scale, Modifier.weight(1f), icons.explain, onSolution)
+                        Tool("求助好友", scale, Modifier.weight(1f), icons.askFriend, onAskFriend)
                     }
                 }
             }
@@ -776,8 +845,8 @@ private fun QuestionPage(
                 Modifier.fillMaxWidth().padding(horizontal = d(24f), vertical = d(16f)),
                 horizontalArrangement = Arrangement.spacedBy(d(12f)),
             ) {
-                SoftNav("上一题", enabled = canBrowsePrev, scale = scale, modifier = Modifier.weight(1f), onClick = onBrowsePrev)
-                OutlineNav("下一题", enabled = (stay && !browsing) || canBrowseNext, scale = scale, modifier = Modifier.weight(1f)) {
+                SoftNav("上一题", enabled = canBrowsePrev, scale = scale, leading = true, modifier = Modifier.weight(1f), onClick = onBrowsePrev)
+                OutlineNav("下一题", enabled = (stay && !browsing) || canBrowseNext, scale = scale, trailing = true, modifier = Modifier.weight(1f)) {
                     when {
                         stay && !browsing -> onAdvance()
                         canBrowseNext -> onBrowseNext()
@@ -921,19 +990,106 @@ private fun ResultModeRow(label: String, onClick: () -> Unit, scale: Float) {
 }
 
 @Composable
-private fun SolutionPage(body: String, followup: String, onFollowup: (String) -> Unit, onAsk: () -> Unit, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        CircleButton(onBack)
-        Text("解答", color = ink, fontFamily = semi, fontSize = 18.sp)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White).padding(12.dp)) {
-            Text(body, color = ink, fontFamily = regular, fontSize = 15.sp)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tool(PracticeRules.FOLLOW, 1f, Modifier.weight(1f), onAsk)
-            Tool(PracticeRules.PLAIN, 1f, Modifier.weight(1f)) { onFollowup("小白解答"); onAsk() }
-        }
-        Box(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(brand).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-            Text(PracticeRules.CONTINUE, color = Color.White, fontFamily = semi, fontSize = 16.sp)
+private fun SolutionPage(
+    title: String,
+    body: String,
+    answered: Int,
+    total: Int,
+    hintLeft: Int,
+    focusLeft: Int,
+    blueHearts: Int,
+    xpDelta: Int,
+    icons: PracticeIcons,
+    onAsk: (String) -> Unit,
+    onPending: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val laid = PracticeRules.layoutSolution(body)
+    BoxWithConstraints(Modifier.fillMaxSize().background(paper).statusBarsPadding()) {
+        val scale = min(maxWidth.value, 430f) / 390f
+        fun d(v: Float) = (v * scale).dp
+        fun spx(v: Float) = (v * scale).sp
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().height(d(48f))) {
+                Box(
+                    Modifier.align(Alignment.CenterStart).padding(start = d(16f)).size(d(36f)).clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("×", color = ink, fontFamily = semi, fontSize = spx(22f))
+                }
+                Text(PracticeRules.DISPLAY, modifier = Modifier.align(Alignment.Center), color = ink, fontFamily = semi, fontSize = spx(16f))
+            }
+            Row(
+                Modifier.fillMaxWidth().height(d(20f)).padding(horizontal = d(20f)),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(d(8f)),
+            ) {
+                val fraction = PracticeRules.progressFraction(answered, total)
+                Box(Modifier.weight(1f).height(d(6f)).clip(RoundedCornerShape(99.dp)).background(Color(0xFFE5E8F5))) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(brand))
+                }
+                Text(PracticeRules.progress(answered, total), color = Color(0xFF5A6082), fontFamily = medium, fontSize = spx(12f))
+            }
+            Row(
+                Modifier.fillMaxWidth().height(d(40f)).padding(horizontal = d(20f)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(d(12f)), verticalAlignment = Alignment.CenterVertically) {
+                    TopStat(icons.key, hintLeft.toString(), d(22f), spx(13f))
+                    TopStat(icons.redHeart, focusLeft.toString(), d(22f), spx(13f))
+                    TopStat(icons.blueHeart, blueHearts.toString(), d(22f), spx(13f))
+                }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "${if (xpDelta >= 0) "+$xpDelta" else "$xpDelta"} ${PracticeRules.EXPERIENCE}",
+                    color = ink,
+                    fontFamily = semi,
+                    fontSize = spx(12f),
+                    modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xFFFFF6DB)).padding(horizontal = d(10f), vertical = d(6f)),
+                )
+            }
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = d(20f)).padding(top = d(8f), bottom = d(12f)),
+                verticalArrangement = Arrangement.spacedBy(d(12f)),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+                    if (icons.fox != null) {
+                        Image(icons.fox, contentDescription = PracticeRules.SOLUTION_AUTHOR, modifier = Modifier.size(d(36f)).clip(CircleShape), contentScale = ContentScale.Fit)
+                    } else {
+                        Box(Modifier.size(d(36f)).clip(CircleShape).background(brandSoft))
+                    }
+                    Text(PracticeRules.SOLUTION_AUTHOR, color = ink, fontFamily = semi, fontSize = spx(14f))
+                }
+                Text(title.ifBlank { PracticeRules.SOLUTION }, color = ink, fontFamily = semi, fontSize = spx(20f))
+                laid.paragraphs.forEach { paragraph ->
+                    Text(paragraph, color = ink, fontFamily = regular, fontSize = spx(15f), lineHeight = spx(28f))
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(d(10f))) {
+                    Text(PracticeRules.KEY_POINTS, color = ink, fontFamily = semi, fontSize = spx(16f))
+                    laid.points.forEach { point ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.Top) {
+                            Box(Modifier.padding(top = d(6f)).size(d(6f)).clip(CircleShape).background(brand))
+                            Text(point, color = ink, fontFamily = regular, fontSize = spx(13f), modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+            Column(Modifier.padding(horizontal = d(20f)), verticalArrangement = Arrangement.spacedBy(d(10f))) {
+                Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
+                    ExplainAction(PracticeRules.PLAIN, ExplainGlyph.Plain, scale, Modifier.weight(1f)) { onAsk(PracticeRules.PLAIN) }
+                    ExplainAction(PracticeRules.FOLLOW, ExplainGlyph.Follow, scale, Modifier.weight(1f)) { onAsk(PracticeRules.FOLLOW) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
+                    ExplainAction(PracticeRules.DETAIL, ExplainGlyph.Detail, scale, Modifier.weight(1f), onPending)
+                    ExplainAction(PracticeRules.SHARE, ExplainGlyph.Share, scale, Modifier.weight(1f), onPending)
+                }
+            }
+            Box(
+                Modifier.fillMaxWidth().padding(horizontal = d(20f), vertical = d(16f)).height(d(52f)).clip(RoundedCornerShape(d(18f))).background(brand).clickable(onClick = onBack),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(PracticeRules.CONTINUE, color = Color.White, fontFamily = semi, fontSize = spx(16f))
+            }
         }
     }
 }
@@ -1128,9 +1284,9 @@ private fun TopStat(icon: androidx.compose.ui.graphics.ImageBitmap?, value: Stri
 }
 
 @Composable
-private fun CircleButton(onClick: () -> Unit, close: Boolean = false, size: androidx.compose.ui.unit.Dp = 40.dp) {
+private fun CircleButton(onClick: () -> Unit, close: Boolean = false, size: androidx.compose.ui.unit.Dp = 40.dp, modifier: Modifier = Modifier) {
     Box(
-        Modifier.size(size).clip(CircleShape).background(Color.White).clickable(onClick = onClick),
+        modifier.size(size).clip(CircleShape).background(Color.White).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(if (close) "×" else "←", color = ink, fontFamily = semi, fontSize = 18.sp)
@@ -1138,17 +1294,21 @@ private fun CircleButton(onClick: () -> Unit, close: Boolean = false, size: andr
 }
 
 @Composable
-private fun Tool(label: String, scale: Float, modifier: Modifier, onClick: () -> Unit) {
-    Box(
+private fun Tool(label: String, scale: Float, modifier: Modifier, icon: androidx.compose.ui.graphics.ImageBitmap?, onClick: () -> Unit) {
+    Row(
         modifier
             .height((44f * scale).dp)
             .clip(RoundedCornerShape(999.dp))
             .background(Color.White)
             .border((1f * scale).dp, Color(0xFFE4E8F5), RoundedCornerShape(999.dp))
             .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+        horizontalArrangement = Arrangement.spacedBy((6f * scale).dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, color = ink, fontFamily = regular, fontSize = (13f * scale).sp)
+        if (icon != null) {
+            Image(icon, contentDescription = null, modifier = Modifier.size((20f * scale).dp), contentScale = ContentScale.Fit)
+        }
+        Text(label, color = ink, fontFamily = medium, fontSize = (13f * scale).sp)
     }
 }
 
@@ -1164,31 +1324,43 @@ private fun PendingRow(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SoftNav(label: String, enabled: Boolean, scale: Float, modifier: Modifier, onClick: () -> Unit) {
-    Box(
+private fun SoftNav(label: String, enabled: Boolean, scale: Float, modifier: Modifier, leading: Boolean = false, onClick: () -> Unit) {
+    Row(
         modifier
             .height((52f * scale).dp)
             .clip(RoundedCornerShape(999.dp))
             .background(if (enabled) Color(0xFFEFEBFF) else Color(0xFFEFEBFF).copy(alpha = 0.5f))
             .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
+        horizontalArrangement = Arrangement.spacedBy((6f * scale).dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (leading) {
+            PublicIconMark(PublicIcon.Back, Modifier.size((16f * scale).dp), if (enabled) brand else muted)
+        }
         Text(label, color = if (enabled) brand else muted, fontFamily = semi, fontSize = (16f * scale).sp)
     }
 }
 
 @Composable
-private fun OutlineNav(label: String, enabled: Boolean, scale: Float, modifier: Modifier, onClick: () -> Unit) {
-    Box(
+private fun OutlineNav(label: String, enabled: Boolean, scale: Float, modifier: Modifier, trailing: Boolean = false, onClick: () -> Unit) {
+    Row(
         modifier
             .height((52f * scale).dp)
             .clip(RoundedCornerShape(999.dp))
             .border((1.5f * scale).dp, if (enabled) brand else muted.copy(alpha = 0.4f), RoundedCornerShape(999.dp))
             .background(Color.White)
             .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
+        horizontalArrangement = Arrangement.spacedBy((6f * scale).dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, color = if (enabled) brand else muted, fontFamily = semi, fontSize = (16f * scale).sp)
+        if (trailing) {
+            PublicIconMark(
+                PublicIcon.Back,
+                Modifier.size((16f * scale).dp).graphicsLayer { rotationZ = 180f },
+                if (enabled) brand else muted,
+            )
+        }
     }
 }
 
@@ -1211,13 +1383,26 @@ private data class PracticeIcons(
     val redHeart: androidx.compose.ui.graphics.ImageBitmap?,
     val blueHeart: androidx.compose.ui.graphics.ImageBitmap?,
     val yellowHeart: androidx.compose.ui.graphics.ImageBitmap?,
+    val answer: androidx.compose.ui.graphics.ImageBitmap?,
+    val explain: androidx.compose.ui.graphics.ImageBitmap?,
+    val askFriend: androidx.compose.ui.graphics.ImageBitmap?,
+    val fox: androidx.compose.ui.graphics.ImageBitmap?,
 )
 
 private fun loadPracticeIcons(context: android.content.Context): PracticeIcons {
     fun one(name: String) = runCatching {
         context.assets.open("practice/icons/$name").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
     }.getOrNull()
-    return PracticeIcons(one("key.png"), one("red-heart.png"), one("blue-heart.png"), one("yellow-heart.png"))
+    return PracticeIcons(
+        one("key.png"),
+        one("red-heart.png"),
+        one("blue-heart.png"),
+        one("yellow-heart.png"),
+        one("answer.png"),
+        one("explain.png"),
+        one("ask-friend.png"),
+        one("fox.png"),
+    )
 }
 
 private fun loadRunFrames(context: android.content.Context): List<androidx.compose.ui.graphics.ImageBitmap> {

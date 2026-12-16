@@ -19,13 +19,16 @@ const (
 	yellowHeartMaxDefault    = 3
 	hintSessionFreeDefault   = 0
 	practiceModeLabel        = "强化记忆"
-	rulesetVersion           = "quiz-rebuild-v1"
-	opPracticeGen            = "practice_gen"
-	opPracticeStart          = "practice_start"
-	opPracticeAnswer         = "practice_answer"
-	opPracticeHint           = "practice_hint"
-	opPracticeSolution       = "practice_solution"
-	opPracticeFollowup       = "practice_followup"
+	// Active answering time only. A gap longer than this is time away from the
+	// round, not time spent on the question, and is not added to elapsed_ms.
+	practiceActiveGap  = 30 * time.Minute
+	rulesetVersion     = "quiz-rebuild-v1"
+	opPracticeGen      = "practice_gen"
+	opPracticeStart    = "practice_start"
+	opPracticeAnswer   = "practice_answer"
+	opPracticeHint     = "practice_hint"
+	opPracticeSolution = "practice_solution"
+	opPracticeFollowup = "practice_followup"
 )
 
 // Deprecated constants kept only as comments in older docs:
@@ -106,6 +109,7 @@ type practiceSession struct {
 	MaxCombo         int                     `json:"max_combo"`
 	ElapsedMs        int64                   `json:"elapsed_ms"`
 	StartedAt        time.Time               `json:"started_at"`
+	LastActiveAt     time.Time               `json:"last_active_at,omitempty"`
 	Cards            []practiceCard          `json:"cards"`
 	Answers          []practiceAnswer        `json:"answers"`
 	Hints            map[string]string       `json:"hints"`

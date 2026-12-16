@@ -4,6 +4,15 @@ import UIKit
 enum PracticeRules {
     static let loading = "加载中"
     static let mode = "强化记忆"
+    /// 刷题页顶栏展示名。不改变开局模式，服务端 mode_label 仍是「强化记忆」。
+    static let display = "记忆模式"
+    static let loadingHold: TimeInterval = 0.8
+    static let activeElapsedCapMs = 12 * 60 * 60 * 1000
+    static let elapsedSyncSlackMs = 5_000
+    static let keyPoints = "核心要点"
+    static let solutionAuthor = "Qlutch"
+    static let detail = "详解"
+    static let share = "分享"
     static let next = "下一题"
     static let submit = "提交"
     static let pending = "即将开放"
@@ -33,6 +42,38 @@ enum PracticeRules {
     static func primaryEnabled(selectedCount: Int) -> Bool { selectedCount >= 1 }
     static func showConfetti(reduceMotion: Bool) -> Bool { !reduceMotion }
     static func progress(answered: Int, total: Int) -> String { "\(answered) / \(total)" }
+    static func progressFraction(answered: Int, total: Int) -> CGFloat {
+        guard total > 0 else { return 0 }
+        return CGFloat(min(max(answered, 0), total)) / CGFloat(total)
+    }
+    static func activeElapsedBase(_ serverMs: Int) -> Int {
+        if serverMs <= 0 || serverMs > activeElapsedCapMs { return 0 }
+        return serverMs
+    }
+    static func mergeActiveElapsed(localMs: Int, serverMs: Int) -> Int {
+        if serverMs <= 0 || serverMs > activeElapsedCapMs { return localMs }
+        if serverMs > localMs + elapsedSyncSlackMs { return localMs }
+        return max(localMs, serverMs)
+    }
+    static func layoutSolution(_ body: String) -> (paragraphs: [String], points: [String]) {
+        let followParts = body.components(separatedBy: "\n\n追问：")
+        let main = followParts[0].trimmingCharacters(in: .whitespacesAndNewlines)
+        let follow = followParts.count > 1 ? followParts[1].trimmingCharacters(in: .whitespacesAndNewlines) : ""
+        var paragraphs: [String] = []
+        var points: [String] = []
+        let marker = "小松鼠把这题摊开："
+        if let range = main.range(of: marker) {
+            let after = String(main[range.upperBound...])
+            let clausePart = after.components(separatedBy: "。").first ?? ""
+            let tail = after.components(separatedBy: "。").dropFirst().joined(separator: "。").trimmingCharacters(in: .whitespacesAndNewlines)
+            points = clausePart.components(separatedBy: "；").map { $0.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "。")) }.filter { !$0.isEmpty }
+            if !tail.isEmpty { paragraphs.append(tail) }
+        }
+        if paragraphs.isEmpty && !main.isEmpty { paragraphs.append(main) }
+        if points.isEmpty && !main.isEmpty { points.append(main) }
+        if !follow.isEmpty { paragraphs.append("追问：\(follow)") }
+        return (paragraphs, points)
+    }
     static func elapsedLabel(_ ms: Int) -> String {
         let seconds = max(0, ms / 1000)
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
@@ -288,7 +329,7 @@ struct PracticeFlow: View {
         _yellowHearts = State(initialValue: opened.yellow_heart_count ?? 0)
         _blueHearts = State(initialValue: opened.blue_heart_inventory ?? 0)
         _solutionLeft = State(initialValue: opened.solution_remaining_today)
-        _elapsed = State(initialValue: opened.elapsed_ms)
+        _elapsed = State(initialValue: PracticeRules.activeElapsedBase(opened.elapsed_ms))
     }
 
     @State private var phase = PracticePhase.loading
@@ -321,6 +362,8 @@ struct PracticeFlow: View {
     @State private var motion: PracticeMotionKind? = nil
     @State private var pending = ""
     @State private var elapsed = 0
+    @State private var ticking = true
+    @Environment(\.scenePhase) private var scenePhase
     @State private var frame = 0
     @State private var glyph = 0
     @State private var frames: [UIImage] = []
@@ -369,6 +412,19 @@ struct PracticeFlow: View {
             await boot()
         }
         .task(id: phase) { await animate() }
+        .task(id: "\(phase)-\(ticking)") { await tickElapsed() }
+        .onChange(of: scenePhase) { _, phase in
+            ticking = phase == .active
+        }
+    }
+
+    private func tickElapsed() async {
+        guard phase == .question, ticking else { return }
+        while !Task.isCancelled && phase == .question && ticking {
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            if Task.isCancelled || !ticking || phase != .question { return }
+            elapsed += 1000
+        }
     }
 
     private func boot() async {
@@ -442,11 +498,23 @@ struct PracticeFlow: View {
             }()
             let stay = judged?.card_id == card.card_id && judged?.stay_on_card == true && !browsing
             VStack(spacing: 10 * scale) {
-                HStack {
-                    back
-                    Text(session.mode_label.isEmpty ? PracticeRules.mode : session.mode_label).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
-                    Spacer()
-                    Text(PracticeRules.progress(answered: session.answered_count, total: session.total_count)).foregroundStyle(Color(red: 146/255, green: 152/255, blue: 188/255))
+                ZStack {
+                    HStack { back; Spacer() }
+                    Text(PracticeRules.display).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                }
+                .frame(height: 48 * scale)
+                HStack(spacing: 10 * scale) {
+                    GeometryReader { bar in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color(red: 228/255, green: 232/255, blue: 245/255))
+                            Capsule().fill(Color(red: 108/255, green: 92/255, blue: 231/255))
+                                .frame(width: bar.size.width * PracticeRules.progressFraction(answered: session.answered_count, total: session.total_count))
+                        }
+                    }
+                    .frame(height: 6 * scale)
+                    Text(PracticeRules.progress(answered: session.answered_count, total: session.total_count))
+                        .font(qlutchFont("NotoSansSC-SemiBold", 12 * scale))
+                        .foregroundStyle(Color(red: 146/255, green: 152/255, blue: 188/255))
                 }
                 HStack(spacing: 12 * scale) {
                     topStat(icons.key, "\(hintLeft)", scale)
@@ -479,22 +547,26 @@ struct PracticeFlow: View {
                             }
                             .padding(20 * scale).background(.white, in: RoundedRectangle(cornerRadius: 20 * scale))
                         } else {
+                            let shownVerdicts = judged?.card_id == card.card_id ? (judged?.option_verdicts ?? []) : (card.option_verdicts ?? [])
                             ForEach(Array(card.options.enumerated()), id: \.element.option_id) { index, option in
-                                let verdict = judged?.option_verdicts.first(where: { $0.option_id == option.option_id })
+                                let verdict = shownVerdicts.first(where: { $0.option_id == option.option_id })
                                 let elim = eliminated[card.card_id]?.contains(option.option_id) == true
+                                let picked = verdict?.selected == true
+                                let multi = card.type == PracticeCardTypeMultipleChoice
                                 Button {
                                     Task { await toggle(option.option_id, card) }
                                 } label: {
                                     let letterCorrect = verdict?.is_correct == true && (verdict?.selected == true || judged?.action == PracticeAnswerActionReveal)
                                     let letterWrong = verdict?.selected == true && verdict?.is_correct == false
-                                    HStack(spacing: 12 * scale) {
+                                    HStack(alignment: .center, spacing: 12 * scale) {
                                         Text(String(UnicodeScalar(65 + index)!))
                                             .font(qlutchFont("NotoSansSC-SemiBold", 15 * scale))
                                             .foregroundStyle(letterCorrect ? Color(red: 16/255, green: 185/255, blue: 129/255) : letterWrong ? Color(red: 239/255, green: 68/255, blue: 68/255) : Color(red: 32/255, green: 36/255, blue: 74/255))
                                         Text(option.text)
                                             .font(qlutchFont("NotoSansSC-Regular", 14 * scale))
                                             .foregroundStyle(letterCorrect ? Color(red: 16/255, green: 185/255, blue: 129/255) : letterWrong ? Color(red: 239/255, green: 68/255, blue: 68/255) : Color(red: 32/255, green: 36/255, blue: 74/255))
-                                        Spacer()
+                                            .fixedSize(horizontal: false, vertical: true)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
                                         if !elim {
                                             if letterCorrect { OptionVerdictMark(correct: true, scale: scale) }
                                             if letterWrong { OptionVerdictMark(correct: false, scale: scale) }
@@ -506,7 +578,7 @@ struct PracticeFlow: View {
                                     .background(optionColor(option.option_id, verdict, elim), in: RoundedRectangle(cornerRadius: 16 * scale))
                                     .opacity(elim ? 0.45 : 1)
                                 }
-                                .disabled(browsing || elim || stay || busy)
+                                .disabled(browsing || elim || picked || busy || (stay && !multi))
                             }
                         }
                     }
@@ -514,23 +586,23 @@ struct PracticeFlow: View {
                 if !browsing && showOptions {
                     VStack(spacing: 10 * scale) {
                         HStack(spacing: 10 * scale) {
-                            tool(PracticeRules.hint, scale: scale) { Task { await askHint(session, card) } }
-                            tool(PracticeRules.answer, scale: scale) { Task { await reveal(session, card) } }
+                            tool(PracticeRules.hint, icon: icons.key, scale: scale) { Task { await askHint(session, card) } }
+                            tool(PracticeRules.answer, icon: icons.answer, scale: scale) { Task { await reveal(session, card) } }
                         }
                         HStack(spacing: 10 * scale) {
-                            tool(PracticeRules.solution, scale: scale) { Task { await openSolution(session, card) } }
-                            tool(PracticeRules.askFriend, scale: scale) {
+                            tool(PracticeRules.solution, icon: icons.explain, scale: scale) { Task { await openSolution(session, card) } }
+                            tool(PracticeRules.askFriend, icon: icons.askFriend, scale: scale) {
                                 TopToastCenter.shared.showCapsule(PracticeRules.comingSoon)
                             }
                         }
                     }
                 }
                 HStack(spacing: 12 * scale) {
-                    softNav("上一题", enabled: displayIndex > 0, scale: scale) {
+                    softNav("上一题", enabled: displayIndex > 0, scale: scale, leading: true) {
                         let idx = displayIndex - 1
                         if idx >= 0 { browseIndex = idx }
                     }
-                    outlineNav("下一题", enabled: stay || displayIndex < session.cards.count - 1, scale: scale) {
+                    outlineNav("下一题", enabled: stay || displayIndex < session.cards.count - 1, scale: scale, trailing: true) {
                         if stay {
                             Task { await advance(session, card) }
                         } else {
@@ -661,22 +733,110 @@ struct PracticeFlow: View {
     }
 
     private func solutionPage(scale: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 12 * scale) {
-            back
-            Text("解答").font(qlutchFont("NotoSansSC-SemiBold", 18 * scale))
-            ScrollView { Text(solutionText).frame(maxWidth: .infinity, alignment: .leading) }
-            HStack {
-                tool(PracticeRules.follow) { Task { await ask(followup.isEmpty ? "追问" : followup) } }
-                tool(PracticeRules.plain) { Task { await ask("小白解答") } }
+        let laid = PracticeRules.layoutSolution(solutionText)
+        let answered = session?.answered_count ?? 0
+        let total = session?.total_count ?? 0
+        return VStack(spacing: 0) {
+            ZStack {
+                HStack {
+                    Button(action: {
+                        phase = solutionFromResult ? .result : .question
+                        solutionFromResult = false
+                    }) {
+                        Text("×").font(qlutchFont("NotoSansSC-SemiBold", 22 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                            .frame(width: 36 * scale, height: 36 * scale)
+                    }
+                    Spacer()
+                }
+                Text(PracticeRules.display).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+            }
+            .frame(height: 48 * scale)
+            HStack(spacing: 8 * scale) {
+                GeometryReader { bar in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color(red: 229/255, green: 232/255, blue: 245/255))
+                        Capsule().fill(Color(red: 108/255, green: 92/255, blue: 231/255))
+                            .frame(width: bar.size.width * PracticeRules.progressFraction(answered: answered, total: total))
+                    }
+                }
+                .frame(height: 6 * scale)
+                Text(PracticeRules.progress(answered: answered, total: total))
+                    .font(qlutchFont("NotoSansSC-Medium", 12 * scale))
+                    .foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+            }
+            .frame(height: 20 * scale)
+            HStack(spacing: 12 * scale) {
+                topStat(icons.key, "\(hintLeft)", scale)
+                topStat(icons.redHeart, "\(focusLeft)", scale)
+                topStat(icons.blueHeart, "\(blueHearts)", scale)
+                Spacer()
+                Text("\(xpDelta >= 0 ? "+\(xpDelta)" : "\(xpDelta)") \(PracticeRules.experience)")
+                    .font(qlutchFont("NotoSansSC-SemiBold", 12 * scale))
+                    .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                    .padding(.horizontal, 10 * scale).padding(.vertical, 6 * scale)
+                    .background(Color(red: 255/255, green: 246/255, blue: 219/255), in: Capsule())
+            }
+            .frame(height: 40 * scale)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12 * scale) {
+                    HStack(spacing: 8 * scale) {
+                        if let fox = icons.fox {
+                            Image(uiImage: fox).resizable().scaledToFit().frame(width: 36 * scale, height: 36 * scale).clipShape(Circle())
+                        }
+                        Text(PracticeRules.solutionAuthor).font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                    }
+                    Text(nodeTitle.isEmpty ? PracticeRules.solution : nodeTitle)
+                        .font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
+                        .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                    ForEach(Array(laid.paragraphs.enumerated()), id: \.offset) { _, paragraph in
+                        Text(paragraph).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255)).lineSpacing(8 * scale)
+                    }
+                    VStack(alignment: .leading, spacing: 10 * scale) {
+                        Text(PracticeRules.keyPoints).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                        ForEach(Array(laid.points.enumerated()), id: \.offset) { _, point in
+                            HStack(alignment: .top, spacing: 8 * scale) {
+                                Circle().fill(Color(red: 108/255, green: 92/255, blue: 231/255)).frame(width: 6 * scale, height: 6 * scale).padding(.top, 6 * scale)
+                                Text(point).font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 8 * scale)
+            }
+            VStack(spacing: 10 * scale) {
+                HStack(spacing: 10 * scale) {
+                    explainAction(PracticeRules.plain, .plain, scale) { Task { await ask(PracticeRules.plain) } }
+                    explainAction(PracticeRules.follow, .follow, scale) { Task { await ask(followup.isEmpty ? PracticeRules.follow : followup) } }
+                }
+                HStack(spacing: 10 * scale) {
+                    explainAction(PracticeRules.detail, .detail, scale) { TopToastCenter.shared.showCapsule(PracticeRules.comingSoon) }
+                    explainAction(PracticeRules.share, .share, scale) { TopToastCenter.shared.showCapsule(PracticeRules.comingSoon) }
+                }
             }
             Button(PracticeRules.continueTitle) {
                 phase = solutionFromResult ? .result : .question
                 solutionFromResult = false
             }
-                .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(.white)
-                .frame(maxWidth: .infinity).frame(height: 50 * scale)
-                .background(Color(red: 108/255, green: 92/255, blue: 231/255), in: Capsule())
-        }.padding(16)
+            .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(.white)
+            .frame(maxWidth: .infinity).frame(height: 52 * scale)
+            .background(Color(red: 108/255, green: 92/255, blue: 231/255), in: RoundedRectangle(cornerRadius: 18 * scale))
+            .padding(.top, 16 * scale)
+        }
+        .padding(.horizontal, 20 * scale)
+        .background(Color(red: 246/255, green: 248/255, blue: 255/255))
+    }
+
+    private func explainAction(_ title: String, _ glyph: ExplainGlyph, _ scale: CGFloat, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6 * scale) {
+                ExplainMark(glyph: glyph).frame(width: 16 * scale, height: 16 * scale)
+                Text(title).font(qlutchFont("NotoSansSC-SemiBold", 13 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+            }
+            .frame(maxWidth: .infinity).frame(height: 48 * scale)
+        }
+        .background(.white, in: RoundedRectangle(cornerRadius: 16 * scale))
+        .overlay(RoundedRectangle(cornerRadius: 16 * scale).stroke(Color(red: 224/255, green: 229/255, blue: 242/255), lineWidth: 1 * scale))
     }
 
     private var focusSheet: some View {
@@ -843,22 +1003,36 @@ struct PracticeFlow: View {
         }
     }
 
-    private func tool(_ title: String, scale: CGFloat = 1, action: @escaping () -> Void) -> some View {
-        Button(title, action: action)
-            .font(qlutchFont("NotoSansSC-Regular", 13 * scale))
+    private func tool(_ title: String, icon: UIImage? = nil, scale: CGFloat = 1, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6 * scale) {
+                if let icon {
+                    Image(uiImage: icon).resizable().scaledToFit().frame(width: 20 * scale, height: 20 * scale)
+                }
+                Text(title).font(qlutchFont("NotoSansSC-Medium", 13 * scale))
+            }
             .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
             .frame(maxWidth: .infinity)
             .frame(height: 44 * scale)
-            .background(.white, in: Capsule())
-            .overlay(Capsule().stroke(Color(red: 228/255, green: 232/255, blue: 245/255), lineWidth: 1 * scale))
+        }
+        .background(.white, in: Capsule())
+        .overlay(Capsule().stroke(Color(red: 228/255, green: 232/255, blue: 245/255), lineWidth: 1 * scale))
     }
 
-    private func softNav(_ title: String, enabled: Bool, scale: CGFloat, action: @escaping () -> Void) -> some View {
-        Button(title, action: action).disabled(!enabled)
-            .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
+    private func softNav(_ title: String, enabled: Bool, scale: CGFloat, leading: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6 * scale) {
+                if leading {
+                    PublicIconMark(icon: .Back, tint: enabled ? Color(red: 108/255, green: 92/255, blue: 231/255) : .secondary)
+                        .frame(width: 16 * scale, height: 16 * scale)
+                }
+                Text(title).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
+            }
             .foregroundStyle(enabled ? Color(red: 108/255, green: 92/255, blue: 231/255) : .secondary)
             .frame(maxWidth: .infinity).frame(height: 52 * scale)
-            .background(Color(red: 239/255, green: 235/255, blue: 1), in: Capsule())
+        }
+        .disabled(!enabled)
+        .background(Color(red: 239/255, green: 235/255, blue: 1), in: Capsule())
     }
 
     private func pendingRow(_ title: String, scale: CGFloat) -> some View {
@@ -867,13 +1041,22 @@ struct PracticeFlow: View {
             .frame(maxWidth: .infinity).padding(14 * scale).background(.white, in: Capsule())
     }
 
-    private func outlineNav(_ title: String, enabled: Bool, scale: CGFloat, action: @escaping () -> Void) -> some View {
-        Button(title, action: action).disabled(!enabled)
-            .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
+    private func outlineNav(_ title: String, enabled: Bool, scale: CGFloat, trailing: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6 * scale) {
+                Text(title).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
+                if trailing {
+                    PublicIconMark(icon: .Back, tint: enabled ? Color(red: 108/255, green: 92/255, blue: 231/255) : .secondary)
+                        .frame(width: 16 * scale, height: 16 * scale)
+                        .rotationEffect(.degrees(180))
+                }
+            }
             .foregroundStyle(enabled ? Color(red: 108/255, green: 92/255, blue: 231/255) : .secondary)
             .frame(maxWidth: .infinity).frame(height: 52 * scale)
-            .background(.white, in: Capsule())
-            .overlay(Capsule().stroke(enabled ? Color(red: 108/255, green: 92/255, blue: 231/255) : Color.secondary.opacity(0.4), lineWidth: 1.5 * scale))
+        }
+        .disabled(!enabled)
+        .background(.white, in: Capsule())
+        .overlay(Capsule().stroke(enabled ? Color(red: 108/255, green: 92/255, blue: 231/255) : Color.secondary.opacity(0.4), lineWidth: 1.5 * scale))
     }
 
     private func filledNav(_ title: String, enabled: Bool, scale: CGFloat, action: @escaping () -> Void) -> some View {
@@ -896,7 +1079,10 @@ struct PracticeFlow: View {
     private func toggle(_ optionId: String, _ card: PracticeSessionCard) async {
         guard let session, !busy, !browsing, showOptions else { return }
         if eliminated[card.card_id]?.contains(optionId) == true { return }
-        if judged?.card_id == card.card_id && judged?.stay_on_card == true { return }
+        let verdictsNow = judged?.card_id == card.card_id ? (judged?.option_verdicts ?? []) : (card.option_verdicts ?? [])
+        if verdictsNow.contains(where: { $0.option_id == optionId && $0.selected }) { return }
+        let multi = card.type == PracticeCardTypeMultipleChoice
+        if judged?.card_id == card.card_id && judged?.stay_on_card == true && !multi { return }
         busy = true
         let prevYellow = yellowHearts
         switch await PracticeRemote.judgeBundle(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id, optionId: optionId) {
@@ -911,7 +1097,7 @@ struct PracticeFlow: View {
             if answer.requeued == true || !answer.correct { rememberedWrong.insert(card.card_id) }
             selected = Set(answer.selected_option_ids ?? [])
             upsertAnswered(card, selectedIds: answer.selected_option_ids ?? [], correctIds: answer.correct_option_ids)
-            elapsed = answer.elapsed_ms
+            elapsed = PracticeRules.mergeActiveElapsed(localMs: elapsed, serverMs: answer.elapsed_ms)
             lastXpDelta = answer.experience_delta
             lastCoinsDelta = answer.coins_delta
             lastStreakDayCount = rewards.streakDayCount ?? answer.streak_day_count.map { Int($0) }
@@ -963,7 +1149,7 @@ struct PracticeFlow: View {
         case .failure(let failure):
             if failure.code == practiceFocusCooldownCode { focusOpen = true } else { pending = failure.message }
         case .success(let answer):
-            elapsed = answer.elapsed_ms
+            elapsed = PracticeRules.mergeActiveElapsed(localMs: elapsed, serverMs: answer.elapsed_ms)
             syncTop(session, answer: answer)
             if answer.session_status == PracticeSessionStatusCompleted {
                 result = answer.result
@@ -1051,13 +1237,20 @@ private struct PracticeIconBag {
     var redHeart: UIImage?
     var blueHeart: UIImage?
     var yellowHeart: UIImage?
+    var answer: UIImage?
+    var explain: UIImage?
+    var askFriend: UIImage?
+    var fox: UIImage?
 
     static func load() -> PracticeIconBag {
         func one(_ name: String) -> UIImage? {
             guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "PracticeRun/icons") else { return nil }
             return UIImage(contentsOfFile: url.path)
         }
-        return PracticeIconBag(key: one("key"), redHeart: one("red-heart"), blueHeart: one("blue-heart"), yellowHeart: one("yellow-heart"))
+        return PracticeIconBag(
+            key: one("key"), redHeart: one("red-heart"), blueHeart: one("blue-heart"), yellowHeart: one("yellow-heart"),
+            answer: one("answer"), explain: one("explain"), askFriend: one("ask-friend"), fox: one("fox")
+        )
     }
 }
 
@@ -1153,5 +1346,55 @@ private struct OptionVerdictMark: View {
             .frame(width: (correct ? 14 : 12) * scale, height: (correct ? 14 : 12) * scale)
         }
         .frame(width: 28 * scale, height: 28 * scale)
+    }
+}
+
+struct PracticeLoadingCover: View {
+    let onLeave: () -> Void
+    @State private var frames: [UIImage] = []
+    @State private var frame = 0
+    @State private var glyph = 0
+
+    var body: some View {
+        GeometryReader { geo in
+            let scale = min(geo.size.width, 430) / 390
+            ZStack {
+                Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255).ignoresSafeArea()
+                VStack {
+                    HStack {
+                        Button(action: onLeave) {
+                            Text("×").font(qlutchFont("NotoSansSC-SemiBold", 18))
+                                .frame(width: 40, height: 40).background(.white, in: Circle())
+                        }
+                        Spacer()
+                    }
+                    Spacer()
+                    HStack(spacing: 4) {
+                        ForEach(Array(PracticeRules.loading.enumerated()), id: \.offset) { index, char in
+                            Text(String(char)).font(qlutchFont("NotoSansSC-SemiBold", index == glyph ? 28 * scale * 1.28 : 28 * scale))
+                        }
+                    }
+                    if frames.isEmpty {
+                        Text(PracticeRules.alphaFailed).padding(.top, 24)
+                    } else {
+                        Image(uiImage: frames[frame])
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 154 * scale, height: 205 * scale)
+                            .padding(.top, 28 * scale)
+                    }
+                    Spacer()
+                }
+                .padding(16)
+            }
+        }
+        .task {
+            frames = PracticeFrames.load()
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 40_000_000)
+                if !frames.isEmpty { frame = (frame + 1) % frames.count }
+                if frame % 10 == 0 { glyph = (glyph + 1) % 3 }
+            }
+        }
     }
 }
