@@ -171,7 +171,7 @@ internal class HttpIdentityApi : IdentityApi {
                 connection.requestMethod = method
                 connection.setRequestProperty("Accept", "application/json")
                 if (idempotencyKey.isNotEmpty()) connection.setRequestProperty("Idempotency-Key", idempotencyKey)
-                if (bearer.isNotEmpty()) connection.setRequestProperty("Authorization", "Bearer $bearer")
+                if (bearer.isNotEmpty()) connection.setRequestProperty("Authorization", "Bearer ${cn.com.qlutch.app.AuthSession.bearerFor(bearer)}")
                 connection.connectTimeout = 5000
                 connection.readTimeout = 5000
                 if (json != null) {

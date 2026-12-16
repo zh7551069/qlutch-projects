@@ -44,7 +44,7 @@ internal object RecordRemoteClient {
                     bytes.size.toLong(),
                     file.name,
                 ),
-                bearer = bearer,
+                bearer = cn.com.qlutch.app.AuthSession.bearerFor(bearer),
             )
             if (upload.statusCode !in 200..299 || upload.body.upload_url.isBlank()) return RecordRemote.Failed
             if (!put(upload.body.upload_url, upload.body.upload_method, upload.body.upload_headers, bytes)) {
@@ -53,7 +53,7 @@ internal object RecordRemoteClient {
             val notes = api.createKnowledgeRecordingNotes(
                 FlowLogic.newIdempotencyKey(),
                 RecordingNotesRequest(upload.body.pack_id, upload.body.material_id),
-                bearer = bearer,
+                bearer = cn.com.qlutch.app.AuthSession.bearerFor(bearer),
             )
             val jobId = notes.body.job_id
             if (notes.statusCode != 202 || jobId.isBlank()) RecordRemote.Failed else RecordRemote.Accepted(jobId)
@@ -65,7 +65,7 @@ internal object RecordRemoteClient {
     fun poll(baseUrl: String, bearer: String, jobId: String): RecordJobSnapshot {
         if (bearer.isBlank() || jobId.isBlank()) return RecordJobSnapshot(transport = true)
         return try {
-            val job = QlutchClient(baseUrl).getKnowledgeRecordingJob(jobId, bearer = bearer)
+            val job = QlutchClient(baseUrl).getKnowledgeRecordingJob(jobId, bearer = cn.com.qlutch.app.AuthSession.bearerFor(bearer))
             if (job.statusCode !in 200..299) return RecordJobSnapshot()
             RecordJobSnapshot(
                 status = job.body.status,

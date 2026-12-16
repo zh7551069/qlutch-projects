@@ -89,7 +89,15 @@ class SplashActivity : ComponentActivity() {
     private fun openNext() {
         if (isFinishing || isDestroyed) return
         if (!handedOff.compareAndSet(false, true)) return
-        val next = Intent(this, WelcomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        // 已登录（有落盘的会话：access 15 分钟 / refresh 30 天）直接进首页；没有会话才走欢迎 + 登录流程。
+        // access 过期也没关系：首页首个请求会带 refresh_token 自动换新；refresh 也失效时才回登录页。
+        val next = if (cn.com.qlutch.app.AuthSession.hasSession()) {
+            Intent(this, cn.com.qlutch.app.MainActivity::class.java)
+                .putExtra(cn.com.qlutch.app.MainActivity.EXTRA_ACCESS, cn.com.qlutch.app.AuthSession.storageKey())
+                .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        } else {
+            Intent(this, WelcomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        }
         if (Build.VERSION.SDK_INT >= 34) {
             overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
             overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)

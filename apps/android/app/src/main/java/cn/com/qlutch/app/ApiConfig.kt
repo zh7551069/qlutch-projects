@@ -20,6 +20,8 @@ object ApiConfig {
 
     fun install(context: Context) {
         appContext = context.applicationContext
+        // 入口处顺带读取落盘的登录会话（AuthSession）。
+        AuthSession.install(context.applicationContext)
     }
 
     val environment: String

@@ -110,9 +110,18 @@ enum PracticeRemote {
         return .success(value)
     }
 
+    /// 带登录会话：bearer 换成当前有效 access token；401 AUTH_EXPIRED 时用 refresh_token 刷新并重试一次。
     private static func send(_ method: String, _ path: String, _ body: Data?, _ bearer: String, _ idempotencyKey: String?) async -> PracticeHTTP? {
         let root = ApiConfig.baseURL.absoluteString.hasSuffix("/") ? String(ApiConfig.baseURL.absoluteString.dropLast()) : ApiConfig.baseURL.absoluteString
         guard let url = URL(string: root + path) else { return nil }
+        let token = await AuthSession.shared.validBearer(bearer)
+        guard let first = await sendOnce(method, url, body: body, bearer: token, idempotencyKey: idempotencyKey) else { return nil }
+        if first.status != 401 || !(String(data: first.data, encoding: .utf8) ?? "").contains("AUTH_EXPIRED") { return first }
+        guard let fresh = await AuthSession.shared.refresh(stale: token) else { return first }
+        return await sendOnce(method, url, body: body, bearer: fresh, idempotencyKey: idempotencyKey) ?? first
+    }
+
+    private static func sendOnce(_ method: String, _ url: URL, body: Data?, bearer: String, idempotencyKey: String?) async -> PracticeHTTP? {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")

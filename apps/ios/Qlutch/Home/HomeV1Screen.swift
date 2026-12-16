@@ -597,7 +597,7 @@ struct HomeV1Screen: View {
             return
         }
         do {
-            let result = try await QlutchClient(baseURL: ApiConfig.baseURL).getHome(bearer: accessToken)
+            let result = try await QlutchClient(baseURL: ApiConfig.baseURL).getHome(bearer: await AuthSession.shared.validBearer(accessToken))
             if result.statusCode == 200 {
                 live = HomeRules.fromSnapshot(result.body)
                 knownPacks = result.body.knowledge_packs.items.map {

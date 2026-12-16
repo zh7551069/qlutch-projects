@@ -45,6 +45,12 @@ internal fun relayFailure(
 internal fun encodeQuery(value: String): String =
     URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 
+/**
+ * 带上登录会话的统一 HTTP 入口：
+ * - 传入的 [bearer] 非空时一律换成 [AuthSession.bearerFor]（当前有效的 access token，刷新后旧字符串仍可用）；
+ * - 返回 401 `AUTH_EXPIRED` 时用 refresh_token 换新令牌（[AuthSession.refresh]）并原样重试一次；
+ *   刷新失败则把原 401 响应交回调用方（既有的 onAuthExpired → 回登录页逻辑不变）。
+ */
 internal fun wireRequest(
     baseUrl: String,
     method: String,
@@ -53,6 +59,26 @@ internal fun wireRequest(
     body: String? = null,
     idempotencyKey: String = "",
     timeoutMs: Int = 5000,
+): WireResponse? {
+    if (bearer.isEmpty()) return wireOnce(baseUrl, method, path, "", body, idempotencyKey, timeoutMs)
+    val effective = AuthSession.bearerFor(bearer)
+    val first = wireOnce(baseUrl, method, path, effective, body, idempotencyKey, timeoutMs) ?: return null
+    if (!isAuthExpired(first)) return first
+    val fresh = AuthSession.refresh(effective) ?: return first
+    return wireOnce(baseUrl, method, path, fresh, body, idempotencyKey, timeoutMs) ?: first
+}
+
+private fun isAuthExpired(raw: WireResponse): Boolean =
+    raw.status == 401 && parseApiProblem(raw.status, raw.text).code == "AUTH_EXPIRED"
+
+private fun wireOnce(
+    baseUrl: String,
+    method: String,
+    path: String,
+    bearer: String,
+    body: String?,
+    idempotencyKey: String,
+    timeoutMs: Int,
 ): WireResponse? {
     return runCatching {
         val connection = (URI(baseUrl.trimEnd('/') + path).toURL().openConnection() as HttpURLConnection)

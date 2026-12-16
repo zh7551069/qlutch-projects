@@ -138,32 +138,11 @@ internal class ShellRemote {
         return ShellLoad(null, false, problem.code, problem.displayMessage)
     }
 
+    /** 统一走 [wireRequest]（带登录会话：自动换成当前 access token，AUTH_EXPIRED 时刷新并重试一次）。 */
     private fun http(method: String, path: String, body: String?, key: String, bearer: String): Raw? {
-        return runCatching {
-            val connection = (URI(apiBase(path)).toURL().openConnection() as HttpURLConnection)
-            try {
-                connection.requestMethod = method
-                connection.setRequestProperty("Accept", "application/json")
-                if (bearer.isNotEmpty()) connection.setRequestProperty("Authorization", "Bearer $bearer")
-                if (key.isNotEmpty()) connection.setRequestProperty("Idempotency-Key", key)
-                connection.connectTimeout = 5000
-                connection.readTimeout = 5000
-                if (body != null) {
-                    connection.doOutput = true
-                    connection.setRequestProperty("Content-Type", "application/json")
-                    connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                }
-                val code = connection.responseCode
-                val stream = if (code >= 400) connection.errorStream else connection.inputStream
-                val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
-                Raw(code, text)
-            } finally {
-                connection.disconnect()
-            }
-        }.getOrNull()
+        val raw = wireRequest(ApiConfig.BASE_URL, method, path, bearer, body, key) ?: return null
+        return Raw(raw.status, raw.text)
     }
-
-    private fun apiBase(path: String): String = ApiConfig.BASE_URL.trimEnd('/') + path
 
     private fun <T> failed(message: String) = ShellLoad<T>(ok = false, message = message)
 

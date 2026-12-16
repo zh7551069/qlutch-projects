@@ -911,6 +911,8 @@ struct FlowView: View {
                 case .ok(let session):
                     TopToastCenter.shared.show(TopToastLogic.loginSuccessToast())
                     bearer = session.access_token
+                    // 落盘登录会话（access 15 分钟 + refresh 30 天）：关掉 App 再开直接进首页，access 过期可自动刷新。
+                    AuthSession.shared.save(accessToken: session.access_token, refreshToken: session.refresh_token, expiresIn: TimeInterval(session.expires_in))
                     if session.next_step == FlowLogic.nextOnboarding {
                         Task {
                             let state = await api.onboarding(bearer: session.access_token)

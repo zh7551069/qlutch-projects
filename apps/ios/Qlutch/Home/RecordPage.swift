@@ -649,9 +649,11 @@ private enum RecordRemoteClient {
     static func submit(accessToken: String, packId: String, file: URL) async -> RecordRemoteResult {
         guard !accessToken.isEmpty, !packId.isEmpty, let bytes = try? Data(contentsOf: file), !bytes.isEmpty else { return .failed }
         do {
+            // 带登录会话：过期先用 refresh_token 换新（当前有效 access token）。
+            let token = await AuthSession.shared.validBearer(accessToken)
             let upload = try await QlutchClient(baseURL: ApiConfig.baseURL).createKnowledgeRecordingUploadUrl(
                 body: RecordingUploadUrlRequest(pack_id: packId, source: RecordingSourceRecording, content_type: RecordPageLogic.contentType, byte_size: bytes.count, filename: file.lastPathComponent),
-                bearer: accessToken
+                bearer: token
             )
             guard (200..<300).contains(upload.statusCode), let url = URL(string: upload.body.upload_url), !upload.body.upload_url.isEmpty else { return .failed }
             var request = URLRequest(url: url)
@@ -665,7 +667,7 @@ private enum RecordRemoteClient {
             let notes = try await QlutchClient(baseURL: ApiConfig.baseURL).createKnowledgeRecordingNotes(
                 idempotencyKey: FlowLogic.newIdempotencyKey(),
                 body: RecordingNotesRequest(pack_id: upload.body.pack_id, material_id: upload.body.material_id),
-                bearer: accessToken
+                bearer: token
             )
             guard notes.statusCode == 202, !notes.body.job_id.isEmpty else { return .failed }
             return .accepted(notes.body.job_id)
@@ -677,7 +679,7 @@ private enum RecordRemoteClient {
     static func poll(accessToken: String, jobId: String) async -> RecordJobSnapshot {
         guard !accessToken.isEmpty, !jobId.isEmpty else { return RecordJobSnapshot(transport: true) }
         do {
-            let job = try await QlutchClient(baseURL: ApiConfig.baseURL).getKnowledgeRecordingJob(id: jobId, bearer: accessToken)
+            let job = try await QlutchClient(baseURL: ApiConfig.baseURL).getKnowledgeRecordingJob(id: jobId, bearer: await AuthSession.shared.validBearer(accessToken))
             guard (200..<300).contains(job.statusCode) else { return RecordJobSnapshot() }
             return RecordJobSnapshot(status: job.body.status, notesReady: job.body.notes_ready, failureCode: job.body.failure_code ?? "")
         } catch {

@@ -115,7 +115,16 @@ internal object PracticeRemote {
         return message(call.text).ifBlank { PracticeRules.PENDING }
     }
 
+    /** 带登录会话：bearer 换成当前有效 access token；401 AUTH_EXPIRED 时用 refresh_token 刷新并重试一次。 */
     private fun request(method: String, path: String, body: String?, bearer: String, idempotencyKey: String?): PracticeHttp {
+        val effective = cn.com.qlutch.app.AuthSession.bearerFor(bearer)
+        val first = once(method, path, body, effective, idempotencyKey)
+        if (first.status != 401 || !first.text.contains("AUTH_EXPIRED")) return first
+        val fresh = cn.com.qlutch.app.AuthSession.refresh(effective) ?: return first
+        return once(method, path, body, fresh, idempotencyKey)
+    }
+
+    private fun once(method: String, path: String, body: String?, bearer: String, idempotencyKey: String?): PracticeHttp {
         val connection = (URI(ApiConfig.BASE_URL.trimEnd('/') + path).toURL().openConnection() as HttpURLConnection)
         return try {
             connection.requestMethod = method

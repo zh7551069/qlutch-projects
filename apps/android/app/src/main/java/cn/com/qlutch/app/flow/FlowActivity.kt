@@ -567,6 +567,12 @@ private fun NewUserFlow(
                                 is ApiOutcome.Ok -> {
                                     TopToastCenter.show(loginSuccessToast())
                                     bearer = outcome.value.access_token
+                                    // 落盘登录会话（access 15 分钟 + refresh 30 天）：关掉 App 再开直接进首页，access 过期可自动刷新。
+                                    cn.com.qlutch.app.AuthSession.save(
+                                        outcome.value.access_token,
+                                        outcome.value.refresh_token,
+                                        outcome.value.expires_in,
+                                    )
                                     if (outcome.value.next_step == FlowLogic.NEXT_ONBOARDING) {
                                         Thread {
                                             val state = api.onboarding(outcome.value.access_token)

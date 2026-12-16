@@ -92,6 +92,7 @@ internal fun MeHomePage(
     versionCode: String,
     onDockHidden: (Boolean) -> Unit,
     onAuthExpired: (String) -> Unit = {},
+    onLogout: () -> Unit = {},
     openSettingsToken: Int = 0,
 ) {
     var account by remember { mutableStateOf(ShellAccount.empty()) }
@@ -207,6 +208,7 @@ internal fun MeHomePage(
                         searching = searchOn,
                         searchQuery = searchQuery,
                         onEdit = { place = MePlace.Edit },
+                        onLogout = onLogout,
                         schoolLine = MeHomeRules.headerSchoolLine(schoolName, grade, account.age),
                         liked = momentLiked,
                         picked = momentPicked,
@@ -256,6 +258,7 @@ internal fun MeHomePage(
                             onAccount = { place = MePlace.Account },
                             onSecurity = { place = MePlace.Security },
                             onDelete = { sheet = MeSheet.Delete },
+                            onLogout = onLogout,
                             onPending = pending,
                         )
                     }
@@ -405,6 +408,7 @@ private fun RootBody(
     searching: Boolean,
     searchQuery: String,
     onEdit: () -> Unit,
+    onLogout: () -> Unit,
     schoolLine: String,
     liked: List<Boolean>,
     picked: List<PublicRaster?>,
@@ -1404,6 +1408,7 @@ private fun SettingsBody(
     onAccount: () -> Unit,
     onSecurity: () -> Unit,
     onDelete: () -> Unit,
+    onLogout: () -> Unit,
     onPending: () -> Unit,
 ) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
@@ -1450,7 +1455,8 @@ private fun SettingsBody(
                 MeRowData(icon = MeIcon.LetterA, title = "字号", subtitle = typeLabel, onClick = onType),
                 MeRowData(icon = MeIcon.Info, title = "账号信息", onClick = onAccount),
                 MeRowData(icon = MeIcon.Lock, title = "登录与安全", onClick = onSecurity),
-                MeRowData(icon = MeIcon.SignOut, title = "退出登录", onClick = onPending),
+                // 退出登录：真实登出（AuthSession.logout 清本地会话 + 后台 revoke 服务端会话 → 回登录页）。
+                MeRowData(icon = MeIcon.SignOut, title = "退出登录", onClick = onLogout),
             )
             accountRows.forEachIndexed { index, row ->
                 MeSettingRow(row, contentWidthDp, showDivider = index < accountRows.lastIndex)

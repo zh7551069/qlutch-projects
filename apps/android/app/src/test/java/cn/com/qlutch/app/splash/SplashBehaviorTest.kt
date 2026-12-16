@@ -158,8 +158,10 @@ class SplashBehaviorTest {
                 "override fun handleOnBackPressed() {\n                    openNext()\n                }",
             ),
         )
+        // 2026-12 需求：已登录（有落盘会话）时启动页直接进首页；没有会话才走欢迎页。
         assertTrue(activity.contains("WelcomeActivity::class.java"))
-        assertFalse(activity.contains("MainActivity::class.java"))
+        assertTrue(activity.contains("AuthSession.hasSession()"))
+        assertTrue(activity.contains("MainActivity::class.java"))
         assertFalse(activity.contains("POST_COMPLETION_HOLD_MILLIS"))
         assertFalse(activity.contains("postDelayed"))
         assertFalse(activity.contains("delay("))

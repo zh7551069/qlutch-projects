@@ -900,15 +900,17 @@ private enum DetailArt {
 
 private func loadPack(accessToken: String, packId: String) async -> PackSnapshot {
     let api = QlutchClient(baseURL: ApiConfig.baseURL)
-    guard let detail = try? await api.getKnowledgePack(pack_id: packId, bearer: accessToken), detail.statusCode == 200, detail.body.owned_by_me else {
+    // 带登录会话：过期先用 refresh_token 换新（当前有效 access token）。
+    let token = await AuthSession.shared.validBearer(accessToken)
+    guard let detail = try? await api.getKnowledgePack(pack_id: packId, bearer: token), detail.statusCode == 200, detail.body.owned_by_me else {
         return PackSnapshot(missing: true)
     }
-    let map = try? await api.getKnowledgePackMap(pack_id: packId, bearer: accessToken)
+    let map = try? await api.getKnowledgePackMap(pack_id: packId, bearer: token)
     let nodes = (map?.body.nodes ?? []).map { node in
         PackNodeView(id: node.node_id, kind: node.kind, title: node.title, crystal: node.crystal_state, cardCount: node.practice_card_count ?? 0, isCurrent: node.is_current == true, parentId: node.parent_id ?? "", progress: node.progress_percent)
     }
-    let materials = (try? await api.listKnowledgePackMaterials(pack_id: packId, bearer: accessToken))?.body.items ?? []
-    let cards = (try? await api.listKnowledgePackPracticeCards(pack_id: packId, bearer: accessToken))?.body.items ?? []
-    let board = (try? await api.getKnowledgePackLeaderboard(pack_id: packId, bearer: accessToken))?.body.items ?? []
+    let materials = (try? await api.listKnowledgePackMaterials(pack_id: packId, bearer: token))?.body.items ?? []
+    let cards = (try? await api.listKnowledgePackPracticeCards(pack_id: packId, bearer: token))?.body.items ?? []
+    let board = (try? await api.getKnowledgePackLeaderboard(pack_id: packId, bearer: token))?.body.items ?? []
     return PackSnapshot(title: detail.body.title, owned: true, nodes: nodes, materials: materials, cards: cards, board: board, missing: false)
 }

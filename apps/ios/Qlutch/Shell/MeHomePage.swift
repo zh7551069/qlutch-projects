@@ -5,6 +5,8 @@ struct MeHomePage: View {
     let accessToken: String
     @Binding var hidesDock: Bool
     var openSettingsToken: Int = 0
+    /// 设置页「退出登录」：清本地会话 + 后台 revoke 服务端会话（RootView 监听会话清空后回登录页）。
+    var onLogout: () -> Void = {}
     @State private var account = ShellAccount.empty
     @State private var tab = MeTab.activity
     @State private var place = MePlace.root
@@ -733,7 +735,8 @@ struct MeHomePage: View {
                     MeRowData(icon: .letterA, title: "字号", subtitle: MeHomeRules.typeLabel(typeSize), onClick: { sheet = .type }),
                     MeRowData(icon: .info, title: "账号信息", onClick: { place = .account }),
                     MeRowData(icon: .lock, title: "登录与安全", onClick: { place = .security }),
-                    MeRowData(icon: .signOut, title: "退出登录", onClick: pending),
+                    // 退出登录：真实登出（AuthSession.logout 清本地会话 + 后台 revoke 服务端会话 → 回登录页）。
+                    MeRowData(icon: .signOut, title: "退出登录", onClick: { onLogout() }),
                 ]
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                     MeSettingRow(row: row, showDivider: index < rows.count - 1)

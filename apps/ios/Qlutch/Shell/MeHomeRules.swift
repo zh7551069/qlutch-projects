@@ -294,9 +294,11 @@ enum MeHomeRules {
 func loadShellAccount(accessToken: String) async -> ShellAccount {
     guard !accessToken.isEmpty else { return .empty }
     let client = QlutchClient(baseURL: ApiConfig.baseURL)
-    let home = await readHome(client, accessToken)
-    let filled = await readOnboarding(client, accessToken)
-    let identity = await readIdentity(client, accessToken)
+    // 带登录会话：过期先用 refresh_token 换新（当前有效 access token）。
+    let token = await AuthSession.shared.validBearer(accessToken)
+    let home = await readHome(client, token)
+    let filled = await readOnboarding(client, token)
+    let identity = await readIdentity(client, token)
     return ShellAccount(
         coins: home.0,
         userId: home.1,

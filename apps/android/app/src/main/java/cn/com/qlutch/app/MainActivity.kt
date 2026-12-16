@@ -101,7 +101,8 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 29) {
             window.isNavigationBarContrastEnforced = false
         }
-        val accessToken = intent.getStringExtra(EXTRA_ACCESS).orEmpty()
+        // 入口带进来的 token；没有（如从最近任务/桌面图标重新拉起）则用落盘会话的存储 key（已登录直接进首页）。
+        val accessToken = intent.getStringExtra(EXTRA_ACCESS).orEmpty().ifEmpty { cn.com.qlutch.app.AuthSession.storageKey() }
         PackLink.offer(intent)
         if (accessToken.isEmpty() && PackLink.packId != null) {
             startActivity(Intent(this, cn.com.qlutch.app.splash.SplashActivity::class.java))
@@ -153,6 +154,8 @@ private fun Shell(accessToken: String) {
     val onAuthExpired: (String) -> Unit = { message ->
         if (!leaving) {
             leaving = true
+            // 刷新也失败（或没有 refresh_token）才会走到这里：清掉落盘会话，回登录页。
+            cn.com.qlutch.app.AuthSession.clear()
             val text = message.ifBlank { "登录已失效" }
             context.startActivity(
                 FlowActivity.intent(context, FlowLogic.PURPOSE_LOGIN)
@@ -164,6 +167,18 @@ private fun Shell(accessToken: String) {
     }
     val openPack: (String) -> Unit = { id ->
         if (id.isNotEmpty()) openedPack = id
+    }
+    // 退出登录：本地会话立即清空（[cn.com.qlutch.app.AuthSession.logout] 后台再尽力 revoke 服务端会话），回登录页。
+    val onLogout: () -> Unit = {
+        if (!leaving) {
+            leaving = true
+            cn.com.qlutch.app.AuthSession.logout()
+            context.startActivity(
+                FlowActivity.intent(context, FlowLogic.PURPOSE_LOGIN)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+            )
+            (context as? Activity)?.finish()
+        }
     }
     val linked = PackLink.packId
     LaunchedEffect(homeDrawer, homeImport, homeSchool, selected) {
@@ -244,6 +259,7 @@ private fun Shell(accessToken: String) {
                 versionCode = BuildConfig.VERSION_CODE.toString(),
                 onDockHidden = { hideDock = it },
                 onAuthExpired = onAuthExpired,
+                onLogout = onLogout,
                 openSettingsToken = openMeSettingsToken,
             )
         } else if (selected == 2) {

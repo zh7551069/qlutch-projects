@@ -35,12 +35,30 @@ struct RootView: View {
                 self.pendingPack = nil
             }
         }
+        // 会话被清空（退出登录 / refresh 被服务端拒绝）→ 回登录页。
+        .onReceive(AuthSession.shared.$sessionGeneration.dropFirst()) { _ in
+            guard phase == "home" else { return }
+            accessToken = ""
+            purpose = FlowLogic.purposeLogin
+            phase = "flow"
+        }
+    }
+
+    /// 启动页之后的路由：已登录（有落盘会话：access 15 分钟 / refresh 30 天）直接进首页；
+    /// 没有会话才走欢迎 + 登录流程。access 过期也没关系：首个请求会先用 refresh_token 换新。
+    private func enterAfterSplash() {
+        if AuthSession.shared.hasSession {
+            accessToken = AuthSession.shared.storageKey()
+            phase = "home"
+        } else {
+            phase = "welcome"
+        }
     }
 
     @ViewBuilder private var phaseBody: some View {
         Group {
             if phase == "splash" {
-                SplashView { phase = "welcome" }
+                SplashView { enterAfterSplash() }
             } else if phase == "welcome" {
                 WelcomeView(
                     onStart: { purpose = FlowLogic.purposeRegister; phase = "flow" },
@@ -103,7 +121,7 @@ struct RootView: View {
                 case .live:
                     LiveHomePage(accessToken: accessToken)
                 case .profile:
-                    MeHomePage(accessToken: accessToken, hidesDock: $hidesDock, openSettingsToken: openMeSettingsToken)
+                    MeHomePage(accessToken: accessToken, hidesDock: $hidesDock, openSettingsToken: openMeSettingsToken, onLogout: { AuthSession.shared.logout() })
                 case .packs:
                     PackHomePage(accessToken: accessToken, onLive: { tab = .live }, onOpenPack: { openedPack = $0 })
                 case .friends:
