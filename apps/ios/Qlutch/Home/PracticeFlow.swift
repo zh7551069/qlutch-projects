@@ -332,14 +332,15 @@ struct PracticeFlow: View {
     private func boot() async {
         frames = PracticeFrames.load()
         guard let nodeId else {
-            failure = PracticeRules.noCurrent
-            phase = .failed
+            // t598u：开局提示类失败不进报错页，退回知识包页并用公共 toast 提示。
+            TopToastCenter.shared.show(message: PracticeRules.noCurrent, kind: .error)
+            onLeave()
             return
         }
         switch await PracticeRemote.start(accessToken: accessToken, packId: packId, nodeId: nodeId) {
         case .failure(let message):
-            failure = message
-            phase = .failed
+            TopToastCenter.shared.show(message: message, kind: .error)
+            onLeave()
         case .success(let opened):
             session = opened
             let idx = max(0, opened.cards.firstIndex { $0.card_id == opened.current_card_id } ?? 0)

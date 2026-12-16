@@ -169,15 +169,16 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     LaunchedEffect(Unit) { PracticeSound.ensure(context) }
     LaunchedEffect(packId, nodeId) {
         if (nodeId.isNullOrEmpty()) {
-            failure = PracticeRules.NO_CURRENT
-            phase = PracticePhase.Failed
+            // t598u：开局提示类失败不进报错页，退回知识包页并用公共 toast 提示。
+            TopToastCenter.show(PracticeRules.NO_CURRENT, TopToastKind.Error)
+            onLeave()
             return@LaunchedEffect
         }
         val started = withContext(Dispatchers.IO) { PracticeRemote.start(accessToken, packId, nodeId) }
         when (started) {
             is PracticeResult.Failed -> {
-                failure = started.message
-                phase = PracticePhase.Failed
+                TopToastCenter.show(started.message, TopToastKind.Error)
+                onLeave()
             }
             is PracticeResult.Ready -> {
                 session = started.value
