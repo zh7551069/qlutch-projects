@@ -33,6 +33,8 @@ private let lessonMenuLine = Color(red: 237 / 255, green: 238 / 255, blue: 242 /
 struct LessonPickSheet: View {
     let onDismiss: () -> Void
     let onSource: (LessonSource) -> Void
+    /// 输入框有内容时右下角出现发送消息按钮，点它回调已填写的学习内容。
+    var onSend: (String) -> Void = { _ in }
     @Environment(\.tabContentWidth) private var tabContentWidth
     @State private var query = ""
     @State private var goal = ""
@@ -41,7 +43,7 @@ struct LessonPickSheet: View {
     var body: some View {
         let scale = PublicScale.of(tabContentWidth)
         GeometryReader { proxy in
-            // 与附件同款高弹层：顶部留 80 设计 px；内容不足时也保持整页高度。
+            // 与附件同款高弹层：顶部留 80 设计 px；minHeight 与 heightCap 同值固定高度，不超出屏幕上边界。
             let minH = tallFlowVisibleHeight(contentWidth: proxy.size.width, viewportHeight: proxy.size.height)
             PublicSheet(
                 onDismiss: onDismiss,
@@ -52,7 +54,8 @@ struct LessonPickSheet: View {
                         .foregroundStyle(PublicTone.ink)
                         .frame(maxWidth: .infinity, alignment: .center)
                 ),
-                minHeight: minH
+                minHeight: minH,
+                heightCap: minH
             ) {
                 VStack(alignment: .leading, spacing: 18 * scale) {
                     SearchCapsule(
@@ -84,26 +87,45 @@ struct LessonPickSheet: View {
             .foregroundStyle(PublicTone.ink)
             .autocorrectionDisabled()
             .frame(minHeight: 24 * scale, alignment: .leading)
-            // 「+」按钮：同时是来源 pop 弹框的锚点（左缘对齐、位于下方）。
-            Button(action: { menuOpen = true }) {
-                PublicIconMark(icon: .Plus, tint: lessonInk)
-                    .frame(width: 24 * scale, height: 24 * scale)
-                    .frame(width: 44 * scale, height: 44 * scale, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("添加学习来源")
-            .popover(
-                isPresented: $menuOpen,
-                attachmentAnchor: .point(UnitPoint(x: 0.02, y: 0.95)),
-                arrowEdge: .top
-            ) {
-                LessonSourceMenu(scale: scale) { source in
-                    menuOpen = false
-                    onSource(source)
+            // 输入框有内容时右下角自动出现发送消息按钮（深色圆钮 + 向上箭头）。
+            HStack(spacing: 0) {
+                // 「+」按钮：同时是来源 pop 弹框的锚点（左缘对齐、位于下方）。
+                Button(action: { menuOpen = true }) {
+                    PublicIconMark(icon: .Plus, tint: lessonInk)
+                        .frame(width: 24 * scale, height: 24 * scale)
+                        .frame(width: 44 * scale, height: 44 * scale, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
-                .presentationCompactAdaptation(.popover)
-                .presentationBackground(.clear)
+                .buttonStyle(.plain)
+                .accessibilityLabel("添加学习来源")
+                .popover(
+                    isPresented: $menuOpen,
+                    attachmentAnchor: .point(UnitPoint(x: 0.02, y: 0.95)),
+                    arrowEdge: .top
+                ) {
+                    LessonSourceMenu(scale: scale) { source in
+                        menuOpen = false
+                        onSource(source)
+                    }
+                    .presentationCompactAdaptation(.popover)
+                    .presentationBackground(.clear)
+                }
+                Spacer(minLength: 0)
+                if !goal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button(action: { onSend(goal.trimmingCharacters(in: .whitespacesAndNewlines)) }) {
+                        ZStack {
+                            Circle()
+                                .fill(lessonInk)
+                                .frame(width: 36 * scale, height: 36 * scale)
+                            LessonSendArrow()
+                                .frame(width: 18 * scale, height: 18 * scale)
+                        }
+                        .frame(width: 44 * scale, height: 44 * scale, alignment: .trailing)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("发送消息")
+                }
             }
         }
         .padding(.leading, 20 * scale)
@@ -114,6 +136,24 @@ struct LessonPickSheet: View {
         .background(PublicTone.white, in: shape)
         .overlay(shape.strokeBorder(lessonCardLine, lineWidth: 1 * scale))
         .shadow(color: lessonInk.opacity(0.06), radius: 9 * scale, x: 0, y: 6 * scale)
+    }
+}
+
+/// 发送消息按钮里的白色向上箭头（18 盒）。
+private struct LessonSendArrow: View {
+    var body: some View {
+        Canvas { context, size in
+            let w = size.width
+            let h = size.height
+            let stroke = min(w, h) * 0.115
+            var path = Path()
+            path.move(to: CGPoint(x: w * 0.5, y: h * 0.82))
+            path.addLine(to: CGPoint(x: w * 0.5, y: h * 0.2))
+            path.move(to: CGPoint(x: w * 0.22, y: h * 0.47))
+            path.addLine(to: CGPoint(x: w * 0.5, y: h * 0.2))
+            path.addLine(to: CGPoint(x: w * 0.78, y: h * 0.47))
+            context.stroke(path, with: .color(.white), style: StrokeStyle(lineWidth: stroke, lineCap: .round, lineJoin: .round))
+        }
     }
 }
 

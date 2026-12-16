@@ -7,9 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -38,7 +40,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -73,7 +74,8 @@ private val LessonMenuLine = Color(0xFFEDEEF2)
 /**
  * 首页右下角圆形按钮（开始学习）点开后的「选择课程」弹框（附件 1）：
  * - 复用公共 [PublicSheet]（圆角 32 顶、遮罩、右上关闭圆钮、标题居中）与 [SearchCapsule]（Size52 搜索胶囊，占位「搜索」）；
- * - 「我想学…」白卡：圆角 24 + 描边，输入想学的内容；左下「+」点开附件 2 的来源 pop 弹框；
+ * - 「我想学…」白卡：圆角 24 + 描边，输入想学的内容；左下方「+」点开附件 2 的来源 pop 弹框；
+ *   输入框有内容时右下方自动出现发送消息按钮（深色圆钮 + ↑）；
  * - 来源 pop 弹框复用 [PackMenuPositionProvider]（alignEnd = false：左缘对齐 +，位于 + 正下方）与 PackActionMenu 同款白卡（r16 / 行高 46 / 1px 分隔线）。
  * 英文按语义译为中文：Pick a lesson → 选择课程，Search → 搜索，I want to study... → 我想学…，Notes → 笔记，Photo → 照片，Equation → 公式。
  */
@@ -81,25 +83,30 @@ private val LessonMenuLine = Color(0xFFEDEEF2)
 internal fun LessonPickSheet(
     onDismiss: () -> Unit,
     onSource: (LessonSource) -> Unit,
+    onSend: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val reduce = remember { ReduceMotion.isEnabled(context) }
-    val widthDp = LocalConfiguration.current.screenWidthDp.toFloat().coerceAtLeast(1f)
-    val heightDp = LocalConfiguration.current.screenHeightDp.toFloat().coerceAtLeast(1f)
-    val scale = publicContentScale(widthDp)
+    // 用与 PublicSheet 同一个父级视口（maxWidth/maxHeight）算高度：高弹层 = 视口高 − 80 设计 px 顶部留白，
+    // minHeight 与 heightCap 同值固定弹框高度，弹框圆角顶不会顶出屏幕上边界。
+    BoxWithConstraints(modifier.fillMaxSize()) {
+    val viewportW = maxWidth.value
+    val viewportH = maxHeight.value
+    val scale = publicContentScale(viewportW)
     val d = { px: Float -> designDp(px, scale) }
+    val sheetHeight = tallFlowVisibleHeight(viewportW, viewportH).dp
     var query by remember { mutableStateOf("") }
     var goal by remember { mutableStateOf("") }
     var menuOpen by remember { mutableStateOf(false) }
     val sheetShape = RoundedCornerShape(d(24f))
     PublicSheet(
         onDismiss = onDismiss,
-        modifier = modifier,
         reduceMotion = reduce,
         onClose = onDismiss,
-        // 与附件同款高弹层：顶部留 80 设计 px；内容不足时也保持整页高度。
-        minHeight = tallFlowVisibleHeight(widthDp, heightDp).dp,
+        // 与附件同款高弹层：顶部留 80 设计 px；高度固定不超过视口。
+        minHeight = sheetHeight,
+        heightCap = sheetHeight,
         title = {
             Text(
                 "选择课程",
@@ -157,39 +164,75 @@ internal fun LessonPickSheet(
                     },
                 )
                 Spacer(Modifier.height(d(10f)))
-                // 「+」按钮：同时是来源 pop 弹框的锚点（Popup 的 anchorBounds = 这个 44 盒）。
-                Box(
-                    Modifier
-                        .size(d(44f))
-                        .clip(CircleShape)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            role = Role.Button,
-                            onClick = { menuOpen = true },
-                        )
-                        .semantics { contentDescription = "添加学习来源" },
-                    contentAlignment = Alignment.CenterStart,
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Canvas(Modifier.size(d(24f))) { drawPhosphor(PhosphorIcon.Plus, LessonInk) }
-                    if (menuOpen) {
-                        val density = LocalDensity.current
-                        val gapX = with(density) { d(0f).roundToPx() }
-                        val gapY = with(density) { d(4f).roundToPx() }
-                        Popup(
-                            popupPositionProvider = remember(gapX, gapY) { PackMenuPositionProvider(gapX, gapY, alignEnd = false) },
-                            onDismissRequest = { menuOpen = false },
-                            properties = PopupProperties(focusable = true),
+                    // 「+」按钮：同时是来源 pop 弹框的锚点（Popup 的 anchorBounds = 这个 44 盒）。
+                    Box(
+                        Modifier
+                            .size(d(44f))
+                            .clip(CircleShape)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = { menuOpen = true },
+                            )
+                            .semantics { contentDescription = "添加学习来源" },
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Canvas(Modifier.size(d(24f))) { drawPhosphor(PhosphorIcon.Plus, LessonInk) }
+                        if (menuOpen) {
+                            val density = LocalDensity.current
+                            val gapX = with(density) { d(0f).roundToPx() }
+                            val gapY = with(density) { d(4f).roundToPx() }
+                            Popup(
+                                popupPositionProvider = remember(gapX, gapY) { PackMenuPositionProvider(gapX, gapY, alignEnd = false) },
+                                onDismissRequest = { menuOpen = false },
+                                properties = PopupProperties(focusable = true),
+                            ) {
+                                LessonSourceMenu(scale = scale) { source ->
+                                    menuOpen = false
+                                    onSource(source)
+                                }
+                            }
+                        }
+                    }
+                    // 输入框有内容时右下角自动出现发送消息按钮（深色圆钮 + 向上箭头）。
+                    if (goal.isNotBlank()) {
+                        Box(
+                            Modifier
+                                .size(d(44f))
+                                .clip(CircleShape)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClick = { onSend(goal.trim()) },
+                                )
+                                .semantics { contentDescription = "发送消息" },
+                            contentAlignment = Alignment.CenterEnd,
                         ) {
-                            LessonSourceMenu(scale = scale) { source ->
-                                menuOpen = false
-                                onSource(source)
+                            Box(
+                                Modifier.size(d(36f)).clip(CircleShape).background(LessonInk),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Canvas(Modifier.size(d(18f))) {
+                                    val stroke = size.minDimension * 0.115f
+                                    val cx = size.width / 2f
+                                    drawLine(Color.White, Offset(cx, size.height * 0.82f), Offset(cx, size.height * 0.2f), stroke, cap = StrokeCap.Round)
+                                    drawLine(Color.White, Offset(size.width * 0.22f, size.height * 0.47f), Offset(cx, size.height * 0.2f), stroke, cap = StrokeCap.Round)
+                                    drawLine(Color.White, Offset(size.width * 0.78f, size.height * 0.47f), Offset(cx, size.height * 0.2f), stroke, cap = StrokeCap.Round)
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
     }
 }
 

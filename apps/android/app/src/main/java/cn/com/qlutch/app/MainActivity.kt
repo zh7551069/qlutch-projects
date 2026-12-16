@@ -289,14 +289,8 @@ private fun Shell(accessToken: String) {
             LearnModeSheet(
                 expanded = beginExpanded,
                 mode = learnMode,
-                // 选「AI私教」→ 关学习方式弹框，弹「选择课程」半弹框（附件 1）；其它方式保持原行为。
-                onMode = { next ->
-                    learnMode = next
-                    if (next == LearnMode.Tutor) {
-                        beginOpen = false
-                        lessonPickOpen = true
-                    }
-                },
+                // 点选「AI私教」仅选中，不直接弹选择课程；需再点下方「开始学习」才弹（见 onStart）。
+                onMode = { learnMode = it },
                 onExpand = {
                     beginExpanded = true
                     learnFlowHaptics(haptics)
@@ -365,6 +359,7 @@ private fun Shell(accessToken: String) {
                         LessonSource.Equation -> showDevNotice()
                     }
                 },
+                onSend = { showDevNotice() },
             )
         }
         ShareFlowHost()

@@ -34,9 +34,11 @@ class LessonPickSheetTest {
     @Test
     fun sheetReusesPublicSheetSearchAndTheSharedMenuPopover() {
         val sheet = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/ui/LessonPickSheet.kt").readText()
-        // 复用公共弹层、搜索胶囊、tall 高度与菜单定位/白卡样式
+        // 复用公共弹层、搜索胶囊、tall 高度（不超出屏幕上边界）与菜单定位/白卡样式
         assertTrue(sheet.contains("PublicSheet("))
-        assertTrue(sheet.contains("minHeight = tallFlowVisibleHeight(widthDp, heightDp).dp"))
+        assertTrue(sheet.contains("BoxWithConstraints(modifier.fillMaxSize())"))
+        assertTrue(sheet.contains("val sheetHeight = tallFlowVisibleHeight(viewportW, viewportH).dp"))
+        assertTrue(sheet.contains("minHeight = sheetHeight,\n        heightCap = sheetHeight,"))
         assertTrue(sheet.contains("SearchCapsule("))
         assertTrue(sheet.contains("widthPx = 350f"))
         assertTrue(sheet.contains("height = SearchCapsuleHeight.Size52"))
@@ -47,14 +49,19 @@ class LessonPickSheetTest {
         assertTrue(sheet.contains(".width(d(200f))"))
         assertTrue(sheet.contains(".height(d(46f))"))
         assertTrue(sheet.contains("Color(0xFFEDEEF2)"))
-        // 「+」按钮是 Popup 的锚点
+        // 「+」按钮是 Popup 的锚点；输入框有内容时右下角自动出现发送消息按钮
         assertTrue(sheet.contains("contentDescription = \"添加学习来源\""))
         assertTrue(sheet.indexOf("onClick = { menuOpen = true }") < sheet.indexOf("LessonSourceMenu("))
+        assertTrue(sheet.contains("if (goal.isNotBlank()) {"))
+        assertTrue(sheet.contains("onClick = { onSend(goal.trim()) }"))
+        assertTrue(sheet.contains("contentDescription = \"发送消息\""))
+        assertTrue(sheet.contains("Modifier.size(d(36f)).clip(CircleShape).background(LessonInk)"))
+        assertTrue(sheet.indexOf("if (goal.isNotBlank()) {") > sheet.indexOf("onClick = { menuOpen = true }"))
 
         val ios = repoFile("apps/ios/Qlutch/UI/LessonPickSheet.swift").readText()
         assertTrue(ios.contains("struct LessonPickSheet: View"))
         assertTrue(ios.contains("PublicSheet("))
-        assertTrue(ios.contains("minHeight: minH"))
+        assertTrue(ios.contains("minHeight: minH,\n                heightCap: minH"))
         assertTrue(ios.contains("tallFlowVisibleHeight(contentWidth: proxy.size.width, viewportHeight: proxy.size.height)"))
         assertTrue(ios.contains("SearchCapsule("))
         assertTrue(ios.contains("widthPx: 350"))
@@ -63,6 +70,12 @@ class LessonPickSheetTest {
         assertTrue(ios.contains("struct LessonSourceMenu: View"))
         assertTrue(ios.contains(".frame(width: 200 * scale)"))
         assertTrue(ios.contains(".frame(height: 46 * scale)"))
+        // 有输入内容才出现发送按钮（右下角、深色圆钮 + 白色向上箭头）
+        assertTrue(ios.contains("if !goal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {"))
+        assertTrue(ios.contains("onSend(goal.trimmingCharacters(in: .whitespacesAndNewlines))"))
+        assertTrue(ios.contains(".accessibilityLabel(\"发送消息\")"))
+        assertTrue(ios.contains("Circle()\n                                .fill(lessonInk)\n                                .frame(width: 36 * scale, height: 36 * scale)"))
+        assertTrue(ios.contains("private struct LessonSendArrow: View"))
     }
 
     @Test
@@ -84,12 +97,13 @@ class LessonPickSheetTest {
     fun homeFabOpensLessonPickAndSourcesReuseExistingImportEntries() {
         val main = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/MainActivity.kt").readText()
         assertTrue(main.contains("var lessonPickOpen by remember { mutableStateOf(false) }"))
-        // 先弹「学习方式选择」半弹框；在其中选「AI私教」才弹「选择课程」半弹框。
+        // FAB 先弹「学习方式选择」半弹框；点选「AI私教」仅选中不直接弹，再点下方「开始学习」且选了 AI私教才弹「选择课程」。
         assertTrue(main.contains("onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },"))
-        assertTrue(main.contains("onMode = { next ->\n                    learnMode = next\n                    if (next == LearnMode.Tutor) {\n                        beginOpen = false\n                        lessonPickOpen = true\n                    }\n                },"))
+        assertTrue(main.contains("onMode = { learnMode = it },"))
         assertTrue(main.contains("LearnMode.Tutor -> {\n                            beginOpen = false\n                            lessonPickOpen = true\n                        }"))
-        assertTrue(main.contains("LearnModeSheet("))
+        assertTrue(main.contains("onSend = { showDevNotice() },"))
         assertTrue(main.contains("LessonPickSheet("))
+        assertTrue(main.contains("LessonModeSheet(") || main.contains("LearnModeSheet("))
         assertTrue(main.contains("LessonSource.Pdf, LessonSource.PowerPoint -> { lessonPickOpen = false; pendingImport = ImportEntry.File }"))
         assertTrue(main.contains("LessonSource.Photo -> { lessonPickOpen = false; pendingImport = ImportEntry.Photo }"))
         assertTrue(main.contains("LessonSource.Notes -> { lessonPickOpen = false; pendingImport = ImportEntry.Note }"))
@@ -115,10 +129,11 @@ class LessonPickSheetTest {
         val iosRoot = repoFile("apps/ios/Qlutch/ContentView.swift").readText()
         assertTrue(iosRoot.contains("@State private var lessonPickOpen = false"))
         assertTrue(iosRoot.contains("onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); learnFlowAnimate { beginOpen = true } } },"))
-        assertTrue(iosRoot.contains("if next == .tutor {\n                            beginOpen = false\n                            lessonPickOpen = true\n                        }"))
+        assertTrue(iosRoot.contains("onMode: { learnMode = $0 },"))
         assertTrue(iosRoot.contains("} else if learnMode == .tutor {\n                            beginOpen = false\n                            lessonPickOpen = true\n                        } else {"))
-        assertTrue(iosRoot.contains("LessonPickSheet(onDismiss: { lessonPickOpen = false }) { source in"))
-        assertTrue(iosRoot.contains("case .pdf, .powerpoint:\n                        lessonPickOpen = false\n                        pendingImport = .file"))
+        assertTrue(iosRoot.contains("onSend: { _ in showDevNotice() }"))
+        assertTrue(iosRoot.contains("LessonPickSheet(\n                    onDismiss: { lessonPickOpen = false },"))
+        assertTrue(iosRoot.contains("case .pdf, .powerpoint:\n                            lessonPickOpen = false\n                            pendingImport = .file"))
         assertTrue(iosRoot.contains("pendingImport = .note"))
         assertTrue(iosRoot.contains("pendingImport = .video"))
         assertTrue(iosRoot.contains("showDevNotice()"))

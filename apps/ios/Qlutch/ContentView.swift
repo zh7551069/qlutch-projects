@@ -158,14 +158,8 @@ struct RootView: View {
                 LearnModeSheet(
                     mode: learnMode,
                     expanded: beginExpanded,
-                    // 选「AI私教」→ 关学习方式弹框，弹「选择课程」半弹框（附件 1）；其它方式保持原行为。
-                    onMode: { next in
-                        learnMode = next
-                        if next == .tutor {
-                            beginOpen = false
-                            lessonPickOpen = true
-                        }
-                    },
+                    // 点选「AI私教」仅选中，不直接弹选择课程；需再点下方「开始学习」才弹（见 onStart）。
+                    onMode: { learnMode = $0 },
                     onExpand: {
                         learnFlowAnimate { beginExpanded = true }
                         learnFlowHaptic()
@@ -232,25 +226,29 @@ struct RootView: View {
             }
             // 「选择课程」弹框（附件 1）：搜索 + 「我想学…」卡；点「+」弹出来源 pop 弹框（附件 2）。
             if lessonPickOpen && tab == .home && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil {
-                LessonPickSheet(onDismiss: { lessonPickOpen = false }) { source in
-                    switch source {
-                    case .pdf, .powerpoint:
-                        lessonPickOpen = false
-                        pendingImport = .file
-                    case .photo:
-                        lessonPickOpen = false
-                        pendingImport = .photo
-                    case .notes:
-                        lessonPickOpen = false
-                        pendingImport = .note
-                    case .youtube:
-                        lessonPickOpen = false
-                        pendingImport = .video
-                    case .equation:
-                        // 公式解析暂无对应导入链路：同其它占位入口一样提示「功能待开发」。
-                        showDevNotice()
-                    }
-                }
+                LessonPickSheet(
+                    onDismiss: { lessonPickOpen = false },
+                    onSource: { source in
+                        switch source {
+                        case .pdf, .powerpoint:
+                            lessonPickOpen = false
+                            pendingImport = .file
+                        case .photo:
+                            lessonPickOpen = false
+                            pendingImport = .photo
+                        case .notes:
+                            lessonPickOpen = false
+                            pendingImport = .note
+                        case .youtube:
+                            lessonPickOpen = false
+                            pendingImport = .video
+                        case .equation:
+                            // 公式解析暂无对应导入链路：同其它占位入口一样提示「功能待开发」。
+                            showDevNotice()
+                        }
+                    },
+                    onSend: { _ in showDevNotice() }
+                )
                 .zIndex(4)
             }
             ShareFlowHost()
