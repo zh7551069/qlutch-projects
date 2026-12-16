@@ -314,12 +314,20 @@ enum TabBarMetrics {
     static let markRadius: CGFloat = 1.2
     static let markGap: CGFloat = 4
     static let source: CGFloat = 1024
-    static let glyphSize: [CGFloat] = [38.13, 47.47, 0, 46.93, 48.38]
-    static let glyphY: [CGFloat] = [8.53, 4, 0, 4.53, 3.41]
+    // 第 2 个（Live）为摇杆 3bca…（ink 528×774）：glyphSize/glyphY 按其 ink 反算，使可见 ink 高 = 第 1 个（首页）
+    // 的可见 ink 高（(924−100)×38.13/1024 = 30.683）→ 40.59×774/1024 = 30.680，ink 顶缘 7.30+125×40.59/1024 = 12.255（= 首页 12.254）。
+    static let glyphSize: [CGFloat] = [38.13, 40.59, 0, 46.93, 48.38]
+    static let glyphY: [CGFloat] = [8.53, 7.30, 0, 4.53, 3.41]
     // Exclusive pixel bounds of opaque ink (alpha > 16). Center is unused.
-    static let inkLeft: [CGFloat] = [82, 107, 0, 109, 173]
-    static let inkRight: [CGFloat] = [943, 916, 0, 917, 852]
-    static let inkBottom: [CGFloat] = [924, 842, 0, 841, 917]
+    static let inkLeft: [CGFloat] = [82, 248, 0, 109, 173]
+    static let inkTop: [CGFloat] = [100, 125, 0, 184, 108]
+    static let inkRight: [CGFloat] = [943, 776, 0, 917, 852]
+    static let inkBottom: [CGFloat] = [924, 899, 0, 841, 917]
+
+    /// 可见 ink 高度（island 设计 px）：第 1、2 个按同一高度对齐（摇杆 = 首页图标）。
+    static func visibleHeight(_ index: Int) -> CGFloat {
+        (inkBottom[index] - inkTop[index]) * glyphSize[index] / source
+    }
 
     static func scale(for contentWidth: CGFloat) -> CGFloat {
         let safe = contentWidth.isFinite && contentWidth > 0 ? contentWidth : designWidth

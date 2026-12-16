@@ -429,14 +429,19 @@ internal object TabBarSpec {
     const val markRadius = 1.2f
     const val markGap = 4f
     const val source = 1024f
-    val glyphSize = floatArrayOf(38.13f, 47.47f, 0f, 46.93f, 48.38f)
-    val glyphY = floatArrayOf(8.53f, 4f, 0f, 4.53f, 3.41f)
+    // 第 2 个（Live）为摇杆 3bca…（ink 528×774）：glyphSize/glyphY 按其 ink 反算，使可见 ink 高 = 第 1 个（首页）
+    // 的可见 ink 高（(924−100)×38.13/1024 = 30.683）→ 40.59×774/1024 = 30.680，ink 顶缘 7.30+125×40.59/1024 = 12.255（= 首页 12.254）。
+    val glyphSize = floatArrayOf(38.13f, 40.59f, 0f, 46.93f, 48.38f)
+    val glyphY = floatArrayOf(8.53f, 7.30f, 0f, 4.53f, 3.41f)
 
     // Exclusive pixel bounds of opaque ink. Center is unused; the disc is the edge.
-    val inkLeft = intArrayOf(82, 107, 0, 109, 173)
-    val inkTop = intArrayOf(100, 182, 0, 184, 108)
-    val inkRight = intArrayOf(943, 916, 0, 917, 852)
-    val inkBottom = intArrayOf(924, 842, 0, 841, 917)
+    val inkLeft = intArrayOf(82, 248, 0, 109, 173)
+    val inkTop = intArrayOf(100, 125, 0, 184, 108)
+    val inkRight = intArrayOf(943, 776, 0, 917, 852)
+    val inkBottom = intArrayOf(924, 899, 0, 841, 917)
+
+    /** 可见 ink 高度（island 设计 px）：第 1、2 个按同一高度对齐（摇杆 = 首页图标）。 */
+    fun visibleHeight(index: Int): Float = (inkBottom[index] - inkTop[index]) * glyphSize[index] / source
 
     fun visibleWidth(index: Int): Float {
         if (index == 2) return bumpDiameter
@@ -554,7 +559,8 @@ object HomeArt {
     const val wave = "46b9320985fcb6fcbbbf5ebec6fa4f2a72462157"
     const val pkChat = "7a451af7829688c7143ffb75b1d164f195866f96"
     const val tabHome = "8ea0508bbe1f6e1f0647d5777ed87cb5667e5d53"
-    const val tabPractice = "acca67e209a08a73d66cb1e2a49bbda6db496dd9"
+    /** 底部 Tab 第二个（Live）：摇杆图标（3bca…，与首页/知识包卡的摇杆同一张；原刷题书本图标 acca… 已替换）。 */
+    const val tabPractice = "3bca0c12ba8e9ac14cd1b9e2518ab589e3ad942a"
     const val tabPk = "49de48c16b816206a89237b46541430db82d6b7e"
     const val tabFriends = "c8db8e573889665fad2420d3a6588512bfea8498"
     const val tabMe = "464f6ee06cbf30d6aca59a0926319f0b390af797"

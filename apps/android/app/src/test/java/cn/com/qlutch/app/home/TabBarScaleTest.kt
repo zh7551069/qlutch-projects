@@ -82,12 +82,13 @@ class TabBarScaleTest {
         val right = TabBarSpec.islandWidth - (TabBarSpec.visibleLeft(4) + TabBarSpec.visibleWidth(4))
         assertEquals(margin, TabBarSpec.visibleLeft(0), 0.02f)
         assertEquals(margin, right, 0.02f)
+        // 第 2 个图标换成摇杆（ink 更窄）后左右两侧图标总宽不同：间隙仍按「每侧三等分」分配——
+        // 同一侧两个间隙相等、左右外边距相等；两侧不再要求彼此相等。
+        assertTrue(kotlin.math.abs(gaps[0] - gaps[1]) <= 0.05f)
+        assertTrue(kotlin.math.abs(gaps[2] - gaps[3]) <= 0.05f)
+        for (gap in gaps) assertTrue("gap $gap", gap > 10f)
         for (width in floatArrayOf(360f, 390f, 400f, 430f, 800f)) {
             val scale = tabScale(width)
-            for (gap in gaps) {
-                assertTrue(kotlin.math.abs(gap - gaps[0]) * scale <= 2f)
-                assertTrue(kotlin.math.abs(gap - gaps[3]) * scale <= 2f)
-            }
             assertTrue(kotlin.math.abs(margin - right) * scale <= 2f)
             assertTrue(kotlin.math.abs(gaps[0] - gaps[1]) * scale <= 2f)
             assertTrue(kotlin.math.abs(gaps[2] - gaps[3]) * scale <= 2f)
@@ -258,17 +259,18 @@ class TabBarScaleTest {
         assertFalse(html.contains("figma.com"))
         assertFalse(styles.readText().contains("figma.com"))
         val home = opaqueBounds(File(root, "images/8ea0508bbe1f6e1f0647d5777ed87cb5667e5d53.png"))
-        val live = opaqueBounds(File(root, "images/acca67e209a08a73d66cb1e2a49bbda6db496dd9.png"))
+        // Tab 2 改为摇杆图标（3bca…，见 home-20261130 导出）；nav-bottom-tab 旧导出里的 acca… 仍保留在仓库中不再作为 Tab 图标。
+        val live = opaqueBounds(repoFile("design/bridge-export/home-20261130/images/3bca0c12ba8e9ac14cd1b9e2518ab589e3ad942a.png"))
         val friends = opaqueBounds(File(root, "images/c8db8e573889665fad2420d3a6588512bfea8498.png"))
         val me = opaqueBounds(File(root, "images/464f6ee06cbf30d6aca59a0926319f0b390af797.png"))
         assertEquals(82, home[0])
         assertEquals(100, home[1])
         assertEquals(943, home[2])
         assertEquals(924, home[3])
-        assertEquals(107, live[0])
-        assertEquals(182, live[1])
-        assertEquals(916, live[2])
-        assertEquals(842, live[3])
+        assertEquals(248, live[0])
+        assertEquals(125, live[1])
+        assertEquals(776, live[2])
+        assertEquals(899, live[3])
         assertEquals(109, friends[0])
         assertEquals(184, friends[1])
         assertEquals(917, friends[2])
@@ -296,6 +298,47 @@ class TabBarScaleTest {
         val gradle = repoFile("apps/android/app/build.gradle.kts").readText()
         assertTrue(gradle.contains("versionName = \"0.1.29\""))
         assertTrue(gradle.contains("versionCode = 129"))
+    }
+
+    @Test
+    fun tabSecondIconIsTheJoystickWithTheSameVisibleHeightAsTheFirst() {
+        // 底部 Tab 公共组件：第 2 个（Live）换成摇杆图标（HomeArt.tabPractice = 3bca…，与首页/知识包卡同一张）。
+        assertEquals("3bca0c12ba8e9ac14cd1b9e2518ab589e3ad942a", HomeArt.tabPractice)
+        val androidFooter = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/MainActivity.kt").readText()
+        assertTrue(androidFooter.contains("BridgeTab(\"Live\", HomeArt.tabPractice, selected == 1, TabKind.Practice, { onSelect(1) }, contentWidth)"))
+        val ios = repoFile("apps/ios/Qlutch/ContentView.swift").readText()
+        assertTrue(ios.contains("BridgeTab(title: \"Live\", art: HomeArt.tabPractice, selected: tab == .live, slot: .practice, contentWidth: width) { tab = .live }"))
+        val iosRules = repoFile("apps/ios/Qlutch/Home/HomeRules.swift").readText()
+        assertTrue(iosRules.contains("static let tabPractice = \"3bca0c12ba8e9ac14cd1b9e2518ab589e3ad942a\""))
+        // 资产双端一致：android assets/home 与 iOS HomeAssets 下同一张摇杆 png。
+        val joystick = "3bca0c12ba8e9ac14cd1b9e2518ab589e3ad942a.png"
+        val a = repoFile("apps/android/app/src/main/assets/home/$joystick").readBytes()
+        val i = repoFile("apps/ios/Qlutch/HomeAssets/$joystick").readBytes()
+        assertTrue(a.contentEquals(i))
+        // 可见 ink 高：第 2 个（摇杆）= 第 1 个（首页）—— (924−100)×38.13/1024 = 30.683；(899−125)×40.59/1024 = 30.680。
+        assertEquals(38.13f, TabBarSpec.glyphSize[0], 0.001f)
+        assertEquals(40.59f, TabBarSpec.glyphSize[1], 0.001f)
+        assertEquals(8.53f, TabBarSpec.glyphY[0], 0.001f)
+        assertEquals(7.30f, TabBarSpec.glyphY[1], 0.001f)
+        assertEquals(248, TabBarSpec.inkLeft[1])
+        assertEquals(125, TabBarSpec.inkTop[1])
+        assertEquals(776, TabBarSpec.inkRight[1])
+        assertEquals(899, TabBarSpec.inkBottom[1])
+        val homeHeight = TabBarSpec.visibleHeight(0)
+        val liveHeight = TabBarSpec.visibleHeight(1)
+        assertEquals(30.683f, homeHeight, 0.01f)
+        assertEquals(homeHeight, liveHeight, 0.01f)
+        // 上下沿也对齐第 1 个图标（同一水平线，不靠底部另起）。
+        val homeTop = TabBarSpec.glyphY[0] + TabBarSpec.inkTop[0] * TabBarSpec.glyphSize[0] / TabBarSpec.source
+        val liveTop = TabBarSpec.glyphY[1] + TabBarSpec.inkTop[1] * TabBarSpec.glyphSize[1] / TabBarSpec.source
+        assertEquals(homeTop, liveTop, 0.01f)
+        // iOS TabBarMetrics 同值。
+        assertTrue(ios.contains("static let glyphSize: [CGFloat] = [38.13, 40.59, 0, 46.93, 48.38]"))
+        assertTrue(ios.contains("static let glyphY: [CGFloat] = [8.53, 7.30, 0, 4.53, 3.41]"))
+        assertTrue(ios.contains("static let inkLeft: [CGFloat] = [82, 248, 0, 109, 173]"))
+        assertTrue(ios.contains("static let inkTop: [CGFloat] = [100, 125, 0, 184, 108]"))
+        assertTrue(ios.contains("static let inkRight: [CGFloat] = [943, 776, 0, 917, 852]"))
+        assertTrue(ios.contains("static let inkBottom: [CGFloat] = [924, 899, 0, 841, 917]"))
     }
 
     private fun opaqueBounds(file: File): IntArray {

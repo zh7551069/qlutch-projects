@@ -384,7 +384,8 @@ enum HomeArt {
     static let wave = "46b9320985fcb6fcbbbf5ebec6fa4f2a72462157"
     static let pkChat = "7a451af7829688c7143ffb75b1d164f195866f96"
     static let tabHome = "8ea0508bbe1f6e1f0647d5777ed87cb5667e5d53"
-    static let tabPractice = "acca67e209a08a73d66cb1e2a49bbda6db496dd9"
+    /// 底部 Tab 第二个（Live）：摇杆图标（3bca…，与首页/知识包卡的摇杆同一张；原刷题书本图标 acca… 已替换）。
+    static let tabPractice = "3bca0c12ba8e9ac14cd1b9e2518ab589e3ad942a"
     static let tabPk = "49de48c16b816206a89237b46541430db82d6b7e"
     static let tabFriends = "c8db8e573889665fad2420d3a6588512bfea8498"
     static let tabMe = "464f6ee06cbf30d6aca59a0926319f0b390af797"
