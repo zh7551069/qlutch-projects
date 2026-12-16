@@ -467,7 +467,7 @@ private fun FriendsHeader(onLive: () -> Unit, onSearch: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(ShellCopy.friendsTitle, color = ShellTone.ink, fontFamily = shellBold, fontSize = 26.sp, modifier = Modifier.weight(1f))
-        LiveChip(ShellCopy.onlinePk, HomeArt.livePk, onLive)
+        LiveChip(ShellCopy.onlinePk, onLive)
         Spacer(Modifier.size(8.dp))
         IconButton("⌕", onSearch)
     }

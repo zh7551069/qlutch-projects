@@ -324,23 +324,20 @@ struct FilterChip: View {
     }
 }
 
+/// Live 资源芯片：与首页一致的默认图标（ResourceChipKind.Live = 摇杆），不再用 fabGamepad 覆盖。
 struct LiveChip: View {
     let label: String
-    let art: String
     var action: () -> Void
     var body: some View {
-        ResourceChip(kind: .Live, value: label, action: action) {
-            ShellAsset(name: art)
-        }
+        ResourceChip(kind: .Live, value: label, action: action)
     }
 }
 
+/// 冷却/连击芯片：与首页一致（StreakZero = 灰火焰），不再用 torch 覆盖。
 struct CooldownChip: View {
     var body: some View {
-        ResourceChip(kind: .StreakZero, value: "", action: {}) {
-            ShellAsset(name: ShellArt.torch)
-        }
-        .accessibilityLabel("冷却")
+        ResourceChip(kind: .StreakZero, value: "", action: {})
+            .accessibilityLabel("冷却")
     }
 }
 

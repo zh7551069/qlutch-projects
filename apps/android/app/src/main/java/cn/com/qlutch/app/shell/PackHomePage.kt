@@ -260,6 +260,30 @@ internal fun PackHomePage(
                 }
             }
         }
+        // 顶部标题栏 + 资源芯片（火焰/摇杆）固定在顶部，不随页面滚动（滚动列内保留同款占位保持原布局）。
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .background(ShellTone.page),
+        ) {
+            if (overlay == PackOverlay.Search && tab == PackTab.Mine) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { ShellSearchField(query, "搜索我的知识包…", { query = it }) }
+                    Text("取消", color = ShellTone.brand, fontFamily = shellSemi, fontSize = 15.sp, modifier = rememberQuietClick { query = ""; open(PackOverlay.None) }.padding(start = 12.dp))
+                }
+            } else {
+                Header(if (subject == "生物" && tab == PackTab.Public) "生物" else ShellCopy.packTitle, onLive) {
+                    if (tab == PackTab.Mine) {
+                        keyboard = true
+                        open(PackOverlay.Search)
+                    } else {
+                        flash(ShellCopy.pending)
+                    }
+                }
+            }
+        }
         if (tab == PackTab.Mine && overlay != PackOverlay.Search) {
             Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = dock + 12.dp)) {
                 PageFab { open(PackOverlay.Plus) }
@@ -368,7 +392,7 @@ private fun Header(title: String, onLive: () -> Unit, onSearch: () -> Unit) {
         Text(title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 26.sp, modifier = Modifier.weight(1f))
         CooldownChip()
         Spacer(Modifier.size(8.dp))
-        LiveChip("Live", HomeArt.fabGamepad, onLive)
+        LiveChip("Live", onLive)
         Spacer(Modifier.size(8.dp))
         IconButton("⌕", onSearch)
     }

@@ -408,24 +408,23 @@ internal fun FilterChip(label: String, onClick: () -> Unit) {
     }
 }
 
+/** Live 资源芯片：与首页一致的默认图标（ResourceChipKind.Live = 摇杆），不再用 fabGamepad 覆盖。 */
 @Composable
-internal fun LiveChip(label: String, art: String, onClick: () -> Unit) {
+internal fun LiveChip(label: String, onClick: () -> Unit) {
     ResourceChip(
         kind = ResourceChipKind.Live,
         value = label,
         onClick = onClick,
-        icon = { ShellImage(art, Modifier.fillMaxSize()) },
     )
 }
 
-/** Cooldown has no OpenAPI field. The chip stays, and the number stays empty. */
+/** Cooldown has no OpenAPI field. The chip stays, and the number stays empty. 图标与首页一致（StreakZero = 灰火焰），不再用 torch 覆盖。 */
 @Composable
 internal fun CooldownChip() {
     ResourceChip(
         kind = ResourceChipKind.StreakZero,
         value = "",
         onClick = {},
-        icon = { ShellImage(ShellArt.torch, Modifier.fillMaxSize()) },
     )
 }
 

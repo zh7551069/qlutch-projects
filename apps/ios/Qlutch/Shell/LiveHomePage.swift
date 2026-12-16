@@ -26,6 +26,11 @@ struct LiveHomePage: View {
                 .padding(.bottom, 130)
             }
             .background(ShellTone.page)
+            // 顶部资源芯片固定在顶部，不随页面滚动（滚动列内保留同款占位保持原布局）。
+            chipRow
+                .frame(maxWidth: .infinity)
+                .background(ShellTone.page)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             // 表情弹框挂在页面根部：全局固定底部的浮动弹层，不随滚动内容排布。
             if momentSheetFor >= 0 {
                 MomentReactionSheet(

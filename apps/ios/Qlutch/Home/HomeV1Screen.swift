@@ -46,6 +46,11 @@ struct HomeV1Screen: View {
                 )
                 .frame(maxWidth: .infinity)
             }
+            // 顶部资源芯片栏（含左上角打开侧边栏按钮）固定在顶部，不随页面滚动而消失。
+            topBand(scale)
+                .frame(width: frame)
+                .background(HomeV1Tone.page)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             // 悬浮球固定右下角，不随内容滚动；悬在底部 Tab 上方留白处。
             fab
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -95,7 +100,8 @@ struct HomeV1Screen: View {
     private var column: some View {
         let s = scale
         return VStack(spacing: 0) {
-            topBand(s)
+            // 顶部资源芯片栏（含左上角打开侧边栏按钮）固定悬浮在顶部（见 body 的 ZStack），这里只留占位高度。
+            Color.clear.frame(height: 75 * s)
             gap(9, s)
             hero(s)
             gap(19.2, s)

@@ -216,7 +216,7 @@ struct FriendsPage: View {
         HStack {
             Text(ShellCopy.friendsTitle).font(qlutchFont("NotoSansSC-SemiBold", 26)).foregroundStyle(ShellTone.ink)
             Spacer()
-            LiveChip(label: ShellCopy.onlinePk, art: HomeArt.livePk, action: onLive)
+            LiveChip(label: ShellCopy.onlinePk, action: onLive)
             IconButton(mark: "⌕") { keyboard = true; go(.search) }
         }
         .padding(.horizontal, 16)

@@ -231,7 +231,8 @@ internal fun HomeV1Screen(
                 Modifier.width(d(HomeV1Spec.WIDTH)),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                TopBand(scale, coins, streak) { drawer = true }
+                // 顶部资源芯片栏（含左上角打开侧边栏按钮）固定悬浮在顶部（见外层 Box 末尾），这里只留占位高度。
+                Spacer(Modifier.height(d(75f)))
                 Gap(9f, scale)
                 HeroBand(scale)
                 Gap(19.2f, scale)
@@ -313,6 +314,15 @@ internal fun HomeV1Screen(
                 Spacer(Modifier.height(d(17f + 81.6f) + bottomInset))
             }
             }
+        }
+        // 顶部资源芯片栏（含左上角打开侧边栏按钮）固定在顶部，不随页面滚动而消失。
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .width(d(HomeV1Spec.WIDTH))
+                .background(page),
+        ) {
+            TopBand(scale, coins, streak) { drawer = true }
         }
         // 悬浮球固定右下角，不随内容滚动；悬在底部 Tab 上方留白处。
         FabButton(

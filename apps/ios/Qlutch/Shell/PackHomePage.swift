@@ -72,6 +72,11 @@ struct PackHomePage: View {
                 }
                 .padding(.bottom, tab == .mine ? 180 : 120)
             }
+            // 顶部标题栏 + 资源芯片（火焰/摇杆）固定在顶部，不随页面滚动（滚动列内保留同款占位保持原布局）。
+            header
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(ShellTone.page)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             if tab == .mine && overlay != .search {
                 PageFab { open(.plus) }.padding(.trailing, 16).padding(.bottom, 120)
             }
@@ -123,7 +128,7 @@ struct PackHomePage: View {
                     .font(qlutchFont("NotoSansSC-SemiBold", 26)).foregroundStyle(ShellTone.ink)
                 Spacer()
                 CooldownChip()
-                LiveChip(label: "Live", art: HomeArt.fabGamepad, action: onLive)
+                LiveChip(label: "Live", action: onLive)
                 IconButton(mark: "⌕") {
                     if tab == .mine { keyboard = true; open(.search) } else { raise(ShellCopy.pending)}
                 }
