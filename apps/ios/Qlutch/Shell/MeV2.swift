@@ -32,7 +32,11 @@ enum MeV2Tone {
     static let mintChip = Color(meHex: 0xE4FAF5)
     static let starPurple = Color(meHex: 0x5B4BDB)
     static let badgeLavender = Color(meHex: 0xEEE0FF)
-    static let noticeTime = Color(meHex: 0x9298BC)
+    /// 通知页（附件版）：标题近黑 #12161F、说明/副文 #3C434C、时间 #5B6185、分隔线 #EDEEF2。
+    static let noticeTime = Color(meHex: 0x5B6185)
+    static let noticeInk = Color(meHex: 0x12161F)
+    static let noticeBody = Color(meHex: 0x3C434C)
+    static let noticeDivider = Color(meHex: 0xEDEEF2)
     static let classmates = Color(meHex: 0x3B6BFF)
     static let schoolBadgeBg = Color(meHex: 0xEFE7FF)
     static let googleBlue = Color(meHex: 0x4285F4)
@@ -120,10 +124,219 @@ extension View {
 struct MeNavBar: View {
     let title: String
     let onBack: () -> Void
+    /// 通知页改用固定渐变顶栏 MeNoticeTopBar（overlay 在滚动内容之上），此时隐藏常规 MeNavBar。
+    @Environment(\.meNavBarHidden) private var hidden
 
     var body: some View {
-        // 左上角返回钮用全工程共用的圆形返回样式（.Default：白底 + 1.5 环，同 BackButton/其它页面），不再用 Ghost 灰底。
-        PageTopBar(title: title, leadingStyle: .Default, onLeadingClick: onBack)
+        if !hidden {
+            // 左上角返回钮用全工程共用的圆形返回样式（.Default：白底 + 1.5 环，同 BackButton/其它页面），不再用 Ghost 灰底。
+            PageTopBar(title: title, leadingStyle: .Default, onLeadingClick: onBack)
+        }
+    }
+}
+
+private struct MeNavBarHiddenKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var meNavBarHidden: Bool {
+        get { self[MeNavBarHiddenKey.self] }
+        set { self[MeNavBarHiddenKey.self] = newValue }
+    }
+}
+
+/// 通知页消息行状态（附件）：回关 / 被超越 / 请求回关 / 关注了你 / 好友消息（右侧无任何图标）。
+enum MeNoticeState { case followBack, overtook, followRequest, followed, friendMessage }
+
+/// 通知消息行数据：传入 `state` 触发对应行状态渲染；其余字段按状态取用。
+struct MeNoticeItem {
+    var state: MeNoticeState
+    var name: String = ""
+    var detail: String = ""
+    var note: String = ""
+    var time: String = ""
+    var avatar: PublicRaster = .tiger
+}
+
+/// 通知页示例列表（按附件翻译为中文；另补「好友消息」状态）。
+let meNoticeDemoItems: [MeNoticeItem] = [
+    MeNoticeItem(state: .followBack, time: "2 周前"),
+    MeNoticeItem(state: .overtook, name: "Chloe", detail: "你在 King George V School (KGV) 排行榜上排名第 19", time: "2 周前", avatar: .penguin),
+    MeNoticeItem(state: .overtook, name: "Sunyoung", detail: "你在 King George V School (KGV) 排行榜上排名第 16", time: "2 周前", avatar: .hippo),
+    MeNoticeItem(state: .overtook, name: "cookin", detail: "你在 King George V School (KGV) 排行榜上排名第 15", time: "2 周前", avatar: .monkey),
+    MeNoticeItem(state: .followRequest, name: "xu jiao", time: "4 周前", avatar: .tiger),
+    MeNoticeItem(state: .followed, name: "xu jiao", time: "4 周前", avatar: .tiger),
+    MeNoticeItem(state: .friendMessage, name: "阿哲", note: "你复习到第 3 节了吗？", time: "1 天前", avatar: .panda),
+]
+
+/// 通知页固定顶栏（参考附件）：几何对齐公共 PageTopBar（56 高、horizontal 16、左 40 圆返回钮 = CircleIconStyle.Default
+/// 的 CircleIconMark Back、17 bold 标题居中），但按附件校准——通栏布局，返回钮贴页面左缘 16（中心 36），
+/// 标题在整页水平居中；背景为顶部白 → 透明的竖向渐变（底部多留 10 渐隐区），内容可从其下方滚过。
+struct MeNoticeTopBar: View {
+    let title: String
+    let onBack: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            CircleIconButton(style: .Default, scale: 1, action: onBack) { CircleIconMark(kind: .Back) }
+            Text(title)
+                .font(qlutchFont("NotoSansSC-SemiBold", 17))
+                .foregroundStyle(PublicTone.ink)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+            Color.clear.frame(width: 40, height: 40)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 56)
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 10)
+        .background(
+            LinearGradient(colors: [Color.white, Color.white.opacity(0)], startPoint: .top, endPoint: .bottom)
+        )
+    }
+}
+
+/// 通知页内部「通知消息行」组件（参考附件）：传入 `item.state` 触发对应行状态渲染：
+/// - followBack    回关：铃铛圆标 + “有人 关注了你！”/“回关对方”/时间 + 右「回关」深色胶囊按钮
+/// - overtook      被超越：头像 + “⚔️ 名字 超越了你” + 名次说明（可折行）+ 时间，无右侧按钮
+/// - followRequest 请求回关：头像 + “名字 想请你回关”/“回关对方”/时间 + 右招手圆钮
+/// - followed      关注了你：头像 + “名字 关注了你！”/时间 + 右招手 + 发消息圆钮
+/// - friendMessage 好友消息：头像 + “名字 发来一条消息”/预览/时间，右侧无任何图标
+struct MeNoticeRow: View {
+    let item: MeNoticeItem
+    var onFollowBack: () -> Void = {}
+    var onWave: () -> Void = {}
+    var onChat: () -> Void = {}
+    var showDivider: Bool = true
+
+    private var regular: Font { meFont("NotoSansSC-Regular", 16) }
+    private var bold: Font { meFont("NotoSansSC-SemiBold", 16) }
+    private var noteFont: Font { meFont("NotoSansSC-Regular", 15) }
+    private var timeFont: Font { meFont("NotoSansSC-Regular", 14) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 13) {
+                avatar
+                VStack(alignment: .leading, spacing: 0) {
+                    texts
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if accessoryWidth > 0 {
+                    Color.clear.frame(width: accessoryWidth, height: 0)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 20)
+            .overlay(alignment: .trailing) { accessory.padding(.trailing, 16) }
+            if showDivider {
+                Rectangle().fill(MeV2Tone.noticeDivider).frame(height: 1).padding(.horizontal, 16)
+            }
+        }
+        .background(Color.white)
+    }
+
+    @ViewBuilder private var avatar: some View {
+        if item.state == .followBack {
+            ZStack {
+                Circle().fill(Color(meHex: 0xF1F4F9))
+                PublicIconMark(icon: .Bell, tint: MeV2Tone.noticeInk)
+                    .frame(width: 18, height: 18)
+            }
+            .frame(width: 36, height: 36)
+        } else {
+            PublicRasterImage(asset: item.avatar)
+                .frame(width: 36, height: 36)
+                .clipShape(Circle())
+        }
+    }
+
+    @ViewBuilder private var texts: some View {
+        switch item.state {
+        case .followBack:
+            HStack(spacing: 0) {
+                Text("有人").font(bold).foregroundStyle(MeV2Tone.noticeInk)
+                Text(" 关注了你！").font(regular).foregroundStyle(MeV2Tone.noticeInk)
+            }
+            Text("回关对方").font(noteFont).foregroundStyle(MeV2Tone.noticeBody)
+            Text(item.time).font(timeFont).foregroundStyle(MeV2Tone.noticeTime)
+        case .overtook:
+            HStack(spacing: 0) {
+                Text("⚔️ ").font(regular).foregroundStyle(MeV2Tone.noticeInk)
+                Text(item.name).font(bold).foregroundStyle(MeV2Tone.noticeInk)
+                Text(" 超越了你").font(regular).foregroundStyle(MeV2Tone.noticeInk)
+            }
+            Text(item.detail).font(noteFont).foregroundStyle(MeV2Tone.noticeBody)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(item.time).font(timeFont).foregroundStyle(MeV2Tone.noticeTime)
+        case .followRequest:
+            HStack(spacing: 0) {
+                Text(item.name).font(bold).foregroundStyle(MeV2Tone.noticeInk)
+                Text(" 想请你回关").font(regular).foregroundStyle(MeV2Tone.noticeInk)
+            }
+            Text("回关对方").font(noteFont).foregroundStyle(MeV2Tone.noticeBody)
+            Text(item.time).font(timeFont).foregroundStyle(MeV2Tone.noticeTime)
+        case .followed:
+            HStack(spacing: 0) {
+                Text(item.name).font(bold).foregroundStyle(MeV2Tone.noticeInk)
+                Text(" 关注了你！").font(regular).foregroundStyle(MeV2Tone.noticeInk)
+            }
+            Text(item.time).font(timeFont).foregroundStyle(MeV2Tone.noticeTime)
+        case .friendMessage:
+            HStack(spacing: 0) {
+                Text(item.name).font(bold).foregroundStyle(MeV2Tone.noticeInk)
+                Text(" 发来一条消息").font(regular).foregroundStyle(MeV2Tone.noticeInk)
+            }
+            if !item.note.isEmpty {
+                Text(item.note).font(noteFont).foregroundStyle(MeV2Tone.noticeBody)
+            }
+            Text(item.time).font(timeFont).foregroundStyle(MeV2Tone.noticeTime)
+        }
+    }
+
+    private var accessoryWidth: CGFloat {
+        switch item.state {
+        case .followBack: return 10 + 127.5
+        case .followRequest: return 10 + 40.2
+        case .followed: return 10 + 40.2 + 8.35 + 40.2
+        default: return 0
+        }
+    }
+
+    @ViewBuilder private var accessory: some View {
+        switch item.state {
+        case .followBack:
+            Button(action: onFollowBack) {
+                Text("回关")
+                    .font(meFont("NotoSansSC-SemiBold", 15))
+                    .foregroundStyle(Color.white)
+                    .frame(width: 127.5, height: 40.2)
+                    .background(MeV2Tone.navy)
+                    .clipShape(Capsule())
+            }
+            .buttonStyle(.plain)
+        case .followRequest:
+            noticeIconButton(.waveHand, glyph: 24, label: "打招呼", action: onWave)
+        case .followed:
+            HStack(spacing: 8.35) {
+                noticeIconButton(.waveHand, glyph: 24, label: "打招呼", action: onWave)
+                noticeIconButton(.chatBubbles, glyph: 22, label: "发消息", action: onChat)
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    /// 通知行右侧圆形图标按钮（Ø40.2 白底 + 1.5 描边，图标居中）：招手手势 / 发消息（透明底图标）。
+    private func noticeIconButton(_ asset: PublicRaster, glyph: CGFloat, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            PublicRasterImage(asset: asset)
+                .frame(width: glyph, height: glyph)
+                .frame(width: 40.2, height: 40.2)
+                .background(Color.white)
+                .clipShape(Circle())
+                .overlay(Circle().stroke(MeV2Tone.fieldBorder, lineWidth: 1.5))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }
 

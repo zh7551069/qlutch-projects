@@ -162,9 +162,10 @@ internal fun MeHomePage(
         }
     }
     CompositionScale(density, MeHomeRules.typeScale(typeSize)) {
-        Box(Modifier.fillMaxSize().background(ShellTone.page)) {
+        // 通知页（附件版）：纯白底 + 顶部固定渐变 header（overlay），其余页保持 ShellTone.page。
+        Box(Modifier.fillMaxSize().background(if (place == MePlace.Notice) Color.White else ShellTone.page)) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                if (navTitle != null) {
+                if (navTitle != null && place != MePlace.Notice) {
                     MePageWidth { width -> MeNavBar(navTitle, width, navBack) }
                 }
                 Column(
@@ -296,6 +297,12 @@ internal fun MeHomePage(
                         sheet = MeSheet.None
                     },
                 )
+            }
+            // 通知页固定顶栏（参考附件）：叠在滚动内容之上，带顶部渐变透明背景；滚动列内以 68 占位（56 栏高 + 12）。
+            if (place == MePlace.Notice && navTitle != null) {
+                Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding()) {
+                    MePageWidth { width -> MeNoticeTopBar(navTitle, width, navBack) }
+                }
             }
             // 公共组件 MomentReactionSheet：贴页面根部渲染，全屏遮罩 + 固定底部浮动弹框。
             if (reactionSheetFor >= 0) {
@@ -1086,58 +1093,21 @@ private fun SchoolTab(contentWidthDp: Float, onPending: () -> Unit) {
 @Composable
 private fun NoticeBody(contentWidthDp: Float, onPending: () -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
-    Spacer(Modifier.height(px(8f)))
-    // 原始 APP（06 通知）：无聚合白卡容器——通栏白底列表，行间 1pt 分隔线（左右缩进 16）；
-    // 头像 Ø34.7（0.0889W，figma 48）；头像→文字 13（0.0333W）；动作钮 Ø40.2（0.1032W，figma 36）、间距 8.35。
+    // 附件版通知页：通栏白底列表，固定顶栏占位 68（56 栏高 + 12 渐隐区），行间 1pt 分隔线（左右缩进 16）。
+    // 行由内部通知消息行组件 MeNoticeRow 按状态值渲染（回关 / 被超越 / 请求回关 / 关注了你 / 好友消息）。
     Column(Modifier.fillMaxWidth().background(Color.White)) {
-        Row(
-            Modifier.fillMaxWidth().height(px(92f)).padding(horizontal = px(16f)),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PublicRasterImage(PublicRaster.Tiger, Modifier.requiredSize(px(34.7f)).clip(CircleShape))
-            Spacer(Modifier.width(px(13f)))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(px(2f))) {
-                Row {
-                    Text("阿哲", style = MeV2Type.noticeName(contentWidthDp))
-                    Text(" 想请你回关", style = MeV2Type.noticeRest(contentWidthDp))
-                }
-                Text("回关对方", style = MeV2Type.noticeNote(contentWidthDp))
-                Text("2 周前", style = MeV2Type.noticeTime(contentWidthDp))
-            }
-            PublicRasterImage(PublicRaster.WaveHand, Modifier.requiredSize(px(40.2f)))
-        }
-        Box(
-            Modifier
-                .padding(horizontal = px(16f))
-                .fillMaxWidth()
-                .height(px(1f))
-                .background(MeV2Tone.divider),
-        )
-        Row(
-            Modifier.fillMaxWidth().height(px(77f)).padding(horizontal = px(16f)),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PublicRasterImage(PublicRaster.Penguin, Modifier.requiredSize(px(34.7f)).clip(CircleShape))
-            Spacer(Modifier.width(px(13f)))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(px(2f))) {
-                Row {
-                    Text("小周", style = MeV2Type.noticeName(contentWidthDp))
-                    Text(" 关注了你！", style = MeV2Type.noticeRest(contentWidthDp))
-                }
-                Text("2 周前", style = MeV2Type.noticeTime(contentWidthDp))
-            }
-            PublicRasterImage(PublicRaster.WaveHand, Modifier.requiredSize(px(40.2f)))
-            Spacer(Modifier.width(px(8.35f)))
-            Box(
-                rememberQuietClick(onPending)
-                    .requiredSize(px(40.2f))
-                    .clip(CircleShape)
-                    .background(Color.White)
-                    .border(px(1.5f), MeV2Tone.fieldBorder, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                PublicRasterImage(PublicRaster.ChatBubbles, Modifier.requiredSize(px(24f)))
-            }
+        Spacer(Modifier.height(px(68f)))
+        // 顶栏下方首条分隔线（附件 y≈115.7 设计，位于顶栏下 12）：与行间分隔线同规格。
+        Box(Modifier.padding(horizontal = px(16f)).fillMaxWidth().height(px(1f)).background(MeV2Tone.noticeDivider))
+        meNoticeDemoItems.forEachIndexed { index, item ->
+            MeNoticeRow(
+                item = item,
+                contentWidthDp = contentWidthDp,
+                onFollowBack = onPending,
+                onWave = onPending,
+                onChat = onPending,
+                showDivider = index != meNoticeDemoItems.lastIndex,
+            )
         }
     }
 }

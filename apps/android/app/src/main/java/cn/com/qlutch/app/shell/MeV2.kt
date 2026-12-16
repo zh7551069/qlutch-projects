@@ -7,6 +7,16 @@ import cn.com.qlutch.app.ui.ActionButtonType
 import cn.com.qlutch.app.ui.PageTopBar
 import cn.com.qlutch.app.ui.ProgressRing
 import cn.com.qlutch.app.ui.ProgressRingProgress
+import cn.com.qlutch.app.ui.CircleIconButton
+import cn.com.qlutch.app.ui.CircleIconKind
+import cn.com.qlutch.app.ui.CircleIconMark
+import cn.com.qlutch.app.ui.PublicBold
+import cn.com.qlutch.app.ui.PublicTone
+import cn.com.qlutch.app.ui.publicText
+import cn.com.qlutch.app.ui.PublicIcon
+import cn.com.qlutch.app.ui.PublicIconMark
+import cn.com.qlutch.app.ui.PublicRaster
+import cn.com.qlutch.app.ui.PublicRasterImage
 import cn.com.qlutch.app.ui.PublicSheet
 import cn.com.qlutch.app.ui.SearchCapsule
 import cn.com.qlutch.app.splash.ReduceMotion
@@ -16,6 +26,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -27,6 +38,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +61,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -134,7 +147,11 @@ internal object MeV2Tone {
     val mintChip = Color(0xFFE4FAF5)
     val starPurple = Color(0xFF5B4BDB)
     val badgeLavender = Color(0xFFEEE0FF)
-    val noticeTime = Color(0xFF9298BC)
+    /** 通知页（附件版）：标题近黑 #12161F、说明/副文 #3C434C、时间 #5B6185。 */
+    val noticeInk = Color(0xFF12161F)
+    val noticeBody = Color(0xFF3C434C)
+    val noticeTime = Color(0xFF5B6185)
+    val noticeDivider = Color(0xFFEDEEF2)
     val classmates = Color(0xFF3B6BFF)
     val schoolBadgeBg = Color(0xFFEFE7FF)
     val googleBlue = Color(0xFF4285F4)
@@ -179,11 +196,11 @@ internal object MeV2Type {
     fun tinyInk(w: Float) = meStyle(meSc, FontWeight.Normal, 11, 15, ShellTone.ink, w)
     fun authorNote(w: Float) = meStyle(meSc, FontWeight.Normal, 12, 18, ShellTone.muted, w)
 
-    /** 通知页（06 稿）：正文 15/21、说明 13/18、时间 12/16。 */
-    fun noticeName(w: Float) = meStyle(meSc, FontWeight.Bold, 15, 21, ShellTone.ink, w)
-    fun noticeRest(w: Float) = meStyle(meSc, FontWeight.Normal, 15, 21, ShellTone.ink, w)
-    fun noticeNote(w: Float) = meStyle(meSc, FontWeight.Normal, 13, 18, ShellTone.muted, w)
-    fun noticeTime(w: Float) = meStyle(meSc, FontWeight.Normal, 12, 16, MeV2Tone.noticeTime, w)
+    /** 通知页（附件版）：正文 16/21（粗名 + 常规）、说明/副文 15/21、时间 14/20。 */
+    fun noticeName(w: Float) = meStyle(meSc, FontWeight.Bold, 16, 21, MeV2Tone.noticeInk, w)
+    fun noticeRest(w: Float) = meStyle(meSc, FontWeight.Normal, 16, 21, MeV2Tone.noticeInk, w)
+    fun noticeNote(w: Float) = meStyle(meSc, FontWeight.Normal, 15, 21, MeV2Tone.noticeBody, w)
+    fun noticeTime(w: Float) = meStyle(meSc, FontWeight.Normal, 14, 20, MeV2Tone.noticeTime, w)
 
     /** 表单标签 13 bold 灰、学校空态 20/24。 */
     fun labelSm(w: Float) = meStyle(meSc, FontWeight.Bold, 13, 18, ShellTone.muted, w)
@@ -692,5 +709,203 @@ internal fun MeCamera(tint: Color, modifier: Modifier = Modifier) {
             style = Stroke(stroke),
         )
         drawCircle(tint, radius = w * 0.16f, center = Offset(w / 2f, bodyTop + bodyHeight / 2f), style = Stroke(stroke))
+    }
+}
+
+
+/** 通知页消息行状态（附件）：回关 / 被超越 / 请求回关 / 关注了你 / 好友消息（右侧无图标）。 */
+internal enum class MeNoticeState { FollowBack, Overtook, FollowRequest, Followed, FriendMessage }
+
+/** 通知消息行数据：传入 [state] 触发对应行状态渲染；其余字段按状态取用。 */
+internal data class MeNoticeItem(
+    val state: MeNoticeState,
+    val name: String = "",
+    val detail: String = "",
+    val note: String = "",
+    val time: String = "",
+    val avatar: PublicRaster = PublicRaster.Tiger,
+)
+
+/** 通知页示例列表（按附件翻译为中文；另补「好友消息」状态）。 */
+internal val meNoticeDemoItems = listOf(
+    MeNoticeItem(MeNoticeState.FollowBack, time = "2 周前"),
+    MeNoticeItem(MeNoticeState.Overtook, name = "Chloe", detail = "你在 King George V School (KGV) 排行榜上排名第 19", time = "2 周前", avatar = PublicRaster.Penguin),
+    MeNoticeItem(MeNoticeState.Overtook, name = "Sunyoung", detail = "你在 King George V School (KGV) 排行榜上排名第 16", time = "2 周前", avatar = PublicRaster.Hippo),
+    MeNoticeItem(MeNoticeState.Overtook, name = "cookin", detail = "你在 King George V School (KGV) 排行榜上排名第 15", time = "2 周前", avatar = PublicRaster.Monkey),
+    MeNoticeItem(MeNoticeState.FollowRequest, name = "xu jiao", time = "4 周前", avatar = PublicRaster.Tiger),
+    MeNoticeItem(MeNoticeState.Followed, name = "xu jiao", time = "4 周前", avatar = PublicRaster.Tiger),
+    MeNoticeItem(MeNoticeState.FriendMessage, name = "阿哲", note = "你复习到第 3 节了吗？", time = "1 天前", avatar = PublicRaster.Panda),
+)
+
+/**
+ * 通知页固定顶栏（参考附件）：几何对齐公共 [PageTopBar]（56 高、horizontal 16、左 40 圆返回钮 = [CircleIconStyle.Default]
+ * 的 [CircleIconMark] Back、17 bold 标题居中），但按附件校准——通栏布局，返回钮贴页面左缘 16（中心 36），
+ * 标题在整页水平居中；背景为顶部白 → 透明的竖向渐变（底部多留 10 渐隐区），内容可从其下方滚过。
+ */
+@Composable
+internal fun MeNoticeTopBar(title: String, contentWidthDp: Float, onBack: () -> Unit) {
+    val scale = meDesignDp(1f, contentWidthDp)
+    fun d(px: Float) = meDesignDp(px, contentWidthDp).dp
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0f))))
+            .padding(bottom = 10.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().height(d(56f)).padding(horizontal = d(16f)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(d(8f)),
+        ) {
+            CircleIconButton(
+                onClick = onBack,
+                style = CircleIconStyle.Default,
+                scale = scale,
+                icon = { CircleIconMark(CircleIconKind.Back, Modifier.fillMaxSize()) },
+            )
+            Text(
+                title,
+                style = publicText(17f * scale, PublicTone.ink, PublicBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Center,
+            )
+            Box(Modifier.size(d(40f)))
+        }
+    }
+}
+
+/**
+ * 通知页内部「通知消息行」组件（参考附件）：传入 [MeNoticeItem.state] 触发对应行状态渲染：
+ * - FollowBack    回关：铃铛圆标 + “有人 关注了你！”/“回关对方”/时间 + 右「回关」深色胶囊按钮
+ * - Overtook      被超越：头像 + “⚔️ 名字 超越了你” + 名次说明（可折行）+ 时间，无右侧按钮
+ * - FollowRequest 请求回关：头像 + “名字 想请你回关”/“回关对方”/时间 + 右招手圆钮
+ * - Followed      关注了你：头像 + “名字 关注了你！”/时间 + 右招手 + 发消息圆钮
+ * - FriendMessage 好友消息：头像 + “名字 发来一条消息”/预览/时间，右侧无任何图标
+ */
+@Composable
+internal fun MeNoticeRow(
+    item: MeNoticeItem,
+    contentWidthDp: Float,
+    onFollowBack: () -> Unit = {},
+    onWave: () -> Unit = {},
+    onChat: () -> Unit = {},
+    showDivider: Boolean = true,
+) {
+    fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
+    Column(Modifier.fillMaxWidth().background(Color.White)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = px(16f), vertical = px(20f)),
+            verticalAlignment = Alignment.Top,
+        ) {
+            if (item.state == MeNoticeState.FollowBack) {
+                Box(
+                    Modifier.requiredSize(px(36f)).clip(CircleShape).background(Color(0xFFF1F4F9)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PublicIconMark(PublicIcon.Bell, Modifier.requiredSize(px(18f)), MeV2Tone.noticeInk)
+                }
+            } else {
+                PublicRasterImage(item.avatar, Modifier.requiredSize(px(36f)).clip(CircleShape))
+            }
+            Spacer(Modifier.width(px(13f)))
+            Column(Modifier.weight(1f)) {
+                when (item.state) {
+                    MeNoticeState.FollowBack -> {
+                        Row {
+                            Text("有人", style = MeV2Type.noticeName(contentWidthDp))
+                            Text(" 关注了你！", style = MeV2Type.noticeRest(contentWidthDp))
+                        }
+                        Text("回关对方", style = MeV2Type.noticeNote(contentWidthDp))
+                        Text(item.time, style = MeV2Type.noticeTime(contentWidthDp))
+                    }
+                    MeNoticeState.Overtook -> {
+                        Row {
+                            Text("⚔️ ", style = MeV2Type.noticeRest(contentWidthDp))
+                            Text(item.name, style = MeV2Type.noticeName(contentWidthDp))
+                            Text(" 超越了你", style = MeV2Type.noticeRest(contentWidthDp))
+                        }
+                        Text(item.detail, style = MeV2Type.noticeNote(contentWidthDp))
+                        Text(item.time, style = MeV2Type.noticeTime(contentWidthDp))
+                    }
+                    MeNoticeState.FollowRequest -> {
+                        Row {
+                            Text(item.name, style = MeV2Type.noticeName(contentWidthDp))
+                            Text(" 想请你回关", style = MeV2Type.noticeRest(contentWidthDp))
+                        }
+                        Text("回关对方", style = MeV2Type.noticeNote(contentWidthDp))
+                        Text(item.time, style = MeV2Type.noticeTime(contentWidthDp))
+                    }
+                    MeNoticeState.Followed -> {
+                        Row {
+                            Text(item.name, style = MeV2Type.noticeName(contentWidthDp))
+                            Text(" 关注了你！", style = MeV2Type.noticeRest(contentWidthDp))
+                        }
+                        Text(item.time, style = MeV2Type.noticeTime(contentWidthDp))
+                    }
+                    MeNoticeState.FriendMessage -> {
+                        Row {
+                            Text(item.name, style = MeV2Type.noticeName(contentWidthDp))
+                            Text(" 发来一条消息", style = MeV2Type.noticeRest(contentWidthDp))
+                        }
+                        if (item.note.isNotEmpty()) Text(item.note, style = MeV2Type.noticeNote(contentWidthDp))
+                        Text(item.time, style = MeV2Type.noticeTime(contentWidthDp))
+                    }
+                }
+            }
+            when (item.state) {
+                MeNoticeState.FollowBack -> Box(
+                    rememberQuietClick(onFollowBack)
+                        .align(Alignment.CenterVertically)
+                        .padding(start = px(10f))
+                        .width(px(127.5f))
+                        .height(px(40.2f))
+                        .clip(RoundedCornerShape(px(20.1f)))
+                        .background(MeV2Tone.navy),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("回关", style = meStyle(meSc, FontWeight.Bold, 15, 20, Color.White, contentWidthDp))
+                }
+                MeNoticeState.FollowRequest -> MeNoticeIconButton(
+                    PublicRaster.WaveHand, 24f, contentWidthDp, onWave,
+                    Modifier.align(Alignment.CenterVertically).padding(start = px(10f)),
+                )
+                MeNoticeState.Followed -> Row(
+                    Modifier.align(Alignment.CenterVertically).padding(start = px(10f)),
+                    horizontalArrangement = Arrangement.spacedBy(px(8.35f)),
+                ) {
+                    MeNoticeIconButton(PublicRaster.WaveHand, 24f, contentWidthDp, onWave)
+                    MeNoticeIconButton(PublicRaster.ChatBubbles, 22f, contentWidthDp, onChat)
+                }
+                else -> Unit
+            }
+        }
+        if (showDivider) {
+            Box(Modifier.padding(horizontal = px(16f)).fillMaxWidth().height(px(1f)).background(MeV2Tone.noticeDivider))
+        }
+    }
+}
+
+/** 通知行右侧圆形图标按钮（Ø40.2 白底 + 1.5 描边，图标居中）：招手手势 / 发消息（透明底图标）。 */
+@Composable
+private fun MeNoticeIconButton(
+    raster: PublicRaster,
+    glyphPx: Float,
+    contentWidthDp: Float,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
+    Box(
+        rememberQuietClick(onClick)
+            .then(modifier)
+            .requiredSize(px(40.2f))
+            .clip(CircleShape)
+            .background(Color.White)
+            .border(px(1.5f), MeV2Tone.fieldBorder, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        PublicRasterImage(raster, Modifier.requiredSize(px(glyphPx)))
     }
 }

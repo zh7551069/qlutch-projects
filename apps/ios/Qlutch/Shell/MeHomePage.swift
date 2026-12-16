@@ -95,7 +95,15 @@ struct MeHomePage: View {
                     }
                     .padding(.bottom, dockPad + (MeHomeRules.showsPlus(place) ? 72 : 12))
                 }
-                .background(ShellTone.page)
+                .background(place == .notice ? Color.white : ShellTone.page)
+            }
+            // 通知页固定顶栏（参考附件）：叠在滚动内容之上，带顶部渐变透明背景；滚动列内以 68 占位（56 栏高 + 12）。
+            if place == .notice, let navTitle {
+                VStack(spacing: 0) {
+                    MeNoticeTopBar(title: navTitle, onBack: navBack)
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
             if MeHomeRules.showsPlus(place) {
                 VStack {
@@ -119,6 +127,7 @@ struct MeHomePage: View {
                 )
             }
         }
+        .environment(\.meNavBarHidden, place == .notice)
         .onChange(of: place) { _, _ in hidesDock = dockHidden }
         .onChange(of: sheet) { _, _ in hidesDock = dockHidden }
         .onChange(of: momentSheetFor) { _, _ in hidesDock = dockHidden }
@@ -459,58 +468,22 @@ struct MeHomePage: View {
     // MARK: - 通知页（06 稿）
 
     private var noticeBody: some View {
+        // 附件版通知页：通栏白底列表，固定顶栏占位 68（56 栏高 + 12 渐隐区），行间 1pt 分隔线（左右缩进 16）。
+        // 行由内部通知消息行组件 MeNoticeRow 按状态值渲染（回关 / 被超越 / 请求回关 / 关注了你 / 好友消息）。
         VStack(alignment: .leading, spacing: 0) {
-            Spacer().frame(height: 8)
-            // 原始 APP（06 通知）：无聚合白卡容器——通栏白底列表，行间 1pt 分隔线（左右缩进 16）；
-            // 头像 Ø34.7（0.0889W，figma 48）；头像→文字 13；动作钮 Ø40.2（0.1032W，figma 36）、间距 8.35。
+            Spacer().frame(height: 68)
             VStack(spacing: 0) {
-                HStack(spacing: 13) {
-                    PublicRasterImage(asset: .tiger)
-                        .frame(width: 34.7, height: 34.7)
-                        .clipShape(Circle())
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 0) {
-                            Text("阿哲").font(meFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
-                            Text(" 想请你回关").font(meFont("NotoSansSC-Regular", 15)).foregroundStyle(ShellTone.ink)
-                        }
-                        Text("回关对方").font(meFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
-                        Text("2 周前").font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(MeV2Tone.noticeTime)
-                    }
-                    Spacer(minLength: 0)
-                    PublicRasterImage(asset: .waveHand).frame(width: 40.2, height: 40.2)
+                // 顶栏下方首条分隔线（附件 y≈115.7 设计，位于顶栏下 12）：与行间分隔线同规格。
+                Rectangle().fill(MeV2Tone.noticeDivider).frame(height: 1).padding(.horizontal, 16)
+                ForEach(Array(meNoticeDemoItems.enumerated()), id: \.offset) { index, item in
+                    MeNoticeRow(
+                        item: item,
+                        onFollowBack: pending,
+                        onWave: pending,
+                        onChat: pending,
+                        showDivider: index != meNoticeDemoItems.count - 1
+                    )
                 }
-                .padding(.horizontal, 16)
-                .frame(height: 92)
-
-                Rectangle().fill(MeV2Tone.divider).frame(height: 1).padding(.horizontal, 16)
-
-                HStack(spacing: 13) {
-                    PublicRasterImage(asset: .penguin)
-                        .frame(width: 34.7, height: 34.7)
-                        .clipShape(Circle())
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 0) {
-                            Text("小周").font(meFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
-                            Text(" 关注了你！").font(meFont("NotoSansSC-Regular", 15)).foregroundStyle(ShellTone.ink)
-                        }
-                        Text("2 周前").font(meFont("NotoSansSC-Regular", 12)).foregroundStyle(MeV2Tone.noticeTime)
-                    }
-                    Spacer(minLength: 0)
-                    PublicRasterImage(asset: .waveHand).frame(width: 40.2, height: 40.2)
-                    Spacer().frame(width: 8.35)
-                    Button(action: pending) {
-                        PublicRasterImage(asset: .chatBubbles)
-                            .frame(width: 24, height: 24)
-                            .frame(width: 40.2, height: 40.2)
-                            .background(Color.white)
-                            .clipShape(Circle())
-                            .overlay(Circle().stroke(MeV2Tone.fieldBorder, lineWidth: 1.5))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("发消息")
-                }
-                .padding(.horizontal, 16)
-                .frame(height: 77)
             }
             .background(Color.white)
         }
