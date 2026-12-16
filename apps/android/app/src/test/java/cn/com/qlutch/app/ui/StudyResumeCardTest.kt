@@ -1,6 +1,8 @@
 package cn.com.qlutch.app.ui
 
 import cn.com.qlutch.app.home.ContinueCard
+import cn.com.qlutch.app.home.HomePresentation
+import cn.com.qlutch.app.home.HomeRules
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -56,6 +58,61 @@ class StudyResumeCardTest {
         assertEquals(StudyArt.Node(StudyNodeFace.SproutMuted, 0), items[2].art)
         assertEquals(StudyArt.Node(StudyNodeFace.Sprout, 40), items[3].art)
         assertTrue(items.map { it.id }.distinct().size == items.size)
+    }
+
+    @Test
+    fun resumeUsesRealContinuesForServerSnapshotsAndDemoOtherwise() {
+        fun snapshot(origin: String, continues: List<ContinueCard>) = HomePresentation(
+            origin = origin,
+            banner = "",
+            coins = "",
+            practice = "",
+            friends = "",
+            continues = continues,
+        )
+        // 服务端快照为空 → 不显示模块（不拿示例数据冒充真实进度）
+        assertEquals(emptyList<StudyResumeItem>(), StudyResumeLogic.resume(snapshot(HomeRules.ORIGIN_SERVER, emptyList())))
+        // 服务端有「接着学」→ 用真实条目
+        val real = StudyResumeLogic.resume(
+            snapshot(HomeRules.ORIGIN_SERVER, listOf(card("量子力学入门", "练习 · 力学", 55, "half_cleared", "pack_a"))),
+        )
+        assertEquals(1, real.size)
+        assertEquals("pack_a", real.single().packId)
+        assertEquals(StudyArt.Ring(55), real.single().art)
+        // 没有缓存 / 离线演示（unavailable）→ 示例数据，覆盖多种卡片类型
+        assertEquals(StudyResumeLogic.demo(), StudyResumeLogic.resume(null))
+        assertEquals(StudyResumeLogic.demo(), StudyResumeLogic.resume(HomeRules.unavailable()))
+        // 稿面对照（bridge）带条目时仍用真实映射
+        val bridge = StudyResumeLogic.resume(
+            snapshot(HomeRules.ORIGIN_BRIDGE, listOf(card("英语词汇", "练习 · 词汇", 20, "dusty", "pack_b"))),
+        )
+        assertEquals(listOf(StudyArt.Ring(20)), bridge.map { it.art })
+
+        val demo = StudyResumeLogic.demo()
+        assertTrue(demo.size >= 5)
+        assertEquals(demo.size, demo.map { it.id }.distinct().size)
+        assertTrue(demo.any { it.art is StudyArt.Ring })
+        assertTrue(demo.any { it.art is StudyArt.Node && it.art.face == StudyNodeFace.Sprout })
+        assertTrue(demo.any { it.art is StudyArt.Node && it.art.face == StudyNodeFace.Done })
+        assertTrue(demo.any { it.art is StudyArt.Node && it.art.face == StudyNodeFace.SproutMuted })
+        assertTrue(demo.any { it.art is StudyArt.Node && it.art.face == StudyNodeFace.Progress && it.art.percent == 62 })
+        // 示例卡片没有 packId（点击只收起弹框，不打开不存在的知识包）
+        assertTrue(demo.all { it.packId.isEmpty() && it.title.isNotBlank() && it.subtitle.isNotBlank() })
+        // 双端接线：选择课程弹框用 StudyResumeLogic.resume(...)
+        val main = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/MainActivity.kt").readText()
+        assertTrue(main.contains("StudyResumeLogic.resume(HomeV1Cache.peek(accessToken)?.first)"))
+        val iosRoot = repoFile("apps/ios/Qlutch/ContentView.swift").readText()
+        assertTrue(iosRoot.contains("resume: StudyResumeLogic.resume(HomeV1Cache.shared.peek(accessToken)?.presentation),"))
+        val ios = repoFile("apps/ios/Qlutch/UI/PublicStudyCard.swift").readText()
+        assertTrue(ios.contains("static func resume(_ presentation: HomePresentation?) -> [StudyResumeItem] {"))
+        assertTrue(ios.contains("if !real.isEmpty || presentation?.origin == HomeRules.originServer { return real }"))
+        assertTrue(ios.contains("static func demo() -> [StudyResumeItem] {"))
+        assertTrue(ios.contains("art: .ring(percent: 4, showsLabel: true)"))
+        assertTrue(ios.contains("art: .node(face: .progress, percent: 62)"))
+        val android = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/ui/PublicStudyCard.kt").readText()
+        assertTrue(android.contains("fun resume(presentation: HomePresentation?): List<StudyResumeItem> {"))
+        assertTrue(android.contains("return if (real.isNotEmpty() || presentation?.origin == HomeRules.ORIGIN_SERVER) real else demo()"))
+        assertTrue(android.contains("fun demo(): List<StudyResumeItem> = listOf("))
     }
 
     @Test

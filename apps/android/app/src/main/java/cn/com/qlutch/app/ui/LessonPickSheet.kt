@@ -178,8 +178,9 @@ internal fun LessonPickSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // 「+」按钮：同时是来源 pop 弹框的锚点（Popup 的 anchorBounds = 这个 44 盒）。
-                    // 样式对齐原始截图：线性 + 号墨迹 13.3×13.3 设计 px、描边 1.5、圆头、#0F172A；
-                    // 墨迹左缘与「我想学…」输入文案左缘对齐，距卡片底 23.7 设计 px（与原始稿 23 一致）。
+                    // 线性 + 号墨迹 13.3×13.3 设计 px、描边 1.5、圆头、#0F172A；
+                    // 墨迹左缘与「我想学…」输入文案左缘对齐（距卡片左 20 设计 px），同时底缘距卡片底同为 20 设计 px
+                    // （44 盒内墨迹占 x 0..13.3 / y 22.7..36.0，中心 6.65 / 29.35；左右、底边距一致）。
                     Box(
                         Modifier
                             .size(d(44f))
@@ -195,7 +196,7 @@ internal fun LessonPickSheet(
                             val k = size.width / 44f
                             val sw = 1.5f * k
                             val cx = 6.65f * k
-                            val cy = 25.65f * k
+                            val cy = 29.35f * k
                             val half = (13.3f - 1.5f) / 2f * k
                             drawLine(LessonInk, Offset(cx - half, cy), Offset(cx + half, cy), sw, cap = StrokeCap.Round)
                             drawLine(LessonInk, Offset(cx, cy - half), Offset(cx, cy + half), sw, cap = StrokeCap.Round)

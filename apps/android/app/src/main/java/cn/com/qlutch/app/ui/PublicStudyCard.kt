@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.com.qlutch.app.R
 import cn.com.qlutch.app.home.ContinueCard
+import cn.com.qlutch.app.home.HomePresentation
+import cn.com.qlutch.app.home.HomeRules
 
 /**
  * 「继续学」卡片（Jump back in / 继续学习弹框「接着学」共用）：
@@ -100,6 +102,26 @@ internal object StudyResumeLogic {
         "unlearned" -> StudyArt.Node(StudyNodeFace.SproutMuted, percent)
         else -> StudyArt.Ring(percent)
     }
+
+    /**
+     * 选择课程弹框「继续学」的数据：
+     * - 首页快照来自服务端（origin = server）时只用真实「接着学」条目（空则不显示模块）；
+     * - 离线演示 / 快照不可用（无缓存或传输失败）时用 [demo] 示例数据，覆盖多种卡片类型与节点状态。
+     */
+    fun resume(presentation: HomePresentation?): List<StudyResumeItem> {
+        val real = jumpBackIn(presentation?.continues.orEmpty())
+        return if (real.isNotEmpty() || presentation?.origin == HomeRules.ORIGIN_SERVER) real else demo()
+    }
+
+    /** 多种卡片类型的示例数据：进度环（4% / 82%）与课程卡片（嫩芽 / 对勾 / 灰芽 / 知识地图进度环节点 62%）。 */
+    fun demo(): List<StudyResumeItem> = listOf(
+        StudyResumeItem("demo_sprout", "", "辅助编程到自主交付", "Step-by-step lesson", StudyArt.Node(StudyNodeFace.Sprout, 40)),
+        StudyResumeItem("demo_ring_small", "", "辅助编程到自主交付", "Step-by-step lesson", StudyArt.Ring(4)),
+        StudyResumeItem("demo_done", "", "量子力学入门", "练习 · 力学", StudyArt.Node(StudyNodeFace.Done, 100)),
+        StudyResumeItem("demo_muted", "", "英语词汇", "练习 · 词汇", StudyArt.Node(StudyNodeFace.SproutMuted, 0)),
+        StudyResumeItem("demo_node_progress", "", "线性代数", "练习 · 矩阵", StudyArt.Node(StudyNodeFace.Progress, 62)),
+        StudyResumeItem("demo_ring_large", "", "概率论与数理统计", "练习 · 随机变量", StudyArt.Ring(82)),
+    )
 
     private fun resolve(state: String?, percent: Int): String = when (state) {
         "mastered", "sprout", "unlearned", "half_cleared", "dusty" -> state

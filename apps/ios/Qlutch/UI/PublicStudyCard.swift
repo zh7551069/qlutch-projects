@@ -55,6 +55,27 @@ enum StudyResumeLogic {
         }
     }
 
+    /// 选择课程弹框「继续学」的数据：
+    /// - 首页快照来自服务端（origin = server）时只用真实「接着学」条目（空则不显示模块）；
+    /// - 离线演示 / 快照不可用（无缓存或传输失败）时用 demo() 示例数据，覆盖多种卡片类型与节点状态。
+    static func resume(_ presentation: HomePresentation?) -> [StudyResumeItem] {
+        let real = jumpBackIn(presentation?.continues ?? [])
+        if !real.isEmpty || presentation?.origin == HomeRules.originServer { return real }
+        return demo()
+    }
+
+    /// 多种卡片类型的示例数据：进度环（4% / 82%）与课程卡片（嫩芽 / 对勾 / 灰芽 / 知识地图进度环节点 62%）。
+    static func demo() -> [StudyResumeItem] {
+        [
+            StudyResumeItem(id: "demo_sprout", packId: "", title: "辅助编程到自主交付", subtitle: "Step-by-step lesson", art: .node(face: .sprout, percent: 40)),
+            StudyResumeItem(id: "demo_ring_small", packId: "", title: "辅助编程到自主交付", subtitle: "Step-by-step lesson", art: .ring(percent: 4, showsLabel: true)),
+            StudyResumeItem(id: "demo_done", packId: "", title: "量子力学入门", subtitle: "练习 · 力学", art: .node(face: .done, percent: 100)),
+            StudyResumeItem(id: "demo_muted", packId: "", title: "英语词汇", subtitle: "练习 · 词汇", art: .node(face: .sproutMuted, percent: 0)),
+            StudyResumeItem(id: "demo_node_progress", packId: "", title: "线性代数", subtitle: "练习 · 矩阵", art: .node(face: .progress, percent: 62)),
+            StudyResumeItem(id: "demo_ring_large", packId: "", title: "概率论与数理统计", subtitle: "练习 · 随机变量", art: .ring(percent: 82, showsLabel: true)),
+        ]
+    }
+
     private static func resolve(_ state: String?, _ percent: Int) -> String {
         switch state {
         case "mastered", "sprout", "unlearned", "half_cleared", "dusty":

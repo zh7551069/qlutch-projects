@@ -266,8 +266,9 @@ struct RootView: View {
                         }
                     },
                     onSend: { _ in showDevNotice() },
-                    // 「继续学」= 首页快照「接着学」里进行中的条目（HomeV1Cache 为首页最近一次加载结果）。
-                    resume: StudyResumeLogic.jumpBackIn(HomeV1Cache.shared.peek(accessToken)?.presentation.continues ?? []),
+                    // 「继续学」= 首页快照「接着学」里进行中的条目（HomeV1Cache 为首页最近一次加载结果）；
+                    // 离线演示 / 快照不可用时用 demo 示例数据（覆盖多种卡片类型），服务端快照为空则不显示。
+                    resume: StudyResumeLogic.resume(HomeV1Cache.shared.peek(accessToken)?.presentation),
                     onResume: { item in
                         // 点「继续学」卡片：收起弹框，打开对应知识包详情。
                         lessonPickOpen = false

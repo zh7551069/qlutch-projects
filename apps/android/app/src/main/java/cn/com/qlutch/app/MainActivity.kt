@@ -363,9 +363,10 @@ private fun Shell(accessToken: String) {
         }
         // 「选择课程」弹框（附件 1）：搜索 + 「我想学…」卡；点「+」弹出来源 pop 弹框（附件 2）。
         if (lessonPickOpen && selected == 0 && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty()) {
-            // 「继续学」= 首页快照「接着学」里进行中的条目（HomeV1Cache 为首页最近一次加载结果）。
+            // 「继续学」= 首页快照「接着学」里进行中的条目（HomeV1Cache 为首页最近一次加载结果）；
+            // 离线演示 / 快照不可用时用 demo 示例数据（覆盖多种卡片类型），服务端快照为空则不显示。
             val resume = remember(lessonPickOpen, accessToken) {
-                StudyResumeLogic.jumpBackIn(HomeV1Cache.peek(accessToken)?.first?.continues.orEmpty())
+                StudyResumeLogic.resume(HomeV1Cache.peek(accessToken)?.first)
             }
             LessonPickSheet(
                 resume = resume,
