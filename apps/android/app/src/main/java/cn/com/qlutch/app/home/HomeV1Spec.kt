@@ -51,6 +51,16 @@ internal object HomeV1Spec {
     /** 邀请卡在首页横滑行里的高度与底部内边距（参考图：与主动挑战卡同高 161，按钮底距卡底 16）。 */
     const val CHALLENGE_INVITE_H = CHALLENGE_SLIDE_ROW_H
     const val CHALLENGE_INVITE_BOTTOM = 16f
+    /**
+     * 好友挑战横滑行的阴影出血：两张卡用公共 bridgeCardShadow（blur 15 + 下移 4；blur 3 spread 1），
+     * 阴影画在卡外（上方约 11、下方约 19、左右约 15）。行高若等于卡高 161，上下阴影会被横滑行的裁剪硬切
+     * （参考图实测阴影上约 10、下约 17）→ 行内上下各留出血，行高 = 161 + 26 = 187。
+     */
+    const val CHALLENGE_SHADOW_BLEED_TOP = 10f
+    const val CHALLENGE_SHADOW_BLEED_BOTTOM = 16f
+    /** 行外与「好友挑战」标题 / 下一节标题的可见间距仍为 20：相邻 Gap 扣掉出血（20-10=10、20-16=4）。 */
+    const val CHALLENGE_SLIDE_TOP_GAP = 20f - CHALLENGE_SHADOW_BLEED_TOP
+    const val CHALLENGE_SLIDE_BOTTOM_GAP = 20f - CHALLENGE_SHADOW_BLEED_BOTTOM
     const val CHALLENGE_PAD_TOP = 24.42f
     const val BADGE_H = 20.12f
     const val BADGE_W = 65f

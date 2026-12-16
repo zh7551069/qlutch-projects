@@ -77,6 +77,39 @@ class HomeV1ScaleTest {
     }
 
     @Test
+    fun challengeSlideRowReservesShadowBleedSoCardShadowIsNotClipped() {
+        // 卡片外阴影（bridgeCardShadow：blur 15 + 下移 4；blur 3 spread 1）画在卡外：横滑行高必须 = 卡高 + 上下出血，
+        // 否则会被横滑容器的裁剪硬切（修复前 161 行高 = 卡高，卡底下一像素直接回到页面底色）。
+        assertEquals(10f, HomeV1Spec.CHALLENGE_SHADOW_BLEED_TOP, 0.001f)
+        assertEquals(16f, HomeV1Spec.CHALLENGE_SHADOW_BLEED_BOTTOM, 0.001f)
+        assertEquals(187f, HomeV1Spec.CHALLENGE_SLIDE_ROW_H + HomeV1Spec.CHALLENGE_SHADOW_BLEED_TOP + HomeV1Spec.CHALLENGE_SHADOW_BLEED_BOTTOM, 0.001f)
+        // 相邻 Gap 扣掉出血：可见间距仍为 20（保持参考图版式不变）。
+        assertEquals(20f, HomeV1Spec.CHALLENGE_SLIDE_TOP_GAP + HomeV1Spec.CHALLENGE_SHADOW_BLEED_TOP, 0.001f)
+        assertEquals(20f, HomeV1Spec.CHALLENGE_SLIDE_BOTTOM_GAP + HomeV1Spec.CHALLENGE_SHADOW_BLEED_BOTTOM, 0.001f)
+        val home = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/HomeV1Screen.kt").readText()
+        val band = home.substring(home.indexOf("private fun SlideBand("), home.indexOf("/** 「接着学」卡片"))
+        assertTrue(band.contains("bleedTop: Float = 0f"))
+        assertTrue(band.contains("bleedBottom: Float = 0f"))
+        assertTrue(band.contains(".height(d(rowHeight + bleedTop + bleedBottom))"))
+        assertTrue(band.contains(".padding(start = d(HomeV1Spec.PAD), top = d(bleedTop), bottom = d(bleedBottom))"))
+        assertTrue(home.contains("Gap(HomeV1Spec.CHALLENGE_SLIDE_TOP_GAP, scale)"))
+        assertTrue(home.contains("bleedTop = HomeV1Spec.CHALLENGE_SHADOW_BLEED_TOP"))
+        assertTrue(home.contains("bleedBottom = HomeV1Spec.CHALLENGE_SHADOW_BLEED_BOTTOM"))
+        assertTrue(home.contains("Gap(HomeV1Spec.CHALLENGE_SLIDE_BOTTOM_GAP, scale)"))
+        val ios = repoFile("apps/ios/Qlutch/Home/HomeV1Screen.swift").readText()
+        assertTrue(ios.contains("bleedTop: CGFloat = 0, bleedBottom: CGFloat = 0"))
+        assertTrue(ios.contains(".frame(height: (height + bleedTop + bleedBottom) * s)"))
+        assertTrue(ios.contains(".padding(.top, bleedTop * s)"))
+        assertTrue(ios.contains(".padding(.bottom, bleedBottom * s)"))
+        assertTrue(ios.contains("static let challengeShadowBleedTop: CGFloat = 10"))
+        assertTrue(ios.contains("static let challengeShadowBleedBottom: CGFloat = 16"))
+        assertTrue(ios.contains("gap(HomeV1Spec.challengeSlideTopGap, s)"))
+        assertTrue(ios.contains("bleedTop: HomeV1Spec.challengeShadowBleedTop"))
+        assertTrue(ios.contains("bleedBottom: HomeV1Spec.challengeShadowBleedBottom"))
+        assertTrue(ios.contains("gap(HomeV1Spec.challengeSlideBottomGap, s)"))
+    }
+
+    @Test
     fun importRowsKeepTheLockedCircleAndQuickSizes() {
         assertEquals(309.75f, HomeV1Spec.learnCapsuleWidth(), 0.01f)
         assertEquals(113.9f, HomeV1Spec.quickWidth(), 0.01f)

@@ -257,13 +257,16 @@ internal fun HomeV1Screen(
                     }
                     Gap(if (continues.isEmpty()) 22f else 20f, scale)
                     SectionBand("好友挑战", scale) { flash(SEE_ALL) }
-                    Gap(20f, scale)
+                    // 行内上下留阴影出血（10/16），此处 Gap 扣掉出血 → 标题到卡片、卡片到下一节的可见间距仍为 20。
+                    Gap(HomeV1Spec.CHALLENGE_SLIDE_TOP_GAP, scale)
                     // 两张卡横滑（同高 161，参考图）：① 主动向好友发起挑战（公共组件 ChallengeFriendCard）② 好友发来的挑战邀请（ChallengeCard Online，左上角紫色角标）。
                     SlideBand(
                         HomeV1Spec.CHALLENGE_SLIDE_ROW_H,
                         HomeV1Spec.CHALLENGE_SLIDE_GAP,
                         scale,
                         2,
+                        bleedTop = HomeV1Spec.CHALLENGE_SHADOW_BLEED_TOP,
+                        bleedBottom = HomeV1Spec.CHALLENGE_SHADOW_BLEED_BOTTOM,
                     ) { index ->
                         if (index == 0) {
                             ChallengeFriendCard(
@@ -292,7 +295,7 @@ internal fun HomeV1Screen(
                             )
                         }
                     }
-                    Gap(20f, scale)
+                    Gap(HomeV1Spec.CHALLENGE_SLIDE_BOTTOM_GAP, scale)
                     SectionBand("学校排行榜", scale, trailing = false) {}
                     Gap(22f, scale)
                     SchoolBand(scale) {
@@ -643,16 +646,20 @@ private fun SlideBand(
     gap: Float,
     scale: Float,
     count: Int,
+    bleedTop: Float = 0f,
+    bleedBottom: Float = 0f,
     card: @Composable (Int) -> Unit,
 ) {
     val d = { px: Float -> (px * scale).dp }
+    // 横滑容器会按自身高度裁剪（clipToBounds + horizontalScroll 视口）：卡片外阴影要露出来，
+    // 行高需 = 卡片高 + 上下出血，卡片仍居中对齐在 rowHeight 区域内。
     Row(
         Modifier
             .fillMaxWidth()
-            .height(d(rowHeight))
+            .height(d(rowHeight + bleedTop + bleedBottom))
             .clipToBounds()
             .horizontalScroll(rememberScrollState())
-            .padding(start = d(HomeV1Spec.PAD)),
+            .padding(start = d(HomeV1Spec.PAD), top = d(bleedTop), bottom = d(bleedBottom)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(d(gap)),
     ) {

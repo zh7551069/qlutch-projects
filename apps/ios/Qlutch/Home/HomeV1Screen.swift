@@ -126,9 +126,16 @@ struct HomeV1Screen: View {
                 }
                 gap(continues.isEmpty ? 22.0 : 20.0, s)
                 section("好友挑战", s) { raise(HomeV1Copy.seeAll)}
-                gap(20, s)
+                // 行内上下留阴影出血（10/16），此处 gap 扣掉出血 → 标题到卡片、卡片到下一节的可见间距仍为 20。
+                gap(HomeV1Spec.challengeSlideTopGap, s)
                 // 两张卡横滑（同高 161，参考图）：① 主动向好友发起挑战（公共组件 ChallengeFriendCard）② 好友发来的挑战邀请（ChallengeCard Online，左上角紫色角标）。
-                slideRow(HomeV1Spec.challengeSlideRowH, HomeV1Spec.challengeSlideGap, s) {
+                slideRow(
+                    HomeV1Spec.challengeSlideRowH,
+                    HomeV1Spec.challengeSlideGap,
+                    s,
+                    bleedTop: HomeV1Spec.challengeShadowBleedTop,
+                    bleedBottom: HomeV1Spec.challengeShadowBleedBottom
+                ) {
                     ChallengeFriendCard(
                         name: "Winston Young",
                         school: "King George V School (KGV)",
@@ -155,7 +162,7 @@ struct HomeV1Screen: View {
                         HomeV1Image(name: HomeV1Art.squirrel, crop: true)
                     }
                 }
-                gap(20, s)
+                gap(HomeV1Spec.challengeSlideBottomGap, s)
                 section("学校排行榜", s, trailing: false) {}
                 gap(22, s)
                 schoolCard(s)
@@ -325,15 +332,18 @@ struct HomeV1Screen: View {
         .frame(height: 22 * s)
     }
 
-    private func slideRow<Content: View>(_ height: CGFloat, _ gap: CGFloat, _ s: CGFloat, @ViewBuilder content: () -> Content) -> some View {
+    private func slideRow<Content: View>(_ height: CGFloat, _ gap: CGFloat, _ s: CGFloat, bleedTop: CGFloat = 0, bleedBottom: CGFloat = 0, @ViewBuilder content: () -> Content) -> some View {
+        // 横滑容器按自身高度裁剪（.clipped）：卡片外阴影要露出来，行高需 = 卡片高 + 上下出血，卡片仍居中对齐在 height 区域内。
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .center, spacing: gap * s) {
                 content()
             }
             .padding(.leading, HomeV1Spec.pad * s)
+            .padding(.top, bleedTop * s)
+            .padding(.bottom, bleedBottom * s)
             .frame(maxHeight: .infinity)
         }
-        .frame(height: height * s)
+        .frame(height: (height + bleedTop + bleedBottom) * s)
         .clipped()
     }
 
@@ -658,6 +668,14 @@ enum HomeV1Spec {
     /// 邀请卡在首页横滑行里的高度与底部内边距（参考图：与主动挑战卡同高 161，按钮底距卡底 16）。
     static let challengeInviteH: CGFloat = challengeSlideRowH
     static let challengeInviteBottom: CGFloat = 16
+    /// 好友挑战横滑行的阴影出血：两张卡用公共 bridgeCardShadow（blur 15 + 下移 4；blur 3 spread 1），
+    /// 阴影画在卡外（上约 11、下约 19、左右约 15）；行高若等于卡高 161，上下阴影会被横滑行的裁剪硬切
+    /// （参考图实测阴影上约 10、下约 17）→ 行内上下各留出血，行高 = 161 + 26 = 187。
+    static let challengeShadowBleedTop: CGFloat = 10
+    static let challengeShadowBleedBottom: CGFloat = 16
+    /// 行外与「好友挑战」标题 / 下一节标题的可见间距仍为 20：相邻 gap 扣掉出血（20-10=10、20-16=4）。
+    static let challengeSlideTopGap: CGFloat = 20 - challengeShadowBleedTop
+    static let challengeSlideBottomGap: CGFloat = 20 - challengeShadowBleedBottom
     static let challengeRow: CGFloat = 138.7
     static let challengePadTop: CGFloat = 24.42
     static let badgeH: CGFloat = 20.12
