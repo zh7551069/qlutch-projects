@@ -123,34 +123,40 @@ struct LiveHomePage: View {
     }
 
     private var recommendBlock: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        // 好友推荐：卡片宽 200/390=51.3%W（附件实测：屏宽 390，卡 200、gap 12、左边距 16），一屏露出首卡 + 次卡约 81%，超出横向滑动查看。
+        let screenW = tabContentWidth > 0 ? tabContentWidth : 390
+        let cardW = screenW * 200 / 390
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("好友推荐").font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
                 Spacer()
                 Button("查看全部") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }.font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted).buttonStyle(.plain)
             }
-            HStack(spacing: 10) {
-                ForEach(LiveHomeRules.recommends, id: \.name) { person in
-                    VStack(spacing: 8) {
-                        ShellAsset(name: person.art, crop: true).frame(width: 56, height: 56).clipShape(Circle())
-                        Text(person.name).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.ink)
-                        Text(person.since).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
-                        Button("关注") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-                            .font(qlutchFont("NotoSansSC-SemiBold", 12))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 12).padding(.vertical, 6)
-                            .background(ShellTone.button)
-                            .clipShape(Capsule())
-                            .buttonStyle(.plain)
+            .padding(.horizontal, 16)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(LiveHomeRules.recommends, id: \.name) { person in
+                        VStack(spacing: 8) {
+                            ShellAsset(name: person.art, crop: true).frame(width: 56, height: 56).clipShape(Circle())
+                            Text(person.name).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.ink)
+                            Text(person.since).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
+                            Button("关注") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
+                                .font(qlutchFont("NotoSansSC-SemiBold", 12))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 12).padding(.vertical, 6)
+                                .background(ShellTone.button)
+                                .clipShape(Capsule())
+                                .buttonStyle(.plain)
+                        }
+                        .frame(width: cardW)
+                        .padding(12)
+                        .background(Color.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 18))
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(12)
-                    .background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
                 }
+                .padding(.horizontal, 16)
             }
         }
-        .padding(.horizontal, 16)
     }
 
     private var boardBlock: some View {

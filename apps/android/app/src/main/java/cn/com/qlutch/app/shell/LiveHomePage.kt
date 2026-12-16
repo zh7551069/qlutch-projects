@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -239,17 +241,22 @@ private fun OnlineChallenge(onAccept: () -> Unit) {
 
 @Composable
 private fun RecommendBlock(onPending: () -> Unit) {
-    Column(Modifier.padding(horizontal = 16.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // 好友推荐：卡片宽 200/390=51.3%W（附件实测：屏宽 390，卡 200、gap 12、左边距 16），一屏露出首卡 + 次卡约 81%，超出横向滑动查看。
+    val cardW = (LocalConfiguration.current.screenWidthDp.toFloat() * 200f / 390f).dp
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("好友推荐", color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp, modifier = Modifier.weight(1f))
             Text("查看全部", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp, modifier = rememberQuietClick(onPending))
         }
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             LiveHomeRules.recommends.forEach { person ->
                 Column(
                     Modifier
-                        .weight(1f)
+                        .width(cardW)
                         .clip(RoundedCornerShape(18.dp))
                         .background(ShellTone.white)
                         .padding(12.dp),
