@@ -63,6 +63,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.com.qlutch.app.R
 import cn.com.qlutch.app.ui.CircleIconButton
+import cn.com.qlutch.app.ui.KnowledgePack
+import cn.com.qlutch.app.ui.PackLayout
+import cn.com.qlutch.app.ui.PackOwner
 import cn.com.qlutch.app.ui.CircleIconKind
 import cn.com.qlutch.app.ui.CircleIconMark
 import cn.com.qlutch.app.ui.MomentCard
@@ -93,6 +96,10 @@ internal fun MeHomePage(
     var account by remember { mutableStateOf(ShellAccount.empty()) }
     var tab by remember { mutableStateOf(MeTab.Activity) }
     var place by remember { mutableStateOf(MePlace.Root) }
+    // 我的首页顶部搜索态（参考知识包首页：点搜索圆钮 → [ShellSearchField + 取消] + ShellKeyboard，过滤「知识包」tab）。
+    var searchOn by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var searchKeyboard by remember { mutableStateOf(false) }
     LaunchedEffect(openSettingsToken) {
         if (openSettingsToken > 0) place = MePlace.Settings
     }
@@ -140,7 +147,9 @@ internal fun MeHomePage(
     val momentPicked = remember { mutableStateListOf<PublicRaster?>(null, null, null, null) }
     var reactionSheetFor by remember { mutableIntStateOf(-1) }
     // 弹层打开时同样隐藏底部 Tab（否则 Tab 会盖在弹层上方，比如「添加表情」被 dock 遮住）。
-    val dockHidden = MeHomeRules.hidesDock(place) || sheet != MeSheet.None || reactionSheetFor >= 0
+    // 首页搜索态弹出公共 ShellKeyboard 时同样隐藏底部 dock，避免 dock 盖住键盘还有「取消/关闭」行。
+    val dockHidden = MeHomeRules.hidesDock(place) || sheet != MeSheet.None || reactionSheetFor >= 0 ||
+        (place == MePlace.Root && searchOn && searchKeyboard)
     LaunchedEffect(dockHidden) { onDockHidden(dockHidden) }
     // 二级页页头固定在顶部（不随滚动内容滚动），只有内容区滚动。
     val navTitle: String? = when (place) {
@@ -180,7 +189,28 @@ internal fun MeHomePage(
                         account = account,
                         accessToken = accessToken,
                         tab = tab,
-                        onTab = { tab = it },
+                        onTab = { next ->
+                            tab = next
+                            if (next != MeTab.Packs) {
+                                searchOn = false
+                                searchQuery = ""
+                                searchKeyboard = false
+                            }
+                        },
+                        searching = searchOn,
+                        searchQuery = searchQuery,
+                        onSearchQuery = { searchQuery = it },
+                        onSearchOpen = {
+                            tab = MeTab.Packs
+                            searchQuery = ""
+                            searchOn = true
+                            searchKeyboard = true
+                        },
+                        onSearchClose = {
+                            searchOn = false
+                            searchQuery = ""
+                            searchKeyboard = false
+                        },
                         onNotice = { place = MePlace.Notice },
                         onEdit = { place = MePlace.Edit },
                         onSettings = { place = MePlace.Settings },
@@ -316,6 +346,16 @@ internal fun MeHomePage(
                     scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat()),
                 )
             }
+            // 我的首页搜索态：公共 ShellKeyboard 贴底（与知识包首页搜索、组团学习搜索同一套），输入实时过滤「知识包」tab。
+            if (place == MePlace.Root && searchOn && searchKeyboard) {
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                    ShellKeyboard(
+                        onInsert = { searchQuery += it },
+                        onDelete = { if (searchQuery.isNotEmpty()) searchQuery = searchQuery.dropLast(1) },
+                        onDone = { searchKeyboard = false },
+                    )
+                }
+            }
         }
     }
 }
@@ -334,6 +374,11 @@ private fun RootBody(
     accessToken: String,
     tab: MeTab,
     onTab: (MeTab) -> Unit,
+    searching: Boolean,
+    searchQuery: String,
+    onSearchQuery: (String) -> Unit,
+    onSearchOpen: () -> Unit,
+    onSearchClose: () -> Unit,
     onNotice: () -> Unit,
     onEdit: () -> Unit,
     onSettings: () -> Unit,
@@ -362,12 +407,26 @@ private fun RootBody(
                 .width(columnWidth)
                 .align(Alignment.TopCenter),
         ) {
-            Header(account, face, contentWidth, schoolLine, onNotice, onSettings, onEdit, onPending)
+            Header(
+                account = account,
+                face = face,
+                contentWidthDp = contentWidth,
+                schoolLine = schoolLine,
+                onNotice = onNotice,
+                onSettings = onSettings,
+                onEdit = onEdit,
+                onPending = onPending,
+                searching = searching,
+                query = searchQuery,
+                onSearch = onSearchOpen,
+                onSearchClose = onSearchClose,
+                onSearchQuery = onSearchQuery,
+            )
             Tabs(tab, onTab, contentWidth)
             when (tab) {
                 MeTab.Activity -> ActivityTab(liked, picked, onMomentLike, onAddReaction, onPending, contentWidth)
                 MeTab.Data -> DataTab(account.coins, onPending, contentWidth)
-                MeTab.Packs -> PacksTab(onPending, contentWidth)
+                MeTab.Packs -> PacksTab(onPending, contentWidth, searchQuery, searching)
                 MeTab.School -> SchoolTab(contentWidth, onPending)
             }
         }
@@ -416,8 +475,29 @@ private fun Header(
     onSettings: () -> Unit,
     onEdit: () -> Unit,
     onPending: () -> Unit,
+    searching: Boolean,
+    query: String,
+    onSearch: () -> Unit,
+    onSearchClose: () -> Unit,
+    onSearchQuery: (String) -> Unit,
 ) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
+    if (searching) {
+        // 顶部搜索态（参考知识包首页顶栏搜索态，复用公共 ShellSearchField + 同款「取消」）：昵称 + 三圆钮一行 → [搜索胶囊 + 取消]。
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = px(MeDynamicSpec.pageInsetDp.toFloat()), vertical = px(8f)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f)) { ShellSearchField(query, "搜索我的知识包…", onSearchQuery) }
+            Text(
+                "取消",
+                style = meStyle(meSc, FontWeight.SemiBold, 15, 20, ShellTone.brand, contentWidthDp),
+                modifier = rememberQuietClick(onSearchClose).padding(start = px(12f)),
+            )
+        }
+    } else {
     Row(
         Modifier
             .fillMaxWidth()
@@ -434,10 +514,11 @@ private fun Header(
             modifier = Modifier.weight(1f).padding(end = px(MeDynamicSpec.iconGapDp.toFloat())),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(px(MeDynamicSpec.iconGapDp.toFloat()))) {
-            MeCircleIcon(CircleIconKind.Search, "查找", contentWidthDp, onPending)
+            MeCircleIcon(CircleIconKind.Search, "查找", contentWidthDp, onSearch)
             MeCircleIcon(CircleIconKind.Bell, "通知", contentWidthDp, onNotice)
             MeCircleIcon(CircleIconKind.Settings, "设置", contentWidthDp, onSettings)
         }
+    }
     }
     Row(
         Modifier.padding(
@@ -481,8 +562,8 @@ private fun Header(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MeFindFriendsButton(contentWidthDp) { ShareFlowCenter.openFind() }
-        MeCircleIcon(CircleIconKind.Edit, "编辑", contentWidthDp, onEdit, diameter = MeDynamicSpec.roundButtonDp.toFloat())
-        MeCircleIcon(CircleIconKind.Share, "分享", contentWidthDp, onPending, diameter = MeDynamicSpec.roundButtonDp.toFloat())
+        MeCircleIcon(CircleIconKind.Edit, "编辑", contentWidthDp, onEdit)
+        MeCircleIcon(CircleIconKind.Share, "分享", contentWidthDp, onPending)
     }
 }
 
@@ -979,44 +1060,33 @@ private fun meBadgeRaster(name: String): PublicRaster = when (name) {
 
 
 @Composable
-private fun PacksTab(onPending: () -> Unit, contentWidthDp: Float) {
+private fun PacksTab(onPending: () -> Unit, contentWidthDp: Float, query: String = "", filtering: Boolean = false) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
+    val scale = publicContentScale(contentWidthDp)
+    // 知识包卡片统一复用知识包首页的公共组件 KnowledgePack(ListRow, Mine)：白卡 r24 + 左侧色条 16 + 标题 17 bold / 副标 14
+    // + 右侧 ⋮/立体进度环一列（贴右 10）；原私有 76 高色条卡已删除。
+    // 原始 APP 实测卡间距 40px=13.9pt（figma 稿 10pt）。
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = px(MeDynamicSpec.pageInsetDp.toFloat()))
             .padding(top = px(12f)),
-        // 原始 APP 实测：卡间距 40px=13.9pt（figma 稿 10pt）。
         verticalArrangement = Arrangement.spacedBy(px(13.9f)),
     ) {
         MeHomeRules.demoPacks.forEachIndexed { index, pack ->
-            val tint = mePackBars[index % mePackBars.size]
-            val progress = mePackProgress[index % mePackProgress.size]
-            Row(
-                rememberQuietClick { if (!MeHomeRules.demoPackOpensPage(pack)) onPending() }
-                    .fillMaxWidth()
-                    .height(px(76f))
-                    .meFeedCard(contentWidthDp, 18f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // 原始 APP：色条 52px=16.1pt（figma 稿 8pt），文字左缘距卡左 32.8pt（色条 16.1 + 间隙 16.7）。
-                Box(Modifier.fillMaxHeight().width(px(16.1f)).background(tint))
-                Spacer(Modifier.width(px(16.7f)))
-                Column(Modifier.weight(1f)) {
-                    Text(pack.title, style = MeV2Type.rowTitle(contentWidthDp))
-                    Spacer(Modifier.height(px(2f)))
-                    Text(pack.cards, style = MeV2Type.cardSub(contentWidthDp))
-                }
-                // 原始 APP：⋮ 与进度环同列上下堆叠（同 x 中心 0.9016W，距卡右 22.4pt），非同行并排。
-                Column(
-                    Modifier.fillMaxHeight().padding(vertical = px(13.5f)).padding(end = px(8.4f)),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    MeDots(ShellTone.ink, Modifier.requiredSize(px(22f)))
-                    MeProgressRing(progress, px(28f), px(3f))
-                }
-            }
+            // 搜索态：与知识包首页搜索一致，按标题实时过滤（忽略大小写）；不命中不渲染。
+            if (filtering && !pack.title.contains(query, ignoreCase = true)) return@forEachIndexed
+            KnowledgePack(
+                layout = PackLayout.ListRow,
+                owner = PackOwner.Mine,
+                title = pack.title,
+                meta = pack.cards,
+                accent = mePackBars[index % mePackBars.size],
+                onOpen = { if (!MeHomeRules.demoPackOpensPage(pack)) onPending() },
+                onMenu = onPending,
+                progressPercent = mePackProgress[index % mePackProgress.size],
+                scale = scale,
+            )
         }
     }
 }
@@ -2310,7 +2380,7 @@ private val meMiniPackCards = listOf(
 
 /** 03 稿四包左色条（teal/紫/黄/橙）与演示进度。 */
 private val mePackBars = listOf(Color(0xFF00BFA6), Color(0xFF6C5CE7), Color(0xFFFFC93C), Color(0xFFFF6B4A))
-private val mePackProgress = listOf(0.35f, 0.6f, 0.5f, 0.8f)
+private val mePackProgress = listOf(35, 60, 50, 80)
 
 /** 05 稿学校热门包（author=null 即 by 官方）。 */
 private data class MeHotPack(val title: String, val meta: String, val author: String?, val bar: Color)

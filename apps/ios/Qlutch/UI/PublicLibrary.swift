@@ -67,7 +67,7 @@ enum PublicRaster: String {
     case rocket, trashCan = "trash-can"
     case emptySpiral = "empty-spiral"
     case waveHand = "wave-hand"
-    case smsSend = "sms-send"
+    case sendMessage = "send-message"
     case heart3D = "heart-3d"
     case favDragon = "fav-dragon"
     case favDolphin = "fav-dolphin"
@@ -173,7 +173,7 @@ struct PublicIconMark: View {
     }
 }
 
-private func phosphorFill(_ context: GraphicsContext, _ icon: PhosphorIcon, _ tint: Color, _ size: CGSize) {
+func phosphorFill(_ context: GraphicsContext, _ icon: PhosphorIcon, _ tint: Color, _ size: CGSize) {
     let side = min(size.width, size.height)
     let scale = side / PhosphorRegular.view
     let path = phosphorOutline(PhosphorRegular.spec(icon), sx: scale, sy: scale)
@@ -189,7 +189,7 @@ struct CircleIconButton<Icon: View>: View {
     var diameter: CGFloat = 40
     var scale: CGFloat = 1
     var showEdge = true
-    var iconSize: CGFloat = 18
+    var iconSize: CGFloat = 24
     let action: () -> Void
     @ViewBuilder var icon: () -> Icon
 

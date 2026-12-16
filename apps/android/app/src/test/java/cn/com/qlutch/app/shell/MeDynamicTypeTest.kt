@@ -72,7 +72,8 @@ class MeDynamicTypeTest {
         assertTrue(header.contains("CircleIconKind.Bell"))
         assertTrue(header.contains("CircleIconKind.Settings"))
         assertFalse(header.contains("MeRoundIconButton"))
-        assertTrue(header.contains("MeDynamicSpec.roundButtonDp"))
+        // 圆形线性图标全局一致：编辑/分享与顶栏三圆钮同为 Ø40 默认（不再传 40.2 覆盖）。
+        assertFalse(header.contains("roundButtonDp"))
         assertTrue(header.contains("if (school.isNotEmpty())"))
         assertTrue(header.contains("if (follow.isNotEmpty())"))
         assertFalse(header.contains("林小夏"))
@@ -153,12 +154,14 @@ class MeDynamicTypeTest {
         for (asset in listOf("fav-dragon", "fav-dolphin", "fav-chick", "badge-flame", "badge-cap", "badge-crown")) {
             assertTrue(asset, iosLib.contains(asset))
         }
-        // 03 稿知识包 tab：76 高色条卡（⋮ + 进度环）。
+        // 03 稿知识包 tab：知识包卡片统一复用知识包首页的公共组件 KnowledgePack(ListRow, Mine)。
         assertTrue(packs.contains("demoPacks"))
-        assertTrue(packs.contains("MeProgressRing"))
-        assertTrue(packs.contains("MeDots"))
+        assertTrue(packs.contains("KnowledgePack("))
+        assertTrue(packs.contains("PackLayout.ListRow"))
+        assertTrue(packs.contains("PackOwner.Mine"))
         assertFalse(packs.contains("shellBold"))
-        assertFalse(packs.contains("FacetedProgressRing"))
+        assertFalse(packs.contains("MeProgressRing"))
+        assertFalse(packs.contains("MeDots"))
         // 04 稿学校 tab 空态。
         assertTrue(school.contains("还没有学校"))
         assertTrue(school.contains("EmptySpiral"))
@@ -217,10 +220,10 @@ class MeDynamicTypeTest {
         assertTrue(circleIcon.contains("CircleIconButton("))
         assertTrue(circleIcon.contains("diameter = diameter"))
         assertTrue(circleIcon.contains("diameter: Float = MeDynamicSpec.iconButtonDp.toFloat()"))
-        assertTrue(header.contains("diameter = MeDynamicSpec.roundButtonDp.toFloat()"))
-        assertTrue(header.contains("MeCircleIcon(CircleIconKind.Edit, \"编辑\", contentWidthDp, onEdit, diameter = MeDynamicSpec.roundButtonDp.toFloat())"))
-        assertTrue(header.contains("MeCircleIcon(CircleIconKind.Share, \"分享\", contentWidthDp, onPending, diameter = MeDynamicSpec.roundButtonDp.toFloat())"))
-        assertTrue(header.contains("MeCircleIcon(CircleIconKind.Search, \"查找\", contentWidthDp, onPending)"))
+        assertFalse(header.contains("diameter ="))
+        assertTrue(header.contains("MeCircleIcon(CircleIconKind.Edit, \"编辑\", contentWidthDp, onEdit)"))
+        assertTrue(header.contains("MeCircleIcon(CircleIconKind.Share, \"分享\", contentWidthDp, onPending)"))
+        assertTrue(header.contains("MeCircleIcon(CircleIconKind.Search, \"查找\", contentWidthDp, onSearch)"))
         assertTrue(header.contains("MeCircleIcon(CircleIconKind.Bell, \"通知\", contentWidthDp, onNotice)"))
         assertTrue(header.contains("MeCircleIcon(CircleIconKind.Settings, \"设置\", contentWidthDp, onSettings)"))
         assertFalse(header.contains("CircleIconKind.Search, \"查找\", contentWidthDp, onPending, diameter"))
@@ -234,8 +237,9 @@ class MeDynamicTypeTest {
         assertTrue(tabs.contains("tabLabelGapDp"))
         assertFalse(tabs.contains("tabUnderline"))
         assertFalse(tabs.contains("weight(1f).fillMaxHeight()"))
-        assertTrue(packs.contains("width(px(16.1f))"))
-        assertTrue(packs.contains("Arrangement.SpaceBetween"))
+        // 知识包 tab 卡片改走公共 KnowledgePack：只保留列表间距 13.9 与公共 scale；色条/⋮/进度环由公共组件负责。
+        assertTrue(packs.contains("spacedBy(px(13.9f))"))
+        assertTrue(packs.contains("publicContentScale(contentWidthDp)"))
         assertTrue(data.contains("height(px(100.9f))"))
         assertTrue(data.contains("128.4f"))
         assertTrue(data.contains("174.9f"))
@@ -243,7 +247,9 @@ class MeDynamicTypeTest {
         assertTrue(school.contains("96.6f"))
         assertTrue(iosMe.contains("width: 96.6, height: 96.6"))
         assertTrue(iosMe.contains("frame(height: 100.9)"))
-        assertTrue(iosMe.contains("width: 16.1"))
+        // 我的—知识包（iOS）同样改走公共 PublicKnowledgePack(ListRow, Mine)，不再私有绘制色条卡。
+        assertTrue(iosMe.contains("PublicKnowledgePack("))
+        assertTrue(iosMe.contains("progressPercent: progress["))
         assertTrue(iosMe.contains("width: 174.9, height: 152.9"))
         assertTrue(iosMe.contains("if let navTitle {\n                    MeNavBar(title: navTitle, onBack: navBack)"))
         assertEquals(1, Regex("MeNavBar\\(").findAll(iosMe).count())

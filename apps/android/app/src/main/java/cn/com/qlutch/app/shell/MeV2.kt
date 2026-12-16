@@ -781,7 +781,7 @@ internal fun MeNoticeTopBar(title: String, contentWidthDp: Float, onBack: () -> 
  * - FollowBack    回关：铃铛圆标 + “有人 关注了你！”/“回关对方”/时间 + 右「回关」深色胶囊按钮
  * - Overtook      被超越：头像 + “⚔️ 名字 超越了你” + 名次说明（可折行）+ 时间，无右侧按钮
  * - FollowRequest 请求回关：头像 + “名字 想请你回关”/“回关对方”/时间 + 右招手圆钮
- * - Followed      关注了你：头像 + “名字 关注了你！”/时间 + 右招手 + 发消息圆钮（发送消息图标 sms-send）
+ * - Followed      关注了你：头像 + “名字 关注了你！”/时间 + 右招手 + 发消息圆钮（发送消息图标 send-message）
  * - FriendMessage 好友消息：头像 + “名字 发来一条消息”/预览/时间，右侧无任何图标
  */
 @Composable
@@ -804,7 +804,7 @@ internal fun MeNoticeRow(
                     Modifier.requiredSize(px(36f)).clip(CircleShape).background(Color(0xFFF1F4F9)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    PublicIconMark(PublicIcon.Bell, Modifier.requiredSize(px(18f)), MeV2Tone.noticeInk)
+                    PublicIconMark(PublicIcon.Bell, Modifier.requiredSize(px(24f)), MeV2Tone.noticeInk)
                 }
             } else {
                 PublicRasterImage(item.avatar, Modifier.requiredSize(px(36f)).clip(CircleShape))
@@ -868,15 +868,15 @@ internal fun MeNoticeRow(
                     Text("回关", style = meStyle(meSc, FontWeight.Bold, 15, 20, Color.White, contentWidthDp))
                 }
                 MeNoticeState.FollowRequest -> MeNoticeIconButton(
-                    PublicRaster.WaveHand, 24f, contentWidthDp, onWave,
+                    PublicRaster.WaveHand, 24f, 24f, contentWidthDp, onWave,
                     Modifier.align(Alignment.CenterVertically).padding(start = px(10f)),
                 )
                 MeNoticeState.Followed -> Row(
                     Modifier.align(Alignment.CenterVertically).padding(start = px(10f)),
                     horizontalArrangement = Arrangement.spacedBy(px(8.35f)),
                 ) {
-                    MeNoticeIconButton(PublicRaster.WaveHand, 24f, contentWidthDp, onWave)
-                    MeNoticeIconButton(PublicRaster.SmsSend, 24f, contentWidthDp, onChat)
+                    MeNoticeIconButton(PublicRaster.WaveHand, 24f, 24f, contentWidthDp, onWave)
+                    MeNoticeIconButton(PublicRaster.SendMessage, 26f, 24f, contentWidthDp, onChat)
                 }
                 else -> Unit
             }
@@ -887,11 +887,15 @@ internal fun MeNoticeRow(
     }
 }
 
-/** 通知行右侧圆形图标按钮（Ø40.2 白底 + 1.5 描边，图标居中）：招手手势 / 发消息（发送消息图标 sms-send，均为裁边资产同一 24 盒 → 可见高度一致）。 */
+/**
+ * 通知行右侧圆形图标按钮（Ø40.2 白底 + 1.5 描边，图标居中）：招手手势（24×24 盒）/ 发消息（附件 23-send-message，
+ * 裁边后 1623×1500，按 26×24 盒 Fit 摆放）——两者都是裁边资产且可见高度同为 24，视觉高度一致。
+ */
 @Composable
 private fun MeNoticeIconButton(
     raster: PublicRaster,
-    glyphPx: Float,
+    glyphWPx: Float,
+    glyphHPx: Float,
     contentWidthDp: Float,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -906,6 +910,6 @@ private fun MeNoticeIconButton(
             .border(px(1.5f), MeV2Tone.fieldBorder, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        PublicRasterImage(raster, Modifier.requiredSize(px(glyphPx)))
+        PublicRasterImage(raster, Modifier.requiredSize(px(glyphWPx), px(glyphHPx)))
     }
 }

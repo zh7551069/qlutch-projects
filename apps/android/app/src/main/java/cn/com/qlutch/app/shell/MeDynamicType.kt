@@ -98,6 +98,7 @@ internal object MeDynamicSpec {
     const val findGapDp = 6
     const val findFontSp = 15
     const val findLineSp = 22
+    /** 原 02/03/05 稿编辑/分享圆钮实测 40.2；圆形线性图标统一后 Header 走公共 CircleIconButton 默认 Ø40（+24 盒 Phosphor），此值仅留档。 */
     const val roundButtonDp = 40.2f
     const val tabTopGapDp = 18
     const val tabRowHeightDp = 43

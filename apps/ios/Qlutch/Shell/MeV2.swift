@@ -198,7 +198,7 @@ struct MeNoticeTopBar: View {
 /// - followBack    回关：铃铛圆标 + “有人 关注了你！”/“回关对方”/时间 + 右「回关」深色胶囊按钮
 /// - overtook      被超越：头像 + “⚔️ 名字 超越了你” + 名次说明（可折行）+ 时间，无右侧按钮
 /// - followRequest 请求回关：头像 + “名字 想请你回关”/“回关对方”/时间 + 右招手圆钮
-/// - followed      关注了你：头像 + “名字 关注了你！”/时间 + 右招手 + 发消息圆钮（发送消息图标 sms-send）
+/// - followed      关注了你：头像 + “名字 关注了你！”/时间 + 右招手 + 发消息圆钮（发送消息图标 send-message）
 /// - friendMessage 好友消息：头像 + “名字 发来一条消息”/预览/时间，右侧无任何图标
 struct MeNoticeRow: View {
     let item: MeNoticeItem
@@ -239,7 +239,7 @@ struct MeNoticeRow: View {
             ZStack {
                 Circle().fill(Color(meHex: 0xF1F4F9))
                 PublicIconMark(icon: .Bell, tint: MeV2Tone.noticeInk)
-                    .frame(width: 18, height: 18)
+                    .frame(width: 24, height: 24)
             }
             .frame(width: 36, height: 36)
         } else {
@@ -314,22 +314,23 @@ struct MeNoticeRow: View {
             }
             .buttonStyle(.plain)
         case .followRequest:
-            noticeIconButton(.waveHand, glyph: 24, label: "打招呼", action: onWave)
+            noticeIconButton(.waveHand, glyphW: 24, glyphH: 24, label: "打招呼", action: onWave)
         case .followed:
             HStack(spacing: 8.35) {
-                noticeIconButton(.waveHand, glyph: 24, label: "打招呼", action: onWave)
-                noticeIconButton(.smsSend, glyph: 24, label: "发消息", action: onChat)
+                noticeIconButton(.waveHand, glyphW: 24, glyphH: 24, label: "打招呼", action: onWave)
+                noticeIconButton(.sendMessage, glyphW: 26, glyphH: 24, label: "发消息", action: onChat)
             }
         default:
             EmptyView()
         }
     }
 
-    /// 通知行右侧圆形图标按钮（Ø40.2 白底 + 1.5 描边，图标居中）：招手手势 / 发消息（发送消息图标 sms-send，均为裁边资产同一 24 盒 → 可见高度一致）。
-    private func noticeIconButton(_ asset: PublicRaster, glyph: CGFloat, label: String, action: @escaping () -> Void) -> some View {
+    /// 通知行右侧圆形图标按钮（Ø40.2 白底 + 1.5 描边，图标居中）：招手手势（24×24 盒）/ 发消息（附件 23-send-message，
+    /// 裁边后 1623×1500，按 26×24 盒 Fit 摆放）——两者都是裁边资产且可见高度同为 24，视觉高度一致。
+    private func noticeIconButton(_ asset: PublicRaster, glyphW: CGFloat, glyphH: CGFloat, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             PublicRasterImage(asset: asset)
-                .frame(width: glyph, height: glyph)
+                .frame(width: glyphW, height: glyphH)
                 .frame(width: 40.2, height: 40.2)
                 .background(Color.white)
                 .clipShape(Circle())

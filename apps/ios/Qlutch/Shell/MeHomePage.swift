@@ -8,6 +8,10 @@ struct MeHomePage: View {
     @State private var account = ShellAccount.empty
     @State private var tab = MeTab.activity
     @State private var place = MePlace.root
+    // 我的首页顶部搜索态（参考知识包首页：点搜索圆钮 → [ShellSearchField + 取消] + ShellKeyboard，过滤「知识包」tab）。
+    @State private var searchOn = false
+    @State private var searchQuery = ""
+    @State private var searchKeyboard = false
     @State private var sheet = MeSheet.none
     @State private var typeSize = TypeSize.normal
     @State private var locale = ""
@@ -78,7 +82,8 @@ struct MeHomePage: View {
         }
     }
     /// 弹层打开时同样隐藏底部 Tab（否则 Tab 会盖在弹层上方，比如「添加表情」被 dock 遮住）。
-    private var dockHidden: Bool { MeHomeRules.hidesDock(place) || sheet != .none || momentSheetFor >= 0 }
+    // 首页搜索态弹出公共 ShellKeyboard 时同样隐藏底部 dock，避免 dock 盖住键盘还有「取消/关闭」行。
+    private var dockHidden: Bool { MeHomeRules.hidesDock(place) || sheet != .none || momentSheetFor >= 0 || (place == .root && searchOn && searchKeyboard) }
 
     private func pending() { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
 
@@ -126,11 +131,24 @@ struct MeHomePage: View {
                     }
                 )
             }
+            // 我的首页搜索态：公共 ShellKeyboard 贴底（与知识包首页搜索、组团学习搜索同一套），输入实时过滤「知识包」tab。
+            if place == .root && searchOn && searchKeyboard {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    ShellKeyboard(
+                        onInsert: { searchQuery += $0 },
+                        onDelete: { if !searchQuery.isEmpty { searchQuery.removeLast() } },
+                        onDone: { searchKeyboard = false }
+                    )
+                }
+            }
         }
         .environment(\.meNavBarHidden, place == .notice)
         .onChange(of: place) { _, _ in hidesDock = dockHidden }
         .onChange(of: sheet) { _, _ in hidesDock = dockHidden }
         .onChange(of: momentSheetFor) { _, _ in hidesDock = dockHidden }
+        .onChange(of: searchOn) { _, _ in hidesDock = dockHidden }
+        .onChange(of: searchKeyboard) { _, _ in hidesDock = dockHidden }
         .onChange(of: openSettingsToken) { _, token in
             if token > 0 { place = .settings }
         }
@@ -167,15 +185,32 @@ struct MeHomePage: View {
 
     private var rootBody: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MeHeader(
-                account: account,
-                schoolLine: MeHomeRules.headerSchoolLine(school: schoolName, grade: grade, age: account.age),
-                onNotice: { place = .notice },
-                onSettings: { place = .settings },
-                onEdit: { openEdit() },
-                onPending: pending
-            )
-            MeTabs(tab: tab) { tab = $0 }
+            if searchOn {
+                searchHeader
+            } else {
+                MeHeader(
+                    account: account,
+                    schoolLine: MeHomeRules.headerSchoolLine(school: schoolName, grade: grade, age: account.age),
+                    onNotice: { place = .notice },
+                    onSettings: { place = .settings },
+                    onEdit: { openEdit() },
+                    onPending: pending,
+                    onSearch: {
+                        tab = .packs
+                        searchQuery = ""
+                        searchOn = true
+                        searchKeyboard = true
+                    }
+                )
+            }
+            MeTabs(tab: tab) { next in
+                tab = next
+                if next != .packs {
+                    searchOn = false
+                    searchQuery = ""
+                    searchKeyboard = false
+                }
+            }
             switch tab {
             case .activity: MeActivityTab(
                 liked: momentLiked,
@@ -189,6 +224,23 @@ struct MeHomePage: View {
             case .school: schoolTab
             }
         }
+    }
+
+    /// 顶部搜索态（参考知识包首页顶栏搜索态，复用公共 ShellSearchField + 同款「取消」）：昵称 + 三圆钮一行 → [搜索胶囊 + 取消]。
+    private var searchHeader: some View {
+        HStack(spacing: 0) {
+            ShellSearchField(placeholder: "搜索我的知识包…", text: $searchQuery)
+            Button("取消") {
+                searchOn = false
+                searchQuery = ""
+                searchKeyboard = false
+            }
+            .font(qlutchFont("NotoSansSC-SemiBold", 15))
+            .foregroundStyle(ShellTone.brand)
+            .padding(.leading, 12)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
     }
 
     private func openEdit() {
@@ -367,37 +419,26 @@ struct MeHomePage: View {
 
     private var packsTab: some View {
         let bars: [Color] = [Color(meHex: 0x00BFA6), Color(meHex: 0x6C5CE7), Color(meHex: 0xFFFFC93C), Color(meHex: 0xFFFF6B4A)]
-        let progress: [CGFloat] = [0.35, 0.6, 0.5, 0.8]
+        let progress: [Int] = [35, 60, 50, 80]
+        // 知识包卡片统一复用知识包首页的公共组件 PublicKnowledgePack(ListRow, Mine)：白卡 r24 + 左侧色条 16 + 标题 17 bold / 副标 14
+        // + 右侧 ⋮/立体进度环一列（贴右 10）；原私有 76 高色条卡已删除。
         // 原始 APP 实测：卡间距 40px=13.9pt（figma 稿 10pt）。
+        // 搜索态：与知识包首页搜索一致，按标题实时过滤（忽略大小写）；不命中不渲染。
+        let shown = Array(MeHomeRules.demoPacks.enumerated()).filter {
+            !searchOn || $0.element.title.localizedCaseInsensitiveContains(searchQuery)
+        }
         return VStack(alignment: .leading, spacing: 13.9) {
-            ForEach(Array(MeHomeRules.demoPacks.enumerated()), id: \.offset) { index, pack in
-                Button {
-                    if !MeHomeRules.demoPackOpensPage(pack) { pending() }
-                } label: {
-                    HStack(spacing: 0) {
-                        // 原始 APP：色条 52px=16.1pt（figma 稿 8pt），文字左缘距卡左 32.8pt。
-                        Rectangle().fill(bars[index % bars.count]).frame(width: 16.1)
-                        Spacer().frame(width: 16.7)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(pack.title).font(meFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
-                            Text(pack.cards).font(meFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
-                        }
-                        Spacer(minLength: 0)
-                        // 原始 APP：⋮ 与进度环同列上下堆叠（同 x 中心 0.9016W，距卡右 22.4pt），非同行并排。
-                        VStack(spacing: 0) {
-                            MeDots(tint: ShellTone.ink, side: 22)
-                            Spacer(minLength: 0)
-                            MeProgressRing(progress: progress[index % progress.count], side: 28)
-                        }
-                        .padding(.vertical, 13.5)
-                        .padding(.trailing, 8.4)
-                        .frame(height: 76)
-                    }
-                    .frame(height: 76)
-                    .frame(maxWidth: .infinity)
-                    .meFeedCard(radius: 18)
-                }
-                .buttonStyle(.plain)
+            ForEach(shown, id: \.offset) { index, pack in
+                PublicKnowledgePack(
+                    layout: .ListRow,
+                    owner: .Mine,
+                    title: pack.title,
+                    meta: pack.cards,
+                    accent: bars[index % bars.count],
+                    progressPercent: progress[index % progress.count],
+                    onOpen: { if !MeHomeRules.demoPackOpensPage(pack) { pending() } },
+                    onMenu: { pending() }
+                )
             }
         }
         .padding(.horizontal, 16)
@@ -1345,6 +1386,7 @@ private struct MeHeader: View {
     let onSettings: () -> Void
     let onEdit: () -> Void
     let onPending: () -> Void
+    let onSearch: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -1355,7 +1397,7 @@ private struct MeHeader: View {
                     .foregroundStyle(ShellTone.ink)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                CircleIconButton(action: onPending) { CircleIconMark(kind: .Search) }.accessibilityLabel("查找")
+                CircleIconButton(action: onSearch) { CircleIconMark(kind: .Search) }.accessibilityLabel("查找")
                 CircleIconButton(action: onNotice) { CircleIconMark(kind: .Bell) }.accessibilityLabel("通知")
                 CircleIconButton(action: onSettings) { CircleIconMark(kind: .Settings) }.accessibilityLabel("设置")
             }
@@ -1399,8 +1441,8 @@ private struct MeHeader: View {
 
             HStack(spacing: 8.4) {
                 MeFindFriendsButton { ShareFlowCenter.shared.openFind() }
-                CircleIconButton(diameter: 40.2, action: onEdit) { CircleIconMark(kind: .Edit) }.accessibilityLabel("编辑")
-                CircleIconButton(diameter: 40.2, action: onPending) { CircleIconMark(kind: .Share) }.accessibilityLabel("分享")
+                CircleIconButton(action: onEdit) { CircleIconMark(kind: .Edit) }.accessibilityLabel("编辑")
+                CircleIconButton(action: onPending) { CircleIconMark(kind: .Share) }.accessibilityLabel("分享")
             }
             .padding(.leading, 16)
             .padding(.top, 16)

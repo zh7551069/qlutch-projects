@@ -79,30 +79,35 @@ class MeNoticeTest {
     }
 
     @Test
-    fun noticeSendMessageButtonUsesSmsSendAtSameHeightAsWaveHand() {
+    fun noticeSendMessageButtonUsesSendMessageAtSameHeightAsWaveHand() {
         val kt = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/shell/MeV2.kt").readText()
         val swift = repoFile("apps/ios/Qlutch/Shell/MeV2.swift").readText()
-        // 「关注了你」行右侧：招手手势与发消息图标用同一 24 盒（可见高度一致）；发消息改用工程已有的发送消息图标。
-        assertTrue(kt.contains("MeNoticeIconButton(PublicRaster.WaveHand, 24f, contentWidthDp, onWave)"))
-        assertTrue(kt.contains("MeNoticeIconButton(PublicRaster.SmsSend, 24f, contentWidthDp, onChat)"))
-        assertFalse(kt.contains("MeNoticeIconButton(PublicRaster.ChatBubbles"))
-        assertTrue(swift.contains("noticeIconButton(.waveHand, glyph: 24, label: \"打招呼\", action: onWave)"))
-        assertTrue(swift.contains("noticeIconButton(.smsSend, glyph: 24, label: \"发消息\", action: onChat)"))
-        assertFalse(swift.contains("noticeIconButton(.chatBubbles"))
-        assertTrue(repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/ui/PublicLibrary.kt").readText().contains("SmsSend(\"sms-send.png\")"))
-        assertTrue(repoFile("apps/ios/Qlutch/UI/PublicLibrary.swift").readText().contains("case smsSend = \"sms-send\""))
-        // 资产：双端同一张裁边 png（透明边已去掉），与 wave-hand 一样在 24 盒 Fit 后可见高度 = 24。
-        val android = repoFile("apps/android/app/src/main/assets/public/sms-send.png")
-        val ios = repoFile("apps/ios/Qlutch/PublicAssets/sms-send.png")
+        // 「关注了你」行右侧：招手手势（24×24 盒）与发消息（附件 23-send-message，26×24 盒）可见高度同为 24。
+        assertTrue(kt.contains("MeNoticeIconButton(PublicRaster.WaveHand, 24f, 24f, contentWidthDp, onWave)"))
+        assertTrue(kt.contains("MeNoticeIconButton(PublicRaster.SendMessage, 26f, 24f, contentWidthDp, onChat)"))
+        assertFalse(kt.contains("PublicRaster.SmsSend"))
+        assertTrue(swift.contains("noticeIconButton(.waveHand, glyphW: 24, glyphH: 24, label: \"打招呼\", action: onWave)"))
+        assertTrue(swift.contains("noticeIconButton(.sendMessage, glyphW: 26, glyphH: 24, label: \"发消息\", action: onChat)"))
+        assertFalse(swift.contains(".smsSend"))
+        assertTrue(repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/ui/PublicLibrary.kt").readText().contains("SendMessage(\"send-message.png\")"))
+        assertTrue(repoFile("apps/ios/Qlutch/UI/PublicLibrary.swift").readText().contains("case sendMessage = \"send-message\""))
+        assertFalse(java.io.File(repoFile("apps/android/app/src/main/assets/public/send-message.png").parentFile, "sms-send.png").exists())
+        assertFalse(java.io.File(repoFile("apps/ios/Qlutch/PublicAssets/send-message.png").parentFile, "sms-send.png").exists())
+        // 资产：双端同一张裁边 png（附件 23-send-message 裁掉透明边），宽高比 640:591 → 26×24 盒 Fit 后可见高度 = 24。
+        val android = repoFile("apps/android/app/src/main/assets/public/send-message.png")
+        val ios = repoFile("apps/ios/Qlutch/PublicAssets/send-message.png")
         assertEquals(android.readBytes().toList(), ios.readBytes().toList())
         val img = ImageIO.read(android)
         assertNotNull(img)
-        assertEquals(801, img.width)
-        assertEquals(844, img.height)
+        assertEquals(640, img.width)
+        assertEquals(591, img.height)
         fun alpha(im: java.awt.image.BufferedImage, x: Int, y: Int) = (im.getRGB(x, y) ushr 24) and 0xFF
-        assertEquals("sms-send 边角应透明", 0, alpha(img, 0, 0))
-        assertTrue("sms-send 应已裁边（顶/底边有内容）", (0 until img.width).any { x -> alpha(img, x, 0) > 0 || alpha(img, x, img.height - 1) > 0 })
-        assertTrue("sms-send 应已裁边（左/右边有内容）", (0 until img.height).any { y -> alpha(img, 0, y) > 0 || alpha(img, img.width - 1, y) > 0 })
+        assertEquals("send-message 边角应透明", 0, alpha(img, 0, 0))
+        assertTrue("send-message 应已裁边（顶/底边有内容）", (0 until img.width).any { x -> alpha(img, x, 0) > 0 || alpha(img, x, img.height - 1) > 0 })
+        assertTrue("send-message 应已裁边（左/右边有内容）", (0 until img.height).any { y -> alpha(img, 0, y) > 0 || alpha(img, img.width - 1, y) > 0 })
+        // 26×24 盒 Fit：等比缩放到高 24，宽 24 * 640/591 = 25.99 < 26 → 可见高度正好 24（与 wave-hand 24 盒等高）。
+        assertTrue(24f * img.width / img.height <= 26f)
+        assertTrue(24f * img.width / img.height >= 25.9f)
         val wave = ImageIO.read(repoFile("apps/android/app/src/main/assets/public/wave-hand.png"))
         assertNotNull(wave)
         assertTrue("wave-hand 应已裁边（顶边有内容）", (0 until wave.width).any { x -> alpha(wave, x, 0) > 0 })
