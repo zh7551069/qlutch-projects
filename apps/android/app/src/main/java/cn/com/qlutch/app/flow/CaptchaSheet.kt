@@ -72,17 +72,31 @@ private val captchaError = Color(0xFFDC2626)
 private val captchaMedium = FontFamily(Font(R.font.noto_sans_sc_medium, FontWeight.Medium))
 
 /**
+ * RATE_LIMITED 的等待提示：服务端在 details.retry_after_seconds 给出剩余秒数。
+ * 不足 1 分钟给「N 秒后重试」，1 分钟以上向上取整给「N 分钟后再试」；没给秒数时退回服务端文案。
+ */
+internal fun rateLimitedLine(seconds: Int, serverMessage: String = ""): String {
+    val wait = seconds.coerceAtLeast(0)
+    return when {
+        wait in 1 until 60 -> "操作过于频繁，请 $wait 秒后重试"
+        wait >= 60 -> "操作过于频繁，请 ${(wait + 59) / 60} 分钟后再试"
+        serverMessage.isNotBlank() -> serverMessage
+        else -> "操作过于频繁，请稍后再试"
+    }
+}
+
+/**
  * Failure copy sits under the field. The wording is an unlocked default:
  * the server message when it sent one, otherwise a short local line.
  */
-internal fun captchaFailureLine(code: String, serverMessage: String): String {
+internal fun captchaFailureLine(code: String, serverMessage: String, retryAfterSeconds: Int = 0): String {
+    if (code == "RATE_LIMITED") return rateLimitedLine(retryAfterSeconds, serverMessage)
     if (serverMessage.isNotBlank()) return serverMessage
     return when (code) {
         "AUTH_CAPTCHA_INVALID" -> "图形验证不正确"
         "AUTH_CAPTCHA_EXPIRED" -> "图形验证已失效"
         "AUTH_CAPTCHA_MAX_ATTEMPTS" -> "图形验证次数已用尽"
         "VALIDATION_CAPTCHA_REQUIRED" -> "请先完成图形验证"
-        "RATE_LIMITED" -> "操作过于频繁"
         else -> "没有通过验证"
     }
 }
@@ -134,7 +148,7 @@ internal fun CaptchaSheet(
                 answer = ""
                 if (image == null) message = "图形验证加载失败，请换一张"
             }
-            is ApiOutcome.Err -> message = captchaFailureLine(outcome.code, outcome.message)
+            is ApiOutcome.Err -> message = captchaFailureLine(outcome.code, outcome.message, outcome.retryAfterSeconds)
             is ApiOutcome.Transport -> message = "网络异常，请重试"
         }
     }
@@ -290,11 +304,11 @@ internal fun CaptchaSheet(
                                 "AUTH_ACCOUNT_NOT_FOUND" -> onAccountMissing()
                                 "AUTH_ACCOUNT_EXISTS" -> onAccountExists()
                                 "RATE_LIMITED", "AUTH_CAPTCHA_EXPIRED", "AUTH_CAPTCHA_MAX_ATTEMPTS" -> {
-                                    message = captchaFailureLine(outcome.code, outcome.message)
+                                    message = captchaFailureLine(outcome.code, outcome.message, outcome.retryAfterSeconds)
                                     loading = true
                                     reload += 1
                                 }
-                                else -> message = captchaFailureLine(outcome.code, outcome.message)
+                                else -> message = captchaFailureLine(outcome.code, outcome.message, outcome.retryAfterSeconds)
                             }
                             is ApiOutcome.Transport -> message = "网络异常，请重试"
                         }

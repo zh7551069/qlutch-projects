@@ -696,7 +696,7 @@ struct FlowView: View {
                     waitRetryable = false
                     waitMessage = ""
                     error = ""
-                case .err(_, let code, _):
+                case .err(_, let code, _, _):
                     error = FlowLogic.sourcePageError(code)
                 case .transport(let reason):
                     error = reason
@@ -927,7 +927,7 @@ struct FlowView: View {
                     } else {
                         follow(session.next_step)
                     }
-                case .err(_, let codeName, let message):
+                case .err(_, let codeName, let message, _):
                     if ["AUTH_OTP_INVALID", "AUTH_OTP_EXPIRED", "AUTH_OTP_MAX_ATTEMPTS"].contains(codeName) { code = "" }
                     present(code: codeName, message: message, transport: false)
                 case .transport:
@@ -950,7 +950,7 @@ struct FlowView: View {
                 } else {
                     push(FlowLogic.placeForOnboarding(state.current_step_id))
                 }
-            case .err(_, let code, let message):
+            case .err(_, let code, let message, _):
                 present(code: code, message: message, transport: false)
             case .transport:
                 present(code: "", message: "", transport: true)
@@ -1018,7 +1018,7 @@ struct FlowView: View {
     private func callError<T>(_ result: CallResult<T>) -> String {
         switch result {
         case .ok: return ""
-        case .err(_, let code, _): return code
+        case .err(_, let code, _, _): return code
         case .transport(let reason): return reason
         }
     }
@@ -1053,7 +1053,7 @@ struct FlowView: View {
                 switch outcome {
                 case .ok(let body):
                     applySkip(body.next_step)
-                case .err(_, let code, _):
+                case .err(_, let code, _, _):
                     busy = false
                     error = code
                 case .transport(let reason):
@@ -1074,7 +1074,7 @@ struct FlowView: View {
                     case .ok(let body):
                         stack = []
                         route = FlowLogic.placeForOnboarding(body.current_step_id)
-                    case .err(_, let code, _):
+                    case .err(_, let code, _, _):
                         error = code
                     case .transport(let reason):
                         error = reason

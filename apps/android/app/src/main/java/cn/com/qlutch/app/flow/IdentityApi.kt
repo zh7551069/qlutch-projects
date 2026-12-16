@@ -29,8 +29,21 @@ import java.net.URI
 
 internal sealed class ApiOutcome<out T> {
     data class Ok<T>(val value: T) : ApiOutcome<T>()
-    data class Err(val status: Int, val code: String, val message: String = "") : ApiOutcome<Nothing>()
+    data class Err(
+        val status: Int,
+        val code: String,
+        val message: String = "",
+        /** RATE_LIMITED 的 details.retry_after_seconds；其他错误为 0。 */
+        val retryAfterSeconds: Int = 0,
+    ) : ApiOutcome<Nothing>()
     data class Transport(val reason: String) : ApiOutcome<Nothing>()
+}
+
+/** `details` 由生成解析器序列化成 JSON 文本；RATE_LIMITED 把剩余等待秒数放在 retry_after_seconds。 */
+internal fun retryAfterSecondsOf(details: String?): Int {
+    if (details.isNullOrBlank()) return 0
+    val match = Regex("\"retry_after_seconds\"\\s*:\\s*(\\d{1,6})").find(details) ?: return 0
+    return match.groupValues.getOrNull(1)?.toIntOrNull() ?: 0
 }
 
 /**
@@ -186,7 +199,7 @@ internal class HttpIdentityApi : IdentityApi {
                     ApiOutcome.Ok(parse(text))
                 } else {
                     val failure = parseFailure(text)
-                    ApiOutcome.Err(code, failure.first, failure.second)
+                    ApiOutcome.Err(code, failure.code, failure.message, failure.retryAfterSeconds)
                 }
             } finally {
                 connection.disconnect()
@@ -196,13 +209,15 @@ internal class HttpIdentityApi : IdentityApi {
         }
     }
 
-    private fun parseFailure(text: String): Pair<String, String> {
+    private fun parseFailure(text: String): Failure {
         return try {
             val error = parseErrorBody(text).error
-            error.code to error.message
+            Failure(error.code, error.message, retryAfterSecondsOf(error.details))
         } catch (_: Exception) {
             val code = Regex("\"code\"\\s*:\\s*\"([A-Z0-9_]+)\"").find(text)?.groupValues?.getOrNull(1) ?: "INTERNAL"
-            code to ""
+            Failure(code, "", retryAfterSecondsOf(text))
         }
     }
+
+    private data class Failure(val code: String, val message: String, val retryAfterSeconds: Int)
 }
