@@ -42,10 +42,12 @@ class MeNoticeTest {
         val swiftPage = repoFile("apps/ios/Qlutch/Shell/MeHomePage.swift").readText()
         // 通知页顶栏：通栏（返回钮贴左 16）+ 白→透明竖向渐变，叠在滚动列之上（固定），滚动列 68 占位。
         assertTrue(kt.contains("internal fun MeNoticeTopBar(title: String, contentWidthDp: Float, onBack: () -> Unit)"))
-        assertTrue(kt.contains("Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0f)))"))
+        assertTrue(kt.contains("MeGradientTopBar(title, contentWidthDp, onBack, Color.White)"))
+        assertTrue(kt.contains("Brush.verticalGradient(listOf(background, background.copy(alpha = 0f)))"))
         assertTrue(swift.contains("struct MeNoticeTopBar: View"))
-        assertTrue(swift.contains("LinearGradient(colors: [Color.white, Color.white.opacity(0)], startPoint: .top, endPoint: .bottom)"))
-        assertTrue(ktPage.contains("MePageWidth { width -> MeNoticeTopBar(navTitle, width, navBack) }"))
+        assertTrue(swift.contains("MeGradientTopBar(title: title, onBack: onBack, background: Color.white)"))
+        assertTrue(swift.contains("LinearGradient(colors: [background, background.opacity(0)], startPoint: .top, endPoint: .bottom)"))
+        assertTrue(ktPage.contains("if (place == MePlace.Notice) MeNoticeTopBar(navTitle, width, navBack)"))
         assertTrue(swiftPage.contains("MeNoticeTopBar(title: navTitle, onBack: navBack)"))
         assertTrue(ktPage.contains("Spacer(Modifier.height(px(68f)))"))
         assertTrue(swiftPage.contains("Spacer().frame(height: 68)"))
@@ -111,6 +113,40 @@ class MeNoticeTest {
         val wave = ImageIO.read(repoFile("apps/android/app/src/main/assets/public/wave-hand.png"))
         assertNotNull(wave)
         assertTrue("wave-hand 应已裁边（顶边有内容）", (0 until wave.width).any { x -> alpha(wave, x, 0) > 0 })
+    }
+
+    @Test
+    fun secondaryPageHeadersShareTheGradientTransparentTopBarOnBothPlatforms() {
+        val kt = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/shell/MeV2.kt").readText()
+        val swift = repoFile("apps/ios/Qlutch/Shell/MeV2.swift").readText()
+        val ktPage = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/shell/MeHomePage.kt").readText()
+        val swiftPage = repoFile("apps/ios/Qlutch/Shell/MeHomePage.swift").readText()
+        // 设置及所有子页（联系/账号信息/创作者设置/登录与安全）与编辑资料同一套 MeNavBar → MeGradientTopBar：页面底色 → 透明渐变。
+        assertTrue(kt.contains("MeGradientTopBar(title, contentWidthDp, onBack, ShellTone.page)"))
+        assertTrue(swift.contains("MeGradientTopBar(title: title, onBack: onBack, background: ShellTone.page)"))
+        assertTrue(kt.contains("internal fun MeGradientTopBar(title: String, contentWidthDp: Float, onBack: () -> Unit, background: Color)"))
+        assertTrue(swift.contains("struct MeGradientTopBar: View"))
+        // 不再是一块灰色实底：没有任何实色 header 背景；标题/返回钮行在 56 高顶栏内、返回钮贴左 16 与内容区左缩进一致。
+        val topKt = kt.substring(kt.indexOf("internal fun MeGradientTopBar("), kt.indexOf("/**\n * 通知页内部「通知消息行」组件"))
+        assertTrue(topKt.contains(".fillMaxWidth().height(d(56f)).padding(horizontal = d(16f))"))
+        assertTrue(topKt.contains("CircleIconButton("))
+        assertTrue(topKt.indexOf("CircleIconButton(") < topKt.indexOf("Text("))
+        assertTrue(topKt.contains("Modifier.weight(1f),"))
+        assertTrue(topKt.contains("textAlign = TextAlign.Center"))
+        assertFalse(topKt.contains("contentAlignment = Alignment.Center"))
+        val topSwift = swift.substring(swift.indexOf("struct MeGradientTopBar: View"), swift.indexOf("/// 通知页内部「通知消息行」组件"))
+        assertTrue(topSwift.contains(".padding(.horizontal, 16)"))
+        assertTrue(topSwift.contains(".frame(height: 56)"))
+        assertTrue(topSwift.contains("CircleIconButton(style: .Default, scale: 1, action: onBack) { CircleIconMark(kind: .Back) }"))
+        // 所有带标题的二级页都走 overlay 顶栏（在滚动内容之上），滚动列顶部留 56 占位（通知页正文自带 68）。
+        assertTrue(ktPage.contains("if (navTitle != null) {\n                Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding()) {"))
+        assertTrue(ktPage.contains("if (place == MePlace.Notice) MeNoticeTopBar(navTitle, width, navBack)\n                        else MeNavBar(navTitle, width, navBack)"))
+        assertTrue(ktPage.contains("if (navTitle != null && place != MePlace.Notice) {\n                    MePageWidth { width -> Spacer(Modifier.height(meDesignDp(56f, width).dp)) }"))
+        assertTrue(swiftPage.contains("if place != .root && place != .notice { Spacer().frame(height: 56) }"))
+        assertTrue(swiftPage.contains("if place == .notice {\n                        MeNoticeTopBar(title: navTitle, onBack: navBack)\n                    } else {\n                        MeNavBar(title: navTitle, onBack: navBack)\n                    }"))
+        // 旧的「静态栏 + 居中 358 框」实现已移除（返回钮不再落在 32）。
+        assertFalse(ktPage.contains("MePageWidth { width -> MeNavBar(navTitle, width, navBack) }"))
+        assertFalse(swiftPage.contains("if let navTitle {\n                    MeNavBar(title: navTitle, onBack: navBack)"))
     }
 
     private fun repoFile(relative: String): File {

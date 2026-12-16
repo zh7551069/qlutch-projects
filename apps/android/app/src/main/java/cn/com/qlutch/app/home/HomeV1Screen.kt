@@ -375,7 +375,7 @@ internal fun HomeV1Screen(
                                     .background(PublicTone.ghost),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                PublicIconMark(PublicIcon.Share, Modifier.size(d(24f)))
+                                PublicIconMark(PublicIcon.Share, Modifier.size(d(20f)))
                             }
                         },
                     ),
@@ -391,7 +391,7 @@ internal fun HomeV1Screen(
                                     .background(PublicTone.ghost),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                PublicIconMark(PublicIcon.Settings, Modifier.size(d(24f)))
+                                PublicIconMark(PublicIcon.Settings, Modifier.size(d(20f)))
                             }
                         },
                     ),

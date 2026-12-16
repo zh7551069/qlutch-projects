@@ -331,7 +331,8 @@ internal fun CircleIconButton(
     diameter: Float = 40f,
     scale: Float = 1f,
     showEdge: Boolean = true,
-    iconSize: Float = 24f,
+    // 圆形线性图标：外圆 Ø40 + 20 盒官方 Phosphor（可见笔画高约 12.5–16.4dp，约占圆钮 1/3～2/5；24 盒偏大）。
+    iconSize: Float = 20f,
     icon: @Composable () -> Unit,
 ) {
     val d = { px: Float -> designDp(px, scale) }

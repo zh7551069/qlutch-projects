@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
  * 旧实现直接搬 03 circle-icon Bridge 导出的碎片 svg，逐片按 width/viewWidth、height/viewHeight 非等比缩放描边，
  * 每片缩放比不同导致线宽忽粗忽细（Share 竖线横向压到 0.75×、Bell 铃舌 0.9×/1.0×，Edit 还有一段重复 path），
  * 看上去像手工描的、线条扭曲。现全部映射到官方 @phosphor-icons/core@2.1.1 regular（[PhosphorRegular]，256 网格，
- * 笔画 16 → 24 盒正好 1.5），并统一由公共 [CircleIconButton]（外圆 Ø40 + 24 盒图标）呈现，全局同一套尺寸。
+ * 笔画 16 → 24 盒为 1.5、20 盒为 1.25），并统一由公共 [CircleIconButton]（外圆 Ø40 + 20 盒图标，图标约占圆钮 1/3～2/5）呈现，全局同一套尺寸。
  */
 internal enum class CircleIconKind {
     Back, Close, Search, Bell, Settings, Edit, Share, More, Menu, Plus, Camera,

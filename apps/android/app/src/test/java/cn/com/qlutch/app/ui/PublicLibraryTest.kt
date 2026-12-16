@@ -271,8 +271,9 @@ class PublicLibraryTest {
         assertTrue(button.contains("CircleIconBadge"))
         assertTrue(button.contains("1.5f / diameter"))
         assertTrue(button.contains("diameter: Float = 40f"))
-        // 圆形线性图标统一尺寸：外圆 Ø40 + 24 盒官方 Phosphor（笔画 16/256 → 1.5，与圆环描边一致）。
-        assertTrue(button.contains("iconSize: Float = 24f"))
+        // 圆形线性图标统一尺寸：外圆 Ø40 + 20 盒官方 Phosphor（可见笔画高约 12.5–16.4dp，约占圆钮 1/3～2/5；24 盒偏大）。
+        assertTrue(button.contains("iconSize: Float = 20f"))
+        assertFalse(button.contains("iconSize: Float = 24f"))
         assertTrue(button.contains("modifier.size(d(diameter))"))
         assertTrue(button.contains("d(28f)"))
         assertTrue(button.contains("d(2f)"))
@@ -289,6 +290,7 @@ class PublicLibraryTest {
         assertTrue(library.contains("PublicIcon.Camera -> drawCircleIcon(CircleIconKind.Camera"))
         val ios = repoFile("apps/ios/Qlutch/UI/PublicLibrary.swift").readText()
         val iosButton = ios.substring(ios.indexOf("struct CircleIconButton"), ios.indexOf("struct SearchCapsule"))
+        assertTrue(iosButton.contains("var iconSize: CGFloat = 20"))
         assertTrue(iosButton.contains("Circle().strokeBorder(CircleIconEdge, lineWidth: 1.5 * scale)"))
         assertTrue(iosButton.contains("CircleIconBadge"))
         assertTrue(iosButton.contains(".offset(x: 28 * scale, y: 2 * scale)"))

@@ -90,22 +90,25 @@ struct MeHomePage: View {
     var body: some View {
         ZStack {
             VStack(spacing: 0) {
-                // 二级页页头固定在顶部（不随滚动内容滚动），只有内容区滚动。
-                if let navTitle {
-                    MeNavBar(title: navTitle, onBack: navBack)
-                }
+                // 二级页页头改为固定渐变顶栏（overlay 在 ZStack 里，见下），只有内容区滚动；滚动列顶部留 56 栏高占位。
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
+                        if place != .root && place != .notice { Spacer().frame(height: 56) }
                         bodyForPlace
                     }
                     .padding(.bottom, dockPad + (MeHomeRules.showsPlus(place) ? 72 : 12))
                 }
                 .background(place == .notice ? Color.white : ShellTone.page)
             }
-            // 通知页固定顶栏（参考附件）：叠在滚动内容之上，带顶部渐变透明背景；滚动列内以 68 占位（56 栏高 + 12）。
-            if place == .notice, let navTitle {
+            // 二级页固定渐变顶栏（参考附件）：叠在滚动内容之上，内容从顶栏下方滚过。
+            // 通知页 = 白底渐变；设置及所有子页、编辑资料 = 页面底色 ShellTone.page 渐变（返回钮均贴左 16，与内容区对齐）。
+            if let navTitle {
                 VStack(spacing: 0) {
-                    MeNoticeTopBar(title: navTitle, onBack: navBack)
+                    if place == .notice {
+                        MeNoticeTopBar(title: navTitle, onBack: navBack)
+                    } else {
+                        MeNavBar(title: navTitle, onBack: navBack)
+                    }
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -143,7 +146,6 @@ struct MeHomePage: View {
                 }
             }
         }
-        .environment(\.meNavBarHidden, place == .notice)
         .onChange(of: place) { _, _ in hidesDock = dockHidden }
         .onChange(of: sheet) { _, _ in hidesDock = dockHidden }
         .onChange(of: momentSheetFor) { _, _ in hidesDock = dockHidden }

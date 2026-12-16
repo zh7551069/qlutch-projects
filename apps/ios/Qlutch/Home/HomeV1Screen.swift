@@ -540,7 +540,7 @@ struct HomeV1Screen: View {
                     onClick: { ShareFlowCenter.shared.openInvite(); setDrawer(false) },
                     icon: AnyView(
                         PublicIconMark(icon: .Share)
-                            .frame(width: 24 * scale, height: 24 * scale)
+                            .frame(width: 20 * scale, height: 20 * scale)
                             .frame(width: 36 * scale, height: 36 * scale)
                             .background(PublicTone.ghost, in: Circle())
                     )
@@ -550,7 +550,7 @@ struct HomeV1Screen: View {
                     onClick: { setDrawer(false); onOpenSettings() },
                     icon: AnyView(
                         PublicIconMark(icon: .Settings)
-                            .frame(width: 24 * scale, height: 24 * scale)
+                            .frame(width: 20 * scale, height: 20 * scale)
                             .frame(width: 36 * scale, height: 36 * scale)
                             .background(PublicTone.ghost, in: Circle())
                     )

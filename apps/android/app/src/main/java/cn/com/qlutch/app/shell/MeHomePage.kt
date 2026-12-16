@@ -174,9 +174,6 @@ internal fun MeHomePage(
         // 通知页（附件版）：纯白底 + 顶部固定渐变 header（overlay），其余页保持 ShellTone.page。
         Box(Modifier.fillMaxSize().background(if (place == MePlace.Notice) Color.White else ShellTone.page)) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                if (navTitle != null && place != MePlace.Notice) {
-                    MePageWidth { width -> MeNavBar(navTitle, width, navBack) }
-                }
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -184,6 +181,10 @@ internal fun MeHomePage(
                         .verticalScroll(rememberScrollState())
                         .padding(bottom = dockPad + if (MeHomeRules.showsPlus(place)) 88.dp else 24.dp),
                 ) {
+                // 二级页固定渐变顶栏（overlay）在滚动列内的占位：56 栏高（通知页正文自带 68 = 56 + 12 渐隐区）。
+                if (navTitle != null && place != MePlace.Notice) {
+                    MePageWidth { width -> Spacer(Modifier.height(meDesignDp(56f, width).dp)) }
+                }
                 when (place) {
                     MePlace.Root -> RootBody(
                         account = account,
@@ -328,10 +329,14 @@ internal fun MeHomePage(
                     },
                 )
             }
-            // 通知页固定顶栏（参考附件）：叠在滚动内容之上，带顶部渐变透明背景；滚动列内以 68 占位（56 栏高 + 12）。
-            if (place == MePlace.Notice && navTitle != null) {
+            // 二级页固定渐变顶栏（参考附件）：叠在滚动内容之上，内容从顶栏下方滚过。
+            // 通知页 = 白底渐变；设置及所有子页、编辑资料 = 页面底色 ShellTone.page 渐变（返回钮均贴左 16，与内容区对齐）。
+            if (navTitle != null) {
                 Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding()) {
-                    MePageWidth { width -> MeNoticeTopBar(navTitle, width, navBack) }
+                    MePageWidth { width ->
+                        if (place == MePlace.Notice) MeNoticeTopBar(navTitle, width, navBack)
+                        else MeNavBar(navTitle, width, navBack)
+                    }
                 }
             }
             // 公共组件 MomentReactionSheet：贴页面根部渲染，全屏遮罩 + 固定底部浮动弹框。

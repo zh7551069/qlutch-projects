@@ -5,7 +5,7 @@ import UIKit
 /// These views multiply design pixels by that factor and do not read the screen.
 ///
 /// Written API matches Android `PublicLibrary` / `PublicCards`:
-/// CircleIconStyle Default/Ghost, CircleIconButton (iconSize default 18, showEdge default true on Default;
+/// CircleIconStyle Default/Ghost, CircleIconButton (iconSize default 20, showEdge default true on Default;
 /// Default edge is an inset 1.5 stroke #E6E7E9 with no drop shadow; badge is 8×8 at left 28 top 2,
 /// fill #FF3B30 with a white 1.5 stroke),
 /// SearchCapsule (width default 318, height Size44 or Size52, showEdge default true; clear control only when text is non-empty;
@@ -189,7 +189,8 @@ struct CircleIconButton<Icon: View>: View {
     var diameter: CGFloat = 40
     var scale: CGFloat = 1
     var showEdge = true
-    var iconSize: CGFloat = 24
+    // 圆形线性图标：外圆 Ø40 + 20 盒官方 Phosphor（可见笔画高约 12.5–16.4dp，约占圆钮 1/3～2/5；24 盒偏大）。
+    var iconSize: CGFloat = 20
     let action: () -> Void
     @ViewBuilder var icon: () -> Icon
 

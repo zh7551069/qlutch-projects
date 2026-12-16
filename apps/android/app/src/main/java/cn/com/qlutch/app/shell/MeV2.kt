@@ -242,20 +242,14 @@ internal fun MeIconMark(icon: MeIcon, tint: Color, modifier: Modifier = Modifier
 }
 
 /**
- * 二级页导航：直接复用公共 [PageTopBar]（56 高、358 宽：左 Ghost 40 圆返回钮 = CircleIconMark(Back)，
- * 17 bold 标题居中）。原先自建的 MeNavBar 与公共件同规格，属于重复造轮子。
+ * 二级页固定顶栏（设置及所有子页、编辑资料）：与通知页顶栏同一套 [MeGradientTopBar]——通栏布局，
+ * 返回钮（公共 [CircleIconButton] + [CircleIconStyle.Default] + [CircleIconMark] Back）贴页面左缘 16，
+ * 与内容区左缩进（16）对齐（旧版 PageTopBar 居中在 358 框里，返回钮左缘落在 32，比内容偏右 16）；
+ * 17 bold 标题整页水平居中；背景为页面底色 [ShellTone.page] → 透明的竖向渐变（底部多留 10 渐隐区），叠在滚动内容之上。
  */
 @Composable
 internal fun MeNavBar(title: String, contentWidthDp: Float, onBack: () -> Unit) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        PageTopBar(
-            title = title,
-            onLeadingClick = onBack,
-            // 左上角返回钮用全工程共用的圆形返回样式（CircleIconStyle.Default：白底 + 1.5 环，同 BackButton/其它页面），不再用 Ghost 灰底。
-            leadingStyle = CircleIconStyle.Default,
-            scale = meDesignDp(1f, contentWidthDp),
-        )
-    }
+    MeGradientTopBar(title, contentWidthDp, onBack, ShellTone.page)
 }
 
 /** 白卡容器：r20（方案卡 r24 由参数控制）+ 微阴影 0 1px 0 rgba(15,23,42,0.03)。 */
@@ -737,19 +731,26 @@ internal val meNoticeDemoItems = listOf(
     MeNoticeItem(MeNoticeState.FriendMessage, name = "阿哲", note = "你复习到第 3 节了吗？", time = "1 天前", avatar = PublicRaster.Panda),
 )
 
-/**
- * 通知页固定顶栏（参考附件）：几何对齐公共 [PageTopBar]（56 高、horizontal 16、左 40 圆返回钮 = [CircleIconStyle.Default]
- * 的 [CircleIconMark] Back、17 bold 标题居中），但按附件校准——通栏布局，返回钮贴页面左缘 16（中心 36），
- * 标题在整页水平居中；背景为顶部白 → 透明的竖向渐变（底部多留 10 渐隐区），内容可从其下方滚过。
- */
+/** 通知页固定顶栏（参考附件）：白底渐变（[Color.White] → 透明）。 */
 @Composable
 internal fun MeNoticeTopBar(title: String, contentWidthDp: Float, onBack: () -> Unit) {
+    MeGradientTopBar(title, contentWidthDp, onBack, Color.White)
+}
+
+/**
+ * 二级页固定渐变顶栏（通知页 / 设置及所有子页 / 编辑资料共用）：通栏布局（56 高、horizontal 16），
+ * 左 40 圆返回钮 = 公共 [CircleIconButton]（[CircleIconStyle.Default]）+ [CircleIconMark] Back，贴页面左缘 16（与内容区左缩进一致，
+ * 旧版居中在 358 框里落在 32）；17 bold 标题在整页水平居中（右侧 40 占位配平）；背景为 [background] → 透明的竖向渐变
+ * （底部多留 10 渐隐区），叠在滚动内容之上，内容从下方滚过并渐隐。
+ */
+@Composable
+internal fun MeGradientTopBar(title: String, contentWidthDp: Float, onBack: () -> Unit, background: Color) {
     val scale = meDesignDp(1f, contentWidthDp)
     fun d(px: Float) = meDesignDp(px, contentWidthDp).dp
     Box(
         Modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0f))))
+            .background(Brush.verticalGradient(listOf(background, background.copy(alpha = 0f))))
             .padding(bottom = 10.dp),
     ) {
         Row(
@@ -804,7 +805,7 @@ internal fun MeNoticeRow(
                     Modifier.requiredSize(px(36f)).clip(CircleShape).background(Color(0xFFF1F4F9)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    PublicIconMark(PublicIcon.Bell, Modifier.requiredSize(px(24f)), MeV2Tone.noticeInk)
+                    PublicIconMark(PublicIcon.Bell, Modifier.requiredSize(px(20f)), MeV2Tone.noticeInk)
                 }
             } else {
                 PublicRasterImage(item.avatar, Modifier.requiredSize(px(36f)).clip(CircleShape))

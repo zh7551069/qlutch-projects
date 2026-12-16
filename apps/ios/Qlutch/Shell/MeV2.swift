@@ -119,27 +119,16 @@ extension View {
             .shadow(color: Color(meHex: 0x0F172A, alpha: 0.03), radius: 0, x: 0, y: 1)
     }
 }
-/// 二级页导航：直接复用公共 PageTopBar（56 高 / 358 宽：左 40 圆返回钮 = 共用 Default 样式 CircleIconMark(.Back)，
-/// 17 bold 标题居中）。原先自建的 MeNavBar 与公共件同规格，属于重复造轮子。
+/// 二级页固定顶栏（设置及所有子页、编辑资料）：与通知页顶栏同一套 MeGradientTopBar——通栏布局，
+/// 返回钮（公共 CircleIconButton + .Default + CircleIconMark(.Back)）贴页面左缘 16，与内容区左缩进（16）对齐
+/// （旧版 PageTopBar 居中在 358 框里，返回钮左缘落在 32，比内容偏右 16）；17 bold 标题整页水平居中；
+/// 背景为页面底色 ShellTone.page → 透明的竖向渐变（底部多留 10 渐隐区），叠在滚动内容之上。
 struct MeNavBar: View {
     let title: String
     let onBack: () -> Void
-    /// 通知页改用固定渐变顶栏 MeNoticeTopBar（overlay 在滚动内容之上），此时隐藏常规 MeNavBar。
-    @Environment(\.meNavBarHidden) private var hidden
 
     var body: some View {
-        if !hidden {
-            // 左上角返回钮用全工程共用的圆形返回样式（.Default：白底 + 1.5 环，同 BackButton/其它页面），不再用 Ghost 灰底。
-            PageTopBar(title: title, leadingStyle: .Default, onLeadingClick: onBack)
-        }
-    }
-}
-
-private struct MeNavBarHiddenKey: EnvironmentKey { static let defaultValue = false }
-extension EnvironmentValues {
-    var meNavBarHidden: Bool {
-        get { self[MeNavBarHiddenKey.self] }
-        set { self[MeNavBarHiddenKey.self] = newValue }
+        MeGradientTopBar(title: title, onBack: onBack, background: ShellTone.page)
     }
 }
 
@@ -167,12 +156,24 @@ let meNoticeDemoItems: [MeNoticeItem] = [
     MeNoticeItem(state: .friendMessage, name: "阿哲", note: "你复习到第 3 节了吗？", time: "1 天前", avatar: .panda),
 ]
 
-/// 通知页固定顶栏（参考附件）：几何对齐公共 PageTopBar（56 高、horizontal 16、左 40 圆返回钮 = CircleIconStyle.Default
-/// 的 CircleIconMark Back、17 bold 标题居中），但按附件校准——通栏布局，返回钮贴页面左缘 16（中心 36），
-/// 标题在整页水平居中；背景为顶部白 → 透明的竖向渐变（底部多留 10 渐隐区），内容可从其下方滚过。
+/// 通知页固定顶栏（参考附件）：白底渐变（Color.white → 透明）。
 struct MeNoticeTopBar: View {
     let title: String
     let onBack: () -> Void
+
+    var body: some View {
+        MeGradientTopBar(title: title, onBack: onBack, background: Color.white)
+    }
+}
+
+/// 二级页固定渐变顶栏（通知页 / 设置及所有子页 / 编辑资料共用）：通栏布局（56 高、horizontal 16），
+/// 左 40 圆返回钮 = 公共 CircleIconButton（.Default）+ CircleIconMark(.Back)，贴页面左缘 16（与内容区左缩进一致，
+/// 旧版居中在 358 框里落在 32）；17 bold 标题在整页水平居中（右侧 40 占位配平）；背景为 background → 透明的竖向渐变
+/// （底部多留 10 渐隐区），叠在滚动内容之上，内容从下方滚过并渐隐。
+struct MeGradientTopBar: View {
+    let title: String
+    let onBack: () -> Void
+    let background: Color
 
     var body: some View {
         HStack(spacing: 8) {
@@ -189,7 +190,7 @@ struct MeNoticeTopBar: View {
         .frame(maxWidth: .infinity)
         .padding(.bottom, 10)
         .background(
-            LinearGradient(colors: [Color.white, Color.white.opacity(0)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [background, background.opacity(0)], startPoint: .top, endPoint: .bottom)
         )
     }
 }
@@ -239,7 +240,7 @@ struct MeNoticeRow: View {
             ZStack {
                 Circle().fill(Color(meHex: 0xF1F4F9))
                 PublicIconMark(icon: .Bell, tint: MeV2Tone.noticeInk)
-                    .frame(width: 24, height: 24)
+                    .frame(width: 20, height: 20)
             }
             .frame(width: 36, height: 36)
         } else {
