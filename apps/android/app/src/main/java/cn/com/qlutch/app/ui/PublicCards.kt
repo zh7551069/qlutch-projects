@@ -1285,3 +1285,87 @@ private fun PackMoreDots(
         drawCircle(tint, radius = r, center = Offset(cx, cy + gap))
     }
 }
+
+/**
+ * 好友挑战 · 主动发起卡（参考首页「Challenge friends」首卡，附件实测）：
+ * 白卡 292×161 r24；上排头像 50.1（右下在线绿点 Ø11）+ 姓名 16 bold / 学校 15 muted / 知识包 15 muted；
+ * 底部 [开打] 描边胶囊（摇杆图标，211.4×40.24）+ [挥手] 圆钮 Ø40.24，间距 8.4，内边距 左右 16 / 上 24 / 下 16。
+ */
+@Composable
+internal fun ChallengeFriendCard(
+    name: String,
+    school: String,
+    packName: String,
+    onCta: () -> Unit,
+    onWave: () -> Unit,
+    avatar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    online: Boolean = true,
+    ctaLabel: String = "开打",
+    scale: Float = 1f,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    val shape = RoundedCornerShape(d(24f))
+    Box(
+        modifier
+            .width(d(292f))
+            .height(d(161f))
+            .bridgeCardShadow(shape, scale)
+            .clip(shape)
+            .background(PublicTone.white),
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(start = d(16f), end = d(16f), top = d(24f), bottom = d(16f)),
+        ) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(d(12f))) {
+                Box(Modifier.size(d(50.1f))) {
+                    Box(Modifier.fillMaxSize().clip(CircleShape)) { avatar() }
+                    if (online) {
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(d(11f))
+                                .clip(CircleShape)
+                                .background(PublicTone.green)
+                                .border(d(1.5f), PublicTone.white, CircleShape),
+                        )
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(2f))) {
+                    Text(name, style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(school, style = publicText(15f * scale, PublicTone.muted, PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(packName, style = publicText(15f * scale, PublicTone.muted, PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8.4f))) {
+                ActionButton(
+                    type = ActionButtonType.Secondary,
+                    label = ctaLabel,
+                    onClick = onCta,
+                    scale = scale,
+                    widthPx = 211.4f,
+                    showEdge = true,
+                    heightPx = 40.24f,
+                    icon = { PublicRasterImage(PublicRaster.Joystick, Modifier.fillMaxSize()) },
+                )
+                Box(
+                    Modifier
+                        .size(d(40.24f))
+                        .clip(CircleShape)
+                        .background(PublicTone.white)
+                        .border(d(1.5f), PublicTone.line, CircleShape)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onWave,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PublicRasterImage(PublicRaster.WaveHand, Modifier.size(d(24f)))
+                }
+            }
+        }
+    }
+}

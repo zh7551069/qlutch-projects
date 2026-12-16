@@ -46,10 +46,11 @@ struct HomeV1Screen: View {
                 )
                 .frame(maxWidth: .infinity)
             }
-            // 顶部资源芯片栏（含左上角打开侧边栏按钮）固定在顶部，不随页面滚动而消失。
+            // 顶部资源芯片栏（含左上角打开侧边栏按钮）固定在顶部，不随页面滚动而消失；背景为渐变透明（顶部实色→底部透明）。
             topBand(scale)
                 .frame(width: frame)
-                .background(HomeV1Tone.page)
+                .padding(.bottom, 10 * scale)
+                .background(LinearGradient(colors: [HomeV1Tone.page, HomeV1Tone.page.opacity(0)], startPoint: .top, endPoint: .bottom))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             // 悬浮球固定右下角，不随内容滚动；悬在底部 Tab 上方留白处。
             fab
@@ -119,25 +120,39 @@ struct HomeV1Screen: View {
                     gap(13, s)
                     slideRow(HomeV1Spec.continueRow, HomeV1Spec.continueGap, s) {
                         ForEach(Array(continues.enumerated()), id: \.offset) { _, slide in
-                            mediaCard(HomeV1Spec.continueCardW, HomeV1Spec.continueCardH, 16, 50.5, 50.5, 8, 6, slide, s)
+                            continueCard(slide, s)
                         }
                     }
                 }
                 gap(continues.isEmpty ? 22.0 : 20.0, s)
-                section("好友挑战", s, trailing: false) {}
+                section("好友挑战", s) { raise(HomeV1Copy.seeAll)}
                 gap(20, s)
-                ChallengeCard(
-                    name: "Kin-Ho",
-                    packName: "金字塔原理",
-                    badgeLabel: "挑战者",
-                    mode: .Online,
-                    progressValue: HomeV1Spec.progressFill / HomeV1Spec.challengeW,
-                    scale: s,
-                    onCta: { raise(HomeV1Copy.join) }
-                ) {
-                    HomeV1Image(name: HomeV1Art.squirrel, crop: true)
+                // 两张卡横滑：① 主动向好友发起挑战（公共组件 ChallengeFriendCard）② 好友发来的挑战邀请（ChallengeCard Online，左上角紫色角标）。
+                slideRow(HomeV1Spec.challengeSlideRowH, HomeV1Spec.challengeSlideGap, s) {
+                    ChallengeFriendCard(
+                        name: "Winston Young",
+                        school: "King George V School (KGV)",
+                        packName: "金字塔原理",
+                        online: true,
+                        ctaLabel: "开打",
+                        scale: s,
+                        onCta: { raise(HomeV1Copy.join) },
+                        onWave: { raise(HomeV1Copy.join) }
+                    ) {
+                        HomeV1Image(name: HomeV1Art.squirrel, crop: true)
+                    }
+                    ChallengeCard(
+                        name: "Kin-Ho",
+                        packName: "金字塔原理",
+                        badgeLabel: "挑战者",
+                        mode: .Online,
+                        progressValue: HomeV1Spec.progressFill / HomeV1Spec.challengeW,
+                        scale: s,
+                        onCta: { raise(HomeV1Copy.join) }
+                    ) {
+                        HomeV1Image(name: HomeV1Art.squirrel, crop: true)
+                    }
                 }
-                .padding(.leading, HomeV1Spec.pad * s)
                 gap(20, s)
                 section("学校排行榜", s, trailing: false) {}
                 gap(22, s)
@@ -179,7 +194,7 @@ struct HomeV1Screen: View {
     }
 
     private var continues: [HomeV1Slide] {
-        live.continues.map { HomeV1Slide(title: $0.title, meta: $0.activity, image: HomeV1Art.cover) }
+        live.continues.map { HomeV1Slide(title: $0.title, meta: $0.activity, image: HomeV1Art.cover, percent: $0.percent) }
     }
 
     private var talks: [HomeV1Slide] {
@@ -318,6 +333,29 @@ struct HomeV1Screen: View {
         }
         .frame(height: height * s)
         .clipped()
+    }
+
+    /// 「接着学」卡片（参考附件）：白卡 291.3×82.6 r24，左侧立体进度环（公共 FacetedProgressRing，Ø58 盒 → 渲染≈50，带 % 标签），标题 16 + 副标 14。
+    private func continueCard(_ slide: HomeV1Slide, _ s: CGFloat) -> some View {
+        HStack(spacing: 9.5 * s) {
+            FacetedProgressRing(size: HomeV1Spec.continueRing * s, progress: slide.percent)
+            if !slide.title.isEmpty || !slide.meta.isEmpty {
+                VStack(alignment: .leading, spacing: 4 * s) {
+                    if !slide.title.isEmpty {
+                        Text(slide.title).font(qlutchFont("NotoSansSC-SemiBold", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
+                    }
+                    if !slide.meta.isEmpty {
+                        Text(slide.meta).font(qlutchFont("NotoSansSC-Regular", 14 * s)).foregroundStyle(HomeV1Tone.meta).lineLimit(1)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.leading, 12 * s)
+        .padding(.trailing, 14 * s)
+        .frame(width: HomeV1Spec.continueCardW * s, height: HomeV1Spec.continueCardH * s)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * s))
+        .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
     }
 
     private func mediaCard(_ w: CGFloat, _ h: CGFloat, _ pad: CGFloat, _ imageW: CGFloat, _ imageH: CGFloat, _ radius: CGFloat, _ textGap: CGFloat, _ slide: HomeV1Slide, _ s: CGFloat) -> some View {
@@ -566,6 +604,7 @@ private struct HomeV1Slide {
     var title: String
     var meta: String
     var image: String
+    var percent: Int = 0
 }
 
 private struct HomeV1Pack {
@@ -597,6 +636,8 @@ enum HomeV1Spec {
     static let plusIcon: CGFloat = 20
     static let continueCardW: CGFloat = 291.3
     static let continueCardH: CGFloat = 82.6
+    /// 接着学卡左侧立体进度环的绘制盒（faceted 环占盒 ~0.859 → 渲染外径 ≈50）。
+    static let continueRing: CGFloat = 58
     static let continueRow: CGFloat = 102
     static let continueGap: CGFloat = 8.7
     static let hotCardW: CGFloat = 289.4
@@ -609,6 +650,9 @@ enum HomeV1Spec {
     static let recentGap: CGFloat = 8
     static let challengeW: CGFloat = 292
     static let challengeH: CGFloat = 139
+    /// 好友挑战横滑行：主动挑战卡 292×161（附件实测），卡间距 8.4，行高 161。
+    static let challengeSlideRowH: CGFloat = 161
+    static let challengeSlideGap: CGFloat = 8.4
     static let challengeRow: CGFloat = 138.7
     static let challengePadTop: CGFloat = 24.42
     static let badgeH: CGFloat = 20.12

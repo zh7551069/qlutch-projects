@@ -333,10 +333,11 @@ struct LiveChip: View {
     }
 }
 
-/// 冷却/连击芯片：与首页一致（StreakZero = 灰火焰），不再用 torch 覆盖。
+/// 连续学习芯片（知识包首页）：图标与首页一致（火焰/灰火焰），右侧显示数字（默认 0），数据走本地连胜记录。
 struct CooldownChip: View {
+    var streak: Int = 0
     var body: some View {
-        ResourceChip(kind: .StreakZero, value: "", action: {})
+        ResourceChip(kind: streak > 0 ? .Streak : .StreakZero, value: "\(streak)", action: {})
             .accessibilityLabel("冷却")
     }
 }

@@ -29,6 +29,8 @@ internal object HomeV1Spec {
     const val CONTINUE_CARD_H = 82.6f
     const val CONTINUE_ROW_H = 102f
     const val CONTINUE_GAP = 8.7f
+    /** 接着学卡左侧立体进度环的绘制盒（faceted 环占盒 ~0.859 → 渲染外径 ≈50）。 */
+    const val CONTINUE_RING = 58f
 
     const val HOT_CARD_W = 289.4f
     const val HOT_CARD_H = 110.5f
@@ -43,6 +45,9 @@ internal object HomeV1Spec {
     const val CHALLENGE_W = 292f
     const val CHALLENGE_H = 139f
     const val CHALLENGE_ROW_H = 138.7f
+    /** 好友挑战横滑行：主动挑战卡 292×161（附件实测），卡间距 8.4，行高 161。 */
+    const val CHALLENGE_SLIDE_ROW_H = 161f
+    const val CHALLENGE_SLIDE_GAP = 8.4f
     const val CHALLENGE_PAD_TOP = 24.42f
     const val BADGE_H = 20.12f
     const val BADGE_W = 65f

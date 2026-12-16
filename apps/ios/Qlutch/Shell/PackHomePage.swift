@@ -45,6 +45,7 @@ struct PackHomePage: View {
         TopToastCenter.shared.showCapsule(text)
     }
 
+    @State private var streak = 0
     @State private var loadedMine: [DemoDeck] = []
     @State private var publicRows: [DemoDeck] = []
     @State private var officialRows: [DemoDeck] = []
@@ -72,10 +73,11 @@ struct PackHomePage: View {
                 }
                 .padding(.bottom, tab == .mine ? 180 : 120)
             }
-            // 顶部标题栏 + 资源芯片（火焰/摇杆）固定在顶部，不随页面滚动（滚动列内保留同款占位保持原布局）。
+            // 顶部标题栏 + 资源芯片（火焰/摇杆）固定在顶部，不随页面滚动；背景为渐变透明（顶部实色→底部透明）。
             header
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(ShellTone.page)
+                .padding(.bottom, 10)
+                .background(LinearGradient(colors: [ShellTone.page, ShellTone.page.opacity(0)], startPoint: .top, endPoint: .bottom))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             if tab == .mine && overlay != .search {
                 PageFab { open(.plus) }.padding(.trailing, 16).padding(.bottom, 120)
@@ -84,6 +86,7 @@ struct PackHomePage: View {
             if !notice.isEmpty { PendingToast(message: notice).padding(.bottom, 130) }
         }
         .task(id: "\(accessToken)|\(levelId)|\(subjectId)|\(schoolId)") { await reload() }
+        .task(id: accessToken) { streak = SavedStreak.read(accessToken: accessToken) }
     }
 
     private func pending() { raise(ShellCopy.notStarted)}
@@ -127,7 +130,7 @@ struct PackHomePage: View {
                 Text(subject == "生物" && tab == .publicTab ? "生物" : ShellCopy.packTitle)
                     .font(qlutchFont("NotoSansSC-SemiBold", 26)).foregroundStyle(ShellTone.ink)
                 Spacer()
-                CooldownChip()
+                CooldownChip(streak: streak)
                 LiveChip(label: "Live", action: onLive)
                 IconButton(mark: "⌕") {
                     if tab == .mine { keyboard = true; open(.search) } else { raise(ShellCopy.pending)}

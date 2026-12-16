@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -105,13 +106,14 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
                 onAddReaction = { reactionSheetFor = it },
             )
         }
-        // 顶部资源芯片固定在顶部，不随页面滚动（滚动列内保留同款占位保持原布局）。
+        // 顶部资源芯片固定在顶部，不随页面滚动（滚动列内保留同款占位保持原布局）；背景为渐变透明（顶部实色→底部透明）。
         Box(
             Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(ShellTone.page, ShellTone.page.copy(alpha = 0f))))
                 .statusBarsPadding()
-                .background(ShellTone.page),
+                .padding(bottom = 10.dp),
         ) {
             ChipRow(coins, streak) { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
         }

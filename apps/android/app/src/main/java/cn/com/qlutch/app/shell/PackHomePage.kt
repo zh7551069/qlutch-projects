@@ -32,7 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -40,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.com.qlutch.app.home.HomeArt
 import cn.com.qlutch.app.home.HomeDockMetrics
+import cn.com.qlutch.app.home.SavedStreak
 import cn.com.qlutch.app.home.MyPackCard
 import cn.com.qlutch.app.home.examPointLabel
 import cn.com.qlutch.app.home.tabScale
@@ -127,6 +130,8 @@ internal fun PackHomePage(
             notice = text
             cn.com.qlutch.app.ui.showCapsule(text)
         }
+    val context = LocalContext.current
+    var streak by remember { mutableStateOf(0) }
     var mine by remember { mutableStateOf<List<DemoDeck>>(emptyList()) }
     var publicRows by remember { mutableStateOf<List<DemoDeck>>(emptyList()) }
     var officialRows by remember { mutableStateOf<List<DemoDeck>>(emptyList()) }
@@ -159,6 +164,7 @@ internal fun PackHomePage(
     }
 
     LaunchedEffect(accessToken, levelId, subjectId, schoolId) { reload() }
+    LaunchedEffect(accessToken) { streak = SavedStreak.read(context, accessToken) }
 
     fun notStarted() {
         flash(ShellCopy.notStarted)
@@ -200,7 +206,7 @@ internal fun PackHomePage(
                     Text("取消", color = ShellTone.brand, fontFamily = shellSemi, fontSize = 15.sp, modifier = rememberQuietClick { query = ""; open(PackOverlay.None) }.padding(start = 12.dp))
                 }
             } else {
-                Header(if (subject == "生物" && tab == PackTab.Public) "生物" else ShellCopy.packTitle, onLive) {
+                Header(if (subject == "生物" && tab == PackTab.Public) "生物" else ShellCopy.packTitle, streak, onLive) {
                     if (tab == PackTab.Mine) {
                         keyboard = true
                         open(PackOverlay.Search)
@@ -265,8 +271,9 @@ internal fun PackHomePage(
             Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(ShellTone.page, ShellTone.page.copy(alpha = 0f))))
                 .statusBarsPadding()
-                .background(ShellTone.page),
+                .padding(bottom = 10.dp),
         ) {
             if (overlay == PackOverlay.Search && tab == PackTab.Mine) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -274,7 +281,7 @@ internal fun PackHomePage(
                     Text("取消", color = ShellTone.brand, fontFamily = shellSemi, fontSize = 15.sp, modifier = rememberQuietClick { query = ""; open(PackOverlay.None) }.padding(start = 12.dp))
                 }
             } else {
-                Header(if (subject == "生物" && tab == PackTab.Public) "生物" else ShellCopy.packTitle, onLive) {
+                Header(if (subject == "生物" && tab == PackTab.Public) "生物" else ShellCopy.packTitle, streak, onLive) {
                     if (tab == PackTab.Mine) {
                         keyboard = true
                         open(PackOverlay.Search)
@@ -387,10 +394,10 @@ internal fun PackHomePage(
 }
 
 @Composable
-private fun Header(title: String, onLive: () -> Unit, onSearch: () -> Unit) {
+private fun Header(title: String, streak: Int, onLive: () -> Unit, onSearch: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 26.sp, modifier = Modifier.weight(1f))
-        CooldownChip()
+        CooldownChip(streak)
         Spacer(Modifier.size(8.dp))
         LiveChip("Live", onLive)
         Spacer(Modifier.size(8.dp))

@@ -418,12 +418,12 @@ internal fun LiveChip(label: String, onClick: () -> Unit) {
     )
 }
 
-/** Cooldown has no OpenAPI field. The chip stays, and the number stays empty. 图标与首页一致（StreakZero = 灰火焰），不再用 torch 覆盖。 */
+/** 连续学习芯片（知识包首页）：图标与首页一致（火焰/灰火焰），右侧显示数字（默认 0），数据走本地连胜记录。 */
 @Composable
-internal fun CooldownChip() {
+internal fun CooldownChip(streak: Int = 0) {
     ResourceChip(
-        kind = ResourceChipKind.StreakZero,
-        value = "",
+        kind = if (streak > 0) ResourceChipKind.Streak else ResourceChipKind.StreakZero,
+        value = streak.toString(),
         onClick = {},
     )
 }

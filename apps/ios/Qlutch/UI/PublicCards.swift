@@ -971,3 +971,71 @@ private struct PackMoreDots: View {
         }
     }
 }
+
+
+/// 好友挑战 · 主动发起卡（参考首页「Challenge friends」首卡，附件实测）：
+/// 白卡 292×161 r24；上排头像 50.1（右下在线绿点 Ø11）+ 姓名 16 bold / 学校 15 muted / 知识包 15 muted；
+/// 底部 [开打] 描边胶囊（摇杆图标，211.4×40.24）+ [挥手] 圆钮 Ø40.24，间距 8.4，内边距 左右 16 / 上 24 / 下 16。
+struct ChallengeFriendCard<Face: View>: View {
+    let name: String
+    let school: String
+    let packName: String
+    var online = true
+    var ctaLabel = "开打"
+    var scale: CGFloat = 1
+    let onCta: () -> Void
+    let onWave: () -> Void
+    @ViewBuilder var avatar: () -> Face
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 12 * scale) {
+                ZStack(alignment: .bottomTrailing) {
+                    avatar().frame(width: 50.1 * scale, height: 50.1 * scale).clipShape(Circle())
+                    if online {
+                        Circle().fill(PublicTone.green)
+                            .frame(width: 11 * scale, height: 11 * scale)
+                            .overlay(Circle().stroke(PublicTone.white, lineWidth: 1.5 * scale))
+                    }
+                }
+                VStack(alignment: .leading, spacing: 2 * scale) {
+                    Text(name).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
+                    Text(school).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
+                    Text(packName).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            Spacer(minLength: 0)
+            HStack(spacing: 8.4 * scale) {
+                ActionButton(
+                    type: .Secondary,
+                    label: ctaLabel,
+                    scale: scale,
+                    widthPx: 211.4,
+                    showEdge: true,
+                    heightPx: 40.24,
+                    action: onCta
+                ) {
+                    PublicRasterImage(asset: .joystick)
+                }
+                Button(action: onWave) {
+                    PublicRasterImage(asset: .waveHand)
+                        .frame(width: 24 * scale, height: 24 * scale)
+                        .frame(width: 40.24 * scale, height: 40.24 * scale)
+                        .background(PublicTone.white)
+                        .clipShape(Circle())
+                        .overlay(Circle().stroke(PublicTone.line, lineWidth: 1.5 * scale))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("招手")
+            }
+        }
+        .padding(.leading, 16 * scale)
+        .padding(.trailing, 16 * scale)
+        .padding(.top, 24 * scale)
+        .padding(.bottom, 16 * scale)
+        .frame(width: 292 * scale, height: 161 * scale, alignment: .topLeading)
+        .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 24 * scale))
+        .bridgeCardShadow(scale: scale)
+    }
+}

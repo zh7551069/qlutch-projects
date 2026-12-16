@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
@@ -78,6 +79,7 @@ import cn.com.qlutch.app.shell.ShellCopy
 import cn.com.qlutch.app.ui.ActionButton
 import cn.com.qlutch.app.ui.ActionButtonType
 import cn.com.qlutch.app.ui.ChallengeCard
+import cn.com.qlutch.app.ui.ChallengeFriendCard
 import cn.com.qlutch.app.ui.ChallengeMode
 import cn.com.qlutch.app.ui.CircleIconButton
 import cn.com.qlutch.app.ui.CircleIconKind
@@ -132,7 +134,7 @@ private const val LEARN_NOTE = "我想学入口已留，搜索结果页不在本
 private const val SEARCH_NOTE = "搜索入口已留，结果页不在本包"
 private const val JOIN_NOTE = "加入游戏只留入口，对局不在本包"
 
-private data class V1Slide(val title: String, val meta: String, val image: String, val id: String = "")
+private data class V1Slide(val title: String, val meta: String, val image: String, val id: String = "", val percent: Int = 0)
 
 private data class V1Pack(val id: String, val title: String, val meta: String, val bar: Color, val progressPercent: Int)
 
@@ -250,29 +252,43 @@ internal fun HomeV1Screen(
                         Gap(13f, scale)
                         SlideBand(HomeV1Spec.CONTINUE_ROW_H, HomeV1Spec.CONTINUE_GAP, scale, continues.size) { index ->
                             val slide = continues[index]
-                            MediaCard(HomeV1Spec.CONTINUE_CARD_W, HomeV1Spec.CONTINUE_CARD_H, 16f, 50.5f, 50.5f, 8f, 6f, slide, scale)
+                            ContinueSlideCard(slide, scale)
                         }
                     }
                     Gap(if (continues.isEmpty()) 22f else 20f, scale)
-                    SectionBand("好友挑战", scale, trailing = false) {}
+                    SectionBand("好友挑战", scale) { flash(SEE_ALL) }
                     Gap(20f, scale)
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(d(HomeV1Spec.CHALLENGE_ROW_H)),
-                        contentAlignment = Alignment.TopStart,
-                    ) {
-                        ChallengeCard(
-                            name = "Kin-Ho",
-                            packName = "金字塔原理",
-                            onCta = { flash(JOIN_NOTE) },
-                            mode = ChallengeMode.Online,
-                            progressValue = HomeV1Spec.PROGRESS_FILL / HomeV1Spec.CHALLENGE_W,
-                            badgeLabel = "挑战者",
-                            scale = scale,
-                            avatar = { HomeV1Asset(HomeV1Art.squirrel, Modifier.fillMaxSize(), crop = true) },
-                            modifier = Modifier.padding(start = d(HomeV1Spec.PAD)),
-                        )
+                    // 两张卡横滑：① 主动向好友发起挑战（公共组件 ChallengeFriendCard）② 好友发来的挑战邀请（ChallengeCard Online，左上角紫色角标）。
+                    SlideBand(
+                        HomeV1Spec.CHALLENGE_SLIDE_ROW_H,
+                        HomeV1Spec.CHALLENGE_SLIDE_GAP,
+                        scale,
+                        2,
+                    ) { index ->
+                        if (index == 0) {
+                            ChallengeFriendCard(
+                                name = "Winston Young",
+                                school = "King George V School (KGV)",
+                                packName = "金字塔原理",
+                                online = true,
+                                ctaLabel = "开打",
+                                onCta = { flash(JOIN_NOTE) },
+                                onWave = { flash(JOIN_NOTE) },
+                                scale = scale,
+                                avatar = { HomeV1Asset(HomeV1Art.squirrel, Modifier.fillMaxSize(), crop = true) },
+                            )
+                        } else {
+                            ChallengeCard(
+                                name = "Kin-Ho",
+                                packName = "金字塔原理",
+                                onCta = { flash(JOIN_NOTE) },
+                                mode = ChallengeMode.Online,
+                                progressValue = HomeV1Spec.PROGRESS_FILL / HomeV1Spec.CHALLENGE_W,
+                                badgeLabel = "挑战者",
+                                scale = scale,
+                                avatar = { HomeV1Asset(HomeV1Art.squirrel, Modifier.fillMaxSize(), crop = true) },
+                            )
+                        }
                     }
                     Gap(20f, scale)
                     SectionBand("学校排行榜", scale, trailing = false) {}
@@ -315,12 +331,13 @@ internal fun HomeV1Screen(
             }
             }
         }
-        // 顶部资源芯片栏（含左上角打开侧边栏按钮）固定在顶部，不随页面滚动而消失。
+        // 顶部资源芯片栏（含左上角打开侧边栏按钮）固定在顶部，不随页面滚动而消失；背景为渐变透明（顶部实色→底部透明）。
         Box(
             Modifier
                 .align(Alignment.TopCenter)
                 .width(d(HomeV1Spec.WIDTH))
-                .background(page),
+                .background(Brush.verticalGradient(listOf(page, page.copy(alpha = 0f))))
+                .padding(bottom = d(10f)),
         ) {
             TopBand(scale, coins, streak) { drawer = true }
         }
@@ -641,6 +658,37 @@ private fun SlideBand(
     }
 }
 
+/** 「接着学」卡片（参考附件）：白卡 291.3×82.6 r24，左侧立体进度环（公共 FacetedProgressRing，Ø58 盒 → 渲染≈50，带 % 标签），标题 16 + 副标 14。 */
+@Composable
+private fun ContinueSlideCard(slide: V1Slide, scale: Float) {
+    val d = { px: Float -> (px * scale).dp }
+    val shape = RoundedCornerShape(d(24f))
+    Row(
+        Modifier
+            .width(d(HomeV1Spec.CONTINUE_CARD_W))
+            .height(d(HomeV1Spec.CONTINUE_CARD_H))
+            .then(cardPlate(shape, scale))
+            .padding(start = d(12f), end = d(14f)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(d(9.5f)),
+    ) {
+        FacetedProgressRing(size = d(HomeV1Spec.CONTINUE_RING), progress = slide.percent)
+        if (slide.title.isNotEmpty() || slide.meta.isNotEmpty()) {
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(d(4f)),
+            ) {
+                if (slide.title.isNotEmpty()) {
+                    Text(slide.title, style = v1Type(16f, scale, ink, semi), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (slide.meta.isNotEmpty()) {
+                    Text(slide.meta, style = v1Type(14f, scale, meta, regular), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun MediaCard(
     widthPx: Float,
@@ -871,7 +919,7 @@ private fun decodeHomeV1(context: android.content.Context, name: String): ImageB
 }
 
 private fun continueSlides(view: HomePresentation): List<V1Slide> =
-    view.continues.map { V1Slide(it.title, it.activity, HomeV1Art.cover) }
+    view.continues.map { V1Slide(it.title, it.activity, HomeV1Art.cover, percent = it.percent) }
 
 private fun talkSlides(view: HomePresentation): List<V1Slide> =
     view.talks.map { V1Slide(it.title, it.whenLabel, HomeV1Art.chat) }
