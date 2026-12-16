@@ -268,7 +268,10 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 		wallet.FirstAnswerDay = day
 	}
 	// 打卡奖励卡：当天首次「答对」触发一次；不在完成页无条件再置位。
+	// 连续打卡天数仅在首次写入当日时更新（§5.1.1）。
 	if correctEvent && wallet.CheckInRewardDay != day {
+		prevRewardDay := wallet.CheckInRewardDay
+		wallet.CheckInStreakCount = nextCheckInStreakCount(prevRewardDay, day, wallet.CheckInStreakCount)
 		wallet.CheckInRewardDay = day
 		session.CheckIn = true
 		checkInJustNow = true
@@ -530,6 +533,9 @@ func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practi
 			"yellow_dropped": yellowDrop,
 			"combo_hit_3":    comboHit3,
 		},
+	}
+	if checkInJustNow || comboHit3 {
+		out["streak_day_count"] = streakDayCountForAnswerResponse(wallet, s.practiceDay())
 	}
 	if ledgers != nil {
 		out["ledger_entries"] = ledgers

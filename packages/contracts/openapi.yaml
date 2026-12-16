@@ -4108,6 +4108,10 @@ components:
           minimum: 0
         combo_hit_3:
           type: boolean
+        streak_day_count:
+          type: integer
+          minimum: 0
+          description: Continuous check-in day count when rewards_flags.check_in or combo_hit_3 is true.
         xp_total:
           type: integer
           minimum: 0

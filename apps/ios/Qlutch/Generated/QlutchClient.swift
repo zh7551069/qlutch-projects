@@ -938,6 +938,7 @@ public struct PracticeAnswerResponse: Codable, Sendable {
     public let combo: Int
     public let max_combo: Int
     public let combo_hit_3: Bool
+    public let streak_day_count: Int?
     public let xp_total: Int?
     public let experience: Int
     public let experience_delta: Int

@@ -112,6 +112,9 @@ enum PracticeRemote {
         }
         var rewards = PracticeRewardFlags.parse(from: call.data)
         if answer.combo_hit_3 { rewards.comboHit3 = true }
+        if rewards.streakDayCount == nil, let streak = answer.streak_day_count {
+            rewards.streakDayCount = Int(streak)
+        }
         return .success(PracticeAnswerBundle(answer: answer, rewards: rewards))
     }
 
@@ -202,14 +205,24 @@ private struct PracticeRewardFlags {
     var checkIn = false
     var yellowDropped = false
     var comboHit3 = false
+    var streakDayCount: Int? = nil
 
     static func parse(from data: Data) -> PracticeRewardFlags {
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return PracticeRewardFlags() }
         let flags = obj["rewards_flags"] as? [String: Any] ?? [:]
+        let streak: Int?
+        if let n = obj["streak_day_count"] as? Int {
+            streak = n
+        } else if let n = obj["streak_day_count"] as? NSNumber {
+            streak = n.intValue
+        } else {
+            streak = nil
+        }
         return PracticeRewardFlags(
             checkIn: flags["check_in"] as? Bool ?? false,
             yellowDropped: flags["yellow_dropped"] as? Bool ?? false,
-            comboHit3: flags["combo_hit_3"] as? Bool ?? false
+            comboHit3: flags["combo_hit_3"] as? Bool ?? false,
+            streakDayCount: streak
         )
     }
 }
@@ -262,6 +275,7 @@ struct PracticeFlow: View {
     @State private var rewardKind: PracticeRewardKind? = nil
     @State private var lastXpDelta = 0
     @State private var lastCoinsDelta = 0
+    @State private var lastStreakDayCount: Int? = nil
     @State private var motion: PracticeMotionKind? = nil
     @State private var pending = ""
     @State private var elapsed = 0
@@ -708,10 +722,11 @@ struct PracticeFlow: View {
 
     private var comboCard: some View {
         let kind = rewardKind ?? .combo3
-        // 交互流程：无全屏遮罩；偏下淡入上移 → 居中停留 → 上移淡出。小蓝鲸缺回包 streak_day_count，暂用小鸡。
-        return RewardCardHost(kind: kind, xpDelta: lastXpDelta, coinsDelta: lastCoinsDelta, reduceMotion: reduceMotion) {
+        // 打卡卡 / 3 连命中卡只采信服务端 streak_day_count；≥2 小蓝鲸，否则小鸡。黄心固定小鸡。禁止 SavedStreak。
+        return RewardCardHost(kind: kind, xpDelta: lastXpDelta, coinsDelta: lastCoinsDelta, streakDayCount: lastStreakDayCount, reduceMotion: reduceMotion) {
             comboOpen = false
             rewardKind = nil
+            lastStreakDayCount = nil
         }
     }
 
@@ -719,6 +734,7 @@ struct PracticeFlow: View {
         let kind: PracticeRewardKind
         let xpDelta: Int
         let coinsDelta: Int
+        let streakDayCount: Int?
         let reduceMotion: Bool
         let onClose: () -> Void
         @State private var offsetY: CGFloat = 36
@@ -740,11 +756,18 @@ struct PracticeFlow: View {
                         .background(Color(red: 1, green: 90/255, blue: 95/255), in: RoundedRectangle(cornerRadius: 24))
                 }
                 VStack(spacing: 8) {
-                    if let path = Bundle.main.path(forResource: "chick", ofType: "png", inDirectory: "PracticeRun"),
-                       let chick = UIImage(contentsOfFile: path) {
-                        Image(uiImage: chick).resizable().scaledToFit().frame(width: 148, height: 148)
+                    let useWhale = kind != .yellowBonus && (streakDayCount ?? 0) >= 2
+                    let assetName = useWhale ? "whale" : "chick"
+                    if let path = Bundle.main.path(forResource: assetName, ofType: "png", inDirectory: "PracticeRun"),
+                       let art = UIImage(contentsOfFile: path) {
+                        Image(uiImage: art).resizable().scaledToFit().frame(width: 148, height: 148)
                     }
-                    Text(kind == .combo3 ? "3 连命中" : "+1 天").font(qlutchFont("NotoSansSC-Bold", 28))
+                    let dayLabel: String = {
+                        if kind == .yellowBonus { return "+1 天" }
+                        if let streak = streakDayCount, streak >= 2 { return "+\(streak) 天" }
+                        return "+1 天"
+                    }()
+                    Text(dayLabel).font(qlutchFont("NotoSansSC-Bold", 28))
                     HStack(spacing: 8) {
                         if xpDelta != 0 {
                             Text("+\(xpDelta) 经验").font(qlutchFont("NotoSansSC-Bold", 13))
@@ -877,6 +900,7 @@ struct PracticeFlow: View {
             elapsed = answer.elapsed_ms
             lastXpDelta = answer.experience_delta
             lastCoinsDelta = answer.coins_delta
+            lastStreakDayCount = rewards.streakDayCount ?? answer.streak_day_count.map { Int($0) }
             if answer.correct {
                 PracticeSound.play("correct")
                 if answer.combo >= 2 { PracticeSound.play("combo") }

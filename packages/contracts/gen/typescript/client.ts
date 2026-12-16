@@ -781,6 +781,7 @@ export interface PracticeAnswerResponse {
   combo: number
   max_combo: number
   combo_hit_3: boolean
+  streak_day_count?: number
   xp_total?: number
   experience: number
   experience_delta: number

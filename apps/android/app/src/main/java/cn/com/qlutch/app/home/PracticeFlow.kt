@@ -133,6 +133,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     var rewardKind by remember { mutableStateOf<PracticeRewardKind?>(null) }
     var lastXpDelta by remember { mutableIntStateOf(0) }
     var lastCoinsDelta by remember { mutableIntStateOf(0) }
+    var lastStreakDayCount by remember { mutableStateOf<Int?>(null) }
     var motion by remember { mutableStateOf<PracticeMotionKind?>(null) }
     var pending by remember { mutableStateOf("") }
     var elapsed by remember { mutableLongStateOf(0L) }
@@ -289,6 +290,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 elapsed = answer.elapsed_ms
                                 lastXpDelta = answer.experience_delta.toInt()
                                 lastCoinsDelta = answer.coins_delta.toInt()
+                                lastStreakDayCount = rewards.streakDayCount ?: answer.streak_day_count?.toInt()
                                 if (answer.correct) {
                                     PracticeSound.play(context, "correct")
                                     if (answer.combo >= 2L) PracticeSound.play(context, "combo")
@@ -534,8 +536,9 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                 kind = rewardKind ?: PracticeRewardKind.Combo3,
                 xpDelta = lastXpDelta,
                 coinsDelta = lastCoinsDelta,
+                streakDayCount = lastStreakDayCount,
                 reduceMotion = reduceMotion,
-                onClose = { comboOpen = false; rewardKind = null },
+                onClose = { comboOpen = false; rewardKind = null; lastStreakDayCount = null },
             )
         }
         if (pending.isNotBlank()) {
@@ -1009,12 +1012,13 @@ private fun RewardCardOverlay(
     kind: PracticeRewardKind,
     xpDelta: Int,
     coinsDelta: Int,
+    streakDayCount: Int?,
     reduceMotion: Boolean,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
     // 交互流程：无全屏遮罩；从偏下淡入上移约 200ms → 居中停留约 0.6s → 上移淡出约 160ms。
-    // 回包 rewards_flags 仅有 check_in / yellow_dropped / combo_hit_3；无连续打卡天数，小蓝鲸暂不切换（缺 streak_day_count）。
+    // 打卡卡 / 3 连命中卡只采信服务端 streak_day_count；≥2 小蓝鲸，否则小鸡。黄心固定小鸡。禁止 SavedStreak。
     var phase by remember { mutableIntStateOf(0) }
     LaunchedEffect(kind, reduceMotion) {
         phase = 0
@@ -1045,12 +1049,19 @@ private fun RewardCardOverlay(
         val scale = min(maxWidth.value, 430f) / 390f
         fun d(v: Float) = (v * scale).dp
         fun spx(v: Float) = (v * scale).sp
-        val art = remember(kind) {
+        val useWhale = kind != PracticeRewardKind.YellowBonus && (streakDayCount ?: 0) >= 2
+        val art = remember(kind, useWhale) {
+            val asset = if (useWhale) "practice/whale.png" else "practice/chick.png"
             runCatching {
-                context.assets.open("practice/chick.png").use { stream ->
+                context.assets.open(asset).use { stream ->
                     android.graphics.BitmapFactory.decodeStream(stream)?.asImageBitmap()
                 }
             }.getOrNull()
+        }
+        val dayLabel = when {
+            kind == PracticeRewardKind.YellowBonus -> "+1 天"
+            (streakDayCount ?: 0) >= 2 -> "+${streakDayCount} 天"
+            else -> "+1 天"
         }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1083,11 +1094,7 @@ private fun RewardCardOverlay(
                     Image(art, contentDescription = null, modifier = Modifier.size(d(148f)), contentScale = ContentScale.Fit)
                 }
                 Text(
-                    when (kind) {
-                        PracticeRewardKind.CheckIn -> "+1 天"
-                        PracticeRewardKind.YellowBonus -> "+1 天"
-                        PracticeRewardKind.Combo3 -> "3 连命中"
-                    },
+                    dayLabel,
                     color = ink,
                     fontFamily = semi,
                     fontSize = spx(28f),

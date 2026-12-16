@@ -155,8 +155,9 @@ type economyWallet struct {
 	BlueHearts       int       `json:"blue_heart_inventory"`
 	HintInventory    int       `json:"hint_inventory"`
 	FirstAnswerDay   string    `json:"first_answer_day,omitempty"`
-	CheckInRewardDay string    `json:"check_in_reward_day,omitempty"`
-	SignupDay        string    `json:"signup_day,omitempty"`
+	CheckInRewardDay   string `json:"check_in_reward_day,omitempty"`
+	CheckInStreakCount int    `json:"check_in_streak_count,omitempty"`
+	SignupDay          string `json:"signup_day,omitempty"`
 }
 
 type ledgerEntry struct {

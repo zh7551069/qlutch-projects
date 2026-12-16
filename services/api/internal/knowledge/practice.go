@@ -18,6 +18,26 @@ func (s *Service) TestingSetClock(now func() time.Time) {
 	s.mu.Unlock()
 }
 
+// TestingSeedCheckInState sets check-in reward day and streak for practice streak tests.
+func (s *Service) TestingSeedCheckInState(ctx context.Context, userID, rewardDay string, streak int) error {
+	if s == nil {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	day := s.practiceDay()
+	wallet, err := s.store.GetEconomyWallet(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if wallet == nil {
+		wallet = &economyWallet{UserID: userID, SignupDay: day, FocusDay: day, FocusUpdatedAt: s.now()}
+	}
+	wallet.CheckInRewardDay = rewardDay
+	wallet.CheckInStreakCount = streak
+	return s.store.SaveEconomyWallet(ctx, *wallet)
+}
+
 // TestingSeedEconomyWallet upserts wallet fields used by practice heart tests.
 func (s *Service) TestingSeedEconomyWallet(ctx context.Context, userID string, focus, blueHearts int) error {
 	if s == nil {

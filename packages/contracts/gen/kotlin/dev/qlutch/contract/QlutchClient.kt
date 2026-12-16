@@ -3154,6 +3154,7 @@ class PracticeAnswerResponse(
     val combo: Long,
     val max_combo: Long,
     val combo_hit_3: Boolean,
+    val streak_day_count: Long?,
     val xp_total: Long?,
     val experience: Long,
     val experience_delta: Long,
@@ -3195,6 +3196,7 @@ class PracticeAnswerResponse(
     out.put("combo", combo)
     out.put("max_combo", max_combo)
     out.put("combo_hit_3", combo_hit_3)
+    if (streak_day_count != null) out.put("streak_day_count", streak_day_count)
     if (xp_total != null) out.put("xp_total", xp_total)
     out.put("experience", experience)
     out.put("experience_delta", experience_delta)
@@ -3243,6 +3245,7 @@ fun parsePracticeAnswerResponseObject(root: JSONObject): PracticeAnswerResponse 
         root.getLong("combo"),
         root.getLong("max_combo"),
         root.getBoolean("combo_hit_3"),
+        if (root.has("streak_day_count") && !root.isNull("streak_day_count")) root.getLong("streak_day_count") else null,
         if (root.has("xp_total") && !root.isNull("xp_total")) root.getLong("xp_total") else null,
         root.getLong("experience"),
         root.getLong("experience_delta"),

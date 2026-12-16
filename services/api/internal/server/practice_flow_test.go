@@ -597,3 +597,159 @@ func TestPracticeBlueExhaustedThenWrongPersistsFocusExhausted(t *testing.T) {
 		t.Fatalf("advance on exhausted session = %d %s", advAfter.StatusCode, advAfter.Body)
 	}
 }
+
+func TestPracticeCheckInStreakDayCount(t *testing.T) {
+	h := newKnowledge(t)
+	access, _, userID := h.register(t, "13800092001")
+	h.onboard(t, access)
+	packID := h.createPack(t, access).Body.Pack_id
+	points := []knowledge.SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "连续打卡", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "第一章", Position: 1},
+		{ID: "pt-a", ParentID: "ch", Kind: "point", Title: "打卡点", Position: 2, Crystal: "unlearned"},
+	}
+	if err := h.know.TestingSeedMap(context.Background(), packID, points); err != nil {
+		t.Fatal(err)
+	}
+	gen := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{}`, "gen-streak", access)
+	if gen.StatusCode != http.StatusAccepted {
+		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
+	}
+
+	// harness clock is fixed at 2026-11-26 UTC (see newKnowledgeWith).
+	day := "2026-11-26"
+	yesterday := "2026-11-25"
+
+	t.Run("legacy_zero_yesterday_becomes_2", func(t *testing.T) {
+		if err := h.know.TestingSeedCheckInState(context.Background(), userID, yesterday, 0); err != nil {
+			t.Fatal(err)
+		}
+		started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt-a"}`, "start-legacy", access)
+		if started.StatusCode != http.StatusCreated {
+			t.Fatalf("start = %d %s", started.StatusCode, started.Body)
+		}
+		session := decodeSession(t, started.Body.Bytes())
+		body := judgeCorrect(t, h, access, session.ID, session.Cards[0])
+		if !strings.Contains(string(body), `"check_in":true`) {
+			t.Fatalf("expected check_in: %s", body)
+		}
+		if !strings.Contains(string(body), `"streak_day_count":2`) {
+			t.Fatalf("expected streak 2: %s", body)
+		}
+		live := h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access)
+		cur := decodeSession(t, live.Body.Bytes())
+		card2 := cardByID(cur, cur.Current)
+		if card2.ID == "" {
+			for _, c := range cur.Cards {
+				if !c.Passed {
+					card2 = c
+					break
+				}
+			}
+		}
+		body2 := judgeCorrect(t, h, access, session.ID, card2)
+		if strings.Contains(string(body2), `"check_in":true`) {
+			t.Fatalf("same-day should not re-flag check_in: %s", body2)
+		}
+	})
+
+	t.Run("fresh_first_day_is_1", func(t *testing.T) {
+		access2, _, _ := h.register(t, "13800092002")
+		h.onboard(t, access2)
+		pack2 := h.createPack(t, access2).Body.Pack_id
+		if err := h.know.TestingSeedMap(context.Background(), pack2, points); err != nil {
+			t.Fatal(err)
+		}
+		gen2 := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+pack2+"/practice-card-generations", `{}`, "gen-fresh", access2)
+		if gen2.StatusCode != http.StatusAccepted {
+			t.Fatalf("gen = %d %s", gen2.StatusCode, gen2.Body)
+		}
+		started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+pack2+"/practice-sessions", `{"node_id":"pt-a"}`, "start-fresh", access2)
+		session := decodeSession(t, started.Body.Bytes())
+		body := judgeCorrect(t, h, access2, session.ID, session.Cards[0])
+		if !strings.Contains(string(body), `"streak_day_count":1`) {
+			t.Fatalf("expected streak 1: %s", body)
+		}
+	})
+
+	t.Run("combo_without_checkin_returns_saved_streak", func(t *testing.T) {
+		access3, _, user3 := h.register(t, "13800092003")
+		h.onboard(t, access3)
+		pack3 := h.createPack(t, access3).Body.Pack_id
+		if err := h.know.TestingSeedMap(context.Background(), pack3, points); err != nil {
+			t.Fatal(err)
+		}
+		gen3 := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+pack3+"/practice-card-generations", `{}`, "gen-combo", access3)
+		if gen3.StatusCode != http.StatusAccepted {
+			t.Fatalf("gen = %d %s", gen3.StatusCode, gen3.Body)
+		}
+		if err := h.know.TestingSeedCheckInState(context.Background(), user3, day, 4); err != nil {
+			t.Fatal(err)
+		}
+		started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+pack3+"/practice-sessions", `{"node_id":"pt-a"}`, "start-combo", access3)
+		session := decodeSession(t, started.Body.Bytes())
+		var last []byte
+		for i := 0; i < session.Total; i++ {
+			live := h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access3)
+			cur := decodeSession(t, live.Body.Bytes())
+			card := cardByID(cur, cur.Current)
+			if card.ID == "" {
+				for _, c := range cur.Cards {
+					if !c.Passed {
+						card = c
+						break
+					}
+				}
+			}
+			last = judgeCorrect(t, h, access3, session.ID, card)
+		}
+		if !strings.Contains(string(last), `"combo_hit_3":true`) {
+			t.Fatalf("expected combo_hit_3: %s", last)
+		}
+		if strings.Contains(string(last), `"check_in":true`) {
+			t.Fatalf("check_in should be false when already checked in: %s", last)
+		}
+		if !strings.Contains(string(last), `"streak_day_count":4`) {
+			t.Fatalf("expected saved streak 4 unchanged: %s", last)
+		}
+	})
+
+	t.Run("zero_saved_but_today_checked_in_returns_1", func(t *testing.T) {
+		access4, _, user4 := h.register(t, "13800092004")
+		h.onboard(t, access4)
+		pack4 := h.createPack(t, access4).Body.Pack_id
+		if err := h.know.TestingSeedMap(context.Background(), pack4, points); err != nil {
+			t.Fatal(err)
+		}
+		gen4 := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+pack4+"/practice-card-generations", `{}`, "gen-zero", access4)
+		if gen4.StatusCode != http.StatusAccepted {
+			t.Fatalf("gen = %d %s", gen4.StatusCode, gen4.Body)
+		}
+		if err := h.know.TestingSeedCheckInState(context.Background(), user4, day, 0); err != nil {
+			t.Fatal(err)
+		}
+		started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+pack4+"/practice-sessions", `{"node_id":"pt-a"}`, "start-zero", access4)
+		session := decodeSession(t, started.Body.Bytes())
+		var last []byte
+		for i := 0; i < session.Total; i++ {
+			live := h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access4)
+			cur := decodeSession(t, live.Body.Bytes())
+			card := cardByID(cur, cur.Current)
+			if card.ID == "" {
+				for _, c := range cur.Cards {
+					if !c.Passed {
+						card = c
+						break
+					}
+				}
+			}
+			last = judgeCorrect(t, h, access4, session.ID, card)
+		}
+		if !strings.Contains(string(last), `"combo_hit_3":true`) {
+			t.Fatalf("expected combo: %s", last)
+		}
+		if !strings.Contains(string(last), `"streak_day_count":1`) {
+			t.Fatalf("expected streak 1 for zero+today: %s", last)
+		}
+	})
+}

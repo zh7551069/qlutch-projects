@@ -995,6 +995,7 @@ type PracticeAnswerResponse struct {
 	Combo                        int64                   `json:"combo"`
 	Max_combo                    int64                   `json:"max_combo"`
 	Combo_hit_3                  bool                    `json:"combo_hit_3"`
+	Streak_day_count             *int64                  `json:"streak_day_count,omitempty"`
 	Xp_total                     *int64                  `json:"xp_total,omitempty"`
 	Experience                   int64                   `json:"experience"`
 	Experience_delta             int64                   `json:"experience_delta"`
