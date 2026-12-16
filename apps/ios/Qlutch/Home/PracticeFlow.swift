@@ -542,6 +542,8 @@ struct PracticeFlow: View {
     }
 
     private func resultPage(scale: CGFloat) -> some View {
+        // 继续按钮固定在屏幕底部（不随滚动），上方内容在它上面滚动。
+        VStack(spacing: 0) {
         ScrollView {
         VStack(spacing: 12 * scale) {
             Spacer().frame(height: 36 * scale)
@@ -602,12 +604,16 @@ struct PracticeFlow: View {
                 .frame(maxWidth: .infinity).frame(height: 44 * scale)
                 .background(.white, in: RoundedRectangle(cornerRadius: 14 * scale))
                 .overlay(RoundedRectangle(cornerRadius: 14 * scale).stroke(Color(red: 224/255, green: 229/255, blue: 242/255), lineWidth: 1))
-            Spacer()
+            Spacer().frame(height: 12 * scale)
+        }.padding(.horizontal, 24 * scale)
+        }
             Button(PracticeRules.continueTitle) { onLeave() }
                 .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(.white)
                 .frame(maxWidth: .infinity).frame(height: 50 * scale)
                 .background(Color(red: 108/255, green: 92/255, blue: 231/255), in: Capsule())
-        }.padding(.horizontal, 24 * scale)
+                .padding(.horizontal, 24 * scale)
+                .padding(.top, 12 * scale)
+                .padding(.bottom, 16 * scale)
         }
         .task(id: result?.check_in_feedback) {
             // 答题完成即打卡：服务端确认 check_in_feedback 后累计本地连胜（顶部芯片火焰两态的数据源）。

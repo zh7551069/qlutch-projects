@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -830,12 +831,14 @@ private fun ResultPage(
     LaunchedEffect(result?.check_in_feedback) {
         if (result?.check_in_feedback == true) SavedStreak.mark(context, accessToken)
     }
-    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp)) {
         val scale = min(maxWidth.value, 430f) / 390f
         fun d(v: Float) = (v * scale).dp
         fun spx(v: Float) = (v * scale).sp
+        // 继续按钮固定在屏幕底部（不随滚动），上方内容在它上面滚动。
+        Column(Modifier.fillMaxSize()) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(d(36f)))
@@ -907,6 +910,8 @@ private fun ResultPage(
                 Text("用这套卡组挑战好友", color = Color(0xFF5B21B6), fontFamily = regular, fontSize = spx(13f))
             }
             Spacer(Modifier.height(d(24f)))
+        }
+            Spacer(Modifier.height(d(12f)))
             Box(
                 Modifier.fillMaxWidth().height(d(50f)).clip(RoundedCornerShape(999.dp)).background(brand).clickable(onClick = onLeave),
                 contentAlignment = Alignment.Center,
