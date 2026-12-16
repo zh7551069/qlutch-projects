@@ -62,6 +62,11 @@ class LessonPickSheetTest {
         assertTrue(sheet.contains("Column(Modifier.padding(top = d(16f)), verticalArrangement = Arrangement.spacedBy(d(18f))) {"))
         assertTrue(sheet.contains(".padding(start = d(20f), end = d(12f), top = d(18f), bottom = d(12f)),"))
         assertTrue(sheet.contains("contentDescription = \"发送消息\" },\n                            contentAlignment = Alignment.BottomEnd,"))
+        // 「+」号对齐原始截图：墨迹 13.3×13.3 设计 px、描边 1.5、圆头、#0F172A，左缘与输入文案左缘对齐
+        assertTrue(sheet.contains("Canvas(Modifier.size(d(44f))) {\n                            val k = size.width / 44f\n                            val sw = 1.5f * k\n                            val cx = 6.65f * k\n                            val cy = 25.65f * k\n                            val half = (13.3f - 1.5f) / 2f * k"))
+        assertTrue(sheet.contains("drawLine(LessonInk, Offset(cx - half, cy), Offset(cx + half, cy), sw, cap = StrokeCap.Round)"))
+        assertTrue(sheet.contains("drawLine(LessonInk, Offset(cx, cy - half), Offset(cx, cy + half), sw, cap = StrokeCap.Round)"))
+        assertFalse(sheet.contains("drawPhosphor(PhosphorIcon.Plus, LessonInk)"))
         // 外层 44 触控盒不能 clip(CircleShape)：否则右下对齐的 Ø36 圆钮右下角会被 44 圆形裁掉
         val sendTouch = sheet.substringAfter("if (goal.isNotBlank()) {").substringBefore("contentDescription = \"发送消息\" }")
         assertFalse(sendTouch.contains("clip(CircleShape)"))
@@ -91,6 +96,9 @@ class LessonPickSheetTest {
         assertTrue(ios.contains(".accessibilityLabel(\"发送消息\")"))
         assertTrue(ios.contains("Circle()\n                                .fill(lessonInk)\n                                .frame(width: 36 * scale, height: 36 * scale)"))
         assertTrue(ios.contains("private struct LessonSendArrow: View"))
+        assertTrue(ios.contains("private struct LessonPlusMark: View"))
+        assertTrue(ios.contains("let sw = 1.5 * k\n            let cx = 6.65 * k\n            let cy = 25.65 * k\n            let half = (13.3 - 1.5) / 2 * k"))
+        assertTrue(ios.contains("LessonPlusMark()\n                        .frame(width: 44 * scale, height: 44 * scale, alignment: .leading)"))
         // 间距与图标统一尺寸（24 方盒 / 2 单位描边 / 22×22 外沿）
         assertTrue(ios.contains(".padding(.top, 16 * scale)"))
         assertTrue(ios.contains(".padding(.trailing, 12 * scale)\n        .padding(.top, 18 * scale)\n        .padding(.bottom, 12 * scale)"))

@@ -92,9 +92,10 @@ struct LessonPickSheet: View {
             // 输入框有内容时右下角自动出现发送消息按钮（深色圆钮 + 向上箭头）。
             HStack(spacing: 0) {
                 // 「+」按钮：同时是来源 pop 弹框的锚点（左缘对齐、位于下方）。
+                // 样式对齐原始截图：线性 + 号墨迹 13.3×13.3 设计 px、描边 1.5、圆头、#0F172A；
+                // 墨迹左缘与「我想学…」输入文案左缘对齐，距卡片底 23.7 设计 px（与原始稿 23 一致）。
                 Button(action: { menuOpen = true }) {
-                    PublicIconMark(icon: .Plus, tint: lessonInk)
-                        .frame(width: 24 * scale, height: 24 * scale)
+                    LessonPlusMark()
                         .frame(width: 44 * scale, height: 44 * scale, alignment: .leading)
                         .contentShape(Rectangle())
                 }
@@ -140,6 +141,26 @@ struct LessonPickSheet: View {
         .background(PublicTone.white, in: shape)
         .overlay(shape.strokeBorder(lessonCardLine, lineWidth: 1 * scale))
         .shadow(color: lessonInk.opacity(0.06), radius: 9 * scale, x: 0, y: 6 * scale)
+    }
+}
+
+/// 卡片左下角「+」号：44 盒内按原始截图绘制（墨迹 13.3×13.3 设计 px、描边 1.5、圆头、#0F172A；
+/// 墨迹左缘贴盒左、顶缘距盒顶 19 设计 px）。
+private struct LessonPlusMark: View {
+    var body: some View {
+        Canvas { context, size in
+            let k = size.width / 44
+            let sw = 1.5 * k
+            let cx = 6.65 * k
+            let cy = 25.65 * k
+            let half = (13.3 - 1.5) / 2 * k
+            var path = Path()
+            path.move(to: CGPoint(x: cx - half, y: cy))
+            path.addLine(to: CGPoint(x: cx + half, y: cy))
+            path.move(to: CGPoint(x: cx, y: cy - half))
+            path.addLine(to: CGPoint(x: cx, y: cy + half))
+            context.stroke(path, with: .color(lessonInk), style: StrokeStyle(lineWidth: sw, lineCap: .round))
+        }
     }
 }
 
