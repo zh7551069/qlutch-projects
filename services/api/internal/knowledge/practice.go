@@ -78,13 +78,6 @@ type sessionBody struct {
 	NodeID string `json:"node_id"`
 }
 
-type answerBody struct {
-	CardID   string   `json:"card_id"`
-	Selected []string `json:"selected_option_ids"`
-	Action   string   `json:"action"`
-	OptionID string   `json:"option_id"`
-}
-
 type cardRefBody struct {
 	CardID string `json:"card_id"`
 }
@@ -660,14 +653,6 @@ func (s *Service) ownedSession(ctx context.Context, account identity.AccountSnap
 	return session, nil
 }
 
-func (s *Service) focusLocked(ctx context.Context, userID string) (bool, error) {
-	ends, err := s.store.FocusEnds(ctx, userID)
-	if err != nil || ends == nil {
-		return false, err
-	}
-	return ends.After(s.now()), nil
-}
-
 func (s *Service) practiceDay() string {
 	return s.now().UTC().Format("2006-01-02")
 }
@@ -726,27 +711,6 @@ func practiceTargets(nodes []mapNode, nodeID *string) ([]mapNode, *Error) {
 		return []mapNode{node}, nil
 	}
 	return nil, codeErr("NOT_FOUND")
-}
-
-func validateSelection(card practiceCard, selected []string) *Error {
-	if len(selected) == 0 {
-		return codeErr("PRACTICE_SELECTION_REQUIRED")
-	}
-	seen := map[string]bool{}
-	known := map[string]bool{}
-	for _, opt := range card.Options {
-		known[opt.ID] = true
-	}
-	for _, id := range selected {
-		if id == "" || !known[id] || seen[id] {
-			return codeErr("PRACTICE_SELECTION_REQUIRED")
-		}
-		seen[id] = true
-	}
-	if card.Type != "multiple_choice" && len(selected) != 1 {
-		return codeErr("PRACTICE_SELECTION_REQUIRED")
-	}
-	return nil
 }
 
 func sessionCorrectCount(session *practiceSession) int {
@@ -958,51 +922,6 @@ func (s *Service) resultView(account identity.AccountSnapshot, session *practice
 		CoinsEarned: session.CoinsEarned, Experience: 0, MaxCombo: session.MaxCombo,
 		Crystal: crystal, CheckIn: session.CheckIn, Account: accountOf(account), NextStep: account.NextStep,
 	}
-}
-
-type answerViewBody struct {
-	SessionID  string          `json:"session_id"`
-	CardID     string          `json:"card_id"`
-	Correct    bool            `json:"correct"`
-	Selected   []string        `json:"selected_option_ids"`
-	CorrectIDs []string        `json:"correct_option_ids"`
-	Verdicts   []verdictView   `json:"option_verdicts"`
-	IsLast     bool            `json:"is_last"`
-	Action     string          `json:"action"`
-	Focus      int             `json:"focus_remaining"`
-	Combo      int             `json:"combo"`
-	MaxCombo   int             `json:"max_combo"`
-	ComboHit3  bool            `json:"combo_hit_3"`
-	Experience int             `json:"experience"`
-	Delta      int             `json:"experience_delta"`
-	CoinsDelta int             `json:"coins_delta"`
-	Answered   int             `json:"answered_count"`
-	Total      int             `json:"total_count"`
-	Status     string          `json:"session_status"`
-	ElapsedMs  int64           `json:"elapsed_ms"`
-	Result     *resultViewBody `json:"result,omitempty"`
-	Account    accountView     `json:"account"`
-	NextStep   string          `json:"next_step"`
-}
-
-func (s *Service) answerView(account identity.AccountSnapshot, session *practiceSession, card practiceCard, body answerBody, correct bool, verdicts []practiceVerdict, last bool) answerViewBody {
-	viewVerdicts := make([]verdictView, 0, len(verdicts))
-	for _, verdict := range verdicts {
-		viewVerdicts = append(viewVerdicts, verdictView(verdict))
-	}
-	view := answerViewBody{
-		SessionID: session.ID, CardID: card.ID, Correct: correct,
-		Selected: append([]string(nil), body.Selected...), CorrectIDs: append([]string(nil), card.CorrectIDs...),
-		Verdicts: viewVerdicts, IsLast: last, Action: body.Action, Focus: session.Focus, Combo: session.Combo,
-		MaxCombo: session.MaxCombo, ComboHit3: correct && session.Combo == 3, Experience: 0, Delta: 0, CoinsDelta: 0,
-		Answered: len(session.Answers), Total: len(session.Cards), Status: session.Status, ElapsedMs: session.ElapsedMs,
-		Account: accountOf(account), NextStep: account.NextStep,
-	}
-	if last && session.Status == "completed" {
-		result := s.resultView(account, session)
-		view.Result = &result
-	}
-	return view
 }
 
 type hintViewBody struct {

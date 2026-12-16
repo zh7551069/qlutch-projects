@@ -550,15 +550,6 @@ func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practi
 func (s *Service) resultViewV2(account identity.AccountSnapshot, session *practiceSession, wallet *economyWallet) resultViewBody {
 	correct := session.passedCount()
 	total := len(session.Cards)
-	wrong := 0
-	for _, card := range session.Cards {
-		if session.runtime(card.ID).EverWrong && !session.runtime(card.ID).Passed {
-			wrong++
-		}
-	}
-	if wrong == 0 && correct < total {
-		wrong = total - correct
-	}
 	crystal := session.Crystal
 	if crystal == "" {
 		crystal = crystalHalfCleared

@@ -239,9 +239,6 @@ func correctOptionID(card practiceCardSnap, index int) string {
 func judgeCorrect(t *testing.T, h *knowledgeHarness, access, sessionID string, card practiceCardSnap) []byte {
 	t.Helper()
 	idx := 0
-	if card.Type == "true_false" {
-		// rely on stem parity via option text is hard; try both known correct ids via option_verdicts
-	}
 	opt := correctOptionID(card, idx)
 	if card.Type == "multiple_choice" {
 		// judge a then c
@@ -431,7 +428,7 @@ func TestPracticeCheckInOnlyOnFirstCorrectNotComplete(t *testing.T) {
 	var last []byte
 	for i := 0; i < session.Total; i++ {
 		live := decodeSession(t, h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access).Body.Bytes())
-		if strings.Contains(string(h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access).Body.Bytes()), `"status":"completed"`) {
+		if strings.Contains(h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access).Body.String(), `"status":"completed"`) {
 			break
 		}
 		card := cardByID(live, live.Current)

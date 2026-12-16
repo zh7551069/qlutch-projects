@@ -289,31 +289,6 @@ func practiceFollowupText(previous, question string) string {
 	return previous + "\n\n追问：" + question + "\n小松鼠：还是抓住同一处，用更直白的话说，上面要记的内容不变。"
 }
 
-func gradePracticeCard(card practiceCard, selected []string) (bool, []practiceVerdict) {
-	correct := map[string]bool{}
-	for _, id := range card.CorrectIDs {
-		correct[id] = true
-	}
-	chosen := map[string]bool{}
-	for _, id := range selected {
-		chosen[id] = true
-	}
-	ok := len(chosen) == len(correct)
-	if ok {
-		for id := range chosen {
-			if !correct[id] {
-				ok = false
-				break
-			}
-		}
-	}
-	verdicts := make([]practiceVerdict, 0, len(card.Options))
-	for _, opt := range card.Options {
-		verdicts = append(verdicts, practiceVerdict{OptionID: opt.ID, Selected: chosen[opt.ID], IsCorrect: correct[opt.ID]})
-	}
-	return ok, verdicts
-}
-
 func optionIsCorrect(card practiceCard, optionID string) bool {
 	for _, id := range card.CorrectIDs {
 		if id == optionID {
@@ -358,15 +333,6 @@ func (s *practiceSession) runtime(cardID string) *cardRuntime {
 		s.CardState[cardID] = rt
 	}
 	return rt
-}
-
-func (s *practiceSession) answerFor(cardID string) (practiceAnswer, bool) {
-	for i := len(s.Answers) - 1; i >= 0; i-- {
-		if s.Answers[i].CardID == cardID {
-			return s.Answers[i], true
-		}
-	}
-	return practiceAnswer{}, false
 }
 
 func (s *practiceSession) currentCard() (practiceCard, bool) {

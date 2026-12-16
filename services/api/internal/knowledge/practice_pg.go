@@ -369,7 +369,6 @@ func emptyJSON(body []byte) []byte {
 	return body
 }
 
-
 func (p *postgresStore) GetEconomyWallet(ctx context.Context, userID string) (*economyWallet, error) {
 	row := p.pool.QueryRow(ctx, `SELECT payload FROM knowledge_economy_wallets WHERE user_id = $1`, userID)
 	var payload []byte
