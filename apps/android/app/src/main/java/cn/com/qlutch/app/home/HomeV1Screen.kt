@@ -150,6 +150,8 @@ internal fun HomeV1Screen(
     onOpenPack: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onAuthExpired: (String) -> Unit,
+    pendingImport: ImportEntry? = null,
+    onPendingImportConsumed: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val screen = LocalConfiguration.current.screenWidthDp.toFloat()
@@ -176,6 +178,12 @@ internal fun HomeV1Screen(
     var miningError by remember { mutableStateOf("") }
     var miningBusy by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    // 外部（首页右下「选择课程」弹框选了来源）请求打开导入弹层：落到已有的 ImportSheetHost 入口。
+    LaunchedEffect(pendingImport) {
+        val request = pendingImport ?: return@LaunchedEffect
+        importEntry = request
+        onPendingImportConsumed()
+    }
     LaunchedEffect(drawer) { onDrawerChange(drawer) }
     LaunchedEffect(importEntry != null || mining != null) { onImportChange(importEntry != null || mining != null) }
     LaunchedEffect(schoolOpen) { onSchoolChange(schoolOpen) }

@@ -48,6 +48,7 @@ import cn.com.qlutch.app.flow.FlowActivity
 import cn.com.qlutch.app.flow.FlowLogic
 import cn.com.qlutch.app.home.BridgeTab
 import cn.com.qlutch.app.home.HomeArt
+import cn.com.qlutch.app.home.ImportEntry
 import cn.com.qlutch.app.home.PackLink
 import cn.com.qlutch.app.home.PackPage
 import cn.com.qlutch.app.home.HomeV1Screen
@@ -73,6 +74,8 @@ import cn.com.qlutch.app.shell.ShellCopy
 import cn.com.qlutch.app.shell.ShellRemote
 import cn.com.qlutch.app.shell.ShellTone
 import cn.com.qlutch.app.shell.learnFlowHaptics
+import cn.com.qlutch.app.ui.LessonPickSheet
+import cn.com.qlutch.app.ui.LessonSource
 import cn.com.qlutch.app.ui.QlutchTone
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -140,6 +143,9 @@ private fun Shell(accessToken: String) {
     var homeImport by remember { mutableStateOf(false) }
     var homeSchool by remember { mutableStateOf(false) }
     var beginOpen by remember { mutableStateOf(false) }
+    // 首页右下圆形按钮（开始学习）→「选择课程」弹框；选定来源后落到已有的 ImportSheetHost 入口。
+    var lessonPickOpen by remember { mutableStateOf(false) }
+    var pendingImport by remember { mutableStateOf<ImportEntry?>(null) }
     var beginExpanded by remember { mutableStateOf(false) }
     var packPickOpen by remember { mutableStateOf(false) }
     var selectedPackId by remember { mutableStateOf<String?>(null) }
@@ -188,6 +194,7 @@ private fun Shell(accessToken: String) {
         if (homeDrawer || homeImport || homeSchool || selected != 0) {
             beginOpen = false
             packPickOpen = false
+            lessonPickOpen = false
         }
         if (selected != 4) hideDock = false
     }
@@ -243,13 +250,15 @@ private fun Shell(accessToken: String) {
                     onDrawerChange = { homeDrawer = it },
                     onImportChange = { homeImport = it },
                     onSchoolChange = { homeSchool = it },
-                    onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },
+                    onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); lessonPickOpen = true } },
                     onOpenPack = openPack,
                     onOpenSettings = {
                         selected = 4
                         openMeSettingsToken += 1
                     },
                     onAuthExpired = onAuthExpired,
+                    pendingImport = pendingImport,
+                    onPendingImportConsumed = { pendingImport = null },
                 )
             }
         } else if (selected == 1) {
@@ -329,6 +338,22 @@ private fun Shell(accessToken: String) {
         }
         if (!homeDrawer && !homeImport && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty() && !hideDock) {
             TabFooter(selected, bottomInset) { selected = it }
+        }
+        // 「选择课程」弹框（附件 1）：搜索 + 「我想学…」卡；点「+」弹出来源 pop 弹框（附件 2）。
+        if (lessonPickOpen && selected == 0 && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty()) {
+            LessonPickSheet(
+                onDismiss = { lessonPickOpen = false },
+                onSource = { source ->
+                    when (source) {
+                        LessonSource.Pdf, LessonSource.PowerPoint -> { lessonPickOpen = false; pendingImport = ImportEntry.File }
+                        LessonSource.Photo -> { lessonPickOpen = false; pendingImport = ImportEntry.Photo }
+                        LessonSource.Notes -> { lessonPickOpen = false; pendingImport = ImportEntry.Note }
+                        LessonSource.YouTube -> { lessonPickOpen = false; pendingImport = ImportEntry.Video }
+                        // 公式解析暂无对应导入链路：同其它占位入口一样提示「功能待开发」。
+                        LessonSource.Equation -> showDevNotice()
+                    }
+                },
+            )
         }
         ShareFlowHost()
     }

@@ -12,7 +12,7 @@ enum SampleSlot: String, CaseIterable, Hashable {
 }
 
 enum ImportEntry: Equatable, Hashable {
-    case plus, file, photo, more, packPlus
+    case plus, file, photo, more, packPlus, note, video
 }
 
 enum ImportCommand: Equatable {
@@ -107,6 +107,10 @@ enum ImportSheetLogic {
         case .file:
             state.frame = .photoEmpty
             state.pendingFile = true
+        case .note:
+            state.frame = .note
+        case .video:
+            state.frame = .video
         }
         return state
     }

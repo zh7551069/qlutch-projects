@@ -87,6 +87,9 @@ struct RootView: View {
     @State private var packId: String? = nil
     @State private var openedPack: String? = nil
     @State private var beginOpen = false
+    // 首页右下圆形按钮（开始学习）→「选择课程」弹框；选定来源后落到已有的 ImportSheetHost 入口。
+    @State private var lessonPickOpen = false
+    @State private var pendingImport: ImportEntry? = nil
     @State private var beginExpanded = false
     @State private var packPickOpen = false
     @State private var selectedPackId: String? = nil
@@ -112,11 +115,13 @@ struct RootView: View {
                         onDrawerChange: { homeDrawer = $0 },
                         onImportChange: { homeImport = $0 },
                         onSchoolChange: { homeSchool = $0 },
-                        onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); learnFlowAnimate { beginOpen = true } } },
+                        onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); lessonPickOpen = true } },
                         onOpenSettings: {
                             tab = .profile
                             openMeSettingsToken += 1
-                        }
+                        },
+                        pendingImport: pendingImport,
+                        onPendingImportConsumed: { pendingImport = nil }
                     )
                 case .live:
                     LiveHomePage(accessToken: accessToken)
@@ -215,6 +220,29 @@ struct RootView: View {
             if !homeDrawer && !homeImport && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil && !hidesDock {
                 tabFooter
             }
+            // 「选择课程」弹框（附件 1）：搜索 + 「我想学…」卡；点「+」弹出来源 pop 弹框（附件 2）。
+            if lessonPickOpen && tab == .home && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil {
+                LessonPickSheet(onDismiss: { lessonPickOpen = false }) { source in
+                    switch source {
+                    case .pdf, .powerpoint:
+                        lessonPickOpen = false
+                        pendingImport = .file
+                    case .photo:
+                        lessonPickOpen = false
+                        pendingImport = .photo
+                    case .notes:
+                        lessonPickOpen = false
+                        pendingImport = .note
+                    case .youtube:
+                        lessonPickOpen = false
+                        pendingImport = .video
+                    case .equation:
+                        // 公式解析暂无对应导入链路：同其它占位入口一样提示「功能待开发」。
+                        showDevNotice()
+                    }
+                }
+                .zIndex(4)
+            }
             ShareFlowHost()
                 .zIndex(9)
         }
@@ -224,17 +252,18 @@ struct RootView: View {
                     beginOpen = false
                     packPickOpen = false
                 }
+                lessonPickOpen = false
             }
             if next != .profile { hidesDock = false }
         }
         .onChange(of: homeDrawer) { _, open in
-            if open { learnFlowAnimate { beginOpen = false; packPickOpen = false } }
+            if open { learnFlowAnimate { beginOpen = false; packPickOpen = false }; lessonPickOpen = false }
         }
         .onChange(of: homeImport) { _, open in
-            if open { learnFlowAnimate { beginOpen = false; packPickOpen = false } }
+            if open { learnFlowAnimate { beginOpen = false; packPickOpen = false }; lessonPickOpen = false }
         }
         .onChange(of: homeSchool) { _, open in
-            if open { learnFlowAnimate { beginOpen = false; packPickOpen = false } }
+            if open { learnFlowAnimate { beginOpen = false; packPickOpen = false }; lessonPickOpen = false }
         }
         .onOpenURL { url in
             if let id = PackLink.parse(url) {

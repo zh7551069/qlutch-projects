@@ -356,10 +356,16 @@ internal fun packMenuPhosphor(action: PackMenuAction): PhosphorIcon = when (acti
 }
 
 /**
- * 知识包卡片 ⋮ 弹框定位：锚点是 ⋮ 盒（[anchorBounds]），弹框放其正下方——
- * 右缘 = ⋮ 盒右缘 − [gapX]（约卡片右缘内 10），顶缘 = ⋮ 盒底 + [gapY]；越界时夹回窗口内（四周留 [gapY] 边距）。
+ * 菜单弹框定位：锚点是按钮盒（[anchorBounds]），弹框放其正下方——
+ * - [alignEnd] = true（默认，知识包 ⋮ 菜单）：右缘 = 锚点右缘 − [gapX]，顶缘 = 锚点底 + [gapY]；
+ * - [alignEnd] = false（选择课程「+」来源菜单）：左缘 = 锚点左缘 + [gapX]，顶缘 = 锚点底 + [gapY]；
+ * 越界时夹回窗口内（四周留 [gapY] 边距）。
  */
-internal class PackMenuPositionProvider(private val gapX: Int, private val gapY: Int) : PopupPositionProvider {
+internal class PackMenuPositionProvider(
+    private val gapX: Int,
+    private val gapY: Int,
+    private val alignEnd: Boolean = true,
+) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
@@ -369,7 +375,8 @@ internal class PackMenuPositionProvider(private val gapX: Int, private val gapY:
         val margin = gapY
         val maxX = (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)
         val maxY = (windowSize.height - popupContentSize.height - margin).coerceAtLeast(margin)
-        val x = (anchorBounds.right - gapX - popupContentSize.width).coerceIn(margin, maxX)
+        val rawX = if (alignEnd) anchorBounds.right - gapX - popupContentSize.width else anchorBounds.left + gapX
+        val x = rawX.coerceIn(margin, maxX)
         val y = (anchorBounds.bottom + gapY).coerceIn(margin, maxY)
         return IntOffset(x, y)
     }

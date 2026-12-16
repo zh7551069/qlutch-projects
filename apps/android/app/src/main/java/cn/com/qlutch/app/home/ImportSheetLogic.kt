@@ -18,7 +18,7 @@ internal enum class ImportFrame {
 
 internal enum class SampleSlot { Cover, Toc, Page }
 
-internal enum class ImportEntry { Plus, File, Photo, More, PackPlus }
+internal enum class ImportEntry { Plus, File, Photo, More, PackPlus, Note, Video }
 
 internal data class KnownPack(val id: String, val title: String)
 
@@ -145,6 +145,8 @@ internal object ImportSheetLogic {
             ImportEntry.Photo -> fresh.copy(frame = ImportFrame.PhotoEmpty)
             ImportEntry.More -> fresh.copy(frame = ImportFrame.More)
             ImportEntry.File -> fresh.copy(frame = ImportFrame.PhotoEmpty, pendingFile = true)
+            ImportEntry.Note -> fresh.copy(frame = ImportFrame.Note)
+            ImportEntry.Video -> fresh.copy(frame = ImportFrame.Video)
         }
     }
 

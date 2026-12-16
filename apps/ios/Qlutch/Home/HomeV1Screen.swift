@@ -12,6 +12,9 @@ struct HomeV1Screen: View {
     var onSchoolChange: (Bool) -> Void = { _ in }
     var onBeginLearn: () -> Void = {}
     var onOpenSettings: () -> Void = {}
+    /// 外部（首页右下「选择课程」弹框选了来源）请求打开导入弹层：落到已有的 ImportSheetHost 入口。
+    var pendingImport: ImportEntry? = nil
+    var onPendingImportConsumed: () -> Void = {}
 
     @State private var live = HomeRules.unavailable()
     // 仅首次加载（无缓存）时盖骨架屏；拿到第一次结果后撤掉，之后切 tab 回来不再盖。
@@ -25,7 +28,9 @@ struct HomeV1Screen: View {
         onImportChange: @escaping (Bool) -> Void = { _ in },
         onSchoolChange: @escaping (Bool) -> Void = { _ in },
         onBeginLearn: @escaping () -> Void = {},
-        onOpenSettings: @escaping () -> Void = {}
+        onOpenSettings: @escaping () -> Void = {},
+        pendingImport: ImportEntry? = nil,
+        onPendingImportConsumed: @escaping () -> Void = {}
     ) {
         self.accessToken = accessToken
         self.onDrawerChange = onDrawerChange
@@ -33,6 +38,8 @@ struct HomeV1Screen: View {
         self.onSchoolChange = onSchoolChange
         self.onBeginLearn = onBeginLearn
         self.onOpenSettings = onOpenSettings
+        self.pendingImport = pendingImport
+        self.onPendingImportConsumed = onPendingImportConsumed
         // 切 tab 回来页面会被重建：先用进程内缓存同步回填上次快照（不再弹骨架屏），同时在后台照常发请求静态刷新。
         let cached = HomeV1Cache.shared.peek(accessToken)
         _live = State(initialValue: cached?.presentation ?? HomeRules.unavailable())
@@ -117,6 +124,11 @@ struct HomeV1Screen: View {
         .onChange(of: drawer) { _, open in onDrawerChange(open) }
         .onChange(of: importEntry) { _, entry in onImportChange(entry != nil) }
         .onChange(of: schoolOpen) { _, open in onSchoolChange(open) }
+        .onChange(of: pendingImport) { _, request in
+            guard let request else { return }
+            importEntry = request
+            onPendingImportConsumed()
+        }
         .onDisappear {
             onDrawerChange(false)
             onImportChange(false)
