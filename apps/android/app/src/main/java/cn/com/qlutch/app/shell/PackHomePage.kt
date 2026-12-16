@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.com.qlutch.app.home.HomeArt
+import cn.com.qlutch.app.ui.PackMenuAction
 import cn.com.qlutch.app.home.HomeDockMetrics
 import cn.com.qlutch.app.home.SavedStreak
 import cn.com.qlutch.app.home.MyPackCard
@@ -60,7 +61,6 @@ private enum class PackTab { Mine, Public }
 private enum class PackOverlay {
     None,
     Search,
-    Menu,
     Edit,
     Share,
     Move,
@@ -229,13 +229,20 @@ internal fun PackHomePage(
                         bar = deck.bar,
                         progressPercent = deck.progress,
                         onOpen = { if (ShellRules.canOpenPack(deck.packId)) onOpenPack(deck.packId) },
-                        onMenu = {
-                        selectedId = deck.packId
-                        editName = deck.title
-                        editColor = ShellRules.swatches.indexOfFirst { ShellRules.barColor(it) == deck.bar }.let { if (it < 0) 1 else it }
-                        copyName = ShellRules.copyTitle(deck.title)
-                        open(PackOverlay.Menu)
-                    },
+                        // ⋮ 弹框在公共 KnowledgePack 内部（编辑/分享/移动/复制/归档），这里只接选中项 → 打开对应面板。
+                        onMenuAction = { action ->
+                            selectedId = deck.packId
+                            editName = deck.title
+                            editColor = ShellRules.swatches.indexOfFirst { ShellRules.barColor(it) == deck.bar }.let { if (it < 0) 1 else it }
+                            copyName = ShellRules.copyTitle(deck.title)
+                            open(when (action) {
+                                PackMenuAction.Edit -> PackOverlay.Edit
+                                PackMenuAction.Share -> PackOverlay.Share
+                                PackMenuAction.Move -> PackOverlay.Move
+                                PackMenuAction.Duplicate -> PackOverlay.Copy
+                                PackMenuAction.Archive -> PackOverlay.Archive
+                            })
+                        },
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
                         scale = scale,
                     )
@@ -294,22 +301,6 @@ internal fun PackHomePage(
         if (tab == PackTab.Mine && overlay != PackOverlay.Search) {
             Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = dock + 12.dp)) {
                 PageFab { open(PackOverlay.Plus) }
-            }
-        }
-        if (overlay == PackOverlay.Menu) {
-            Box(Modifier.fillMaxSize()) {
-                ShellScrim { open(PackOverlay.None) }
-                Box(Modifier.padding(start = 158.dp, top = 200.dp)) {
-                    ShellActionMenu(listOf("编辑", "分享", "移动", "复制", "归档")) { item ->
-                        open(when (item) {
-                            "编辑" -> PackOverlay.Edit
-                            "分享" -> PackOverlay.Share
-                            "移动" -> PackOverlay.Move
-                            "复制" -> PackOverlay.Copy
-                            else -> PackOverlay.Archive
-                        })
-                    }
-                }
             }
         }
         if (overlay == PackOverlay.Plus) {

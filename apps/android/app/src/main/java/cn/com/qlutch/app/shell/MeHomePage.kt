@@ -1088,7 +1088,8 @@ private fun PacksTab(onPending: () -> Unit, contentWidthDp: Float, query: String
                 meta = pack.cards,
                 accent = mePackBars[index % mePackBars.size],
                 onOpen = { if (!MeHomeRules.demoPackOpensPage(pack)) onPending() },
-                onMenu = onPending,
+                // ⋮ 弹框在公共 KnowledgePack 内部（编辑/分享/移动/复制/归档）；本页示例数据无真实操作，选中后走待开放提示。
+                onMenuAction = { onPending() },
                 progressPercent = mePackProgress[index % mePackProgress.size],
                 scale = scale,
             )

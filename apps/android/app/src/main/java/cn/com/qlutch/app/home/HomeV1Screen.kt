@@ -133,6 +133,7 @@ private const val SEE_ALL = "查看全部只留入口，落地页不在本包"
 private const val LEARN_NOTE = "我想学入口已留，搜索结果页不在本包"
 private const val SEARCH_NOTE = "搜索入口已留，结果页不在本包"
 private const val JOIN_NOTE = "加入游戏只留入口，对局不在本包"
+private const val PACK_MENU_NOTE = "知识包操作只留入口，管理面板不在本包"
 
 private data class V1Slide(val title: String, val meta: String, val image: String, val id: String = "", val percent: Int = 0)
 
@@ -317,7 +318,7 @@ internal fun HomeV1Screen(
                         Gap(16f, scale)
                         packs.forEachIndexed { index, pack ->
                             if (index > 0) Gap(12.4f, scale)
-                            MineCard(pack, scale) { if (pack.id.isNotEmpty()) onOpenPack(pack.id) else flash(SEE_ALL)}
+                            MineCard(pack, scale, onOpen = { if (pack.id.isNotEmpty()) onOpenPack(pack.id) else flash(SEE_ALL) }, onMenuAction = { flash(PACK_MENU_NOTE) })
                         }
                     }
                     if (talks.isNotEmpty()) {
@@ -793,7 +794,7 @@ private fun HotCard(title: String, metaText: String, author: String, face: Strin
 }
 
 @Composable
-private fun MineCard(pack: V1Pack, scale: Float, onOpen: () -> Unit) {
+private fun MineCard(pack: V1Pack, scale: Float, onOpen: () -> Unit, onMenuAction: (cn.com.qlutch.app.ui.PackMenuAction) -> Unit = {}) {
     // 首页「我的知识包」卡片统一走公共组件 MyPackCard → KnowledgePack(ListRow, Mine)，
     // 与知识包首页同一套样式（白卡 r24 + 左侧色条 + 标题/副标 + ⋮/环列，右侧贴右 10）。
     MyPackCard(
@@ -802,7 +803,7 @@ private fun MineCard(pack: V1Pack, scale: Float, onOpen: () -> Unit) {
         bar = pack.bar,
         progressPercent = pack.progressPercent,
         onOpen = onOpen,
-        onMenu = {},
+        onMenuAction = onMenuAction,
         modifier = Modifier.padding(horizontal = (HomeV1Spec.PAD * scale).dp),
         // 首页卡片沿用原圆角 16（知识包首页保持公共组件默认 24）。
         cornerRadius = 16f,

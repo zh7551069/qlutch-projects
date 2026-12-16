@@ -459,7 +459,8 @@ struct HomeV1Screen: View {
             // 首页卡片沿用原圆角 16（知识包首页保持公共组件默认 24）。
             cornerRadius: 16,
             onOpen: {},
-            onMenu: {}
+            // ⋮ 弹框在公共 PublicKnowledgePack 内部（编辑/分享/移动/复制/归档）；首页示例数据无真实操作，选中后提示入口已留。
+            onMenuAction: { _ in raise(HomeV1Copy.packMenu) }
         )
         .padding(.horizontal, HomeV1Spec.pad * s)
     }
@@ -631,6 +632,7 @@ private enum HomeV1Copy {
     static let learn = "我想学入口已留，搜索结果页不在本包"
     static let search = "搜索入口已留，结果页不在本包"
     static let join = "加入游戏只留入口，对局不在本包"
+    static let packMenu = "知识包操作只留入口，管理面板不在本包"
 }
 
 enum HomeV1Spec {

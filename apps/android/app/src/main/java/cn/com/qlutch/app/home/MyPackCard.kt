@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import cn.com.qlutch.app.ui.KnowledgePack
 import cn.com.qlutch.app.ui.PackLayout
+import cn.com.qlutch.app.ui.PackMenuAction
 import cn.com.qlutch.app.ui.PackOwner
 import cn.com.qlutch.app.ui.knowledgePackMeta
 
@@ -43,7 +44,7 @@ internal fun MyPackCard(
     bar: Color,
     progressPercent: Int,
     onOpen: () -> Unit,
-    onMenu: () -> Unit,
+    onMenuAction: (PackMenuAction) -> Unit = {},
     modifier: Modifier = Modifier,
     cornerRadius: Float? = null,
     scale: Float = 1f,
@@ -55,7 +56,7 @@ internal fun MyPackCard(
         meta = pointsLabel,
         accent = bar,
         onOpen = onOpen,
-        onMenu = onMenu,
+        onMenuAction = onMenuAction,
         progressPercent = progressPercent,
         modifier = modifier,
         cornerRadius = cornerRadius,

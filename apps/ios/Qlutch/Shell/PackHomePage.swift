@@ -170,11 +170,18 @@ struct PackHomePage: View {
             onOpen: {
                 if ShellRules.canOpenPack(deck.packId), let id = deck.packId { onOpenPack(id) }
             },
-            onMenu: {
+            // ⋮ 弹框在公共 PublicKnowledgePack 内部（编辑/分享/移动/复制/归档），这里只接选中项 → 打开对应面板。
+            onMenuAction: { action in
                 selectedId = deck.packId ?? ""
                 editName = deck.title
                 copyName = ShellRules.copyTitle(deck.title)
-                open(.menu)
+                switch action {
+                case .edit: open(.edit)
+                case .share: open(.share)
+                case .move: open(.move)
+                case .duplicate: open(.copyPack)
+                case .archive: open(.archive)
+                }
             }
         )
         .padding(.horizontal, 16)

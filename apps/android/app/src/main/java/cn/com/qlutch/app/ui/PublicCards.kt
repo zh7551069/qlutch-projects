@@ -26,7 +26,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,12 +47,20 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 
 /**
  * Cards and rows. Same scale rule as [publicContentScale]: the caller passes [scale].
@@ -146,13 +157,15 @@ internal fun KnowledgePack(
     modifier: Modifier = Modifier,
     authorName: String? = null,
     authorAvatar: (@Composable () -> Unit)? = null,
-    onMenu: () -> Unit = {},
+    /** ⋮ 菜单（公共 [PackActionMenu] 弹框）选中某一项时回调；弹框在卡片组件内部，三处场景一致。 */
+    onMenuAction: (PackMenuAction) -> Unit = {},
     onClose: () -> Unit = {},
     progressPercent: Int? = null,
     cornerRadius: Float? = null,
     scale: Float = 1f,
 ) {
     val d = { px: Float -> designDp(px, scale) }
+    var menuOpen by remember { mutableStateOf(false) }
     val width = if (layout == PackLayout.HorizontalCard) 280f else 358f
     val height = when (layout) {
         PackLayout.HorizontalCard -> 96f
@@ -273,7 +286,7 @@ internal fun KnowledgePack(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                             role = Role.Button,
-                            onClick = onMenu,
+                            onClick = { menuOpen = true },
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -283,6 +296,23 @@ internal fun KnowledgePack(
                         pitch = d(PACK_DOTS_PITCH),
                         modifier = Modifier.fillMaxSize(),
                     )
+                    if (menuOpen) {
+                        // 公共 ⋮ 弹框：锚在 ⋮ 盒正下方（右缘 = ⋮ 盒右缘 − 3.5 ≈ 卡右内 10，顶缘 = ⋮ 盒底 + 6），
+                        // 用 Popup 独立窗口渲染，不被卡片/列表滚动裁剪；点外部或返回键自动关闭。
+                        val density = LocalDensity.current
+                        val gapX = with(density) { d(3.5f).roundToPx() }
+                        val gapY = with(density) { d(6f).roundToPx() }
+                        Popup(
+                            popupPositionProvider = remember(gapX, gapY) { PackMenuPositionProvider(gapX, gapY) },
+                            onDismissRequest = { menuOpen = false },
+                            properties = PopupProperties(focusable = true),
+                        ) {
+                            PackActionMenu(scale = scale) { action ->
+                                menuOpen = false
+                                onMenuAction(action)
+                            }
+                        }
+                    }
                 }
                 FacetedProgressRing(
                     size = d(PACK_RING_ART),
@@ -302,6 +332,102 @@ internal fun KnowledgePack(
                 contentAlignment = Alignment.Center,
             ) {
                 PublicIconMark(PublicIcon.Close, Modifier.size(d(16f)), PublicTone.ink)
+            }
+        }
+    }
+}
+
+/** 知识包卡片 ⋮ 菜单项（附件：编辑 / 分享 / 移动 / 复制 / 归档）。 */
+internal enum class PackMenuAction(val label: String) {
+    Edit("编辑"),
+    Share("分享"),
+    Move("移动"),
+    Duplicate("复制"),
+    Archive("归档"),
+}
+
+/** ⋮ 菜单项 → 官方 Phosphor regular 线性图标（24 盒，笔画 1.5，与附件右侧图标大小/粗细一致）。 */
+internal fun packMenuPhosphor(action: PackMenuAction): PhosphorIcon = when (action) {
+    PackMenuAction.Edit -> PhosphorIcon.PencilSimple
+    PackMenuAction.Share -> PhosphorIcon.UploadSimple
+    PackMenuAction.Move -> PhosphorIcon.ArrowsOutCardinal
+    PackMenuAction.Duplicate -> PhosphorIcon.Copy
+    PackMenuAction.Archive -> PhosphorIcon.Archive
+}
+
+/**
+ * 知识包卡片 ⋮ 弹框定位：锚点是 ⋮ 盒（[anchorBounds]），弹框放其正下方——
+ * 右缘 = ⋮ 盒右缘 − [gapX]（约卡片右缘内 10），顶缘 = ⋮ 盒底 + [gapY]；越界时夹回窗口内（四周留 [gapY] 边距）。
+ */
+internal class PackMenuPositionProvider(private val gapX: Int, private val gapY: Int) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val margin = gapY
+        val maxX = (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)
+        val maxY = (windowSize.height - popupContentSize.height - margin).coerceAtLeast(margin)
+        val x = (anchorBounds.right - gapX - popupContentSize.width).coerceIn(margin, maxX)
+        val y = (anchorBounds.bottom + gapY).coerceIn(margin, maxY)
+        return IntOffset(x, y)
+    }
+}
+
+/**
+ * 知识包卡片 ⋮ 弹框（参考附件 37f57737）：白卡 210 宽 r16 + 阴影，行高 44，行间 1pt 通栏分隔线（#EDEEF2）；
+ * 左侧 16 regular 文案，右侧 24 盒官方 Phosphor regular 线性图标（ink，笔画 1.5）。
+ * 由公共 [KnowledgePack] 内部持有并弹出——知识包首页、首页「我的知识包」、我的—知识包三处同一套 UI/交互。
+ */
+@Composable
+internal fun PackActionMenu(
+    scale: Float = 1f,
+    modifier: Modifier = Modifier,
+    onPick: (PackMenuAction) -> Unit,
+) {
+    val d = { px: Float -> designDp(px, scale) }
+    val shape = RoundedCornerShape(d(16f))
+    Column(
+        modifier
+            .width(d(210f))
+            .dropShadow(
+                shape,
+                Shadow(
+                    radius = d(18f),
+                    spread = 0.dp,
+                    offset = DpOffset(0.dp, d(6f)),
+                    color = Color(0xFF0F172A),
+                    alpha = 0.16f,
+                ),
+            )
+            .clip(shape)
+            .background(PublicTone.white),
+    ) {
+        PackMenuAction.entries.forEachIndexed { index, action ->
+            if (index > 0) {
+                Box(Modifier.fillMaxWidth().height(d(1f)).background(Color(0xFFEDEEF2)))
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(d(44f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Button,
+                        onClick = { onPick(action) },
+                    )
+                    .padding(horizontal = d(16f)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    action.label,
+                    style = publicText(16f * scale, PublicTone.ink, PublicRegular, TextAlign.Start, 20f * scale),
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f),
+                )
+                Canvas(Modifier.size(d(24f))) { drawPhosphor(packMenuPhosphor(action), PublicTone.ink) }
             }
         }
     }

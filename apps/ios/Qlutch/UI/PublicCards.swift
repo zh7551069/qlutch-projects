@@ -68,9 +68,11 @@ struct PublicKnowledgePack<Avatar: View>: View {
     /// 圆角覆盖：nil 时 ChatPreview 20 / 其余 24；首页「我的知识包」卡传 16。
     var cornerRadius: CGFloat? = nil
     let onOpen: () -> Void
-    var onMenu: () -> Void = {}
+    /// ⋮ 菜单（公共 PublicPackActionMenu 弹框）选中某一项时回调；弹框在卡片组件内部，三处场景一致。
+    var onMenuAction: (PackMenuAction) -> Void = { _ in }
     var onClose: () -> Void = {}
     @ViewBuilder var authorAvatar: () -> Avatar
+    @State private var menuOpen = false
 
     var body: some View {
         let width: CGFloat = layout == .HorizontalCard ? 280 : 358
@@ -129,6 +131,20 @@ struct PublicKnowledgePack<Avatar: View>: View {
         .buttonStyle(.plain)
         .overlay(alignment: .trailing) { trailing }
         .shadow(color: Color(red: 20 / 255, green: 28 / 255, blue: 48 / 255).opacity(0.06), radius: 15 * scale / 2, x: 0, y: 4 * scale)
+        // 公共 ⋮ 弹框（附件 37f57737）：锚在卡片右上 ⋮ 附近；用系统 popover 呈现（不被列表滚动裁剪、点外部自动关闭），
+        // 清掉系统底板与箭头，只留白卡弹框本体。
+        .popover(
+            isPresented: $menuOpen,
+            attachmentAnchor: .point(UnitPoint(x: 0.94, y: 0.3)),
+            arrowEdge: .top
+        ) {
+            PublicPackActionMenu(scale: scale) { action in
+                menuOpen = false
+                onMenuAction(action)
+            }
+            .presentationCompactAdaptation(.popover)
+            .presentationBackground(.clear)
+        }
     }
 
     private var trailingSlot: CGFloat {
@@ -161,7 +177,7 @@ struct PublicKnowledgePack<Avatar: View>: View {
             // 参考附件：⋮（3 点 Ø3.8/距 5.9）在上、faceted 环（盒 31 → 渲染外径≈26.6）在下，
             // 整列中心距卡右 ~22pt（列宽 31 + 贴右 6.5）。
             VStack(spacing: 2.2 * scale) {
-                Button(action: onMenu) {
+                Button(action: { menuOpen = true }) {
                     PackMoreDots(tint: PublicTone.muted, dot: packDotsDot * scale, pitch: packDotsPitch * scale)
                         .frame(width: packRingArt * scale, height: packDotsBox * scale)
                 }
@@ -192,7 +208,7 @@ extension PublicKnowledgePack where Avatar == EmptyView {
         progressPercent: Int? = nil,
         cornerRadius: CGFloat? = nil,
         onOpen: @escaping () -> Void,
-        onMenu: @escaping () -> Void = {},
+        onMenuAction: @escaping (PackMenuAction) -> Void = { _ in },
         onClose: @escaping () -> Void = {}
     ) {
         self.layout = layout
@@ -205,9 +221,76 @@ extension PublicKnowledgePack where Avatar == EmptyView {
         self.progressPercent = progressPercent
         self.cornerRadius = cornerRadius
         self.onOpen = onOpen
-        self.onMenu = onMenu
+        self.onMenuAction = onMenuAction
         self.onClose = onClose
         self.authorAvatar = { EmptyView() }
+    }
+}
+
+/// 知识包卡片 ⋮ 菜单项（附件：编辑 / 分享 / 移动 / 复制 / 归档）。
+enum PackMenuAction: CaseIterable {
+    case edit, share, move, duplicate, archive
+
+    var label: String {
+        switch self {
+        case .edit: return "编辑"
+        case .share: return "分享"
+        case .move: return "移动"
+        case .duplicate: return "复制"
+        case .archive: return "归档"
+        }
+    }
+}
+
+/// ⋮ 菜单项 → 官方 Phosphor regular 线性图标（24 盒，笔画 1.5，与附件右侧图标大小/粗细一致）。
+func packMenuPhosphor(_ action: PackMenuAction) -> PhosphorIcon {
+    switch action {
+    case .edit: return .pencilSimple
+    case .share: return .uploadSimple
+    case .move: return .arrowsOutCardinal
+    case .duplicate: return .copy
+    case .archive: return .archive
+    }
+}
+
+/// 知识包卡片 ⋮ 弹框（参考附件 37f57737）：白卡 210 宽 r16 + 阴影，行高 44，行间 1pt 通栏分隔线（#EDEEF2）；
+/// 左侧 16 regular 文案，右侧 24 盒官方 Phosphor regular 线性图标（ink，笔画 1.5）。
+/// 由公共 PublicKnowledgePack 内部持有并弹出——知识包首页、首页「我的知识包」、我的—知识包三处同一套 UI/交互。
+struct PublicPackActionMenu: View {
+    var scale: CGFloat = 1
+    let onPick: (PackMenuAction) -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 16 * scale)
+        VStack(spacing: 0) {
+            ForEach(Array(PackMenuAction.allCases.enumerated()), id: \.offset) { index, action in
+                if index > 0 {
+                    Color(red: 237 / 255, green: 238 / 255, blue: 242 / 255)
+                        .frame(height: 1 * scale)
+                }
+                Button { onPick(action) } label: {
+                    HStack(spacing: 0) {
+                        Text(action.label)
+                            .font(qlutchFont("NotoSansSC-Regular", 16 * scale))
+                            .foregroundStyle(PublicTone.ink)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Canvas { context, size in
+                            phosphorFill(context, packMenuPhosphor(action), PublicTone.ink, size)
+                        }
+                        .frame(width: 24 * scale, height: 24 * scale)
+                    }
+                    .padding(.horizontal, 16 * scale)
+                    .frame(height: 44 * scale)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(width: 210 * scale)
+        .background(PublicTone.white)
+        .clipShape(shape)
+        .shadow(color: Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.16), radius: 18 * scale, x: 0, y: 6 * scale)
     }
 }
 
