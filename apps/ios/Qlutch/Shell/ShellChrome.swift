@@ -356,19 +356,40 @@ struct IconButton: View {
     }
 }
 
+/// 公共 FAB「+」尺寸（参考附件 4d1edb02 实测）：圆 Ø64，内部「+」可见 ink 24（占圆 37.5%）、笔画 2.8、圆头。
+enum PageFabSpec {
+    static let diameter: CGFloat = 64
+    static let plusInk: CGFloat = 24
+    static let plusStroke: CGFloat = 2.8
+}
+
+/// 右下角「+」圆形按钮（Ø64）：原用 28pt 字体字符「+」，字形 ink 仅约 13.5（占圆 22%），比附件明显偏小；
+/// 现按附件用两笔圆头线段绘制「+」：路径盒 = ink − 笔画（21.2），加两端半圆头后可见 ink 正好 24、笔画 2.8。
 struct PageFab: View {
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text("+")
-                .font(.system(size: 28))
-                .foregroundStyle(.white)
-                .frame(width: 64, height: 64)
-                .background(ShellTone.button)
-                .clipShape(Circle())
-                .shadow(color: Color.black.opacity(0.18), radius: 8, y: 4)
+            ZStack {
+                Circle().fill(ShellTone.button)
+                PageFabPlus()
+                    .stroke(Color.white, style: StrokeStyle(lineWidth: PageFabSpec.plusStroke, lineCap: .round))
+                    .frame(width: PageFabSpec.plusInk - PageFabSpec.plusStroke, height: PageFabSpec.plusInk - PageFabSpec.plusStroke)
+            }
+            .frame(width: PageFabSpec.diameter, height: PageFabSpec.diameter)
+            .shadow(color: Color.black.opacity(0.18), radius: 8, y: 4)
         }
         .buttonStyle(.plain)
+    }
+}
+
+private struct PageFabPlus: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        p.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        return p
     }
 }
 

@@ -57,6 +57,28 @@ struct ShellAccount {
     static let empty = ShellAccount(coins: nil, userId: "", nickname: "", avatarSlug: nil, age: "", locale: "", regionCode: "")
 }
 
+/// 我的首页固定顶栏「昵称 ↔ 小头像 + 昵称」交叉淡入淡出（参考附件 4d1edb02）：
+/// 页面上滑到大头像顶缘被固定顶栏遮挡（scrollY > 头像顶缘 − 顶栏底缘）开始淡入小头像+昵称，
+/// 继续上滑 `fadeRange` 后完全切换；滑回露出头像时反向淡出恢复。
+enum MeCompactHeader {
+    /// 过渡区间（滚动设计 dp）。
+    static let fadeRange: CGFloat = 16
+    /// 顶栏底缘 = 顶栏占位高（nickTop 8 + 圆钮 40）。
+    static let barBottom: CGFloat = 48
+    /// 大头像顶缘（内容坐标）= 48 + 头像上间距 13.5。
+    static let avatarTop: CGFloat = 61.5
+    /// 顶栏小头像直径与图文间距。
+    static let avatarSide: CGFloat = 36
+    static let avatarGap: CGFloat = 8
+
+    /// 进度：0 = 未遮挡（纯昵称），1 = 头像被顶栏遮挡（小头像 + 昵称）。
+    static func alpha(scrollY: CGFloat, avatarTop: CGFloat, barBottom: CGFloat, fadeRange: CGFloat) -> CGFloat {
+        let start = avatarTop - barBottom
+        if fadeRange <= 0 { return scrollY > start ? 1 : 0 }
+        return min(1, max(0, (scrollY - start) / fadeRange))
+    }
+}
+
 enum MeHomeRules {
     static let pending = "功能待开放"
     static let experience = 0

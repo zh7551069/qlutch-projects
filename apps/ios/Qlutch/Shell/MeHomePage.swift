@@ -12,6 +12,8 @@ struct MeHomePage: View {
     @State private var searchOn = false
     @State private var searchQuery = ""
     @State private var searchKeyboard = false
+    /// 我的首页滚动偏移（内容坐标；onScrollGeometryChange 更新）——固定顶栏按它算「昵称 ↔ 小头像+昵称」淡入淡出进度。
+    @State private var rootScrollY: CGFloat = 0
     @State private var sheet = MeSheet.none
     @State private var typeSize = TypeSize.normal
     @State private var locale = ""
@@ -99,6 +101,20 @@ struct MeHomePage: View {
                     .padding(.bottom, dockPad + (MeHomeRules.showsPlus(place) ? 72 : 12))
                 }
                 .background(place == .notice ? Color.white : ShellTone.page)
+                .onScrollGeometryChange(for: CGFloat.self) { geo in
+                    geo.contentOffset.y + geo.contentInsets.top
+                } action: { _, y in
+                    rootScrollY = y
+                }
+            }
+            // 我的首页固定顶栏（参考附件）：页面底色渐变透明背景，叠在滚动内容之上；滚动到顶栏遮住大头像时，
+            // 左侧昵称淡出、交叉淡入「小头像 + 昵称」，再露出头像时恢复；搜索态整行换成搜索胶囊 + 取消。
+            if place == .root {
+                VStack(spacing: 0) {
+                    rootTopBar
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
             // 二级页固定渐变顶栏（参考附件）：叠在滚动内容之上，内容从顶栏下方滚过。
             // 通知页 = 白底渐变；设置及所有子页、编辑资料 = 页面底色 ShellTone.page 渐变（返回钮均贴左 16，与内容区对齐）。
@@ -187,24 +203,15 @@ struct MeHomePage: View {
 
     private var rootBody: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if searchOn {
-                searchHeader
-            } else {
-                MeHeader(
-                    account: account,
-                    schoolLine: MeHomeRules.headerSchoolLine(school: schoolName, grade: grade, age: account.age),
-                    onNotice: { place = .notice },
-                    onSettings: { place = .settings },
-                    onEdit: { openEdit() },
-                    onPending: pending,
-                    onSearch: {
-                        tab = .packs
-                        searchQuery = ""
-                        searchOn = true
-                        searchKeyboard = true
-                    }
-                )
-            }
+            // 顶部昵称行已改为固定顶栏 rootTopBar（overlay 在 ZStack 里）：滚动列内保留同高占位——
+            // 普通态 48（nickTop 8 + 圆钮 40），搜索态 60（ShellSearchField 44 + 上下 8）。
+            Spacer().frame(height: searchOn ? 60 : 48)
+            MeHeader(
+                account: account,
+                schoolLine: MeHomeRules.headerSchoolLine(school: schoolName, grade: grade, age: account.age),
+                onEdit: { openEdit() },
+                onPending: pending
+            )
             MeTabs(tab: tab) { next in
                 tab = next
                 if next != .packs {
@@ -226,6 +233,64 @@ struct MeHomePage: View {
             case .school: schoolTab
             }
         }
+    }
+
+    /// 我的首页固定顶栏（参考附件 4d1edb02）：通栏、页面底色 → 透明竖向渐变（底部多留 10 渐隐区），叠在滚动内容之上。
+    /// 普通态：左昵称 28 bold、右 查找/通知/设置 三圆钮（Ø40）；滚动到顶栏遮住大头像时昵称淡出、交叉淡入「小头像 Ø36 + 昵称」；
+    /// 搜索态：整行换成公共 ShellSearchField（「搜索我的知识包…」）+「取消」（与知识包首页搜索态一致）。
+    private var rootTopBar: some View {
+        let compact = MeCompactHeader.alpha(
+            scrollY: rootScrollY,
+            avatarTop: MeCompactHeader.avatarTop,
+            barBottom: MeCompactHeader.barBottom,
+            fadeRange: MeCompactHeader.fadeRange
+        )
+        return Group {
+            if searchOn {
+                searchHeader
+            } else {
+                HStack(alignment: .bottom, spacing: 8) {
+                    ZStack(alignment: .bottomLeading) {
+                        // 未遮挡：纯昵称（原样）。
+                        Text(account.nickname)
+                            .font(meFont("NotoSansSC-SemiBold", 28))
+                            .tracking(-0.84)
+                            .foregroundStyle(ShellTone.ink)
+                            .lineLimit(1)
+                            .opacity(Double(1 - compact))
+                        // 遮挡态：小头像 Ø36 + 昵称，与纯昵称交叉淡入淡出。
+                        HStack(spacing: MeCompactHeader.avatarGap) {
+                            ZooFaceImage(slug: account.avatarSlug)
+                                .frame(width: MeCompactHeader.avatarSide, height: MeCompactHeader.avatarSide)
+                                .clipShape(Circle())
+                            Text(account.nickname)
+                                .font(meFont("NotoSansSC-SemiBold", 28))
+                                .tracking(-0.84)
+                                .foregroundStyle(ShellTone.ink)
+                                .lineLimit(1)
+                        }
+                        .opacity(Double(compact))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    CircleIconButton(action: {
+                        tab = .packs
+                        searchQuery = ""
+                        searchOn = true
+                        searchKeyboard = true
+                    }) { CircleIconMark(kind: .Search) }.accessibilityLabel("查找")
+                    CircleIconButton(action: { place = .notice }) { CircleIconMark(kind: .Bell) }.accessibilityLabel("通知")
+                    CircleIconButton(action: { place = .settings }) { CircleIconMark(kind: .Settings) }.accessibilityLabel("设置")
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .frame(height: 48, alignment: .bottom)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 10)
+        .background(
+            LinearGradient(colors: [ShellTone.page, ShellTone.page.opacity(0)], startPoint: .top, endPoint: .bottom)
+        )
     }
 
     /// 顶部搜索态（参考知识包首页顶栏搜索态，复用公共 ShellSearchField + 同款「取消」）：昵称 + 三圆钮一行 → [搜索胶囊 + 取消]。
@@ -1385,29 +1450,12 @@ struct MeHomePage: View {
 private struct MeHeader: View {
     let account: ShellAccount
     let schoolLine: String
-    let onNotice: () -> Void
-    let onSettings: () -> Void
     let onEdit: () -> Void
     let onPending: () -> Void
-    let onSearch: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .bottom, spacing: 8) {
-                Text(account.nickname)
-                    .font(meFont("NotoSansSC-SemiBold", 28))
-                    .tracking(-0.84)
-                    .foregroundStyle(ShellTone.ink)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                CircleIconButton(action: onSearch) { CircleIconMark(kind: .Search) }.accessibilityLabel("查找")
-                CircleIconButton(action: onNotice) { CircleIconMark(kind: .Bell) }.accessibilityLabel("通知")
-                CircleIconButton(action: onSettings) { CircleIconMark(kind: .Settings) }.accessibilityLabel("设置")
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .frame(height: 48, alignment: .bottom)
-
+            // 顶部昵称行已挪到固定顶栏 rootTopBar（见 MeHomePage）：这里只保留头像行与按钮行。
             HStack(alignment: .center, spacing: 0) {
                 ZStack(alignment: .topLeading) {
                     Button(action: onEdit) {

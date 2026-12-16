@@ -3,6 +3,7 @@ package cn.com.qlutch.app.shell
 import android.graphics.BitmapFactory
 import cn.com.qlutch.app.ui.showCapsule
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,8 +35,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -440,17 +443,35 @@ internal fun IconButton(mark: String, onClick: () -> Unit) {
     }
 }
 
+/** 公共 FAB「+」尺寸（参考附件 4d1edb02 实测）：圆 Ø64，内部「+」可见 ink 24（占圆 37.5%）、笔画 2.8、圆头。 */
+internal object PageFabSpec {
+    const val DIAMETER = 64f
+    const val PLUS_INK = 24f
+    const val PLUS_STROKE = 2.8f
+}
+
+/**
+ * 右下角「+」圆形按钮（Ø64）：原用 28sp 字体字符「+」，字形 ink 仅约 13.5（占圆 22%），比附件明显偏小；
+ * 现按附件用两笔圆头线段绘制「+」：ink 24 × 笔画 2.8（居中，端点各含半个笔画 → 总长 = half*2 + stroke = 24）。
+ */
 @Composable
 internal fun PageFab(onClick: () -> Unit) {
     Box(
         rememberQuietClick(onClick)
-            .size(64.dp)
+            .size(PageFabSpec.DIAMETER.dp)
             .shadow(8.dp, CircleShape)
             .clip(CircleShape)
             .background(ShellTone.button),
         contentAlignment = Alignment.Center,
     ) {
-        Text("+", color = ShellTone.white, fontSize = 28.sp, fontFamily = shellRegular)
+        Canvas(Modifier.size(PageFabSpec.PLUS_INK.dp)) {
+            val stroke = PageFabSpec.PLUS_STROKE.dp.toPx()
+            val half = (size.minDimension - stroke) / 2f
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            drawLine(ShellTone.white, Offset(cx - half, cy), Offset(cx + half, cy), strokeWidth = stroke, cap = StrokeCap.Round)
+            drawLine(ShellTone.white, Offset(cx, cy - half), Offset(cx, cy + half), strokeWidth = stroke, cap = StrokeCap.Round)
+        }
     }
 }
 

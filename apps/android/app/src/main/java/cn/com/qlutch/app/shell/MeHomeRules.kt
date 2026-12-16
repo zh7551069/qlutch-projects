@@ -313,6 +313,23 @@ internal data class Favorite(val name: String, val days: String)
 
 internal data class Badge(val name: String, val detail: String)
 
+/**
+ * 我的首页固定顶栏「昵称 ↔ 小头像 + 昵称」交叉淡入淡出（参考附件 4d1edb02）：
+ * 页面上滑到大头像顶缘被固定顶栏遮挡（scroll > 头像顶缘 − 顶栏底缘）开始淡入小头像+昵称，
+ * 继续上滑 [FADE_RANGE_DP] 后完全切换；滑回露出头像时反向淡出恢复。
+ */
+internal object MeCompactHeader {
+    /** 过渡区间（滚动设计 dp）。 */
+    const val FADE_RANGE_DP = 16f
+
+    /** 进度：0 = 未遮挡（纯昵称），1 = 头像被顶栏遮挡（小头像 + 昵称）。 */
+    fun alpha(scrollPx: Float, avatarTopPx: Float, barBottomPx: Float, fadeRangePx: Float): Float {
+        val start = avatarTopPx - barBottomPx
+        if (fadeRangePx <= 0f) return if (scrollPx > start) 1f else 0f
+        return ((scrollPx - start) / fadeRangePx).coerceIn(0f, 1f)
+    }
+}
+
 internal data class ShellAccount(
     val coins: Long?,
     val userId: String,

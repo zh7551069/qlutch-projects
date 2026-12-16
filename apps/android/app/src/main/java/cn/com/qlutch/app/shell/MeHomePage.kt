@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -100,6 +101,8 @@ internal fun MeHomePage(
     var searchOn by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var searchKeyboard by remember { mutableStateOf(false) }
+    // 页面滚动状态提升到根：我的首页固定顶栏按 scroll.value 计算「昵称 ↔ 小头像+昵称」交叉淡入淡出进度。
+    val pageScroll = rememberScrollState()
     LaunchedEffect(openSettingsToken) {
         if (openSettingsToken > 0) place = MePlace.Settings
     }
@@ -119,6 +122,8 @@ internal fun MeHomePage(
     var grade by remember { mutableStateOf("") }
     var forgotBanner by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    // 头像：大头像（Header）与固定顶栏的小头像（滚动遮挡态）共用同一份 face。
+    val face = MeHomeRules.displayedAvatar(account.avatarSlug, account.userId, SavedMeAvatar.read(context, accessToken))
     var schoolName by remember(accessToken) { mutableStateOf(SavedSchool.read(context, accessToken)) }
     var showWordmark by remember { mutableStateOf(true) }
     var deleteText by remember { mutableStateOf("") }
@@ -178,7 +183,7 @@ internal fun MeHomePage(
                     Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(pageScroll)
                         .padding(bottom = dockPad + if (MeHomeRules.showsPlus(place)) 88.dp else 24.dp),
                 ) {
                 // 二级页固定渐变顶栏（overlay）在滚动列内的占位：56 栏高（通知页正文自带 68 = 56 + 12 渐隐区）。
@@ -189,6 +194,7 @@ internal fun MeHomePage(
                     MePlace.Root -> RootBody(
                         account = account,
                         accessToken = accessToken,
+                        face = face,
                         tab = tab,
                         onTab = { next ->
                             tab = next
@@ -200,21 +206,7 @@ internal fun MeHomePage(
                         },
                         searching = searchOn,
                         searchQuery = searchQuery,
-                        onSearchQuery = { searchQuery = it },
-                        onSearchOpen = {
-                            tab = MeTab.Packs
-                            searchQuery = ""
-                            searchOn = true
-                            searchKeyboard = true
-                        },
-                        onSearchClose = {
-                            searchOn = false
-                            searchQuery = ""
-                            searchKeyboard = false
-                        },
-                        onNotice = { place = MePlace.Notice },
                         onEdit = { place = MePlace.Edit },
-                        onSettings = { place = MePlace.Settings },
                         schoolLine = MeHomeRules.headerSchoolLine(schoolName, grade, account.age),
                         liked = momentLiked,
                         picked = momentPicked,
@@ -339,6 +331,36 @@ internal fun MeHomePage(
                     }
                 }
             }
+            // 我的首页固定顶栏（参考附件）：页面底色渐变透明背景，叠在滚动内容之上；滚动到顶栏遮住大头像时，
+            // 左侧昵称淡出、交叉淡入「小头像 + 昵称」，再露出头像时恢复；搜索态整行换成搜索胶囊 + 取消。
+            if (place == MePlace.Root) {
+                Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding()) {
+                    MePageWidth { width ->
+                        MeRootTopBar(
+                            account = account,
+                            face = face,
+                            contentWidthDp = width,
+                            scrollPx = pageScroll.value,
+                            searching = searchOn,
+                            query = searchQuery,
+                            onSearchQuery = { searchQuery = it },
+                            onSearch = {
+                                tab = MeTab.Packs
+                                searchQuery = ""
+                                searchOn = true
+                                searchKeyboard = true
+                            },
+                            onSearchClose = {
+                                searchOn = false
+                                searchQuery = ""
+                                searchKeyboard = false
+                            },
+                            onNotice = { place = MePlace.Notice },
+                            onSettings = { place = MePlace.Settings },
+                        )
+                    }
+                }
+            }
             // 公共组件 MomentReactionSheet：贴页面根部渲染，全屏遮罩 + 固定底部浮动弹框。
             if (reactionSheetFor >= 0) {
                 MomentReactionSheet(
@@ -377,16 +399,12 @@ private fun CompositionScale(density: Density, scale: Float, content: @Composabl
 private fun RootBody(
     account: ShellAccount,
     accessToken: String,
+    face: String,
     tab: MeTab,
     onTab: (MeTab) -> Unit,
     searching: Boolean,
     searchQuery: String,
-    onSearchQuery: (String) -> Unit,
-    onSearchOpen: () -> Unit,
-    onSearchClose: () -> Unit,
-    onNotice: () -> Unit,
     onEdit: () -> Unit,
-    onSettings: () -> Unit,
     schoolLine: String,
     liked: List<Boolean>,
     picked: List<PublicRaster?>,
@@ -395,8 +413,6 @@ private fun RootBody(
     onPending: () -> Unit,
 ) {
     val context = LocalContext.current
-    val remembered = SavedMeAvatar.read(context, accessToken)
-    val face = MeHomeRules.displayedAvatar(account.avatarSlug, account.userId, remembered)
     LaunchedEffect(account.userId, account.avatarSlug, accessToken) {
         if (account.userId.isNotEmpty() && MeHomeRules.knownAvatarSlug(account.avatarSlug) == null) {
             SavedMeAvatar.remember(context, accessToken, MeHomeRules.assignedAvatar(account.userId))
@@ -413,19 +429,12 @@ private fun RootBody(
                 .align(Alignment.TopCenter),
         ) {
             Header(
-                account = account,
                 face = face,
                 contentWidthDp = contentWidth,
                 schoolLine = schoolLine,
-                onNotice = onNotice,
-                onSettings = onSettings,
                 onEdit = onEdit,
                 onPending = onPending,
                 searching = searching,
-                query = searchQuery,
-                onSearch = onSearchOpen,
-                onSearchClose = onSearchClose,
-                onSearchQuery = onSearchQuery,
             )
             Tabs(tab, onTab, contentWidth)
             when (tab) {
@@ -470,61 +479,114 @@ private fun MeCircleIcon(
     )
 }
 
+/**
+ * 我的首页固定顶栏（参考附件 4d1edb02）：常驻页面顶部、页面底色 [ShellTone.page] → 透明竖向渐变（底部多留 10 渐隐区），
+ * 内容从下方滚过并渐隐。
+ * - 普通态：左侧昵称（28 bold），右侧 查找/通知/设置 三圆钮（Ø40）。
+ * - 滚动遮挡态：大头像顶缘被顶栏遮住（[MeCompactHeader.alpha] 0→1）时，左侧昵称淡出、交叉淡入「小头像 Ø36 + 昵称」；
+ *   再滑回露出头像时反向恢复。
+ * - 搜索态：整行换成公共 [ShellSearchField]（「搜索我的知识包…」）+「取消」（与知识包首页搜索态一致）。
+ */
 @Composable
-private fun Header(
+private fun MeRootTopBar(
     account: ShellAccount,
     face: String,
     contentWidthDp: Float,
-    schoolLine: String,
+    scrollPx: Int,
+    searching: Boolean,
+    query: String,
+    onSearchQuery: (String) -> Unit,
+    onSearch: () -> Unit,
+    onSearchClose: () -> Unit,
     onNotice: () -> Unit,
     onSettings: () -> Unit,
+) {
+    fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
+    val density = LocalDensity.current
+    // 内容坐标：顶栏占位 48（nickTop 8 + 圆钮 40）+ 头像上间距 13.5 → 大头像顶缘 61.5；固定顶栏底缘 48。
+    val avatarTopPx = with(density) { px(MeDynamicSpec.nickTopDp + MeDynamicSpec.iconButtonDp + MeDynamicSpec.avatarTopGapDp).toPx() }
+    val barBottomPx = with(density) { px(MeDynamicSpec.nickTopDp + MeDynamicSpec.iconButtonDp.toFloat()).toPx() }
+    val fadeRangePx = with(density) { px(MeCompactHeader.FADE_RANGE_DP).toPx() }
+    val compact = MeCompactHeader.alpha(scrollPx.toFloat(), avatarTopPx, barBottomPx, fadeRangePx)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(ShellTone.page, ShellTone.page.copy(alpha = 0f))))
+            .padding(bottom = 10.dp),
+    ) {
+        if (searching) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = px(MeDynamicSpec.pageInsetDp.toFloat()), vertical = px(8f)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) { ShellSearchField(query, "搜索我的知识包…", onSearchQuery) }
+                Text(
+                    "取消",
+                    style = meStyle(meSc, FontWeight.SemiBold, 15, 20, ShellTone.brand, contentWidthDp),
+                    modifier = rememberQuietClick(onSearchClose).padding(start = px(12f)),
+                )
+            }
+        } else {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = px(MeDynamicSpec.pageInsetDp.toFloat()))
+                    .padding(top = px(MeDynamicSpec.nickTopDp.toFloat()))
+                    .height(px(MeDynamicSpec.iconButtonDp.toFloat())),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().padding(end = px(MeDynamicSpec.iconGapDp.toFloat())),
+                    contentAlignment = Alignment.BottomStart,
+                ) {
+                    // 未遮挡：纯昵称（原样，底部对齐）。
+                    Text(
+                        account.nickname,
+                        style = MeDynamicType.nick(contentWidthDp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.graphicsLayer { alpha = 1f - compact },
+                    )
+                    // 遮挡态：小头像 Ø36 + 昵称，与纯昵称交叉淡入淡出。
+                    Row(
+                        Modifier.graphicsLayer { alpha = compact },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(px(8f)),
+                    ) {
+                        ZooFace(face, Modifier.requiredSize(px(36f)).clip(CircleShape))
+                        Text(
+                            account.nickname,
+                            style = MeDynamicType.nick(contentWidthDp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(px(MeDynamicSpec.iconGapDp.toFloat()))) {
+                    MeCircleIcon(CircleIconKind.Search, "查找", contentWidthDp, onSearch)
+                    MeCircleIcon(CircleIconKind.Bell, "通知", contentWidthDp, onNotice)
+                    MeCircleIcon(CircleIconKind.Settings, "设置", contentWidthDp, onSettings)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header(
+    face: String,
+    contentWidthDp: Float,
+    schoolLine: String,
     onEdit: () -> Unit,
     onPending: () -> Unit,
     searching: Boolean,
-    query: String,
-    onSearch: () -> Unit,
-    onSearchClose: () -> Unit,
-    onSearchQuery: (String) -> Unit,
 ) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
-    if (searching) {
-        // 顶部搜索态（参考知识包首页顶栏搜索态，复用公共 ShellSearchField + 同款「取消」）：昵称 + 三圆钮一行 → [搜索胶囊 + 取消]。
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = px(MeDynamicSpec.pageInsetDp.toFloat()), vertical = px(8f)),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.weight(1f)) { ShellSearchField(query, "搜索我的知识包…", onSearchQuery) }
-            Text(
-                "取消",
-                style = meStyle(meSc, FontWeight.SemiBold, 15, 20, ShellTone.brand, contentWidthDp),
-                modifier = rememberQuietClick(onSearchClose).padding(start = px(12f)),
-            )
-        }
-    } else {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = px(MeDynamicSpec.pageInsetDp.toFloat()))
-            .padding(top = px(MeDynamicSpec.nickTopDp.toFloat()))
-            .height(px(MeDynamicSpec.iconButtonDp.toFloat())),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        Text(
-            account.nickname,
-            style = MeDynamicType.nick(contentWidthDp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(end = px(MeDynamicSpec.iconGapDp.toFloat())),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(px(MeDynamicSpec.iconGapDp.toFloat()))) {
-            MeCircleIcon(CircleIconKind.Search, "查找", contentWidthDp, onSearch)
-            MeCircleIcon(CircleIconKind.Bell, "通知", contentWidthDp, onNotice)
-            MeCircleIcon(CircleIconKind.Settings, "设置", contentWidthDp, onSettings)
-        }
-    }
-    }
+    // 顶部昵称行已改为固定顶栏 MeRootTopBar（overlay 在页面根部）：滚动列内保留同高占位——
+    // 普通态 48（nickTop 8 + 圆钮 40），搜索态 60（ShellSearchField 44 + 上下 8）。
+    Spacer(Modifier.height(px(if (searching) 60f else MeDynamicSpec.nickTopDp + MeDynamicSpec.iconButtonDp.toFloat())))
     Row(
         Modifier.padding(
             start = px(MeDynamicSpec.pageInsetDp.toFloat()),
