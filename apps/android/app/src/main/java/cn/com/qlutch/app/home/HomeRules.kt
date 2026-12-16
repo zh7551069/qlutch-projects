@@ -424,6 +424,8 @@ internal object TabBarSpec {
     const val bumpShadowY = 2f
     const val bumpIcon = 49.6f
     const val bumpIconTop = 8.8f
+    /** 底部 tab 上方渐隐区高度（设计 px）：背景从透明渐变到当前页面底色，内容滚到悬空 tab 下方时渐隐，不再割裂。 */
+    const val FOOTER_FADE = 32f
     const val markWidth = 16f
     const val markHeight = 2.4f
     const val markRadius = 1.2f

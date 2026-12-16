@@ -259,38 +259,59 @@ struct RootView: View {
         let width = tabContentWidth
         let px = { (design: CGFloat) in TabBarMetrics.px(design, width) }
         let index = TabBarMetrics.index(tab)
-        return ZStack(alignment: .top) {
-            ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: px(TabBarMetrics.islandRadius))
-                    .fill(Color.white)
-                    .shadow(
-                        color: HomeTone.tabShadow,
-                        radius: px(TabBarMetrics.islandShadowRadius),
-                        x: 0,
-                        y: px(TabBarMetrics.islandShadowY)
-                    )
-                BridgeTab(title: "首页", art: HomeArt.tabHome, selected: tab == .home, slot: .home, contentWidth: width) { tab = .home }
-                BridgeTab(title: "Live", art: HomeArt.tabPractice, selected: tab == .live, slot: .practice, contentWidth: width) { tab = .live }
-                BridgeTab(title: "知识包", art: HomeArt.tabPk, selected: tab == .packs, slot: .center, contentWidth: width) { tab = .packs }
-                BridgeTab(title: "好友", art: HomeArt.tabFriends, selected: tab == .friends, slot: .friends, contentWidth: width) { tab = .friends }
-                BridgeTab(title: "我的", art: HomeArt.tabMe, selected: tab == .profile, slot: .profile, contentWidth: width) { tab = .profile }
+        // 底部 tab 下的渐变遮罩（与顶部 header 渐变方向相反：上透明 → 下页面底色）：
+        // tab 悬空处不再割裂，内容（文字/卡片）滚到 tab 下方时先渐隐进页面底色；首页 #F2F5F7，其余 tab 为 ShellTone.page。
+        let page = tab == .home ? QlutchTone.page : ShellTone.page
+        let fade = px(TabBarMetrics.footerFade)
+        let frameH = px(TabBarMetrics.frameHeight)
+        let solidStop = fade / max(fade + frameH + tabSafeBottom, 1)
+        return ZStack(alignment: .bottom) {
+            LinearGradient(
+                stops: [
+                    .init(color: page.opacity(0), location: 0),
+                    .init(color: page, location: min(max(solidStop, 0), 0.95)),
+                    .init(color: page, location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(maxWidth: .infinity)
+            .frame(height: fade + frameH + tabSafeBottom)
+            .allowsHitTesting(false)
+            ZStack(alignment: .top) {
+                ZStack(alignment: .topLeading) {
+                    RoundedRectangle(cornerRadius: px(TabBarMetrics.islandRadius))
+                        .fill(Color.white)
+                        .shadow(
+                            color: HomeTone.tabShadow,
+                            radius: px(TabBarMetrics.islandShadowRadius),
+                            x: 0,
+                            y: px(TabBarMetrics.islandShadowY)
+                        )
+                    BridgeTab(title: "首页", art: HomeArt.tabHome, selected: tab == .home, slot: .home, contentWidth: width) { tab = .home }
+                    BridgeTab(title: "Live", art: HomeArt.tabPractice, selected: tab == .live, slot: .practice, contentWidth: width) { tab = .live }
+                    BridgeTab(title: "知识包", art: HomeArt.tabPk, selected: tab == .packs, slot: .center, contentWidth: width) { tab = .packs }
+                    BridgeTab(title: "好友", art: HomeArt.tabFriends, selected: tab == .friends, slot: .friends, contentWidth: width) { tab = .friends }
+                    BridgeTab(title: "我的", art: HomeArt.tabMe, selected: tab == .profile, slot: .profile, contentWidth: width) { tab = .profile }
+                }
+                .padding(.horizontal, px(TabBarMetrics.islandX))
+                .padding(.top, px(TabBarMetrics.islandY))
+                .padding(.bottom, px(TabBarMetrics.componentBottom))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                TabBumpShadow(contentWidth: width)
+                TabCenterBump(contentWidth: width, selected: tab == .packs) { tab = .packs }
+                RoundedRectangle(cornerRadius: px(TabBarMetrics.markRadius))
+                    .fill(HomeTone.brand)
+                    .frame(width: px(TabBarMetrics.markWidth), height: px(TabBarMetrics.markHeight))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .offset(x: px(TabBarMetrics.markLeftFor(index)), y: -px(TabBarMetrics.markBottomInset))
+                    .allowsHitTesting(false)
             }
-            .padding(.horizontal, px(TabBarMetrics.islandX))
-            .padding(.top, px(TabBarMetrics.islandY))
-            .padding(.bottom, px(TabBarMetrics.componentBottom))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            TabBumpShadow(contentWidth: width)
-            TabCenterBump(contentWidth: width, selected: tab == .packs) { tab = .packs }
-            RoundedRectangle(cornerRadius: px(TabBarMetrics.markRadius))
-                .fill(HomeTone.brand)
-                .frame(width: px(TabBarMetrics.markWidth), height: px(TabBarMetrics.markHeight))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .offset(x: px(TabBarMetrics.markLeftFor(index)), y: -px(TabBarMetrics.markBottomInset))
-                .allowsHitTesting(false)
+            .frame(width: px(TabBarMetrics.frameWidth), height: frameH)
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, tabSafeBottom)
         }
-        .frame(width: px(TabBarMetrics.frameWidth), height: px(TabBarMetrics.frameHeight))
         .frame(maxWidth: .infinity)
-        .padding(.bottom, tabSafeBottom)
     }
 
 }
@@ -327,6 +348,8 @@ enum TabBarMetrics {
     static let bumpShadowY: CGFloat = 2
     static let bumpIcon: CGFloat = 49.6
     static let bumpIconTop: CGFloat = 8.8
+    /// 底部 tab 上方渐隐区高度（设计 px）：背景从透明渐变到当前页面底色，内容滚到悬空 tab 下方时渐隐，不再割裂。
+    static let footerFade: CGFloat = 32
     static let markWidth: CGFloat = 16
     static let markHeight: CGFloat = 2.4
     static let markRadius: CGFloat = 1.2
