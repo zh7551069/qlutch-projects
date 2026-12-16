@@ -204,10 +204,10 @@ internal fun LessonPickSheet(
                     }
                     // 输入框有内容时右下角自动出现发送消息按钮（深色圆钮 + 向上箭头）。
                     if (goal.isNotBlank()) {
+                        // 外层 44 触控盒不裁圆：内层 Ø36 圆钮右下对齐会超出 44 圆形范围，裁圆会切掉圆钮右下角。
                         Box(
                             Modifier
                                 .size(d(44f))
-                                .clip(CircleShape)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,

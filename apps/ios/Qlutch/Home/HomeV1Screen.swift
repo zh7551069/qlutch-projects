@@ -15,6 +15,10 @@ struct HomeV1Screen: View {
     /// 外部（首页右下「选择课程」弹框选了来源）请求打开导入弹层：落到已有的 ImportSheetHost 入口。
     var pendingImport: ImportEntry? = nil
     var onPendingImportConsumed: () -> Void = {}
+    /// 壳层用 HomeV1FloatingButton 把圆钮画在底部 Tab 渐变遮罩之上时传 false，页面内不再重复画。
+    var showFab = true
+    /// 录音页打开时上报壳层，让提到壳层的首页圆钮隐藏（不再盖在录音页上）。
+    var onRecordingChange: (Bool) -> Void = { _ in }
 
     @State private var live = HomeRules.unavailable()
     // 仅首次加载（无缓存）时盖骨架屏；拿到第一次结果后撤掉，之后切 tab 回来不再盖。
@@ -30,7 +34,9 @@ struct HomeV1Screen: View {
         onBeginLearn: @escaping () -> Void = {},
         onOpenSettings: @escaping () -> Void = {},
         pendingImport: ImportEntry? = nil,
-        onPendingImportConsumed: @escaping () -> Void = {}
+        onPendingImportConsumed: @escaping () -> Void = {},
+        showFab: Bool = true,
+        onRecordingChange: @escaping (Bool) -> Void = { _ in }
     ) {
         self.accessToken = accessToken
         self.onDrawerChange = onDrawerChange
@@ -40,6 +46,8 @@ struct HomeV1Screen: View {
         self.onOpenSettings = onOpenSettings
         self.pendingImport = pendingImport
         self.onPendingImportConsumed = onPendingImportConsumed
+        self.showFab = showFab
+        self.onRecordingChange = onRecordingChange
         // 切 tab 回来页面会被重建：先用进程内缓存同步回填上次快照（不再弹骨架屏），同时在后台照常发请求静态刷新。
         let cached = HomeV1Cache.shared.peek(accessToken)
         _live = State(initialValue: cached?.presentation ?? HomeRules.unavailable())
@@ -83,10 +91,13 @@ struct HomeV1Screen: View {
                 .background(LinearGradient(colors: [HomeV1Tone.page, HomeV1Tone.page.opacity(0)], startPoint: .top, endPoint: .bottom))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             // 悬浮球固定右下角，不随内容滚动；悬在底部 Tab 上方留白处。
-            fab
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                .padding(.trailing, 24.24 * scale)
-                .padding(.bottom, TabBarMetrics.px(TabBarMetrics.frameHeight, tabContentWidth) + tabSafeBottom + 12 * scale)
+            // 壳层用 HomeV1FloatingButton 把圆钮画在底部 Tab 渐变遮罩之上时传 showFab = false，页面内不再重复画。
+            if showFab {
+                fab
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(.trailing, 24.24 * scale)
+                    .padding(.bottom, TabBarMetrics.px(TabBarMetrics.frameHeight, tabContentWidth) + tabSafeBottom + 12 * scale)
+            }
             if initialLoading {
                 HomeV1Skeleton(scale: scale, tabSafeBottom: tabSafeBottom)
             }
@@ -129,10 +140,12 @@ struct HomeV1Screen: View {
             importEntry = request
             onPendingImportConsumed()
         }
+        .onChange(of: recording != nil) { _, open in onRecordingChange(open) }
         .onDisappear {
             onDrawerChange(false)
             onImportChange(false)
             onSchoolChange(false)
+            onRecordingChange(false)
         }
     }
 
@@ -553,17 +566,7 @@ struct HomeV1Screen: View {
     }
 
     private var fab: some View {
-        Button(action: onBeginLearn) {
-            HomeV1Image(name: HomeV1Art.fab)
-                // 手柄素材 1024×1024，可见范围 x 108–915（宽 808）；正方形框边长 S，可见宽 = S × 808/1024。
-                // S = 53.87 → 可见宽 ≈ 42.51 = 圆钮 63.76 × 2/3。
-                .frame(width: 53.87 * scale, height: 53.87 * scale)
-                .frame(width: HomeV1Spec.fabSize * scale, height: HomeV1Spec.fabSize * scale)
-                .background(HomeV1Tone.fab, in: Circle())
-                .shadow(color: HomeV1Tone.shadow, radius: 8 * scale, y: 3 * scale)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("开始学习")
+        HomeV1FloatingButton(scale: scale, action: onBeginLearn)
     }
 
     private var sidebar: some View {
@@ -659,6 +662,26 @@ struct HomeV1Screen: View {
             }
         }
         initialLoading = false
+    }
+}
+
+/// 首页右下角圆钮（壳层悬浮用）：与页面内悬浮球同款，放在底部 Tab 渐变遮罩之上，不被遮挡。
+struct HomeV1FloatingButton: View {
+    let scale: CGFloat
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HomeV1Image(name: HomeV1Art.fab)
+                // 手柄素材 1024×1024，可见范围 x 108–915（宽 808）；正方形框边长 S，可见宽 = S × 808/1024。
+                // S = 53.87 → 可见宽 ≈ 42.51 = 圆钮 63.76 × 2/3。
+                .frame(width: 53.87 * scale, height: 53.87 * scale)
+                .frame(width: HomeV1Spec.fabSize * scale, height: HomeV1Spec.fabSize * scale)
+                .background(HomeV1Tone.fab, in: Circle())
+                .shadow(color: HomeV1Tone.shadow, radius: 8 * scale, y: 3 * scale)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("开始学习")
     }
 }
 

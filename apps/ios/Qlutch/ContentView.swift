@@ -84,6 +84,7 @@ struct RootView: View {
     @State private var openMeSettingsToken = 0
     @State private var homeImport = false
     @State private var homeSchool = false
+    @State private var homeRecording = false
     @State private var packId: String? = nil
     @State private var openedPack: String? = nil
     @State private var beginOpen = false
@@ -121,7 +122,10 @@ struct RootView: View {
                             openMeSettingsToken += 1
                         },
                         pendingImport: pendingImport,
-                        onPendingImportConsumed: { pendingImport = nil }
+                        onPendingImportConsumed: { pendingImport = nil },
+                        // 首页圆钮提到壳层、画在底部 Tab 渐变遮罩之上，这里不再重复画页面内悬浮球。
+                        showFab: false,
+                        onRecordingChange: { homeRecording = $0 }
                     )
                 case .live:
                     LiveHomePage(accessToken: accessToken)
@@ -223,6 +227,20 @@ struct RootView: View {
             }
             if !homeDrawer && !homeImport && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil && !hidesDock {
                 tabFooter
+            }
+            // 首页右下角圆钮：画在底部 Tab（含渐变透明遮罩）之上，不再被遮罩盖住一部分；
+            // 抽屉 / 导入、录音、学校页 / 二级弹层打开时不显示。
+            if tab == .home && !homeDrawer && !homeImport && !homeSchool && !homeRecording && (packId == nil || accessToken.isEmpty) && openedPack == nil {
+                let fabScale = PublicScale.of(tabContentWidth)
+                HomeV1FloatingButton(scale: fabScale) {
+                    if !homeDrawer && !homeImport && !homeSchool {
+                        learnFlowHaptic()
+                        learnFlowAnimate { beginOpen = true }
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .padding(.trailing, 24.24 * fabScale)
+                .padding(.bottom, TabBarMetrics.px(TabBarMetrics.frameHeight, tabContentWidth) + tabSafeBottom + 12 * fabScale)
             }
             // 「选择课程」弹框（附件 1）：搜索 + 「我想学…」卡；点「+」弹出来源 pop 弹框（附件 2）。
             if lessonPickOpen && tab == .home && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil {

@@ -152,6 +152,8 @@ internal fun HomeV1Screen(
     onAuthExpired: (String) -> Unit,
     pendingImport: ImportEntry? = null,
     onPendingImportConsumed: () -> Unit = {},
+    showFab: Boolean = true,
+    onRecordingChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val screen = LocalConfiguration.current.screenWidthDp.toFloat()
@@ -184,6 +186,9 @@ internal fun HomeV1Screen(
         importEntry = request
         onPendingImportConsumed()
     }
+    // 录音页打开时上报壳层，让提到壳层的首页圆钮隐藏（不再盖在录音页上）。
+    LaunchedEffect(recording != null) { onRecordingChange(recording != null) }
+    DisposableEffect(Unit) { onDispose { onRecordingChange(false) } }
     LaunchedEffect(drawer) { onDrawerChange(drawer) }
     LaunchedEffect(importEntry != null || mining != null) { onImportChange(importEntry != null || mining != null) }
     LaunchedEffect(schoolOpen) { onSchoolChange(schoolOpen) }
@@ -368,13 +373,16 @@ internal fun HomeV1Screen(
             TopBand(scale, coins, streak) { drawer = true }
         }
         // 悬浮球固定右下角，不随内容滚动；悬在底部 Tab 上方留白处。
-        FabButton(
-            Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = d(24.24f), bottom = HomeDockMetrics.aboveFooter() + bottomInset),
-            scale,
-            onBeginLearn,
-        )
+        // 壳层用 HomeV1FloatingButton 把圆钮画在底部 Tab 渐变遮罩之上时传 showFab = false，页面内不再重复画。
+        if (showFab) {
+            FabButton(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = d(24.24f), bottom = HomeDockMetrics.aboveFooter() + bottomInset),
+                scale,
+                onBeginLearn,
+            )
+        }
         if (initialLoading) {
             HomeV1Skeleton(scale, bottomInset)
         }
@@ -851,6 +859,24 @@ private fun SearchEntry(scale: Float, onClick: () -> Unit) {
         HomeV1Asset(HomeV1Art.globe, Modifier.size(d(22.9f), d(22.6f)).clip(RoundedCornerShape(d(11.45f))))
         Text("搜索 50 亿张闪卡", style = v1Type(15f, scale, inkSoft, medium), maxLines = 1)
     }
+}
+
+@Composable
+/** 首页右下角圆钮（壳层悬浮用）：与页面内悬浮球同款，放在底部 Tab 渐变遮罩之上，不被遮挡。 */
+internal fun HomeV1FloatingButton(
+    bottomInset: Dp,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val screen = LocalConfiguration.current.screenWidthDp.toFloat()
+    // 与页面内同一个屏幕宽度换算（页面本身只保留一处缩放调用）。
+    val scale = cn.com.qlutch.app.ui.publicContentScale(screen)
+    val d = { px: Float -> (px * scale).dp }
+    FabButton(
+        modifier.padding(end = d(24.24f), bottom = HomeDockMetrics.aboveFooter() + bottomInset),
+        scale,
+        onClick,
+    )
 }
 
 @Composable

@@ -48,6 +48,7 @@ import cn.com.qlutch.app.flow.FlowActivity
 import cn.com.qlutch.app.flow.FlowLogic
 import cn.com.qlutch.app.home.BridgeTab
 import cn.com.qlutch.app.home.HomeArt
+import cn.com.qlutch.app.home.HomeV1FloatingButton
 import cn.com.qlutch.app.home.ImportEntry
 import cn.com.qlutch.app.home.PackLink
 import cn.com.qlutch.app.home.PackPage
@@ -142,6 +143,7 @@ private fun Shell(accessToken: String) {
     var openMeSettingsToken by remember { mutableStateOf(0) }
     var homeImport by remember { mutableStateOf(false) }
     var homeSchool by remember { mutableStateOf(false) }
+    var homeRecording by remember { mutableStateOf(false) }
     var beginOpen by remember { mutableStateOf(false) }
     // 首页右下圆形按钮（开始学习）→「选择课程」弹框；选定来源后落到已有的 ImportSheetHost 入口。
     var lessonPickOpen by remember { mutableStateOf(false) }
@@ -259,6 +261,9 @@ private fun Shell(accessToken: String) {
                     onAuthExpired = onAuthExpired,
                     pendingImport = pendingImport,
                     onPendingImportConsumed = { pendingImport = null },
+                    // 首页圆钮提到壳层、画在底部 Tab 渐变遮罩之上，这里不再重复画页面内悬浮球。
+                    showFab = false,
+                    onRecordingChange = { homeRecording = it },
                 )
             }
         } else if (selected == 1) {
@@ -344,6 +349,15 @@ private fun Shell(accessToken: String) {
         }
         if (!homeDrawer && !homeImport && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty() && !hideDock) {
             TabFooter(selected, bottomInset) { selected = it }
+        }
+        // 首页右下角圆钮：画在底部 Tab（含渐变透明遮罩）之上，不再被遮罩盖住一部分；
+        // 抽屉 / 导入、录音、学校页 / 二级弹层打开时不显示。
+        if (selected == 0 && !homeDrawer && !homeImport && !homeSchool && !homeRecording && linked.isNullOrEmpty() && openedPack.isNullOrEmpty()) {
+            HomeV1FloatingButton(
+                bottomInset = bottomInset,
+                onClick = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },
+                modifier = Modifier.align(Alignment.BottomEnd),
+            )
         }
         // 「选择课程」弹框（附件 1）：搜索 + 「我想学…」卡；点「+」弹出来源 pop 弹框（附件 2）。
         if (lessonPickOpen && selected == 0 && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty()) {

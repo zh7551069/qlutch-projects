@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -61,6 +62,10 @@ class LessonPickSheetTest {
         assertTrue(sheet.contains("Column(Modifier.padding(top = d(16f)), verticalArrangement = Arrangement.spacedBy(d(18f))) {"))
         assertTrue(sheet.contains(".padding(start = d(20f), end = d(12f), top = d(18f), bottom = d(12f)),"))
         assertTrue(sheet.contains("contentDescription = \"发送消息\" },\n                            contentAlignment = Alignment.BottomEnd,"))
+        // 外层 44 触控盒不能 clip(CircleShape)：否则右下对齐的 Ø36 圆钮右下角会被 44 圆形裁掉
+        val sendTouch = sheet.substringAfter("if (goal.isNotBlank()) {").substringBefore("contentDescription = \"发送消息\" }")
+        assertFalse(sendTouch.contains("clip(CircleShape)"))
+        assertTrue(sheet.contains("Modifier.size(d(36f)).clip(CircleShape).background(LessonInk)"))
         // 来源菜单右侧线性图标统一 24 设计 px 方盒、2 单位描边、外沿 1..23（22×22）
         val iconFn = sheet.substringAfter("private fun LessonSourceIcon(")
         assertTrue(iconFn.contains("val slot = Modifier.size(d(24f))"))
@@ -161,6 +166,49 @@ class LessonPickSheetTest {
         assertTrue(iosImport.contains("case plus, file, photo, more, packPlus, note, video"))
         assertTrue(iosImport.contains("case .note:\n            state.frame = .note"))
         assertTrue(iosImport.contains("case .video:\n            state.frame = .video"))
+    }
+
+    @Test
+    fun homeFabIsDrawnAboveTheTabGradientBackdrop() {
+        // Android：首页圆钮提到 MainActivity 壳层，画在 TabFooter（含渐变透明遮罩）之后、「选择课程」等弹层之前；
+        // HomeV1Screen 传 showFab = false 不再在页面层重复画；录音页打开时隐藏。
+        val main = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/MainActivity.kt").readText()
+        assertTrue(main.contains("var homeRecording by remember { mutableStateOf(false) }"))
+        assertTrue(main.contains("showFab = false,"))
+        assertTrue(main.contains("onRecordingChange = { homeRecording = it },"))
+        assertTrue(main.contains("HomeV1FloatingButton("))
+        assertTrue(main.contains("if (selected == 0 && !homeDrawer && !homeImport && !homeSchool && !homeRecording && linked.isNullOrEmpty() && openedPack.isNullOrEmpty()) {"))
+        val tabFooterAt = main.indexOf("TabFooter(selected, bottomInset) { selected = it }")
+        val fabAt = main.indexOf("HomeV1FloatingButton(")
+        val lessonAt = main.indexOf("if (lessonPickOpen && selected == 0")
+        assertTrue(tabFooterAt in 0 until fabAt)
+        assertTrue(fabAt in 0 until lessonAt)
+
+        val home = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/HomeV1Screen.kt").readText()
+        assertTrue(home.contains("showFab: Boolean = true,"))
+        assertTrue(home.contains("onRecordingChange: (Boolean) -> Unit = {},"))
+        assertTrue(home.contains("if (showFab) {\n            FabButton("))
+        assertTrue(home.contains("internal fun HomeV1FloatingButton("))
+        assertTrue(home.contains("LaunchedEffect(recording != null) { onRecordingChange(recording != null) }"))
+
+        // iOS：同口径，ContentView 把 HomeV1FloatingButton 画在 tabFooter 之后、LessonPickSheet 之前。
+        val iosRoot = repoFile("apps/ios/Qlutch/ContentView.swift").readText()
+        assertTrue(iosRoot.contains("@State private var homeRecording = false"))
+        assertTrue(iosRoot.contains("showFab: false,"))
+        assertTrue(iosRoot.contains("onRecordingChange: { homeRecording = $0 }"))
+        assertTrue(iosRoot.contains("HomeV1FloatingButton(scale: fabScale) {"))
+        val iosFooterAt = iosRoot.indexOf("if !homeDrawer && !homeImport && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil && !hidesDock {\n                tabFooter")
+        val iosFabAt = iosRoot.indexOf("HomeV1FloatingButton(scale: fabScale) {")
+        val iosLessonAt = iosRoot.indexOf("if lessonPickOpen && tab == .home")
+        assertTrue(iosFooterAt in 0 until iosFabAt)
+        assertTrue(iosFabAt in 0 until iosLessonAt)
+
+        val iosHome = repoFile("apps/ios/Qlutch/Home/HomeV1Screen.swift").readText()
+        assertTrue(iosHome.contains("var showFab = true"))
+        assertTrue(iosHome.contains("var onRecordingChange: (Bool) -> Void = { _ in }"))
+        assertTrue(iosHome.contains("if showFab {\n                fab"))
+        assertTrue(iosHome.contains("struct HomeV1FloatingButton: View"))
+        assertTrue(iosHome.contains(".onChange(of: recording != nil) { _, open in onRecordingChange(open) }"))
     }
 
     private fun repoFile(relative: String): File {
