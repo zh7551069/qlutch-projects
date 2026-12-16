@@ -6,6 +6,7 @@ import android.graphics.Color as AndroidColor
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,7 +44,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -59,8 +65,6 @@ import cn.com.qlutch.app.R
 import cn.com.qlutch.app.splash.ReduceMotion
 import cn.com.qlutch.app.ui.PublicSheet
 import cn.com.qlutch.app.ui.TopToastCenter
-import cn.com.qlutch.app.ui.ProgressRing
-import cn.com.qlutch.app.ui.ProgressRingProgress
 import cn.com.qlutch.app.ui.TopToastKind
 import dev.qlutch.contract.PracticeAnswerResponse
 import dev.qlutch.contract.PracticeSession
@@ -475,6 +479,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                 },
             )
         }
+        PracticeMotionOverlay(kind = motion, onFinished = { motion = null })
         if (comboOpen) {
             RewardCardOverlay(
                 kind = rewardKind ?: PracticeRewardKind.Combo3,
@@ -484,7 +489,6 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                 onClose = { comboOpen = false; rewardKind = null },
             )
         }
-        PracticeMotionOverlay(kind = motion, onFinished = { motion = null })
         if (pending.isNotBlank()) {
             Text(
                 pending,
@@ -651,8 +655,9 @@ private fun QuestionPage(
                     Column(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(d(20f))).background(Color.White).padding(d(20f)),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(d(16f)),
+                        verticalArrangement = Arrangement.spacedBy(d(14f)),
                     ) {
+                        RecallThinkMark(d(48f))
                         Text("先想出答案，再看选项", color = ink, fontFamily = regular, fontSize = spx(16f))
                         Box(
                             Modifier.fillMaxWidth().height(d(56f)).clickable(onClick = onShowOptions),
@@ -676,26 +681,33 @@ private fun QuestionPage(
                         Row(
                             Modifier
                                 .fillMaxWidth()
+                                .height(d(64f))
                                 .clip(RoundedCornerShape(d(16f)))
                                 .background(bg)
                                 .then(if (clickable) Modifier.clickable { onToggle(option.option_id) } else Modifier)
                                 .alpha(if (eliminatedOpt) 0.45f else 1f)
-                                .padding(d(16f)),
+                                .padding(horizontal = d(16f), vertical = d(14f)),
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(d(12f)),
                         ) {
+                            val letterCorrect = verdict?.is_correct == true && (verdict.selected || judged?.action == "reveal")
+                            val letterWrong = verdict?.selected == true && verdict.is_correct == false
                             Text(
                                 ('A' + index).toString(),
-                                color = brand,
+                                color = when {
+                                    letterCorrect -> Color(0xFF10B981)
+                                    letterWrong -> Color(0xFFEF4444)
+                                    else -> ink
+                                },
                                 fontFamily = semi,
-                                fontSize = spx(13f),
-                                modifier = Modifier.padding(end = d(10f)),
+                                fontSize = spx(15f),
                             )
                             Text(option.text, color = ink, fontFamily = regular, fontSize = spx(15f), modifier = Modifier.weight(1f))
                             if (!eliminatedOpt) {
-                                if (verdict?.is_correct == true && (verdict.selected || judged?.action == "reveal")) {
-                                    Text("✓", color = Color(0xFF1FA97A), fontFamily = semi, fontSize = spx(18f))
-                                } else if (verdict?.selected == true && verdict.is_correct == false) {
-                                    Text("×", color = Color(0xFFE5484D), fontFamily = semi, fontSize = spx(18f))
+                                if (letterCorrect) {
+                                    OptionVerdictMark(correct = true, size = d(28f))
+                                } else if (letterWrong) {
+                                    OptionVerdictMark(correct = false, size = d(28f))
                                 }
                             }
                         }
@@ -764,25 +776,8 @@ private fun ResultPage(
                 verticalArrangement = Arrangement.spacedBy(d(10f)),
             ) {
                 Text("正确 ${result?.correct_count ?: 0} · 错误 ${result?.wrong_count ?: 0}", color = ink, fontFamily = semi, fontSize = spx(16f))
-                Box(Modifier.size(d(128f)), contentAlignment = Alignment.Center) {
-                    val rate = if (result == null || result.total_count == 0L) {
-                        0
-                    } else {
-                        ((result.correct_count * 100) / result.total_count).toInt()
-                    }
-                    ProgressRing(
-                        progress = ProgressRingProgress.percent(rate),
-                        diameter = d(128f),
-                        strokeWidth = d(10f),
-                        trackColor = Color(0xFFE5E7EB),
-                        progressColor = greenNew,
-                    )
-                    Text(
-                        "$rate%",
-                        color = ink,
-                        fontFamily = semi,
-                        fontSize = spx(28f),
-                    )
+                Box(Modifier.size(d(128f)).clip(CircleShape).background(Color(0x59E5E7EB)), contentAlignment = Alignment.Center) {
+                    Text(PracticeRules.crystalLabel(result?.crystal_state.orEmpty()).ifBlank { "环占位" }, color = Color(0xFF6B7280), fontFamily = regular, fontSize = spx(12f))
                 }
                 Text("知识点尽入脑海", color = Color(0xFF5A6082), fontFamily = regular, fontSize = spx(13f))
                 if (result?.check_in_feedback == true) {
@@ -1131,4 +1126,92 @@ private fun loadRunFrames(context: android.content.Context): List<androidx.compo
         return emptyList()
     }
     return frames.map { it.asImageBitmap() }
+}
+
+@Composable
+private fun RecallThinkMark(size: androidx.compose.ui.unit.Dp) {
+    Box(
+        Modifier.size(size).clip(CircleShape).background(Color(0xFFEFEBFF)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(size * (24f / 48f))) {
+            val s = this.size.minDimension / 24f
+            val stroke = Stroke(width = 2f * s, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val purple = Color(0xFF6C5CE7)
+            fun map(x: Float, y: Float, left: Float, top: Float, w: Float, h: Float, vw: Float, vh: Float) =
+                Offset((left + x / vw * w) * s, (top + y / vh * h) * s)
+            val diamond = Path().apply {
+                val a = map(1f, 5.2f, 2f, 5f, 20f, 10.4f, 20f, 11f)
+                val b = map(10f, 1f, 2f, 5f, 20f, 10.4f, 20f, 11f)
+                val c = map(19f, 5.2f, 2f, 5f, 20f, 10.4f, 20f, 11f)
+                val dpt = map(10f, 9.4f, 2f, 5f, 20f, 10.4f, 20f, 11f)
+                moveTo(a.x, a.y); lineTo(b.x, b.y); lineTo(c.x, c.y); lineTo(dpt.x, dpt.y); close()
+            }
+            drawPath(diamond, purple, style = stroke)
+            val cap = Path().apply {
+                fun c(x: Float, y: Float) = map(x, y, 6.5f, 12f, 11f, 7.3f, 11f, 8f)
+                val a = c(1f, 1f)
+                val b = c(1f, 4.2f)
+                moveTo(a.x, a.y)
+                lineTo(b.x, b.y)
+                val c1 = c(1f, 5.4f)
+                val c2 = c(3f, 6.3f)
+                val mid = c(5.5f, 6.3f)
+                cubicTo(c1.x, c1.y, c2.x, c2.y, mid.x, mid.y)
+                val c3 = c(8f, 6.3f)
+                val c4 = c(10f, 5.4f)
+                val right = c(10f, 4.2f)
+                cubicTo(c3.x, c3.y, c4.x, c4.y, right.x, right.y)
+                val top = c(10f, 1f)
+                lineTo(top.x, top.y)
+            }
+            drawPath(cap, purple, style = stroke)
+            val tassel = Path().apply {
+                val a = map(1.00018f, 1.00018f, 16.2f, 10.6f, 5.3f, 5.2f, 6f, 6f)
+                val b = map(4.30018f, 4.20018f, 16.2f, 10.6f, 5.3f, 5.2f, 6f, 6f)
+                moveTo(a.x, a.y)
+                cubicTo(
+                    map(1.40018f, 3.00018f, 16.2f, 10.6f, 5.3f, 5.2f, 6f, 6f).x,
+                    map(1.40018f, 3.00018f, 16.2f, 10.6f, 5.3f, 5.2f, 6f, 6f).y,
+                    map(2.80018f, 4.10018f, 16.2f, 10.6f, 5.3f, 5.2f, 6f, 6f).x,
+                    map(2.80018f, 4.10018f, 16.2f, 10.6f, 5.3f, 5.2f, 6f, 6f).y,
+                    b.x, b.y,
+                )
+            }
+            drawPath(tassel, purple, style = stroke)
+        }
+    }
+}
+
+@Composable
+private fun OptionVerdictMark(correct: Boolean, size: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.size(size).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size * (if (correct) 14f / 28f else 12f / 28f))) {
+            val strokeW = if (correct) 1.16667f else 1f
+            if (correct) {
+                val sx = this.size.width / 10f
+                val sy = this.size.height / 7f
+                val path = Path().apply {
+                    moveTo(0.583496f * sx, 3.79171f * sy)
+                    lineTo(3.2085f * sx, 6.41671f * sy)
+                    lineTo(8.4585f * sx, 0.583374f * sy)
+                }
+                drawPath(path, Color(0xFF10B981), style = Stroke(width = strokeW * sx, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            } else {
+                val sx = this.size.width / 6f
+                val sy = this.size.height / 6f
+                val a = Path().apply {
+                    moveTo(0.5f * sx, 0.5f * sy)
+                    lineTo(5.5f * sx, 5.5f * sy)
+                }
+                val b = Path().apply {
+                    moveTo(5.5f * sx, 0.5f * sy)
+                    lineTo(0.5f * sx, 5.5f * sy)
+                }
+                val stroke = Stroke(width = strokeW * sx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                drawPath(a, Color(0xFFEF4444), style = stroke)
+                drawPath(b, Color(0xFFEF4444), style = stroke)
+            }
+        }
+    }
 }

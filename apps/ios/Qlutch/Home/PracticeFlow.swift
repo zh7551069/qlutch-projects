@@ -285,8 +285,8 @@ struct PracticeFlow: View {
                 }
                 if focusOpen { focusSheet }
                 if hintShopOpen { hintShopSheet }
-                if comboOpen { comboCard }
                 PracticeMotionOverlay(kind: motion) { motion = nil }
+                if comboOpen { comboCard }
                 if !pending.isEmpty {
                     Text(pending).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(.white)
                         .padding(.horizontal, 16).padding(.vertical, 10).background(Color(red: 30 / 255, green: 36 / 255, blue: 51 / 255), in: Capsule())
@@ -424,7 +424,8 @@ struct PracticeFlow: View {
                         Text(card.stem).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
                         if let hint = hints[card.card_id] { Text(hint).foregroundStyle(.secondary) }
                         if !showOptions && !browsing {
-                            VStack(spacing: 16 * scale) {
+                            VStack(spacing: 14 * scale) {
+                                RecallThinkMark(scale: scale)
                                 Text(PracticeRules.recallHint).font(qlutchFont("NotoSansSC-Regular", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                                 Button(PracticeRules.showOptions) { showOptions = true }
                                     .font(qlutchFont("NotoSansSC-Bold", 16 * scale))
@@ -439,17 +440,22 @@ struct PracticeFlow: View {
                                 Button {
                                     Task { await toggle(option.option_id, card) }
                                 } label: {
-                                    HStack {
-                                        Text(String(UnicodeScalar(65 + index)!)).foregroundStyle(Color(red: 108/255, green: 92/255, blue: 231/255))
+                                    let letterCorrect = verdict?.is_correct == true && (verdict?.selected == true || judged?.action == PracticeAnswerActionReveal)
+                                    let letterWrong = verdict?.selected == true && verdict?.is_correct == false
+                                    HStack(spacing: 12 * scale) {
+                                        Text(String(UnicodeScalar(65 + index)!))
+                                            .font(qlutchFont("NotoSansSC-SemiBold", 15 * scale))
+                                            .foregroundStyle(letterCorrect ? Color(red: 16/255, green: 185/255, blue: 129/255) : letterWrong ? Color(red: 239/255, green: 68/255, blue: 68/255) : Color(red: 32/255, green: 36/255, blue: 74/255))
                                         Text(option.text).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                                         Spacer()
                                         if !elim {
-                                            if verdict?.is_correct == true && (verdict?.selected == true || judged?.action == PracticeAnswerActionReveal) { Text("✓").foregroundStyle(.green) }
-                                            if verdict?.selected == true && verdict?.is_correct == false { Text("×").foregroundStyle(.red) }
+                                            if letterCorrect { OptionVerdictMark(correct: true, scale: scale) }
+                                            if letterWrong { OptionVerdictMark(correct: false, scale: scale) }
                                         }
                                     }
-                                    .padding(16 * scale)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, 16 * scale)
+                                    .padding(.vertical, 14 * scale)
+                                    .frame(maxWidth: .infinity, minHeight: 64 * scale, alignment: .leading)
                                     .background(optionColor(option.option_id, verdict, elim), in: RoundedRectangle(cornerRadius: 16 * scale))
                                     .opacity(elim ? 0.45 : 1)
                                 }
@@ -519,22 +525,9 @@ struct PracticeFlow: View {
             VStack(spacing: 10 * scale) {
                 Text("正确 \(result?.correct_count ?? 0) · 错误 \(result?.wrong_count ?? 0)")
                     .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
-                let rate: Int = {
-                    guard let result, result.total_count > 0 else { return 0 }
-                    return Int(result.correct_count * 100 / result.total_count)
-                }()
-                ZStack {
-                    ProgressRing(
-                        percent: Double(rate),
-                        diameter: 128 * scale,
-                        strokeWidth: 10 * scale,
-                        trackColor: Color(red: 229/255, green: 231/255, blue: 235/255),
-                        progressColor: Color(red: 0, green: 191/255, blue: 166/255)
-                    )
-                    Text("\(rate)%").font(qlutchFont("NotoSansSC-SemiBold", 28 * scale))
-                        .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
-                }
-                .frame(width: 128 * scale, height: 128 * scale)
+                Circle().fill(Color(red: 229/255, green: 231/255, blue: 235/255).opacity(0.35))
+                    .frame(width: 128 * scale, height: 128 * scale)
+                    .overlay(Text("环占位").font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(Color(red: 107/255, green: 114/255, blue: 128/255)))
                 Text("知识点尽入脑海").font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
                 if result?.check_in_feedback == true {
                     Text("今日打卡奖励已发放").foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
@@ -964,3 +957,79 @@ private enum PracticeFrames {
 }
 
 extension String: Error {}
+
+
+private struct RecallThinkMark: View {
+    let scale: CGFloat
+    var body: some View {
+        ZStack {
+            Circle().fill(Color(red: 239/255, green: 235/255, blue: 1))
+            Canvas { context, size in
+                let s = min(size.width, size.height) / 24
+                let purple = Color(red: 108/255, green: 92/255, blue: 231/255)
+                func map(_ x: CGFloat, _ y: CGFloat, _ left: CGFloat, _ top: CGFloat, _ w: CGFloat, _ h: CGFloat, _ vw: CGFloat, _ vh: CGFloat) -> CGPoint {
+                    CGPoint(x: (left + x / vw * w) * s, y: (top + y / vh * h) * s)
+                }
+                var diamond = Path()
+                let a = map(1, 5.2, 2, 5, 20, 10.4, 20, 11)
+                let b = map(10, 1, 2, 5, 20, 10.4, 20, 11)
+                let c = map(19, 5.2, 2, 5, 20, 10.4, 20, 11)
+                let d = map(10, 9.4, 2, 5, 20, 10.4, 20, 11)
+                diamond.move(to: a); diamond.addLine(to: b); diamond.addLine(to: c); diamond.addLine(to: d); diamond.closeSubpath()
+                context.stroke(diamond, with: .color(purple), style: StrokeStyle(lineWidth: 2 * s, lineCap: .round, lineJoin: .round))
+
+                func cap(_ x: CGFloat, _ y: CGFloat) -> CGPoint { map(x, y, 6.5, 12, 11, 7.3, 11, 8) }
+                var capPath = Path()
+                capPath.move(to: cap(1, 1))
+                capPath.addLine(to: cap(1, 4.2))
+                capPath.addCurve(to: cap(5.5, 6.3), control1: cap(1, 5.4), control2: cap(3, 6.3))
+                capPath.addCurve(to: cap(10, 4.2), control1: cap(8, 6.3), control2: cap(10, 5.4))
+                capPath.addLine(to: cap(10, 1))
+                context.stroke(capPath, with: .color(purple), style: StrokeStyle(lineWidth: 2 * s, lineCap: .round, lineJoin: .round))
+
+                func tas(_ x: CGFloat, _ y: CGFloat) -> CGPoint { map(x, y, 16.2, 10.6, 5.3, 5.2, 6, 6) }
+                var tassel = Path()
+                tassel.move(to: tas(1.00018, 1.00018))
+                tassel.addCurve(to: tas(4.30018, 4.20018), control1: tas(1.40018, 3.00018), control2: tas(2.80018, 4.10018))
+                context.stroke(tassel, with: .color(purple), style: StrokeStyle(lineWidth: 2 * s, lineCap: .round, lineJoin: .round))
+            }
+            .frame(width: 24 * scale, height: 24 * scale)
+        }
+        .frame(width: 48 * scale, height: 48 * scale)
+    }
+}
+
+private struct OptionVerdictMark: View {
+    let correct: Bool
+    let scale: CGFloat
+    var body: some View {
+        ZStack {
+            Circle().fill(.white)
+            Canvas { context, size in
+                if correct {
+                    let sx = size.width / 10
+                    let sy = size.height / 7
+                    var path = Path()
+                    path.move(to: CGPoint(x: 0.583496 * sx, y: 3.79171 * sy))
+                    path.addLine(to: CGPoint(x: 3.2085 * sx, y: 6.41671 * sy))
+                    path.addLine(to: CGPoint(x: 8.4585 * sx, y: 0.583374 * sy))
+                    context.stroke(path, with: .color(Color(red: 16/255, green: 185/255, blue: 129/255)), style: StrokeStyle(lineWidth: 1.16667 * sx, lineCap: .round, lineJoin: .round))
+                } else {
+                    let sx = size.width / 6
+                    let sy = size.height / 6
+                    var a = Path()
+                    a.move(to: CGPoint(x: 0.5 * sx, y: 0.5 * sy))
+                    a.addLine(to: CGPoint(x: 5.5 * sx, y: 5.5 * sy))
+                    var b = Path()
+                    b.move(to: CGPoint(x: 5.5 * sx, y: 0.5 * sy))
+                    b.addLine(to: CGPoint(x: 0.5 * sx, y: 5.5 * sy))
+                    let style = StrokeStyle(lineWidth: 1 * sx, lineCap: .round, lineJoin: .round)
+                    context.stroke(a, with: .color(Color(red: 239/255, green: 68/255, blue: 68/255)), style: style)
+                    context.stroke(b, with: .color(Color(red: 239/255, green: 68/255, blue: 68/255)), style: style)
+                }
+            }
+            .frame(width: (correct ? 14 : 12) * scale, height: (correct ? 14 : 12) * scale)
+        }
+        .frame(width: 28 * scale, height: 28 * scale)
+    }
+}
