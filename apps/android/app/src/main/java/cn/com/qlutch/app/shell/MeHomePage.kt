@@ -76,6 +76,7 @@ import cn.com.qlutch.app.ui.MomentReactionSheet
 import cn.com.qlutch.app.ui.PublicRaster
 import cn.com.qlutch.app.ui.SectionHeader
 import cn.com.qlutch.app.ui.SectionTrailing
+import cn.com.qlutch.app.ui.SkeletonBlock
 import cn.com.qlutch.app.ui.ZooFace
 import cn.com.qlutch.app.ui.PublicRasterImage
 import cn.com.qlutch.app.ui.publicContentScale
@@ -96,6 +97,8 @@ internal fun MeHomePage(
     openSettingsToken: Int = 0,
 ) {
     var account by remember { mutableStateOf(ShellAccount.empty()) }
+    // 账号信息（昵称/头像/金币等）返回前，我的首页头部与页签内容用骨架屏占位。
+    var accountLoaded by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf(MeTab.Activity) }
     var place by remember { mutableStateOf(MePlace.Root) }
     // 我的首页顶部搜索态（参考知识包首页：点搜索圆钮 → [ShellSearchField + 取消] + ShellKeyboard，过滤「知识包」tab）。
@@ -142,6 +145,7 @@ internal fun MeHomePage(
                 }
                 account = next
                 if (!localeTouched) locale = next.locale
+                accountLoaded = true
             }
         }
         worker.start()
@@ -194,6 +198,7 @@ internal fun MeHomePage(
                 when (place) {
                     MePlace.Root -> RootBody(
                         account = account,
+                        loading = !accountLoaded,
                         accessToken = accessToken,
                         face = face,
                         tab = tab,
@@ -342,6 +347,7 @@ internal fun MeHomePage(
                         MeRootTopBar(
                             account = account,
                             face = face,
+                            loading = !accountLoaded,
                             contentWidthDp = width,
                             scrollPx = pageScroll.value,
                             searching = searchOn,
@@ -401,6 +407,7 @@ private fun CompositionScale(density: Density, scale: Float, content: @Composabl
 @Composable
 private fun RootBody(
     account: ShellAccount,
+    loading: Boolean,
     accessToken: String,
     face: String,
     tab: MeTab,
@@ -432,16 +439,22 @@ private fun RootBody(
                 .width(columnWidth)
                 .align(Alignment.TopCenter),
         ) {
-            Header(
-                face = face,
-                contentWidthDp = contentWidth,
-                schoolLine = schoolLine,
-                onEdit = onEdit,
-                onPending = onPending,
-                searching = searching,
-            )
+            if (loading) {
+                MeHeaderSkeleton(contentWidth)
+            } else {
+                Header(
+                    face = face,
+                    contentWidthDp = contentWidth,
+                    schoolLine = schoolLine,
+                    onEdit = onEdit,
+                    onPending = onPending,
+                    searching = searching,
+                )
+            }
             Tabs(tab, onTab, contentWidth)
-            when (tab) {
+            if (loading) {
+                MeTabSkeleton(contentWidth)
+            } else when (tab) {
                 MeTab.Activity -> ActivityTab(liked, picked, onMomentLike, onAddReaction, onPending, contentWidth)
                 MeTab.Data -> DataTab(account.coins, onPending, contentWidth)
                 MeTab.Packs -> PacksTab(onPending, contentWidth, searchQuery, searching)
@@ -495,6 +508,7 @@ private fun MeCircleIcon(
 private fun MeRootTopBar(
     account: ShellAccount,
     face: String,
+    loading: Boolean,
     contentWidthDp: Float,
     scrollPx: Int,
     searching: Boolean,
@@ -545,6 +559,12 @@ private fun MeRootTopBar(
                     Modifier.weight(1f).fillMaxHeight().padding(end = px(MeDynamicSpec.iconGapDp.toFloat())),
                     contentAlignment = Alignment.BottomStart,
                 ) {
+                    if (loading) {
+                        SkeletonBlock(
+                            Modifier.width(px(132f)).height(px(30f)),
+                            cornerRadius = px(10f).value,
+                        )
+                    } else {
                     // 未遮挡：纯昵称（原样，底部对齐）。
                     Text(
                         account.nickname,
@@ -566,6 +586,7 @@ private fun MeRootTopBar(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                    }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(px(MeDynamicSpec.iconGapDp.toFloat()))) {

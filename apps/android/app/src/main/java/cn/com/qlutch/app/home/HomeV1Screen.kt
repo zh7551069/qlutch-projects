@@ -156,6 +156,8 @@ internal fun HomeV1Screen(
     val scale = HomeV1Spec.scale(screen)
     val d = { px: Float -> (px * scale).dp }
     var view by remember { mutableStateOf(HomeRules.unavailable()) }
+    // 首屏数据返回前盖骨架屏；拿到第一次结果（Ready/Down）后撤掉，之后回前台刷新不再盖。
+    var initialLoading by remember { mutableStateOf(true) }
     var knownPacks by remember { mutableStateOf<List<KnownPack>>(emptyList()) }
     var schoolName by remember { mutableStateOf("") }
     var reload by remember { mutableIntStateOf(0) }
@@ -203,6 +205,7 @@ internal fun HomeV1Screen(
                     is HomeV1Fetch.Down -> view = next.presentation
                 }
                 schoolName = saved
+                initialLoading = false
             }
         }
         worker.start()
@@ -355,6 +358,9 @@ internal fun HomeV1Screen(
             scale,
             onBeginLearn,
         )
+        if (initialLoading) {
+            HomeV1Skeleton(scale, bottomInset)
+        }
         if (drawer) {
             PublicSidebar(
                 accountName = view.userLabel,

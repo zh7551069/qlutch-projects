@@ -10,6 +10,8 @@ struct LiveHomePage: View {
     @State private var momentLiked: [Bool] = [false, false, false, false]
     @State private var momentPicked: [PublicRaster?] = [nil, nil, nil, nil]
     @State private var momentSheetFor = -1
+    // 首屏账号数据（金币等）返回前盖骨架屏；拿到结果后撤掉。
+    @State private var loaded = false
     var body: some View {
         ZStack {
             ScrollView {
@@ -32,6 +34,9 @@ struct LiveHomePage: View {
                 .padding(.bottom, 10)
                 .background(LinearGradient(colors: [ShellTone.page, ShellTone.page.opacity(0)], startPoint: .top, endPoint: .bottom))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            if !loaded {
+                LiveHomeSkeleton()
+            }
             // 表情弹框挂在页面根部：全局固定底部的浮动弹层，不随滚动内容排布。
             if momentSheetFor >= 0 {
                 MomentReactionSheet(
@@ -48,6 +53,7 @@ struct LiveHomePage: View {
             let account = await loadShellAccount(accessToken: accessToken)
             coins = account.coins
             streak = SavedStreak.read(accessToken: accessToken)
+            loaded = true
         }
     }
 

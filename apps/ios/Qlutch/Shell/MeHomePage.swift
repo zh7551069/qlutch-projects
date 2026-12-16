@@ -8,6 +8,8 @@ struct MeHomePage: View {
     /// 设置页「退出登录」：清本地会话 + 后台 revoke 服务端会话（RootView 监听会话清空后回登录页）。
     var onLogout: () -> Void = {}
     @State private var account = ShellAccount.empty
+    // 账号信息（昵称/头像/金币等）返回前，我的首页头部与页签内容用骨架屏占位。
+    @State private var accountLoaded = false
     @State private var tab = MeTab.activity
     @State private var place = MePlace.root
     // 我的首页顶部搜索态（参考知识包首页：点搜索圆钮 → [ShellSearchField + 取消] + ShellKeyboard，过滤「知识包」tab）。
@@ -184,6 +186,7 @@ struct MeHomePage: View {
             let next = await loadShellAccount(accessToken: accessToken)
             account = next
             if !localeTouched { locale = next.locale }
+            accountLoaded = true
         }
     }
 
@@ -208,12 +211,16 @@ struct MeHomePage: View {
             // 顶部昵称行已改为固定顶栏 rootTopBar（overlay 在 ZStack 里）：滚动列内保留同高占位——
             // 普通态 48（nickTop 8 + 圆钮 40），搜索态 60（ShellSearchField 44 + 上下 8）。
             Spacer().frame(height: searchOn ? 60 : 48)
-            MeHeader(
-                account: account,
-                schoolLine: MeHomeRules.headerSchoolLine(school: schoolName, grade: grade, age: account.age),
-                onEdit: { openEdit() },
-                onPending: pending
-            )
+            if accountLoaded {
+                MeHeader(
+                    account: account,
+                    schoolLine: MeHomeRules.headerSchoolLine(school: schoolName, grade: grade, age: account.age),
+                    onEdit: { openEdit() },
+                    onPending: pending
+                )
+            } else {
+                MeHeaderSkeleton()
+            }
             MeTabs(tab: tab) { next in
                 tab = next
                 if next != .packs {
@@ -222,6 +229,9 @@ struct MeHomePage: View {
                     searchKeyboard = false
                 }
             }
+            if !accountLoaded {
+                MeTabSkeleton()
+            } else {
             switch tab {
             case .activity: MeActivityTab(
                 liked: momentLiked,
@@ -233,6 +243,7 @@ struct MeHomePage: View {
             case .data: dataTab
             case .packs: packsTab
             case .school: schoolTab
+            }
             }
         }
     }
@@ -253,6 +264,7 @@ struct MeHomePage: View {
             } else {
                 HStack(alignment: .bottom, spacing: 8) {
                     ZStack(alignment: .bottomLeading) {
+                        if accountLoaded {
                         // 未遮挡：纯昵称（原样）。
                         Text(account.nickname)
                             .font(meFont("NotoSansSC-SemiBold", 28))
@@ -272,6 +284,9 @@ struct MeHomePage: View {
                                 .lineLimit(1)
                         }
                         .opacity(Double(compact))
+                        } else {
+                            SkeletonBlock(cornerRadius: 10).frame(width: 132, height: 30)
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     CircleIconButton(action: {

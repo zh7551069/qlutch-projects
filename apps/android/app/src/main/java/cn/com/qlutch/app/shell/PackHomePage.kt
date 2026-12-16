@@ -136,13 +136,18 @@ internal fun PackHomePage(
     var publicRows by remember { mutableStateOf<List<DemoDeck>>(emptyList()) }
     var officialRows by remember { mutableStateOf<List<DemoDeck>>(emptyList()) }
     var filters by remember { mutableStateOf<CatalogFilters?>(null) }
+    // 首屏列表（我的/公开/官方 + 筛选项）返回前，页签下的内容区先用骨架占位。
+    var initialLoading by remember { mutableStateOf(true) }
     var writeKey by rememberSaveable { mutableStateOf("") }
     val remote = remember { ShellRemote() }
     val scope = rememberCoroutineScope()
     val dock = HomeDockMetrics.footerHeight() + bottomInset
 
     fun reload() {
-        if (accessToken.isEmpty()) return
+        if (accessToken.isEmpty()) {
+            initialLoading = false
+            return
+        }
         scope.launch {
             val loaded = withContext(Dispatchers.IO) {
                 Triple(
@@ -160,6 +165,7 @@ internal fun PackHomePage(
             else relayFailure(loaded.third.code, loaded.third.message, onAuthExpired) { flash(it)}
             if (filterLoad.ok) filters = filterLoad.value
             else if (filterLoad.code == "AUTH_EXPIRED") onAuthExpired(filterLoad.message.ifBlank { "登录已失效" })
+            initialLoading = false
         }
     }
 
@@ -219,7 +225,9 @@ internal fun PackHomePage(
                 tab = next
                 if (next == PackTab.Public) open(PackOverlay.None)
             }
-            if (tab == PackTab.Mine) {
+            if (initialLoading) {
+                PackHomeSkeleton(mineTab = tab == PackTab.Mine)
+            } else if (tab == PackTab.Mine) {
                 val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
                 val shown = mine.filter { query.isBlank() || overlay != PackOverlay.Search || it.title.contains(query, ignoreCase = true) }
                 shown.forEach { deck ->

@@ -46,6 +46,8 @@ struct PackHomePage: View {
     }
 
     @State private var streak = 0
+    // 首屏列表（我的/公开/官方 + 筛选项）返回前，页签下的内容区先用骨架占位。
+    @State private var initialLoading = true
     @State private var loadedMine: [DemoDeck] = []
     @State private var publicRows: [DemoDeck] = []
     @State private var officialRows: [DemoDeck] = []
@@ -64,7 +66,9 @@ struct PackHomePage: View {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                     tabs
-                    if tab == .mine {
+                    if initialLoading {
+                        PackHomeSkeleton(mineTab: tab == .mine)
+                    } else if tab == .mine {
                         let shown = loadedMine.filter { query.isEmpty || overlay != .search || $0.title.localizedCaseInsensitiveContains(query) }
                         ForEach(shown) { deck in minePackRow(deck) }
                     } else {
@@ -93,7 +97,10 @@ struct PackHomePage: View {
     private func open(_ next: PackOverlay) { raise(""); overlay = next }
 
     private func reload() async {
-        guard !accessToken.isEmpty else { return }
+        guard !accessToken.isEmpty else {
+            initialLoading = false
+            return
+        }
         let mine = await ShellRemote.mine(bearer: accessToken)
         let publicList = await ShellRemote.publicCatalog(bearer: accessToken, levelId: levelId, subjectId: subjectId, schoolId: schoolId)
         let official = await ShellRemote.official(bearer: accessToken)
@@ -102,6 +109,7 @@ struct PackHomePage: View {
         if publicList.ok { publicRows = (publicList.value ?? []).map(deckOf) } else { raise(publicList.message)}
         if official.ok { officialRows = (official.value ?? []).map(deckOf) } else { raise(official.message)}
         if filterLoad.ok { filters = filterLoad.value }
+        initialLoading = false
     }
 
     private func submit<T: Encodable & Sendable>(_ path: String, _ body: T, method: String = "POST") async {

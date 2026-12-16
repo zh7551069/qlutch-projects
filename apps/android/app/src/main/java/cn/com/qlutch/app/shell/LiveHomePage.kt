@@ -70,6 +70,8 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
     val momentLiked = remember { mutableStateListOf(false, false, false, false) }
     val momentPicked = remember { mutableStateListOf<PublicRaster?>(null, null, null, null) }
     var reactionSheetFor by remember { mutableIntStateOf(-1) }
+    // 首屏账号数据（金币等）返回前盖骨架屏；拿到结果后撤掉。
+    var loaded by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val dock = HomeDockMetrics.footerHeight() + bottomInset
     DisposableEffect(accessToken) {
@@ -79,6 +81,7 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
                 coins = account.coins
                 streak = SavedStreak.read(context, accessToken)
                 account.authMessage?.let(onAuthExpired)
+                loaded = true
             }
         }
         worker.start()
@@ -116,6 +119,9 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
                 .padding(bottom = 10.dp),
         ) {
             ChipRow(coins, streak) { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
+        }
+        if (!loaded) {
+            LiveHomeSkeleton(bottomInset)
         }
         // 表情弹框挂在页面根部：全局固定底部的浮动弹层，不随滚动内容排布。
         if (reactionSheetFor >= 0) {

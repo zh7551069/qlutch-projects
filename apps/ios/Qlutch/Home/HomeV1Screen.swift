@@ -14,6 +14,8 @@ struct HomeV1Screen: View {
     var onOpenSettings: () -> Void = {}
 
     @State private var live = HomeRules.unavailable()
+    // 首屏数据返回前盖骨架屏；拿到第一次结果后撤掉。
+    @State private var initialLoading = true
     @State private var streak = 0
     @State private var knownPacks: [KnownPack] = []
     @State private var drawer = false
@@ -57,6 +59,9 @@ struct HomeV1Screen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .padding(.trailing, 24.24 * scale)
                 .padding(.bottom, TabBarMetrics.px(TabBarMetrics.frameHeight, tabContentWidth) + tabSafeBottom + 12 * scale)
+            if initialLoading {
+                HomeV1Skeleton(scale: scale, tabSafeBottom: tabSafeBottom)
+            }
             if drawer { sidebar }
             if let recording {
                 RecordPage(
@@ -594,6 +599,7 @@ struct HomeV1Screen: View {
         streak = SavedStreak.read(accessToken: accessToken)
         guard !accessToken.isEmpty else {
             live = HomeRules.unavailable()
+            initialLoading = false
             return
         }
         do {
@@ -610,6 +616,7 @@ struct HomeV1Screen: View {
         } catch {
             live = HomeRules.unavailable()
         }
+        initialLoading = false
     }
 }
 
