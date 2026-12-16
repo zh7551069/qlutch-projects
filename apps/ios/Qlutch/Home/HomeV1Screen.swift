@@ -127,7 +127,7 @@ struct HomeV1Screen: View {
                 gap(continues.isEmpty ? 22.0 : 20.0, s)
                 section("好友挑战", s) { raise(HomeV1Copy.seeAll)}
                 gap(20, s)
-                // 两张卡横滑：① 主动向好友发起挑战（公共组件 ChallengeFriendCard）② 好友发来的挑战邀请（ChallengeCard Online，左上角紫色角标）。
+                // 两张卡横滑（同高 161，参考图）：① 主动向好友发起挑战（公共组件 ChallengeFriendCard）② 好友发来的挑战邀请（ChallengeCard Online，左上角紫色角标）。
                 slideRow(HomeV1Spec.challengeSlideRowH, HomeV1Spec.challengeSlideGap, s) {
                     ChallengeFriendCard(
                         name: "Winston Young",
@@ -148,6 +148,8 @@ struct HomeV1Screen: View {
                         mode: .Online,
                         progressValue: HomeV1Spec.progressFill / HomeV1Spec.challengeW,
                         scale: s,
+                        heightPx: HomeV1Spec.challengeInviteH,
+                        bottomPadPx: HomeV1Spec.challengeInviteBottom,
                         onCta: { raise(HomeV1Copy.join) }
                     ) {
                         HomeV1Image(name: HomeV1Art.squirrel, crop: true)
@@ -653,6 +655,9 @@ enum HomeV1Spec {
     /// 好友挑战横滑行：主动挑战卡 292×161（附件实测），卡间距 8.4，行高 161。
     static let challengeSlideRowH: CGFloat = 161
     static let challengeSlideGap: CGFloat = 8.4
+    /// 邀请卡在首页横滑行里的高度与底部内边距（参考图：与主动挑战卡同高 161，按钮底距卡底 16）。
+    static let challengeInviteH: CGFloat = challengeSlideRowH
+    static let challengeInviteBottom: CGFloat = 16
     static let challengeRow: CGFloat = 138.7
     static let challengePadTop: CGFloat = 24.42
     static let badgeH: CGFloat = 20.12

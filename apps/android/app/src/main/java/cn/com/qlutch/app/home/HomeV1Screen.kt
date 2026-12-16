@@ -258,7 +258,7 @@ internal fun HomeV1Screen(
                     Gap(if (continues.isEmpty()) 22f else 20f, scale)
                     SectionBand("好友挑战", scale) { flash(SEE_ALL) }
                     Gap(20f, scale)
-                    // 两张卡横滑：① 主动向好友发起挑战（公共组件 ChallengeFriendCard）② 好友发来的挑战邀请（ChallengeCard Online，左上角紫色角标）。
+                    // 两张卡横滑（同高 161，参考图）：① 主动向好友发起挑战（公共组件 ChallengeFriendCard）② 好友发来的挑战邀请（ChallengeCard Online，左上角紫色角标）。
                     SlideBand(
                         HomeV1Spec.CHALLENGE_SLIDE_ROW_H,
                         HomeV1Spec.CHALLENGE_SLIDE_GAP,
@@ -286,6 +286,8 @@ internal fun HomeV1Screen(
                                 progressValue = HomeV1Spec.PROGRESS_FILL / HomeV1Spec.CHALLENGE_W,
                                 badgeLabel = "挑战者",
                                 scale = scale,
+                                heightPx = HomeV1Spec.CHALLENGE_INVITE_H,
+                                bottomPadPx = HomeV1Spec.CHALLENGE_INVITE_BOTTOM,
                                 avatar = { HomeV1Asset(HomeV1Art.squirrel, Modifier.fillMaxSize(), crop = true) },
                             )
                         }

@@ -367,6 +367,13 @@ internal fun ChallengeCard(
     progressValue: Float = 0f,
     ctaLabel: String = "开打",
     scale: Float = 1f,
+    /**
+     * 卡片高度：默认 139（Live「线上挑战」原规格）。首页「好友挑战」行按参考图把邀请卡校准为 161，
+     * 与同排主动挑战卡（ChallengeFriendCard）同高；多出的高度落在头像排与底部按钮之间。
+     */
+    heightPx: Float = 139f,
+    /** 底部内边距：默认 11.96；高卡（161）按参考图取 16（与主动挑战卡一致，进度条 3.7 叠在底部）。 */
+    bottomPadPx: Float = 11.96f,
 ) {
     val d = { px: Float -> designDp(px, scale) }
     val shape = RoundedCornerShape(d(16f))
@@ -375,7 +382,7 @@ internal fun ChallengeCard(
     Box(
         modifier
             .width(d(292f))
-            .height(d(139f))
+            .height(d(heightPx))
             .bridgeCardShadow(shape, scale)
             .clip(shape)
             .background(PublicTone.white),
@@ -387,9 +394,8 @@ internal fun ChallengeCard(
                     start = d(16.1f),
                     end = d(16.1f),
                     top = d(if (badge) 24.42f else 16f),
-                    bottom = d(11.96f),
+                    bottom = d(bottomPadPx),
                 ),
-            verticalArrangement = Arrangement.spacedBy(d(12f)),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -401,6 +407,8 @@ internal fun ChallengeCard(
                     Text(packName, style = publicText(14f * scale, PublicTone.muted, PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
+            // 头像排贴顶、按钮贴底：默认 139 卡两排间距 12.3（原 12）；161 高卡按参考图拉开到 34.3。
+            Spacer(Modifier.weight(1f))
             ActionButton(
                 type = ActionButtonType.Secondary,
                 label = ctaLabel,

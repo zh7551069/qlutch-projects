@@ -45,6 +45,38 @@ class HomeV1ScaleTest {
     }
 
     @Test
+    fun challengeSlideRowKeepsBothCardsAtTheSameHeight() {
+        // 参考图（首页 Challenge friends 行）：主动挑战卡与邀请卡同高 161、按钮同 y、邀请卡进度条（3.7）贴底。
+        assertEquals(161f, HomeV1Spec.CHALLENGE_SLIDE_ROW_H, 0.001f)
+        assertEquals(HomeV1Spec.CHALLENGE_SLIDE_ROW_H, HomeV1Spec.CHALLENGE_INVITE_H, 0.001f)
+        assertEquals(16f, HomeV1Spec.CHALLENGE_INVITE_BOTTOM, 0.001f)
+        assertEquals(139f, HomeV1Spec.CHALLENGE_H, 0.001f)
+        // 两卡按钮底同 y（卡底 - 16 = 145，CTA 高 40.24 → 顶 104.76）；邀请卡按钮底到进度条顶留 12.3（16 - 3.7）。
+        assertEquals(145f, HomeV1Spec.CHALLENGE_SLIDE_ROW_H - HomeV1Spec.CHALLENGE_INVITE_BOTTOM, 0.001f)
+        assertEquals(12.3f, HomeV1Spec.CHALLENGE_INVITE_BOTTOM - HomeV1Spec.PROGRESS_H, 0.01f)
+        // 默认 139 卡（Live）两排间距仍约 12：139 - 24.42(上) - 11.96(下) - 50.1(头像) - 40.24(按钮) = 12.28。
+        assertEquals(12.28f, 139f - 24.42f - 11.96f - 50.1f - 40.24f, 0.01f)
+        val cards = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/ui/PublicCards.kt").readText()
+        val challenge = cards.substring(cards.indexOf("fun ChallengeCard("), cards.indexOf("internal enum class PersonCardLayout"))
+        assertTrue(challenge.contains("heightPx: Float = 139f"))
+        assertTrue(challenge.contains("bottomPadPx: Float = 11.96f"))
+        assertTrue(challenge.contains(".height(d(heightPx))"))
+        assertTrue(challenge.contains("bottom = d(bottomPadPx)"))
+        assertTrue(challenge.contains("Spacer(Modifier.weight(1f))"))
+        val home = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/HomeV1Screen.kt").readText()
+        assertTrue(home.contains("heightPx = HomeV1Spec.CHALLENGE_INVITE_H"))
+        assertTrue(home.contains("bottomPadPx = HomeV1Spec.CHALLENGE_INVITE_BOTTOM"))
+        val ios = repoFile("apps/ios/Qlutch/UI/PublicCards.swift").readText()
+        assertTrue(ios.contains("var heightPx: CGFloat = 139"))
+        assertTrue(ios.contains("var bottomPadPx: CGFloat = 11.96"))
+        assertTrue(ios.contains("height: heightPx * scale"))
+        assertTrue(ios.contains(".padding(.bottom, bottomPadPx * scale)"))
+        val iosHome = repoFile("apps/ios/Qlutch/Home/HomeV1Screen.swift").readText()
+        assertTrue(iosHome.contains("heightPx: HomeV1Spec.challengeInviteH"))
+        assertTrue(iosHome.contains("bottomPadPx: HomeV1Spec.challengeInviteBottom"))
+    }
+
+    @Test
     fun importRowsKeepTheLockedCircleAndQuickSizes() {
         assertEquals(309.75f, HomeV1Spec.learnCapsuleWidth(), 0.01f)
         assertEquals(113.9f, HomeV1Spec.quickWidth(), 0.01f)

@@ -249,6 +249,11 @@ struct ChallengeCard<Face: View>: View {
     var progressValue: CGFloat = 0
     var ctaLabel = "开打"
     var scale: CGFloat = 1
+    /// 卡片高度：默认 139（Live「线上挑战」原规格）。首页「好友挑战」行按参考图把邀请卡校准为 161，
+    /// 与同排主动挑战卡（ChallengeFriendCard）同高；多出的高度落在头像排与底部按钮之间。
+    var heightPx: CGFloat = 139
+    /// 底部内边距：默认 11.96；高卡（161）按参考图取 16（与主动挑战卡一致，进度条 3.7 叠在底部）。
+    var bottomPadPx: CGFloat = 11.96
     let onCta: () -> Void
     @ViewBuilder var avatar: () -> Face
 
@@ -256,7 +261,7 @@ struct ChallengeCard<Face: View>: View {
         let showBar = challengeShowsProgress(mode: mode, legacyProgress: progress)
         let fill = challengeProgressFill(progressValue)
         ZStack(alignment: .topLeading) {
-            VStack(alignment: .leading, spacing: 12 * scale) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 9.3 * scale) {
                     avatar().frame(width: 50.1 * scale, height: 50.1 * scale).clipShape(Circle())
                     VStack(alignment: .leading, spacing: 2 * scale) {
@@ -265,6 +270,8 @@ struct ChallengeCard<Face: View>: View {
                     }
                     Spacer(minLength: 0)
                 }
+                // 头像排贴顶、按钮贴底：默认 139 卡两排间距 12.3（原 12）；161 高卡按参考图拉开到 34.3。
+                Spacer(minLength: 0)
                 ActionButton(
                     type: .Secondary,
                     label: ctaLabel,
@@ -279,7 +286,7 @@ struct ChallengeCard<Face: View>: View {
             }
             .padding(.horizontal, 16.1 * scale)
             .padding(.top, (badge ? 24.42 : 16) * scale)
-            .padding(.bottom, 11.96 * scale)
+            .padding(.bottom, bottomPadPx * scale)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             if badge {
                 HStack(spacing: 6 * scale) {
@@ -294,7 +301,7 @@ struct ChallengeCard<Face: View>: View {
                 .background(PublicTone.brand, in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 16 * scale, topTrailingRadius: 16 * scale))
             }
         }
-        .frame(width: 292 * scale, height: 139 * scale, alignment: .topLeading)
+        .frame(width: 292 * scale, height: heightPx * scale, alignment: .topLeading)
         .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 16 * scale))
         .bridgeCardShadow(scale: scale)
         .overlay(alignment: .bottom) {

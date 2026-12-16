@@ -176,6 +176,7 @@ internal enum class PublicRaster(val file: String) {
     TrashCan("trash-can.png"),
     EmptySpiral("empty-spiral.png"),
     WaveHand("wave-hand.png"),
+    SmsSend("sms-send.png"),
     Heart3D("heart-3d.png"),
     FavDragon("fav-dragon.png"),
     FavDolphin("fav-dolphin.png"),

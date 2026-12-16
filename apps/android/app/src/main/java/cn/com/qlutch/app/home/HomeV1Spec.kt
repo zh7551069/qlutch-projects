@@ -48,6 +48,9 @@ internal object HomeV1Spec {
     /** 好友挑战横滑行：主动挑战卡 292×161（附件实测），卡间距 8.4，行高 161。 */
     const val CHALLENGE_SLIDE_ROW_H = 161f
     const val CHALLENGE_SLIDE_GAP = 8.4f
+    /** 邀请卡在首页横滑行里的高度与底部内边距（参考图：与主动挑战卡同高 161，按钮底距卡底 16）。 */
+    const val CHALLENGE_INVITE_H = CHALLENGE_SLIDE_ROW_H
+    const val CHALLENGE_INVITE_BOTTOM = 16f
     const val CHALLENGE_PAD_TOP = 24.42f
     const val BADGE_H = 20.12f
     const val BADGE_W = 65f

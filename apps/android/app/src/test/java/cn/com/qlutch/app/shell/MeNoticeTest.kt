@@ -3,6 +3,7 @@ package cn.com.qlutch.app.shell
 import java.io.File
 import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -75,6 +76,36 @@ class MeNoticeTest {
         }
         assertTrue("气泡主体应保留（不透明像素 > 2000，实际 $opaque）", opaque > 2000)
         assertTrue("图标内容不应铺满整张 88×88", opaque < 88 * 88 / 2)
+    }
+
+    @Test
+    fun noticeSendMessageButtonUsesSmsSendAtSameHeightAsWaveHand() {
+        val kt = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/shell/MeV2.kt").readText()
+        val swift = repoFile("apps/ios/Qlutch/Shell/MeV2.swift").readText()
+        // 「关注了你」行右侧：招手手势与发消息图标用同一 24 盒（可见高度一致）；发消息改用工程已有的发送消息图标。
+        assertTrue(kt.contains("MeNoticeIconButton(PublicRaster.WaveHand, 24f, contentWidthDp, onWave)"))
+        assertTrue(kt.contains("MeNoticeIconButton(PublicRaster.SmsSend, 24f, contentWidthDp, onChat)"))
+        assertFalse(kt.contains("MeNoticeIconButton(PublicRaster.ChatBubbles"))
+        assertTrue(swift.contains("noticeIconButton(.waveHand, glyph: 24, label: \"打招呼\", action: onWave)"))
+        assertTrue(swift.contains("noticeIconButton(.smsSend, glyph: 24, label: \"发消息\", action: onChat)"))
+        assertFalse(swift.contains("noticeIconButton(.chatBubbles"))
+        assertTrue(repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/ui/PublicLibrary.kt").readText().contains("SmsSend(\"sms-send.png\")"))
+        assertTrue(repoFile("apps/ios/Qlutch/UI/PublicLibrary.swift").readText().contains("case smsSend = \"sms-send\""))
+        // 资产：双端同一张裁边 png（透明边已去掉），与 wave-hand 一样在 24 盒 Fit 后可见高度 = 24。
+        val android = repoFile("apps/android/app/src/main/assets/public/sms-send.png")
+        val ios = repoFile("apps/ios/Qlutch/PublicAssets/sms-send.png")
+        assertEquals(android.readBytes().toList(), ios.readBytes().toList())
+        val img = ImageIO.read(android)
+        assertNotNull(img)
+        assertEquals(801, img.width)
+        assertEquals(844, img.height)
+        fun alpha(im: java.awt.image.BufferedImage, x: Int, y: Int) = (im.getRGB(x, y) ushr 24) and 0xFF
+        assertEquals("sms-send 边角应透明", 0, alpha(img, 0, 0))
+        assertTrue("sms-send 应已裁边（顶/底边有内容）", (0 until img.width).any { x -> alpha(img, x, 0) > 0 || alpha(img, x, img.height - 1) > 0 })
+        assertTrue("sms-send 应已裁边（左/右边有内容）", (0 until img.height).any { y -> alpha(img, 0, y) > 0 || alpha(img, img.width - 1, y) > 0 })
+        val wave = ImageIO.read(repoFile("apps/android/app/src/main/assets/public/wave-hand.png"))
+        assertNotNull(wave)
+        assertTrue("wave-hand 应已裁边（顶边有内容）", (0 until wave.width).any { x -> alpha(wave, x, 0) > 0 })
     }
 
     private fun repoFile(relative: String): File {

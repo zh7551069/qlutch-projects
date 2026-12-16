@@ -781,7 +781,7 @@ internal fun MeNoticeTopBar(title: String, contentWidthDp: Float, onBack: () -> 
  * - FollowBack    回关：铃铛圆标 + “有人 关注了你！”/“回关对方”/时间 + 右「回关」深色胶囊按钮
  * - Overtook      被超越：头像 + “⚔️ 名字 超越了你” + 名次说明（可折行）+ 时间，无右侧按钮
  * - FollowRequest 请求回关：头像 + “名字 想请你回关”/“回关对方”/时间 + 右招手圆钮
- * - Followed      关注了你：头像 + “名字 关注了你！”/时间 + 右招手 + 发消息圆钮
+ * - Followed      关注了你：头像 + “名字 关注了你！”/时间 + 右招手 + 发消息圆钮（发送消息图标 sms-send）
  * - FriendMessage 好友消息：头像 + “名字 发来一条消息”/预览/时间，右侧无任何图标
  */
 @Composable
@@ -876,7 +876,7 @@ internal fun MeNoticeRow(
                     horizontalArrangement = Arrangement.spacedBy(px(8.35f)),
                 ) {
                     MeNoticeIconButton(PublicRaster.WaveHand, 24f, contentWidthDp, onWave)
-                    MeNoticeIconButton(PublicRaster.ChatBubbles, 22f, contentWidthDp, onChat)
+                    MeNoticeIconButton(PublicRaster.SmsSend, 24f, contentWidthDp, onChat)
                 }
                 else -> Unit
             }
@@ -887,7 +887,7 @@ internal fun MeNoticeRow(
     }
 }
 
-/** 通知行右侧圆形图标按钮（Ø40.2 白底 + 1.5 描边，图标居中）：招手手势 / 发消息（透明底图标）。 */
+/** 通知行右侧圆形图标按钮（Ø40.2 白底 + 1.5 描边，图标居中）：招手手势 / 发消息（发送消息图标 sms-send，均为裁边资产同一 24 盒 → 可见高度一致）。 */
 @Composable
 private fun MeNoticeIconButton(
     raster: PublicRaster,

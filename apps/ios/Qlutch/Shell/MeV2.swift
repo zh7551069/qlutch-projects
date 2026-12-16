@@ -198,7 +198,7 @@ struct MeNoticeTopBar: View {
 /// - followBack    回关：铃铛圆标 + “有人 关注了你！”/“回关对方”/时间 + 右「回关」深色胶囊按钮
 /// - overtook      被超越：头像 + “⚔️ 名字 超越了你” + 名次说明（可折行）+ 时间，无右侧按钮
 /// - followRequest 请求回关：头像 + “名字 想请你回关”/“回关对方”/时间 + 右招手圆钮
-/// - followed      关注了你：头像 + “名字 关注了你！”/时间 + 右招手 + 发消息圆钮
+/// - followed      关注了你：头像 + “名字 关注了你！”/时间 + 右招手 + 发消息圆钮（发送消息图标 sms-send）
 /// - friendMessage 好友消息：头像 + “名字 发来一条消息”/预览/时间，右侧无任何图标
 struct MeNoticeRow: View {
     let item: MeNoticeItem
@@ -318,14 +318,14 @@ struct MeNoticeRow: View {
         case .followed:
             HStack(spacing: 8.35) {
                 noticeIconButton(.waveHand, glyph: 24, label: "打招呼", action: onWave)
-                noticeIconButton(.chatBubbles, glyph: 22, label: "发消息", action: onChat)
+                noticeIconButton(.smsSend, glyph: 24, label: "发消息", action: onChat)
             }
         default:
             EmptyView()
         }
     }
 
-    /// 通知行右侧圆形图标按钮（Ø40.2 白底 + 1.5 描边，图标居中）：招手手势 / 发消息（透明底图标）。
+    /// 通知行右侧圆形图标按钮（Ø40.2 白底 + 1.5 描边，图标居中）：招手手势 / 发消息（发送消息图标 sms-send，均为裁边资产同一 24 盒 → 可见高度一致）。
     private func noticeIconButton(_ asset: PublicRaster, glyph: CGFloat, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             PublicRasterImage(asset: asset)

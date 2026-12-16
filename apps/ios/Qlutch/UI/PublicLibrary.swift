@@ -67,6 +67,7 @@ enum PublicRaster: String {
     case rocket, trashCan = "trash-can"
     case emptySpiral = "empty-spiral"
     case waveHand = "wave-hand"
+    case smsSend = "sms-send"
     case heart3D = "heart-3d"
     case favDragon = "fav-dragon"
     case favDolphin = "fav-dolphin"
