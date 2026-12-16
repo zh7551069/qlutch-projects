@@ -136,22 +136,43 @@ struct LiveHomePage: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(LiveHomeRules.recommends, id: \.name) { person in
-                        VStack(spacing: 8) {
-                            ShellAsset(name: person.art, crop: true).frame(width: 56, height: 56).clipShape(Circle())
-                            Text(person.name).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.ink)
-                            Text(person.since).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
+                        // 卡片内布局按附件：上排 [头像 Ø48 · 姓名(15 bold)/注册年(12) · 右上 ×(12)]，
+                        // 下排整宽描边胶囊「关注」35 高（r17.5、1.5 描边 E4E8F5、14 bold ink）；卡 r20、内边距 14/13/14。
+                        VStack(alignment: .leading, spacing: 0) {
+                            HStack(alignment: .top, spacing: 12) {
+                                ShellAsset(name: person.art, crop: true).frame(width: 48, height: 48).clipShape(Circle())
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(person.name).font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
+                                    Text(person.since).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
+                                }
+                                Spacer(minLength: 0)
+                                Button { TopToastCenter.shared.showCapsule(ShellCopy.pending) } label: {
+                                    PublicIconMark(icon: .Close, tint: ShellTone.ink)
+                                        .frame(width: 12, height: 12)
+                                        .padding(6)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .padding(.top, -5)
+                                .padding(.trailing, -6)
+                            }
+                            Spacer().frame(height: 13)
                             Button("关注") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
-                                .font(qlutchFont("NotoSansSC-SemiBold", 12))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 12).padding(.vertical, 6)
-                                .background(ShellTone.button)
+                                .font(qlutchFont("NotoSansSC-SemiBold", 14))
+                                .foregroundStyle(ShellTone.ink)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 35)
+                                .background(Color.white)
                                 .clipShape(Capsule())
+                                .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
                                 .buttonStyle(.plain)
                         }
-                        .frame(width: cardW)
-                        .padding(12)
+                        .padding(.horizontal, 14)
+                        .padding(.top, 13)
+                        .padding(.bottom, 14)
+                        .frame(width: cardW, alignment: .leading)
                         .background(Color.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                        .clipShape(RoundedRectangle(cornerRadius: 20))
                     }
                 }
                 .padding(.horizontal, 16)

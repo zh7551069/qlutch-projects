@@ -254,26 +254,38 @@ private fun RecommendBlock(onPending: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             LiveHomeRules.recommends.forEach { person ->
+                // 卡片内布局按附件：上排 [头像 Ø48 · 姓名(15 bold)/注册年(12) · 右上 ×(12)]，
+                // 下排整宽描边胶囊「关注」35 高（r17.5、1.5 描边 E4E8F5、14 bold ink）；卡 r20、内边距 14/13/14。
                 Column(
                     Modifier
                         .width(cardW)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(20.dp))
                         .background(ShellTone.white)
-                        .padding(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        .padding(start = 14.dp, end = 14.dp, top = 13.dp, bottom = 14.dp),
                 ) {
-                    ShellImage(person.art, Modifier.size(56.dp).clip(CircleShape), crop = true)
-                    Spacer(Modifier.height(8.dp))
-                    Text(person.name, color = ShellTone.ink, fontFamily = shellBold, fontSize = 14.sp)
-                    Text(person.since, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 12.sp)
-                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth()) {
+                        ShellImage(person.art, Modifier.size(48.dp).clip(CircleShape), crop = true)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(person.name, color = ShellTone.ink, fontFamily = shellBold, fontSize = 15.sp)
+                            Spacer(Modifier.height(2.dp))
+                            Text(person.since, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 12.sp)
+                        }
+                        Box(rememberQuietClick(onPending).size(24.dp), contentAlignment = Alignment.TopEnd) {
+                            PublicIconMark(PublicIcon.Close, Modifier.size(12.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(13.dp))
                     Box(
                         rememberQuietClick(onPending)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(ShellTone.button)
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                            .fillMaxWidth()
+                            .height(35.dp)
+                            .clip(RoundedCornerShape(17.5.dp))
+                            .background(ShellTone.white)
+                            .border(1.5.dp, ShellTone.line, RoundedCornerShape(17.5.dp)),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text("关注", color = ShellTone.white, fontFamily = shellBold, fontSize = 12.sp)
+                        Text("关注", color = ShellTone.ink, fontFamily = shellBold, fontSize = 14.sp)
                     }
                 }
             }
