@@ -7,8 +7,20 @@ struct MeHomePage: View {
     var openSettingsToken: Int = 0
     /// 设置页「退出登录」：清本地会话 + 后台 revoke 服务端会话（RootView 监听会话清空后回登录页）。
     var onLogout: () -> Void = {}
+
+    init(accessToken: String, hidesDock: Binding<Bool>, openSettingsToken: Int = 0, onLogout: @escaping () -> Void = {}) {
+        self.accessToken = accessToken
+        self._hidesDock = hidesDock
+        self.openSettingsToken = openSettingsToken
+        self.onLogout = onLogout
+        // 切 tab 回来页面会被重建：先用进程内缓存同步回填账号（不再弹骨架屏），同时在后台照常发请求静态刷新。
+        let cached = ShellCache.shared.account(for: accessToken)
+        _account = State(initialValue: cached ?? .empty)
+        _accountLoaded = State(initialValue: cached != nil)
+    }
+
     @State private var account = ShellAccount.empty
-    // 账号信息（昵称/头像/金币等）返回前，我的首页头部与页签内容用骨架屏占位。
+    // 仅首次加载（无缓存）时，我的首页头部与页签内容用骨架屏占位。
     @State private var accountLoaded = false
     @State private var tab = MeTab.activity
     @State private var place = MePlace.root
@@ -184,8 +196,9 @@ struct MeHomePage: View {
         }
         .task(id: accessToken) {
             let next = await loadShellAccount(accessToken: accessToken)
-            account = next
-            if !localeTouched { locale = next.locale }
+            let applied = ShellCache.shared.storeAccount(accessToken, next)
+            account = applied
+            if !localeTouched { locale = applied.locale }
             accountLoaded = true
         }
     }

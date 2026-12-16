@@ -3,7 +3,7 @@ import SwiftUI
 private enum ShellPackTab { case mine, publicTab }
 private enum PackOverlay { case none, search, menu, edit, share, move, copyPack, archive, plus, level, subject, school }
 
-private struct DemoDeck: Identifiable {
+struct DemoDeck: Identifiable {
     var id: String { packId ?? title }
     let title: String
     let sheets: String
@@ -27,6 +27,20 @@ struct PackHomePage: View {
     var accessToken: String = ""
     var onLive: () -> Void
     var onOpenPack: (String) -> Void
+
+    init(accessToken: String = "", onLive: @escaping () -> Void, onOpenPack: @escaping (String) -> Void) {
+        self.accessToken = accessToken
+        self.onLive = onLive
+        self.onOpenPack = onOpenPack
+        // 切 tab 回来页面会被重建：先用进程内缓存同步回填上次列表（不再弹骨架屏），同时在后台照常发请求静态刷新。
+        let cached = ShellCache.shared.packs(for: accessToken)
+        _loadedMine = State(initialValue: cached?.mine ?? [])
+        _publicRows = State(initialValue: cached?.publicRows ?? [])
+        _officialRows = State(initialValue: cached?.officialRows ?? [])
+        _filters = State(initialValue: cached?.filters)
+        _initialLoading = State(initialValue: cached == nil)
+    }
+
     @State private var tab = ShellPackTab.mine
     @State private var overlay = PackOverlay.none
     @State private var query = ""
@@ -46,7 +60,7 @@ struct PackHomePage: View {
     }
 
     @State private var streak = 0
-    // 首屏列表（我的/公开/官方 + 筛选项）返回前，页签下的内容区先用骨架占位。
+    // 仅首次加载（无缓存）时页签下的内容区用骨架占位。
     @State private var initialLoading = true
     @State private var loadedMine: [DemoDeck] = []
     @State private var publicRows: [DemoDeck] = []
@@ -109,6 +123,10 @@ struct PackHomePage: View {
         if publicList.ok { publicRows = (publicList.value ?? []).map(deckOf) } else { raise(publicList.message)}
         if official.ok { officialRows = (official.value ?? []).map(deckOf) } else { raise(official.message)}
         if filterLoad.ok { filters = filterLoad.value }
+        // 只缓存默认筛选（无筛选）下的列表：切 tab 回来筛选条件会重置为默认，避免先闪出筛选后的旧列表。
+        if levelId.isEmpty && subjectId.isEmpty && schoolId.isEmpty {
+            ShellCache.shared.storePacks(accessToken, PackCache(mine: loadedMine, publicRows: publicRows, officialRows: officialRows, filters: filters))
+        }
         initialLoading = false
     }
 

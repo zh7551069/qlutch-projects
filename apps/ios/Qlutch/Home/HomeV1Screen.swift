@@ -14,10 +14,31 @@ struct HomeV1Screen: View {
     var onOpenSettings: () -> Void = {}
 
     @State private var live = HomeRules.unavailable()
-    // 首屏数据返回前盖骨架屏；拿到第一次结果后撤掉。
+    // 仅首次加载（无缓存）时盖骨架屏；拿到第一次结果后撤掉，之后切 tab 回来不再盖。
     @State private var initialLoading = true
     @State private var streak = 0
     @State private var knownPacks: [KnownPack] = []
+
+    init(
+        accessToken: String,
+        onDrawerChange: @escaping (Bool) -> Void = { _ in },
+        onImportChange: @escaping (Bool) -> Void = { _ in },
+        onSchoolChange: @escaping (Bool) -> Void = { _ in },
+        onBeginLearn: @escaping () -> Void = {},
+        onOpenSettings: @escaping () -> Void = {}
+    ) {
+        self.accessToken = accessToken
+        self.onDrawerChange = onDrawerChange
+        self.onImportChange = onImportChange
+        self.onSchoolChange = onSchoolChange
+        self.onBeginLearn = onBeginLearn
+        self.onOpenSettings = onOpenSettings
+        // 切 tab 回来页面会被重建：先用进程内缓存同步回填上次快照（不再弹骨架屏），同时在后台照常发请求静态刷新。
+        let cached = HomeV1Cache.shared.peek(accessToken)
+        _live = State(initialValue: cached?.presentation ?? HomeRules.unavailable())
+        _initialLoading = State(initialValue: cached == nil)
+        _knownPacks = State(initialValue: cached?.packs ?? [])
+    }
     @State private var drawer = false
     @State private var schoolOpen = false
     @State private var notice = ""
@@ -605,16 +626,25 @@ struct HomeV1Screen: View {
         do {
             let result = try await QlutchClient(baseURL: ApiConfig.baseURL).getHome(bearer: await AuthSession.shared.validBearer(accessToken))
             if result.statusCode == 200 {
-                live = HomeRules.fromSnapshot(result.body)
-                knownPacks = result.body.knowledge_packs.items.map {
+                let next = HomeRules.fromSnapshot(result.body)
+                let packs = result.body.knowledge_packs.items.map {
                     KnownPack(id: $0.pack_id, title: $0.title.isEmpty ? "未命名知识包" : $0.title)
                 }
-            } else {
+                live = next
+                knownPacks = packs
+                HomeV1Cache.shared.store(accessToken, presentation: next, packs: packs)
+            } else if initialLoading {
+                // 刷新失败：已有内容（缓存或刚展示的数据）不动；仅首次加载时落到不可用占位并存下结果，避免下次进入又弹骨架。
                 live = HomeRules.unavailable()
                 knownPacks = []
+                HomeV1Cache.shared.store(accessToken, presentation: live, packs: [])
             }
         } catch {
-            live = HomeRules.unavailable()
+            if initialLoading {
+                live = HomeRules.unavailable()
+                knownPacks = []
+                HomeV1Cache.shared.store(accessToken, presentation: live, packs: [])
+            }
         }
         initialLoading = false
     }

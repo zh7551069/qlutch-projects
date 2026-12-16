@@ -37,7 +37,9 @@ class SkeletonScreenTest {
     @Test
     fun homeShowsSkeletonUntilTheFirstHomeSnapshotArrives() {
         val screen = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/HomeV1Screen.kt").readText()
-        assertTrue(screen.contains("var initialLoading by remember { mutableStateOf(true) }"))
+        assertTrue(screen.contains("val cachedHome = remember(accessToken) { HomeV1Cache.peek(accessToken) }"))
+        assertTrue(screen.contains("var initialLoading by remember { mutableStateOf(cachedHome == null) }"))
+        assertTrue(screen.contains("HomeV1Cache.store(accessToken, next.presentation, next.packs)"))
         assertTrue(screen.contains("if (initialLoading) {\n            HomeV1Skeleton(scale, bottomInset)\n        }"))
         assertEquals(1, Regex("initialLoading = false").findAll(screen).count())
         val skeleton = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/HomeV1Skeleton.kt").readText()
@@ -60,11 +62,13 @@ class SkeletonScreenTest {
     @Test
     fun liveAndPackPagesCoverTheirFirstLoadWithSkeletons() {
         val live = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/shell/LiveHomePage.kt").readText()
-        assertTrue(live.contains("var loaded by remember { mutableStateOf(false) }"))
+        assertTrue(live.contains("val cachedAccount = remember(accessToken) { ShellCache.accountFor(accessToken) }"))
+        assertTrue(live.contains("var loaded by remember { mutableStateOf(cachedAccount != null) }"))
         assertTrue(live.contains("loaded = true"))
         assertTrue(live.contains("if (!loaded) {\n            LiveHomeSkeleton(bottomInset)\n        }"))
         val pack = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/shell/PackHomePage.kt").readText()
-        assertTrue(pack.contains("var initialLoading by remember { mutableStateOf(true) }"))
+        assertTrue(pack.contains("val cachedPacks = remember(accessToken) { ShellCache.packsFor(accessToken) }"))
+        assertTrue(pack.contains("var initialLoading by remember { mutableStateOf(cachedPacks == null) }"))
         assertTrue(pack.contains("if (initialLoading) {\n                PackHomeSkeleton(mineTab = tab == PackTab.Mine)\n            } else if (tab == PackTab.Mine) {"))
         assertTrue(pack.contains("initialLoading = false"))
         val skeletons = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/shell/ShellSkeletons.kt").readText()
@@ -86,7 +90,8 @@ class SkeletonScreenTest {
     @Test
     fun mePageUsesHeaderTabAndTopBarSkeletonsUntilAccountArrives() {
         val me = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/shell/MeHomePage.kt").readText()
-        assertTrue(me.contains("var accountLoaded by remember { mutableStateOf(false) }"))
+        assertTrue(me.contains("val cachedAccount = remember(accessToken) { ShellCache.accountFor(accessToken) }"))
+        assertTrue(me.contains("var accountLoaded by remember { mutableStateOf(cachedAccount != null) }"))
         assertTrue(me.contains("accountLoaded = true"))
         assertEquals(2, Regex("loading = !accountLoaded,").findAll(me).count())
         assertTrue(me.contains("if (loading) {\n                MeHeaderSkeleton(contentWidth)\n            } else {"))

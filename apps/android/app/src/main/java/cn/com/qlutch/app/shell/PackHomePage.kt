@@ -77,7 +77,7 @@ private enum class PackOverlay {
  * read, is the only value that may open PackPage. This page does not read
  * GET /v1/home knowledge_packs and does not POST /v1/knowledge/packs.
  */
-private data class DemoDeck(
+internal data class DemoDeck(
     val title: String,
     val sheets: String,
     val points: String,
@@ -132,12 +132,14 @@ internal fun PackHomePage(
         }
     val context = LocalContext.current
     var streak by remember { mutableStateOf(0) }
-    var mine by remember { mutableStateOf<List<DemoDeck>>(emptyList()) }
-    var publicRows by remember { mutableStateOf<List<DemoDeck>>(emptyList()) }
-    var officialRows by remember { mutableStateOf<List<DemoDeck>>(emptyList()) }
-    var filters by remember { mutableStateOf<CatalogFilters?>(null) }
-    // 首屏列表（我的/公开/官方 + 筛选项）返回前，页签下的内容区先用骨架占位。
-    var initialLoading by remember { mutableStateOf(true) }
+    // 切 tab 回来页面会被重建：先用进程内缓存同步回填上次列表（不再弹骨架屏），同时在后台照常发请求静态刷新。
+    val cachedPacks = remember(accessToken) { ShellCache.packsFor(accessToken) }
+    var mine by remember { mutableStateOf(cachedPacks?.mine ?: emptyList<DemoDeck>()) }
+    var publicRows by remember { mutableStateOf(cachedPacks?.publicRows ?: emptyList<DemoDeck>()) }
+    var officialRows by remember { mutableStateOf(cachedPacks?.officialRows ?: emptyList<DemoDeck>()) }
+    var filters by remember { mutableStateOf(cachedPacks?.filters) }
+    // 仅首次加载（无缓存）时页签下的内容区用骨架占位。
+    var initialLoading by remember { mutableStateOf(cachedPacks == null) }
     var writeKey by rememberSaveable { mutableStateOf("") }
     val remote = remember { ShellRemote() }
     val scope = rememberCoroutineScope()
@@ -165,6 +167,10 @@ internal fun PackHomePage(
             else relayFailure(loaded.third.code, loaded.third.message, onAuthExpired) { flash(it)}
             if (filterLoad.ok) filters = filterLoad.value
             else if (filterLoad.code == "AUTH_EXPIRED") onAuthExpired(filterLoad.message.ifBlank { "登录已失效" })
+            // 只缓存默认筛选（无筛选）下的列表：切 tab 回来筛选条件会重置为默认，避免先闪出筛选后的旧列表。
+            if (levelId.isEmpty() && subjectId.isEmpty() && schoolId.isEmpty()) {
+                ShellCache.storePacks(accessToken, PackCache(mine, publicRows, officialRows, filters))
+            }
             initialLoading = false
         }
     }

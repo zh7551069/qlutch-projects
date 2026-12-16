@@ -10,8 +10,17 @@ struct LiveHomePage: View {
     @State private var momentLiked: [Bool] = [false, false, false, false]
     @State private var momentPicked: [PublicRaster?] = [nil, nil, nil, nil]
     @State private var momentSheetFor = -1
-    // 首屏账号数据（金币等）返回前盖骨架屏；拿到结果后撤掉。
+    // 仅首次加载（无缓存）时盖骨架屏；拿到结果后撤掉，之后切 tab 回来不再盖。
     @State private var loaded = false
+
+    init(accessToken: String) {
+        self.accessToken = accessToken
+        // 切 tab 回来页面会被重建：先用进程内缓存同步回填账号金币（不再弹骨架屏），同时在后台照常发请求静态刷新。
+        let cached = ShellCache.shared.account(for: accessToken)
+        _coins = State(initialValue: cached?.coins)
+        _loaded = State(initialValue: cached != nil)
+    }
+
     var body: some View {
         ZStack {
             ScrollView {
@@ -51,7 +60,8 @@ struct LiveHomePage: View {
         }
         .task(id: accessToken) {
             let account = await loadShellAccount(accessToken: accessToken)
-            coins = account.coins
+            let applied = ShellCache.shared.storeAccount(accessToken, account)
+            coins = applied.coins
             streak = SavedStreak.read(accessToken: accessToken)
             loaded = true
         }

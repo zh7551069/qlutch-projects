@@ -155,10 +155,12 @@ internal fun HomeV1Screen(
     val screen = LocalConfiguration.current.screenWidthDp.toFloat()
     val scale = HomeV1Spec.scale(screen)
     val d = { px: Float -> (px * scale).dp }
-    var view by remember { mutableStateOf(HomeRules.unavailable()) }
-    // 首屏数据返回前盖骨架屏；拿到第一次结果（Ready/Down）后撤掉，之后回前台刷新不再盖。
-    var initialLoading by remember { mutableStateOf(true) }
-    var knownPacks by remember { mutableStateOf<List<KnownPack>>(emptyList()) }
+    // 切 tab 回来页面会被重建：先用进程内缓存同步回填上次快照（不再弹骨架屏），同时在后台照常发请求静态刷新。
+    val cachedHome = remember(accessToken) { HomeV1Cache.peek(accessToken) }
+    var view by remember { mutableStateOf(cachedHome?.first ?: HomeRules.unavailable()) }
+    // 仅首次加载（无缓存）时盖骨架屏；拿到第一次结果（Ready/Down）后撤掉，之后回前台刷新、切 tab 回来都不再盖。
+    var initialLoading by remember { mutableStateOf(cachedHome == null) }
+    var knownPacks by remember { mutableStateOf(cachedHome?.second ?: emptyList<KnownPack>()) }
     var schoolName by remember { mutableStateOf("") }
     var reload by remember { mutableIntStateOf(0) }
     var drawer by remember { mutableStateOf(false) }
@@ -201,8 +203,15 @@ internal fun HomeV1Screen(
                     is HomeV1Fetch.Ready -> {
                         view = next.presentation
                         knownPacks = next.packs
+                        HomeV1Cache.store(accessToken, next.presentation, next.packs)
                     }
-                    is HomeV1Fetch.Down -> view = next.presentation
+                    is HomeV1Fetch.Down -> {
+                        // 刷新失败：已有内容（缓存或刚展示的数据）不动；仅首次加载时落到不可用占位，并存下结果避免下次进入又弹骨架。
+                        if (initialLoading) {
+                            view = next.presentation
+                            HomeV1Cache.store(accessToken, next.presentation, emptyList())
+                        }
+                    }
                 }
                 schoolName = saved
                 initialLoading = false

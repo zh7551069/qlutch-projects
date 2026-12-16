@@ -63,22 +63,25 @@ import androidx.compose.ui.platform.LocalContext
 
 @Composable
 internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (String) -> Unit = {}) {
-    var coins by remember { mutableStateOf<Long?>(null) }
+    // 切 tab 回来页面会被重建：先用进程内缓存同步回填账号金币（不再弹骨架屏），同时在后台照常发请求静态刷新。
+    val cachedAccount = remember(accessToken) { ShellCache.accountFor(accessToken) }
+    var coins by remember { mutableStateOf(cachedAccount?.coins) }
     var streak by remember { mutableStateOf(0) }
     var opponent by remember { mutableStateOf(Opponent.Zhou) }
     var span by remember { mutableStateOf(BoardSpan.Week) }
     val momentLiked = remember { mutableStateListOf(false, false, false, false) }
     val momentPicked = remember { mutableStateListOf<PublicRaster?>(null, null, null, null) }
     var reactionSheetFor by remember { mutableIntStateOf(-1) }
-    // 首屏账号数据（金币等）返回前盖骨架屏；拿到结果后撤掉。
-    var loaded by remember { mutableStateOf(false) }
+    // 仅首次加载（无缓存）时盖骨架屏；拿到结果后撤掉，之后切 tab 回来不再盖。
+    var loaded by remember { mutableStateOf(cachedAccount != null) }
     val context = LocalContext.current
     val dock = HomeDockMetrics.footerHeight() + bottomInset
     DisposableEffect(accessToken) {
         val worker = Thread {
             val account = loadShellAccount(accessToken)
             Handler(Looper.getMainLooper()).post {
-                coins = account.coins
+                val applied = ShellCache.storeAccount(accessToken, account)
+                coins = applied.coins
                 streak = SavedStreak.read(context, accessToken)
                 account.authMessage?.let(onAuthExpired)
                 loaded = true

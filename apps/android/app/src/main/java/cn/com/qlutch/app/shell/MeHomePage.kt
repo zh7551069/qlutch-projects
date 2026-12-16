@@ -96,9 +96,11 @@ internal fun MeHomePage(
     onLogout: () -> Unit = {},
     openSettingsToken: Int = 0,
 ) {
-    var account by remember { mutableStateOf(ShellAccount.empty()) }
-    // 账号信息（昵称/头像/金币等）返回前，我的首页头部与页签内容用骨架屏占位。
-    var accountLoaded by remember { mutableStateOf(false) }
+    // 切 tab 回来页面会被重建：先用进程内缓存同步回填账号（不再弹骨架屏），同时在后台照常发请求静态刷新。
+    val cachedAccount = remember(accessToken) { ShellCache.accountFor(accessToken) }
+    var account by remember { mutableStateOf(cachedAccount ?: ShellAccount.empty()) }
+    // 仅首次加载（无缓存）时，我的首页头部与页签内容用骨架屏占位。
+    var accountLoaded by remember { mutableStateOf(cachedAccount != null) }
     var tab by remember { mutableStateOf(MeTab.Activity) }
     var place by remember { mutableStateOf(MePlace.Root) }
     // 我的首页顶部搜索态（参考知识包首页：点搜索圆钮 → [ShellSearchField + 取消] + ShellKeyboard，过滤「知识包」tab）。
@@ -143,8 +145,9 @@ internal fun MeHomePage(
                     onAuthExpired(expired)
                     return@post
                 }
-                account = next
-                if (!localeTouched) locale = next.locale
+                val applied = ShellCache.storeAccount(accessToken, next)
+                account = applied
+                if (!localeTouched) locale = applied.locale
                 accountLoaded = true
             }
         }
