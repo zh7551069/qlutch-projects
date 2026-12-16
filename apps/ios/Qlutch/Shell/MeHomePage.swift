@@ -94,6 +94,7 @@ struct MeHomePage: View {
             switch place {
             case .contact, .account: place = .settings
             case .creator: place = .account
+            case .security: place = .settings
             case .securityBound: place = .security
             default: place = .root
             }

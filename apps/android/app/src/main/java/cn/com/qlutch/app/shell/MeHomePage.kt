@@ -2,6 +2,7 @@ package cn.com.qlutch.app.shell
 
 import android.os.Handler
 import android.os.Looper
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -95,6 +96,7 @@ internal fun MeHomePage(
     onAuthExpired: (String) -> Unit = {},
     onLogout: () -> Unit = {},
     openSettingsToken: Int = 0,
+    onBackToHome: () -> Unit = {},
 ) {
     // 切 tab 回来页面会被重建：先用进程内缓存同步回填账号（不再弹骨架屏），同时在后台照常发请求静态刷新。
     val cachedAccount = remember(accessToken) { ShellCache.accountFor(accessToken) }
@@ -179,8 +181,24 @@ internal fun MeHomePage(
         place = when (place) {
             MePlace.Contact, MePlace.Account -> MePlace.Settings
             MePlace.Creator -> MePlace.Account
+            MePlace.Security -> MePlace.Settings
             MePlace.SecurityBound -> MePlace.Security
             else -> MePlace.Root
+        }
+    }
+    // 系统返回（含左右边缘侧滑返回手势）与左上返回钮同一条路径：先关弹层/表情弹框，再逐级退回上一页；
+    // 我的首页根页搜索态先退搜索，否则回首页 tab——不能让系统返回直接结束 Activity 掉到登录页/桌面。
+    BackHandler {
+        when {
+            reactionSheetFor >= 0 -> reactionSheetFor = -1
+            sheet != MeSheet.None -> sheet = MeSheet.None
+            place != MePlace.Root -> navBack()
+            searchOn -> {
+                searchOn = false
+                searchQuery = ""
+                searchKeyboard = false
+            }
+            else -> onBackToHome()
         }
     }
     CompositionScale(density, MeHomeRules.typeScale(typeSize)) {

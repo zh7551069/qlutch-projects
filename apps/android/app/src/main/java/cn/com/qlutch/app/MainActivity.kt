@@ -261,6 +261,7 @@ private fun Shell(accessToken: String) {
                 onAuthExpired = onAuthExpired,
                 onLogout = onLogout,
                 openSettingsToken = openMeSettingsToken,
+                onBackToHome = { selected = 0 },
             )
         } else if (selected == 2) {
             PackHomePage(bottomInset, accessToken, onLive = { selected = 1 }, onOpenPack = openPack, onAuthExpired = onAuthExpired)
