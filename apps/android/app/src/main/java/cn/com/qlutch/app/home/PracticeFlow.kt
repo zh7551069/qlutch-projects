@@ -3,6 +3,9 @@ package cn.com.qlutch.app.home
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color as AndroidColor
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -55,6 +59,8 @@ import cn.com.qlutch.app.R
 import cn.com.qlutch.app.splash.ReduceMotion
 import cn.com.qlutch.app.ui.PublicSheet
 import cn.com.qlutch.app.ui.TopToastCenter
+import cn.com.qlutch.app.ui.ProgressRing
+import cn.com.qlutch.app.ui.ProgressRingProgress
 import cn.com.qlutch.app.ui.TopToastKind
 import dev.qlutch.contract.PracticeAnswerResponse
 import dev.qlutch.contract.PracticeSession
@@ -470,15 +476,11 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
             )
         }
         if (comboOpen) {
-            LaunchedEffect(rewardKind, comboOpen) {
-                delay(if (reduceMotion) 200 else 750)
-                comboOpen = false
-                rewardKind = null
-            }
             RewardCardOverlay(
                 kind = rewardKind ?: PracticeRewardKind.Combo3,
                 xpDelta = lastXpDelta,
                 coinsDelta = lastCoinsDelta,
+                reduceMotion = reduceMotion,
                 onClose = { comboOpen = false; rewardKind = null },
             )
         }
@@ -762,8 +764,25 @@ private fun ResultPage(
                 verticalArrangement = Arrangement.spacedBy(d(10f)),
             ) {
                 Text("正确 ${result?.correct_count ?: 0} · 错误 ${result?.wrong_count ?: 0}", color = ink, fontFamily = semi, fontSize = spx(16f))
-                Box(Modifier.size(d(128f)).clip(CircleShape).background(Color(0x59E5E7EB)), contentAlignment = Alignment.Center) {
-                    Text(PracticeRules.crystalLabel(result?.crystal_state.orEmpty()).ifBlank { "环占位" }, color = Color(0xFF6B7280), fontFamily = regular, fontSize = spx(12f))
+                Box(Modifier.size(d(128f)), contentAlignment = Alignment.Center) {
+                    val rate = if (result == null || result.total_count == 0L) {
+                        0
+                    } else {
+                        ((result.correct_count * 100) / result.total_count).toInt()
+                    }
+                    ProgressRing(
+                        progress = ProgressRingProgress.percent(rate),
+                        diameter = d(128f),
+                        strokeWidth = d(10f),
+                        trackColor = Color(0xFFE5E7EB),
+                        progressColor = greenNew,
+                    )
+                    Text(
+                        "$rate%",
+                        color = ink,
+                        fontFamily = semi,
+                        fontSize = spx(28f),
+                    )
                 }
                 Text("知识点尽入脑海", color = Color(0xFF5A6082), fontFamily = regular, fontSize = spx(13f))
                 if (result?.check_in_feedback == true) {
@@ -873,21 +892,57 @@ private fun HintShopSheet(reduceMotion: Boolean, onClose: () -> Unit, onBuyPack:
 private enum class PracticeRewardKind { CheckIn, YellowBonus, Combo3 }
 
 @Composable
-private fun RewardCardOverlay(kind: PracticeRewardKind, xpDelta: Int, coinsDelta: Int, onClose: () -> Unit) {
+private fun RewardCardOverlay(
+    kind: PracticeRewardKind,
+    xpDelta: Int,
+    coinsDelta: Int,
+    reduceMotion: Boolean,
+    onClose: () -> Unit,
+) {
     val context = LocalContext.current
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0x660F172A)).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+    // 交互流程：无全屏遮罩；从偏下淡入上移约 200ms → 居中停留约 0.6s → 上移淡出约 160ms。
+    // 回包 rewards_flags 仅有 check_in / yellow_dropped / combo_hit_3；无连续打卡天数，小蓝鲸暂不切换（缺 streak_day_count）。
+    var phase by remember { mutableIntStateOf(0) }
+    LaunchedEffect(kind, reduceMotion) {
+        phase = 0
+        delay(if (reduceMotion) 40 else 200)
+        phase = 1
+        delay(if (reduceMotion) 120 else 600)
+        phase = 2
+        delay(if (reduceMotion) 40 else 160)
+        onClose()
+    }
+    val enterMs = if (reduceMotion) 40 else 200
+    val exitMs = if (reduceMotion) 40 else 160
+    val offsetY by animateDpAsState(
+        targetValue = when (phase) {
+            0 -> 36.dp
+            1 -> 0.dp
+            else -> (-28).dp
+        },
+        animationSpec = tween(durationMillis = if (phase == 2) exitMs else enterMs),
+        label = "reward-offset",
+    )
+    val alpha by animateFloatAsState(
+        targetValue = if (phase == 2) 0f else 1f,
+        animationSpec = tween(durationMillis = if (phase == 0) enterMs else exitMs),
+        label = "reward-alpha",
+    )
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val scale = min(maxWidth.value, 430f) / 390f
         fun d(v: Float) = (v * scale).dp
         fun spx(v: Float) = (v * scale).sp
         val art = remember(kind) {
-            val asset = if (kind == PracticeRewardKind.Combo3) "practice/chick.png" else if (kind == PracticeRewardKind.CheckIn) "practice/chick.png" else "practice/chick.png"
             runCatching {
-                context.assets.open(asset).use { stream ->
+                context.assets.open("practice/chick.png").use { stream ->
                     android.graphics.BitmapFactory.decodeStream(stream)?.asImageBitmap()
                 }
             }.getOrNull()
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.offset(y = offsetY).graphicsLayer { this.alpha = alpha },
+        ) {
             if (kind == PracticeRewardKind.YellowBonus) {
                 Box(
                     Modifier.width(d(318f)).height(d(56f)).clip(RoundedCornerShape(d(24f))).background(Color(0xFFFEC632)),
@@ -926,13 +981,31 @@ private fun RewardCardOverlay(kind: PracticeRewardKind, xpDelta: Int, coinsDelta
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                     if (xpDelta != 0) {
-                        Text("+$xpDelta 经验", color = ink, fontFamily = semi, fontSize = spx(13f), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFDCF5EC)).padding(horizontal = d(12f), vertical = d(6f)))
+                        Text(
+                            "+$xpDelta 经验",
+                            color = ink,
+                            fontFamily = semi,
+                            fontSize = spx(13f),
+                            modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFDCF5EC)).padding(horizontal = d(12f), vertical = d(6f)),
+                        )
                     }
                     if (coinsDelta != 0) {
-                        Text("+$coinsDelta 金币", color = ink, fontFamily = semi, fontSize = spx(13f), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFF6DB)).padding(horizontal = d(12f), vertical = d(6f)))
+                        Text(
+                            "+$coinsDelta 金币",
+                            color = ink,
+                            fontFamily = semi,
+                            fontSize = spx(13f),
+                            modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFF6DB)).padding(horizontal = d(12f), vertical = d(6f)),
+                        )
                     }
                     if (kind == PracticeRewardKind.YellowBonus) {
-                        Text("+1 黄心", color = ink, fontFamily = semi, fontSize = spx(13f), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFECF2)).padding(horizontal = d(12f), vertical = d(6f)))
+                        Text(
+                            "+1 黄心",
+                            color = ink,
+                            fontFamily = semi,
+                            fontSize = spx(13f),
+                            modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFECF2)).padding(horizontal = d(12f), vertical = d(6f)),
+                        )
                     }
                 }
             }

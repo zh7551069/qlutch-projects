@@ -519,9 +519,22 @@ struct PracticeFlow: View {
             VStack(spacing: 10 * scale) {
                 Text("正确 \(result?.correct_count ?? 0) · 错误 \(result?.wrong_count ?? 0)")
                     .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
-                Circle().fill(Color(red: 229/255, green: 231/255, blue: 235/255).opacity(0.35))
-                    .frame(width: 128 * scale, height: 128 * scale)
-                    .overlay(Text("环占位").font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(Color(red: 107/255, green: 114/255, blue: 128/255)))
+                let rate: Int = {
+                    guard let result, result.total_count > 0 else { return 0 }
+                    return Int(result.correct_count * 100 / result.total_count)
+                }()
+                ZStack {
+                    ProgressRing(
+                        percent: Double(rate),
+                        diameter: 128 * scale,
+                        strokeWidth: 10 * scale,
+                        trackColor: Color(red: 229/255, green: 231/255, blue: 235/255),
+                        progressColor: Color(red: 0, green: 191/255, blue: 166/255)
+                    )
+                    Text("\(rate)%").font(qlutchFont("NotoSansSC-SemiBold", 28 * scale))
+                        .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                }
+                .frame(width: 128 * scale, height: 128 * scale)
                 Text("知识点尽入脑海").font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
                 if result?.check_in_feedback == true {
                     Text("今日打卡奖励已发放").foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
@@ -634,13 +647,23 @@ struct PracticeFlow: View {
 
     private var comboCard: some View {
         let kind = rewardKind ?? .combo3
-        return ZStack {
-            Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { comboOpen = false; rewardKind = nil }
-                .task(id: rewardKind) {
-                    try? await Task.sleep(nanoseconds: UInt64((reduceMotion ? 0.2 : 0.75) * 1_000_000_000))
-                    comboOpen = false
-                    rewardKind = nil
-                }
+        // 交互流程：无全屏遮罩；偏下淡入上移 → 居中停留 → 上移淡出。小蓝鲸缺回包 streak_day_count，暂用小鸡。
+        return RewardCardHost(kind: kind, xpDelta: lastXpDelta, coinsDelta: lastCoinsDelta, reduceMotion: reduceMotion) {
+            comboOpen = false
+            rewardKind = nil
+        }
+    }
+
+    private struct RewardCardHost: View {
+        let kind: PracticeRewardKind
+        let xpDelta: Int
+        let coinsDelta: Int
+        let reduceMotion: Bool
+        let onClose: () -> Void
+        @State private var offsetY: CGFloat = 36
+        @State private var opacity: Double = 1
+
+        var body: some View {
             VStack(spacing: 8) {
                 if kind == .yellowBonus {
                     Text("黄心奖励！")
@@ -662,13 +685,13 @@ struct PracticeFlow: View {
                     }
                     Text(kind == .combo3 ? "3 连命中" : "+1 天").font(qlutchFont("NotoSansSC-Bold", 28))
                     HStack(spacing: 8) {
-                        if lastXpDelta != 0 {
-                            Text("+\(lastXpDelta) 经验").font(qlutchFont("NotoSansSC-Bold", 13))
+                        if xpDelta != 0 {
+                            Text("+\(xpDelta) 经验").font(qlutchFont("NotoSansSC-Bold", 13))
                                 .padding(.horizontal, 12).padding(.vertical, 6)
                                 .background(Color(red: 220/255, green: 245/255, blue: 236/255), in: Capsule())
                         }
-                        if lastCoinsDelta != 0 {
-                            Text("+\(lastCoinsDelta) 金币").font(qlutchFont("NotoSansSC-Bold", 13))
+                        if coinsDelta != 0 {
+                            Text("+\(coinsDelta) 金币").font(qlutchFont("NotoSansSC-Bold", 13))
                                 .padding(.horizontal, 12).padding(.vertical, 6)
                                 .background(Color(red: 1, green: 246/255, blue: 217/255), in: Capsule())
                         }
@@ -682,6 +705,26 @@ struct PracticeFlow: View {
                 .frame(width: 318)
                 .padding(14)
                 .background(.white, in: RoundedRectangle(cornerRadius: 18))
+            }
+            .offset(y: offsetY)
+            .opacity(opacity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .allowsHitTesting(false)
+            .task(id: kind) {
+                let enter = reduceMotion ? 0.04 : 0.20
+                let hold = reduceMotion ? 0.12 : 0.60
+                let exit = reduceMotion ? 0.04 : 0.16
+                offsetY = 36
+                opacity = 1
+                withAnimation(.easeOut(duration: enter)) { offsetY = 0 }
+                try? await Task.sleep(nanoseconds: UInt64(enter * 1_000_000_000))
+                try? await Task.sleep(nanoseconds: UInt64(hold * 1_000_000_000))
+                withAnimation(.easeIn(duration: exit)) {
+                    offsetY = -28
+                    opacity = 0
+                }
+                try? await Task.sleep(nanoseconds: UInt64(exit * 1_000_000_000))
+                onClose()
             }
         }
     }
