@@ -355,12 +355,12 @@ class HomeRulesTest {
         assertTrue(android.contains("px(TabBarSpec.imageLeft(index))"))
         assertTrue(android.contains("px(TabBarSpec.glyphY[index])"))
         assertTrue(android.contains("px(TabBarSpec.glyphSize[index])"))
-        // 原始 APP dock：图标可见宽度对齐 32.2/28.2/29.7/29.4/36.2pt，无中央凸起。
+        assertTrue(android.contains("TabBarSpec.bumpIcon"))
         assertEquals(38.13f, TabBarSpec.glyphSize[0], 0.001f)
-        assertEquals(35.70f, TabBarSpec.glyphSize[1], 0.001f)
-        assertEquals(35.37f, TabBarSpec.glyphSize[2], 0.001f)
-        assertEquals(37.26f, TabBarSpec.glyphSize[3], 0.001f)
-        assertEquals(54.59f, TabBarSpec.glyphSize[4], 0.001f)
+        assertEquals(47.47f, TabBarSpec.glyphSize[1], 0.001f)
+        assertEquals(46.93f, TabBarSpec.glyphSize[3], 0.001f)
+        assertEquals(48.38f, TabBarSpec.glyphSize[4], 0.001f)
+        assertEquals(49.6f, TabBarSpec.bumpIcon, 0.001f)
         assertFalse(android.contains("SlotGlyph("))
         assertFalse(android.contains("requiredSize(62.dp)"))
         assertFalse(android.contains(".size(47.67.dp)"))
@@ -368,7 +368,8 @@ class HomeRulesTest {
         assertFalse(android.contains(".size(58.67.dp)"))
         val iosShell = repoFile("apps/ios/Qlutch/ContentView.swift").readText()
         assertTrue(ios.contains("TabBarMetrics.glyphSize[index]"))
-        assertTrue(iosShell.contains("38.13, 35.70, 35.37, 37.26, 54.59"))
+        assertTrue(iosShell.contains("38.13, 47.47, 0, 46.93, 48.38"))
+        assertTrue(iosShell.contains("static let bumpIcon: CGFloat = 49.6"))
         assertFalse(ios.contains("frame(width: 47.67, height: 47.67)"))
         assertFalse(ios.contains("frame(width: 62, height: 62)"))
         assertFalse(iosShell.contains("frame(width: 62, height: 62)"))
@@ -408,10 +409,10 @@ class HomeRulesTest {
 
     @Test
     fun tabSlotsAreSymmetricAndSearchStaysCentered() {
-        // 原始 APP dock：5 槽等距平铺，中心槽居中（无凸起圆盘）。
-        assertEquals(TabBarSpec.frameWidth / 2f, TabBarSpec.visibleCenter(2), 0.01f)
-        val gaps = (0..3).map { TabBarSpec.centerX(it + 1) - TabBarSpec.centerX(it) }
-        for (gap in gaps) assertEquals(gaps[0], gap, 0.01f)
+        val margin = TabBarSpec.sideMargin()
+        val right = TabBarSpec.islandWidth - (TabBarSpec.visibleLeft(4) + TabBarSpec.visibleWidth(4))
+        assertEquals(margin, right, 0.05f)
+        assertEquals(TabBarSpec.islandWidth / 2f, TabBarSpec.visibleCenter(2) - TabBarSpec.islandX, 0.01f)
         val android = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/HomeScreen.kt").readText()
         val ios = repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText()
         assertFalse(android.contains("padding(end = 72.dp)"))
@@ -444,22 +445,22 @@ class HomeRulesTest {
 
     @Test
     fun sidePressCircleIsSharedAndWrapsEachGlyph() {
-        // 按压圆 66：仍小于槽距 78.2（互不重叠），且包住放大后的第 5 图标（可见宽 36.2pt）。
-        assertEquals(66f, TabIconLayout.pressDiameter, 0.01f)
-        for (index in 0..3) {
-            assertTrue(TabIconLayout.pressCircleRight(index) < TabIconLayout.pressCircleLeft(index + 1))
-        }
-        for (index in 0..4) {
+        assertEquals(53.6f, TabIconLayout.pressDiameter, 0.01f)
+        val discLeft = TabBarSpec.visibleLeft(2)
+        val discRight = discLeft + TabBarSpec.bumpDiameter
+        assertTrue(discLeft - TabIconLayout.pressCircleRight(1) >= 8f)
+        assertTrue(TabIconLayout.pressCircleLeft(3) - discRight >= 8f)
+        for (index in listOf(0, 1, 3, 4)) {
             assertTrue(TabIconLayout.pressCircleLeft(index) >= -1f)
-            assertTrue(TabIconLayout.pressCircleRight(index) <= TabBarSpec.frameWidth + 1f)
+            assertTrue(TabIconLayout.pressCircleRight(index) <= TabBarSpec.islandWidth + 1f)
             assertTrue(TabIconLayout.pressCircleTop(index) >= -1f)
-            assertTrue(TabIconLayout.pressCircleTop(index) + TabIconLayout.pressDiameter <= TabBarSpec.frameHeight + 1f)
+            assertTrue(TabIconLayout.pressCircleTop(index) + TabIconLayout.pressDiameter <= TabBarSpec.islandHeight + 1f)
         }
 
         val radius = TabIconLayout.pressDiameter / 2.0
-        val names = listOf(HomeArt.tabHome, HomeArt.tabPractice, HomeArt.tabPk, HomeArt.tabFriends, HomeArt.tabMe)
-        val glyphs = (0..4).map { index ->
-            PressGlyph(names[index], 0.0, 0.0, TabBarSpec.glyphSize[index].toDouble())
+        val names = listOf(HomeArt.tabHome, HomeArt.tabPractice, HomeArt.tabFriends, HomeArt.tabMe)
+        val glyphs = listOf(0, 1, 3, 4).map { index ->
+            PressGlyph(names[if (index < 2) index else index - 1], 0.0, 0.0, TabBarSpec.glyphSize[index].toDouble())
         }
         for (glyph in glyphs) {
             val ink = maxInkRadius(glyph, glyph.box / 2.0, glyph.box / 2.0)
@@ -472,8 +473,9 @@ class HomeRulesTest {
         assertTrue(android.contains("background(line, CircleShape)"))
         assertTrue(android.contains("requiredSize(px(TabIconLayout.pressDiameter))"))
         assertTrue(android.contains("private val line = Color(0xFFE1E8F0)"))
-        assertTrue(android.contains("onClick = onClick"))
-        assertTrue(android.contains("TabBarSpec.glyphSize[index]"))
+        assertTrue(android.contains("Modifier.clickable(onClick = onClick)"))
+        assertTrue(android.contains("TabBarSpec.bumpDiameter"))
+        assertTrue(android.contains("TabBarSpec.bumpIcon"))
         assertFalse(android.contains(".size(70.dp)"))
         assertFalse(android.contains("requiredSize(62.dp)"))
         assertFalse(android.contains("offset(y = (-20).dp)"))

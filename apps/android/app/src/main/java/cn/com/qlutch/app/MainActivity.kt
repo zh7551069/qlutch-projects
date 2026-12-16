@@ -51,6 +51,7 @@ import cn.com.qlutch.app.home.PackLink
 import cn.com.qlutch.app.home.PackPage
 import cn.com.qlutch.app.home.HomeV1Screen
 import cn.com.qlutch.app.home.TabBarSpec
+import cn.com.qlutch.app.home.TabCenterBump
 import cn.com.qlutch.app.home.TabKind
 import cn.com.qlutch.app.home.bridgeDropShadow
 import cn.com.qlutch.app.home.tabDesignDp
@@ -315,39 +316,49 @@ private fun Shell(accessToken: String) {
 
 @Composable
 private fun BoxScope.TabFooter(selected: Int, bottomInset: Dp, onSelect: (Int) -> Unit) {
-    // 原始 APP dock（2026-12-16 结构对比报告）：全宽白带 80pt 贴底 + 顶部 1pt 分隔线，
-    // 5 个图标等距平铺（中心 0.098/0.3/0.5/0.7/0.9W），当前项背后浅灰胶囊 68.7×37 r18.5。
-    // 无悬浮胶囊、无中央凸起、无下划线 mark。
     val contentWidth = LocalConfiguration.current.screenWidthDp.toFloat()
     val px = { design: Float -> tabDesignDp(design, contentWidth).dp }
+    val island = RoundedCornerShape(px(TabBarSpec.islandRadius))
     Box(
         Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
             .padding(bottom = bottomInset)
-            .height(px(TabBarSpec.frameHeight))
-            .background(Color.White),
+            .height(px(TabBarSpec.frameHeight)),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .height(px(1f))
-                .background(Color(0xFFE4E8F5)),
-        )
-        Box(
-            Modifier
-                .offset(x = px(TabBarSpec.highlightLeft(selected)), y = px(TabBarSpec.highlightY))
-                .size(px(TabBarSpec.highlightWidth), px(TabBarSpec.highlightHeight))
-                .background(Color(0xFFF1F4F9), RoundedCornerShape(px(TabBarSpec.highlightRadius))),
-        )
-        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-            BridgeTab("首页", HomeArt.tabHome, selected == 0, TabKind.Home, { onSelect(0) }, contentWidth)
-            BridgeTab("Live", HomeArt.tabPractice, selected == 1, TabKind.Practice, { onSelect(1) }, contentWidth)
-            BridgeTab("知识包", HomeArt.tabPk, selected == 2, TabKind.Center, { onSelect(2) }, contentWidth)
-            BridgeTab("好友", HomeArt.tabFriends, selected == 3, TabKind.Friends, { onSelect(3) }, contentWidth)
-            BridgeTab("我的", HomeArt.tabMe, selected == 4, TabKind.Profile, { onSelect(4) }, contentWidth)
+        Box(Modifier.width(px(TabBarSpec.frameWidth)).height(px(TabBarSpec.frameHeight))) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = px(TabBarSpec.islandX))
+                    .padding(top = px(TabBarSpec.islandY), bottom = px(TabBarSpec.componentBottom)),
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .bridgeDropShadow(island, px(TabBarSpec.islandShadowRadius), px(TabBarSpec.islandShadowY))
+                        .background(Color.White, island),
+                )
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                    BridgeTab("首页", HomeArt.tabHome, selected == 0, TabKind.Home, { onSelect(0) }, contentWidth)
+                    BridgeTab("Live", HomeArt.tabPractice, selected == 1, TabKind.Practice, { onSelect(1) }, contentWidth)
+                    BridgeTab("知识包", HomeArt.tabPk, selected == 2, TabKind.Center, { onSelect(2) }, contentWidth)
+                    BridgeTab("好友", HomeArt.tabFriends, selected == 3, TabKind.Friends, { onSelect(3) }, contentWidth)
+                    BridgeTab("我的", HomeArt.tabMe, selected == 4, TabKind.Profile, { onSelect(4) }, contentWidth)
+                }
+            }
+            Box(Modifier.align(Alignment.TopCenter).zIndex(1f)) {
+                TabCenterBump(contentWidth, selected == 2) { onSelect(2) }
+            }
+            Box(
+                Modifier
+                    .zIndex(2f)
+                    .align(Alignment.BottomStart)
+                    .offset(x = px(TabBarSpec.markLeftFor(selected)), y = -px(TabBarSpec.markBottomInset()))
+                    .size(px(TabBarSpec.markWidth), px(TabBarSpec.markHeight))
+                    .background(tabSelectedMark, RoundedCornerShape(px(TabBarSpec.markRadius))),
+            )
         }
     }
 }
-

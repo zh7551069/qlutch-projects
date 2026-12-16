@@ -8,104 +8,222 @@ import java.io.File
 import java.security.MessageDigest
 import javax.imageio.ImageIO
 
-/**
- * 原始 APP dock（2026-12-16 结构对比报告，以原始 APP 截图为准）：
- * 全宽白带 80pt 贴底 + 顶部 1pt 分隔线，5 图标等距平铺（中心 0.098/0.3/0.5/0.7/0.9W），
- * 当前项浅灰胶囊 68.7×37 r18.5；无悬浮胶囊、无中央凸起、无下划线 mark。
- */
 class TabBarScaleTest {
     @Test
-    fun dockUsesTheOriginalFullWidthBandAndEqualSlots() {
-        assertEquals(390f, TabBarSpec.frameWidth, 0f)
-        assertEquals(80f, TabBarSpec.frameHeight, 0f)
-        assertEquals(80f, tabDesignDp(TabBarSpec.frameHeight, 390f), 0.001f)
+    fun designPixelsConvertOnceAndCapAt430() {
         assertEquals(1f, tabScale(390f), 0.0001f)
+        assertEquals(81.6f, tabDesignDp(TabBarSpec.frameHeight, 390f), 0.001f)
+        assertEquals(54.4f, tabDesignDp(TabBarSpec.islandHeight, 390f), 0.001f)
+        assertEquals(358f, tabDesignDp(TabBarSpec.islandWidth, 390f), 0.001f)
+        assertEquals(27.2f, tabDesignDp(TabBarSpec.islandRadius, 390f), 0.001f)
+        assertEquals(16f, tabDesignDp(TabBarSpec.islandX, 390f), 0.001f)
+        assertEquals(14.4f, tabDesignDp(TabBarSpec.islandY, 390f), 0.001f)
+        assertEquals(12.8f, tabDesignDp(TabBarSpec.componentBottom, 390f), 0.001f)
+
+        val narrow = 360f
+        assertEquals(54.4f * narrow / 390f, tabDesignDp(TabBarSpec.islandHeight, narrow), 0.001f)
+        assertEquals(54.4f / 390f, tabDesignDp(TabBarSpec.islandHeight, narrow) / narrow, 0.0001f)
+        assertEquals(81.6f * narrow / 390f, tabDesignDp(TabBarSpec.frameHeight, narrow), 0.001f)
+
+        val wide = 420f
+        assertEquals(358f * wide / 390f, tabDesignDp(TabBarSpec.islandWidth, wide), 0.001f)
         assertEquals(430f / 390f, tabScale(430f), 0.0001f)
         assertEquals(tabScale(430f), tabScale(800f), 0.0001f)
-        assertEquals(80f * 430f / 390f, tabDesignDp(80f, 800f), 0.001f)
+        assertEquals(81.6f * 430f / 390f, tabDesignDp(TabBarSpec.frameHeight, 800f), 0.001f)
+        assertEquals(54.4f * 430f / 390f, tabDesignDp(TabBarSpec.islandHeight, 800f), 0.001f)
+        assertEquals(358f * 430f / 390f, tabDesignDp(TabBarSpec.islandWidth, 800f), 0.001f)
+        assertEquals(27.2f * 430f / 390f, tabDesignDp(TabBarSpec.islandRadius, 800f), 0.001f)
+        assertEquals(16f * 430f / 390f, tabDesignDp(TabBarSpec.islandX, 800f), 0.001f)
+        assertEquals(tabDesignDp(16f, 800f), tabDesignDp(16f, 430f), 0.001f)
         assertEquals(1f, tabScale(0f), 0.0001f)
         assertEquals(1f, tabScale(-20f), 0.0001f)
 
-        // 5 图标中心 0.098/0.3/0.5/0.7/0.9W，等距 78.2pt。
-        val centers = (0..4).map { TabBarSpec.centerX(it) }
-        val fractions = floatArrayOf(0.098f, 0.3f, 0.5f, 0.7f, 0.9f)
-        // 原始截图量测中心 0.098/0.299/0.5/0.7/0.899（±0.003 量测误差内）。
-        for (i in 0..4) assertEquals(fractions[i], centers[i] / 390f, 0.003f)
-        for (i in 0 until 4) assertEquals(TabBarSpec.centerPitch, centers[i + 1] - centers[i], 0.001f)
-        assertEquals(TabBarSpec.frameWidth / 2f, TabBarSpec.visibleCenter(2), 0.01f)
-
-        // 图标可见宽度对齐原始实测 32.2/28.2/29.7/29.4/36.2pt。
-        val targets = floatArrayOf(32.2f, 28.2f, 29.7f, 29.4f, 36.2f)
-        for (i in 0..4) assertEquals(targets[i], TabBarSpec.visibleWidth(i), 0.3f)
-        // 图标在 80pt 带内垂直居中。
-        for (i in 0..4) assertEquals(TabBarSpec.frameHeight / 2f, TabBarSpec.glyphY[i] + TabBarSpec.glyphSize[i] / 2f, 0.05f)
-        // 图标左右不越界。
-        for (i in 0..4) {
-            assertTrue(TabBarSpec.imageLeft(i) >= 0f)
-            assertTrue(TabBarSpec.imageLeft(i) + TabBarSpec.glyphSize[i] <= TabBarSpec.frameWidth)
-        }
-
-        // 当前项高亮胶囊 68.7×37 r18.5，居中于槽位、带内垂直居中。
-        assertEquals(68.7f, TabBarSpec.highlightWidth, 0.01f)
-        assertEquals(37f, TabBarSpec.highlightHeight, 0.01f)
-        assertEquals(18.5f, TabBarSpec.highlightRadius, 0.01f)
-        assertEquals(80f / 2f, TabBarSpec.highlightY + TabBarSpec.highlightHeight / 2f, 0.01f)
-        for (i in 0..4) assertEquals(TabBarSpec.centerX(i), TabBarSpec.highlightLeft(i) + TabBarSpec.highlightWidth / 2f, 0.01f)
-        assertTrue(TabBarSpec.highlightLeft(0) >= 0f)
-        assertTrue(TabBarSpec.highlightLeft(4) + TabBarSpec.highlightWidth <= TabBarSpec.frameWidth)
+        val cappedWidth = tabDesignDp(TabBarSpec.frameWidth, 800f)
+        assertEquals(430f, cappedWidth, 0.001f)
+        assertEquals(358f / 390f, tabDesignDp(TabBarSpec.islandWidth, cappedWidth) / cappedWidth, 0.0001f)
     }
 
     @Test
-    fun footerSourcesMatchTheOriginalDock() {
+    fun frameIsIslandPlusTheLockedPads() {
+        assertEquals(TabBarSpec.frameWidth, TabBarSpec.islandWidth + TabBarSpec.islandX * 2, 0.001f)
+        assertEquals(
+            TabBarSpec.frameHeight,
+            TabBarSpec.islandY + TabBarSpec.islandHeight + TabBarSpec.componentBottom,
+            0.001f,
+        )
+        assertEquals(TabBarSpec.islandHeight / 2f, TabBarSpec.islandRadius, 0.001f)
+        assertTrue(TabBarSpec.sideMargin() > 0f)
+        assertTrue(TabBarSpec.gapLeft() > 0f)
+        assertTrue(TabBarSpec.gapRight() > 0f)
+    }
+
+    @Test
+    fun iconsShareVisibleGapsAndTheMarkClearsTheLowestInk() {
+        val widths = floatArrayOf(
+            TabBarSpec.visibleWidth(0),
+            TabBarSpec.visibleWidth(1),
+            TabBarSpec.bumpDiameter,
+            TabBarSpec.visibleWidth(3),
+            TabBarSpec.visibleWidth(4),
+        )
+        assertEquals(56f, widths[2], 0.001f)
+        assertTrue(widths[0] > 20f && widths[0] < 56f)
+        assertTrue(widths[1] > 20f && widths[1] < 56f)
+        assertTrue(widths[3] > 20f && widths[3] < 56f)
+        assertTrue(widths[4] > 20f && widths[4] < 56f)
+
+        val gaps = floatArrayOf(
+            TabBarSpec.edgeGap(0, 1),
+            TabBarSpec.edgeGap(1, 2),
+            TabBarSpec.edgeGap(2, 3),
+            TabBarSpec.edgeGap(3, 4),
+        )
+        val margin = TabBarSpec.sideMargin()
+        val right = TabBarSpec.islandWidth - (TabBarSpec.visibleLeft(4) + TabBarSpec.visibleWidth(4))
+        assertEquals(margin, TabBarSpec.visibleLeft(0), 0.02f)
+        assertEquals(margin, right, 0.02f)
+        for (width in floatArrayOf(360f, 390f, 400f, 430f, 800f)) {
+            val scale = tabScale(width)
+            for (gap in gaps) {
+                assertTrue(kotlin.math.abs(gap - gaps[0]) * scale <= 2f)
+                assertTrue(kotlin.math.abs(gap - gaps[3]) * scale <= 2f)
+            }
+            assertTrue(kotlin.math.abs(margin - right) * scale <= 2f)
+            assertTrue(kotlin.math.abs(gaps[0] - gaps[1]) * scale <= 2f)
+            assertTrue(kotlin.math.abs(gaps[2] - gaps[3]) * scale <= 2f)
+        }
+        assertEquals(TabBarSpec.islandWidth / 2f, TabBarSpec.visibleLeft(2) + TabBarSpec.bumpDiameter / 2f, 0.001f)
+        assertEquals(TabBarSpec.frameWidth / 2f, TabBarSpec.visibleCenter(2), 0.001f)
+
+        val lowest = (0..4).maxOf { TabBarSpec.visibleBottom(it) }
+        assertEquals(lowest, TabBarSpec.lowestVisibleBottom(), 0f)
+        val islandBottom = TabBarSpec.islandY + TabBarSpec.islandHeight
+        for (index in 0..4) {
+            assertEquals(TabBarSpec.markTop(0), TabBarSpec.markTop(index), 0f)
+            assertTrue(TabBarSpec.markTop(index) + 0.001f >= TabBarSpec.visibleBottom(index) + TabBarSpec.markGap)
+            assertEquals(TabBarSpec.visibleCenter(index) - TabBarSpec.markWidth / 2f, TabBarSpec.markLeftFor(index), 0.001f)
+            assertTrue(markInsideIsland(TabBarSpec.markLeftFor(index), TabBarSpec.markTop(index)))
+            assertTrue(
+                markInsideIsland(
+                    TabBarSpec.markLeftFor(index) + TabBarSpec.markWidth,
+                    TabBarSpec.markTop(index) + TabBarSpec.markHeight,
+                ),
+            )
+        }
+        assertEquals(16f, TabBarSpec.markWidth, 0.001f)
+        assertEquals(2.4f, TabBarSpec.markHeight, 0.001f)
+        assertEquals(1.2f, TabBarSpec.markRadius, 0.001f)
+        assertTrue(TabBarSpec.markTop(0) + TabBarSpec.markHeight <= islandBottom)
+        assertEquals(
+            TabBarSpec.markTop(0),
+            TabBarSpec.frameHeight - TabBarSpec.markBottomInset() - TabBarSpec.markHeight,
+            0.001f,
+        )
+        assertTrue(TabBarSpec.markTop(0) > TabBarSpec.bumpY + TabBarSpec.bumpDiameter)
+        assertTrue(TabBarSpec.bumpY < TabBarSpec.islandY)
+        assertEquals(56f, TabBarSpec.bumpDiameter, 0.001f)
+        val narrow = 320f
+        assertEquals(2.4f * narrow / 390f, tabDesignDp(TabBarSpec.markHeight, narrow), 0.001f)
+        assertEquals(1.2f * narrow / 390f, tabDesignDp(TabBarSpec.markRadius, narrow), 0.001f)
+        assertEquals(4f * narrow / 390f, tabDesignDp(TabBarSpec.markGap, narrow), 0.001f)
+        assertEquals(
+            tabDesignDp(TabBarSpec.markTop(2), 900f),
+            tabDesignDp(TabBarSpec.markTop(0), 900f),
+            0.001f,
+        )
+        assertEquals(
+            tabDesignDp(TabBarSpec.markLeftFor(2), 900f),
+            tabDesignDp(TabBarSpec.visibleCenter(2) - 8f, 900f),
+            0.02f,
+        )
+    }
+
+    private fun markInsideIsland(x: Float, y: Float): Boolean {
+        val localX = x - TabBarSpec.islandX
+        val localY = y - TabBarSpec.islandY
+        val width = TabBarSpec.islandWidth
+        val height = TabBarSpec.islandHeight
+        val radius = TabBarSpec.islandRadius
+        if (localX < -0.05f || localY < -0.05f || localX > width + 0.05f || localY > height + 0.05f) return false
+        val cornerX = when {
+            localX < radius -> radius
+            localX > width - radius -> width - radius
+            else -> localX
+        }
+        val cornerY = when {
+            localY < radius -> radius
+            localY > height - radius -> height - radius
+            else -> localY
+        }
+        val dx = localX - cornerX
+        val dy = localY - cornerY
+        return dx * dx + dy * dy <= radius * radius + 0.05f
+    }
+
+    @Test
+    fun footerSourcesScaleOnceAndDoNotLiftTheCenterMark() {
         val androidFooter = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/MainActivity.kt").readText()
             .substringAfter("private fun BoxScope.TabFooter")
         val androidTab = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/HomeScreen.kt").readText()
+        val bump = androidTab.substringAfter("internal fun TabCenterBump").substringBefore("internal fun HomeAsset")
         val ios = repoFile("apps/ios/Qlutch/ContentView.swift").readText()
         val iosTab = ios.substringAfter("private var tabFooter").substringBefore("struct HomeTabIcon")
-        val iosHome = repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText()
+        val iosBridge = repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText()
+            .substringAfter("struct BridgeTab")
+            .substringBefore("struct TabCenterBump")
         val scale = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/HomeRules.kt").readText()
             .substringAfter("internal fun tabDesignDp")
             .substringBefore("object HomeArt")
 
-        // Android：全宽白带 + 顶部分隔线 + 高亮胶囊 + 5 个 BridgeTab。
         assertTrue(androidFooter.contains("padding(bottom = bottomInset)"))
-        assertTrue(androidFooter.contains("fillMaxWidth()"))
-        assertTrue(androidFooter.contains("height(px(TabBarSpec.frameHeight))"))
-        assertTrue(androidFooter.contains("TabBarSpec.highlightLeft(selected)"))
-        assertTrue(androidFooter.contains("TabBarSpec.highlightWidth"))
-        assertTrue(androidFooter.contains("Color(0xFFF1F4F9)"))
-        assertTrue(androidFooter.contains("Color(0xFFE4E8F5)"))
-        assertFalse(androidFooter.contains("TabCenterBump"))
-        assertFalse(androidFooter.contains("island"))
-        assertFalse(androidFooter.contains("markBottomInset"))
+        assertTrue(androidFooter.contains("padding(top = px(TabBarSpec.islandY), bottom = px(TabBarSpec.componentBottom))"))
+        assertTrue(androidFooter.contains("y = -px(TabBarSpec.markBottomInset())"))
+        assertFalse(androidFooter.contains("bumpY"))
+        assertTrue(bump.contains("TabBarSpec.bumpY"))
+        assertTrue(bump.contains("BlendMode.DstOut"))
+        assertTrue(bump.contains("CompositingStrategy.Offscreen"))
+        assertTrue(bump.contains("bridgeDropShadow(CircleShape, blur, drop)"))
+        assertTrue(bump.contains("TabBarSpec.bumpShadowRadius"))
+        assertTrue(bump.contains("TabBarSpec.islandRadius"))
+        assertFalse(bump.contains("markBottomInset"))
+        assertFalse(bump.contains("markY"))
+        val iosShadow = repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText()
+            .substringAfter("struct TabBumpShadow")
+            .substringBefore("struct TabCenterBump")
+        assertTrue(iosShadow.contains(".destinationOut"))
+        assertTrue(iosShadow.contains("bumpShadowRadius"))
+        assertTrue(iosShadow.contains("bumpShadowY"))
+        assertTrue(iosShadow.contains("islandRadius"))
+        val iosBump = repoFile("apps/ios/Qlutch/Home/HomeScreen.swift").readText()
+            .substringAfter("struct TabCenterBump")
+            .substringBefore("enum HomeTone")
+        assertFalse(iosBump.contains(".shadow("))
+        val rules = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/HomeRules.kt").readText()
+        assertFalse(rules.contains("50f, 112.5f, 187f, 261.5f, 324f"))
+        assertFalse(rules.contains("const val markY"))
         assertFalse(androidFooter.contains("Modifier.scale"))
-        assertTrue(androidTab.contains("px(TabBarSpec.imageLeft(index))"))
-        assertTrue(androidTab.contains("px(TabBarSpec.glyphY[index])"))
-        assertTrue(androidTab.contains("px(TabBarSpec.glyphSize[index])"))
-        assertFalse(androidTab.contains("TabCenterBump"))
-        assertFalse(androidTab.contains("bumpDiameter"))
+        assertFalse(androidFooter.contains("scaleX"))
         assertFalse(androidTab.contains("Modifier.scale"))
         assertFalse(scale.contains("density"))
         assertFalse(scale.contains("fontScale"))
         assertTrue(scale.contains("designPx * tabScale(contentWidthDp)"))
 
-        // iOS：同一形态。
-        assertTrue(iosTab.contains("TabBarMetrics.highlightLeft(index)"))
-        assertTrue(iosTab.contains("Color(red: 241 / 255, green: 244 / 255, blue: 249 / 255)"))
-        assertTrue(iosTab.contains("HomeTone.line"))
+        assertTrue(iosTab.contains(".padding(.bottom, px(TabBarMetrics.componentBottom))"))
         assertTrue(iosTab.contains(".padding(.bottom, tabSafeBottom)"))
-        assertFalse(iosTab.contains("TabCenterBump"))
-        assertFalse(iosTab.contains("island"))
-        assertFalse(iosTab.contains("markBottomInset"))
+        assertTrue(iosTab.contains("y: -px(TabBarMetrics.markBottomInset)"))
+        assertFalse(iosTab.contains("bumpY"))
         assertFalse(ios.contains("scaleEffect"))
-        assertTrue(iosHome.contains("TabBarMetrics.glyphSize[index]"))
-        assertTrue(iosHome.contains("TabBarMetrics.imageLeft(index)"))
-        assertFalse(iosHome.contains("TabCenterBump"))
-        assertFalse(iosHome.contains("bumpDiameter"))
-        assertFalse(iosHome.contains("scaleEffect"))
-        assertFalse(iosHome.contains("-20"))
+        assertFalse(iosBridge.contains("scaleEffect"))
+        assertFalse(iosBridge.contains("? 74"))
+        assertFalse(iosBridge.contains("-20"))
+        assertTrue(ios.contains("static let markHeight: CGFloat = 2.4"))
+        assertTrue(ios.contains("static let markRadius: CGFloat = 1.2"))
+        assertTrue(ios.contains("static let markGap: CGFloat = 4"))
+        assertFalse(ios.contains("static let markY: CGFloat = 57.6"))
+        assertFalse(ios.contains("[50, 112.5, 187, 261.5, 324]"))
         assertTrue(ios.contains("static func px(_ designPx: CGFloat, _ contentWidth: CGFloat) -> CGFloat"))
         assertTrue(ios.contains("designPx * scale(for: contentWidth)"))
+        assertFalse(ios.contains("func px(_ designPx: CGFloat, _ contentWidth: CGFloat) -> CGFloat {\n        designPx * scale(for: contentWidth) * "))
 
         val harmony = repoFile("apps/harmony/entry/src/main/ets/pages/Index.ets").readText()
         assertTrue(harmony.contains(".height(102)"))
