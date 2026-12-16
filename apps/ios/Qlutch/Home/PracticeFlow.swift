@@ -222,6 +222,12 @@ private struct PracticeAnswerBundle {
 }
 
 
+private struct AnsweredPracticeRow: Identifiable {
+    let id: String
+    let stem: String
+    let answerText: String
+}
+
 private enum PracticePhase { case loading, failed, question, result, solution }
 
 struct PracticeFlow: View {
@@ -264,10 +270,17 @@ struct PracticeFlow: View {
     @State private var frames: [UIImage] = []
     @State private var rememberedWrong: Set<String> = []
     @State private var showOptions = true
+    @State private var answeredRows: [AnsweredPracticeRow] = []
+    @State private var solutionFromResult = false
     @State private var busy = false
     @State private var icons = PracticeIconBag()
 
     private var nodeId: String? { nodes.first { $0.kind == "point" && $0.isCurrent }?.id }
+    private var nodeTitle: String {
+        nodes.first { $0.kind == "point" && $0.isCurrent }?.title
+            ?? nodes.first { $0.id == (session?.node_id ?? nodeId) }?.title
+            ?? "知识点"
+    }
     private var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
     private var browsing: Bool { browseIndex != nil && browseIndex != answerCursor }
 
@@ -324,6 +337,10 @@ struct PracticeFlow: View {
             for card in opened.cards {
                 if card.needs_recall == true { rememberedWrong.insert(card.card_id) }
                 if let ids = card.eliminated_option_ids { eliminated[card.card_id] = Set(ids) }
+                let prior = card.selected_option_ids ?? []
+                if !prior.isEmpty || card.correct != nil {
+                    upsertAnswered(card, selectedIds: prior, correctIds: card.correct_option_ids)
+                }
             }
             applyGate(opened.cards[idx])
             phase = .question
@@ -446,7 +463,9 @@ struct PracticeFlow: View {
                                         Text(String(UnicodeScalar(65 + index)!))
                                             .font(qlutchFont("NotoSansSC-SemiBold", 15 * scale))
                                             .foregroundStyle(letterCorrect ? Color(red: 16/255, green: 185/255, blue: 129/255) : letterWrong ? Color(red: 239/255, green: 68/255, blue: 68/255) : Color(red: 32/255, green: 36/255, blue: 74/255))
-                                        Text(option.text).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                                        Text(option.text)
+                                            .font(qlutchFont("NotoSansSC-Regular", 14 * scale))
+                                            .foregroundStyle(letterCorrect ? Color(red: 16/255, green: 185/255, blue: 129/255) : letterWrong ? Color(red: 239/255, green: 68/255, blue: 68/255) : Color(red: 32/255, green: 36/255, blue: 74/255))
                                         Spacer()
                                         if !elim {
                                             if letterCorrect { OptionVerdictMark(correct: true, scale: scale) }
@@ -506,7 +525,24 @@ struct PracticeFlow: View {
         return "新题"
     }
 
+
+    private func answerLabel(for card: PracticeSessionCard, selectedIds: [String], correctIds: [String]?) -> String {
+        let ids = selectedIds.isEmpty ? (correctIds ?? []) : selectedIds
+        return card.options.filter { ids.contains($0.option_id) }.map(\.text).joined(separator: " · ")
+    }
+
+    private func upsertAnswered(_ card: PracticeSessionCard, selectedIds: [String], correctIds: [String]?) {
+        let row = AnsweredPracticeRow(
+            id: card.card_id,
+            stem: card.stem,
+            answerText: answerLabel(for: card, selectedIds: selectedIds, correctIds: correctIds)
+        )
+        answeredRows.removeAll { $0.id == card.card_id }
+        answeredRows.append(row)
+    }
+
     private func resultPage(scale: CGFloat) -> some View {
+        ScrollView {
         VStack(spacing: 12 * scale) {
             Spacer().frame(height: 36 * scale)
             HStack(alignment: .bottom, spacing: 4 * scale) {
@@ -523,8 +559,8 @@ struct PracticeFlow: View {
                     .background(Color(red: 1, green: 246/255, blue: 217/255), in: Capsule())
             }
             VStack(spacing: 10 * scale) {
-                Text("正确 \(result?.correct_count ?? 0) · 错误 \(result?.wrong_count ?? 0)")
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
+                Text(nodeTitle.isEmpty ? "知识点" : nodeTitle)
+                    .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                 Circle().fill(Color(red: 229/255, green: 231/255, blue: 235/255).opacity(0.35))
                     .frame(width: 128 * scale, height: 128 * scale)
                     .overlay(Text("环占位").font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(Color(red: 107/255, green: 114/255, blue: 128/255)))
@@ -538,6 +574,28 @@ struct PracticeFlow: View {
             .padding(18 * scale)
             .frame(maxWidth: .infinity)
             .background(.white, in: RoundedRectangle(cornerRadius: 22 * scale))
+            if !answeredRows.isEmpty {
+                Text("已作答").font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255)).frame(maxWidth: .infinity, alignment: .leading)
+                ForEach(answeredRows) { row in
+                    VStack(alignment: .leading, spacing: 6 * scale) {
+                        Text(row.stem).font(qlutchFont("NotoSansSC-Medium", 15 * scale)).foregroundStyle(Color(red: 45/255, green: 49/255, blue: 84/255))
+                        if !row.answerText.isEmpty {
+                            Text(row.answerText).font(qlutchFont("NotoSansSC-Regular", 14 * scale)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 140/255))
+                        }
+                        Button("讲解") { Task { await openSolutionFromResult(row) } }
+                            .font(qlutchFont("NotoSansSC-Bold", 15 * scale))
+                            .foregroundStyle(Color(red: 108/255, green: 92/255, blue: 231/255))
+                            .frame(maxWidth: .infinity).frame(height: 40 * scale)
+                            .background(.white, in: RoundedRectangle(cornerRadius: 20 * scale))
+                            .overlay(RoundedRectangle(cornerRadius: 20 * scale).stroke(Color(red: 214/255, green: 216/255, blue: 232/255), lineWidth: 1))
+                    }
+                    .padding(.horizontal, 12 * scale)
+                    .padding(.vertical, 14 * scale)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 20 * scale))
+                    .overlay(RoundedRectangle(cornerRadius: 20 * scale).stroke(Color(red: 232/255, green: 234/255, blue: 244/255), lineWidth: 1))
+                }
+            }
             Button("用这套卡组挑战好友") { TopToastCenter.shared.showCapsule(PracticeRules.comingSoon) }
                 .font(qlutchFont("NotoSansSC-Regular", 13 * scale))
                 .foregroundStyle(Color(red: 91/255, green: 33/255, blue: 182/255))
@@ -550,6 +608,7 @@ struct PracticeFlow: View {
                 .frame(maxWidth: .infinity).frame(height: 50 * scale)
                 .background(Color(red: 108/255, green: 92/255, blue: 231/255), in: Capsule())
         }.padding(.horizontal, 24 * scale)
+        }
         .task(id: result?.check_in_feedback) {
             // 答题完成即打卡：服务端确认 check_in_feedback 后累计本地连胜（顶部芯片火焰两态的数据源）。
             if result?.check_in_feedback == true { SavedStreak.mark(accessToken: accessToken) }
@@ -576,7 +635,10 @@ struct PracticeFlow: View {
                 tool(PracticeRules.follow) { Task { await ask(followup.isEmpty ? "追问" : followup) } }
                 tool(PracticeRules.plain) { Task { await ask("小白解答") } }
             }
-            Button(PracticeRules.continueTitle) { phase = .question }
+            Button(PracticeRules.continueTitle) {
+                phase = solutionFromResult ? .result : .question
+                solutionFromResult = false
+            }
                 .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(.white)
                 .frame(maxWidth: .infinity).frame(height: 50 * scale)
                 .background(Color(red: 108/255, green: 92/255, blue: 231/255), in: Capsule())
@@ -805,6 +867,7 @@ struct PracticeFlow: View {
             syncTop(session, answer: answer)
             if answer.requeued == true || !answer.correct { rememberedWrong.insert(card.card_id) }
             selected = Set(answer.selected_option_ids ?? [])
+            upsertAnswered(card, selectedIds: answer.selected_option_ids ?? [], correctIds: answer.correct_option_ids)
             elapsed = answer.elapsed_ms
             lastXpDelta = answer.experience_delta
             lastCoinsDelta = answer.coins_delta
@@ -898,6 +961,7 @@ struct PracticeFlow: View {
             judged = answer
             rememberedWrong.insert(card.card_id)
             selected = Set(answer.selected_option_ids ?? [])
+            upsertAnswered(card, selectedIds: answer.selected_option_ids ?? [], correctIds: answer.correct_option_ids)
             syncTop(session, answer: answer)
             PracticeSound.play("wrong")
         }
@@ -911,6 +975,20 @@ struct PracticeFlow: View {
             solutionCard = card.card_id
             solutionText = value.body
             solutionLeft = value.solution_remaining_today
+            solutionFromResult = false
+            phase = .solution
+        }
+    }
+
+    private func openSolutionFromResult(_ row: AnsweredPracticeRow) async {
+        guard let session else { return }
+        switch await PracticeRemote.solution(accessToken: accessToken, sessionId: session.session_id, cardId: row.id) {
+        case .failure(let message): pending = message
+        case .success(let value):
+            solutionCard = row.id
+            solutionText = value.body
+            solutionLeft = value.solution_remaining_today
+            solutionFromResult = true
             phase = .solution
         }
     }

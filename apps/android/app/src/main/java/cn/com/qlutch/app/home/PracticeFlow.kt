@@ -90,6 +90,12 @@ private val semi = FontFamily(Font(R.font.noto_sans_sc_semibold, FontWeight.Semi
 private val regular = FontFamily(Font(R.font.noto_sans_sc_regular))
 private val greenNew = Color(0xFF00BFA6)
 
+private data class AnsweredPracticeRow(
+    val cardId: String,
+    val stem: String,
+    val answerText: String,
+)
+
 private enum class PracticePhase { Loading, Failed, Question, Result, Solution }
 
 @Composable
@@ -132,6 +138,10 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     var busy by remember { mutableStateOf(false) }
     var rememberedWrong by remember { mutableStateOf(setOf<String>()) }
     var showOptions by remember { mutableStateOf(true) }
+    var answeredRows by remember { mutableStateOf(listOf<AnsweredPracticeRow>()) }
+    var solutionFromResult by remember { mutableStateOf(false) }
+    val nodeTitle = nodes.firstOrNull { it.kind == "point" && it.isCurrent }?.title
+        ?: nodes.firstOrNull { it.id == nodeId }?.title.orEmpty()
     val frames = remember { loadRunFrames(context) }
     var frame by remember { mutableIntStateOf(0) }
     var glyph by remember { mutableIntStateOf(0) }
@@ -178,6 +188,10 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                 started.value.cards.forEach { card ->
                     if (card.needs_recall == true) rememberedWrong = rememberedWrong + card.card_id
                     card.eliminated_option_ids?.let { eliminated = eliminated + (card.card_id to it.toSet()) }
+                    val prior = card.selected_option_ids.orEmpty()
+                    if (prior.isNotEmpty() || card.correct != null) {
+                        answeredRows = upsertAnswered(answeredRows, card, prior, card.correct_option_ids)
+                    }
                 }
                 applyCardGate(started.value.cards[idx])
                 phase = PracticePhase.Question
@@ -265,6 +279,12 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 syncTopBar(live, answer)
                                 if (answer.requeued == true || !answer.correct) rememberedWrong = rememberedWrong + cardId
                                 selected = answer.selected_option_ids.orEmpty().toSet()
+                                answeredRows = upsertAnswered(
+                                    answeredRows,
+                                    card,
+                                    answer.selected_option_ids.orEmpty(),
+                                    answer.correct_option_ids,
+                                )
                                 elapsed = answer.elapsed_ms
                                 lastXpDelta = answer.experience_delta.toInt()
                                 lastCoinsDelta = answer.coins_delta.toInt()
@@ -399,6 +419,12 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 judged = answer
                                 rememberedWrong = rememberedWrong + card.card_id
                                 selected = answer.selected_option_ids.orEmpty().toSet()
+                                answeredRows = upsertAnswered(
+                                    answeredRows,
+                                    card,
+                                    answer.selected_option_ids.orEmpty(),
+                                    answer.correct_option_ids,
+                                )
                                 syncTopBar(live, answer)
                                 PracticeSound.play(context, "wrong")
                             }
@@ -425,9 +451,28 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
             }
             PracticePhase.Result -> ResultPage(
                 result = result,
+                nodeTitle = nodeTitle,
+                answeredRows = answeredRows,
                 accessToken = accessToken,
                 onLeave = onLeave,
                 onPendingMode = { TopToastCenter.show("即将开放", TopToastKind.Warning) },
+                onExplain = { row ->
+                    val live = session ?: return@ResultPage
+                    scope.launch {
+                        when (val response = withContext(Dispatchers.IO) {
+                            PracticeRemote.solution(accessToken, live.session_id, row.cardId)
+                        }) {
+                            is PracticeResult.Failed -> pending = response.message
+                            is PracticeResult.Ready -> {
+                                solutionCard = row.cardId
+                                solutionText = response.value.body
+                                solutionLeft = response.value.solution_remaining_today.toInt()
+                                solutionFromResult = true
+                                phase = PracticePhase.Solution
+                            }
+                        }
+                    }
+                },
             )
             PracticePhase.Solution -> SolutionPage(
                 body = solutionText,
@@ -444,7 +489,10 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                         }
                     }
                 },
-                onBack = { phase = PracticePhase.Question },
+                onBack = {
+                    phase = if (solutionFromResult) PracticePhase.Result else PracticePhase.Question
+                    solutionFromResult = false
+                },
             )
         }
         if (focusOpen) {
@@ -702,7 +750,17 @@ private fun QuestionPage(
                                 fontFamily = semi,
                                 fontSize = spx(15f),
                             )
-                            Text(option.text, color = ink, fontFamily = regular, fontSize = spx(15f), modifier = Modifier.weight(1f))
+                            Text(
+                                option.text,
+                                color = when {
+                                    letterCorrect -> Color(0xFF10B981)
+                                    letterWrong -> Color(0xFFEF4444)
+                                    else -> ink
+                                },
+                                fontFamily = regular,
+                                fontSize = spx(14f),
+                                modifier = Modifier.weight(1f),
+                            )
                             if (!eliminatedOpt) {
                                 if (letterCorrect) {
                                     OptionVerdictMark(correct = true, size = d(28f))
@@ -743,12 +801,29 @@ private fun QuestionPage(
     }
 }
 
+private fun answerLabelFor(card: PracticeSessionCard, selectedIds: Collection<String>, correctIds: Collection<String>? = null): String {
+    val ids = selectedIds.toList().ifEmpty { correctIds.orEmpty().toList() }
+    return card.options.filter { it.option_id in ids }.joinToString(" · ") { it.text }
+}
+
+private fun upsertAnswered(rows: List<AnsweredPracticeRow>, card: PracticeSessionCard, selectedIds: Collection<String>, correctIds: Collection<String>? = null): List<AnsweredPracticeRow> {
+    val row = AnsweredPracticeRow(
+        cardId = card.card_id,
+        stem = card.stem,
+        answerText = answerLabelFor(card, selectedIds, correctIds),
+    )
+    return rows.filterNot { it.cardId == card.card_id } + row
+}
+
 @Composable
 private fun ResultPage(
     result: PracticeSessionResult?,
+    nodeTitle: String,
+    answeredRows: List<AnsweredPracticeRow>,
     accessToken: String,
     onLeave: () -> Unit,
     onPendingMode: () -> Unit,
+    onExplain: (AnsweredPracticeRow) -> Unit,
 ) {
     val context = LocalContext.current
     // 答题完成即打卡：服务端确认 check_in_feedback 后累计本地连胜（顶部芯片火焰两态的数据源）。
@@ -759,7 +834,10 @@ private fun ResultPage(
         val scale = min(maxWidth.value, 430f) / 390f
         fun d(v: Float) = (v * scale).dp
         fun spx(v: Float) = (v * scale).sp
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Spacer(Modifier.height(d(36f)))
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(d(4f))) {
                 Text("答题", color = brand, fontFamily = semi, fontSize = spx(14f))
@@ -775,9 +853,9 @@ private fun ResultPage(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(d(10f)),
             ) {
-                Text("正确 ${result?.correct_count ?: 0} · 错误 ${result?.wrong_count ?: 0}", color = ink, fontFamily = semi, fontSize = spx(16f))
+                Text(nodeTitle.ifBlank { "知识点" }, color = ink, fontFamily = semi, fontSize = spx(16f))
                 Box(Modifier.size(d(128f)).clip(CircleShape).background(Color(0x59E5E7EB)), contentAlignment = Alignment.Center) {
-                    Text(PracticeRules.crystalLabel(result?.crystal_state.orEmpty()).ifBlank { "环占位" }, color = Color(0xFF6B7280), fontFamily = regular, fontSize = spx(12f))
+                    Text("环占位", color = Color(0xFF6B7280), fontFamily = regular, fontSize = spx(12f))
                 }
                 Text("知识点尽入脑海", color = Color(0xFF5A6082), fontFamily = regular, fontSize = spx(13f))
                 if (result?.check_in_feedback == true) {
@@ -786,6 +864,41 @@ private fun ResultPage(
                 ResultModeRow("来一轮艰难模式", onPendingMode, scale)
                 ResultModeRow("来一轮竞速模式", onPendingMode, scale)
             }
+            if (answeredRows.isNotEmpty()) {
+                Spacer(Modifier.height(d(16f)))
+                Text("已作答", color = ink, fontFamily = semi, fontSize = spx(14f), modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(d(10f)))
+                Column(verticalArrangement = Arrangement.spacedBy(d(10f)), modifier = Modifier.fillMaxWidth()) {
+                    answeredRows.forEach { row ->
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(d(20f)))
+                                .background(Color.White)
+                                .border(1.dp, Color(0xFFE8EAF4), RoundedCornerShape(d(20f)))
+                                .padding(horizontal = d(12f), vertical = d(14f)),
+                            verticalArrangement = Arrangement.spacedBy(d(6f)),
+                        ) {
+                            Text(row.stem, color = Color(0xFF2D3154), fontFamily = regular, fontSize = spx(15f))
+                            if (row.answerText.isNotBlank()) {
+                                Text(row.answerText, color = Color(0xFF5A608C), fontFamily = regular, fontSize = spx(14f))
+                            }
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(d(40f))
+                                    .clip(RoundedCornerShape(d(20f)))
+                                    .background(Color.White)
+                                    .border(1.dp, Color(0xFFD6D8E8), RoundedCornerShape(d(20f)))
+                                    .clickable { onExplain(row) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("讲解", color = brand, fontFamily = semi, fontSize = spx(15f))
+                            }
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(d(12f)))
             Box(
                 Modifier.fillMaxWidth().height(d(44f)).clip(RoundedCornerShape(d(14f))).background(Color.White).border(1.dp, Color(0xFFE0E5F2), RoundedCornerShape(d(14f))).clickable(onClick = onPendingMode),
@@ -793,7 +906,7 @@ private fun ResultPage(
             ) {
                 Text("用这套卡组挑战好友", color = Color(0xFF5B21B6), fontFamily = regular, fontSize = spx(13f))
             }
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(d(24f)))
             Box(
                 Modifier.fillMaxWidth().height(d(50f)).clip(RoundedCornerShape(999.dp)).background(brand).clickable(onClick = onLeave),
                 contentAlignment = Alignment.Center,
