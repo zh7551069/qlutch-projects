@@ -83,6 +83,14 @@ internal enum class PackOwner { Mine, Others }
 /** 05 list-row slot. The caller converts this once through [scale]. */
 private const val PACK_RING_DESIGN = 26f
 
+/** ListRow+Mine 进度环绘制盒：faceted 环只占盒 ~0.859 → 31 盒渲染外径 ≈26.6pt（附件实测）。 */
+private const val PACK_RING_ART = 31f
+
+/** ListRow+Mine ⋮：3 点 Ø3.8 / 点距 5.9（附件实测；原 Phosphor 细点 Ø2.4 / 间距 6.9）。 */
+private const val PACK_DOTS_BOX = 28f
+private const val PACK_DOTS_DOT = 3.8f
+private const val PACK_DOTS_PITCH = 5.9f
+
 /** ListRowRing frame. Matches continue-learn NextPointCard left ring (64). */
 private const val PACK_RING_LARGE = 64f
 
@@ -250,14 +258,15 @@ internal fun KnowledgePack(
                 )
             }
             layout == PackLayout.ListRow && owner == PackOwner.Mine -> Column(
-                // 参考附件：⋮ 与进度环一列贴右 10（环右缘距卡边 ~10pt，原 16）。
-                Modifier.padding(end = d(10f)).width(d(PACK_RING_DESIGN)),
+                // 参考附件：⋮（3 点 Ø3.8/距 5.9）在上、faceted 环（盒 31 → 渲染外径≈26.6）在下，
+                // 整列中心距卡右 ~22pt（列宽 31 + 贴右 6.5），点↔环中心距 ~32。
+                Modifier.padding(end = d(6.5f)).width(d(PACK_RING_ART)),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(d(6f)),
+                verticalArrangement = Arrangement.spacedBy(d(2.2f)),
             ) {
                 Box(
                     Modifier
-                        .size(d(PACK_RING_DESIGN))
+                        .size(d(PACK_RING_ART), d(PACK_DOTS_BOX))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -266,10 +275,15 @@ internal fun KnowledgePack(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    PublicIconMark(PublicIcon.More, Modifier.size(d(PACK_RING_DESIGN)))
+                    PackMoreDots(
+                        tint = PublicTone.muted,
+                        dot = d(PACK_DOTS_DOT),
+                        pitch = d(PACK_DOTS_PITCH),
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
                 FacetedProgressRing(
-                    size = d(PACK_RING_DESIGN),
+                    size = d(PACK_RING_ART),
                     progress = progressPercent ?: 0,
                 )
             }
@@ -1249,3 +1263,23 @@ private fun MomentShield(level: String, scale: Float) {
     }
 }
 
+
+
+/** ListRow+Mine 的 ⋮：竖排 3 点（Ø [dot]、点距 [pitch]，附件实测 3.8 / 5.9），居中绘制。 */
+@Composable
+private fun PackMoreDots(
+    tint: Color,
+    dot: Dp,
+    pitch: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier) {
+        val r = dot.toPx() / 2f
+        val gap = pitch.toPx()
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        drawCircle(tint, radius = r, center = Offset(cx, cy - gap))
+        drawCircle(tint, radius = r, center = Offset(cx, cy))
+        drawCircle(tint, radius = r, center = Offset(cx, cy + gap))
+    }
+}

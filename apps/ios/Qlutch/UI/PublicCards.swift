@@ -6,6 +6,12 @@ enum PackOwner { case Mine, Others }
 
 /// 05 list-row slot. The caller converts this once through `scale`.
 private let packRingDesign: CGFloat = 26
+/// ListRow+Mine 进度环绘制盒：faceted 环只占盒 ~0.859 → 31 盒渲染外径 ≈26.6pt（附件实测）。
+private let packRingArt: CGFloat = 31
+/// ListRow+Mine ⋮：3 点 Ø3.8 / 点距 5.9（附件实测；原 Phosphor 细点 Ø2.4 / 间距 6.9）。
+private let packDotsBox: CGFloat = 28
+private let packDotsDot: CGFloat = 3.8
+private let packDotsPitch: CGFloat = 5.9
 /// ListRowRing frame. Matches continue-learn NextPointCard left ring (64).
 private let packRingLarge: CGFloat = 64
 
@@ -125,14 +131,14 @@ struct PublicKnowledgePack<Avatar: View>: View {
 
     private var trailingSlot: CGFloat {
         if layout == .ListRowRing { return packRingLarge }
-        if layout == .ListRow && owner == .Mine { return packRingDesign }
+        if layout == .ListRow && owner == .Mine { return packRingArt }
         if layout == .ChatPreview { return 16 }
         return 0
     }
 
-    /// 右侧留白：ListRow+Mine 贴右 10（附件），其余 16。
+    /// 右侧留白：ListRow+Mine 贴右 6.5（列宽 31 → 列中心距卡右 ~22），其余 16。
     private var trailingPad: CGFloat {
-        if layout == .ListRow && owner == .Mine { return 10 }
+        if layout == .ListRow && owner == .Mine { return 6.5 }
         return 16
     }
 
@@ -150,15 +156,16 @@ struct PublicKnowledgePack<Avatar: View>: View {
                 .padding(.trailing, 16 * scale)
                 .allowsHitTesting(false)
         } else if layout == .ListRow && owner == .Mine {
-            VStack(spacing: 6 * scale) {
+            // 参考附件：⋮（3 点 Ø3.8/距 5.9）在上、faceted 环（盒 31 → 渲染外径≈26.6）在下，
+            // 整列中心距卡右 ~22pt（列宽 31 + 贴右 6.5）。
+            VStack(spacing: 2.2 * scale) {
                 Button(action: onMenu) {
-                    PublicIconMark(icon: .More)
-                        .frame(width: packRingDesign * scale, height: packRingDesign * scale)
+                    PackMoreDots(tint: PublicTone.muted, dot: packDotsDot * scale, pitch: packDotsPitch * scale)
+                        .frame(width: packRingArt * scale, height: packDotsBox * scale)
                 }
                 .buttonStyle(.plain)
-                FacetedProgressRing(size: packRingDesign * scale, progress: progressPercent ?? 0)
+                FacetedProgressRing(size: packRingArt * scale, progress: progressPercent ?? 0)
             }
-            // 参考附件：⋮ 与进度环一列贴右 10（环右缘距卡边 ~10pt，原 16）。
             .padding(.trailing, trailingPad * scale)
         } else if layout == .ChatPreview {
             Button(action: onClose) {
@@ -938,4 +945,25 @@ struct MomentShield: View {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow)
     return window?.safeAreaInsets ?? .zero
+}
+
+
+/// ListRow+Mine 的 ⋮：竖排 3 点（Ø dot、点距 pitch），居中绘制。
+private struct PackMoreDots: View {
+    let tint: Color
+    let dot: CGFloat
+    let pitch: CGFloat
+    var body: some View {
+        Canvas { ctx, size in
+            let cx = size.width / 2
+            let cy = size.height / 2
+            let r = dot / 2
+            for dy in [-pitch, 0, pitch] {
+                ctx.fill(
+                    Path(ellipseIn: CGRect(x: cx - r, y: cy + dy - r, width: dot, height: dot)),
+                    with: .color(tint)
+                )
+            }
+        }
+    }
 }

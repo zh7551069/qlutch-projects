@@ -111,8 +111,11 @@ class HomeRulesTest {
         assertFalse(packs.contains("FacetedProgressRing"))
         assertTrue(card.contains("FacetedProgressRing("))
         assertTrue(card.contains("private const val PACK_RING_DESIGN = 26f"))
-        assertTrue(card.contains("size = d(PACK_RING_DESIGN)"))
-        assertTrue(card.contains("spacedBy(d(6f))"))
+        // 附件对齐：环盒 31（渲染外径≈26.6）、⋮ 自绘 3 点（Ø3.8/距 5.9）、列间距 2.2、贴右 6.5。
+        assertTrue(card.contains("size = d(PACK_RING_ART)"))
+        assertTrue(card.contains("spacedBy(d(2.2f))"))
+        assertTrue(card.contains("PackMoreDots("))
+        assertTrue(card.contains("private const val PACK_DOTS_DOT = 3.8f"))
         assertFalse(card.contains("showsLabel = false"))
         assertFalse(card.contains("progressRing"))
         assertFalse(card.contains("KnowledgePackProgressReference"))
