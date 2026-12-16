@@ -57,6 +57,16 @@ class LessonPickSheetTest {
         assertTrue(sheet.contains("contentDescription = \"发送消息\""))
         assertTrue(sheet.contains("Modifier.size(d(36f)).clip(CircleShape).background(LessonInk)"))
         assertTrue(sheet.indexOf("if (goal.isNotBlank()) {") > sheet.indexOf("onClick = { menuOpen = true }"))
+        // 间距：搜索胶囊与上方关闭圆钮留 16 设计 px；发送按钮在 44 盒内右下对齐，卡片右/下内边距同为 12
+        assertTrue(sheet.contains("Column(Modifier.padding(top = d(16f)), verticalArrangement = Arrangement.spacedBy(d(18f))) {"))
+        assertTrue(sheet.contains(".padding(start = d(20f), end = d(12f), top = d(18f), bottom = d(12f)),"))
+        assertTrue(sheet.contains("contentDescription = \"发送消息\" },\n                            contentAlignment = Alignment.BottomEnd,"))
+        // 来源菜单右侧线性图标统一 24 设计 px 方盒、2 单位描边、外沿 1..23（22×22）
+        val iconFn = sheet.substringAfter("private fun LessonSourceIcon(")
+        assertTrue(iconFn.contains("val slot = Modifier.size(d(24f))"))
+        assertTrue(iconFn.contains("val u = size.minDimension / 24f"))
+        assertTrue(iconFn.contains("val stroke = Stroke(width = 2f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)"))
+        assertTrue(iconFn.contains("lineTo(22f * u, 22f * u)"))
 
         val ios = repoFile("apps/ios/Qlutch/UI/LessonPickSheet.swift").readText()
         assertTrue(ios.contains("struct LessonPickSheet: View"))
@@ -76,6 +86,13 @@ class LessonPickSheetTest {
         assertTrue(ios.contains(".accessibilityLabel(\"发送消息\")"))
         assertTrue(ios.contains("Circle()\n                                .fill(lessonInk)\n                                .frame(width: 36 * scale, height: 36 * scale)"))
         assertTrue(ios.contains("private struct LessonSendArrow: View"))
+        // 间距与图标统一尺寸（24 方盒 / 2 单位描边 / 22×22 外沿）
+        assertTrue(ios.contains(".padding(.top, 16 * scale)"))
+        assertTrue(ios.contains(".padding(.trailing, 12 * scale)\n        .padding(.top, 18 * scale)\n        .padding(.bottom, 12 * scale)"))
+        assertTrue(ios.contains(".frame(width: 44 * scale, height: 44 * scale, alignment: .bottomTrailing)"))
+        assertTrue(ios.contains("let side = 24 * scale"))
+        assertTrue(ios.contains("let u = min(size.width, size.height) / 24"))
+        assertTrue(ios.contains("page.addLine(to: CGPoint(x: 22 * u, y: 22 * u))"))
     }
 
     @Test

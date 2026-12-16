@@ -57,6 +57,7 @@ struct LessonPickSheet: View {
                 minHeight: minH,
                 heightCap: minH
             ) {
+                // 顶部留 16 设计 px：让搜索胶囊与上方标题/关闭圆钮之间保持间距，不贴在一起。
                 VStack(alignment: .leading, spacing: 18 * scale) {
                     SearchCapsule(
                         text: query,
@@ -69,6 +70,7 @@ struct LessonPickSheet: View {
                     )
                     goalCard(scale: scale)
                 }
+                .padding(.top, 16 * scale)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -120,7 +122,8 @@ struct LessonPickSheet: View {
                             LessonSendArrow()
                                 .frame(width: 18 * scale, height: 18 * scale)
                         }
-                        .frame(width: 44 * scale, height: 44 * scale, alignment: .trailing)
+                        // 44 盒内右下对齐：圆钮与消息框右边缘、下边缘的间距同为 12 设计 px。
+                        .frame(width: 44 * scale, height: 44 * scale, alignment: .bottomTrailing)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -128,10 +131,11 @@ struct LessonPickSheet: View {
                 }
             }
         }
+        // 右/下内边距同为 12：发送消息按钮与消息框右边缘、下边缘间距相等。
         .padding(.leading, 20 * scale)
-        .padding(.trailing, 20 * scale)
+        .padding(.trailing, 12 * scale)
         .padding(.top, 18 * scale)
-        .padding(.bottom, 8 * scale)
+        .padding(.bottom, 12 * scale)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(PublicTone.white, in: shape)
         .overlay(shape.strokeBorder(lessonCardLine, lineWidth: 1 * scale))
@@ -194,7 +198,8 @@ struct LessonSourceMenu: View {
     }
 }
 
-/// 六项来源的右侧小图标（26 设计 px 盒，线宽约 1.8）。
+/// 六项来源的右侧线性图标：统一 24 设计 px 方盒、2 单位描边，图形外沿都占满 22×22（1..23），
+/// 六项的宽高尺寸保持一致。PDF / YouTube 红 #EE4444、PowerPoint 橙 #F97216、其余 #0F172A。
 private struct LessonSourceIcon: View {
     let source: LessonSource
     let scale: CGFloat
@@ -204,99 +209,97 @@ private struct LessonSourceIcon: View {
     }
 
     var body: some View {
+        let side = 24 * scale
         if source == .pdf {
-            VStack(spacing: 0) {
+            ZStack(alignment: .bottom) {
                 Canvas { context, size in
-                    let w = size.width
-                    let h = size.height
-                    let width = min(w, h) * 0.16
+                    let u = min(size.width, size.height) / 24
+                    let strokeWidth = 2 * u
                     var page = Path()
-                    page.move(to: CGPoint(x: w * 0.16, y: h * 0.08))
-                    page.addLine(to: CGPoint(x: w * 0.60, y: h * 0.08))
-                    page.addLine(to: CGPoint(x: w * 0.88, y: h * 0.36))
-                    page.addLine(to: CGPoint(x: w * 0.88, y: h * 0.92))
-                    page.addLine(to: CGPoint(x: w * 0.16, y: h * 0.92))
+                    page.move(to: CGPoint(x: 2 * u, y: 2 * u))
+                    page.addLine(to: CGPoint(x: 14 * u, y: 2 * u))
+                    page.addLine(to: CGPoint(x: 22 * u, y: 10 * u))
+                    page.addLine(to: CGPoint(x: 22 * u, y: 22 * u))
+                    page.addLine(to: CGPoint(x: 2 * u, y: 22 * u))
                     page.closeSubpath()
-                    stroke(&context, page, lessonPdfRed, width)
+                    stroke(&context, page, lessonPdfRed, strokeWidth)
                     var fold = Path()
-                    fold.move(to: CGPoint(x: w * 0.60, y: h * 0.08))
-                    fold.addLine(to: CGPoint(x: w * 0.60, y: h * 0.36))
-                    fold.addLine(to: CGPoint(x: w * 0.88, y: h * 0.36))
-                    stroke(&context, fold, lessonPdfRed, width)
+                    fold.move(to: CGPoint(x: 14 * u, y: 2 * u))
+                    fold.addLine(to: CGPoint(x: 14 * u, y: 10 * u))
+                    fold.addLine(to: CGPoint(x: 22 * u, y: 10 * u))
+                    stroke(&context, fold, lessonPdfRed, strokeWidth)
                 }
-                .frame(width: 15 * scale, height: 13 * scale)
                 Text("PDF")
-                    .font(.system(size: 6.6 * scale, weight: .heavy))
+                    .font(.system(size: 6.4 * scale, weight: .heavy))
                     .foregroundStyle(lessonPdfRed)
-                    .lineLimit(1)
+                    .padding(.bottom, 3.5 * scale)
             }
-            .frame(width: 26 * scale, height: 26 * scale)
+            .frame(width: side, height: side)
         } else {
             Canvas { context, size in
-                let w = size.width
-                let h = size.height
-                let width = min(w, h) * 0.085
+                let u = min(size.width, size.height) / 24
+                let sw = 2 * u
                 switch source {
                 case .powerpoint:
-                    let screen = Path(roundedRect: CGRect(x: w * 0.12, y: h * 0.14, width: w * 0.76, height: h * 0.48), cornerRadius: w * 0.09)
-                    stroke(&context, screen, lessonPptOrange, width)
+                    let screen = Path(roundedRect: CGRect(x: 2 * u, y: 2 * u, width: 20 * u, height: 12 * u), cornerRadius: 2.5 * u)
+                    stroke(&context, screen, lessonPptOrange, sw)
                     var legs = Path()
-                    legs.move(to: CGPoint(x: w * 0.5, y: h * 0.62))
-                    legs.addLine(to: CGPoint(x: w * 0.5, y: h * 0.78))
-                    legs.move(to: CGPoint(x: w * 0.5, y: h * 0.78))
-                    legs.addLine(to: CGPoint(x: w * 0.28, y: h * 0.93))
-                    legs.move(to: CGPoint(x: w * 0.5, y: h * 0.78))
-                    legs.addLine(to: CGPoint(x: w * 0.72, y: h * 0.93))
-                    stroke(&context, legs, lessonPptOrange, width)
+                    legs.move(to: CGPoint(x: 12 * u, y: 14 * u))
+                    legs.addLine(to: CGPoint(x: 12 * u, y: 18.5 * u))
+                    legs.move(to: CGPoint(x: 12 * u, y: 18.5 * u))
+                    legs.addLine(to: CGPoint(x: 4 * u, y: 22 * u))
+                    legs.move(to: CGPoint(x: 12 * u, y: 18.5 * u))
+                    legs.addLine(to: CGPoint(x: 20 * u, y: 22 * u))
+                    stroke(&context, legs, lessonPptOrange, sw)
                     var bar = Path()
-                    bar.move(to: CGPoint(x: w * 0.34, y: h * 0.42))
-                    bar.addLine(to: CGPoint(x: w * 0.66, y: h * 0.42))
-                    stroke(&context, bar, lessonPptOrange, width)
+                    bar.move(to: CGPoint(x: 8 * u, y: 8 * u))
+                    bar.addLine(to: CGPoint(x: 16 * u, y: 8 * u))
+                    stroke(&context, bar, lessonPptOrange, sw)
                 case .youtube:
-                    let frame = Path(roundedRect: CGRect(x: w * 0.08, y: h * 0.2, width: w * 0.84, height: h * 0.6), cornerRadius: w * 0.2)
-                    stroke(&context, frame, lessonPdfRed, width)
+                    let frame = Path(roundedRect: CGRect(x: 2 * u, y: 2 * u, width: 20 * u, height: 20 * u), cornerRadius: 5.5 * u)
+                    stroke(&context, frame, lessonPdfRed, sw)
                     var play = Path()
-                    play.move(to: CGPoint(x: w * 0.41, y: h * 0.36))
-                    play.addLine(to: CGPoint(x: w * 0.65, y: h * 0.5))
-                    play.addLine(to: CGPoint(x: w * 0.41, y: h * 0.64))
+                    play.move(to: CGPoint(x: 9.4 * u, y: 7.1 * u))
+                    play.addLine(to: CGPoint(x: 16.4 * u, y: 12 * u))
+                    play.addLine(to: CGPoint(x: 9.4 * u, y: 16.9 * u))
                     play.closeSubpath()
-                    stroke(&context, play, lessonPdfRed, min(w, h) * 0.075)
+                    stroke(&context, play, lessonPdfRed, sw)
                 case .notes:
-                    let sheet = Path(roundedRect: CGRect(x: w * 0.18, y: h * 0.2, width: w * 0.64, height: h * 0.72), cornerRadius: w * 0.09)
-                    stroke(&context, sheet, lessonInk, width)
-                    let clip = Path(roundedRect: CGRect(x: w * 0.36, y: h * 0.07, width: w * 0.28, height: h * 0.2), cornerRadius: w * 0.06)
-                    stroke(&context, clip, lessonInk, width)
+                    let board = Path(roundedRect: CGRect(x: 2 * u, y: 4 * u, width: 20 * u, height: 18 * u), cornerRadius: 2.5 * u)
+                    stroke(&context, board, lessonInk, sw)
+                    let clip = Path(roundedRect: CGRect(x: 7 * u, y: 2 * u, width: 10 * u, height: 4 * u), cornerRadius: 1.2 * u)
+                    stroke(&context, clip, lessonInk, sw)
                     var lines = Path()
-                    lines.move(to: CGPoint(x: w * 0.32, y: h * 0.5))
-                    lines.addLine(to: CGPoint(x: w * 0.68, y: h * 0.5))
-                    lines.move(to: CGPoint(x: w * 0.32, y: h * 0.68))
-                    lines.addLine(to: CGPoint(x: w * 0.6, y: h * 0.68))
-                    stroke(&context, lines, lessonInk, width)
+                    lines.move(to: CGPoint(x: 6.5 * u, y: 11.5 * u))
+                    lines.addLine(to: CGPoint(x: 17.5 * u, y: 11.5 * u))
+                    lines.move(to: CGPoint(x: 6.5 * u, y: 16 * u))
+                    lines.addLine(to: CGPoint(x: 15 * u, y: 16 * u))
+                    stroke(&context, lines, lessonInk, sw)
                 case .photo:
-                    let frame = Path(roundedRect: CGRect(x: w * 0.1, y: h * 0.1, width: w * 0.8, height: h * 0.8), cornerRadius: w * 0.14)
-                    stroke(&context, frame, lessonInk, width)
-                    let sun = Path(ellipseIn: CGRect(x: w * 0.33 - w * 0.065, y: h * 0.35 - w * 0.065, width: w * 0.13, height: w * 0.13))
-                    stroke(&context, sun, lessonInk, min(w, h) * 0.075)
+                    let frame = Path(roundedRect: CGRect(x: 2 * u, y: 2 * u, width: 20 * u, height: 20 * u), cornerRadius: 3 * u)
+                    stroke(&context, frame, lessonInk, sw)
+                    let sun = Path(ellipseIn: CGRect(x: 8.2 * u - 1.8 * u, y: 8.2 * u - 1.8 * u, width: 3.6 * u, height: 3.6 * u))
+                    stroke(&context, sun, lessonInk, sw)
                     var mountain = Path()
-                    mountain.move(to: CGPoint(x: w * 0.2, y: h * 0.74))
-                    mountain.addLine(to: CGPoint(x: w * 0.44, y: h * 0.52))
-                    mountain.addLine(to: CGPoint(x: w * 0.58, y: h * 0.64))
-                    mountain.addLine(to: CGPoint(x: w * 0.68, y: h * 0.56))
-                    mountain.addLine(to: CGPoint(x: w * 0.82, y: h * 0.7))
-                    stroke(&context, mountain, lessonInk, width)
+                    mountain.move(to: CGPoint(x: 4.5 * u, y: 19 * u))
+                    mountain.addLine(to: CGPoint(x: 9.5 * u, y: 13 * u))
+                    mountain.addLine(to: CGPoint(x: 13 * u, y: 16.5 * u))
+                    mountain.addLine(to: CGPoint(x: 15.5 * u, y: 14 * u))
+                    mountain.addLine(to: CGPoint(x: 19.5 * u, y: 18.5 * u))
+                    stroke(&context, mountain, lessonInk, sw)
                 case .equation:
                     var sigma = Path()
-                    sigma.move(to: CGPoint(x: w * 0.2, y: h * 0.17))
-                    sigma.addLine(to: CGPoint(x: w * 0.82, y: h * 0.17))
-                    sigma.addLine(to: CGPoint(x: w * 0.5, y: h * 0.5))
-                    sigma.addLine(to: CGPoint(x: w * 0.82, y: h * 0.83))
-                    sigma.addLine(to: CGPoint(x: w * 0.2, y: h * 0.83))
-                    stroke(&context, sigma, lessonInk, min(w, h) * 0.09)
+                    sigma.move(to: CGPoint(x: 22 * u, y: 2 * u))
+                    sigma.addLine(to: CGPoint(x: 2 * u, y: 2 * u))
+                    sigma.addLine(to: CGPoint(x: 12.5 * u, y: 12 * u))
+                    sigma.addLine(to: CGPoint(x: 2 * u, y: 22 * u))
+                    sigma.addLine(to: CGPoint(x: 22 * u, y: 22 * u))
+                    stroke(&context, sigma, lessonInk, sw)
                 case .pdf:
                     break
                 }
             }
-            .frame(width: 26 * scale, height: 26 * scale)
+            .frame(width: side, height: side)
         }
     }
 }

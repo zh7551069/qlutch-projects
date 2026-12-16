@@ -116,7 +116,8 @@ internal fun LessonPickSheet(
             )
         },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(d(18f))) {
+        // 顶部留 16 设计 px：让搜索胶囊与上方标题/关闭圆钮之间保持间距，不贴在一起。
+        Column(Modifier.padding(top = d(16f)), verticalArrangement = Arrangement.spacedBy(d(18f))) {
             SearchCapsule(
                 text = query,
                 onChange = { query = it },
@@ -142,7 +143,8 @@ internal fun LessonPickSheet(
                     .clip(sheetShape)
                     .background(PublicTone.white)
                     .border(d(1f), LessonCardLine, sheetShape)
-                    .padding(start = d(20f), end = d(20f), top = d(18f), bottom = d(8f)),
+                    // 右/下内边距同为 12：发送消息按钮（44 盒内右下对齐的 Ø36 圆钮）与消息框右边缘、下边缘间距相等。
+                    .padding(start = d(20f), end = d(12f), top = d(18f), bottom = d(12f)),
             ) {
                 BasicTextField(
                     value = goal,
@@ -213,7 +215,7 @@ internal fun LessonPickSheet(
                                     onClick = { onSend(goal.trim()) },
                                 )
                                 .semantics { contentDescription = "发送消息" },
-                            contentAlignment = Alignment.CenterEnd,
+                            contentAlignment = Alignment.BottomEnd,
                         ) {
                             Box(
                                 Modifier.size(d(36f)).clip(CircleShape).background(LessonInk),
@@ -291,35 +293,36 @@ internal fun LessonSourceMenu(
     }
 }
 
-/** 六项来源的右侧小图标（24–26 设计 px 盒，线宽约 1.8）。 */
+/**
+ * 六项来源的右侧线性图标：统一 24 设计 px 方盒、2 单位描边，图形外沿都占满 22×22（1..23），
+ * 六项的宽高尺寸保持一致。PDF / YouTube 红 #EE4444、PowerPoint 橙 #F97216、其余 #0F172A。
+ */
 @Composable
 private fun LessonSourceIcon(source: LessonSource, scale: Float) {
     val d = { px: Float -> designDp(px, scale) }
-    when (source) {
-        LessonSource.Pdf -> Column(
-            Modifier.size(d(26f)),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Canvas(Modifier.size(d(15f), d(13f))) {
-                val color = LessonPdfRed
-                val stroke = Stroke(width = size.minDimension * 0.16f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                val fold = Path().apply {
-                    moveTo(size.width * 0.16f, size.height * 0.08f)
-                    lineTo(size.width * 0.60f, size.height * 0.08f)
-                    lineTo(size.width * 0.88f, size.height * 0.36f)
-                    lineTo(size.width * 0.88f, size.height * 0.92f)
-                    lineTo(size.width * 0.16f, size.height * 0.92f)
+    val slot = Modifier.size(d(24f))
+    if (source == LessonSource.Pdf) {
+        Box(slot) {
+            Canvas(Modifier.fillMaxSize()) {
+                val u = size.minDimension / 24f
+                val stroke = Stroke(width = 2f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                // 折角文件：外沿 1..23（22×22）。
+                val page = Path().apply {
+                    moveTo(2f * u, 2f * u)
+                    lineTo(14f * u, 2f * u)
+                    lineTo(22f * u, 10f * u)
+                    lineTo(22f * u, 22f * u)
+                    lineTo(2f * u, 22f * u)
                     close()
                 }
-                drawPath(fold, color, style = stroke)
+                drawPath(page, LessonPdfRed, style = stroke)
                 drawPath(
                     Path().apply {
-                        moveTo(size.width * 0.60f, size.height * 0.08f)
-                        lineTo(size.width * 0.60f, size.height * 0.36f)
-                        lineTo(size.width * 0.88f, size.height * 0.36f)
+                        moveTo(14f * u, 2f * u)
+                        lineTo(14f * u, 10f * u)
+                        lineTo(22f * u, 10f * u)
                     },
-                    color,
+                    LessonPdfRed,
                     style = stroke,
                 )
             }
@@ -330,98 +333,103 @@ private fun LessonSourceIcon(source: LessonSource, scale: Float) {
                 lineHeight = (7f * scale).sp,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = d(3.5f)),
             )
         }
-        LessonSource.PowerPoint -> Canvas(Modifier.size(d(26f))) {
-            val color = LessonPptOrange
-            val stroke = Stroke(width = size.minDimension * 0.085f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawRoundRect(
-                color,
-                topLeft = Offset(size.width * 0.12f, size.height * 0.14f),
-                size = Size(size.width * 0.76f, size.height * 0.48f),
-                cornerRadius = CornerRadius(size.width * 0.09f),
-                style = stroke,
-            )
-            drawLine(color, Offset(size.width * 0.5f, size.height * 0.62f), Offset(size.width * 0.5f, size.height * 0.78f), stroke.width, cap = StrokeCap.Round)
-            drawLine(color, Offset(size.width * 0.5f, size.height * 0.78f), Offset(size.width * 0.28f, size.height * 0.93f), stroke.width, cap = StrokeCap.Round)
-            drawLine(color, Offset(size.width * 0.5f, size.height * 0.78f), Offset(size.width * 0.72f, size.height * 0.93f), stroke.width, cap = StrokeCap.Round)
-            drawLine(color, Offset(size.width * 0.34f, size.height * 0.42f), Offset(size.width * 0.66f, size.height * 0.42f), stroke.width, cap = StrokeCap.Round)
-        }
-        LessonSource.YouTube -> Canvas(Modifier.size(d(26f))) {
-            val color = LessonPdfRed
-            val stroke = Stroke(width = size.minDimension * 0.085f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawRoundRect(
-                color,
-                topLeft = Offset(size.width * 0.08f, size.height * 0.2f),
-                size = Size(size.width * 0.84f, size.height * 0.6f),
-                cornerRadius = CornerRadius(size.width * 0.2f),
-                style = stroke,
-            )
-            val play = Path().apply {
-                moveTo(size.width * 0.41f, size.height * 0.36f)
-                lineTo(size.width * 0.65f, size.height * 0.5f)
-                lineTo(size.width * 0.41f, size.height * 0.64f)
-                close()
+        return
+    }
+    Canvas(slot) {
+        val u = size.minDimension / 24f
+        val sw = 2f * u
+        val stroke = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        when (source) {
+            LessonSource.PowerPoint -> {
+                // 演示屏 + 支架，外沿 1..23（22×22）。
+                drawRoundRect(
+                    LessonPptOrange,
+                    topLeft = Offset(2f * u, 2f * u),
+                    size = Size(20f * u, 12f * u),
+                    cornerRadius = CornerRadius(2.5f * u),
+                    style = stroke,
+                )
+                drawLine(LessonPptOrange, Offset(12f * u, 14f * u), Offset(12f * u, 18.5f * u), sw, cap = StrokeCap.Round)
+                drawLine(LessonPptOrange, Offset(12f * u, 18.5f * u), Offset(4f * u, 22f * u), sw, cap = StrokeCap.Round)
+                drawLine(LessonPptOrange, Offset(12f * u, 18.5f * u), Offset(20f * u, 22f * u), sw, cap = StrokeCap.Round)
+                drawLine(LessonPptOrange, Offset(8f * u, 8f * u), Offset(16f * u, 8f * u), sw, cap = StrokeCap.Round)
             }
-            drawPath(play, color, style = Stroke(width = size.minDimension * 0.075f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-        LessonSource.Notes -> Canvas(Modifier.size(d(26f))) {
-            val color = LessonInk
-            val stroke = Stroke(width = size.minDimension * 0.085f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawRoundRect(
-                color,
-                topLeft = Offset(size.width * 0.18f, size.height * 0.2f),
-                size = Size(size.width * 0.64f, size.height * 0.72f),
-                cornerRadius = CornerRadius(size.width * 0.09f),
-                style = stroke,
-            )
-            drawRoundRect(
-                color,
-                topLeft = Offset(size.width * 0.36f, size.height * 0.07f),
-                size = Size(size.width * 0.28f, size.height * 0.2f),
-                cornerRadius = CornerRadius(size.width * 0.06f),
-                style = Stroke(width = size.minDimension * 0.085f),
-            )
-            drawLine(color, Offset(size.width * 0.32f, size.height * 0.5f), Offset(size.width * 0.68f, size.height * 0.5f), stroke.width, cap = StrokeCap.Round)
-            drawLine(color, Offset(size.width * 0.32f, size.height * 0.68f), Offset(size.width * 0.6f, size.height * 0.68f), stroke.width, cap = StrokeCap.Round)
-        }
-        LessonSource.Photo -> Canvas(Modifier.size(d(26f))) {
-            val color = LessonInk
-            val stroke = Stroke(width = size.minDimension * 0.085f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawRoundRect(
-                color,
-                topLeft = Offset(size.width * 0.1f, size.height * 0.1f),
-                size = Size(size.width * 0.8f, size.height * 0.8f),
-                cornerRadius = CornerRadius(size.width * 0.14f),
-                style = stroke,
-            )
-            drawCircle(color, radius = size.width * 0.065f, center = Offset(size.width * 0.33f, size.height * 0.35f), style = Stroke(width = size.minDimension * 0.075f))
-            drawPath(
-                Path().apply {
-                    moveTo(size.width * 0.2f, size.height * 0.74f)
-                    lineTo(size.width * 0.44f, size.height * 0.52f)
-                    lineTo(size.width * 0.58f, size.height * 0.64f)
-                    lineTo(size.width * 0.68f, size.height * 0.56f)
-                    lineTo(size.width * 0.82f, size.height * 0.7f)
-                },
-                color,
-                style = stroke,
-            )
-        }
-        LessonSource.Equation -> Canvas(Modifier.size(d(26f))) {
-            val color = LessonInk
-            val stroke = Stroke(width = size.minDimension * 0.09f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawPath(
-                Path().apply {
-                    moveTo(size.width * 0.2f, size.height * 0.17f)
-                    lineTo(size.width * 0.82f, size.height * 0.17f)
-                    lineTo(size.width * 0.5f, size.height * 0.5f)
-                    lineTo(size.width * 0.82f, size.height * 0.83f)
-                    lineTo(size.width * 0.2f, size.height * 0.83f)
-                },
-                color,
-                style = stroke,
-            )
+            LessonSource.YouTube -> {
+                // 圆角播放框，外沿 1..23（22×22）。
+                drawRoundRect(
+                    LessonPdfRed,
+                    topLeft = Offset(2f * u, 2f * u),
+                    size = Size(20f * u, 20f * u),
+                    cornerRadius = CornerRadius(5.5f * u),
+                    style = stroke,
+                )
+                val play = Path().apply {
+                    moveTo(9.4f * u, 7.1f * u)
+                    lineTo(16.4f * u, 12f * u)
+                    lineTo(9.4f * u, 16.9f * u)
+                    close()
+                }
+                drawPath(play, LessonPdfRed, style = Stroke(width = 2f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+            LessonSource.Notes -> {
+                // 剪贴板，外沿 1..23（22×22）。
+                drawRoundRect(
+                    LessonInk,
+                    topLeft = Offset(2f * u, 4f * u),
+                    size = Size(20f * u, 18f * u),
+                    cornerRadius = CornerRadius(2.5f * u),
+                    style = stroke,
+                )
+                drawRoundRect(
+                    LessonInk,
+                    topLeft = Offset(7f * u, 2f * u),
+                    size = Size(10f * u, 4f * u),
+                    cornerRadius = CornerRadius(1.2f * u),
+                    style = Stroke(width = sw),
+                )
+                drawLine(LessonInk, Offset(6.5f * u, 11.5f * u), Offset(17.5f * u, 11.5f * u), sw, cap = StrokeCap.Round)
+                drawLine(LessonInk, Offset(6.5f * u, 16f * u), Offset(15f * u, 16f * u), sw, cap = StrokeCap.Round)
+            }
+            LessonSource.Photo -> {
+                // 相片框 + 太阳 + 山线，外沿 1..23（22×22）。
+                drawRoundRect(
+                    LessonInk,
+                    topLeft = Offset(2f * u, 2f * u),
+                    size = Size(20f * u, 20f * u),
+                    cornerRadius = CornerRadius(3f * u),
+                    style = stroke,
+                )
+                drawCircle(LessonInk, radius = 1.8f * u, center = Offset(8.2f * u, 8.2f * u), style = Stroke(width = sw))
+                drawPath(
+                    Path().apply {
+                        moveTo(4.5f * u, 19f * u)
+                        lineTo(9.5f * u, 13f * u)
+                        lineTo(13f * u, 16.5f * u)
+                        lineTo(15.5f * u, 14f * u)
+                        lineTo(19.5f * u, 18.5f * u)
+                    },
+                    LessonInk,
+                    style = stroke,
+                )
+            }
+            LessonSource.Equation -> {
+                // Σ 公式，外沿 1..23（22×22）。
+                drawPath(
+                    Path().apply {
+                        moveTo(22f * u, 2f * u)
+                        lineTo(2f * u, 2f * u)
+                        lineTo(12.5f * u, 12f * u)
+                        lineTo(2f * u, 22f * u)
+                        lineTo(22f * u, 22f * u)
+                    },
+                    LessonInk,
+                    style = stroke,
+                )
+            }
+            else -> Unit
         }
     }
 }
