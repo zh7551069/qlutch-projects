@@ -737,41 +737,18 @@ private fun HotCard(title: String, metaText: String, author: String, face: Strin
 
 @Composable
 private fun MineCard(pack: V1Pack, scale: Float, onOpen: () -> Unit) {
-    val d = { px: Float -> (px * scale).dp }
-    val shape = RoundedCornerShape(d(16f))
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = d(HomeV1Spec.PAD))
-            .height(d(76.1f))
-            .then(cardPlate(shape, scale))
-            .quietClick(onOpen),
-    ) {
-        Row(
-            Modifier
-                .fillMaxSize()
-                .padding(start = d(22f), end = d(14f)),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(d(8f)),
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(5f))) {
-                Text(pack.title, style = v1Type(16f, scale, ink, semi), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(pack.meta, style = v1Type(14f, scale, meta, regular), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Column(
-                Modifier.fillMaxHeight().padding(top = d(4f), bottom = d(2f)),
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                MenuDots(Modifier.size(d(HomeV1Spec.OVERFLOW_SLOT)))
-                FacetedProgressRing(
-                    size = d(FacetedProgressRingMath.HOME_DESIGN_DIAMETER),
-                    progress = pack.progressPercent,
-                )
-            }
-        }
-        Box(Modifier.align(Alignment.CenterStart).width(d(16.4f)).fillMaxHeight().background(pack.bar))
-    }
+    // 首页「我的知识包」卡片统一走公共组件 MyPackCard → KnowledgePack(ListRow, Mine)，
+    // 与知识包首页同一套样式（白卡 r24 + 左侧色条 + 标题/副标 + ⋮/环列，右侧贴右 10）。
+    MyPackCard(
+        title = pack.title,
+        pointsLabel = pack.meta,
+        bar = pack.bar,
+        progressPercent = pack.progressPercent,
+        onOpen = onOpen,
+        onMenu = {},
+        modifier = Modifier.padding(horizontal = (HomeV1Spec.PAD * scale).dp),
+        scale = scale,
+    )
 }
 
 @Composable

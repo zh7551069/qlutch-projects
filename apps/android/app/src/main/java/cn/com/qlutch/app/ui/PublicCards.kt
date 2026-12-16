@@ -250,7 +250,8 @@ internal fun KnowledgePack(
                 )
             }
             layout == PackLayout.ListRow && owner == PackOwner.Mine -> Column(
-                Modifier.padding(end = d(16f)).width(d(PACK_RING_DESIGN)),
+                // 参考附件：⋮ 与进度环一列贴右 10（环右缘距卡边 ~10pt，原 16）。
+                Modifier.padding(end = d(10f)).width(d(PACK_RING_DESIGN)),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(d(6f)),
             ) {

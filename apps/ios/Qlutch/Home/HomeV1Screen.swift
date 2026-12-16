@@ -396,35 +396,19 @@ struct HomeV1Screen: View {
     }
 
     private func mineCard(_ pack: HomeV1Pack, _ s: CGFloat) -> some View {
-        HStack(spacing: 8 * s) {
-            VStack(alignment: .leading, spacing: 5 * s) {
-                Text(pack.title).font(qlutchFont("NotoSansSC-Medium", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
-                Text(pack.meta).font(qlutchFont("NotoSansSC-Regular", 14 * s)).foregroundStyle(HomeV1Tone.meta).lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing, spacing: 0) {
-                PhosphorMark(icon: .dotsThreeVertical, tint: HomeV1Tone.ink)
-                    .frame(width: HomeV1Spec.overflowSlot * s, height: HomeV1Spec.overflowSlot * s)
-                Spacer(minLength: 0)
-                FacetedProgressRing(
-                    size: CGFloat(FacetedProgressRingMath.homeDesignDiameter) * s,
-                    progress: pack.progressPercent
-                )
-            }
-            .padding(.top, 4 * s)
-            .padding(.bottom, 2 * s)
-            .frame(maxHeight: .infinity, alignment: .trailing)
-        }
-        .padding(.leading, 22 * s)
-        .padding(.trailing, 14 * s)
-        .frame(maxWidth: .infinity)
-        .frame(height: 76.1 * s)
-        .background(alignment: .leading) {
-            pack.bar.frame(width: 16.4 * s).frame(maxHeight: .infinity)
-        }
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 16 * s))
-        .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
+        // 首页「我的知识包」卡片统一走公共组件 PublicKnowledgePack(ListRow, Mine)，
+        // 与知识包首页同一套样式（白卡 r24 + 左侧色条 + 标题/副标 + ⋮/环列，右侧贴右 10）。
+        PublicKnowledgePack(
+            layout: .ListRow,
+            owner: .Mine,
+            title: pack.title,
+            meta: pack.meta,
+            accent: pack.bar,
+            scale: s,
+            progressPercent: pack.progressPercent,
+            onOpen: {},
+            onMenu: {}
+        )
         .padding(.horizontal, HomeV1Spec.pad * s)
     }
 

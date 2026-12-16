@@ -110,7 +110,7 @@ struct PublicKnowledgePack<Avatar: View>: View {
                 .padding(.trailing, 16 * scale)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 if trailingSlot > 0 {
-                    Color.clear.frame(width: (trailingSlot + 16) * scale)
+                    Color.clear.frame(width: (trailingSlot + trailingPad) * scale)
                 }
             }
             .frame(width: width * scale, height: height * scale)
@@ -128,6 +128,12 @@ struct PublicKnowledgePack<Avatar: View>: View {
         if layout == .ListRow && owner == .Mine { return packRingDesign }
         if layout == .ChatPreview { return 16 }
         return 0
+    }
+
+    /// 右侧留白：ListRow+Mine 贴右 10（附件），其余 16。
+    private var trailingPad: CGFloat {
+        if layout == .ListRow && owner == .Mine { return 10 }
+        return 16
     }
 
     private var showAuthor: Bool {
@@ -152,7 +158,8 @@ struct PublicKnowledgePack<Avatar: View>: View {
                 .buttonStyle(.plain)
                 FacetedProgressRing(size: packRingDesign * scale, progress: progressPercent ?? 0)
             }
-            .padding(.trailing, 16 * scale)
+            // 参考附件：⋮ 与进度环一列贴右 10（环右缘距卡边 ~10pt，原 16）。
+            .padding(.trailing, trailingPad * scale)
         } else if layout == .ChatPreview {
             Button(action: onClose) {
                 PublicIconMark(icon: .Close, tint: PublicTone.ink)
