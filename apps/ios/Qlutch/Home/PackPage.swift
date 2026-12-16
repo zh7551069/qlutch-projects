@@ -176,6 +176,9 @@ struct PackPage: View {
     @State private var knowledge = false
     @State private var sheetPacks: [KnownPack] = []
     @State private var practice = false
+    // t599u：开局请求在知识包页完成；失败留在本页用公共 toast 提示，成功才打开刷题流程。
+    @State private var openedSession: PracticeSession? = nil
+    @State private var starting = false
     @State private var beginLearn = false
     @State private var beginExpanded = false
     @State private var learnMode = LearnMode.memory
@@ -229,7 +232,7 @@ struct PackPage: View {
                         onStart: {
                             if learnMode == .memory {
                                 learnFlowAnimate { nodeBegin = false }
-                                practice = true
+                                beginPractice()
                             } else {
                                 showDevNotice()
                             }
@@ -251,7 +254,7 @@ struct PackPage: View {
                         onNext: { item in
                             learnFlowAnimate { pointPick = false }
                             if let node = snap.nodes.first(where: { $0.id == item.id }) {
-                                practice = true
+                                beginPractice()
                             } else {
                                 showDevNotice()
                             }
@@ -265,8 +268,11 @@ struct PackPage: View {
                     )
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                if practice {
-                    PracticeFlow(accessToken: accessToken, packId: packId, nodes: snap.nodes, onLeave: { practice = false })
+                if practice, let opened = openedSession {
+                    PracticeFlow(accessToken: accessToken, packId: packId, nodes: snap.nodes, opened: opened, onLeave: {
+                        practice = false
+                        openedSession = nil
+                    })
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
@@ -499,6 +505,28 @@ struct PackPage: View {
             learnFlowAnimate { nodeBegin = true }
         case .parked:
             showDevNotice()
+        }
+    }
+
+    private func beginPractice() {
+        guard !starting, !practice else { return }
+        guard let nodeId = snap.nodes.first(where: { $0.kind == "point" && $0.isCurrent })?.id, !nodeId.isEmpty else {
+            TopToastCenter.shared.show(message: PracticeRules.noCurrent, kind: .error)
+            return
+        }
+        starting = true
+        let token = accessToken
+        let pack = packId
+        Task {
+            let started = await PracticeRemote.start(accessToken: token, packId: pack, nodeId: nodeId)
+            starting = false
+            switch started {
+            case .failure(let message):
+                TopToastCenter.shared.show(message: message, kind: .error)
+            case .success(let opened):
+                openedSession = opened
+                practice = true
+            }
         }
     }
 
