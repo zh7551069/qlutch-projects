@@ -271,3 +271,19 @@ CREATE TABLE IF NOT EXISTS knowledge_practice_idem (
     PRIMARY KEY (user_id, op, idem_key),
     CHECK (octet_length(body_hash) = 32)
 );
+
+
+-- quiz-rebuild economy wallet + ledger (v0.1.2-C)
+CREATE TABLE IF NOT EXISTS knowledge_economy_wallets (
+    user_id TEXT PRIMARY KEY,
+    payload JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS knowledge_economy_ledger (
+    entry_id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    source TEXT NOT NULL,
+    dedupe_key TEXT NOT NULL,
+    payload JSONB NOT NULL,
+    UNIQUE (user_id, source, dedupe_key)
+);

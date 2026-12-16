@@ -1,0 +1,28 @@
+import AVFoundation
+import UIKit
+
+enum PracticeSound {
+    private nonisolated(unsafe) static var players: [String: AVAudioPlayer] = [:]
+
+    static func ensure() {
+        if !players.isEmpty { return }
+        for name in ["correct", "combo", "wrong", "success"] {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "wav", subdirectory: "PracticeRun/audios") else { continue }
+            players[name] = try? AVAudioPlayer(contentsOf: url)
+            players[name]?.prepareToPlay()
+        }
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
+    }
+
+    static func play(_ name: String) {
+        ensure()
+        players[name]?.currentTime = 0
+        players[name]?.play()
+    }
+
+    @MainActor
+    static func vibrateWrong() {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    }
+}

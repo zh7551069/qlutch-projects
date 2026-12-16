@@ -120,6 +120,10 @@ type Store interface {
 	SavePracticeSession(ctx context.Context, session practiceSession, day string, limit int, delta practiceQuota, focusEnds *time.Time, crystal string, idem *practiceIdem) error
 	FindPracticeIdem(ctx context.Context, userID, op, key string, now time.Time) (*practiceIdem, error)
 	SavePracticeIdem(ctx context.Context, userID, op, key string, row practiceIdem) error
+	GetEconomyWallet(ctx context.Context, userID string) (*economyWallet, error)
+	SaveEconomyWallet(ctx context.Context, wallet economyWallet) error
+	FindLedgerByDedupe(ctx context.Context, userID, source, dedupeKey string) (*ledgerEntry, error)
+	SaveLedgerEntry(ctx context.Context, entry ledgerEntry) error
 }
 
 // Blobs is an S3-compatible object store. Implementations must not log secrets or object bytes.

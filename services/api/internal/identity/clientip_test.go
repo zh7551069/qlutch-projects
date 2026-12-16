@@ -4,11 +4,11 @@ import "testing"
 
 func TestClientIPBehindProxyKeepsLoopbackProxyPerClient(t *testing.T) {
 	cases := []struct {
-		name       string
-		remote     string
-		forwarded  string
-		realIP     string
-		want       string
+		name      string
+		remote    string
+		forwarded string
+		realIP    string
+		want      string
 	}{
 		{"xff single", "127.0.0.1:54321", "203.0.113.7", "", "203.0.113.7"},
 		{"xff chain takes first", "127.0.0.1:54321", "203.0.113.7, 10.0.0.1", "", "203.0.113.7"},

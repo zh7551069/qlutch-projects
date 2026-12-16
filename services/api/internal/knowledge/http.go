@@ -47,6 +47,10 @@ func Mount(mux *http.ServeMux, svc *Service) {
 	mux.HandleFunc("POST /v1/knowledge/practice-sessions/{session_id}/solution-followups", h.practiceFollowup)
 	mux.HandleFunc("GET /v1/knowledge/practice-sessions/{session_id}/result", h.practiceResult)
 	mux.HandleFunc("POST /v1/knowledge/practice-sessions/{session_id}/focus-skips", h.practiceFocusSkip)
+	mux.HandleFunc("GET /v1/economy/wallet", h.economyWallet)
+	mux.HandleFunc("POST /v1/economy/shop/hint-packs", h.shopHintPacks)
+	mux.HandleFunc("POST /v1/economy/shop/blue-hearts", h.shopBlueHearts)
+	mux.HandleFunc("POST /v1/economy/shop/unlimited", h.shopUnlimited)
 }
 
 func (h *Handler) createPack(w http.ResponseWriter, r *http.Request) {
@@ -351,4 +355,32 @@ func jsonString(value string) string {
 		return `""`
 	}
 	return string(raw)
+}
+
+func (h *Handler) economyWallet(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.GetWallet(r.Context(), bearerToken(r)))
+}
+
+func (h *Handler) shopHintPacks(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		return
+	}
+	h.finish(w, r, h.svc.ShopStub(r.Context(), bearerToken(r), raw))
+}
+
+func (h *Handler) shopBlueHearts(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		return
+	}
+	h.finish(w, r, h.svc.ShopStub(r.Context(), bearerToken(r), raw))
+}
+
+func (h *Handler) shopUnlimited(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		return
+	}
+	h.finish(w, r, h.svc.ShopStub(r.Context(), bearerToken(r), raw))
 }

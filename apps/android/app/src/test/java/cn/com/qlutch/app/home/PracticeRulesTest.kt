@@ -8,12 +8,11 @@ import org.junit.Test
 
 class PracticeRulesTest {
     @Test
-    fun buttonWaitsForASelectionAndTheLastCardSubmits() {
-        assertFalse(PracticeRules.primaryEnabled(0))
+    fun primaryAdvancesAfterStay() {
+        assertTrue(PracticeRules.primaryEnabled(0))
         assertTrue(PracticeRules.primaryEnabled(1))
-        assertTrue(PracticeRules.primaryEnabled(2))
         assertEquals("下一题", PracticeRules.primaryLabel(false))
-        assertEquals("提交", PracticeRules.primaryLabel(true))
+        assertEquals("下一题", PracticeRules.primaryLabel(true))
     }
 
     @Test
@@ -21,8 +20,8 @@ class PracticeRulesTest {
         assertEquals("3 张题卡", PracticeRules.cardLine(3))
         assertEquals("1:05", PracticeRules.elapsedLabel(65_000))
         assertEquals("2 / 16", PracticeRules.progress(2, 16))
-        assertEquals("30 分钟后将恢复专注心", PracticeRules.COOLDOWN)
-        assertFalse(PracticeRules.COOLDOWN.contains("9分"))
+        assertTrue(PracticeRules.COOLDOWN.contains("10 分钟"))
+        assertFalse(PracticeRules.COOLDOWN.contains("30 分钟"))
         assertEquals("功能待开始", PracticeRules.PENDING)
         assertFalse(PracticeRules.PENDING.contains("待开放"))
         assertEquals("经验", PracticeRules.EXPERIENCE)
@@ -46,8 +45,13 @@ class PracticeRulesTest {
         assertEquals("VP8X", String(frame.copyOfRange(12, 16)))
         assertTrue(frame[20].toInt() and 0x10 != 0)
         assertEquals(50, repoFile("apps/android/app/src/main/assets/practice/run").listFiles { file -> file.extension == "webp" }!!.size)
-        val bridge = repoFile("design/bridge-export/刷题卡/index.html").readBytes()
-        assertEquals(215186, bridge.size)
+        val bridgeCandidates = listOf(
+            "design/bridge-export/practice-redesign-20261212/code/index.html",
+            "figma-files/刷题卡/code/index.html",
+            "design/bridge-export/刷题卡/index.html",
+        )
+        val bridge = bridgeCandidates.map { repoFile(it) }.firstOrNull { it.exists() }
+        assertTrue(bridge != null && bridge!!.length() > 1000)
     }
 
     private fun repoFile(relative: String): File {

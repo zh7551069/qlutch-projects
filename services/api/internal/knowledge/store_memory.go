@@ -24,6 +24,8 @@ type memoryStore struct {
 	pquota       map[string]practiceQuota
 	pfocus       map[string]time.Time
 	pidem        map[string]*practiceIdem
+	wallets      map[string]*economyWallet
+	ledgers      map[string]*ledgerEntry
 }
 
 func newMemoryStore() *memoryStore {
@@ -41,6 +43,8 @@ func newMemoryStore() *memoryStore {
 		pquota:       map[string]practiceQuota{},
 		pfocus:       map[string]time.Time{},
 		pidem:        map[string]*practiceIdem{},
+		wallets:      map[string]*economyWallet{},
+		ledgers:      map[string]*ledgerEntry{},
 	}
 }
 
