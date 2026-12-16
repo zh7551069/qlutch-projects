@@ -27,7 +27,7 @@ function assertTabs(rel, marker, labels) {
 
 for (const rel of [
   'apps/ios/Qlutch/ContentView.swift',
-  'apps/android/app/src/main/java/dev/qlutch/app/MainActivity.kt',
+  'apps/android/app/src/main/java/cn/com/qlutch/app/MainActivity.kt',
 ]) {
   assertTabs(rel, 'BridgeTab(', phoneTabs)
 }
@@ -69,7 +69,7 @@ for (const rel of [
 
 const ios = text('apps/ios/Qlutch.xcodeproj/project.pbxproj')
 assert.equal(ios.includes('PBXFileSystemSynchronizedRootGroup'), true)
-assert.equal(ios.includes('PRODUCT_BUNDLE_IDENTIFIER = dev.qlutch.app'), true)
+assert.equal(ios.includes('PRODUCT_BUNDLE_IDENTIFIER = cn.com.qlutch.app'), true)
 assert.equal(ios.includes('QLUTCH_E1_API'), true)
 assert.equal(ios.includes('INFOPLIST_FILE = Info-E1.plist'), true)
 assert.equal(ios.includes('name = Staging'), true)
@@ -94,7 +94,7 @@ const androidDebugNet = text('apps/android/app/src/debug/res/xml/network_securit
 assert.equal(androidDebugNet.includes('47.93.180.37'), false)
 assert.equal(androidDebugNet.includes(e1Api), false)
 assert.equal(androidDebugNet.includes(testApi), false)
-assert.equal(text('apps/android/app/src/main/java/dev/qlutch/app/ApiConfig.kt').includes('BuildConfig.API_BASE_URL'), false)
+assert.equal(text('apps/android/app/src/main/java/cn/com/qlutch/app/ApiConfig.kt').includes('BuildConfig.API_BASE_URL'), false)
 
 const iosConfig = text('apps/ios/Qlutch/ApiConfig.swift')
 assert.equal(iosConfig.includes('http://127.0.0.1:4710'), false)
@@ -129,7 +129,7 @@ function assertNoEnvironmentsCopy(rel) {
 assertNoEnvironmentsCopy('apps/android/app/src')
 assertNoEnvironmentsCopy('apps/ios/Qlutch')
 for (const rel of [
-  'apps/android/app/src/main/java/dev/qlutch/app/ApiConfig.kt',
+  'apps/android/app/src/main/java/cn/com/qlutch/app/ApiConfig.kt',
   'apps/ios/Qlutch/ApiConfig.swift',
 ]) {
   assert.equal(text(rel).includes('environments.json'), true, `${rel} does not read environments.json`)
@@ -164,7 +164,7 @@ const harmonyNet = JSON.parse(text('apps/harmony/entry/src/main/resources/base/p
 assert.equal(harmonyNet['network-security-config']['base-config'].cleartextTrafficPermitted, true)
 
 const homeRules = [
-  'apps/android/app/src/main/java/dev/qlutch/app/home/HomeRules.kt',
+  'apps/android/app/src/main/java/cn/com/qlutch/app/home/HomeRules.kt',
   'apps/ios/Qlutch/Home/HomeRules.swift',
   'apps/harmony/entry/src/main/ets/home/HomeRules.ets',
 ]
@@ -172,7 +172,7 @@ const homeUi = [
   'apps/harmony/entry/src/main/ets/home/HomeScreen.ets',
 ]
 const homeV1Ui = [
-  'apps/android/app/src/main/java/dev/qlutch/app/home/HomeV1Screen.kt',
+  'apps/android/app/src/main/java/cn/com/qlutch/app/home/HomeV1Screen.kt',
   'apps/ios/Qlutch/Home/HomeV1Screen.swift',
 ]
 const sharedCopy = [
@@ -213,11 +213,11 @@ for (const rel of homeV1Ui) {
   assert.equal(source.includes('看老首页'), false, `${rel} still has the old-home switch`)
   assert.equal(source.includes('对稿验收'), false, `${rel} still has the compare bar`)
 }
-assert.equal(text('apps/android/app/src/main/java/dev/qlutch/app/home/HomeScreen.kt').includes('fun HomeScreen('), false)
+assert.equal(text('apps/android/app/src/main/java/cn/com/qlutch/app/home/HomeScreen.kt').includes('fun HomeScreen('), false)
 assert.equal(text('apps/ios/Qlutch/Home/HomeScreen.swift').includes('struct HomeScreen'), false)
 
 for (const rel of [
-  'apps/android/app/src/main/java/dev/qlutch/app/flow/IdentityApi.kt',
+  'apps/android/app/src/main/java/cn/com/qlutch/app/flow/IdentityApi.kt',
   'apps/ios/Qlutch/Flow/IdentityClient.swift',
   'apps/harmony/entry/src/main/ets/flow/IdentityApi.ets',
 ]) {

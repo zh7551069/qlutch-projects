@@ -380,7 +380,7 @@ struct RecordPage: View {
         VStack(alignment: .leading, spacing: 0) {
             nav
             VStack(alignment: .leading, spacing: 8) {
-                Text(RecordPageLogic.copyTitle).font(qlutchFont("NotoSansSC-ExtraBold", 20)).foregroundStyle(RecordTone.ink)
+                Text(RecordPageLogic.copyTitle).font(qlutchFont("NotoSansSC-SemiBold", 20)).foregroundStyle(RecordTone.ink)
                 Text(RecordPageLogic.packLine(state.packTitle)).font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(RecordTone.slate)
                 if state.frame == .permission {
                     Text(RecordPageLogic.copyHint).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(RecordTone.muted)
@@ -410,13 +410,13 @@ struct RecordPage: View {
             Spacer()
             if RecordPageLogic.showsSegment(state) {
                 Text(RecordPageLogic.copySegment)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 13))
+                    .font(qlutchFont("NotoSansSC-Medium", 13))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .background(RecordTone.brand, in: Capsule())
             } else {
-                Text(state.packTitle).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(RecordTone.ink)
+                Text(state.packTitle).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(RecordTone.ink)
             }
             Spacer()
             if state.frame == .permission {
@@ -447,7 +447,7 @@ struct RecordPage: View {
                             }
                         }
                         .frame(maxWidth: .infinity)
-                        Text(RecordPageLogic.clock(state.elapsedSec)).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(.white)
+                        Text(RecordPageLogic.clock(state.elapsedSec)).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(.white)
                     }
                     .padding(.leading, 8)
                     .padding(.trailing, 16)
@@ -459,7 +459,7 @@ struct RecordPage: View {
                 .background(.white, in: RoundedRectangle(cornerRadius: 28))
             case .generating:
                 Text(RecordPageLogic.copyGenerating)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(RecordTone.brand)
                     .frame(maxWidth: .infinity)
                     .frame(height: 64)
@@ -489,7 +489,7 @@ struct RecordPage: View {
             onClose: { apply(.close) },
             title: AnyView(
                 Text(RecordPageLogic.copySheetTitle)
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 17))
+                    .font(qlutchFont("NotoSansSC-SemiBold", 17))
                     .foregroundStyle(RecordTone.ink)
                     .frame(maxWidth: .infinity, alignment: .center)
             )
@@ -498,7 +498,7 @@ struct RecordPage: View {
                 Text(RecordPageLogic.permissionCopy(state.packTitle)).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(RecordTone.ink)
                 if state.denied {
                     Text(RecordPageLogic.copySettings).font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(RecordTone.slate)
-                    Button("去设置打开") { apply(.settings) }.font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(RecordTone.brand)
+                    Button("去设置打开") { apply(.settings) }.font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(RecordTone.brand)
                 }
                 Text(RecordPageLogic.copyPrivacy).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(RecordTone.muted).frame(maxWidth: .infinity)
                 action(RecordPageLogic.copyContinue, enabled: true) { apply(.continueTap) }
@@ -526,7 +526,7 @@ struct RecordPage: View {
 
     private func action(_ label: String, enabled: Bool, onClick: @escaping () -> Void) -> some View {
         Button(action: { if enabled { onClick() } }) {
-            Text(label).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 50)
+            Text(label).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 50)
         }
         .background(RecordTone.brand.opacity(enabled ? 1 : 0.4), in: Capsule())
         .disabled(!enabled)
@@ -534,7 +534,7 @@ struct RecordPage: View {
 
     private func menuRow(_ label: String, onClick: @escaping () -> Void) -> some View {
         Button(action: onClick) {
-            Text(label).font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(RecordTone.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 14)
+            Text(label).font(qlutchFont("NotoSansSC-Medium", 15)).foregroundStyle(RecordTone.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 14)
         }
     }
 
@@ -649,9 +649,11 @@ private enum RecordRemoteClient {
     static func submit(accessToken: String, packId: String, file: URL) async -> RecordRemoteResult {
         guard !accessToken.isEmpty, !packId.isEmpty, let bytes = try? Data(contentsOf: file), !bytes.isEmpty else { return .failed }
         do {
+            // 带登录会话：过期先用 refresh_token 换新（当前有效 access token）。
+            let token = await AuthSession.shared.validBearer(accessToken)
             let upload = try await QlutchClient(baseURL: ApiConfig.baseURL).createKnowledgeRecordingUploadUrl(
                 body: RecordingUploadUrlRequest(pack_id: packId, source: RecordingSourceRecording, content_type: RecordPageLogic.contentType, byte_size: bytes.count, filename: file.lastPathComponent),
-                bearer: accessToken
+                bearer: token
             )
             guard (200..<300).contains(upload.statusCode), let url = URL(string: upload.body.upload_url), !upload.body.upload_url.isEmpty else { return .failed }
             var request = URLRequest(url: url)
@@ -665,7 +667,7 @@ private enum RecordRemoteClient {
             let notes = try await QlutchClient(baseURL: ApiConfig.baseURL).createKnowledgeRecordingNotes(
                 idempotencyKey: FlowLogic.newIdempotencyKey(),
                 body: RecordingNotesRequest(pack_id: upload.body.pack_id, material_id: upload.body.material_id),
-                bearer: accessToken
+                bearer: token
             )
             guard notes.statusCode == 202, !notes.body.job_id.isEmpty else { return .failed }
             return .accepted(notes.body.job_id)
@@ -677,7 +679,7 @@ private enum RecordRemoteClient {
     static func poll(accessToken: String, jobId: String) async -> RecordJobSnapshot {
         guard !accessToken.isEmpty, !jobId.isEmpty else { return RecordJobSnapshot(transport: true) }
         do {
-            let job = try await QlutchClient(baseURL: ApiConfig.baseURL).getKnowledgeRecordingJob(id: jobId, bearer: accessToken)
+            let job = try await QlutchClient(baseURL: ApiConfig.baseURL).getKnowledgeRecordingJob(id: jobId, bearer: await AuthSession.shared.validBearer(accessToken))
             guard (200..<300).contains(job.statusCode) else { return RecordJobSnapshot() }
             return RecordJobSnapshot(status: job.body.status, notesReady: job.body.notes_ready, failureCode: job.body.failure_code ?? "")
         } catch {

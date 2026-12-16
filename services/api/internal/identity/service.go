@@ -1240,6 +1240,28 @@ func clientIP(remote string) string {
 	return host
 }
 
+// clientIPBehindProxy resolves the caller host for the per-IP rate-limit budgets.
+// The API listens on 127.0.0.1 and is fronted by the local nginx, so r.RemoteAddr is
+// loopback for every caller and a single shared bucket would throttle all users at
+// once. When RemoteAddr is loopback, the first valid forwarded client address
+// (X-Forwarded-For, then X-Real-IP) is used instead. A non-loopback RemoteAddr is
+// always kept as-is, so a direct caller cannot spoof the headers.
+func clientIPBehindProxy(remote, forwardedFor, realIP string) string {
+	host := clientIP(remote)
+	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
+		return host
+	}
+	for _, header := range []string{forwardedFor, realIP} {
+		for _, part := range strings.Split(header, ",") {
+			candidate := strings.TrimSpace(part)
+			if parsed := net.ParseIP(candidate); parsed != nil && !parsed.IsLoopback() {
+				return candidate
+			}
+		}
+	}
+	return host
+}
+
 func destinationHint(region, national string) string {
 	if len(national) <= 2 {
 		return region + " " + strings.Repeat("*", len(national))

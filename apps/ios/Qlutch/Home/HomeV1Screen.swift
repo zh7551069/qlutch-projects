@@ -12,9 +12,48 @@ struct HomeV1Screen: View {
     var onSchoolChange: (Bool) -> Void = { _ in }
     var onBeginLearn: () -> Void = {}
     var onOpenSettings: () -> Void = {}
+    /// 外部（首页右下「选择课程」弹框选了来源）请求打开导入弹层：落到已有的 ImportSheetHost 入口。
+    var pendingImport: ImportEntry? = nil
+    var onPendingImportConsumed: () -> Void = {}
+    /// 壳层用 HomeV1FloatingButton 把圆钮画在底部 Tab 渐变遮罩之上时传 false，页面内不再重复画。
+    var showFab = true
+    /// 录音页打开时上报壳层，让提到壳层的首页圆钮隐藏（不再盖在录音页上）。
+    var onRecordingChange: (Bool) -> Void = { _ in }
 
     @State private var live = HomeRules.unavailable()
+    // 仅首次加载（无缓存）时盖骨架屏；拿到第一次结果后撤掉，之后切 tab 回来不再盖。
+    @State private var initialLoading = true
+    @State private var streak = 0
     @State private var knownPacks: [KnownPack] = []
+
+    init(
+        accessToken: String,
+        onDrawerChange: @escaping (Bool) -> Void = { _ in },
+        onImportChange: @escaping (Bool) -> Void = { _ in },
+        onSchoolChange: @escaping (Bool) -> Void = { _ in },
+        onBeginLearn: @escaping () -> Void = {},
+        onOpenSettings: @escaping () -> Void = {},
+        pendingImport: ImportEntry? = nil,
+        onPendingImportConsumed: @escaping () -> Void = {},
+        showFab: Bool = true,
+        onRecordingChange: @escaping (Bool) -> Void = { _ in }
+    ) {
+        self.accessToken = accessToken
+        self.onDrawerChange = onDrawerChange
+        self.onImportChange = onImportChange
+        self.onSchoolChange = onSchoolChange
+        self.onBeginLearn = onBeginLearn
+        self.onOpenSettings = onOpenSettings
+        self.pendingImport = pendingImport
+        self.onPendingImportConsumed = onPendingImportConsumed
+        self.showFab = showFab
+        self.onRecordingChange = onRecordingChange
+        // 切 tab 回来页面会被重建：先用进程内缓存同步回填上次快照（不再弹骨架屏），同时在后台照常发请求静态刷新。
+        let cached = HomeV1Cache.shared.peek(accessToken)
+        _live = State(initialValue: cached?.presentation ?? HomeRules.unavailable())
+        _initialLoading = State(initialValue: cached == nil)
+        _knownPacks = State(initialValue: cached?.packs ?? [])
+    }
     @State private var drawer = false
     @State private var schoolOpen = false
     @State private var notice = ""
@@ -45,11 +84,23 @@ struct HomeV1Screen: View {
                 )
                 .frame(maxWidth: .infinity)
             }
+            // 顶部资源芯片栏（含左上角打开侧边栏按钮）固定在顶部，不随页面滚动而消失；背景为渐变透明（顶部实色→底部透明）。
+            topBand(scale)
+                .frame(width: frame)
+                .padding(.bottom, 10 * scale)
+                .background(LinearGradient(colors: [HomeV1Tone.page, HomeV1Tone.page.opacity(0)], startPoint: .top, endPoint: .bottom))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             // 悬浮球固定右下角，不随内容滚动；悬在底部 Tab 上方留白处。
-            fab
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                .padding(.trailing, 24.24 * scale)
-                .padding(.bottom, TabBarMetrics.px(TabBarMetrics.frameHeight, tabContentWidth) + tabSafeBottom + 12 * scale)
+            // 壳层用 HomeV1FloatingButton 把圆钮画在底部 Tab 渐变遮罩之上时传 showFab = false，页面内不再重复画。
+            if showFab {
+                fab
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(.trailing, 24.24 * scale)
+                    .padding(.bottom, TabBarMetrics.px(TabBarMetrics.frameHeight, tabContentWidth) + tabSafeBottom + 12 * scale)
+            }
+            if initialLoading {
+                HomeV1Skeleton(scale: scale, tabSafeBottom: tabSafeBottom)
+            }
             if drawer { sidebar }
             if let recording {
                 RecordPage(
@@ -84,17 +135,25 @@ struct HomeV1Screen: View {
         .onChange(of: drawer) { _, open in onDrawerChange(open) }
         .onChange(of: importEntry) { _, entry in onImportChange(entry != nil) }
         .onChange(of: schoolOpen) { _, open in onSchoolChange(open) }
+        .onChange(of: pendingImport) { _, request in
+            guard let request else { return }
+            importEntry = request
+            onPendingImportConsumed()
+        }
+        .onChange(of: recording != nil) { _, open in onRecordingChange(open) }
         .onDisappear {
             onDrawerChange(false)
             onImportChange(false)
             onSchoolChange(false)
+            onRecordingChange(false)
         }
     }
 
     private var column: some View {
         let s = scale
         return VStack(spacing: 0) {
-            topBand(s)
+            // 顶部资源芯片栏（含左上角打开侧边栏按钮）固定悬浮在顶部（见 body 的 ZStack），这里只留占位高度。
+            Color.clear.frame(height: 75 * s)
             gap(9, s)
             hero(s)
             gap(19.2, s)
@@ -112,16 +171,49 @@ struct HomeV1Screen: View {
                     gap(13, s)
                     slideRow(HomeV1Spec.continueRow, HomeV1Spec.continueGap, s) {
                         ForEach(Array(continues.enumerated()), id: \.offset) { _, slide in
-                            mediaCard(HomeV1Spec.continueCardW, HomeV1Spec.continueCardH, 16, 50.5, 50.5, 8, 6, slide, s)
+                            continueCard(slide, s)
                         }
                     }
                 }
                 gap(continues.isEmpty ? 22.0 : 20.0, s)
-                section("好友挑战", s, trailing: false) {}
-                gap(20, s)
-                challenge(s)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                gap(20, s)
+                section("好友挑战", s) { raise(HomeV1Copy.seeAll)}
+                // 行内上下留阴影出血（10/16），此处 gap 扣掉出血 → 标题到卡片、卡片到下一节的可见间距仍为 20。
+                gap(HomeV1Spec.challengeSlideTopGap, s)
+                // 两张卡横滑（同高 161，参考图）：① 主动向好友发起挑战（公共组件 ChallengeFriendCard）② 好友发来的挑战邀请（ChallengeCard Online，左上角紫色角标）。
+                slideRow(
+                    HomeV1Spec.challengeSlideRowH,
+                    HomeV1Spec.challengeSlideGap,
+                    s,
+                    bleedTop: HomeV1Spec.challengeShadowBleedTop,
+                    bleedBottom: HomeV1Spec.challengeShadowBleedBottom
+                ) {
+                    ChallengeFriendCard(
+                        name: "Winston Young",
+                        school: "King George V School (KGV)",
+                        packName: "金字塔原理",
+                        online: true,
+                        ctaLabel: "开打",
+                        scale: s,
+                        onCta: { raise(HomeV1Copy.join) },
+                        onWave: { raise(HomeV1Copy.join) }
+                    ) {
+                        HomeV1Image(name: HomeV1Art.squirrel, crop: true)
+                    }
+                    ChallengeCard(
+                        name: "Kin-Ho",
+                        packName: "金字塔原理",
+                        badgeLabel: "挑战者",
+                        mode: .Online,
+                        progressValue: HomeV1Spec.progressFill / HomeV1Spec.challengeW,
+                        scale: s,
+                        heightPx: HomeV1Spec.challengeInviteH,
+                        bottomPadPx: HomeV1Spec.challengeInviteBottom,
+                        onCta: { raise(HomeV1Copy.join) }
+                    ) {
+                        HomeV1Image(name: HomeV1Art.squirrel, crop: true)
+                    }
+                }
+                gap(HomeV1Spec.challengeSlideBottomGap, s)
                 section("学校排行榜", s, trailing: false) {}
                 gap(22, s)
                 schoolCard(s)
@@ -162,7 +254,7 @@ struct HomeV1Screen: View {
     }
 
     private var continues: [HomeV1Slide] {
-        live.continues.map { HomeV1Slide(title: $0.title, meta: $0.activity, image: HomeV1Art.cover) }
+        live.continues.map { HomeV1Slide(title: $0.title, meta: $0.activity, image: HomeV1Art.cover, percent: $0.percent) }
     }
 
     private var talks: [HomeV1Slide] {
@@ -199,26 +291,14 @@ struct HomeV1Screen: View {
             }
             Spacer()
             HStack(spacing: 8 * s) {
-                statChip(coins, HomeV1Art.coin, 28, 23, s)
-                statChip(HomeV1Spec.streakPlaceholder, HomeV1Art.flame, 19, 22, s)
-                statChip(HomeV1Spec.liveLabel, HomeV1Art.joystick, 28, 28, s, crop: true)
+                ResourceChip(kind: .Coins, value: coins, scale: s) { TopToastCenter.shared.showCapsule(ShellCopy.pendingDev) }
+                ResourceChip(kind: streak > 0 ? .Streak : .StreakZero, value: "\(streak)", scale: s) { TopToastCenter.shared.showCapsule(ShellCopy.pendingDev) }
+                ResourceChip(kind: .Live, value: HomeV1Spec.liveLabel, scale: s) { TopToastCenter.shared.showCapsule(ShellCopy.pendingDev) }
             }
         }
         .padding(.horizontal, HomeV1Spec.pad * s)
         .padding(.top, 7.9 * s)
         .frame(height: 75 * s, alignment: .top)
-    }
-
-    private func statChip(_ value: String, _ image: String, _ w: CGFloat, _ h: CGFloat, _ s: CGFloat, crop: Bool = false) -> some View {
-        HStack(spacing: 6 * s) {
-            HomeV1Image(name: image, crop: crop).frame(width: w * s, height: h * s)
-            Text(value).font(qlutchFont("NotoSansSC-SemiBold", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
-        }
-        .padding(.leading, 10 * s)
-        .padding(.trailing, 14 * s)
-        .frame(height: 40.2 * s)
-        .background(Color.white, in: Capsule())
-        .shadow(color: HomeV1Tone.shadow, radius: 6 * s, y: 3 * s)
     }
 
     /// Legacy study slot: design width 358, then this page's scale once.
@@ -276,7 +356,7 @@ struct HomeV1Screen: View {
 
     private func section(_ title: String, _ s: CGFloat, trailing: Bool = true, action: @escaping () -> Void) -> some View {
         HStack {
-            Text(title).font(qlutchFont("NotoSansSC-SemiBold", 18 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
+            Text(title).font(qlutchFont("NotoSansSC-Medium", 18 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
             Spacer(minLength: 8)
             if trailing {
                 Button(action: action) {
@@ -291,7 +371,7 @@ struct HomeV1Screen: View {
 
     private func mineHeader(_ s: CGFloat) -> some View {
         HStack {
-            Text("我的卡组").font(qlutchFont("NotoSansSC-SemiBold", 18 * s)).foregroundStyle(HomeV1Tone.ink)
+            Text("我的卡组").font(qlutchFont("NotoSansSC-Medium", 18 * s)).foregroundStyle(HomeV1Tone.ink)
             Spacer()
             Button(action: { importEntry = .packPlus }) {
                 PhosphorMark(icon: .plus, tint: HomeV1Tone.ink)
@@ -303,16 +383,42 @@ struct HomeV1Screen: View {
         .frame(height: 22 * s)
     }
 
-    private func slideRow<Content: View>(_ height: CGFloat, _ gap: CGFloat, _ s: CGFloat, @ViewBuilder content: () -> Content) -> some View {
+    private func slideRow<Content: View>(_ height: CGFloat, _ gap: CGFloat, _ s: CGFloat, bleedTop: CGFloat = 0, bleedBottom: CGFloat = 0, @ViewBuilder content: () -> Content) -> some View {
+        // 横滑容器按自身高度裁剪（.clipped）：卡片外阴影要露出来，行高需 = 卡片高 + 上下出血，卡片仍居中对齐在 height 区域内。
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .center, spacing: gap * s) {
                 content()
             }
             .padding(.leading, HomeV1Spec.pad * s)
+            .padding(.top, bleedTop * s)
+            .padding(.bottom, bleedBottom * s)
             .frame(maxHeight: .infinity)
         }
-        .frame(height: height * s)
+        .frame(height: (height + bleedTop + bleedBottom) * s)
         .clipped()
+    }
+
+    /// 「接着学」卡片（参考附件）：白卡 291.3×82.6 r24，左侧立体进度环（公共 FacetedProgressRing，Ø58 盒 → 渲染≈50，带 % 标签），标题 16 + 副标 14。
+    private func continueCard(_ slide: HomeV1Slide, _ s: CGFloat) -> some View {
+        HStack(spacing: 9.5 * s) {
+            FacetedProgressRing(size: HomeV1Spec.continueRing * s, progress: slide.percent)
+            if !slide.title.isEmpty || !slide.meta.isEmpty {
+                VStack(alignment: .leading, spacing: 4 * s) {
+                    if !slide.title.isEmpty {
+                        Text(slide.title).font(qlutchFont("NotoSansSC-SemiBold", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
+                    }
+                    if !slide.meta.isEmpty {
+                        Text(slide.meta).font(qlutchFont("NotoSansSC-Regular", 14 * s)).foregroundStyle(HomeV1Tone.meta).lineLimit(1)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.leading, 12 * s)
+        .padding(.trailing, 14 * s)
+        .frame(width: HomeV1Spec.continueCardW * s, height: HomeV1Spec.continueCardH * s)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * s))
+        .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
     }
 
     private func mediaCard(_ w: CGFloat, _ h: CGFloat, _ pad: CGFloat, _ imageW: CGFloat, _ imageH: CGFloat, _ radius: CGFloat, _ textGap: CGFloat, _ slide: HomeV1Slide, _ s: CGFloat) -> some View {
@@ -323,7 +429,7 @@ struct HomeV1Screen: View {
             if !slide.title.isEmpty || !slide.meta.isEmpty {
                 VStack(alignment: .leading, spacing: textGap * s) {
                     if !slide.title.isEmpty {
-                        Text(slide.title).font(qlutchFont("NotoSansSC-SemiBold", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
+                        Text(slide.title).font(qlutchFont("NotoSansSC-Medium", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
                     }
                     if !slide.meta.isEmpty {
                         Text(slide.meta).font(qlutchFont("NotoSansSC-Regular", 14 * s)).foregroundStyle(HomeV1Tone.meta).lineLimit(1)
@@ -339,54 +445,6 @@ struct HomeV1Screen: View {
         .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
     }
 
-    private func challenge(_ s: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
-            VStack(alignment: .leading, spacing: 12 * s) {
-                HStack(spacing: 9.3 * s) {
-                    HomeV1Image(name: HomeV1Art.squirrel, crop: true)
-                        .frame(width: HomeV1Spec.avatar * s, height: HomeV1Spec.avatar * s)
-                        .clipShape(Circle())
-                    VStack(alignment: .leading, spacing: 2 * s) {
-                        Text("Kin-Ho").font(qlutchFont("NotoSansSC-SemiBold", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
-                        Text("金字塔原理").font(qlutchFont("NotoSansSC-Regular", 14 * s)).foregroundStyle(HomeV1Tone.meta).lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                }
-                ActionButton(
-                    type: .Secondary,
-                    label: "加入游戏",
-                    scale: s,
-                    widthPx: HomeV1Spec.challengeW - HomeV1Spec.pad * 2,
-                    showEdge: true,
-                    iconSize: 24,
-                    heightPx: 40.24,
-                    action: { raise(HomeV1Copy.join)}
-                ) {
-                    HomeV1Image(name: HomeV1Art.joystick, crop: true)
-                }
-            }
-            .padding(.horizontal, HomeV1Spec.pad * s)
-            .padding(.top, HomeV1Spec.challengePadTop * s)
-            .padding(.bottom, 11.96 * s)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            HomeV1Badge().frame(width: HomeV1Spec.badgeW * s, height: HomeV1Spec.badgeH * s)
-                .offset(x: 8.04 * s)
-        }
-        .overlay(alignment: .bottom) {
-            ZStack(alignment: .leading) {
-                HomeV1Tone.progressTrack
-                HomeV1Tone.progressFill.frame(width: HomeV1Spec.progressFill * s)
-            }
-            .frame(height: HomeV1Spec.progressH * s)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(width: HomeV1Spec.challengeW * s, height: HomeV1Spec.challengeH * s)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 16 * s))
-        .clipShape(RoundedRectangle(cornerRadius: 16 * s))
-        .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
-        .padding(.leading, HomeV1Spec.pad * s)
-    }
-
     private func schoolCard(_ s: CGFloat) -> some View {
         Button(action: { setSchool(true) }) {
             HStack(spacing: 14 * s) {
@@ -394,12 +452,12 @@ struct HomeV1Screen: View {
                     .frame(width: 36 * s, height: 43 * s)
                     .clipShape(RoundedRectangle(cornerRadius: 4 * s))
                 VStack(alignment: .leading, spacing: 5 * s) {
-                    Text(HomeV1Spec.school).font(qlutchFont("NotoSansSC-SemiBold", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
+                    Text(HomeV1Spec.school).font(qlutchFont("NotoSansSC-Medium", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
                     Text(HomeV1Spec.schoolSub).font(qlutchFont("NotoSansSC-Regular", 14 * s)).foregroundStyle(HomeV1Tone.meta).lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2 * s) {
-                    Text(HomeV1Spec.schoolCount).font(qlutchFont("NotoSansSC-SemiBold", 22 * s)).foregroundStyle(HomeV1Tone.ink)
+                    Text(HomeV1Spec.schoolCount).font(qlutchFont("NotoSansSC-Medium", 22 * s)).foregroundStyle(HomeV1Tone.ink)
                     Text(HomeV1Spec.schoolUnit).font(qlutchFont("NotoSansSC-Regular", 12 * s)).foregroundStyle(HomeV1Tone.placeholder)
                 }
             }
@@ -416,7 +474,7 @@ struct HomeV1Screen: View {
     private func hotCard(_ title: String, _ meta: String, _ author: String, _ face: String, _ bar: Color, _ barWidth: CGFloat, _ s: CGFloat) -> some View {
         let faceSide = author.isEmpty ? 26.0 : 26.3
         return VStack(alignment: .leading, spacing: 6 * s) {
-            Text(title).font(qlutchFont("NotoSansSC-SemiBold", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
+            Text(title).font(qlutchFont("NotoSansSC-Medium", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
             Text(meta).font(qlutchFont("NotoSansSC-Regular", 14 * s)).foregroundStyle(HomeV1Tone.meta).lineLimit(1)
             HStack(spacing: 8 * s) {
                 HomeV1Image(name: face).frame(width: faceSide * s, height: faceSide * s).clipShape(Circle())
@@ -439,35 +497,22 @@ struct HomeV1Screen: View {
     }
 
     private func mineCard(_ pack: HomeV1Pack, _ s: CGFloat) -> some View {
-        HStack(spacing: 8 * s) {
-            VStack(alignment: .leading, spacing: 5 * s) {
-                Text(pack.title).font(qlutchFont("NotoSansSC-SemiBold", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
-                Text(pack.meta).font(qlutchFont("NotoSansSC-Regular", 14 * s)).foregroundStyle(HomeV1Tone.meta).lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing, spacing: 0) {
-                PhosphorMark(icon: .dotsThreeVertical, tint: HomeV1Tone.ink)
-                    .frame(width: HomeV1Spec.overflowSlot * s, height: HomeV1Spec.overflowSlot * s)
-                Spacer(minLength: 0)
-                FacetedProgressRing(
-                    size: CGFloat(FacetedProgressRingMath.homeDesignDiameter) * s,
-                    progress: pack.progressPercent
-                )
-            }
-            .padding(.top, 4 * s)
-            .padding(.bottom, 2 * s)
-            .frame(maxHeight: .infinity, alignment: .trailing)
-        }
-        .padding(.leading, 22 * s)
-        .padding(.trailing, 14 * s)
-        .frame(maxWidth: .infinity)
-        .frame(height: 76.1 * s)
-        .background(alignment: .leading) {
-            pack.bar.frame(width: 16.4 * s).frame(maxHeight: .infinity)
-        }
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 16 * s))
-        .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
+        // 首页「我的知识包」卡片统一走公共组件 PublicKnowledgePack(ListRow, Mine)，
+        // 与知识包首页同一套样式（白卡 r24 + 左侧色条 + 标题/副标 + ⋮/环列，右侧贴右 10）。
+        PublicKnowledgePack(
+            layout: .ListRow,
+            owner: .Mine,
+            title: pack.title,
+            meta: pack.meta,
+            accent: pack.bar,
+            scale: s,
+            progressPercent: pack.progressPercent,
+            // 首页卡片沿用原圆角 16（知识包首页保持公共组件默认 24）。
+            cornerRadius: 16,
+            onOpen: {},
+            // ⋮ 弹框在公共 PublicKnowledgePack 内部（编辑/分享/移动/复制/归档）；首页示例数据无真实操作，选中后提示入口已留。
+            onMenuAction: { _ in raise(HomeV1Copy.packMenu) }
+        )
         .padding(.horizontal, HomeV1Spec.pad * s)
     }
 
@@ -478,7 +523,7 @@ struct HomeV1Screen: View {
                     .frame(width: 40 * s, height: 40 * s)
                 VStack(alignment: .leading, spacing: 6 * s) {
                     Text(HomeV1Spec.liveTitle)
-                        .font(qlutchFont("NotoSansSC-SemiBold", 17 * s))
+                        .font(qlutchFont("NotoSansSC-Medium", 17 * s))
                         .foregroundStyle(Color(red: 16 / 255, green: 21 / 255, blue: 43 / 255))
                         .lineLimit(1)
                     HStack(spacing: 6 * s) {
@@ -521,17 +566,7 @@ struct HomeV1Screen: View {
     }
 
     private var fab: some View {
-        Button(action: onBeginLearn) {
-            HomeV1Image(name: HomeV1Art.fab)
-                // 手柄素材 1024×1024，可见范围 x 108–915（宽 808）；正方形框边长 S，可见宽 = S × 808/1024。
-                // S = 53.87 → 可见宽 ≈ 42.51 = 圆钮 63.76 × 2/3。
-                .frame(width: 53.87 * scale, height: 53.87 * scale)
-                .frame(width: HomeV1Spec.fabSize * scale, height: HomeV1Spec.fabSize * scale)
-                .background(HomeV1Tone.fab, in: Circle())
-                .shadow(color: HomeV1Tone.shadow, radius: 8 * scale, y: 3 * scale)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("开始学习")
+        HomeV1FloatingButton(scale: scale, action: onBeginLearn)
     }
 
     private var sidebar: some View {
@@ -544,10 +579,10 @@ struct HomeV1Screen: View {
                 SidebarEntry(
                     title: "邀请好友来Qlutch",
                     subtitle: "每邀请一位好友得 1,000 金币",
-                    onClick: { raise("邀请好友只留入口，分享链路不在本包"); setDrawer(false) },
+                    onClick: { ShareFlowCenter.shared.openInvite(); setDrawer(false) },
                     icon: AnyView(
                         PublicIconMark(icon: .Share)
-                            .frame(width: 18 * scale, height: 18 * scale)
+                            .frame(width: 20 * scale, height: 20 * scale)
                             .frame(width: 36 * scale, height: 36 * scale)
                             .background(PublicTone.ghost, in: Circle())
                     )
@@ -557,7 +592,7 @@ struct HomeV1Screen: View {
                     onClick: { setDrawer(false); onOpenSettings() },
                     icon: AnyView(
                         PublicIconMark(icon: .Settings)
-                            .frame(width: 18 * scale, height: 18 * scale)
+                            .frame(width: 20 * scale, height: 20 * scale)
                             .frame(width: 36 * scale, height: 36 * scale)
                             .background(PublicTone.ghost, in: Circle())
                     )
@@ -597,24 +632,56 @@ struct HomeV1Screen: View {
     }
 
     private func load() async {
+        streak = SavedStreak.read(accessToken: accessToken)
         guard !accessToken.isEmpty else {
             live = HomeRules.unavailable()
+            initialLoading = false
             return
         }
         do {
-            let result = try await QlutchClient(baseURL: ApiConfig.baseURL).getHome(bearer: accessToken)
+            let result = try await QlutchClient(baseURL: ApiConfig.baseURL).getHome(bearer: await AuthSession.shared.validBearer(accessToken))
             if result.statusCode == 200 {
-                live = HomeRules.fromSnapshot(result.body)
-                knownPacks = result.body.knowledge_packs.items.map {
+                let next = HomeRules.fromSnapshot(result.body)
+                let packs = result.body.knowledge_packs.items.map {
                     KnownPack(id: $0.pack_id, title: $0.title.isEmpty ? "未命名知识包" : $0.title)
                 }
-            } else {
+                live = next
+                knownPacks = packs
+                HomeV1Cache.shared.store(accessToken, presentation: next, packs: packs)
+            } else if initialLoading {
+                // 刷新失败：已有内容（缓存或刚展示的数据）不动；仅首次加载时落到不可用占位并存下结果，避免下次进入又弹骨架。
                 live = HomeRules.unavailable()
                 knownPacks = []
+                HomeV1Cache.shared.store(accessToken, presentation: live, packs: [])
             }
         } catch {
-            live = HomeRules.unavailable()
+            if initialLoading {
+                live = HomeRules.unavailable()
+                knownPacks = []
+                HomeV1Cache.shared.store(accessToken, presentation: live, packs: [])
+            }
         }
+        initialLoading = false
+    }
+}
+
+/// 首页右下角圆钮（壳层悬浮用）：与页面内悬浮球同款，放在底部 Tab 渐变遮罩之上，不被遮挡。
+struct HomeV1FloatingButton: View {
+    let scale: CGFloat
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HomeV1Image(name: HomeV1Art.fab)
+                // 手柄素材 1024×1024，可见范围 x 108–915（宽 808）；正方形框边长 S，可见宽 = S × 808/1024。
+                // S = 53.87 → 可见宽 ≈ 42.51 = 圆钮 63.76 × 2/3。
+                .frame(width: 53.87 * scale, height: 53.87 * scale)
+                .frame(width: HomeV1Spec.fabSize * scale, height: HomeV1Spec.fabSize * scale)
+                .background(HomeV1Tone.fab, in: Circle())
+                .shadow(color: HomeV1Tone.shadow, radius: 8 * scale, y: 3 * scale)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("开始学习")
     }
 }
 
@@ -622,6 +689,7 @@ private struct HomeV1Slide {
     var title: String
     var meta: String
     var image: String
+    var percent: Int = 0
 }
 
 private struct HomeV1Pack {
@@ -636,6 +704,7 @@ private enum HomeV1Copy {
     static let learn = "我想学入口已留，搜索结果页不在本包"
     static let search = "搜索入口已留，结果页不在本包"
     static let join = "加入游戏只留入口，对局不在本包"
+    static let packMenu = "知识包操作只留入口，管理面板不在本包"
 }
 
 enum HomeV1Spec {
@@ -653,6 +722,8 @@ enum HomeV1Spec {
     static let plusIcon: CGFloat = 20
     static let continueCardW: CGFloat = 291.3
     static let continueCardH: CGFloat = 82.6
+    /// 接着学卡左侧立体进度环的绘制盒（faceted 环占盒 ~0.859 → 渲染外径 ≈50）。
+    static let continueRing: CGFloat = 58
     static let continueRow: CGFloat = 102
     static let continueGap: CGFloat = 8.7
     static let hotCardW: CGFloat = 289.4
@@ -665,6 +736,20 @@ enum HomeV1Spec {
     static let recentGap: CGFloat = 8
     static let challengeW: CGFloat = 292
     static let challengeH: CGFloat = 139
+    /// 好友挑战横滑行：主动挑战卡 292×161（附件实测），卡间距 8.4，行高 161。
+    static let challengeSlideRowH: CGFloat = 161
+    static let challengeSlideGap: CGFloat = 8.4
+    /// 邀请卡在首页横滑行里的高度与底部内边距（参考图：与主动挑战卡同高 161，按钮底距卡底 16）。
+    static let challengeInviteH: CGFloat = challengeSlideRowH
+    static let challengeInviteBottom: CGFloat = 16
+    /// 好友挑战横滑行的阴影出血：两张卡用公共 bridgeCardShadow（blur 15 + 下移 4；blur 3 spread 1），
+    /// 阴影画在卡外（上约 11、下约 19、左右约 15）；行高若等于卡高 161，上下阴影会被横滑行的裁剪硬切
+    /// （参考图实测阴影上约 10、下约 17）→ 行内上下各留出血，行高 = 161 + 26 = 187。
+    static let challengeShadowBleedTop: CGFloat = 10
+    static let challengeShadowBleedBottom: CGFloat = 16
+    /// 行外与「好友挑战」标题 / 下一节标题的可见间距仍为 20：相邻 gap 扣掉出血（20-10=10、20-16=4）。
+    static let challengeSlideTopGap: CGFloat = 20 - challengeShadowBleedTop
+    static let challengeSlideBottomGap: CGFloat = 20 - challengeShadowBleedBottom
     static let challengeRow: CGFloat = 138.7
     static let challengePadTop: CGFloat = 24.42
     static let badgeH: CGFloat = 20.12
@@ -762,7 +847,7 @@ private struct HomeV1Badge: View {
                 HStack(spacing: 6 * geo.size.height / HomeV1Spec.badgeH) {
                     Circle().fill(Color.white).frame(width: 6 * geo.size.width / HomeV1Spec.badgeW, height: 6 * geo.size.height / HomeV1Spec.badgeH)
                     Text("挑战者")
-                        .font(qlutchFont("NotoSansSC-SemiBold", 11 * geo.size.height / HomeV1Spec.badgeH))
+                        .font(qlutchFont("NotoSansSC-Medium", 11 * geo.size.height / HomeV1Spec.badgeH))
                         .foregroundStyle(Color.white)
                         .lineLimit(1)
                 }

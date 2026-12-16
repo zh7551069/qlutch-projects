@@ -1,16 +1,25 @@
 import SwiftUI
 import UIKit
 
+/// RATE_LIMITED 的等待提示：服务端在 details.retry_after_seconds 给出剩余秒数。
+/// 不足 1 分钟给「N 秒后重试」，1 分钟以上向上取整给「N 分钟后再试」；没给秒数时退回服务端文案。
+func rateLimitedLine(seconds: Int, serverMessage: String = "") -> String {
+    let wait = max(0, seconds)
+    if wait >= 60 { return "操作过于频繁，请 \((wait + 59) / 60) 分钟后再试" }
+    if wait >= 1 { return "操作过于频繁，请 \(wait) 秒后重试" }
+    return serverMessage.isEmpty ? "操作过于频繁，请稍后再试" : serverMessage
+}
+
 /// Failure copy sits under the field. The wording is an unlocked default:
 /// the server message when it sent one, otherwise a short local line.
-func captchaFailureLine(code: String, serverMessage: String) -> String {
+func captchaFailureLine(code: String, serverMessage: String, retryAfterSeconds: Int = 0) -> String {
+    if code == "RATE_LIMITED" { return rateLimitedLine(seconds: retryAfterSeconds, serverMessage: serverMessage) }
     if !serverMessage.isEmpty { return serverMessage }
     switch code {
     case "AUTH_CAPTCHA_INVALID": return "图形验证不正确"
     case "AUTH_CAPTCHA_EXPIRED": return "图形验证已失效"
     case "AUTH_CAPTCHA_MAX_ATTEMPTS": return "图形验证次数已用尽"
     case "VALIDATION_CAPTCHA_REQUIRED": return "请先完成图形验证"
-    case "RATE_LIMITED": return "操作过于频繁"
     default: return "没有通过验证"
     }
 }
@@ -25,7 +34,10 @@ struct CaptchaSheet: View {
     let onSuccess: (OtpSendResponse) -> Void
     let onAccountMissing: () -> Void
     let onAccountExists: () -> Void
+    /// Reports the captcha challenge request window so the button that opened this sheet can show loading.
+    var onLoadingChange: (Bool) -> Void = { _ in }
 
+    @Environment(\.tabContentWidth) private var tabContentWidth
     @State private var captchaId = ""
     @State private var image: UIImage?
     @State private var answer = ""
@@ -44,13 +56,13 @@ struct CaptchaSheet: View {
         PublicSheet(
             onDismiss: { if !busy { onDismiss() } },
             onClose: { if !busy { onDismiss() } },
-            bottomInset: keyboardOverlap,
             title: AnyView(
                 Text("安全验证")
-                    .font(qlutchFont("NotoSansSC-SemiBold", 17))
+                    .font(qlutchFont("NotoSansSC-Medium", 17))
                     .foregroundStyle(QlutchTone.ink)
                     .frame(maxWidth: .infinity, alignment: .center)
-            )
+            ),
+            bottomInset: keyboardOverlap
         ) {
             VStack(spacing: 0) {
                 Text("为避免频繁发送短信，请先完成图形验证")
@@ -122,23 +134,27 @@ struct CaptchaSheet: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 8)
                 }
-                Button(action: confirm) {
-                    Text("确认")
-                        .font(qlutchFont("NotoSansSC-SemiBold", 16))
-                        .foregroundStyle(QlutchTone.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(busy || loading ? QlutchTone.slate : QlutchTone.ink)
-                        .clipShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .disabled(busy || loading)
+                ActionButton(
+                    type: .Primary,
+                    label: "确认",
+                    enabled: !busy && !loading,
+                    loading: busy,
+                    scale: PublicScale.of(tabContentWidth),
+                    widthPx: 350,
+                    heightPx: 50,
+                    action: confirm
+                )
                 .padding(.top, 16)
             }
         }
         .background(CaptchaKeyboardLift { keyboardOverlap = $0 })
         .task(id: reload) { await load() }
-        .onAppear { focused = true }
+        .onAppear {
+            focused = true
+            onLoadingChange(loading)
+        }
+        .onChange(of: loading) { _, now in onLoadingChange(now) }
+        .onDisappear { onLoadingChange(false) }
     }
 
     private func load() async {
@@ -156,8 +172,8 @@ struct CaptchaSheet: View {
                 image = nil
                 message = "图形验证加载失败，请换一张"
             }
-        case .err(_, let code, let serverMessage):
-            message = captchaFailureLine(code: code, serverMessage: serverMessage)
+        case .err(_, let code, let serverMessage, let retryAfter):
+            message = captchaFailureLine(code: code, serverMessage: serverMessage, retryAfterSeconds: retryAfter)
         case .transport:
             message = "网络异常，请重试"
         }
@@ -192,17 +208,17 @@ struct CaptchaSheet: View {
                 switch outcome {
                 case .ok(let body):
                     onSuccess(body)
-                case .err(_, let code, let serverMessage):
+                case .err(_, let code, let serverMessage, let retryAfter):
                     if code == "AUTH_ACCOUNT_NOT_FOUND" {
                         onAccountMissing()
                     } else if code == "AUTH_ACCOUNT_EXISTS" {
                         onAccountExists()
                     } else if code == "RATE_LIMITED" || code == "AUTH_CAPTCHA_EXPIRED" || code == "AUTH_CAPTCHA_MAX_ATTEMPTS" {
-                        message = captchaFailureLine(code: code, serverMessage: serverMessage)
+                        message = captchaFailureLine(code: code, serverMessage: serverMessage, retryAfterSeconds: retryAfter)
                         loading = true
                         reload += 1
                     } else {
-                        message = captchaFailureLine(code: code, serverMessage: serverMessage)
+                        message = captchaFailureLine(code: code, serverMessage: serverMessage, retryAfterSeconds: retryAfter)
                     }
                 case .transport:
                     message = "网络异常，请重试"

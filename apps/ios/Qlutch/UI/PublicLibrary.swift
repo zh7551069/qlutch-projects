@@ -5,7 +5,7 @@ import UIKit
 /// These views multiply design pixels by that factor and do not read the screen.
 ///
 /// Written API matches Android `PublicLibrary` / `PublicCards`:
-/// CircleIconStyle Default/Ghost, CircleIconButton (iconSize default 18, showEdge default true on Default;
+/// CircleIconStyle Default/Ghost, CircleIconButton (iconSize default 20, showEdge default true on Default;
 /// Default edge is an inset 1.5 stroke #E6E7E9 with no drop shadow; badge is 8×8 at left 28 top 2,
 /// fill #FF3B30 with a white 1.5 stroke),
 /// SearchCapsule (width default 318, height Size44 or Size52, showEdge default true; clear control only when text is non-empty;
@@ -50,10 +50,31 @@ func knowledgePackMeta(_ count: Int) -> String { "\(count) 考点" }
 
 enum PublicRaster: String {
     case coin, gamepad, joystick, sprout
+    case egg, flame, star
+    case heartRed = "heart-red"
+    case faceSad = "face-sad"
+    case faceStarEyes = "face-stareyes"
+    case flameZero = "flame-zero"
     case studyGroup = "study-group"
     case chatBubbles = "chat-bubbles"
     case histChat = "hist-chat"
     case pack, lion, panda, penguin, monkey, wordmark
+    case tiger, elephant, giraffe, zebra, hippo, flamingo
+    case shieldBlue = "shield-blue"
+    case petEgg = "pet-egg"
+    case petDolphin = "pet-dolphin"
+    case petDeer = "pet-deer"
+    case rocket, trashCan = "trash-can"
+    case emptySpiral = "empty-spiral"
+    case waveHand = "wave-hand"
+    case sendMessage = "send-message"
+    case heart3D = "heart-3d"
+    case favDragon = "fav-dragon"
+    case favDolphin = "fav-dolphin"
+    case favChick = "fav-chick"
+    case badgeFlame = "badge-flame"
+    case badgeCap = "badge-cap"
+    case badgeCrown = "badge-crown"
 }
 
 enum ZooFace {
@@ -93,7 +114,13 @@ func publicRasterUIImage(_ name: String) -> UIImage? {
     return UIImage(named: name)
 }
 
-enum PublicIcon { case Back, Close, Menu, Plus, Search, Chevron, More, Edit, People, Flame, Settings, Message, Note, Bell, Share, Camera }
+enum PublicIcon { case Back, Close, Menu, Plus, Search, Chevron, More, Edit, People, Flame, Settings, Message, Note, Bell, Share, Camera, Refresh, Heart, AddReaction }
+
+/// 动态卡「添加表情」线性图标（figma 动态卡 svgs/1o0l39j + hicedd，18/15 grid，stroke 1.5）。
+// 动态卡「添加表情」线性图标（figma 动态卡 svgs/1o0l39j 弧 + hicedd 眼嘴加号）。坐标已按 figma 容器框
+// 烘焙进 24×24 画布（chip 内容区）：弧 left 2.78/top 3.35，五官 left 7.65/top 2.25；线宽 1.456 / 1.46。
+private let MomentAddArcD = "M 19.006 12.532 C 18.874 14.016 18.318 15.431 17.405 16.608 C 16.492 17.785 15.261 18.675 13.857 19.171 C 12.454 19.667 10.937 19.749 9.489 19.406 C 8.04 19.064 6.72 18.312 5.687 17.24 C 4.653 16.168 3.948 14.821 3.658 13.36 C 3.367 11.899 3.502 10.384 4.046 8.997 C 4.59 7.611 5.522 6.41 6.728 5.538 C 7.935 4.666 9.367 4.159 10.853 4.079"
+private let MomentAddFaceD = "M 8.38 13.929 C 8.749 14.515 9.259 14.997 9.863 15.331 C 10.467 15.665 11.146 15.84 11.835 15.84 C 12.525 15.84 13.204 15.665 13.808 15.331 C 14.412 14.997 14.922 14.515 15.291 13.929 M 8.964 9.824 L 8.974 9.824 M 13.841 9.824 L 13.85 9.824 M 18.211 2.983 L 18.211 8.847 M 15.291 5.915 L 21.131 5.915"
 
 let CircleIconEdge = Color(red: 230 / 255, green: 231 / 255, blue: 233 / 255)
 let CircleIconBadge = Color(red: 255 / 255, green: 59 / 255, blue: 48 / 255)
@@ -136,12 +163,17 @@ struct PublicIconMark: View {
             case .Bell: circleIconDraw(context, .Bell, tint, size)
             case .Share: circleIconDraw(context, .Share, tint, size)
             case .Camera: circleIconDraw(context, .Camera, tint, size)
+            case .Refresh: phosphorFill(context, .arrowsClockwise, tint, size)
+            case .Heart: phosphorFill(context, .heart, tint, size)
+            case .AddReaction:
+                context.stroke(phosphorOutline(MomentAddArcD, sx: s / 24, sy: s / 24), with: .color(tint), style: StrokeStyle(lineWidth: s * 1.456 / 24, lineCap: .round, lineJoin: .round))
+                context.stroke(phosphorOutline(MomentAddFaceD, sx: s / 24, sy: s / 24), with: .color(tint), style: StrokeStyle(lineWidth: s * 1.46 / 24, lineCap: .round, lineJoin: .round))
             }
         }
     }
 }
 
-private func phosphorFill(_ context: GraphicsContext, _ icon: PhosphorIcon, _ tint: Color, _ size: CGSize) {
+func phosphorFill(_ context: GraphicsContext, _ icon: PhosphorIcon, _ tint: Color, _ size: CGSize) {
     let side = min(size.width, size.height)
     let scale = side / PhosphorRegular.view
     let path = phosphorOutline(PhosphorRegular.spec(icon), sx: scale, sy: scale)
@@ -157,7 +189,8 @@ struct CircleIconButton<Icon: View>: View {
     var diameter: CGFloat = 40
     var scale: CGFloat = 1
     var showEdge = true
-    var iconSize: CGFloat = 18
+    // 圆形线性图标：外圆 Ø40 + 20 盒官方 Phosphor（可见笔画高约 12.5–16.4dp，约占圆钮 1/3～2/5；24 盒偏大）。
+    var iconSize: CGFloat = 20
     let action: () -> Void
     @ViewBuilder var icon: () -> Icon
 
@@ -458,7 +491,7 @@ struct SectionHeader: View {
     var body: some View {
         HStack {
             Text(title)
-                .font(qlutchFont("NotoSansSC-ExtraBold", 17 * scale))
+                .font(qlutchFont("NotoSansSC-SemiBold", 17 * scale))
                 .foregroundStyle(PublicTone.ink)
                 .lineLimit(1)
             Spacer(minLength: 8)
@@ -488,6 +521,7 @@ struct ActionButton<Icon: View>: View {
     let type: ActionButtonType
     let label: String
     var enabled = true
+    var loading = false
     var scale: CGFloat = 1
     var widthPx: CGFloat? = nil
     var showEdge = true
@@ -502,6 +536,7 @@ struct ActionButton<Icon: View>: View {
         type: ActionButtonType,
         label: String,
         enabled: Bool = true,
+        loading: Bool = false,
         scale: CGFloat = 1,
         widthPx: CGFloat? = nil,
         showEdge: Bool = true,
@@ -514,6 +549,7 @@ struct ActionButton<Icon: View>: View {
         self.type = type
         self.label = label
         self.enabled = enabled
+        self.loading = loading
         self.scale = scale
         self.widthPx = widthPx
         self.showEdge = showEdge
@@ -531,11 +567,17 @@ struct ActionButton<Icon: View>: View {
         let designWidth = resolvedWidth ?? 358
         // Wide buttons keep the 28 inset. A narrow icon button (the home 114 row) uses 12 so the label is not clipped.
         let insetDesign: CGFloat = hugWidth ? 28 : (type == .Text ? 12 : (showsIcon && designWidth < 200 ? 12 : 28))
-        Button(action: { if enabled { action() } }) {
+        Button(action: { if enabled && !loading { action() } }) {
             HStack(spacing: 8 * scale) {
-                if showsIcon { icon().frame(width: iconSize * scale, height: iconSize * scale) }
+                // A request in flight replaces the leading icon with the spinner, left of the label.
+                if loading {
+                    LoadingSpinner(color: textColor, size: 18 * scale, lineWidth: 2 * scale)
+                        .frame(width: iconSize * scale, height: iconSize * scale)
+                } else if showsIcon {
+                    icon().frame(width: iconSize * scale, height: iconSize * scale)
+                }
                 Text(label)
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                    .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
                     .foregroundStyle(textColor)
                     .lineLimit(1)
             }
@@ -549,7 +591,7 @@ struct ActionButton<Icon: View>: View {
             }
         }
         .buttonStyle(.plain)
-        .disabled(!enabled)
+        .disabled(!enabled || loading)
         .shadow(
             color: type == .Primary && enabled ? PublicTone.navy.opacity(0.16) : .clear,
             radius: 10 * scale,
@@ -573,10 +615,11 @@ struct ActionButton<Icon: View>: View {
 }
 
 extension ActionButton where Icon == EmptyView {
-    init(type: ActionButtonType, label: String, enabled: Bool = true, scale: CGFloat = 1, widthPx: CGFloat? = nil, showEdge: Bool = true, iconSize: CGFloat = 24, heightPx: CGFloat = 52, hugWidth: Bool = false, action: @escaping () -> Void) {
+    init(type: ActionButtonType, label: String, enabled: Bool = true, loading: Bool = false, scale: CGFloat = 1, widthPx: CGFloat? = nil, showEdge: Bool = true, iconSize: CGFloat = 24, heightPx: CGFloat = 52, hugWidth: Bool = false, action: @escaping () -> Void) {
         self.type = type
         self.label = label
         self.enabled = enabled
+        self.loading = loading
         self.scale = scale
         self.widthPx = widthPx
         self.showEdge = showEdge
@@ -594,7 +637,9 @@ enum ResourceChipKind: String {
     case Coins = "金币"
     case Streak = "连续"
     case StreakZero = "连续为零"
+    case Egg = "彩蛋"
     case Live = "Live"
+    case Score = "战绩"
 }
 
 /// Kind stays on the caller's choice. A value of "0" does not switch Streak to StreakZero.
@@ -627,7 +672,7 @@ struct ResourceChip<Icon: View>: View {
             HStack(spacing: 4 * scale) {
                 icon().frame(width: 24 * scale, height: 24 * scale)
                 Text(value)
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 13 * scale))
+                    .font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
                     .foregroundStyle(PublicTone.ink)
                     .lineLimit(1)
             }
@@ -658,9 +703,11 @@ struct ChipGlyph: View {
         switch kind {
         case .Friends: PublicIconMark(icon: .People)
         case .Coins: PublicRasterImage(asset: .coin)
-        case .Streak: PublicIconMark(icon: .Flame, tint: PublicTone.ink)
-        case .StreakZero: PublicIconMark(icon: .Flame, tint: PublicTone.muted)
-        case .Live: PublicRasterImage(asset: .gamepad)
+        case .Streak: PublicRasterImage(asset: .flame)
+        case .StreakZero: PublicRasterImage(asset: .flameZero)
+        case .Egg: PublicRasterImage(asset: .egg)
+        case .Live: PublicRasterImage(asset: .joystick)
+        case .Score: PublicRasterImage(asset: .star)
         }
     }
 }

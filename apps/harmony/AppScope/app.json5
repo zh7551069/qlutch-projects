@@ -1,6 +1,6 @@
 {
   "app": {
-    "bundleName": "dev.qlutch.app",
+    "bundleName": "cn.com.qlutch.app",
     "vendor": "qlutch",
     "versionCode": 100,
     "versionName": "0.1.0",

@@ -2,8 +2,15 @@ import Foundation
 
 enum CallResult<T> {
     case ok(T)
-    case err(Int, String, String)
+    /// status, code, message, retryAfterSeconds (RATE_LIMITED 的 details.retry_after_seconds，其他为 0)
+    case err(Int, String, String, Int)
     case transport(String)
+}
+
+/// `details` carries `retry_after_seconds` for RATE_LIMITED. Reads it from the decoded JSON value.
+func retryAfterSeconds(from details: QlutchJSON?) -> Int {
+    guard case .object(let map)? = details, case .number(let value)? = map["retry_after_seconds"] else { return 0 }
+    return max(0, Int(value))
 }
 
 /// OTP send and verify both send `Idempotency-Key`. The generated verify
@@ -72,7 +79,7 @@ struct IdentityClient {
             let (_, response) = try await URLSession.shared.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             if (200..<300).contains(status) { return .ok(Empty()) }
-            return .err(status, "VALIDATION_MATERIAL_NOT_UPLOADED", "")
+            return .err(status, "VALIDATION_MATERIAL_NOT_UPLOADED", "", 0)
         } catch {
             return .transport("transport")
         }
@@ -116,7 +123,7 @@ struct IdentityClient {
             let body = try? JSONDecoder().decode(ErrorBody.self, from: data)
             let code = body?.error.code ?? "INTERNAL"
             let message = body?.error.message ?? ""
-            return .err(status, code, message)
+            return .err(status, code, message, retryAfterSeconds(from: body?.error.details))
         } catch {
             return .transport("transport")
         }

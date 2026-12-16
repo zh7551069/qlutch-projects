@@ -2,8 +2,8 @@ import CoreGraphics
 import Foundation
 
 enum MeTab: Int, CaseIterable { case activity, data, packs, school }
-enum MePlace { case root, notice, edit, settings, contact, account, creator, security, securityBound, deleteAccount }
-enum MeSheet { case none, avatar, name, age, country, school, grade, language, type, phone, addEmail, editEmail, emailSent, addPassword, changePassword, forgotPassword }
+enum MePlace { case root, notice, edit, settings, contact, account, creator, security, securityBound }
+enum MeSheet { case none, avatar, name, age, country, school, grade, language, type, phone, addEmail, editEmail, emailSent, addPassword, changePassword, forgotPassword, delete }
 enum TypeSize { case small, normal, large, extra }
 
 struct ProfileFill {
@@ -57,6 +57,28 @@ struct ShellAccount {
     static let empty = ShellAccount(coins: nil, userId: "", nickname: "", avatarSlug: nil, age: "", locale: "", regionCode: "")
 }
 
+/// 我的首页固定顶栏「昵称 ↔ 小头像 + 昵称」交叉淡入淡出（参考附件 4d1edb02）：
+/// 页面上滑到大头像顶缘被固定顶栏遮挡（scrollY > 头像顶缘 − 顶栏底缘）开始淡入小头像+昵称，
+/// 继续上滑 `fadeRange` 后完全切换；滑回露出头像时反向淡出恢复。
+enum MeCompactHeader {
+    /// 过渡区间（滚动设计 dp）。
+    static let fadeRange: CGFloat = 16
+    /// 顶栏底缘 = 顶栏占位高（nickTop 8 + 圆钮 40）。
+    static let barBottom: CGFloat = 48
+    /// 大头像顶缘（内容坐标）= 48 + 头像上间距 13.5。
+    static let avatarTop: CGFloat = 61.5
+    /// 顶栏小头像直径与图文间距。
+    static let avatarSide: CGFloat = 36
+    static let avatarGap: CGFloat = 8
+
+    /// 进度：0 = 未遮挡（纯昵称），1 = 头像被顶栏遮挡（小头像 + 昵称）。
+    static func alpha(scrollY: CGFloat, avatarTop: CGFloat, barBottom: CGFloat, fadeRange: CGFloat) -> CGFloat {
+        let start = avatarTop - barBottom
+        if fadeRange <= 0 { return scrollY > start ? 1 : 0 }
+        return min(1, max(0, (scrollY - start) / fadeRange))
+    }
+}
+
 enum MeHomeRules {
     static let pending = "功能待开放"
     static let experience = 0
@@ -65,6 +87,21 @@ enum MeHomeRules {
     static let deleteGreen = 147
     static let deleteBlue = 176
     static let tabs = ["动态", "数据", "知识包", "学校"]
+
+    /// 动态 tab 底部活动卡占位数据（接真实数据后替换）。
+    struct Moment {
+        let name: String
+        let whenLabel: String
+        let title: String
+        let mark: String
+    }
+
+    static let moments: [Moment] = [
+        Moment(name: "林小夏", whenLabel: "昨天", title: "升到 6 级！", mark: "6"),
+        Moment(name: "林小夏", whenLabel: "昨天", title: "连续学习 2 天！", mark: ""),
+        Moment(name: "阿哲", whenLabel: "10 天前", title: "连续学习 1 天！", mark: ""),
+        Moment(name: "苏秋", whenLabel: "5 天前", title: "升到 5 级！", mark: "5"),
+    ]
     static let avatarSlugs = ["lion", "tiger", "panda", "elephant", "giraffe", "zebra", "penguin", "monkey", "hippo", "flamingo"]
     static let avatarLabels = ["狮子", "老虎", "熊猫", "大象", "长颈鹿", "斑马", "企鹅", "猴子", "河马", "火烈鸟"]
 
@@ -73,8 +110,24 @@ enum MeHomeRules {
         guard let coins, coins >= 0 else { return "" }
         return "\(coins)"
     }
-    static func headerSchoolLine() -> String { "" }
-    static func headerFollowLine() -> String { "" }
+    /// 关注 / 正在关注数：无后端读，按约定默认 0。
+    static let followers = 0
+    static let following = 0
+
+    /// 头部学校行（02/03/05 稿「星河中学 · 十年级（15-16 岁）」）：无学校时不显示（04 稿无学校态只有关注行）。
+    /// 年级选项自带年龄区间（如「十年级（15-16 岁）」），未选年级时退回年龄字段。
+    static func headerSchoolLine(school: String = "", grade: String = "", age: String = "") -> String {
+        let s = school.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.isEmpty { return "" }
+        let g = grade.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !g.isEmpty { return "\(s) · \(g)" }
+        let a = age.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !a.isEmpty { return "\(s) · \(a) 岁" }
+        return s
+    }
+
+    /// 头部关注行（02-05 稿「1 位关注者 · 2 个正在关注」）：始终显示，数值默认 0。
+    static func headerFollowLine() -> String { "\(followers) 位关注者 · \(following) 个正在关注" }
 
     static func profile(nickname: String?, steps: [StepFill]) -> ProfileFill {
         let name = nickname?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -182,6 +235,18 @@ enum MeHomeRules {
         LanguageRow(title: "阿拉伯语", subtitle: "العربية", code: nil),
     ]
 
+    /// 16 稿语言行旗帜 emoji（按行标题）。
+    static func languageFlag(_ title: String) -> String { languageFlags[title] ?? "🌐" }
+
+    static let languageFlags: [String: String] = [
+        "简体中文": "🇨🇳", "繁体中文": "🇨🇳",
+        "英语（英国）": "🇬🇧", "英语（澳大利亚）": "🇦🇺", "英语（加拿大）": "🇨🇦",
+        "英语（美国）": "🇺🇸", "南非荷兰语": "🇿🇦", "印度尼西亚语": "🇮🇩",
+        "马来语": "🇲🇾", "西班牙语": "🇪🇸", "法语": "🇫🇷", "德语": "🇩🇪",
+        "日语": "🇯🇵", "韩语": "🇰🇷", "葡萄牙语": "🇵🇹", "意大利语": "🇮🇹",
+        "荷兰语": "🇳🇱", "阿拉伯语": "🇸🇦",
+    ]
+
     static func filterLanguages(_ query: String) -> [LanguageRow] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
         if needle.isEmpty { return languages }
@@ -193,6 +258,19 @@ enum MeHomeRules {
         if needle.isEmpty { return countries }
         return countries.filter { $0.contains(needle) }
     }
+
+    /// 12 稿国家行旗帜 emoji（与 countries 同序）。
+    static func countryFlag(_ name: String) -> String { countryFlags[name] ?? "🌐" }
+
+    static let countryFlags: [String: String] = [
+        "阿富汗": "🇦🇫", "阿尔巴尼亚": "🇦🇱", "阿尔及利亚": "🇩🇿", "安道尔": "🇦🇩",
+        "安哥拉": "🇦🇴", "阿根廷": "🇦🇷", "亚美尼亚": "🇦🇲", "澳大利亚": "🇦🇺",
+        "奥地利": "🇦🇹", "阿塞拜疆": "🇦🇿", "巴哈马": "🇧🇸", "巴林": "🇧🇭",
+        "孟加拉国": "🇧🇩", "比利时": "🇧🇪", "巴西": "🇧🇷", "加拿大": "🇨🇦",
+        "中国": "🇨🇳", "中国香港": "🇭🇰", "中国澳门": "🇲🇴", "中国台湾": "🇹🇼",
+        "法国": "🇫🇷", "德国": "🇩🇪", "日本": "🇯🇵", "韩国": "🇰🇷",
+        "美国": "🇺🇸", "英国": "🇬🇧",
+    ]
 
     static func filterSchools(_ query: String) -> [SchoolDemo] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -207,7 +285,7 @@ enum MeHomeRules {
     ]
 
     static let badges = [
-        Badge(name: "最长连续学习", detail: ""),
+        Badge(name: "最长连续学习", detail: "2 天"),
         Badge(name: "知识卡", detail: "29 张"),
         Badge(name: "皇冠", detail: "0 枚"),
     ]
@@ -216,9 +294,11 @@ enum MeHomeRules {
 func loadShellAccount(accessToken: String) async -> ShellAccount {
     guard !accessToken.isEmpty else { return .empty }
     let client = QlutchClient(baseURL: ApiConfig.baseURL)
-    let home = await readHome(client, accessToken)
-    let filled = await readOnboarding(client, accessToken)
-    let identity = await readIdentity(client, accessToken)
+    // 带登录会话：过期先用 refresh_token 换新（当前有效 access token）。
+    let token = await AuthSession.shared.validBearer(accessToken)
+    let home = await readHome(client, token)
+    let filled = await readOnboarding(client, token)
+    let identity = await readIdentity(client, token)
     return ShellAccount(
         coins: home.0,
         userId: home.1,

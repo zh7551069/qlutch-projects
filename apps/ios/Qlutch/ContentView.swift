@@ -20,6 +20,7 @@ struct RootView: View {
             phaseBody
             TopToastHost()
         }
+        .task(id: accessToken) { ShareFlowCenter.shared.accessToken = accessToken }
         .onOpenURL { url in
             if let id = PackLink.parse(url) {
                 pendingPack = id
@@ -34,12 +35,30 @@ struct RootView: View {
                 self.pendingPack = nil
             }
         }
+        // 会话被清空（退出登录 / refresh 被服务端拒绝）→ 回登录页。
+        .onReceive(AuthSession.shared.$sessionGeneration.dropFirst()) { _ in
+            guard phase == "home" else { return }
+            accessToken = ""
+            purpose = FlowLogic.purposeLogin
+            phase = "flow"
+        }
+    }
+
+    /// 启动页之后的路由：已登录（有落盘会话：access 15 分钟 / refresh 30 天）直接进首页；
+    /// 没有会话才走欢迎 + 登录流程。access 过期也没关系：首个请求会先用 refresh_token 换新。
+    private func enterAfterSplash() {
+        if AuthSession.shared.hasSession {
+            accessToken = AuthSession.shared.storageKey()
+            phase = "home"
+        } else {
+            phase = "welcome"
+        }
     }
 
     @ViewBuilder private var phaseBody: some View {
         Group {
             if phase == "splash" {
-                SplashView { phase = "welcome" }
+                SplashView { enterAfterSplash() }
             } else if phase == "welcome" {
                 WelcomeView(
                     onStart: { purpose = FlowLogic.purposeRegister; phase = "flow" },
@@ -65,9 +84,13 @@ struct RootView: View {
     @State private var openMeSettingsToken = 0
     @State private var homeImport = false
     @State private var homeSchool = false
+    @State private var homeRecording = false
     @State private var packId: String? = nil
     @State private var openedPack: String? = nil
     @State private var beginOpen = false
+    // 首页右下圆形按钮（开始学习）→「选择课程」弹框；选定来源后落到已有的 ImportSheetHost 入口。
+    @State private var lessonPickOpen = false
+    @State private var pendingImport: ImportEntry? = nil
     @State private var beginExpanded = false
     @State private var packPickOpen = false
     @State private var selectedPackId: String? = nil
@@ -97,12 +120,17 @@ struct RootView: View {
                         onOpenSettings: {
                             tab = .profile
                             openMeSettingsToken += 1
-                        }
+                        },
+                        pendingImport: pendingImport,
+                        onPendingImportConsumed: { pendingImport = nil },
+                        // 首页圆钮提到壳层、画在底部 Tab 渐变遮罩之上，这里不再重复画页面内悬浮球。
+                        showFab: false,
+                        onRecordingChange: { homeRecording = $0 }
                     )
                 case .live:
                     LiveHomePage(accessToken: accessToken)
                 case .profile:
-                    MeHomePage(accessToken: accessToken, hidesDock: $hidesDock, openSettingsToken: openMeSettingsToken)
+                    MeHomePage(accessToken: accessToken, hidesDock: $hidesDock, openSettingsToken: openMeSettingsToken, onLogout: { AuthSession.shared.logout() })
                 case .packs:
                     PackHomePage(accessToken: accessToken, onLive: { tab = .live }, onOpenPack: { openedPack = $0 })
                 case .friends:
@@ -134,6 +162,7 @@ struct RootView: View {
                 LearnModeSheet(
                     mode: learnMode,
                     expanded: beginExpanded,
+                    // 点选「AI私教」仅选中，不直接弹选择课程；需再点下方「开始学习」才弹（见 onStart）。
                     onMode: { learnMode = $0 },
                     onExpand: {
                         learnFlowAnimate { beginExpanded = true }
@@ -143,6 +172,9 @@ struct RootView: View {
                         if learnMode == .memory {
                             beginOpen = false
                             learnFlowAnimate { packPickOpen = true }
+                        } else if learnMode == .tutor {
+                            beginOpen = false
+                            lessonPickOpen = true
                         } else {
                             showDevNotice()
                         }
@@ -196,6 +228,57 @@ struct RootView: View {
             if !homeDrawer && !homeImport && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil && !hidesDock {
                 tabFooter
             }
+            // 首页右下角圆钮：画在底部 Tab（含渐变透明遮罩）之上，不再被遮罩盖住一部分；
+            // 抽屉 / 导入、录音、学校页 / 二级弹层打开时不显示。
+            if tab == .home && !homeDrawer && !homeImport && !homeSchool && !homeRecording && (packId == nil || accessToken.isEmpty) && openedPack == nil {
+                let fabScale = PublicScale.of(tabContentWidth)
+                HomeV1FloatingButton(scale: fabScale) {
+                    if !homeDrawer && !homeImport && !homeSchool {
+                        learnFlowHaptic()
+                        learnFlowAnimate { beginOpen = true }
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .padding(.trailing, 24.24 * fabScale)
+                .padding(.bottom, TabBarMetrics.px(TabBarMetrics.frameHeight, tabContentWidth) + tabSafeBottom + 12 * fabScale)
+            }
+            // 「选择课程」弹框（附件 1）：搜索 + 「我想学…」卡；点「+」弹出来源 pop 弹框（附件 2）。
+            if lessonPickOpen && tab == .home && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil {
+                LessonPickSheet(
+                    onDismiss: { lessonPickOpen = false },
+                    onSource: { source in
+                        switch source {
+                        case .pdf, .powerpoint:
+                            lessonPickOpen = false
+                            pendingImport = .file
+                        case .photo:
+                            lessonPickOpen = false
+                            pendingImport = .photo
+                        case .notes:
+                            lessonPickOpen = false
+                            pendingImport = .note
+                        case .youtube:
+                            lessonPickOpen = false
+                            pendingImport = .video
+                        case .equation:
+                            // 公式解析暂无对应导入链路：同其它占位入口一样提示「功能待开发」。
+                            showDevNotice()
+                        }
+                    },
+                    onSend: { _ in showDevNotice() },
+                    // 「继续学」= 首页快照「接着学」里进行中的条目（HomeV1Cache 为首页最近一次加载结果）；
+                    // 离线演示 / 快照不可用时用 demo 示例数据（覆盖多种卡片类型），服务端快照为空则不显示。
+                    resume: StudyResumeLogic.resume(HomeV1Cache.shared.peek(accessToken)?.presentation),
+                    onResume: { item in
+                        // 点「继续学」卡片：收起弹框，打开对应知识包详情。
+                        lessonPickOpen = false
+                        if !item.packId.isEmpty { openedPack = item.packId }
+                    }
+                )
+                .zIndex(4)
+            }
+            ShareFlowHost()
+                .zIndex(9)
         }
         .onChange(of: tab) { _, next in
             if next != .home {
@@ -203,17 +286,18 @@ struct RootView: View {
                     beginOpen = false
                     packPickOpen = false
                 }
+                lessonPickOpen = false
             }
             if next != .profile { hidesDock = false }
         }
         .onChange(of: homeDrawer) { _, open in
-            if open { learnFlowAnimate { beginOpen = false; packPickOpen = false } }
+            if open { learnFlowAnimate { beginOpen = false; packPickOpen = false }; lessonPickOpen = false }
         }
         .onChange(of: homeImport) { _, open in
-            if open { learnFlowAnimate { beginOpen = false; packPickOpen = false } }
+            if open { learnFlowAnimate { beginOpen = false; packPickOpen = false }; lessonPickOpen = false }
         }
         .onChange(of: homeSchool) { _, open in
-            if open { learnFlowAnimate { beginOpen = false; packPickOpen = false } }
+            if open { learnFlowAnimate { beginOpen = false; packPickOpen = false }; lessonPickOpen = false }
         }
         .onOpenURL { url in
             if let id = PackLink.parse(url) {
@@ -238,38 +322,59 @@ struct RootView: View {
         let width = tabContentWidth
         let px = { (design: CGFloat) in TabBarMetrics.px(design, width) }
         let index = TabBarMetrics.index(tab)
-        return ZStack(alignment: .top) {
-            ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: px(TabBarMetrics.islandRadius))
-                    .fill(Color.white)
-                    .shadow(
-                        color: HomeTone.tabShadow,
-                        radius: px(TabBarMetrics.islandShadowRadius),
-                        x: 0,
-                        y: px(TabBarMetrics.islandShadowY)
-                    )
-                BridgeTab(title: "首页", art: HomeArt.tabHome, selected: tab == .home, slot: .home, contentWidth: width) { tab = .home }
-                BridgeTab(title: "Live", art: HomeArt.tabPractice, selected: tab == .live, slot: .practice, contentWidth: width) { tab = .live }
-                BridgeTab(title: "知识包", art: HomeArt.tabPk, selected: tab == .packs, slot: .center, contentWidth: width) { tab = .packs }
-                BridgeTab(title: "好友", art: HomeArt.tabFriends, selected: tab == .friends, slot: .friends, contentWidth: width) { tab = .friends }
-                BridgeTab(title: "我的", art: HomeArt.tabMe, selected: tab == .profile, slot: .profile, contentWidth: width) { tab = .profile }
+        // 底部 tab 下的渐变遮罩（与顶部 header 渐变方向相反：上透明 → 下页面底色）：
+        // tab 悬空处不再割裂，内容（文字/卡片）滚到 tab 下方时先渐隐进页面底色；首页 #F2F5F7，其余 tab 为 ShellTone.page。
+        let page = tab == .home ? QlutchTone.page : ShellTone.page
+        let fade = px(TabBarMetrics.footerFade)
+        let frameH = px(TabBarMetrics.frameHeight)
+        let solidStop = fade / max(fade + frameH + tabSafeBottom, 1)
+        return ZStack(alignment: .bottom) {
+            LinearGradient(
+                stops: [
+                    .init(color: page.opacity(0), location: 0),
+                    .init(color: page, location: min(max(solidStop, 0), 0.95)),
+                    .init(color: page, location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(maxWidth: .infinity)
+            .frame(height: fade + frameH + tabSafeBottom)
+            .allowsHitTesting(false)
+            ZStack(alignment: .top) {
+                ZStack(alignment: .topLeading) {
+                    RoundedRectangle(cornerRadius: px(TabBarMetrics.islandRadius))
+                        .fill(Color.white)
+                        .shadow(
+                            color: HomeTone.tabShadow,
+                            radius: px(TabBarMetrics.islandShadowRadius),
+                            x: 0,
+                            y: px(TabBarMetrics.islandShadowY)
+                        )
+                    BridgeTab(title: "首页", art: HomeArt.tabHome, selected: tab == .home, slot: .home, contentWidth: width) { tab = .home }
+                    BridgeTab(title: "Live", art: HomeArt.tabPractice, selected: tab == .live, slot: .practice, contentWidth: width) { tab = .live }
+                    BridgeTab(title: "知识包", art: HomeArt.tabPk, selected: tab == .packs, slot: .center, contentWidth: width) { tab = .packs }
+                    BridgeTab(title: "好友", art: HomeArt.tabFriends, selected: tab == .friends, slot: .friends, contentWidth: width) { tab = .friends }
+                    BridgeTab(title: "我的", art: HomeArt.tabMe, selected: tab == .profile, slot: .profile, contentWidth: width) { tab = .profile }
+                }
+                .padding(.horizontal, px(TabBarMetrics.islandX))
+                .padding(.top, px(TabBarMetrics.islandY))
+                .padding(.bottom, px(TabBarMetrics.componentBottom))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                TabBumpShadow(contentWidth: width)
+                TabCenterBump(contentWidth: width, selected: tab == .packs) { tab = .packs }
+                RoundedRectangle(cornerRadius: px(TabBarMetrics.markRadius))
+                    .fill(HomeTone.brand)
+                    .frame(width: px(TabBarMetrics.markWidth), height: px(TabBarMetrics.markHeight))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .offset(x: px(TabBarMetrics.markLeftFor(index)), y: -px(TabBarMetrics.markBottomInset))
+                    .allowsHitTesting(false)
             }
-            .padding(.horizontal, px(TabBarMetrics.islandX))
-            .padding(.top, px(TabBarMetrics.islandY))
-            .padding(.bottom, px(TabBarMetrics.componentBottom))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            TabBumpShadow(contentWidth: width)
-            TabCenterBump(contentWidth: width, selected: tab == .packs) { tab = .packs }
-            RoundedRectangle(cornerRadius: px(TabBarMetrics.markRadius))
-                .fill(HomeTone.brand)
-                .frame(width: px(TabBarMetrics.markWidth), height: px(TabBarMetrics.markHeight))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .offset(x: px(TabBarMetrics.markLeftFor(index)), y: -px(TabBarMetrics.markBottomInset))
-                .allowsHitTesting(false)
+            .frame(width: px(TabBarMetrics.frameWidth), height: frameH)
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, tabSafeBottom)
         }
-        .frame(width: px(TabBarMetrics.frameWidth), height: px(TabBarMetrics.frameHeight))
         .frame(maxWidth: .infinity)
-        .padding(.bottom, tabSafeBottom)
     }
 
 }
@@ -306,17 +411,27 @@ enum TabBarMetrics {
     static let bumpShadowY: CGFloat = 2
     static let bumpIcon: CGFloat = 49.6
     static let bumpIconTop: CGFloat = 8.8
+    /// 底部 tab 上方渐隐区高度（设计 px）：背景从透明渐变到当前页面底色，内容滚到悬空 tab 下方时渐隐，不再割裂。
+    static let footerFade: CGFloat = 32
     static let markWidth: CGFloat = 16
     static let markHeight: CGFloat = 2.4
     static let markRadius: CGFloat = 1.2
     static let markGap: CGFloat = 4
     static let source: CGFloat = 1024
-    static let glyphSize: [CGFloat] = [38.13, 47.47, 0, 46.93, 48.38]
-    static let glyphY: [CGFloat] = [8.53, 4, 0, 4.53, 3.41]
+    // 第 2 个（Live）为摇杆 3bca…（ink 528×774）：glyphSize/glyphY 按其 ink 反算，使可见 ink 高 = 第 1 个（首页）
+    // 的可见 ink 高（(924−100)×38.13/1024 = 30.683）→ 40.59×774/1024 = 30.680，ink 顶缘 7.30+125×40.59/1024 = 12.255（= 首页 12.254）。
+    static let glyphSize: [CGFloat] = [38.13, 40.59, 0, 46.93, 48.38]
+    static let glyphY: [CGFloat] = [8.53, 7.30, 0, 4.53, 3.41]
     // Exclusive pixel bounds of opaque ink (alpha > 16). Center is unused.
-    static let inkLeft: [CGFloat] = [82, 107, 0, 109, 173]
-    static let inkRight: [CGFloat] = [943, 916, 0, 917, 852]
-    static let inkBottom: [CGFloat] = [924, 842, 0, 841, 917]
+    static let inkLeft: [CGFloat] = [82, 248, 0, 109, 173]
+    static let inkTop: [CGFloat] = [100, 125, 0, 184, 108]
+    static let inkRight: [CGFloat] = [943, 776, 0, 917, 852]
+    static let inkBottom: [CGFloat] = [924, 899, 0, 841, 917]
+
+    /// 可见 ink 高度（island 设计 px）：第 1、2 个按同一高度对齐（摇杆 = 首页图标）。
+    static func visibleHeight(_ index: Int) -> CGFloat {
+        (inkBottom[index] - inkTop[index]) * glyphSize[index] / source
+    }
 
     static func scale(for contentWidth: CGFloat) -> CGFloat {
         let safe = contentWidth.isFinite && contentWidth > 0 ? contentWidth : designWidth

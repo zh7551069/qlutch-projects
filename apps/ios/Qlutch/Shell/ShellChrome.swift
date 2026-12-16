@@ -114,10 +114,17 @@ struct PendingSlot: View {
 
 struct ShellPrimaryButton: View {
     let label: String
+    var icon: AnyView? = nil
     let action: () -> Void
     @Environment(\.tabContentWidth) private var tabContentWidth
     var body: some View {
-        ActionButton(type: .Primary, label: label, scale: PublicScale.of(tabContentWidth), action: action)
+        if let icon {
+            ActionButton(type: .Primary, label: label, scale: PublicScale.of(tabContentWidth), action: action) {
+                icon
+            }
+        } else {
+            ActionButton(type: .Primary, label: label, scale: PublicScale.of(tabContentWidth), action: action)
+        }
     }
 }
 
@@ -142,8 +149,8 @@ struct ShellSearchField: View {
             onChange: { text = $0 },
             onClear: { text = "" },
             showClear: !text.isEmpty,
-            onDismiss: onDismiss,
-            scale: PublicScale.of(tabContentWidth)
+            scale: PublicScale.of(tabContentWidth),
+            onDismiss: onDismiss
         )
     }
 }
@@ -185,7 +192,7 @@ struct ShellKeyboard: View {
     private func key(_ label: String, alt: Bool = false, done: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
-                .font(qlutchFont("NotoSansSC-SemiBold", 14))
+                .font(qlutchFont("NotoSansSC-Medium", 14))
                 .foregroundStyle(done ? Color.white : ShellTone.ink)
                 .frame(minWidth: label.count > 1 ? 44 : 32, minHeight: 42)
                 .background(done ? ShellTone.brand : (alt ? ShellTone.keyAlt : Color.white))
@@ -211,7 +218,7 @@ struct ShellSheet<Content: View>: View {
             title: title.map { label in
                 AnyView(
                     Text(label)
-                        .font(qlutchFont("NotoSansSC-ExtraBold", titleSize))
+                        .font(qlutchFont("NotoSansSC-SemiBold", titleSize))
                         .foregroundStyle(ShellTone.ink)
                         .frame(maxWidth: .infinity, alignment: onClose == nil ? .center : .leading)
                 )
@@ -233,7 +240,7 @@ struct ShellActionMenu: View {
             ForEach(rows, id: \.self) { label in
                 Button { onPick(label) } label: {
                     HStack {
-                        Text(label).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
+                        Text(label).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(ShellTone.ink)
                         Spacer()
                         Text(menuMark(label)).foregroundStyle(ShellTone.muted)
                     }
@@ -276,7 +283,7 @@ struct PlusMenu: View {
                 Button { onPick(row.0) } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(row.0).font(qlutchFont("NotoSansSC-ExtraBold", 16)).foregroundStyle(ShellTone.ink)
+                            Text(row.0).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
                             if !row.1.isEmpty {
                                 Text(row.1).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                             }
@@ -304,7 +311,7 @@ struct FilterChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 4) {
-                Text(label).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.ink)
+                Text(label).font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(ShellTone.ink)
                 Text("▾").font(.system(size: 12)).foregroundStyle(ShellTone.muted)
             }
             .padding(.horizontal, 14)
@@ -317,23 +324,21 @@ struct FilterChip: View {
     }
 }
 
+/// Live 资源芯片：与首页一致的默认图标（ResourceChipKind.Live = 摇杆），不再用 fabGamepad 覆盖。
 struct LiveChip: View {
     let label: String
-    let art: String
     var action: () -> Void
     var body: some View {
-        ResourceChip(kind: .Live, value: label, action: action) {
-            ShellAsset(name: art)
-        }
+        ResourceChip(kind: .Live, value: label, action: action)
     }
 }
 
+/// 连续学习芯片（知识包首页）：图标与首页一致（火焰/灰火焰），右侧显示数字（默认 0），数据走本地连胜记录。
 struct CooldownChip: View {
+    var streak: Int = 0
     var body: some View {
-        ResourceChip(kind: .StreakZero, value: "", action: {}) {
-            ShellAsset(name: ShellArt.torch)
-        }
-        .accessibilityLabel("冷却")
+        ResourceChip(kind: streak > 0 ? .Streak : .StreakZero, value: "\(streak)", action: {})
+            .accessibilityLabel("冷却")
     }
 }
 
@@ -351,19 +356,40 @@ struct IconButton: View {
     }
 }
 
+/// 公共 FAB「+」尺寸（参考附件 4d1edb02 实测）：圆 Ø64，内部「+」可见 ink 24（占圆 37.5%）、笔画 2.8、圆头。
+enum PageFabSpec {
+    static let diameter: CGFloat = 64
+    static let plusInk: CGFloat = 24
+    static let plusStroke: CGFloat = 2.8
+}
+
+/// 右下角「+」圆形按钮（Ø64）：原用 28pt 字体字符「+」，字形 ink 仅约 13.5（占圆 22%），比附件明显偏小；
+/// 现按附件用两笔圆头线段绘制「+」：路径盒 = ink − 笔画（21.2），加两端半圆头后可见 ink 正好 24、笔画 2.8。
 struct PageFab: View {
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text("+")
-                .font(.system(size: 28))
-                .foregroundStyle(.white)
-                .frame(width: 56, height: 56)
-                .background(ShellTone.button)
-                .clipShape(Circle())
-                .shadow(color: Color.black.opacity(0.18), radius: 8, y: 4)
+            ZStack {
+                Circle().fill(ShellTone.button)
+                PageFabPlus()
+                    .stroke(Color.white, style: StrokeStyle(lineWidth: PageFabSpec.plusStroke, lineCap: .round))
+                    .frame(width: PageFabSpec.plusInk - PageFabSpec.plusStroke, height: PageFabSpec.plusInk - PageFabSpec.plusStroke)
+            }
+            .frame(width: PageFabSpec.diameter, height: PageFabSpec.diameter)
+            .shadow(color: Color.black.opacity(0.18), radius: 8, y: 4)
         }
         .buttonStyle(.plain)
+    }
+}
+
+private struct PageFabPlus: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        p.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        return p
     }
 }
 
@@ -389,7 +415,7 @@ struct ShellChoiceRow: View {
         Button(action: action) {
             HStack {
                 Text(title)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(selected ? ShellTone.brand : ShellTone.ink)
                 Spacer()
                 if selected { Text("●").font(.system(size: 12)).foregroundStyle(ShellTone.brand) }

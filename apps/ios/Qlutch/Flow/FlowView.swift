@@ -37,6 +37,7 @@ struct FlowView: View {
     @State private var busy = false
     @State private var sheet = ""
     @State private var captcha: CaptchaGate?
+    @State private var captchaLoading = false
     @State private var authTabWidths: [String: CGFloat] = [:]
     @State private var search = ""
     @State private var waitStart: Date?
@@ -96,7 +97,8 @@ struct FlowView: View {
                     onAccountExists: {
                         captcha = nil
                         mode = FlowLogic.purposeLogin
-                    }
+                    },
+                    onLoadingChange: { captchaLoading = $0 }
                 )
                 .ignoresSafeArea(.keyboard)
             }
@@ -160,17 +162,17 @@ struct FlowView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 358)
                     .padding(.top, 12)
-                Text("开始吧！").font(qlutchFont("NotoSansSC-ExtraBold", 32)).foregroundStyle(QlutchTone.ink).padding(.top, 20)
+                Text("开始吧！").font(qlutchFont("NotoSansSC-SemiBold", 32)).foregroundStyle(QlutchTone.ink).padding(.top, 20)
                 authTabs(login: login)
                     .padding(.top, 32)
                 Text(login ? "用手机号登录" : "用手机号注册")
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .padding(.top, 36)
                 PhoneField(region: region, hongKong: region == FlowLogic.regionHongKong, digits: $phone) {
                     search = ""; sheet = "region"
                 }
                 .padding(.top, 16)
-                PrimaryButton(label: "继续", enabled: FlowLogic.phoneContinueEnabled(phone) && !busy && captcha == nil) {
+                PrimaryButton(label: "继续", enabled: FlowLogic.phoneContinueEnabled(phone) && !busy && captcha == nil, loading: captchaLoading) {
                     guard FlowLogic.phoneContinueEnabled(phone), !busy, captcha == nil else { return }
                     captcha = CaptchaGate(purpose: mode, pushOtp: true)
                 }
@@ -203,7 +205,7 @@ struct FlowView: View {
             HStack { BackButton { back() }; Spacer() }.padding(.horizontal, 16).padding(.top, 16)
             VStack(spacing: 20) {
                 bundledImage("sms_send_on", UIScreen.main.bounds.width / 5, UIScreen.main.bounds.width / 5)
-                Text("查看你的短信").font(qlutchFont("NotoSansSC-ExtraBold", 32))
+                Text("查看你的短信").font(qlutchFont("NotoSansSC-SemiBold", 32))
                 ZStack {
                     OtpCells(code: code)
                     OtpCaptureField(code: $code, focused: otpFocused)
@@ -216,8 +218,8 @@ struct FlowView: View {
             .padding(.top, 88)
             Spacer()
             VStack(spacing: 16) {
-                PrimaryButton(label: "继续", enabled: FlowLogic.otpContinueEnabled(code) && !busy, action: verify)
-                SecondaryButton(label: "没有收到验证码", enabled: !busy && captcha == nil) {
+                PrimaryButton(label: "继续", enabled: FlowLogic.otpContinueEnabled(code) && !busy, loading: busy, action: verify)
+                SecondaryButton(label: "没有收到验证码", enabled: !busy && captcha == nil, loading: captchaLoading) {
                     guard !busy, captcha == nil else { return }
                     captcha = CaptchaGate(purpose: mode, pushOtp: false)
                 }
@@ -232,7 +234,7 @@ struct FlowView: View {
     private var noAccount: some View {
         VStack {
             Spacer()
-            Text("该手机号还没有账号").font(qlutchFont("NotoSansSC-ExtraBold", 22))
+            Text("该手机号还没有账号").font(qlutchFont("NotoSansSC-SemiBold", 22))
             Text("用 \(region) \(FlowLogic.formatPhone(region: region, digits: phone)) 创建账号，\n或换一种方式登录。")
                 .font(qlutchFont("NotoSansSC-Regular", 16))
                 .multilineTextAlignment(.center)
@@ -282,7 +284,7 @@ struct FlowView: View {
             zooSwiper
             VStack(spacing: 6) {
                 Text(FlowLogic.zooFaceLabel(avatarCenter))
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(QlutchTone.ink)
                 Text("左右滑动切换")
                     .font(qlutchFont("NotoSansSC-Regular", 13))
@@ -465,7 +467,7 @@ struct FlowView: View {
                 .background(QlutchTone.slot)
                 .clipShape(Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(qlutchFont("NotoSansSC-SemiBold", 16))
+                Text(title).font(qlutchFont("NotoSansSC-Medium", 16))
                 Text(body).font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(QlutchTone.slate)
             }
             Spacer()
@@ -482,7 +484,7 @@ struct FlowView: View {
             Spacer()
             bundledImage("perm_location", 358, 186)
             Text("定位只用来找附近的学校或同学")
-                .font(qlutchFont("NotoSansSC-SemiBold", FlowLogic.locationCaptionSize))
+                .font(qlutchFont("NotoSansSC-Medium", FlowLogic.locationCaptionSize))
                 .foregroundStyle(Color.black)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -514,7 +516,7 @@ struct FlowView: View {
                 .background(QlutchTone.slot)
                 .clipShape(Circle())
                 Text("拍摄教材或课件")
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(QlutchTone.ink)
             }
             .frame(width: 358, height: 190)
@@ -549,7 +551,7 @@ struct FlowView: View {
                             .background(QlutchTone.slot)
                             .clipShape(Circle())
                             VStack(spacing: 4) {
-                                Text("上传文件").font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(QlutchTone.ink)
+                                Text("上传文件").font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(QlutchTone.ink)
                                 Text("PDF、PPT、Word、图片或音频").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.footer)
                             }
                         }
@@ -637,7 +639,7 @@ struct FlowView: View {
                 ReadingStage()
                     .id(waitEntry)
                 Text(FlowLogic.waitFootnote)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(QlutchTone.slate)
                     .multilineTextAlignment(.center)
                     .frame(width: 358)
@@ -694,7 +696,7 @@ struct FlowView: View {
                     waitRetryable = false
                     waitMessage = ""
                     error = ""
-                case .err(_, let code, _):
+                case .err(_, let code, _, _):
                     error = FlowLogic.sourcePageError(code)
                 case .transport(let reason):
                     error = reason
@@ -714,7 +716,7 @@ struct FlowView: View {
                     HStack {
                         FlagMark(hongKong: choice.code == FlowLogic.regionHongKong, large: true)
                         VStack(alignment: .leading) {
-                            Text(choice.name).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(QlutchTone.ink)
+                            Text(choice.name).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(QlutchTone.ink)
                             Text(choice.code).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.slate)
                         }
                         Spacer()
@@ -734,7 +736,7 @@ struct FlowView: View {
             onClose: { sheet = "" },
             title: AnyView(
                 Text("选择环境")
-                    .font(qlutchFont("NotoSansSC-SemiBold", 17))
+                    .font(qlutchFont("NotoSansSC-Medium", 17))
                     .foregroundStyle(QlutchTone.ink)
                     .frame(maxWidth: .infinity, alignment: .center)
             )
@@ -761,7 +763,7 @@ struct FlowView: View {
                     sheet = ""
                 } label: {
                     HStack {
-                        Text(choice.label).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(QlutchTone.ink)
+                        Text(choice.label).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(QlutchTone.ink)
                         Spacer()
                         Image(systemName: locale == choice.locale ? "largecircle.fill.circle" : "circle")
                     }
@@ -799,7 +801,7 @@ struct FlowView: View {
     private func authTab(_ label: String, selected: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
-                .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                .font(qlutchFont("NotoSansSC-Medium", 16))
                 .foregroundStyle(selected ? QlutchTone.ink : QlutchTone.slate)
                 .padding(.horizontal, 22)
                 .frame(height: 40)
@@ -819,7 +821,7 @@ struct FlowView: View {
                     Image(uiImage: image).resizable().scaledToFit().frame(width: 20, height: 20)
                 }
                 Text(label)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                    .font(qlutchFont("NotoSansSC-Medium", 16))
                     .foregroundStyle(QlutchTone.ink)
             }
             .frame(maxWidth: .infinity)
@@ -911,6 +913,8 @@ struct FlowView: View {
                 case .ok(let session):
                     TopToastCenter.shared.show(TopToastLogic.loginSuccessToast())
                     bearer = session.access_token
+                    // 落盘登录会话（access 15 分钟 + refresh 30 天）：关掉 App 再开直接进首页，access 过期可自动刷新。
+                    AuthSession.shared.save(accessToken: session.access_token, refreshToken: session.refresh_token, expiresIn: TimeInterval(session.expires_in))
                     if session.next_step == FlowLogic.nextOnboarding {
                         Task {
                             let state = await api.onboarding(bearer: session.access_token)
@@ -923,7 +927,7 @@ struct FlowView: View {
                     } else {
                         follow(session.next_step)
                     }
-                case .err(_, let codeName, let message):
+                case .err(_, let codeName, let message, _):
                     if ["AUTH_OTP_INVALID", "AUTH_OTP_EXPIRED", "AUTH_OTP_MAX_ATTEMPTS"].contains(codeName) { code = "" }
                     present(code: codeName, message: message, transport: false)
                 case .transport:
@@ -946,7 +950,7 @@ struct FlowView: View {
                 } else {
                     push(FlowLogic.placeForOnboarding(state.current_step_id))
                 }
-            case .err(_, let code, let message):
+            case .err(_, let code, let message, _):
                 present(code: code, message: message, transport: false)
             case .transport:
                 present(code: "", message: "", transport: true)
@@ -1014,7 +1018,7 @@ struct FlowView: View {
     private func callError<T>(_ result: CallResult<T>) -> String {
         switch result {
         case .ok: return ""
-        case .err(_, let code, _): return code
+        case .err(_, let code, _, _): return code
         case .transport(let reason): return reason
         }
     }
@@ -1049,7 +1053,7 @@ struct FlowView: View {
                 switch outcome {
                 case .ok(let body):
                     applySkip(body.next_step)
-                case .err(_, let code, _):
+                case .err(_, let code, _, _):
                     busy = false
                     error = code
                 case .transport(let reason):
@@ -1070,7 +1074,7 @@ struct FlowView: View {
                     case .ok(let body):
                         stack = []
                         route = FlowLogic.placeForOnboarding(body.current_step_id)
-                    case .err(_, let code, _):
+                    case .err(_, let code, _, _):
                         error = code
                     case .transport(let reason):
                         error = reason
@@ -1201,7 +1205,7 @@ struct CaptchaGate: Identifiable {
 }
 
 struct AuthTabWidthKey: PreferenceKey {
-    static var defaultValue: [String: CGFloat] = [:]
+    static let defaultValue: [String: CGFloat] = [:]
     static func reduce(value: inout [String: CGFloat], nextValue: () -> [String: CGFloat]) {
         value.merge(nextValue(), uniquingKeysWith: { _, next in next })
     }

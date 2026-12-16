@@ -164,7 +164,7 @@ enum HomeRules {
             guard inviteVisible(remainingSeconds: item.remaining_seconds, expiresAt: item.expires_at, serverTime: snapshot.server_time) else { return nil }
             return InviteCard(name: item.initiator.display_name, title: item.title, fill: inviteFill(item.remaining_seconds), avatar: HomeArt.avatarAnan)
         }
-        let continues = snapshot.study_continue.items.map { ContinueCard(title: $0.title, activity: $0.activity_label ?? "", percent: min(100, max(0, $0.progress_percent)), state: $0.crystal_state, image: HomeArt.crystalQuantum) }
+        let continues = snapshot.study_continue.items.map { ContinueCard(title: $0.title, activity: $0.activity_label ?? "", percent: min(100, max(0, $0.progress_percent)), state: $0.crystal_state, image: HomeArt.crystalQuantum, packId: $0.pack_id) }
         let pk = snapshot.friend_pk.items.map { PkCard(name: $0.peer.display_name, title: $0.title, avatar: HomeArt.avatarLin) }
         let recent = snapshot.friends_recent.items.map { RecentCard(title: $0.title, name: $0.peer.display_name, percent: min(100, max(0, $0.progress_percent ?? 0)), avatar: HomeArt.avatarZhou) }
         let progressByPack = snapshot.study_continue.items.reduce(into: [String: Int]()) { map, item in
@@ -308,6 +308,8 @@ struct ContinueCard: Identifiable {
     var percent: Int
     var state: String?
     var image: String
+    /// 来源知识包 id：选择课程弹框「继续学」卡片点击后据此打开对应知识包。
+    var packId: String = ""
 }
 
 struct InviteCard: Identifiable {
@@ -384,7 +386,8 @@ enum HomeArt {
     static let wave = "46b9320985fcb6fcbbbf5ebec6fa4f2a72462157"
     static let pkChat = "7a451af7829688c7143ffb75b1d164f195866f96"
     static let tabHome = "8ea0508bbe1f6e1f0647d5777ed87cb5667e5d53"
-    static let tabPractice = "acca67e209a08a73d66cb1e2a49bbda6db496dd9"
+    /// 底部 Tab 第二个（Live）：摇杆图标（3bca…，与首页/知识包卡的摇杆同一张；原刷题书本图标 acca… 已替换）。
+    static let tabPractice = "3bca0c12ba8e9ac14cd1b9e2518ab589e3ad942a"
     static let tabPk = "49de48c16b816206a89237b46541430db82d6b7e"
     static let tabFriends = "c8db8e573889665fad2420d3a6588512bfea8498"
     static let tabMe = "464f6ee06cbf30d6aca59a0926319f0b390af797"

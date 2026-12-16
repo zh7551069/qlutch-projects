@@ -1,0 +1,342 @@
+[#root]
+[frame w=390px] h=875px] left=5160px] top=0px] gap=12px] itemsS COL abs]
+  [text] «12 编辑资料-国家» F=medium 16px] rgb(124,132,144)] rgb(124,132,144) lh= trk=
+    [span]
+  [frame w=390px] h=844px] bg=rgb(246,248,255)]
+    [frame w=390px] h=47px] left=0px] top=0px] justifyB abs]
+      [text] «9:41» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=18px] trk=-0.02em]
+        [span]
+      [frame h=18px] gap=6px] itemsC]
+        [frame w=17px] h=12px]]
+          [svg]
+            [img] img=svgs/xeligq.svg
+          [svg]
+            [img] img=svgs/vbbn9w.svg
+          [svg]
+            [img] img=svgs/1njru5x.svg
+          [svg]
+            [img] img=svgs/uaxiz4.svg
+        [frame w=16px] h=12px]]
+          [svg]
+            [img] img=svgs/5ygiof.svg
+          [svg]
+            [img] img=svgs/yj77lt.svg
+          [svg]
+            [img] img=svgs/oxkd7f.svg
+          [svg]
+            [img] img=svgs/tafpvj.svg
+        [frame w=25px] h=12px]]
+          [svg]
+            [img] img=svgs/60xsyh.svg
+          [svg]
+            [img] img=svgs/3zq76w.svg
+          [svg]
+            [img] img=svgs/bg70cq.svg
+    [frame w=390px] h=695px] left=0px] top=47px] abs]
+      [frame w=390px] h=56px] left=0px] top=0px] abs]
+        [frame w=40px] h=40px] left=16px] top=8px] abs r=20 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=11px] top=11px] abs]
+            [svg]
+              [img] img=svgs/1h1f4sz.svg
+        [text w=390px] left=0px] top=17px] abs] «编辑资料» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+      [frame w=390px] h=126px] left=0px] top=56px] abs]
+        [frame w=96px] h=96px] left=147px] top=12px] abs r=48 bg=rgb(238,241,248)]
+          [frame w=96px] h=96px] left=0px] top=0px] abs]
+        [frame w=32px] h=32px] left=219px] top=78px] abs r=16 bg=rgb(255,255,255) shadow=0 2px 8px 0 rgba(15,23,42,0.08),inset 0 0 0 1.5px rgb(228,232,245)]
+          [frame w=16px] h=16px] left=8px] top=8px] abs]
+            [svg]
+              [img] img=svgs/bjg7xg.svg
+            [svg]
+              [img] img=svgs/20ixye.svg
+            [svg]
+              [img] img=svgs/bjg7xg.svg
+      [frame w=358px] h=194px] left=16px] top=182px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=358px] h=65px] left=0px] top=0px] abs]
+          [frame w=36px] h=36px] left=16px] top=14px] abs r=18 bg=rgb(244,246,251)]
+            [frame w=18px] h=18px] left=9px] top=9px] abs]
+              [svg]
+                [img] img=svgs/173lyn7.svg
+              [svg]
+                [img] img=svgs/127hru7.svg
+          [text w=80px] left=64px] top=21px] abs] «姓名» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [text w=120px] left=190px] top=26px] abs] «林小夏» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+            [span]
+          [frame w=16px] h=16px] left=326px] top=24px] abs]
+            [svg]
+              [img] img=svgs/ygzdsd.svg
+        [frame w=358px] h=65px] left=0px] top=65px] abs]
+          [frame w=36px] h=36px] left=16px] top=14px] abs r=18 bg=rgb(244,246,251)]
+            [frame w=18px] h=18px] left=9px] top=9px] abs]
+              [svg]
+                [img] img=svgs/4z6k4a.svg
+              [svg]
+                [img] img=svgs/9057kc.svg
+              [svg]
+                [img] img=svgs/8lh1cw.svg
+              [svg]
+                [img] img=svgs/1o5svx3.svg
+              [svg]
+                [img] img=svgs/8lh1cw.svg
+              [svg]
+                [img] img=svgs/e6vv2m.svg
+              [svg]
+                [img] img=svgs/1hu5vno.svg
+              [svg]
+                [img] img=svgs/e6vv2m.svg
+          [text w=80px] left=64px] top=21px] abs] «年龄» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [text w=120px] left=190px] top=26px] abs] «16» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+            [span]
+          [frame w=16px] h=16px] left=326px] top=24px] abs]
+            [svg]
+              [img] img=svgs/ygzdsd.svg
+        [frame w=358px] h=64px] left=0px] top=130px] abs]
+          [frame w=36px] h=36px] left=16px] top=14px] abs]
+          [text w=80px] left=64px] top=21px] abs] «国家» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [text w=120px] left=190px] top=26px] abs] «中国香港» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+            [span]
+          [frame w=16px] h=16px] left=326px] top=24px] abs]
+            [svg]
+              [img] img=svgs/ygzdsd.svg
+      [frame w=358px] h=129px] left=16px] top=390px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=358px] h=65px] left=0px] top=0px] abs]
+          [frame w=36px] h=36px] left=16px] top=14px] abs r=18 bg=rgb(244,246,251)]
+            [frame w=18px] h=18px] left=9px] top=9px] abs]
+              [svg]
+                [img] img=svgs/a2byt0.svg
+              [svg]
+                [img] img=svgs/1jyxxqd.svg
+              [svg]
+                [img] img=svgs/1tva2ry.svg
+          [text w=80px] left=64px] top=21px] abs] «学校» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [text w=120px] left=190px] top=26px] abs] «星河中学» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+            [span]
+          [frame w=16px] h=16px] left=326px] top=24px] abs]
+            [svg]
+              [img] img=svgs/8c3c90.svg
+        [frame w=358px] h=64px] left=0px] top=65px] abs]
+          [frame w=36px] h=36px] left=16px] top=14px] abs r=18 bg=rgb(244,246,251)]
+            [frame w=18px] h=18px] left=9px] top=9px] abs]
+              [svg]
+                [img] img=svgs/a2byt0.svg
+              [svg]
+                [img] img=svgs/1jyxxqd.svg
+              [svg]
+                [img] img=svgs/1tva2ry.svg
+          [text w=80px] left=64px] top=21px] abs] «年级» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [text w=120px] left=190px] top=26px] abs] «十年级（15-16 岁）» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+            [span]
+          [frame w=16px] h=16px] left=326px] top=24px] abs]
+            [svg]
+              [img] img=svgs/8c3c90.svg
+      [frame w=326px] h=48px] left=32px] top=534px] abs r=24 bg=rgb(255,255,255) shadow=inset 0 0 0 1.5px rgb(228,232,245)]
+        [text w=326px] left=0px] top=13px] abs] «移除教育信息» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+      [frame w=358px] h=66px] left=16px] top=590px] abs]
+        [frame w=24px] h=24px] left=16px] top=16px] abs]
+          [svg]
+            [img] img=svgs/szk61w.svg
+          [svg]
+            [img] img=svgs/8vcfam.svg
+        [text w=180px] left=52px] top=17px] abs] «私密主页» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=14px] abs r=14 bg=rgb(228,232,245)]
+          [frame w=24px] h=24px] left=2px] top=2px] abs r=12 bg=rgb(255,255,255) shadow=0 1px 3px 0 rgba(15,23,42,0.16)]
+    [frame w=390px] h=81.6px] left=0px] top=742px] abs]
+      [frame w=390px] h=81.6px] left=0px] top=0px] abs]
+        [frame w=358px] h=54.4px] left=16px] top=14.4px] gap=33.7px] itemsC abs bg=rgb(255,255,255) shadow=inset 0 0 0 1px rgb(228,232,245)]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=38.13px] h=38.13px] left=-4.67px] top=8.53px] abs]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=47.47px] h=47.47px] left=-9.33px] top=4px] abs]
+          [frame w=50.8px] h=54.4px] itemsS COL]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=46.93px] h=46.93px] left=-9.07px] top=4.53px] abs]
+          [frame w=28.8px] h=54.4px] itemsS COL]
+            [frame w=28.8px] h=28.8px] left=0px] top=12.8px] abs]
+              [frame w=48.38px] h=48.38px] left=-9.79px] top=-9.39px] abs]
+        [svg]
+          [img] img=svgs/d2j6h4.svg
+        [frame w=49.6px] h=49.6px] left=170.2px] top=10.4px] abs]
+      [div bg=rgb(108,92,231)]
+    [frame w=390px] h=844px] left=0px] top=0px] abs]
+    [frame w=390px] h=792px] left=0px] top=52px] abs bg=rgb(255,255,255)]
+      [frame w=350px] h=44px] left=20px] top=16px] abs]
+      [text w=350px] left=20px] top=27px] abs] «国家» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+        [span]
+      [frame w=40px] h=40px] left=330px] top=18px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=11px] top=11px] abs]
+          [svg]
+            [img] img=svgs/101xbff.svg
+          [svg]
+            [img] img=svgs/1q27tvf.svg
+      [frame w=350px] h=44px] left=20px] top=72px] abs r=22 bg=rgb(255,255,255) shadow=inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=16px] h=16px] left=16px] top=14px] abs]
+          [svg]
+            [img] img=svgs/zuyl9m.svg
+          [svg]
+            [img] img=svgs/1jhz3nj.svg
+        [text w=294px] left=40px] top=12px] abs] «搜索国家或代码» F=normal 14px] rgb(146,152,188)] rgb(146,152,188) lh=20px] trk=
+          [span]
+      [frame w=350px] h=640px] left=20px] top=128px] abs]
+        [frame w=350px] h=66px] left=0px] top=0px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇦🇫» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «阿富汗» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=66px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇦🇱» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «阿尔巴尼亚» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=132px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇩🇿» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «阿尔及利亚» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=198px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇦🇩» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «安道尔» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=264px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇦🇴» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «安哥拉» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=330px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇦🇷» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «阿根廷» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=396px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇦🇲» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «亚美尼亚» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=462px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇦🇺» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «澳大利亚» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=528px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇦🇹» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «奥地利» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=594px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇦🇿» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «阿塞拜疆» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=660px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇧🇸» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «巴哈马» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=726px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇧🇭» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «巴林» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=792px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇧🇩» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «孟加拉国» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=858px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇧🇪» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «比利时» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=924px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇧🇷» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «巴西» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=990px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇨🇦» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «加拿大» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=1056px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇨🇳» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «中国» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=1122px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇭🇰» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «中国香港» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=1188px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇲🇴» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «中国澳门» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=1254px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇹🇼» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «中国台湾» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=1320px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇫🇷» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «法国» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=1386px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇩🇪» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «德国» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=1452px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇯🇵» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «日本» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=1518px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇰🇷» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «韩国» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=1584px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇺🇸» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «美国» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]
+        [frame w=350px] h=66px] left=0px] top=1650px] abs]
+          [text w=36px] left=4px] top=20px] abs] «🇬🇧» F=normal 26px] rgb(32,36,74)] rgb(32,36,74) lh=26px] trk=
+            [span]
+          [text w=292px] left=50px] top=22px] abs] «英国» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+            [span]
+          [frame w=350px] h=1px] left=0px] top=65px] abs bg=rgb(228,232,245)]

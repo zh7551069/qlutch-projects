@@ -3,7 +3,7 @@ import SwiftUI
 private enum ShellPackTab { case mine, publicTab }
 private enum PackOverlay { case none, search, menu, edit, share, move, copyPack, archive, plus, level, subject, school }
 
-private struct DemoDeck: Identifiable {
+struct DemoDeck: Identifiable {
     var id: String { packId ?? title }
     let title: String
     let sheets: String
@@ -27,6 +27,20 @@ struct PackHomePage: View {
     var accessToken: String = ""
     var onLive: () -> Void
     var onOpenPack: (String) -> Void
+
+    init(accessToken: String = "", onLive: @escaping () -> Void, onOpenPack: @escaping (String) -> Void) {
+        self.accessToken = accessToken
+        self.onLive = onLive
+        self.onOpenPack = onOpenPack
+        // 切 tab 回来页面会被重建：先用进程内缓存同步回填上次列表（不再弹骨架屏），同时在后台照常发请求静态刷新。
+        let cached = ShellCache.shared.packs(for: accessToken)
+        _loadedMine = State(initialValue: cached?.mine ?? [])
+        _publicRows = State(initialValue: cached?.publicRows ?? [])
+        _officialRows = State(initialValue: cached?.officialRows ?? [])
+        _filters = State(initialValue: cached?.filters)
+        _initialLoading = State(initialValue: cached == nil)
+    }
+
     @State private var tab = ShellPackTab.mine
     @State private var overlay = PackOverlay.none
     @State private var query = ""
@@ -45,6 +59,9 @@ struct PackHomePage: View {
         TopToastCenter.shared.showCapsule(text)
     }
 
+    @State private var streak = 0
+    // 仅首次加载（无缓存）时页签下的内容区用骨架占位。
+    @State private var initialLoading = true
     @State private var loadedMine: [DemoDeck] = []
     @State private var publicRows: [DemoDeck] = []
     @State private var officialRows: [DemoDeck] = []
@@ -63,7 +80,9 @@ struct PackHomePage: View {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                     tabs
-                    if tab == .mine {
+                    if initialLoading {
+                        PackHomeSkeleton(mineTab: tab == .mine)
+                    } else if tab == .mine {
                         let shown = loadedMine.filter { query.isEmpty || overlay != .search || $0.title.localizedCaseInsensitiveContains(query) }
                         ForEach(shown) { deck in minePackRow(deck) }
                     } else {
@@ -72,6 +91,12 @@ struct PackHomePage: View {
                 }
                 .padding(.bottom, tab == .mine ? 180 : 120)
             }
+            // 顶部标题栏 + 资源芯片（火焰/摇杆）固定在顶部，不随页面滚动；背景为渐变透明（顶部实色→底部透明）。
+            header
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 10)
+                .background(LinearGradient(colors: [ShellTone.page, ShellTone.page.opacity(0)], startPoint: .top, endPoint: .bottom))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             if tab == .mine && overlay != .search {
                 PageFab { open(.plus) }.padding(.trailing, 16).padding(.bottom, 120)
             }
@@ -79,13 +104,17 @@ struct PackHomePage: View {
             if !notice.isEmpty { PendingToast(message: notice).padding(.bottom, 130) }
         }
         .task(id: "\(accessToken)|\(levelId)|\(subjectId)|\(schoolId)") { await reload() }
+        .task(id: accessToken) { streak = SavedStreak.read(accessToken: accessToken) }
     }
 
     private func pending() { raise(ShellCopy.notStarted)}
     private func open(_ next: PackOverlay) { raise(""); overlay = next }
 
     private func reload() async {
-        guard !accessToken.isEmpty else { return }
+        guard !accessToken.isEmpty else {
+            initialLoading = false
+            return
+        }
         let mine = await ShellRemote.mine(bearer: accessToken)
         let publicList = await ShellRemote.publicCatalog(bearer: accessToken, levelId: levelId, subjectId: subjectId, schoolId: schoolId)
         let official = await ShellRemote.official(bearer: accessToken)
@@ -94,6 +123,11 @@ struct PackHomePage: View {
         if publicList.ok { publicRows = (publicList.value ?? []).map(deckOf) } else { raise(publicList.message)}
         if official.ok { officialRows = (official.value ?? []).map(deckOf) } else { raise(official.message)}
         if filterLoad.ok { filters = filterLoad.value }
+        // 只缓存默认筛选（无筛选）下的列表：切 tab 回来筛选条件会重置为默认，避免先闪出筛选后的旧列表。
+        if levelId.isEmpty && subjectId.isEmpty && schoolId.isEmpty {
+            ShellCache.shared.storePacks(accessToken, PackCache(mine: loadedMine, publicRows: publicRows, officialRows: officialRows, filters: filters))
+        }
+        initialLoading = false
     }
 
     private func submit<T: Encodable & Sendable>(_ path: String, _ body: T, method: String = "POST") async {
@@ -120,10 +154,10 @@ struct PackHomePage: View {
         } else {
             HStack {
                 Text(subject == "生物" && tab == .publicTab ? "生物" : ShellCopy.packTitle)
-                    .font(qlutchFont("NotoSansSC-ExtraBold", 26)).foregroundStyle(ShellTone.ink)
+                    .font(qlutchFont("NotoSansSC-SemiBold", 26)).foregroundStyle(ShellTone.ink)
                 Spacer()
-                CooldownChip()
-                LiveChip(label: "Live", art: HomeArt.fabGamepad, action: onLive)
+                CooldownChip(streak: streak)
+                LiveChip(label: "Live", action: onLive)
                 IconButton(mark: "⌕") {
                     if tab == .mine { keyboard = true; open(.search) } else { raise(ShellCopy.pending)}
                 }
@@ -144,7 +178,7 @@ struct PackHomePage: View {
     private func tabLabel(_ label: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 6) {
-                Text(label).font(qlutchFont("NotoSansSC-ExtraBold", 16)).foregroundStyle(on ? ShellTone.ink : ShellTone.muted)
+                Text(label).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(on ? ShellTone.ink : ShellTone.muted)
                 Capsule().fill(ShellTone.brand).frame(width: on ? 28 : 0, height: 3)
             }
         }.buttonStyle(.plain)
@@ -162,11 +196,18 @@ struct PackHomePage: View {
             onOpen: {
                 if ShellRules.canOpenPack(deck.packId), let id = deck.packId { onOpenPack(id) }
             },
-            onMenu: {
+            // ⋮ 弹框在公共 PublicKnowledgePack 内部（编辑/分享/移动/复制/归档），这里只接选中项 → 打开对应面板。
+            onMenuAction: { action in
                 selectedId = deck.packId ?? ""
                 editName = deck.title
                 copyName = ShellRules.copyTitle(deck.title)
-                open(.menu)
+                switch action {
+                case .edit: open(.edit)
+                case .share: open(.share)
+                case .move: open(.move)
+                case .duplicate: open(.copyPack)
+                case .archive: open(.archive)
+                }
             }
         )
         .padding(.horizontal, 16)
@@ -177,7 +218,7 @@ struct PackHomePage: View {
         HStack {
             RoundedRectangle(cornerRadius: 6).fill(deck.bar).frame(width: 6, height: 46)
             VStack(alignment: .leading, spacing: 4) {
-                Text(deck.title).font(qlutchFont("NotoSansSC-ExtraBold", 16)).foregroundStyle(ShellTone.ink)
+                Text(deck.title).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
                 Text(deck.sheets).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
             }
             Spacer()
@@ -206,7 +247,7 @@ struct PackHomePage: View {
             filterRow
             ForEach(publicRows) { deck in deckRow(deck) }
             if !subject.isEmpty {
-                Text("官方知识包").font(qlutchFont("NotoSansSC-ExtraBold", 16)).padding(.horizontal, 16).padding(.top, 8)
+                Text("官方知识包").font(qlutchFont("NotoSansSC-SemiBold", 16)).padding(.horizontal, 16).padding(.top, 8)
                 ForEach(officialRows.filter { $0.badges.isEmpty || $0.badges.contains(subject) }) { deck in deckRow(deck) }
             }
         }
@@ -227,10 +268,10 @@ struct PackHomePage: View {
                 FilterChip(label: "科目") { open(.subject) }
                 FilterChip(label: "学校") { open(.school) }
             }.padding(.horizontal, 16)
-            Text("官方知识包").font(qlutchFont("NotoSansSC-ExtraBold", 16)).padding(.horizontal, 16)
+            Text("官方知识包").font(qlutchFont("NotoSansSC-SemiBold", 16)).padding(.horizontal, 16)
             ForEach(officialRows) { deck in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(deck.title).font(qlutchFont("NotoSansSC-ExtraBold", 16))
+                    Text(deck.title).font(qlutchFont("NotoSansSC-SemiBold", 16))
                     Text(deck.sheets).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                     HStack {
                         ForEach(deck.badges, id: \.self) { badge($0) }
@@ -244,7 +285,7 @@ struct PackHomePage: View {
     }
 
     private func badge(_ text: String) -> some View {
-        Text(text).font(qlutchFont("NotoSansSC-SemiBold", 12)).foregroundStyle(ShellTone.brand)
+        Text(text).font(qlutchFont("NotoSansSC-Medium", 12)).foregroundStyle(ShellTone.brand)
             .padding(.horizontal, 8).padding(.vertical, 4).background(ShellTone.mint).clipShape(Capsule())
     }
 
@@ -300,9 +341,9 @@ struct PackHomePage: View {
     private var editSheet: some View {
         let swatches: [Color] = [ShellTone.greenBar, ShellTone.brand, .blue, .orange, .pink, ShellTone.ink]
         return ShellSheet(onDismiss: { open(.none) }, onClose: { open(.none) }, title: "编辑知识包") {
-            Text("知识包名称").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
+            Text("知识包名称").font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.muted)
             ShellSearchField(placeholder: "知识包名称", text: $editName)
-            Text("颜色").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
+            Text("颜色").font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.muted)
             HStack {
                 ForEach(Array(swatches.enumerated()), id: \.offset) { index, tint in
                     Button { editColor = index } label: {
@@ -320,39 +361,15 @@ struct PackHomePage: View {
     }
 
     private var shareSheet: some View {
-        ShellSheet(tall: true, onDismiss: { open(.none) }, onClose: { open(.none) }, title: "分享知识包") {
-            Text("金字塔原理").font(qlutchFont("NotoSansSC-ExtraBold", 16))
-            Text("71 张").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
-            Text("分享时允许编辑").font(qlutchFont("NotoSansSC-SemiBold", 15))
-            HStack {
-                ForEach(["复制链接", "显示二维码", "发消息", "分享到…"], id: \.self) { label in
-                    Button(label) {
-                        guard ShellRules.canOpenPack(selectedId) else { return }
-                        Task { await submit("/v1/knowledge/packs/\(selectedId)/shares", KnowledgePackShareRequest(permission: allowEdit ? "edit" : "view")) }
-                    }.font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.brand).buttonStyle(.plain)
-                    if label != "分享到…" { Spacer() }
-                }
-            }
-            Text("搜索好友或群组").foregroundStyle(ShellTone.muted)
-            Text("好友").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
-            sharePerson("林小夏", "")
-            sharePerson("阿哲", "")
-            Text("通讯录").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
-            sharePerson("小周", "7 位共同好友")
-            sharePerson("陈默", "")
-        }
-    }
-
-    private func sharePerson(_ name: String, _ sub: String) -> some View {
-        HStack {
-            Text(String(name.prefix(1))).frame(width: 40, height: 40).background(ShellTone.chip).clipShape(Circle())
-            VStack(alignment: .leading) {
-                Text(name).font(qlutchFont("NotoSansSC-ExtraBold", 15))
-                if !sub.isEmpty { Text(sub).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted) }
-            }
-            Spacer()
-            Button("分享") { pending() }.foregroundStyle(ShellTone.brand).buttonStyle(.plain)
-        }.frame(height: 56)
+        let deck = loadedMine.first { $0.packId == selectedId }
+        return SharePackSheet(
+            request: SharePackRequest(
+                title: deck?.title ?? "金字塔原理",
+                sheets: deck?.sheets ?? "71 张卡片",
+                packId: selectedId
+            ),
+            onClose: { open(.none) }
+        )
     }
 
     private var moveSheet: some View {
@@ -363,7 +380,7 @@ struct PackHomePage: View {
                     guard let target = deck.packId else { return }
                     Task { await submit("/v1/knowledge/packs/\(selectedId)/moves", KnowledgePackMoveRequest(target_pack_id: target)) }
                 }
-                .font(qlutchFont("NotoSansSC-SemiBold", 16)).frame(maxWidth: .infinity, alignment: .leading).buttonStyle(.plain)
+                .font(qlutchFont("NotoSansSC-Medium", 16)).frame(maxWidth: .infinity, alignment: .leading).buttonStyle(.plain)
             }
         }
     }
@@ -372,9 +389,9 @@ struct PackHomePage: View {
         ShellSheet(onDismiss: { open(.none) }, onClose: { open(.none) }, title: "复制知识包") {
             HStack(spacing: 0) {
                 Text("在：").foregroundStyle(ShellTone.muted)
-                Text(ShellCopy.mineTab).font(qlutchFont("NotoSansSC-ExtraBold", 15))
+                Text(ShellCopy.mineTab).font(qlutchFont("NotoSansSC-SemiBold", 15))
             }
-            Text("知识包名称").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
+            Text("知识包名称").font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.muted)
             ShellSearchField(placeholder: "知识包名称", text: $copyName)
             ShellPrimaryButton(label: "复制知识包") {
                 guard ShellRules.canOpenPack(selectedId) else { return }
@@ -385,7 +402,7 @@ struct PackHomePage: View {
 
     private var archiveSheet: some View {
         ShellSheet(onDismiss: { open(.none) }) {
-            Text("归档「金字塔原理」？").font(qlutchFont("NotoSansSC-ExtraBold", 18)).frame(maxWidth: .infinity).multilineTextAlignment(.center)
+            Text("归档「金字塔原理」？").font(qlutchFont("NotoSansSC-SemiBold", 18)).frame(maxWidth: .infinity).multilineTextAlignment(.center)
             Text("之后不会再给你抽这组题").font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(ShellTone.muted).frame(maxWidth: .infinity).multilineTextAlignment(.center)
             ShellPrimaryButton(label: "归档") {
                 guard ShellRules.canOpenPack(selectedId) else { return }
@@ -414,15 +431,15 @@ struct PackHomePage: View {
                     open(.none)
                 } label: {
                     HStack(alignment: .center) {
-                        Text(String(row.name.prefix(1))).font(qlutchFont("NotoSansSC-ExtraBold", 18)).foregroundStyle(.white)
+                        Text(String(row.name.prefix(1))).font(qlutchFont("NotoSansSC-SemiBold", 18)).foregroundStyle(.white)
                             .frame(width: 44, height: 44).background(ShellTone.brand).clipShape(RoundedRectangle(cornerRadius: 10))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(row.name).font(qlutchFont("NotoSansSC-ExtraBold", 15)).foregroundStyle(ShellTone.ink)
+                            Text(row.name).font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
                             if let street = row.street, !street.isEmpty {
                                 Text(street).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
                             }
                             if let mates = classmateLabel(row.classmate_count) {
-                                Text(mates).font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.classmate)
+                                Text(mates).font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.classmate)
                             }
                         }
                         Spacer()

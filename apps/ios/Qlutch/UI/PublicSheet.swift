@@ -141,6 +141,8 @@ struct PublicSheet<Content: View>: View {
     var minHeight: CGFloat? = nil
     /// Optional ceiling (e.g. 80% screen). Caps below the normal canvas max.
     var heightCap: CGFloat? = nil
+    /// Optional horizontal padding override for full-bleed content (design pt, scaled here). Nil keeps the design padX.
+    var horizontalPadding: CGFloat? = nil
     @ViewBuilder var content: () -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var origin: Date? = nil
@@ -231,14 +233,19 @@ struct PublicSheet<Content: View>: View {
                 ZStack(alignment: .topLeading) {
                     if let title {
                         title
-                            .padding(.trailing, onClose == nil ? 0 : PublicSheetSpec.close * scale)
+                            // 标题始终居中于弹层几何中心，不受右侧关闭/左侧返回按钮占位影响。
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     if let onClose {
                         CircleIconButton(scale: scale, action: onClose) {
                             CircleIconMark(kind: .Close)
                         }
-                        .offset(x: PublicSheetSpec.closeLeft * scale, y: PublicSheetSpec.closeTop * scale)
+                        // 关闭按钮始终距弹层右边缘 padX（与距上边缘 padTop + closeTop 相等）；
+                        // 内容横向内边距被改小（通栏）时相应右移补偿。
+                        .offset(
+                            x: (PublicSheetSpec.width - PublicSheetSpec.padX - PublicSheetSpec.close - (horizontalPadding ?? PublicSheetSpec.padX)) * scale,
+                            y: PublicSheetSpec.closeTop * scale
+                        )
                     }
                 }
                 .frame(height: PublicSheetSpec.header * scale)
@@ -264,7 +271,7 @@ struct PublicSheet<Content: View>: View {
             }
         }
         .padding(.top, PublicSheetSpec.padTop * scale)
-        .padding(.horizontal, PublicSheetSpec.padX * scale)
+        .padding(.horizontal, (horizontalPadding ?? PublicSheetSpec.padX) * scale)
         .padding(.bottom, PublicSheetSpec.padBottom * scale)
     }
 
@@ -279,16 +286,45 @@ struct PublicSheet<Content: View>: View {
 }
 
 private struct PublicSheetHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
+    static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 private struct PublicSheetContentHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
+    static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 private struct PublicSheetFooterHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
+    static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// 添加表情半屏弹框（复用 PublicSheet）：横排可选表情，点选回传 onPick。
+struct MomentReactionSheet: View {
+    let reactions: [PublicRaster]
+    let onDismiss: () -> Void
+    let onPick: (PublicRaster) -> Void
+    var scale: CGFloat = 1
+
+    var body: some View {
+        PublicSheet(
+            onDismiss: onDismiss,
+            title: AnyView(Text("添加表情").font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(PublicTone.ink))
+        ) {
+            HStack(spacing: 12 * scale) {
+                ForEach(reactions, id: \.self) { asset in
+                    PublicRasterImage(asset: asset)
+                        .frame(width: 32 * scale, height: 32 * scale)
+                        .frame(width: 48 * scale, height: 48 * scale)
+                        .background(PublicTone.white, in: Capsule())
+                        .overlay(Capsule().stroke(PublicTone.line, lineWidth: 1.5))
+                        .contentShape(Capsule())
+                        .onTapGesture { onPick(asset) }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+    }
 }

@@ -102,7 +102,7 @@ struct GroupedListRow<Icon: View>: View {
                 }
                 VStack(alignment: .leading, spacing: 2 * scale) {
                     Text(title)
-                        .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                        .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
                         .foregroundStyle(PublicTone.ink)
                         .lineLimit(1)
                         .frame(height: 22 * scale, alignment: .center)

@@ -159,9 +159,18 @@ enum PracticeRemote {
         return .success(value)
     }
 
+    /// 带登录会话：bearer 换成当前有效 access token；401 AUTH_EXPIRED 时用 refresh_token 刷新并重试一次。
     private static func send(_ method: String, _ path: String, _ body: Data?, _ bearer: String, _ idempotencyKey: String?) async -> PracticeHTTP? {
         let root = ApiConfig.baseURL.absoluteString.hasSuffix("/") ? String(ApiConfig.baseURL.absoluteString.dropLast()) : ApiConfig.baseURL.absoluteString
         guard let url = URL(string: root + path) else { return nil }
+        let token = await AuthSession.shared.validBearer(bearer)
+        guard let first = await sendOnce(method, url, body: body, bearer: token, idempotencyKey: idempotencyKey) else { return nil }
+        if first.status != 401 || !(String(data: first.data, encoding: .utf8) ?? "").contains("AUTH_EXPIRED") { return first }
+        guard let fresh = await AuthSession.shared.refresh(stale: token) else { return first }
+        return await sendOnce(method, url, body: body, bearer: fresh, idempotencyKey: idempotencyKey) ?? first
+    }
+
+    private static func sendOnce(_ method: String, _ url: URL, body: Data?, bearer: String, idempotencyKey: String?) async -> PracticeHTTP? {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -371,7 +380,7 @@ struct PracticeFlow: View {
     private var failedPage: some View {
         VStack(alignment: .leading) {
             back
-            Text(failure).font(qlutchFont("NotoSansSC-SemiBold", 18)).padding(.top, 28)
+            Text(failure).font(qlutchFont("NotoSansSC-Medium", 18)).padding(.top, 28)
             Spacer()
         }.padding(16)
     }
@@ -535,6 +544,10 @@ struct PracticeFlow: View {
                 .frame(maxWidth: .infinity).frame(height: 50 * scale)
                 .background(Color(red: 108/255, green: 92/255, blue: 231/255), in: Capsule())
         }.padding(.horizontal, 24 * scale)
+        .task(id: result?.check_in_feedback) {
+            // 答题完成即打卡：服务端确认 check_in_feedback 后累计本地连胜（顶部芯片火焰两态的数据源）。
+            if result?.check_in_feedback == true { SavedStreak.mark(accessToken: accessToken) }
+        }
     }
 
     private func resultModeRow(_ title: String, scale: CGFloat) -> some View {

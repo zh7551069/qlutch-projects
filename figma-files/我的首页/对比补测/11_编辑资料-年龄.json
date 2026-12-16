@@ -1,0 +1,66 @@
+{
+  "refShot": "我的主页-edit-index-age.jpg",
+  "figmaFrame": "11 编辑资料-年龄",
+  "matched": true,
+  "matchNote": "两图为同一页面/状态：年龄(Age)输入弹层+数字键盘覆盖编辑资料页，分段顺序完全一致（状态栏→返回钮+标题→头像+角标→资料卡[Name 行+通栏分隔线+Age 行局部]→弹层[标题+关闭钮→输入框→Save]→键盘）。整页宽高比 ref 1260/2720=0.4632 vs figma 390/844=0.4621（+0.25%）；原图约 420×906.7pt@3x vs figma 390×844pt，已按各自页宽/页高归一对比。状态差异（按规则标注、不计入 findings）：① ref 底部数字键盘 925px=0.3401×页高（顶 1795px），figma spec 无键盘节点；② 弹层顶因此被上推至 0.4110H（figma 0.7180H，未绘键盘态）；③ 文案 ref 英文（Edit profile/Age/Save）vs figma 中文（编辑资料/年龄/保存）；④ 人设值 ref «28»/«zeng hui» vs figma «16»/«林小夏»；⑤ 状态栏 ref Android(8:35) vs figma iOS(9:41)。几何吻合项（实测）：返回钮 glyph 中心 (0.0921W,0.0882H) vs figma (0.0923,0.0889)；标题中心 0.0901H vs ≈0.0889H；头像 312×312px=0.2476W、顶 0.1386H vs 96pt=0.2462W、顶 0.1363H（差 ≤1.8%）；卡顶 0.2724H vs 0.2713H；Save 高 163px=54.3pt=0.0599H vs 52pt=0.0616H、宽 0.9175W vs 0.8974W（差 ≤2.3%）、输入框→Save 间距 16.7pt vs 16pt；关闭钮 ⌀≈127px=0.1008W 中心 0.9071W vs 40pt=0.1026W 中心 0.8974W；行分隔线两侧均存在且通栏（ref y1014 x[49,1210] 连续暗线；figma PNG 行界目检细线，spec 树未单列）；dock 两侧均被弹层/键盘盖住不可见。figma PNG 校验：顶部标注条 93px(31pt)，弹层顶实测 1911px→606pt、Save 暗带 2388–2543px→765–816.7pt，与 spec 完全一致。digests/11_编辑资料-年龄.md 文件不存在，未使用。",
+  "longShot": false,
+  "findings": [
+    {
+      "element": "键值行 label/value 排布（Name/Age 等资料行）",
+      "refSpec": "标签与值上下堆叠、左缘对齐：Name 行 «Name» 文字带 y823–856（中心 0.3086H）、«zeng hui» y890–939（中心 0.3364H），两行左缘同为 x263–264=0.2087×页宽；行内图标圆 ⌀≈114px=0.0905W，距卡左缘 ≈49px=16.3pt",
+      "figmaSpec": "同行并排：标签 «姓名» left=64pt=0.1641W（top=21），值列 frame w=120pt left=190 右对齐（右缘 ≈316pt=0.81W，top=26），图标 36pt=0.0923W left=16",
+      "delta": "排布结构不同：ref 为两行堆叠且整体右移（标签左缘 0.2087W vs figma 0.1641W，+27.2%）；figma 的值远靠右（右对齐至 0.81W）而 ref 的值直接贴在标签下方（0.2087W）",
+      "severity": "high",
+      "evidence": "exec /tmp/m11a.py：card text line bands y823–856/890–939/1097–1117；/tmp/m11b.py Name_label_line x[264,1099]、zenghui_value_line x[263,1099]、Age_label_line x[266,344]；figma 值列右对齐由 spec（frame w=120 left=190）+ PNG row1_texts 实测（值文字位于 x≈600–940px=200–313pt，chevron 342–358pt）共同确认"
+    },
+    {
+      "element": "键值行行高/行距",
+      "refSpec": "Name 行卡顶 741px→分隔线 1014px = 273px = 91pt = 0.1004×页高（卡顶 0.2724H 与 figma 卡顶吻合）",
+      "figmaSpec": "行高 65/65/64pt = 0.0770×帧高；卡 [w=358 h=194 top=182]→abs 229pt=0.2713H",
+      "delta": "ref 行高比 figma 大 30.4%（0.1004 vs 0.0770；91pt vs 65pt）；三行资料卡总高 ref ≈819px=0.3011H vs figma 194pt=0.2299H（+31.0%）",
+      "severity": "high",
+      "evidence": "exec /tmp/m11a.py：中心带 y741 162.2→179.3（卡顶边）、y1014/1015 分隔线暗线；/tmp/m11d.py ref divider y1014 x[49,1210] 连续；spec 行节点 h=65/65/64"
+    },
+    {
+      "element": "弹层内字段 label（«年龄» 13pt 小标题）",
+      "refSpec": "无——标题 «Age»（bbox y1223–1271）与输入框（顶 1362px）之间 91px 为纯留白，y1280–1355 全宽扫描暗像素为 0",
+      "figmaSpec": "有——[text w=350 top=72(帧内)] «年龄» bold 13pt（abs 678pt），PNG 实测 dark bbox x[62,136] y[2136,2171] → 左 20.7pt/顶 681pt ✓",
+      "delta": "figma 多 1 个字段 label 元素（元素多余）；连带标题→输入框段 ref 30.3pt=0.0335H vs figma 46pt=0.0545H（标题距弹层顶 ref 43pt vs figma 38pt，+13%）",
+      "severity": "high",
+      "evidence": "exec /tmp/m11b.py between_title_and_input: none；/tmp/m11c.py figma_label_13pt x[62,136] y[2136,2171]（PNG offset 93px 换算）；spec 节点 [text «年龄» F=bold 13px top=72px]"
+    },
+    {
+      "element": "弹层内容水平边距（输入框与 Save 按钮）",
+      "refSpec": "输入框 x51–1208、Save x52–1207 → 左右边距 51–52px = 17–17.3pt = 0.0405–0.0413×页宽",
+      "figmaSpec": "输入框/Save 均 [w=350pt left=20pt] → 边距 20pt = 0.0513×帧宽",
+      "delta": "ref 边距比 figma 窄 19.5%（0.0413 vs 0.0513）——与 12/14 页弹层药丸边距差异同型（背景资料卡边距两侧吻合 0.0413 vs 0.0410，仅弹层内容更贴边）",
+      "severity": "medium",
+      "evidence": "exec /tmp/m11b.py input col dips 首末 51/1208；/tmp/m11a.py save_button x[52,1207]；spec [frame w=350px left=20px]×2"
+    },
+    {
+      "element": "输入框高度与内部布局（文字内边距/清除钮）",
+      "refSpec": "输入框 y1362–1530 h=168px=56pt=0.0618×页高（白底细描边药丸）；«28» 左内边距 70px=23.3pt；清除钮 ⌀77px=25.7pt=0.0611×页宽（描边圆环），右内边距 44px=14.7pt；文字与清除钮均垂直居中",
+      "figmaSpec": "[w=350 h=48 top=95] → 48pt=0.0569×帧高（浅灰蓝填充）；«16» 左内边距 16pt；清除钮 18×18pt=0.0462W 实心圆 left=316（右内边距 16pt）",
+      "delta": "输入框高度占页高 ref +8.6%（0.0618 vs 0.0569，pt 口径 +16.7%）——low 级；清除钮直径占页宽 ref +32.4%（0.0611 vs 0.0462，pt 口径 +42.8%）、文字左内边距 ref +35.4%（0.0556 vs 0.0410，pt 口径 +45.6%）——内部子件明显放大，但「药丸输入框+左文字+右清除钮」结构两侧一致",
+      "severity": "medium",
+      "evidence": "exec /tmp/m11a.py 中心带 y1362–1365/1528–1531 边线、y1580/1743 Save 暗带；/tmp/m11b.py input_text_28 x[121,177] y[1429,1466]、clear_ring x[1088,1164] y[1407,1483]；/tmp/crop11_sheet.png 目检；spec [frame w=350px h=48px]、[frame w=18px h=18px left=316px]"
+    },
+    {
+      "element": "头像编辑角标（badge）尺寸",
+      "refSpec": "⌀≈128–130px → 0.1016×页宽（y559–689，叠于头像右下）",
+      "figmaSpec": "[frame 32×32 left=219 top=78] → 0.0821×帧宽",
+      "delta": "ref 角标直径比 figma 大约 +24%（0.1016 vs 0.0821）——次要浮层件；头像本体两侧吻合（ref 312px=0.2476W、顶 0.1386H vs figma 96pt=0.2462W、顶 0.1363H，差 ≤1.8%）",
+      "severity": "medium",
+      "evidence": "exec /tmp/m11d.py badge_t2 y[559,689]（⌀≈130px）+ 行剖面 y625 亮带 x≈700–805；/tmp/crop11_card.png 目检；avatar_sat x[474,785] y[377,688]；spec [frame w=32px h=32px left=219px]"
+    },
+    {
+      "element": "弹层可见高度（不含键盘）",
+      "refSpec": "弹层顶 1118px=0.4110×页高，可见段至键盘顶 1795px，高 677px=0.2489×页高（底缘被键盘遮挡）",
+      "figmaSpec": "[frame w=390 h=238 top=606] → 顶 0.7180×帧高、高 238pt=0.2820×帧高；PNG 实测白起 1911px→606pt ✓",
+      "delta": "ref 可见弹层高比 figma 矮 11.7%（0.2489 vs 0.2820）；弹层顶位置差（0.4110 vs 0.7180）主要由键盘上推（输入态）造成，属状态差异未单列——若扣除键盘 ref 弹层贴底则顶 ≈0.751H，与 figma 0.7180H 差 3.9pp",
+      "severity": "medium",
+      "evidence": "exec /tmp/m11a.py 中心带 y1118 164.7→255.0（弹层顶）、y1795 254.8→216.0；/tmp/m11b.py keyboard_top: 1795；/tmp/m11c.py figma sheet-top y1911→255（offset 93px→606pt ✓）"
+    }
+  ],
+  "summary": "同页面确认（Age 输入弹层+数字键盘覆盖编辑资料页），整页宽高比仅差 0.25%，返回钮/标题/头像/卡顶/Save 按钮/关闭钮几何全部吻合（差 ≤2.3%）。核心结构差异集中在资料卡行与弹层内部：① ref 键值行为「标签上/值下」堆叠（左缘同 0.2087W）而 figma 为「标签左+值右对齐至 0.81W」同行（high）；② ref 行高 273px=0.1004H 比 figma 65pt=0.0770H 大 30.4%（high）；③ figma 弹层多一个 13pt «年龄» 字段 label，ref 标题与输入框之间为纯留白（high）。中低差异：弹层内容左右边距 ref 0.0413W vs figma 0.0513W（−19.5%）、输入框高 +8.6% 但清除钮 ⌀ +32.4%/文字内边距 +35.4%、头像角标 ⌀ 约 +24%、弹层可见高 −11.7%（ref 底缘被键盘遮挡）。键盘 0.3401H、弹层顶上推、中英文案与人设值差异均属状态差异，未计入。"
+}

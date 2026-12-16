@@ -1,0 +1,331 @@
+[#root]
+[frame w=390px] h=875px] left=12900px] top=0px] gap=12px] itemsS COL abs]
+  [text] «30 设置-删除账号» F=medium 16px] rgb(124,132,144)] rgb(124,132,144) lh= trk=
+    [span]
+  [frame w=390px] h=844px] bg=rgb(246,248,255)]
+    [frame w=390px] h=47px] left=0px] top=0px] justifyB abs]
+      [text] «9:41» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=18px] trk=-0.02em]
+        [span]
+      [frame h=18px] gap=6px] itemsC]
+        [frame w=17px] h=12px]]
+          [svg]
+            [img] img=svgs/xeligq.svg
+          [svg]
+            [img] img=svgs/vbbn9w.svg
+          [svg]
+            [img] img=svgs/1njru5x.svg
+          [svg]
+            [img] img=svgs/uaxiz4.svg
+        [frame w=16px] h=12px]]
+          [svg]
+            [img] img=svgs/5ygiof.svg
+          [svg]
+            [img] img=svgs/yj77lt.svg
+          [svg]
+            [img] img=svgs/oxkd7f.svg
+          [svg]
+            [img] img=svgs/tafpvj.svg
+        [frame w=25px] h=12px]]
+          [svg]
+            [img] img=svgs/2dahxs.svg
+          [svg]
+            [img] img=svgs/3zq76w.svg
+          [svg]
+            [img] img=svgs/bg70cq.svg
+    [frame w=390px] h=797px] left=0px] top=47px] abs]
+      [frame w=390px] h=56px] left=0px] top=0px] abs]
+        [frame w=40px] h=40px] left=16px] top=8px] abs r=20 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=11px] top=11px] abs]
+            [svg]
+              [img] img=svgs/1h1f4sz.svg
+        [text w=390px] left=0px] top=17px] abs] «设置» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+      [frame w=358px] h=248px] left=16px] top=64px] abs r=24]
+        [frame w=92px] h=92px] left=258px] top=10px] abs]
+        [text w=200px] left=18px] top=20px] abs] «当前方案» F=bold 13px] rgb(15,23,42)] rgb(15,23,42) lh=18px] trk=
+          [span]
+        [text w=240px] left=18px] top=40px] abs] «基础版» F=bold 42px] rgb(15,23,42)] rgb(15,23,42) lh=46px] trk=-0.03em]
+          [span]
+        [frame w=322px] h=20px] left=18px] top=96px] abs]
+          [frame w=18px] h=18px] left=0px] top=1px] abs r=9 bg=rgb(15,23,42)]
+            [frame w=12px] h=12px] left=3px] top=3px] abs]
+              [svg]
+                [img] img=svgs/16gnpw9.svg
+          [text w=296px] left=26px] top=0px] abs] «知识卡、知识包和测验不限量» F=normal 14px] rgb(15,23,42)] rgb(15,23,42) lh=20px] trk=
+            [span]
+        [frame w=322px] h=20px] left=18px] top=122px] abs]
+          [frame w=18px] h=18px] left=0px] top=1px] abs r=9 bg=rgb(15,23,42)]
+            [frame w=12px] h=12px] left=3px] top=3px] abs]
+              [svg]
+                [img] img=svgs/16gnpw9.svg
+          [text w=296px] left=26px] top=0px] abs] «测验中失去 15 颗专注心，会进入 10 分钟冷却» F=normal 14px] rgb(15,23,42)] rgb(15,23,42) lh=20px] trk=
+            [span]
+        [frame w=322px] h=20px] left=18px] top=148px] abs]
+          [frame w=18px] h=18px] left=0px] top=1px] abs r=9 bg=rgb(15,23,42)]
+            [frame w=12px] h=12px] left=3px] top=3px] abs]
+              [svg]
+                [img] img=svgs/16gnpw9.svg
+          [text w=296px] left=26px] top=0px] abs] «每日 AI 建议和加题次数有限» F=normal 14px] rgb(15,23,42)] rgb(15,23,42) lh=20px] trk=
+            [span]
+        [frame w=322px] h=48px] left=18px] top=184px] gap=8px] itemsC abs r=24 bg=rgb(15,23,42)]
+          [frame w=22px] h=22px]]
+          [text] «试用无限版» F=bold 16px] rgb(255,255,255)] rgb(255,255,255) lh=22px] trk=
+            [span]
+      [frame w=358px] h=262px] left=16px] top=326px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=36px] h=36px] left=16px] top=16px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/y43e0n.svg
+            [svg]
+              [img] img=svgs/1tt3z0f.svg
+            [svg]
+              [img] img=svgs/ulxybb.svg
+            [svg]
+              [img] img=svgs/12p0h24.svg
+            [svg]
+              [img] img=svgs/6kosde.svg
+        [text w=200px] left=64px] top=14px] abs] «邀请好友» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=250px] left=64px] top=38px] abs] «每邀请一位好友，即可获得 1,000 金币» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=26px] abs]
+          [svg]
+            [img] img=svgs/ft4gxt.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=82px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/8d5d7e.svg
+            [svg]
+              [img] img=svgs/12lm78k.svg
+            [svg]
+              [img] img=svgs/1abdrg0.svg
+        [text w=200px] left=64px] top=82px] abs] «联系我们» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=92px] abs]
+          [svg]
+            [img] img=svgs/1y9vssg.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=147px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/19yw0ep.svg
+            [svg]
+              [img] img=svgs/t6vg9n.svg
+            [svg]
+              [img] img=svgs/jydka2.svg
+        [text w=200px] left=64px] top=147px] abs] «帮助» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=157px] abs]
+          [svg]
+            [img] img=svgs/1y9vssg.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=212px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/khj2bh.svg
+            [svg]
+              [img] img=svgs/1xb8fql.svg
+            [svg]
+              [img] img=svgs/s1uhlt.svg
+            [svg]
+              [img] img=svgs/1xdbzdv.svg
+        [text w=230px] left=64px] top=212px] abs] «加入我们的 Discord» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=222px] abs]
+          [svg]
+            [img] img=svgs/1y9vssg.svg
+      [text w=200px] left=20px] top=588px] abs] «账号设置» F=bold 14px] rgb(32,36,74)] rgb(32,36,74) lh=20px] trk=
+        [span]
+      [frame w=358px] h=848px] left=16px] top=632px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=36px] h=36px] left=16px] top=14px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/12jl5nv.svg
+            [svg]
+              [img] img=svgs/1wque75.svg
+            [svg]
+              [img] img=svgs/r4vmy9.svg
+            [svg]
+              [img] img=svgs/5292sh.svg
+        [text w=200px] left=64px] top=21px] abs] «语言» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=90px] left=232px] top=24px] abs] «英语（英国）» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=24px] abs]
+          [svg]
+            [img] img=svgs/1y9vssg.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=79px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/14sf4qc.svg
+            [svg]
+              [img] img=svgs/1t9avch.svg
+            [svg]
+              [img] img=svgs/8qimws.svg
+        [text w=200px] left=64px] top=86px] abs] «声音» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=83px] abs r=14 bg=rgb(0,191,166)]
+          [svg]
+            [img] img=svgs/16gnddp.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=144px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [svg]
+              [img] img=svgs/ugkuot.svg
+            [svg]
+              [img] img=svgs/uta8u9.svg
+            [svg]
+              [img] img=svgs/1o2q440.svg
+        [text w=200px] left=64px] top=151px] abs] «音乐» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=148px] abs r=14 bg=rgb(0,191,166)]
+          [svg]
+            [img] img=svgs/15snct.svg
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=209px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+        [text w=200px] left=64px] top=216px] abs] «触感» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=213px] abs r=14 bg=rgb(0,191,166)]
+          [div bg=rgb(255,255,255) shadow=0 1px 3px 0 rgba(15,23,42,0.16)]
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=276px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [div borderS=1.5px solid rgb(32,36,74)]
+        [text w=200px] left=64px] top=274px] abs] «深色模式» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=200px] left=64px] top=298px] abs] «从商店解锁» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=286px] abs]
+          [div borderS=1.333px solid rgb(32,36,74)]
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=343px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+        [text w=200px] left=64px] top=350px] abs] «免打扰» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=347px] abs r=14 bg=rgb(228,232,245)]
+          [div bg=rgb(255,255,255) shadow=0 1px 3px 0 rgba(15,23,42,0.16)]
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=408px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+        [text w=200px] left=64px] top=415px] abs] «邮件提醒» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=412px] abs r=14 bg=rgb(0,191,166)]
+          [div bg=rgb(255,255,255) shadow=0 1px 3px 0 rgba(15,23,42,0.16)]
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=473px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+        [text w=200px] left=64px] top=480px] abs] «知识卡复习提醒» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=477px] abs r=14 bg=rgb(0,191,166)]
+          [div bg=rgb(255,255,255) shadow=0 1px 3px 0 rgba(15,23,42,0.16)]
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=538px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [div bg=rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+        [text w=200px] left=64px] top=545px] abs] «知识包公开» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=48px] h=28px] left=294px] top=542px] abs r=14 bg=rgb(0,191,166)]
+          [div bg=rgb(255,255,255) shadow=0 1px 3px 0 rgba(15,23,42,0.16)]
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=603px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+        [text w=200px] left=64px] top=610px] abs] «字号» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=40px] left=282px] top=613px] abs] «默认» F=normal 12px] rgb(91,97,133)] rgb(91,97,133) lh=16px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=613px] abs]
+          [div borderS=1.333px solid rgb(32,36,74)]
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=668px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div bg=rgb(32,36,74)]
+        [text w=200px] left=64px] top=675px] abs] «账号信息» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=678px] abs]
+          [div borderS=1.333px solid rgb(32,36,74)]
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=733px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+        [text w=200px] left=64px] top=740px] abs] «登录与安全» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=743px] abs]
+          [div borderS=1.333px solid rgb(32,36,74)]
+        [div bg=rgb(228,232,245)]
+        [frame w=36px] h=36px] left=16px] top=798px] abs r=18 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+        [text w=200px] left=64px] top=805px] abs] «退出登录» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=808px] abs]
+          [div borderS=1.333px solid rgb(32,36,74)]
+      [frame w=358px] h=64px] left=16px] top=1494px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.03)]
+        [frame w=36px] h=36px] left=16px] top=14px] abs r=18 bg=rgb(255,240,235)]
+          [frame w=18px] h=18px] left=9px] top=9px] abs]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+            [div borderS=1.5px solid rgb(32,36,74)]
+        [text w=200px] left=64px] top=21px] abs] «删除账号» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=16px] h=16px] left=326px] top=24px] abs]
+          [div borderS=1.333px solid rgb(32,36,74)]
+      [frame w=390px] h=160px] left=0px] top=1572px] abs]
+        [text w=390px] left=0px] top=12px] abs] «隐私政策» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=390px] left=0px] top=58px] abs] «使用条款» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [text w=390px] left=0px] top=104px] abs] «恢复购买» F=bold 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+    [frame w=390px] h=844px] left=0px] top=0px] abs]
+    [frame w=390px] h=450px] left=0px] top=394px] abs bg=rgb(255,255,255)]
+      [text w=350px] left=20px] top=27px] abs] «删除你的账号» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+        [span]
+      [frame w=40px] h=40px] left=330px] top=18px] abs r=20 bg=rgb(255,255,255) shadow=0 1px 0 0 rgba(15,23,42,0.02),inset 0 0 0 1.5px rgb(228,232,245)]
+        [frame w=18px] h=18px] left=11px] top=11px] abs]
+          [svg]
+            [img] img=svgs/101xbff.svg
+          [svg]
+            [img] img=svgs/1q27tvf.svg
+      [frame w=120px] h=120px] left=135px] top=80px] abs]
+      [text w=334px] left=28px] top=212px] abs] «确定要删除账号吗？这将移除全部知识卡和全部知识包。» F=normal 15px] rgb(91,97,133)] rgb(91,97,133) lh=22px] trk=
+        [span]
+          [br]
+      [text w=350px] left=20px] top=277px] abs] «请输入「删除我的账号」以确认» F=normal 15px] rgb(91,97,133)] rgb(91,97,133) lh=22px] trk=
+        [span]
+      [frame w=350px] h=48px] left=20px] top=310px] abs r=16 bg=rgb(244,246,251)]
+        [text w=280px] left=16px] top=13px] abs] «删除我的账号» F=normal 16px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+        [frame w=18px] h=18px] left=316px] top=15px] abs r=9 bg=rgb(197,202,216)]
+          [text w=18px] left=0px] top=1px] abs] «×» F=normal 12px] rgb(255,255,255)] rgb(255,255,255) lh=16px] trk=
+            [span]
+      [frame w=350px] h=52px] left=20px] top=374px] abs r=26 bg=rgb(139,147,176)]
+        [text w=350px] left=0px] top=15px] abs] «删除账号» F=bold 16px] rgb(255,255,255)] rgb(255,255,255) lh=22px] trk=
+          [span]

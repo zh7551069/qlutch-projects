@@ -12,7 +12,7 @@ enum SampleSlot: String, CaseIterable, Hashable {
 }
 
 enum ImportEntry: Equatable, Hashable {
-    case plus, file, photo, more, packPlus
+    case plus, file, photo, more, packPlus, note, video
 }
 
 enum ImportCommand: Equatable {
@@ -107,6 +107,10 @@ enum ImportSheetLogic {
         case .file:
             state.frame = .photoEmpty
             state.pendingFile = true
+        case .note:
+            state.frame = .note
+        case .video:
+            state.frame = .video
         }
         return state
     }
@@ -411,7 +415,7 @@ struct ImportSheetHost: View {
                     title: importSheetTitle.map { label in
                         AnyView(
                             Text(label)
-                                .font(qlutchFont("NotoSansSC-ExtraBold", 17))
+                                .font(qlutchFont("NotoSansSC-SemiBold", 17))
                                 .foregroundStyle(HomeTone.ink)
                                 .frame(maxWidth: .infinity, alignment: .center)
                         )
@@ -529,7 +533,7 @@ struct ImportSheetHost: View {
                 Button { dispatch(.selectPack(title)) } label: {
                     HStack(spacing: 12) {
                         RoundedRectangle(cornerRadius: 4).fill(packColor(title)).frame(width: 12, height: 12)
-                        Text(title).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(HomeTone.ink)
+                        Text(title).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(HomeTone.ink)
                         Spacer()
                     }
                     .padding(.vertical, 14)
@@ -545,7 +549,7 @@ struct ImportSheetHost: View {
             Button { dispatch(.togglePacks) } label: {
                 HStack(spacing: 12) {
                     RoundedRectangle(cornerRadius: 4).fill(packColor(recordTitle)).frame(width: 12, height: 12)
-                    Text(recordTitle).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(HomeTone.ink)
+                    Text(recordTitle).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(HomeTone.ink)
                     Spacer()
                     Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(HomeTone.ink)
                 }
@@ -559,7 +563,7 @@ struct ImportSheetHost: View {
                         HStack(spacing: 12) {
                             let title = pack.title.isEmpty ? "未命名知识包" : pack.title
                             RoundedRectangle(cornerRadius: 4).fill(packColor(title)).frame(width: 12, height: 12)
-                            Text(title).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(HomeTone.ink)
+                            Text(title).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(HomeTone.ink)
                             Spacer()
                         }
                         .padding(.vertical, 12)
@@ -569,7 +573,7 @@ struct ImportSheetHost: View {
             Button { dispatch(.newPack) } label: {
                 HStack(spacing: 4) {
                     Spacer()
-                    Text("新建知识包").font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(HomeTone.ink)
+                    Text("新建知识包").font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(HomeTone.ink)
                     Image(systemName: "plus").font(.system(size: 14, weight: .semibold)).foregroundStyle(HomeTone.ink)
                 }
             }
@@ -612,7 +616,7 @@ struct ImportSheetHost: View {
                     Spacer()
                     HStack(spacing: 8) {
                         ImportGlyph(name: "拍照").frame(width: 20, height: 20)
-                        Text(ImportSheetLogic.titlePhoto).font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(HomeTone.ink)
+                        Text(ImportSheetLogic.titlePhoto).font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(HomeTone.ink)
                     }
                     Spacer()
                     closeButton { dispatch(.close) }
@@ -718,7 +722,7 @@ struct ImportSheetHost: View {
                     .frame(width: 53, height: 53)
                     .rotationEffect(.degrees(spin))
             }
-            Text("上传中").font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(.white)
+            Text("上传中").font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(.white)
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.28)).frame(width: 140, height: 6)
                 Capsule().fill(Color.white).frame(width: 92, height: 6)
@@ -737,13 +741,13 @@ struct ImportSheetHost: View {
                 switch slot {
                 case .cover:
                     Text("示例教材").font(qlutchFont("NotoSansSC-Regular", 7)).foregroundStyle(.white.opacity(0.8))
-                    Text("马克思主义\n基本原理").font(qlutchFont("NotoSansSC-ExtraBold", 10)).foregroundStyle(.white).multilineTextAlignment(.center)
+                    Text("马克思主义\n基本原理").font(qlutchFont("NotoSansSC-SemiBold", 10)).foregroundStyle(.white).multilineTextAlignment(.center)
                 case .toc:
-                    Text("目录").font(qlutchFont("NotoSansSC-ExtraBold", 9)).foregroundStyle(HomeTone.ink)
+                    Text("目录").font(qlutchFont("NotoSansSC-SemiBold", 9)).foregroundStyle(HomeTone.ink)
                     ForEach([54, 64, 48, 58, 42], id: \.self) { width in bar(width) }
                 case .page:
                     Rectangle().fill(HomeTone.brand).frame(height: 2)
-                    Text("第一章").font(qlutchFont("NotoSansSC-ExtraBold", 8)).foregroundStyle(HomeTone.ink)
+                    Text("第一章").font(qlutchFont("NotoSansSC-SemiBold", 8)).foregroundStyle(HomeTone.ink)
                     ForEach([64, 58, 62, 44], id: \.self) { width in bar(width) }
                 }
             }
@@ -801,7 +805,7 @@ struct ImportSheetHost: View {
                     .frame(width: 20, height: 20)
                     .frame(width: 40, height: 40)
                     .background(HomeTone.page, in: Circle())
-                Text(label).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(HomeTone.ink)
+                Text(label).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(HomeTone.ink)
                 Spacer()
             }
             .padding(16)
@@ -824,7 +828,7 @@ struct ImportSheetHost: View {
     private func playButton(_ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: { if enabled { action() } }) {
             Text(label)
-                .font(qlutchFont("NotoSansSC-SemiBold", 16))
+                .font(qlutchFont("NotoSansSC-Medium", 16))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)
@@ -1031,17 +1035,17 @@ private struct TextbookPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("马克思主义基本原理").font(qlutchFont("NotoSansSC-SemiBold", 11)).foregroundStyle(HomeTone.muted)
+                Text("马克思主义基本原理").font(qlutchFont("NotoSansSC-Medium", 11)).foregroundStyle(HomeTone.muted)
                 Spacer()
                 Text("12").font(qlutchFont("NotoSansSC-Regular", 11)).foregroundStyle(HomeTone.muted)
             }
             Rectangle().fill(HomeTone.line).frame(height: 1)
-            Text("第一章  世界的物质性及发展规律").font(qlutchFont("NotoSansSC-ExtraBold", 16)).foregroundStyle(HomeTone.ink)
-            Text("一、世界的物质性").font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(HomeTone.ink)
+            Text("第一章  世界的物质性及发展规律").font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(HomeTone.ink)
+            Text("一、世界的物质性").font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(HomeTone.ink)
             Text("认识世界，首先要搞清楚物质与意识的关系。本节以短例说明：物质是不依赖于意识、又能为意识所反映的客观实在。这段文字仅作拍照占位，不代表实际课程内容。\n\n学习时可先对照目录里的章节标题，看清整体提纲，再进入各篇论述。")
                 .font(qlutchFont("NotoSansSC-Regular", 13))
                 .foregroundStyle(HomeTone.ink)
-            Text("二、物质的存在方式").font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(HomeTone.ink)
+            Text("二、物质的存在方式").font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(HomeTone.ink)
             Text("运动是物质的存在方式和固有属性。下面的例句只用来填充书页版式，帮助识别这是一张已拍下的教材内页。")
                 .font(qlutchFont("NotoSansSC-Regular", 13))
                 .foregroundStyle(HomeTone.ink)

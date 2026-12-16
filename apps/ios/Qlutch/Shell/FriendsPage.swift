@@ -214,9 +214,9 @@ struct FriendsPage: View {
 
     private var friendsHeader: some View {
         HStack {
-            Text(ShellCopy.friendsTitle).font(qlutchFont("NotoSansSC-ExtraBold", 26)).foregroundStyle(ShellTone.ink)
+            Text(ShellCopy.friendsTitle).font(qlutchFont("NotoSansSC-SemiBold", 26)).foregroundStyle(ShellTone.ink)
             Spacer()
-            LiveChip(label: ShellCopy.onlinePk, art: HomeArt.livePk, action: onLive)
+            LiveChip(label: ShellCopy.onlinePk, action: onLive)
             IconButton(mark: "⌕") { keyboard = true; go(.search) }
         }
         .padding(.horizontal, 16)
@@ -227,7 +227,7 @@ struct FriendsPage: View {
         HStack {
             ShellAsset(name: chat.art, crop: true).frame(width: 52, height: 52).clipShape(Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text(chat.name).font(qlutchFont("NotoSansSC-ExtraBold", 16)).foregroundStyle(ShellTone.ink)
+                Text(chat.name).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
                 Text(chat.preview).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
             }
             Spacer()
@@ -236,10 +236,15 @@ struct FriendsPage: View {
                     guard let peer = chat.peerId else { raise("找不到对应内容"); return }
                     Task { await submit("/v1/social/greetings", SocialGreetingRequest(peer_account_id: peer)) }
                 } label: {
-                    Text("打招呼").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.ink)
-                        .padding(.horizontal, 12).frame(height: 36)
-                        .background(Color.white).clipShape(Capsule())
-                        .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
+                    // btn-hi（设计稿）：36 高 r18 白底内描边胶囊 = wave-20 手势图 + 「打招呼」；手势图统一用公共资产 PublicRaster.waveHand
+                    // （与设计稿 46b9320 同图；与通知页动作钮、挑战卡手势钮同一张）。
+                    HStack(spacing: 6) {
+                        PublicRasterImage(asset: .waveHand).frame(width: 20, height: 20)
+                        Text("打招呼").font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.ink)
+                    }
+                    .padding(.leading, 10).padding(.trailing, 14).frame(height: 36)
+                    .background(Color.white).clipShape(Capsule())
+                    .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
                 }.buttonStyle(.plain)
             } else {
                 Text(chat.time).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
@@ -262,11 +267,11 @@ struct FriendsPage: View {
     private var hero: some View {
         VStack(spacing: 8) {
             ShellAsset(name: ShellArt.dino).frame(width: 148, height: 148)
-            Text("开个团吧").font(qlutchFont("NotoSansSC-ExtraBold", 22)).foregroundStyle(ShellTone.ink)
+            Text("开个团吧").font(qlutchFont("NotoSansSC-SemiBold", 22)).foregroundStyle(ShellTone.ink)
             Text("你可以与相互关注的好友学习、聊天、PK")
                 .font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(ShellTone.muted).multilineTextAlignment(.center)
             ShellPrimaryButton(label: "创建学习组") { go(.create) }.padding(.top, 8)
-            ShellSecondaryButton(label: "查找朋友") { findExpanded = false; go(.find) }
+            ShellSecondaryButton(label: "查找好友") { findExpanded = false; go(.find) }
         }
         .padding(16)
     }
@@ -286,58 +291,7 @@ struct FriendsPage: View {
     }
 
     private var findBody: some View {
-        let people = findExpanded ? invitesCollapsed + invitesMore : invitesCollapsed
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    IconButton(mark: "‹") { go(.entry) }
-                    Text("查找朋友").font(qlutchFont("NotoSansSC-ExtraBold", 20)).foregroundStyle(ShellTone.ink)
-                }.padding(.horizontal, 8).frame(height: 56)
-                HStack {
-                    ForEach(["复制链接", "显示二维码", "短信", "分享到"], id: \.self) { label in
-                        Button {
-                            Task {
-                                let link = await ShellRemote.inviteLink(bearer: accessToken)
-                                guard link.ok, let url = link.value?.url else { raise(link.message); return }
-                                if label == "复制链接" { UIPasteboard.general.string = url }
-                                else if label == "短信" { if let sms = URL(string: "sms:&body=\(url.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? url)") { await UIApplication.shared.open(sms) } }
-                                else if label == "分享到" { raise(url)}
-                                else { raise(link.value?.qr_payload ?? url)}
-                            }
-                        } label: {
-                            VStack {
-                                Text(String(label.prefix(1))).frame(width: 48, height: 48).background(Color.white).clipShape(Circle()).overlay(Circle().stroke(ShellTone.line, lineWidth: 1.5))
-                                Text(label).font(qlutchFont("NotoSansSC-Regular", 11)).foregroundStyle(ShellTone.muted)
-                            }
-                        }.buttonStyle(.plain)
-                        if label != "分享到" { Spacer() }
-                    }
-                }.padding(.horizontal, 16)
-                Text("查找好友").font(qlutchFont("NotoSansSC-ExtraBold", 16)).padding(.horizontal, 16).padding(.top, 12)
-                Text("剩余邀请 3/3").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted).padding(.horizontal, 16)
-                ForEach(people) { person in
-                    PersonCard(
-                        layout: .ListRow,
-                        name: person.name,
-                        subtitle: person.mutual,
-                        ctaLabel: "邀请",
-                        scale: PublicScale.of(tabContentWidth),
-                        onCta: { raise("找不到对应内容") }
-                    ) {
-                        Text(String(person.name.prefix(1)))
-                            .font(qlutchFont("NotoSansSC-ExtraBold", 16))
-                            .foregroundStyle(ShellTone.ink)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(ShellTone.chip)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                if !findExpanded {
-                    Button("查看另外 12 人") { findExpanded = true }
-                        .font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.brand).padding(16)
-                }
-            }
-        }
+        FindFriendsPage(accessToken: accessToken, onClose: { go(.entry) })
     }
 
     private var createSheet: some View {
@@ -366,7 +320,7 @@ struct FriendsPage: View {
     private func toggleLine(_ title: String, _ sub: String, _ on: Binding<Bool>) -> some View {
         HStack {
             VStack(alignment: .leading) {
-                Text(title).font(qlutchFont("NotoSansSC-ExtraBold", 16)).foregroundStyle(ShellTone.ink)
+                Text(title).font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(ShellTone.ink)
                 Text(sub).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
             }
             Spacer()
@@ -390,7 +344,7 @@ struct FriendsPage: View {
             HStack {
                 IconButton(mark: "‹") { attached = false; plus = false; go(.entry) }
                 ShellAsset(name: HomeArt.avatarLin, crop: true).frame(width: 36, height: 36).clipShape(Circle())
-                Text(conversationTitle).font(qlutchFont("NotoSansSC-ExtraBold", 17)).foregroundStyle(ShellTone.ink)
+                Text(conversationTitle).font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
                 Spacer()
                 IconButton(mark: "+") { pending() }
                 IconButton(mark: "▤") { go(.files) }
@@ -463,7 +417,7 @@ struct FriendsPage: View {
 
     private func pill(_ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(label).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.ink)
+            Text(label).font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(ShellTone.ink)
                 .padding(.horizontal, 14).frame(height: 36)
                 .background(Color.white).clipShape(Capsule())
                 .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
@@ -475,7 +429,7 @@ struct FriendsPage: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     IconButton(mark: "‹") { go(.chat) }
-                    Text(conversationTitle).font(qlutchFont("NotoSansSC-ExtraBold", 17))
+                    Text(conversationTitle).font(qlutchFont("NotoSansSC-SemiBold", 17))
                 }.frame(height: 56)
                 fileBlock("每日测验", "设置每日测验", "设置") {
                     Task {
@@ -491,23 +445,23 @@ struct FriendsPage: View {
 
     private func fileBlock(_ title: String, _ empty: String, _ action: String, _ tap: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(qlutchFont("NotoSansSC-ExtraBold", 16))
+            Text(title).font(qlutchFont("NotoSansSC-SemiBold", 16))
             Text(empty).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
-            Button(action, action: tap).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(ShellTone.brand).buttonStyle(.plain)
+            Button(action, action: tap).font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(ShellTone.brand).buttonStyle(.plain)
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
     private var quizSheet: some View {
         ShellSheet(tall: true, onDismiss: { go(.chat) }, onClose: { go(.chat) }, title: "生成题目") {
-            Text("出题范围").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
+            Text("出题范围").font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.muted)
             HStack {
                 pill("知识包") { quizOnTopics = false }
                 pill("主题") { quizOnTopics = true }
                 Spacer()
             }
             if quizOnTopics {
-                Text("推荐主题").font(qlutchFont("NotoSansSC-SemiBold", 13)).foregroundStyle(ShellTone.muted)
+                Text("推荐主题").font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.muted)
                 ForEach(quizTopics, id: \.self) { topic in
                     Button(topic) { pickedTopic = topic }
                         .font(qlutchFont("NotoSansSC-Regular", 15)).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
@@ -515,7 +469,7 @@ struct FriendsPage: View {
             } else {
                 ForEach(packs, id: \.pack_id) { pack in
                     Button(pack.title) { pickedPack = pack.pack_id }
-                        .font(qlutchFont("NotoSansSC-SemiBold", 16)).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+                        .font(qlutchFont("NotoSansSC-Medium", 16)).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
                 }
             }
             ShellPrimaryButton(label: "生成") {
@@ -581,15 +535,15 @@ struct FriendsPage: View {
 
     private var giftSheet: some View {
         ShellSheet(onDismiss: { go(.chat) }) {
-            Text(coins.map(String.init) ?? "").font(qlutchFont("NotoSansSC-ExtraBold", 28)).frame(maxWidth: .infinity)
-            Text("给\(conversationTitle)送超级小心心！").font(qlutchFont("NotoSansSC-ExtraBold", 18)).frame(maxWidth: .infinity).multilineTextAlignment(.center)
+            Text(coins.map(String.init) ?? "").font(qlutchFont("NotoSansSC-SemiBold", 28)).frame(maxWidth: .infinity)
+            Text("给\(conversationTitle)送超级小心心！").font(qlutchFont("NotoSansSC-SemiBold", 18)).frame(maxWidth: .infinity).multilineTextAlignment(.center)
             HStack {
                 Button("−") { giftQty = ShellRules.giftQuantity(giftQty - 1) }
-                Text("\(ShellRules.giftQuantity(giftQty))").font(qlutchFont("NotoSansSC-ExtraBold", 32)).foregroundStyle(ShellTone.brand)
+                Text("\(ShellRules.giftQuantity(giftQty))").font(qlutchFont("NotoSansSC-SemiBold", 32)).foregroundStyle(ShellTone.brand)
                 Button("+") { giftQty += 1 }
             }.frame(maxWidth: .infinity)
             if giftShort {
-                Text("金币不足").font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.muted).frame(maxWidth: .infinity)
+                Text("金币不足").font(qlutchFont("NotoSansSC-Medium", 15)).foregroundStyle(ShellTone.muted).frame(maxWidth: .infinity)
             } else {
                 ShellPrimaryButton(label: "赠送") {
                     Task {

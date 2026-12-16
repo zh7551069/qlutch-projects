@@ -1,0 +1,59 @@
+[#root]
+[frame w=390px] h=875px] left=7740px] top=0px] gap=12px] itemsS COL abs]
+  [text] «18 设置-联系我们» F=medium 16px] rgb(124,132,144)] rgb(124,132,144) lh= trk=
+    [span]
+  [frame w=390px] h=844px] bg=rgb(246,248,255)]
+    [frame w=390px] h=47px] left=0px] top=0px] justifyB abs]
+      [text] «9:41» F=bold 15px] rgb(32,36,74)] rgb(32,36,74) lh=18px] trk=-0.02em]
+        [span]
+      [frame h=18px] gap=6px] itemsC]
+        [frame w=17px] h=12px]]
+          [svg]
+            [img] img=svgs/xeligq.svg
+          [svg]
+            [img] img=svgs/vbbn9w.svg
+          [svg]
+            [img] img=svgs/1njru5x.svg
+          [svg]
+            [img] img=svgs/uaxiz4.svg
+        [frame w=16px] h=12px]]
+          [svg]
+            [img] img=svgs/5ygiof.svg
+          [svg]
+            [img] img=svgs/yj77lt.svg
+          [svg]
+            [img] img=svgs/oxkd7f.svg
+          [svg]
+            [img] img=svgs/tafpvj.svg
+        [frame w=25px] h=12px]]
+          [svg]
+            [img] img=svgs/60xsyh.svg
+          [svg]
+            [img] img=svgs/3zq76w.svg
+          [svg]
+            [img] img=svgs/bg70cq.svg
+    [frame w=390px] h=797px] left=0px] top=47px] abs]
+      [frame w=390px] h=56px] left=0px] top=0px] abs]
+        [frame w=40px] h=40px] left=16px] top=8px] abs r=20 bg=rgb(244,246,251)]
+          [frame w=18px] h=18px] left=11px] top=11px] abs]
+            [svg]
+              [img] img=svgs/1h1f4sz.svg
+        [text w=390px] left=0px] top=17px] abs] «联系» F=bold 17px] rgb(32,36,74)] rgb(32,36,74) lh=22px] trk=
+          [span]
+      [text w=358px] left=16px] top=64px] abs] «联系我们» F=bold 26px] rgb(32,36,74)] rgb(32,36,74) lh=38px] trk=-0.03em]
+        [span]
+      [text w=358px] left=16px] top=110px] abs] «我们很想听到你的声音。欢迎把反馈、问题或建议发给我们。» F=normal 15px] rgb(91,97,133)] rgb(91,97,133) lh=22px] trk=
+        [span]
+      [text w=358px] left=16px] top=178px] abs] «你的邮箱» F=bold 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+        [span]
+      [frame w=358px] h=48px] left=16px] top=204px] abs r=16 bg=rgb(244,246,251)]
+        [text w=326px] left=16px] top=13px] abs] «请输入邮箱地址» F=normal 16px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+          [span]
+      [text w=358px] left=16px] top=259px] abs] «你的留言» F=bold 13px] rgb(91,97,133)] rgb(91,97,133) lh=18px] trk=
+        [span]
+      [frame w=358px] h=140px] left=16px] top=288px] abs r=16 bg=rgb(255,255,255) shadow=inset 0 0 0 1.5px rgb(228,232,245)]
+        [text w=326px] left=16px] top=12px] abs] «把你想说的写在这里…» F=normal 15px] rgb(146,152,188)] rgb(146,152,188) lh=22px] trk=
+          [span]
+      [frame w=358px] h=52px] left=16px] top=444px] abs r=26 bg=rgb(15,23,42) shadow=0 8px 20px 0 rgba(15,23,42,0.16)]
+        [text w=358px] left=0px] top=15px] abs] «发送留言» F=bold 16px] rgb(255,255,255)] rgb(255,255,255) lh=22px] trk=
+          [span]

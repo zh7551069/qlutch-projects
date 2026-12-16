@@ -11,7 +11,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ANDROID_DIR="$REPO_ROOT/apps/android"
-APP_ID="dev.qlutch.app"
+APP_ID="cn.com.qlutch.app"
 SPLASH_ACT="$APP_ID/.splash.SplashActivity"
 DEFAULT_AVD="Medium_Phone_API_37.0"
 EMU_LOG="${TMPDIR:-/tmp}/qlutch-emulator.log"

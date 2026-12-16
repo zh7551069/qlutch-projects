@@ -1,0 +1,56 @@
+{
+  "pair": "02 数据",
+  "frame": "figma-files/我的首页/frames/02 数据.png",
+  "spec": "figma-files/我的首页/specs/02_数据.txt",
+  "longSpec": "figma-files/我的首页/specs/31_功能待开放.txt#02 数据-完整滚动",
+  "original": "figma-files/我的首页/参考截图/我的主页-Stats.jpg",
+  "longShot": true,
+  "originalSize": [1260, 4960],
+  "frameSize": [1170, 2625],
+  "ratioBasis": {
+    "original": "元素 px ÷1260(宽) / ÷2720(首屏高)；长尾段为 2720-4960 续滚内容",
+    "figma": "spec pt ÷390(宽) / ÷844(首屏高)；长尾对照「02 数据-完整滚动」390×1260"
+  },
+  "method": "python3+Pillow 数值扫描（白卡/背景 rgb(249,250,252)/深色/紫色分类 + 列间隙核心 + 圆角拟合），裁切目视 6 张（首屏 4 + 长尾 2，/tmp）",
+  "matched": false,
+  "counts": { "checks": 14, "diffs": 13, "high": 5, "medium": 7, "low": 1, "stateNotes": 5 },
+  "checks": [
+    { "item": "页边距/内容宽度", "orig": "内容 x52-1207，边距 0.0413", "figma": "16pt 边距 0.0410", "diff": "+0.8%", "verdict": "match" },
+    { "item": "头部三圆钮(搜索/铃铛/设置)", "orig": "d=130px (0.1032)，间距 26-27px，右对齐边距，cy 0.0882", "figma": "40pt (0.1026)，间距 8pt，cy 0.0889", "diff": "≈0", "verdict": "match" },
+    { "item": "头像", "orig": "d≈310px (0.246)，top 0.1283", "figma": "80pt (0.2051)，top 0.1410", "diff": "+20% / top -9%", "verdict": "HIGH" },
+    { "item": "按钮行(查找好友+铅笔+分享)", "orig": "高 130px (0.0478)，圆钮 d=130，间隙 27px；胶囊宽 477px (0.3786)", "figma": "44pt (0.0521)，44pt，10pt；114pt (0.2923)", "diff": "高 -8% ✓；间隙 -16%；胶囊宽 +29.5%(英文文案驱动, 状态差)", "verdict": "match(尺寸)/state(胶囊宽)" },
+    { "item": "页签行 4 项", "orig": "文字跨度 x57-860 (0.637)，中心距 207/224/238px，无当前项下划线", "figma": "四等分全宽 0.918，中心距 283px eq，当前项深色短下划线 56×2.5pt", "diff": "跨度 -31%，无下划线", "verdict": "HIGH(分布) + MEDIUM(缺下划线)" },
+    { "item": "页签/分隔线纵向位置", "orig": "字带 943-980 (0.347)，全宽浅分隔线 y1040 (0.382)", "figma": "字带 ≈0.338，分隔线 ≈0.380", "diff": "+2.7% / +0.5%", "verdict": "match" },
+    { "item": "等级金币卡", "orig": "1156×437px (0.918×0.1607)，双列(盾徽+称号+XP chip | 金币+数额+商店 chip)，列间 x630 有竖细分隔线", "figma": "358×136pt (0.918×0.1611)，双列无分隔线", "diff": "≈0；分隔线为原图独有", "verdict": "match + LOW(分隔线)" },
+    { "item": "卡→横幅间距", "orig": "52px (0.0191)", "figma": "12pt (0.0142)", "diff": "+35%", "verdict": "MEDIUM" },
+    { "item": "联赛横幅", "orig": "1156×325px (0.918×0.1195)，top 0.6004；结构=左图标方块+标题+时限chip+右箭头", "figma": "358×72pt (0.918×0.0853)，top 0.5900；结构相同", "diff": "高 +40%，宽/位置/内部结构 ✓", "verdict": "HIGH(高度)" },
+    { "item": "萌宠图鉴行", "orig": "3 卡 w=415px (0.3294) 方卡 gap 27px (0.0214)，第三卡右缘出屏(横滚)，行下缘被 dock 遮挡；top 0.8011", "figma": "3 卡 112pt (0.2872) gap 10-11pt 恰好排满，完整可见；top 0.7354", "diff": "卡宽 +14.7%，gap -16~-24%，top +9%", "verdict": "MEDIUM" },
+    { "item": "FAB", "orig": "d=206px (0.1635)，center (0.876, 0.848)", "figma": "56pt (0.1436)，center (0.887, 0.832)", "diff": "d +13.9%，位置 ✓", "verdict": "MEDIUM" },
+    { "item": "dock", "orig": "通栏白带无胶囊边距/描边，无中央凸起项；完整形态(页尾)带高 ≈258px (0.0949) 图标 5 枚等大 ≈125px (0.0992) 居中，第 5 项浅色选中胶囊；首屏捕获中带仅 141px 图标贴底(截取残留)", "figma": "胶囊 358×54.4pt (16pt 边距+inset 描边) 带高含凸起 81.6pt (0.0967)，中央书本图标凸起+紫底座", "diff": "带高比例 ≈0，但形态不同、凸起中项缺失、图标偏大 +34%", "verdict": "HIGH" },
+    { "item": "长尾·热门收藏 3 卡", "orig": "w=415px (0.3294)×h494px (0.1816) gap 27px，第三卡出屏", "figma(31 完整滚动)": "112pt (0.2872)×146pt (0.1730) gap 11pt 恰好排满", "diff": "宽 +14.7%，高 +5%，gap -24%", "verdict": "MEDIUM" },
+    { "item": "长尾·徽章 3 卡", "orig": "两列大卡 w=565px (0.4484)×h494px，2 行(第二行仅 Crowns，右半空) 行距 27px；节间距(上节卡底→标题字顶) 126px (42pt)", "figma(31 完整滚动)": "一行 3 卡 112pt (0.2872)×146pt；节间距 ≈31pt(字口径)", "diff": "宽 +56%，排布 2×2 vs 1×3；节间距 +35%", "verdict": "HIGH + MEDIUM(节间距)" }
+  ],
+  "differences": [
+    { "id": "D1", "severity": "high", "element": "联赛横幅", "detail": "原图高 325px＝108.3pt（高占比 0.1195）vs figma 72pt（0.0853），+40%；宽度占比 0.918 与内部结构(图标方块/标题/时限chip/右箭头)一致。连带下方内容整体下移（萌宠行 top +9%，行下缘被 dock 遮挡）。" },
+    { "id": "D2", "severity": "high", "element": "头部头像", "detail": "原图直径 ≈310px＝103.3pt（0.246）vs figma 80pt（0.2051），+20%；顶缘 0.1283 vs 0.141 上移 9%。红点徽标位置一致。" },
+    { "id": "D3", "severity": "high", "element": "页签行分布", "detail": "原图四项左聚拢：文字跨度 0.637 页宽、中心距 207-238px 递增；figma 四等分铺满 0.918、中心距 283px eq。跨度占比差 ≈31%。" },
+    { "id": "D4", "severity": "high", "element": "底部 dock 形态", "detail": "原图通栏白带（无边距/描边），5 枚等大 3D 图标（完整形态带高 ≈258px/86pt、图标 ≈125px/41.7pt 居中，第 5 项带浅色选中胶囊），无中央凸起项；figma 为 358×54.4pt 悬浮胶囊（16pt 边距、inset 描边）+ 中央书本大图标凸出带外 + 紫色底座。凸起中项缺失＋边距结构不同。" },
+    { "id": "D5", "severity": "high", "element": "长尾·徽章卡排布", "detail": "原图两列大卡 565px＝188.3pt（0.4484）×494px，2 行共 3 项（第二行右侧留空）；figma 一行 3 卡 112pt（0.2872）。卡宽 +56%，排布结构不同。" },
+    { "id": "D6", "severity": "medium", "element": "萌宠卡行 / 热门收藏卡行", "detail": "两行同为 415px（138.3pt，0.3294）宽卡 gap 27px（0.0214）：卡宽 +14.7%（临界）、gap -16~-24%；原图第三卡右缘出屏（行横滚），figma 三卡恰好排满；首屏萌宠行下缘被 dock 遮挡。" },
+    { "id": "D7", "severity": "medium", "element": "当前页签指示", "detail": "原图 Stats 项无深色短下划线（y995-1042 无深色短横带），figma 有 56×2.5pt 下划线；全宽浅分隔线两者都有（y1040 vs ≈321pt）。" },
+    { "id": "D8", "severity": "medium", "element": "FAB ＋", "detail": "原图直径 206px＝68.7pt（0.1635）vs figma 56pt（0.1436），+13.9%；圆心位置 (0.876,0.848) vs (0.887,0.832) 吻合。" },
+    { "id": "D9", "severity": "medium", "element": "等级卡→联赛横幅间距", "detail": "原图 52px＝17.3pt（0.0191）vs figma 12pt（0.0142），+35%；横幅→萌宠标题间距同向偏大（125px/41.7pt vs ≈26pt 字口径 +49%）。" },
+    { "id": "D10", "severity": "medium", "element": "节标题→卡片间距（长尾两节一致）", "detail": "原图 ≈50px＝16.7pt（标题字底→卡顶）vs figma ≈7pt，+122%；绝对差约 10pt，量级小但两节一致偏大。" },
+    { "id": "D11", "severity": "medium", "element": "热门收藏→徽章节间距", "detail": "原图 126px＝42pt（字口径）vs figma ≈31pt，+35%。" },
+    { "id": "D12", "severity": "low", "element": "等级金币卡列分隔线", "detail": "原图两列间 x630 有贯穿竖细分隔线（rgb≈(226,230,238)），figma 仅 gap=16 无线。" },
+    { "id": "D13", "severity": "low", "element": "按钮行圆钮间隙", "detail": "原图 27px＝9pt vs figma 10pt，-16%。" }
+  ],
+  "stateNotes": [
+    "人设/文案状态差（不计结构）：英文界面（zeng hui / Find friends / Sprout League / Monster collection 等）；头像旁仅 1 行「1 follower · 2 following」vs figma 两行（学校行缺失属人设差）；Find friends 胶囊宽 +30% 主要由英文文案更长驱动。",
+    "长截图拼接痕迹：FAB 在整图中出现 3 次（首屏 cy≈2305 + 尾段 cy≈4145/4543，d 均 ≈206px），为悬浮钮残影；页尾 dock 再次出现（带高 ≈258px 图标居中）。",
+    "首屏 dock 带仅 141px 且图标贴底（2547-2600），与页尾完整形态(258px)不一致，判为截取/滚动状态残留，dock 结构差异按页尾完整形态评定。",
+    "首屏段边界 2720 处：Top collectables 标题字顶恰为 2719，紧贴分段线；原始页纵向锚点按绝对像素记录，尾段各位置另以 tailoff 标注。",
+    "原 app 底色实测 rgb(249,250,252)（中性灰）vs figma rgb(246,248,255)（蓝紫灰），颜色差异不计结构。"
+  ],
+  "summary": "首屏 9 个关键点中边距/三圆钮/按钮行/等级卡/横幅宽度与位置/页签纵向位置吻合；联赛横幅高度 +40%、头像 +20%、页签左聚拢、dock 无凸起中项为 high。长尾顺序一致（热门收藏→徽章），热门收藏卡 +14.7% 且第三卡出屏，徽章为两列大卡两行（+56%）vs figma 一行三卡。"
+}

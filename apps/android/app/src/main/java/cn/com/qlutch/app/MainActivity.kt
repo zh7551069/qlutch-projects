@@ -1,0 +1,464 @@
+package cn.com.qlutch.app
+
+import android.app.Activity
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import cn.com.qlutch.app.flow.FlowActivity
+import cn.com.qlutch.app.flow.FlowLogic
+import cn.com.qlutch.app.home.BridgeTab
+import cn.com.qlutch.app.home.HomeArt
+import cn.com.qlutch.app.home.HomeV1Cache
+import cn.com.qlutch.app.home.HomeV1FloatingButton
+import cn.com.qlutch.app.home.ImportEntry
+import cn.com.qlutch.app.home.PackLink
+import cn.com.qlutch.app.home.PackPage
+import cn.com.qlutch.app.home.HomeV1Screen
+import cn.com.qlutch.app.home.TabBarSpec
+import cn.com.qlutch.app.home.TabCenterBump
+import cn.com.qlutch.app.home.TabKind
+import cn.com.qlutch.app.home.bridgeDropShadow
+import cn.com.qlutch.app.home.tabDesignDp
+import cn.com.qlutch.app.home.tabSelectedMark
+import cn.com.qlutch.app.shell.FriendsPage
+import cn.com.qlutch.app.shell.ShareFlowCenter
+import cn.com.qlutch.app.shell.ShareFlowHost
+import cn.com.qlutch.app.shell.LearnFlowLogic
+import cn.com.qlutch.app.shell.LearnMode
+import cn.com.qlutch.app.shell.LearnModeSheet
+import cn.com.qlutch.app.shell.LiveHomePage
+import cn.com.qlutch.app.shell.MeHomePage
+import cn.com.qlutch.app.shell.PackHomePage
+import cn.com.qlutch.app.shell.PackPickItem
+import cn.com.qlutch.app.shell.PendingToast
+import cn.com.qlutch.app.shell.PackPickSheet
+import cn.com.qlutch.app.shell.ShellCopy
+import cn.com.qlutch.app.shell.ShellRemote
+import cn.com.qlutch.app.shell.ShellTone
+import cn.com.qlutch.app.shell.learnFlowHaptics
+import cn.com.qlutch.app.ui.LessonPickSheet
+import cn.com.qlutch.app.ui.LessonSource
+import cn.com.qlutch.app.ui.StudyResumeLogic
+import cn.com.qlutch.app.ui.QlutchTone
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import dev.qlutch.contract.CatalogPack
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        ApiConfig.install(applicationContext)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(
+                scrim = android.graphics.Color.TRANSPARENT,
+                darkScrim = android.graphics.Color.TRANSPARENT,
+            ),
+            navigationBarStyle = SystemBarStyle.light(
+                scrim = android.graphics.Color.TRANSPARENT,
+                darkScrim = android.graphics.Color.TRANSPARENT,
+            ),
+        )
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+        }
+        // 入口带进来的 token；没有（如从最近任务/桌面图标重新拉起）则用落盘会话的存储 key（已登录直接进首页）。
+        val accessToken = intent.getStringExtra(EXTRA_ACCESS).orEmpty().ifEmpty { cn.com.qlutch.app.AuthSession.storageKey() }
+        PackLink.offer(intent)
+        if (accessToken.isEmpty() && PackLink.packId != null) {
+            startActivity(Intent(this, cn.com.qlutch.app.splash.SplashActivity::class.java))
+            finish()
+            return
+        }
+        setContent {
+            MaterialTheme {
+                cn.com.qlutch.app.ui.QlutchSurface {
+                    Shell(accessToken)
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        PackLink.offer(intent)
+    }
+
+    companion object {
+        const val EXTRA_ACCESS = "access_token"
+    }
+}
+
+@Composable
+private fun Shell(accessToken: String) {
+    var selected by remember { mutableStateOf(0) }
+    var homeDrawer by remember { mutableStateOf(false) }
+    var openMeSettingsToken by remember { mutableStateOf(0) }
+    var homeImport by remember { mutableStateOf(false) }
+    var homeSchool by remember { mutableStateOf(false) }
+    var homeRecording by remember { mutableStateOf(false) }
+    var beginOpen by remember { mutableStateOf(false) }
+    // 首页右下圆形按钮（开始学习）→「选择课程」弹框；选定来源后落到已有的 ImportSheetHost 入口。
+    var lessonPickOpen by remember { mutableStateOf(false) }
+    var pendingImport by remember { mutableStateOf<ImportEntry?>(null) }
+    var beginExpanded by remember { mutableStateOf(false) }
+    var packPickOpen by remember { mutableStateOf(false) }
+    var selectedPackId by remember { mutableStateOf<String?>(null) }
+    var catalogPacks by remember { mutableStateOf<List<CatalogPack>>(emptyList()) }
+    var learnMode by remember { mutableStateOf(LearnMode.Memory) }
+    var openPointPickOnArrive by remember { mutableStateOf(false) }
+    var returnToPackPick by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+    val remote = remember { ShellRemote() }
+    fun showDevNotice() { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pendingDev) }
+    var openedPack by remember { mutableStateOf<String?>(null) }
+    var hideDock by remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val onAuthExpired: (String) -> Unit = { message ->
+        if (!leaving) {
+            leaving = true
+            // 刷新也失败（或没有 refresh_token）才会走到这里：清掉落盘会话，回登录页。
+            cn.com.qlutch.app.AuthSession.clear()
+            val text = message.ifBlank { "登录已失效" }
+            context.startActivity(
+                FlowActivity.intent(context, FlowLogic.PURPOSE_LOGIN)
+                    .putExtra(FlowActivity.EXTRA_NOTICE, text)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+            )
+            (context as? Activity)?.finish()
+        }
+    }
+    val openPack: (String) -> Unit = { id ->
+        if (id.isNotEmpty()) openedPack = id
+    }
+    // 退出登录：本地会话立即清空（[cn.com.qlutch.app.AuthSession.logout] 后台再尽力 revoke 服务端会话），回登录页。
+    val onLogout: () -> Unit = {
+        if (!leaving) {
+            leaving = true
+            cn.com.qlutch.app.AuthSession.logout()
+            context.startActivity(
+                FlowActivity.intent(context, FlowLogic.PURPOSE_LOGIN)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+            )
+            (context as? Activity)?.finish()
+        }
+    }
+    val linked = PackLink.packId
+    LaunchedEffect(homeDrawer, homeImport, homeSchool, selected) {
+        if (homeDrawer || homeImport || homeSchool || selected != 0) {
+            beginOpen = false
+            packPickOpen = false
+            lessonPickOpen = false
+        }
+        if (selected != 4) hideDock = false
+    }
+    // 选择学习方式在点「开始学习」时卸掉。mine 挂在那张弹层上会被取消；
+    // 主线程上的 HttpURLConnection 还会抛 NetworkOnMainThreadException，被 wireRequest 吞掉。
+    // 所以在选择知识包打开后再拉，并且离开主线程。
+    LaunchedEffect(packPickOpen, accessToken) {
+        if (!LearnFlowLogic.loadsMyPacks(packPickOpen, accessToken)) return@LaunchedEffect
+        val load = withContext(Dispatchers.IO) { remote.mine(accessToken) }
+        val applied = LearnFlowLogic.applyMineCatalog(load.ok, load.value, { it.pack_id }, selectedPackId)
+            ?: return@LaunchedEffect
+        catalogPacks = applied.rows
+        selectedPackId = applied.selectedId
+    }
+    val density = LocalDensity.current
+    val threeButton = WindowInsets.tappableElement.getBottom(density) > 0
+    val bottomInset = if (threeButton) {
+        with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
+    } else {
+        0.dp
+    }
+    ShareFlowCenter.accessToken = accessToken
+    Box(Modifier.fillMaxSize().background(colorResource(R.color.page_background))) {
+        if (!linked.isNullOrEmpty() && accessToken.isNotEmpty()) {
+            PackPage(accessToken, linked, onLeave = { PackLink.clear() }, onAuthExpired = onAuthExpired)
+        } else if (!openedPack.isNullOrEmpty() && accessToken.isNotEmpty()) {
+            PackPage(
+                accessToken = accessToken,
+                packId = openedPack.orEmpty(),
+                onLeave = {
+                    openedPack = null
+                    openPointPickOnArrive = false
+                    returnToPackPick = false
+                },
+                onAuthExpired = onAuthExpired,
+                autoOpenPointPick = openPointPickOnArrive,
+                onAutoOpenPointPickConsumed = { openPointPickOnArrive = false },
+                onPointPickBack = if (returnToPackPick) {
+                    {
+                        openedPack = null
+                        packPickOpen = true
+                        returnToPackPick = false
+                    }
+                } else {
+                    null
+                },
+            )
+        } else if (selected == 0) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                HomeV1Screen(
+                    accessToken = accessToken,
+                    bottomInset = bottomInset,
+                    onDrawerChange = { homeDrawer = it },
+                    onImportChange = { homeImport = it },
+                    onSchoolChange = { homeSchool = it },
+                    onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },
+                    onOpenPack = openPack,
+                    onOpenSettings = {
+                        selected = 4
+                        openMeSettingsToken += 1
+                    },
+                    onAuthExpired = onAuthExpired,
+                    pendingImport = pendingImport,
+                    onPendingImportConsumed = { pendingImport = null },
+                    // 首页圆钮提到壳层、画在底部 Tab 渐变遮罩之上，这里不再重复画页面内悬浮球。
+                    showFab = false,
+                    onRecordingChange = { homeRecording = it },
+                )
+            }
+        } else if (selected == 1) {
+            LiveHomePage(accessToken, bottomInset, onAuthExpired)
+        } else if (selected == 4) {
+            MeHomePage(
+                accessToken = accessToken,
+                bottomInset = bottomInset,
+                versionName = BuildConfig.VERSION_NAME,
+                versionCode = BuildConfig.VERSION_CODE.toString(),
+                onDockHidden = { hideDock = it },
+                onAuthExpired = onAuthExpired,
+                onLogout = onLogout,
+                openSettingsToken = openMeSettingsToken,
+                onBackToHome = { selected = 0 },
+            )
+        } else if (selected == 2) {
+            PackHomePage(bottomInset, accessToken, onLive = { selected = 1 }, onOpenPack = openPack, onAuthExpired = onAuthExpired)
+        } else if (selected == 3) {
+            FriendsPage(bottomInset, accessToken, onLive = { selected = 1 }, onAuthExpired = onAuthExpired)
+        }
+        AnimatedVisibility(
+            modifier = Modifier.zIndex(3f),
+            visible = beginOpen && selected == 0 && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty(),
+            enter = slideInVertically(tween(300)) { it } + fadeIn(tween(300)),
+            exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200)),
+        ) {
+            LearnModeSheet(
+                expanded = beginExpanded,
+                mode = learnMode,
+                // 点选「AI私教」仅选中，不直接弹选择课程；需再点下方「开始学习」才弹（见 onStart）。
+                onMode = { learnMode = it },
+                onExpand = {
+                    beginExpanded = true
+                    learnFlowHaptics(haptics)
+                },
+                onStart = {
+                    when (learnMode) {
+                        LearnMode.Memory -> {
+                            beginOpen = false
+                            packPickOpen = true
+                            learnFlowHaptics(haptics)
+                        }
+                        LearnMode.Tutor -> {
+                            beginOpen = false
+                            lessonPickOpen = true
+                        }
+                        else -> showDevNotice()
+                    }
+                },
+                onLiveRow = { selected = 1 },
+                onParked = { showDevNotice() },
+                onDismiss = { beginOpen = false },
+            )
+        }
+        AnimatedVisibility(
+            modifier = Modifier.zIndex(3f),
+            visible = packPickOpen && selected == 0 && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty(),
+            enter = slideInVertically(tween(300)) { it } + fadeIn(tween(300)),
+            exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200)),
+        ) {
+            PackPickSheet(
+                packs = catalogPacks.map { PackPickItem(it.pack_id, it.title, it.color, it.card_count.toInt()) },
+                selectedId = selectedPackId,
+                onSelect = { selectedPackId = it },
+                onStart = {
+                    val id = LearnFlowLogic.resolveStartPackId(
+                        selectedPackId,
+                        catalogPacks.firstOrNull()?.pack_id,
+                    )
+                    if (id.isNullOrEmpty()) {
+                        showDevNotice()
+                    } else {
+                        packPickOpen = false
+                        returnToPackPick = true
+                        openPointPickOnArrive = true
+                        openedPack = id
+                        learnFlowHaptics(haptics)
+                    }
+                },
+                onDismiss = { packPickOpen = false },
+            )
+        }
+        if (!homeDrawer && !homeImport && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty() && !hideDock) {
+            TabFooter(selected, bottomInset) { selected = it }
+        }
+        // 首页右下角圆钮：画在底部 Tab（含渐变透明遮罩）之上，不再被遮罩盖住一部分；
+        // 抽屉 / 导入、录音、学校页 / 二级弹层打开时不显示。
+        if (selected == 0 && !homeDrawer && !homeImport && !homeSchool && !homeRecording && linked.isNullOrEmpty() && openedPack.isNullOrEmpty()) {
+            HomeV1FloatingButton(
+                bottomInset = bottomInset,
+                onClick = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },
+                modifier = Modifier.align(Alignment.BottomEnd),
+            )
+        }
+        // 「选择课程」弹框（附件 1）：搜索 + 「我想学…」卡；点「+」弹出来源 pop 弹框（附件 2）。
+        if (lessonPickOpen && selected == 0 && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty()) {
+            // 「继续学」= 首页快照「接着学」里进行中的条目（HomeV1Cache 为首页最近一次加载结果）；
+            // 离线演示 / 快照不可用时用 demo 示例数据（覆盖多种卡片类型），服务端快照为空则不显示。
+            val resume = remember(lessonPickOpen, accessToken) {
+                StudyResumeLogic.resume(HomeV1Cache.peek(accessToken)?.first)
+            }
+            LessonPickSheet(
+                resume = resume,
+                onDismiss = { lessonPickOpen = false },
+                onSource = { source ->
+                    when (source) {
+                        LessonSource.Pdf, LessonSource.PowerPoint -> { lessonPickOpen = false; pendingImport = ImportEntry.File }
+                        LessonSource.Photo -> { lessonPickOpen = false; pendingImport = ImportEntry.Photo }
+                        LessonSource.Notes -> { lessonPickOpen = false; pendingImport = ImportEntry.Note }
+                        LessonSource.YouTube -> { lessonPickOpen = false; pendingImport = ImportEntry.Video }
+                        // 公式解析暂无对应导入链路：同其它占位入口一样提示「功能待开发」。
+                        LessonSource.Equation -> showDevNotice()
+                    }
+                },
+                onSend = { showDevNotice() },
+                // 点「继续学」卡片：收起弹框，打开对应知识包详情。
+                onResume = { item ->
+                    lessonPickOpen = false
+                    if (item.packId.isNotEmpty()) openPack(item.packId)
+                },
+            )
+        }
+        ShareFlowHost()
+    }
+}
+
+@Composable
+private fun BoxScope.TabFooter(selected: Int, bottomInset: Dp, onSelect: (Int) -> Unit) {
+    val contentWidth = LocalConfiguration.current.screenWidthDp.toFloat()
+    val px = { design: Float -> tabDesignDp(design, contentWidth).dp }
+    val island = RoundedCornerShape(px(TabBarSpec.islandRadius))
+    // 底部 tab 下的渐变遮罩（与顶部 header 渐变方向相反：上透明 → 下页面底色）：
+    // tab 悬空处不再割裂，内容（文字/卡片）滚到 tab 下方时先渐隐进页面底色；首页 #F2F5F7，其余 tab 为 ShellTone.page。
+    val page = if (selected == 0) QlutchTone.page else ShellTone.page
+    val fade = px(TabBarSpec.FOOTER_FADE)
+    val total = fade + px(TabBarSpec.frameHeight) + bottomInset
+    Box(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .height(total)
+            .background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0f to page.copy(alpha = 0f),
+                        (fade / total).coerceIn(0f, 0.95f) to page,
+                        1f to page,
+                    ),
+                ),
+            ),
+    ) {
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(bottom = bottomInset)
+                .height(px(TabBarSpec.frameHeight)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.width(px(TabBarSpec.frameWidth)).height(px(TabBarSpec.frameHeight))) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = px(TabBarSpec.islandX))
+                        .padding(top = px(TabBarSpec.islandY), bottom = px(TabBarSpec.componentBottom)),
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .bridgeDropShadow(island, px(TabBarSpec.islandShadowRadius), px(TabBarSpec.islandShadowY))
+                            .background(Color.White, island),
+                    )
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                        BridgeTab("首页", HomeArt.tabHome, selected == 0, TabKind.Home, { onSelect(0) }, contentWidth)
+                        BridgeTab("Live", HomeArt.tabPractice, selected == 1, TabKind.Practice, { onSelect(1) }, contentWidth)
+                        BridgeTab("知识包", HomeArt.tabPk, selected == 2, TabKind.Center, { onSelect(2) }, contentWidth)
+                        BridgeTab("好友", HomeArt.tabFriends, selected == 3, TabKind.Friends, { onSelect(3) }, contentWidth)
+                        BridgeTab("我的", HomeArt.tabMe, selected == 4, TabKind.Profile, { onSelect(4) }, contentWidth)
+                    }
+                }
+                Box(Modifier.align(Alignment.TopCenter).zIndex(1f)) {
+                    TabCenterBump(contentWidth, selected == 2) { onSelect(2) }
+                }
+                Box(
+                    Modifier
+                        .zIndex(2f)
+                        .align(Alignment.BottomStart)
+                        .offset(x = px(TabBarSpec.markLeftFor(selected)), y = -px(TabBarSpec.markBottomInset()))
+                        .size(px(TabBarSpec.markWidth), px(TabBarSpec.markHeight))
+                        .background(tabSelectedMark, RoundedCornerShape(px(TabBarSpec.markRadius))),
+                )
+            }
+        }
+    }
+}

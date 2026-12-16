@@ -71,7 +71,7 @@ func (h *Handler) send(w http.ResponseWriter, r *http.Request) {
 		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
 		return
 	}
-	h.finish(w, r, h.svc.Send(r.Context(), r.Header.Get("Idempotency-Key"), raw, r.RemoteAddr))
+	h.finish(w, r, h.svc.Send(r.Context(), r.Header.Get("Idempotency-Key"), raw, clientIPBehindProxy(r.RemoteAddr, r.Header.Get("X-Forwarded-For"), r.Header.Get("X-Real-IP"))))
 }
 
 func (h *Handler) verify(w http.ResponseWriter, r *http.Request) {
@@ -81,7 +81,7 @@ func (h *Handler) verify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Authorization is ignored. A stale access token must not affect verify.
-	h.finish(w, r, h.svc.Verify(r.Context(), raw, r.RemoteAddr))
+	h.finish(w, r, h.svc.Verify(r.Context(), raw, clientIPBehindProxy(r.RemoteAddr, r.Header.Get("X-Forwarded-For"), r.Header.Get("X-Real-IP"))))
 }
 
 func (h *Handler) refresh(w http.ResponseWriter, r *http.Request) {

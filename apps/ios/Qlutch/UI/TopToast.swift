@@ -318,7 +318,7 @@ private struct TopToastCard: View {
         HStack(alignment: .center, spacing: TopToastLogic.px(TopToastLogic.iconGap, scale)) {
             TopToastBadge(kind: notice.kind, scale: scale)
             Text(notice.message)
-                .font(qlutchFont("NotoSansSC-ExtraBold", TopToastLogic.px(TopToastLogic.font, scale)))
+                .font(qlutchFont("NotoSansSC-SemiBold", TopToastLogic.px(TopToastLogic.font, scale)))
                 .foregroundStyle(ink)
                 .lineSpacing(TopToastLogic.px(TopToastLogic.line - TopToastLogic.font, scale))
                 .multilineTextAlignment(.leading)
@@ -357,7 +357,7 @@ private struct TopToastCard: View {
 }
 
 private struct TopToastHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
+    static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
