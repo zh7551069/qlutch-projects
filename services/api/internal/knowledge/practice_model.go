@@ -145,19 +145,19 @@ type practiceIdem struct {
 }
 
 type economyWallet struct {
-	UserID           string    `json:"user_id"`
-	XPTotal          int       `json:"xp_total"`
-	Coins            int       `json:"coins"`
-	Focus            int       `json:"focus_remaining"`
-	FocusCap         int       `json:"focus_daily_cap"`
-	FocusDay         string    `json:"focus_day"`
-	FocusUpdatedAt   time.Time `json:"focus_updated_at"`
-	BlueHearts       int       `json:"blue_heart_inventory"`
-	HintInventory    int       `json:"hint_inventory"`
-	FirstAnswerDay   string    `json:"first_answer_day,omitempty"`
-	CheckInRewardDay   string `json:"check_in_reward_day,omitempty"`
-	CheckInStreakCount int    `json:"check_in_streak_count,omitempty"`
-	SignupDay          string `json:"signup_day,omitempty"`
+	UserID             string    `json:"user_id"`
+	XPTotal            int       `json:"xp_total"`
+	Coins              int       `json:"coins"`
+	Focus              int       `json:"focus_remaining"`
+	FocusCap           int       `json:"focus_daily_cap"`
+	FocusDay           string    `json:"focus_day"`
+	FocusUpdatedAt     time.Time `json:"focus_updated_at"`
+	BlueHearts         int       `json:"blue_heart_inventory"`
+	HintInventory      int       `json:"hint_inventory"`
+	FirstAnswerDay     string    `json:"first_answer_day,omitempty"`
+	CheckInRewardDay   string    `json:"check_in_reward_day,omitempty"`
+	CheckInStreakCount int       `json:"check_in_streak_count,omitempty"`
+	SignupDay          string    `json:"signup_day,omitempty"`
 }
 
 type ledgerEntry struct {

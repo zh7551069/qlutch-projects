@@ -875,6 +875,7 @@ export class PracticeAnswerResponse {
   combo: number = 0
   max_combo: number = 0
   combo_hit_3: boolean = false
+  streak_day_count: number = 0
   xp_total: number = 0
   experience: number = 0
   experience_delta: number = 0
@@ -5966,6 +5967,12 @@ function readPracticeAnswerResponse(parsed: Record<string, Object>): PracticeAns
     body.combo_hit_3 = false
   } else if (combo_hit_3Value !== undefined) {
     body.combo_hit_3 = combo_hit_3Value as boolean
+  }
+  const streak_day_countValue = parsed['streak_day_count']
+  if (streak_day_countValue === null) {
+    body.streak_day_count = 0
+  } else if (streak_day_countValue !== undefined) {
+    body.streak_day_count = streak_day_countValue as number
   }
   const xp_totalValue = parsed['xp_total']
   if (xp_totalValue === null) {
