@@ -551,16 +551,15 @@ internal fun Modifier.mePlanGradient(): Modifier = drawBehind {
 }
 
 /**
- * 「我的」弹层统一骨架（08-30 稿）：直接复用公共组件 [PublicSheet]——遮罩 40% 深墨、底部面板 r32、
- * 标题 17 bold 居中、右上 40×40 白底 1.5px 描边圆关闭钮（圆内是公共的 CircleIconKind.Close 线性 ×）。
- * 之前私搭的 MeSheetChrome 关闭钮用了 18px 的 CloseSmall（被放大成粗 ×、圆角 24）与稿件和公共壳都不一致。
- * [heightDp] 为设计稿面板高（238/317/450/792…），作为 minHeight 传给公共壳，矮屏由公共壳自动夹紧。
+ * 半弹框公共壳（设置 / 我的模块全部弹层）：走公共 [PublicSheet]——
+ * 标题 17 bold 居中、右上 40×40 白底 1.5px 描边圆关闭钮（公共 CircleIconKind.Close）。
+ * **高度由内容自适应**：不传固定 minHeight/heightCap（内容多高面板就多高，超出屏幕上限时公共壳内部滚动），
+ * 避免把稿件固定高度写死导致按钮被裁/被底部遮挡。
  * 内容 lambda 收到页面宽度（meDesignDp 的 contentWidth）。
  */
 @Composable
 internal fun MeSheetChrome(
     title: String,
-    heightDp: Float?,
     onDismiss: () -> Unit,
     content: @Composable (Float) -> Unit,
 ) {
@@ -568,9 +567,6 @@ internal fun MeSheetChrome(
         val w = maxWidth.value
         val contentWidth = meDesignDp(MeDynamicSpec.designWidthDp.toFloat(), w)
         val reduce = ReduceMotion.isEnabled(LocalContext.current)
-        // minHeight = heightCap = 面板高：公共壳在有 minHeight 时内容区 weight(fill) 会撑到 ceiling，
-        // 只给 minHeight 会撑满到画布最大高度，必须同时把 ceiling 压到同一高度才能得到稿件的固定面板高。
-        val panel = heightDp?.let { meDesignDp(it, contentWidth).dp }
         PublicSheet(
             onDismiss = onDismiss,
             reduceMotion = reduce,
@@ -583,8 +579,6 @@ internal fun MeSheetChrome(
                     modifier = Modifier.fillMaxWidth(),
                 )
             },
-            minHeight = panel,
-            heightCap = panel,
         ) {
             content(contentWidth)
         }

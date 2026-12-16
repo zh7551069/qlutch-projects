@@ -828,44 +828,37 @@ struct MeHomePage: View {
         case .none:
             EmptyView()
         case .avatar:
-            MeSheetChrome(meSheetTitle(.avatar), height: 792, onDismiss: { sheet = .none }) { avatarSheet }
+            MeSheetChrome(meSheetTitle(.avatar), onDismiss: { sheet = .none }) { avatarSheet }
         case .name:
-            MeSheetChrome(meSheetTitle(.name), height: 238, onDismiss: { sheet = .none }) { fieldSheet("姓名", $nameDraft) }
+            MeSheetChrome(meSheetTitle(.name), onDismiss: { sheet = .none }) { fieldSheet("姓名", $nameDraft) }
         case .age:
-            MeSheetChrome(meSheetTitle(.age), height: 238, onDismiss: { sheet = .none }) { fieldSheet("年龄", $ageDraft) }
+            MeSheetChrome(meSheetTitle(.age), onDismiss: { sheet = .none }) { fieldSheet("年龄", $ageDraft) }
         case .country:
-            // 原始 APP（12）：弹层顶 23.82%H → 弹层高 643pt（figma 稿 792 / 6.16%H）。
-            MeSheetChrome(meSheetTitle(.country), height: 643, onDismiss: { sheet = .none }) { countrySheet }
+            MeSheetChrome(meSheetTitle(.country), onDismiss: { sheet = .none }) { countrySheet }
         case .school:
-            // 原始 APP（13）：弹层顶 14.30%H → 弹层高 723pt（figma 稿 792 / 6.16%H）。
-            MeSheetChrome(meSheetTitle(.school), height: 723, onDismiss: { sheet = .none }) { schoolSheet }
+            MeSheetChrome(meSheetTitle(.school), onDismiss: { sheet = .none }) { schoolSheet }
         case .grade:
-            // 原始 APP（14）：弹层顶 0.2382H → 弹层高 643pt（figma 稿 485 / 0.4254H）。
-            MeSheetChrome(meSheetTitle(.grade), height: 643, onDismiss: { sheet = .none }) { gradeSheet }
+            MeSheetChrome(meSheetTitle(.grade), onDismiss: { sheet = .none }) { gradeSheet }
         case .language:
-            // 原始 APP（16）：弹层顶 14.30%H → 弹层高 723pt（figma 稿 792 / 6.16%H）。
-            MeSheetChrome(meSheetTitle(.language), height: 723, onDismiss: { sheet = .none }) { languageSheet }
+            MeSheetChrome(meSheetTitle(.language), onDismiss: { sheet = .none }) { languageSheet }
         case .type:
-            // 原始 APP（17）：弹层高 0.4901H=414pt（figma 稿 317 / 0.3756H）。
-            MeSheetChrome(meSheetTitle(.type), height: 414, onDismiss: { sheet = .none }) { typeSheet }
+            MeSheetChrome(meSheetTitle(.type), onDismiss: { sheet = .none }) { typeSheet }
         case .phone:
-            MeSheetChrome(meSheetTitle(.phone), height: 310, onDismiss: { sheet = .none }) { phoneSheet }
+            MeSheetChrome(meSheetTitle(.phone), onDismiss: { sheet = .none }) { phoneSheet }
         case .addEmail:
-            MeSheetChrome(meSheetTitle(.addEmail), height: 234, onDismiss: { sheet = .none }) { addEmailSheet }
+            MeSheetChrome(meSheetTitle(.addEmail), onDismiss: { sheet = .none }) { addEmailSheet }
         case .editEmail:
-            MeSheetChrome(meSheetTitle(.editEmail), height: 309, onDismiss: { sheet = .none }) { editEmailSheet }
+            MeSheetChrome(meSheetTitle(.editEmail), onDismiss: { sheet = .none }) { editEmailSheet }
         case .emailSent:
-            MeSheetChrome(meSheetTitle(.emailSent), height: 189, onDismiss: { sheet = .none }) { sentSheet }
+            MeSheetChrome(meSheetTitle(.emailSent), onDismiss: { sheet = .none }) { sentSheet }
         case .addPassword:
-            // 原始 APP（27）：弹层顶 48.13%H → 弹层高 438pt（figma 稿 355 / 57.94%H）。
-            MeSheetChrome(meSheetTitle(.addPassword), height: 438, onDismiss: { sheet = .none }) { passwordSheet(changing: false) }
+            MeSheetChrome(meSheetTitle(.addPassword), onDismiss: { sheet = .none }) { passwordSheet(changing: false) }
         case .changePassword:
-            // 原始 APP（28）：弹层顶 42.39%H → 弹层高 486pt（figma 稿 394 / 53.32%H）。
-            MeSheetChrome(meSheetTitle(.changePassword), height: 486, onDismiss: { sheet = .none }) { passwordSheet(changing: true) }
+            MeSheetChrome(meSheetTitle(.changePassword), onDismiss: { sheet = .none }) { passwordSheet(changing: true) }
         case .forgotPassword:
             EmptyView()
         case .delete:
-            MeSheetChrome(meSheetTitle(.delete), height: 450, onDismiss: { sheet = .none }) { deleteSheet }
+            MeSheetChrome(meSheetTitle(.delete), onDismiss: { sheet = .none }) { deleteSheet }
         }
     }
 

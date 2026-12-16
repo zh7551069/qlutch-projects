@@ -546,15 +546,17 @@ struct MeAddFriendGlyph: View {
 /// 标题 17 bold 居中、右上 40×40 白底 1.5px 描边圆关闭钮（圆内是公共的 CircleIconMark(.Close) 线性 ×）。
 /// 之前私搭的 MeSheetChrome 用了 18px 的 CloseSmall（粗 ×、圆角 24），与稿件和公共壳都不一致。
 /// height 为设计稿面板高（238/317/450/792…），作为 minHeight 传给公共壳，矮屏由公共壳自动夹紧。
+/// 半弹框公共壳（设置 / 我的模块全部弹层）：走公共 PublicSheet——
+/// 标题 17 bold 居中、右上 40×40 白底描边圆关闭钮（公共 CircleIconMark(.Close)）。
+/// **高度由内容自适应**：不传固定 minHeight/heightCap（内容多高面板就多高，超出屏幕上限时公共壳内部滚动），
+/// 避免把稿件固定高度写死导致按钮被裁/被底部遮挡。
 struct MeSheetChrome<Content: View>: View {
     let title: String
-    let height: CGFloat
     let onDismiss: () -> Void
     let content: Content
 
-    init(_ title: String, height: CGFloat, onDismiss: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+    init(_ title: String, onDismiss: @escaping () -> Void, @ViewBuilder content: () -> Content) {
         self.title = title
-        self.height = height
         self.onDismiss = onDismiss
         self.content = content()
     }
@@ -569,8 +571,6 @@ struct MeSheetChrome<Content: View>: View {
                     .foregroundStyle(ShellTone.ink)
                     .frame(maxWidth: .infinity, alignment: .center)
             ),
-            minHeight: height,
-            heightCap: height,
             content: { content }
         )
     }

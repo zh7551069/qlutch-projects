@@ -1799,28 +1799,21 @@ private fun SheetHost(
 ) {
     when (sheet) {
         MeSheet.None, MeSheet.ForgotPassword -> Unit
-        MeSheet.Avatar -> MeSheetChrome(meSheetTitle(sheet), 792f, onClose) { width -> AvatarSheet(width, account.avatarSlug, onClose, onPending) }
-        MeSheet.Name -> MeSheetChrome(meSheetTitle(sheet), 238f, onClose) { width -> FieldSheet(width, "姓名", account.nickname.ifBlank { "" }, onClose) }
-        MeSheet.Age -> MeSheetChrome(meSheetTitle(sheet), 238f, onClose) { width -> FieldSheet(width, "年龄", account.age.ifBlank { "" }, onClose) }
-        // 原始 APP（12）：弹层顶 23.82%H → 弹层高 643pt（figma 稿 792 / 6.16%H）。
-        MeSheet.Country -> MeSheetChrome(meSheetTitle(sheet), 643f, onClose) { width -> CountrySheet(width, country, onCountry, onClose) }
-        // 原始 APP（13）：弹层顶 14.30%H → 弹层高 723pt（figma 稿 792 / 6.16%H）。
-        MeSheet.School -> MeSheetChrome(meSheetTitle(sheet), 723f, onClose) { width -> SchoolSheet(width, onSchool) }
-        // 原始 APP（14）：弹层顶 0.2382H → 弹层高 643pt（figma 稿 485 / 0.4254H）。
-        MeSheet.Grade -> MeSheetChrome(meSheetTitle(sheet), 643f, onClose) { width -> GradeSheet(width, grade, onGrade) }
-        // 原始 APP（16）：弹层顶 14.30%H → 弹层高 723pt（figma 稿 792 / 6.16%H）。
-        MeSheet.Language -> MeSheetChrome(meSheetTitle(sheet), 723f, onClose) { width -> LanguageSheet(width, locale, onLocale) }
-        // 原始 APP（17）：弹层高 49.01%H=414pt（figma 稿 317pt / 37.56%H）。
-        MeSheet.Type -> MeSheetChrome(meSheetTitle(sheet), 414f, onClose) { width -> TypeSheet(width, typeSize, onType) }
-        MeSheet.Phone -> MeSheetChrome(meSheetTitle(sheet), 310f, onClose) { width -> PhoneSheet(width, account.regionCode, onPending) }
-        MeSheet.AddEmail -> MeSheetChrome(meSheetTitle(sheet), 234f, onClose) { width -> AddEmailSheet(width, onSent) }
-        MeSheet.EditEmail -> MeSheetChrome(meSheetTitle(sheet), 309f, onClose) { width -> EditEmailSheet(width, onPending) }
-        MeSheet.EmailSent -> MeSheetChrome(meSheetTitle(sheet), 189f, onClose) { width -> SentSheet(width) }
-        // 原始 APP（27）：弹层顶 48.13%H → 弹层高 438pt（figma 稿 355 / 57.94%H）。
-        MeSheet.AddPassword -> MeSheetChrome(meSheetTitle(sheet), 438f, onClose) { width -> PasswordSheet(width, changing = false, onClose, onPending, onForgotBanner) }
-        // 原始 APP（28）：弹层顶 42.39%H → 弹层高 486pt（figma 稿 394 / 53.32%H）。
-        MeSheet.ChangePassword -> MeSheetChrome(meSheetTitle(sheet), 486f, onClose) { width -> PasswordSheet(width, changing = true, onClose, onPending, onForgotBanner) }
-        MeSheet.Delete -> MeSheetChrome(meSheetTitle(sheet), 450f, onClose) { width -> DeleteSheet(width, deleteText, onDeleteText) }
+        MeSheet.Avatar -> MeSheetChrome(meSheetTitle(sheet), onClose) { width -> AvatarSheet(width, account.avatarSlug, onClose, onPending) }
+        MeSheet.Name -> MeSheetChrome(meSheetTitle(sheet), onClose) { width -> FieldSheet(width, "姓名", account.nickname.ifBlank { "" }, onClose) }
+        MeSheet.Age -> MeSheetChrome(meSheetTitle(sheet), onClose) { width -> FieldSheet(width, "年龄", account.age.ifBlank { "" }, onClose) }
+        MeSheet.Country -> MeSheetChrome(meSheetTitle(sheet), onClose) { width -> CountrySheet(width, country, onCountry, onClose) }
+        MeSheet.School -> MeSheetChrome(meSheetTitle(sheet), onClose) { width -> SchoolSheet(width, onSchool) }
+        MeSheet.Grade -> MeSheetChrome(meSheetTitle(sheet), onClose) { width -> GradeSheet(width, grade, onGrade) }
+        MeSheet.Language -> MeSheetChrome(meSheetTitle(sheet), onClose) { width -> LanguageSheet(width, locale, onLocale) }
+        MeSheet.Type -> MeSheetChrome(meSheetTitle(sheet), onClose) { width -> TypeSheet(width, typeSize, onType) }
+        MeSheet.Phone -> MeSheetChrome(meSheetTitle(sheet), onClose) { width -> PhoneSheet(width, account.regionCode, onPending) }
+        MeSheet.AddEmail -> MeSheetChrome(meSheetTitle(sheet), onClose) { width -> AddEmailSheet(width, onSent) }
+        MeSheet.EditEmail -> MeSheetChrome(meSheetTitle(sheet), onClose) { width -> EditEmailSheet(width, onPending) }
+        MeSheet.EmailSent -> MeSheetChrome(meSheetTitle(sheet), onClose) { width -> SentSheet(width) }
+        MeSheet.AddPassword -> MeSheetChrome(meSheetTitle(sheet), onClose) { width -> PasswordSheet(width, changing = false, onClose, onPending, onForgotBanner) }
+        MeSheet.ChangePassword -> MeSheetChrome(meSheetTitle(sheet), onClose) { width -> PasswordSheet(width, changing = true, onClose, onPending, onForgotBanner) }
+        MeSheet.Delete -> MeSheetChrome(meSheetTitle(sheet), onClose) { width -> DeleteSheet(width, deleteText, onDeleteText) }
     }
 }
 
