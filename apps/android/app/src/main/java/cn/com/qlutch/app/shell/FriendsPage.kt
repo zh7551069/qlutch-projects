@@ -57,6 +57,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import cn.com.qlutch.app.ui.PublicRaster
+import cn.com.qlutch.app.ui.PublicRasterImage
 
 private enum class FriendsSurface {
     Entry,
@@ -489,16 +491,21 @@ private fun ChatRow(chat: ChatPreview, onOpen: () -> Unit, onWave: () -> Unit) {
             Text(chat.preview, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
         }
         if (showWave) {
+            // btn-hi（设计稿）：36 高 r18 白底内描边胶囊 = wave-20 手势图 + 「打招呼」；手势图统一用公共资产 PublicRaster.WaveHand
+            // （与设计稿 46b9320 同图；与通知页动作钮、挑战卡手势钮同一张）。
             Box(
                 rememberQuietClick(onWave)
                     .height(36.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .background(ShellTone.white)
                     .border(1.5.dp, ShellTone.line, RoundedCornerShape(18.dp))
-                    .padding(horizontal = 12.dp),
+                    .padding(start = 10.dp, end = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("打招呼", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 13.sp)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PublicRasterImage(PublicRaster.WaveHand, Modifier.size(20.dp))
+                    Text("打招呼", color = ShellTone.ink, fontFamily = shellSemi, fontSize = 13.sp)
+                }
             }
         } else {
             Text(chat.time, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 12.sp)

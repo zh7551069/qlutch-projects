@@ -236,10 +236,15 @@ struct FriendsPage: View {
                     guard let peer = chat.peerId else { raise("找不到对应内容"); return }
                     Task { await submit("/v1/social/greetings", SocialGreetingRequest(peer_account_id: peer)) }
                 } label: {
-                    Text("打招呼").font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.ink)
-                        .padding(.horizontal, 12).frame(height: 36)
-                        .background(Color.white).clipShape(Capsule())
-                        .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
+                    // btn-hi（设计稿）：36 高 r18 白底内描边胶囊 = wave-20 手势图 + 「打招呼」；手势图统一用公共资产 PublicRaster.waveHand
+                    // （与设计稿 46b9320 同图；与通知页动作钮、挑战卡手势钮同一张）。
+                    HStack(spacing: 6) {
+                        PublicRasterImage(asset: .waveHand).frame(width: 20, height: 20)
+                        Text("打招呼").font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.ink)
+                    }
+                    .padding(.leading, 10).padding(.trailing, 14).frame(height: 36)
+                    .background(Color.white).clipShape(Capsule())
+                    .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
                 }.buttonStyle(.plain)
             } else {
                 Text(chat.time).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)

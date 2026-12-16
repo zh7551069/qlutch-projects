@@ -179,6 +179,23 @@ class PublicComponentsPackTest {
     }
 
     @Test
+    fun friendsGreetingButtonReusesTheSharedWaveHandRaster() {
+        // 组团学习好友列表「打招呼」按钮（设计稿 btn-hi）：wave-20 手势图 + 文字，手势图与挑战卡/通知页动作钮共用公共资产 PublicRaster.WaveHand。
+        val friends = repo("apps/android/app/src/main/java/cn/com/qlutch/app/shell/FriendsPage.kt")
+        val chatRow = friends.substringAfter("private fun ChatRow(").substringBefore("private fun Hero(")
+        assertTrue(chatRow.contains("PublicRasterImage(PublicRaster.WaveHand, Modifier.size(20.dp))"))
+        assertTrue(chatRow.contains("打招呼"))
+        assertTrue(chatRow.contains("padding(start = 10.dp, end = 14.dp)"))
+        assertTrue(chatRow.contains("spacedBy(6.dp)"))
+        val iosFriends = repo("apps/ios/Qlutch/Shell/FriendsPage.swift")
+        val iosRow = iosFriends.substringAfter("private func chatRow(").substringBefore("private func hero(")
+        assertTrue(iosRow.contains("PublicRasterImage(asset: .waveHand).frame(width: 20, height: 20)"))
+        assertTrue(iosRow.contains("HStack(spacing: 6)"))
+        val cards = source("PublicCards.kt")
+        assertTrue(cards.contains("PublicRasterImage(PublicRaster.WaveHand, Modifier.size(d(24f)))"))
+    }
+
+    @Test
     fun resourceChipKeepsIconSlotBadgeAndStreakZeroSeparate() {
         assertEquals(ResourceChipKind.Streak, resourceChipResolvedKind(ResourceChipKind.Streak, "0"))
         assertEquals(ResourceChipKind.StreakZero, resourceChipResolvedKind(ResourceChipKind.StreakZero, "2"))
