@@ -37,6 +37,7 @@ struct FlowView: View {
     @State private var busy = false
     @State private var sheet = ""
     @State private var captcha: CaptchaGate?
+    @State private var captchaLoading = false
     @State private var authTabWidths: [String: CGFloat] = [:]
     @State private var search = ""
     @State private var waitStart: Date?
@@ -96,7 +97,8 @@ struct FlowView: View {
                     onAccountExists: {
                         captcha = nil
                         mode = FlowLogic.purposeLogin
-                    }
+                    },
+                    onLoadingChange: { captchaLoading = $0 }
                 )
                 .ignoresSafeArea(.keyboard)
             }
@@ -170,7 +172,7 @@ struct FlowView: View {
                     search = ""; sheet = "region"
                 }
                 .padding(.top, 16)
-                PrimaryButton(label: "继续", enabled: FlowLogic.phoneContinueEnabled(phone) && !busy && captcha == nil) {
+                PrimaryButton(label: "继续", enabled: FlowLogic.phoneContinueEnabled(phone) && !busy && captcha == nil, loading: captchaLoading) {
                     guard FlowLogic.phoneContinueEnabled(phone), !busy, captcha == nil else { return }
                     captcha = CaptchaGate(purpose: mode, pushOtp: true)
                 }
@@ -216,8 +218,8 @@ struct FlowView: View {
             .padding(.top, 88)
             Spacer()
             VStack(spacing: 16) {
-                PrimaryButton(label: "继续", enabled: FlowLogic.otpContinueEnabled(code) && !busy, action: verify)
-                SecondaryButton(label: "没有收到验证码", enabled: !busy && captcha == nil) {
+                PrimaryButton(label: "继续", enabled: FlowLogic.otpContinueEnabled(code) && !busy, loading: busy, action: verify)
+                SecondaryButton(label: "没有收到验证码", enabled: !busy && captcha == nil, loading: captchaLoading) {
                     guard !busy, captcha == nil else { return }
                     captcha = CaptchaGate(purpose: mode, pushOtp: false)
                 }

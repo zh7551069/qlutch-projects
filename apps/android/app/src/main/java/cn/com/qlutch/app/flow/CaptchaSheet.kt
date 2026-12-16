@@ -23,11 +23,13 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +42,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import cn.com.qlutch.app.ui.PhosphorIcon
 import cn.com.qlutch.app.ui.drawPhosphor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -54,8 +57,11 @@ import cn.com.qlutch.app.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import cn.com.qlutch.app.splash.ReduceMotion
+import cn.com.qlutch.app.ui.ActionButton
+import cn.com.qlutch.app.ui.ActionButtonType
 import cn.com.qlutch.app.ui.PublicSheet
 import cn.com.qlutch.app.ui.QlutchTone
+import cn.com.qlutch.app.ui.publicContentScale
 import cn.com.qlutch.app.ui.qlutchText
 import cn.com.qlutch.app.welcome.WelcomeType
 import dev.qlutch.contract.OtpSendResponse
@@ -92,11 +98,13 @@ internal fun CaptchaSheet(
     onSuccess: (OtpSendResponse) -> Unit,
     onAccountMissing: () -> Unit,
     onAccountExists: () -> Unit,
+    onLoadingChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val reduce = remember { ReduceMotion.isEnabled(context) }
     val kb = rememberKeyboardMetrics()
     val keyboardPad = with(LocalDensity.current) { kb.overlapPx.toDp() }
+    val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
     var captchaId by remember { mutableStateOf("") }
     var image by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var answer by remember { mutableStateOf("") }
@@ -105,6 +113,12 @@ internal fun CaptchaSheet(
     var busy by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     val focus = remember { FocusRequester() }
+    // 图形验证 challenge 请求状态上报给页面，发起请求的按钮据此在文案左侧显示 loading。
+    val loadingChange = rememberUpdatedState(onLoadingChange)
+    LaunchedEffect(loading) { loadingChange.value(loading) }
+    DisposableEffect(Unit) {
+        onDispose { loadingChange.value(false) }
+    }
 
     LaunchedEffect(reload) {
         loading = true
@@ -242,63 +256,57 @@ internal fun CaptchaSheet(
             )
         }
         Spacer(Modifier.height(16.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-                .clip(RoundedCornerShape(25.dp))
-                .background(if (busy || loading) QlutchTone.slate else QlutchTone.ink)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    enabled = !busy && !loading,
-                    onClick = {
-                        val id = captchaId
-                        val typed = answer.trim()
-                        if (typed.isEmpty()) {
-                            message = "请输入图中字符"
-                            return@clickable
-                        }
-                        if (id.isEmpty()) {
-                            message = "请先换一张"
-                            return@clickable
-                        }
-                        busy = true
-                        message = ""
-                        Thread {
-                            val outcome = api.send(
-                                FlowLogic.newIdempotencyKey(),
-                                region,
-                                phone,
-                                purpose,
-                                locale,
-                                id,
-                                typed,
-                            )
-                            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                busy = false
-                                when (outcome) {
-                                    is ApiOutcome.Ok -> onSuccess(outcome.value)
-                                    is ApiOutcome.Err -> when (outcome.code) {
-                                        "AUTH_ACCOUNT_NOT_FOUND" -> onAccountMissing()
-                                        "AUTH_ACCOUNT_EXISTS" -> onAccountExists()
-                                        "RATE_LIMITED", "AUTH_CAPTCHA_EXPIRED", "AUTH_CAPTCHA_MAX_ATTEMPTS" -> {
-                                            message = captchaFailureLine(outcome.code, outcome.message)
-                                            loading = true
-                                            reload += 1
-                                        }
-                                        else -> message = captchaFailureLine(outcome.code, outcome.message)
-                                    }
-                                    is ApiOutcome.Transport -> message = "网络异常，请重试"
+        ActionButton(
+            ActionButtonType.Primary,
+            "确认",
+            onClick = {
+                val id = captchaId
+                val typed = answer.trim()
+                if (typed.isEmpty()) {
+                    message = "请输入图中字符"
+                    return@ActionButton
+                }
+                if (id.isEmpty()) {
+                    message = "请先换一张"
+                    return@ActionButton
+                }
+                busy = true
+                message = ""
+                Thread {
+                    val outcome = api.send(
+                        FlowLogic.newIdempotencyKey(),
+                        region,
+                        phone,
+                        purpose,
+                        locale,
+                        id,
+                        typed,
+                    )
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        busy = false
+                        when (outcome) {
+                            is ApiOutcome.Ok -> onSuccess(outcome.value)
+                            is ApiOutcome.Err -> when (outcome.code) {
+                                "AUTH_ACCOUNT_NOT_FOUND" -> onAccountMissing()
+                                "AUTH_ACCOUNT_EXISTS" -> onAccountExists()
+                                "RATE_LIMITED", "AUTH_CAPTCHA_EXPIRED", "AUTH_CAPTCHA_MAX_ATTEMPTS" -> {
+                                    message = captchaFailureLine(outcome.code, outcome.message)
+                                    loading = true
+                                    reload += 1
                                 }
+                                else -> message = captchaFailureLine(outcome.code, outcome.message)
                             }
-                        }.start()
-                    },
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("确认", style = qlutchText(16, Color.White, WelcomeType.notoSemiBold, FontWeight.SemiBold))
-        }
+                            is ApiOutcome.Transport -> message = "网络异常，请重试"
+                        }
+                    }
+                }.start()
+            },
+            enabled = !busy && !loading,
+            loading = busy,
+            scale = scale,
+            widthPx = 350f,
+            heightPx = 50f,
+        )
     }
 
     LaunchedEffect(Unit) {

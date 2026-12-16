@@ -224,6 +224,8 @@ private fun NewUserFlow(
     var busy by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf("") }
     var captcha by remember { mutableStateOf<CaptchaGate?>(null) }
+    // 图形验证 challenge 请求进行中：发起请求的「继续」/「没有收到验证码」按钮文案左侧显示 loading。
+    var captchaLoading by remember { mutableStateOf(false) }
     LaunchedEffect(place.route) {
         if (place.route != FlowRoute.AUTH && sheet == "environment") sheet = ""
         TopToastCenter.anchor = if (place.route == FlowRoute.AUTH) TopToastAnchor.StatusBar else TopToastAnchor.TopBar
@@ -444,6 +446,7 @@ private fun NewUserFlow(
                 captcha = null
                 mode = FlowLogic.PURPOSE_LOGIN
             },
+            onLoadingChange = { captchaLoading = it },
         )
     }
 
@@ -537,6 +540,7 @@ private fun NewUserFlow(
                 phone = phone,
                 error = error,
                 busy = busy,
+                captchaLoading = captchaLoading,
                 onMode = { mode = it },
                 onPhone = { phone = FlowLogic.phoneDigits(it) },
                 onRegionSheet = { search = ""; sheet = "region" },
@@ -553,6 +557,7 @@ private fun NewUserFlow(
                 line = FlowLogic.sentToLine(hint, region, phone),
                 error = error,
                 busy = busy,
+                captchaLoading = captchaLoading,
                 onBack = { back() },
                 onCode = { code = FlowLogic.phoneDigits(it).take(6) },
                 onContinue = {
@@ -852,6 +857,7 @@ private fun AuthScreen(
     phone: String,
     error: String,
     busy: Boolean,
+    captchaLoading: Boolean,
     onMode: (String) -> Unit,
     onPhone: (String) -> Unit,
     onRegionSheet: () -> Unit,
@@ -942,7 +948,7 @@ private fun AuthScreen(
                 onNumber = onPhone,
             )
             Spacer(Modifier.height(16.dp))
-            PrimaryButton("继续", enabled = FlowLogic.phoneContinueEnabled(phone) && !busy, onClick = onContinue)
+            PrimaryButton("继续", enabled = FlowLogic.phoneContinueEnabled(phone) && !busy, loading = captchaLoading, onClick = onContinue)
         }
             }, {
         Column(
@@ -1144,6 +1150,7 @@ private fun OtpScreen(
     line: String,
     error: String,
     busy: Boolean,
+    captchaLoading: Boolean,
     onBack: () -> Unit,
     onCode: (String) -> Unit,
     onContinue: () -> Unit,
@@ -1195,8 +1202,8 @@ private fun OtpScreen(
                 .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            PrimaryButton("继续", enabled = FlowLogic.otpContinueEnabled(code) && !busy, onClick = onContinue)
-            SecondaryButton("没有收到验证码", enabled = !busy, onClick = onResend)
+            PrimaryButton("继续", enabled = FlowLogic.otpContinueEnabled(code) && !busy, loading = busy, onClick = onContinue)
+            SecondaryButton("没有收到验证码", enabled = !busy, loading = captchaLoading, onClick = onResend)
         }
     }
 }

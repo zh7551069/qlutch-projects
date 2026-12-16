@@ -521,6 +521,7 @@ struct ActionButton<Icon: View>: View {
     let type: ActionButtonType
     let label: String
     var enabled = true
+    var loading = false
     var scale: CGFloat = 1
     var widthPx: CGFloat? = nil
     var showEdge = true
@@ -535,6 +536,7 @@ struct ActionButton<Icon: View>: View {
         type: ActionButtonType,
         label: String,
         enabled: Bool = true,
+        loading: Bool = false,
         scale: CGFloat = 1,
         widthPx: CGFloat? = nil,
         showEdge: Bool = true,
@@ -547,6 +549,7 @@ struct ActionButton<Icon: View>: View {
         self.type = type
         self.label = label
         self.enabled = enabled
+        self.loading = loading
         self.scale = scale
         self.widthPx = widthPx
         self.showEdge = showEdge
@@ -564,9 +567,15 @@ struct ActionButton<Icon: View>: View {
         let designWidth = resolvedWidth ?? 358
         // Wide buttons keep the 28 inset. A narrow icon button (the home 114 row) uses 12 so the label is not clipped.
         let insetDesign: CGFloat = hugWidth ? 28 : (type == .Text ? 12 : (showsIcon && designWidth < 200 ? 12 : 28))
-        Button(action: { if enabled { action() } }) {
+        Button(action: { if enabled && !loading { action() } }) {
             HStack(spacing: 8 * scale) {
-                if showsIcon { icon().frame(width: iconSize * scale, height: iconSize * scale) }
+                // A request in flight replaces the leading icon with the spinner, left of the label.
+                if loading {
+                    LoadingSpinner(color: textColor, size: 18 * scale, lineWidth: 2 * scale)
+                        .frame(width: iconSize * scale, height: iconSize * scale)
+                } else if showsIcon {
+                    icon().frame(width: iconSize * scale, height: iconSize * scale)
+                }
                 Text(label)
                     .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
                     .foregroundStyle(textColor)
@@ -582,7 +591,7 @@ struct ActionButton<Icon: View>: View {
             }
         }
         .buttonStyle(.plain)
-        .disabled(!enabled)
+        .disabled(!enabled || loading)
         .shadow(
             color: type == .Primary && enabled ? PublicTone.navy.opacity(0.16) : .clear,
             radius: 10 * scale,
@@ -606,10 +615,11 @@ struct ActionButton<Icon: View>: View {
 }
 
 extension ActionButton where Icon == EmptyView {
-    init(type: ActionButtonType, label: String, enabled: Bool = true, scale: CGFloat = 1, widthPx: CGFloat? = nil, showEdge: Bool = true, iconSize: CGFloat = 24, heightPx: CGFloat = 52, hugWidth: Bool = false, action: @escaping () -> Void) {
+    init(type: ActionButtonType, label: String, enabled: Bool = true, loading: Bool = false, scale: CGFloat = 1, widthPx: CGFloat? = nil, showEdge: Bool = true, iconSize: CGFloat = 24, heightPx: CGFloat = 52, hugWidth: Bool = false, action: @escaping () -> Void) {
         self.type = type
         self.label = label
         self.enabled = enabled
+        self.loading = loading
         self.scale = scale
         self.widthPx = widthPx
         self.showEdge = showEdge

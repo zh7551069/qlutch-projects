@@ -25,7 +25,10 @@ struct CaptchaSheet: View {
     let onSuccess: (OtpSendResponse) -> Void
     let onAccountMissing: () -> Void
     let onAccountExists: () -> Void
+    /// Reports the captcha challenge request window so the button that opened this sheet can show loading.
+    var onLoadingChange: (Bool) -> Void = { _ in }
 
+    @Environment(\.tabContentWidth) private var tabContentWidth
     @State private var captchaId = ""
     @State private var image: UIImage?
     @State private var answer = ""
@@ -122,23 +125,27 @@ struct CaptchaSheet: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 8)
                 }
-                Button(action: confirm) {
-                    Text("确认")
-                        .font(qlutchFont("NotoSansSC-Medium", 16))
-                        .foregroundStyle(QlutchTone.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(busy || loading ? QlutchTone.slate : QlutchTone.ink)
-                        .clipShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .disabled(busy || loading)
+                ActionButton(
+                    type: .Primary,
+                    label: "确认",
+                    enabled: !busy && !loading,
+                    loading: busy,
+                    scale: PublicScale.of(tabContentWidth),
+                    widthPx: 350,
+                    heightPx: 50,
+                    action: confirm
+                )
                 .padding(.top, 16)
             }
         }
         .background(CaptchaKeyboardLift { keyboardOverlap = $0 })
         .task(id: reload) { await load() }
-        .onAppear { focused = true }
+        .onAppear {
+            focused = true
+            onLoadingChange(loading)
+        }
+        .onChange(of: loading) { _, now in onLoadingChange(now) }
+        .onDisappear { onLoadingChange(false) }
     }
 
     private func load() async {

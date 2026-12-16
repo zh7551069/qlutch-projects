@@ -25,24 +25,28 @@ func qlutchFont(_ name: String, _ size: CGFloat) -> Font {
 struct PrimaryButton: View {
     let label: String
     var enabled: Bool = true
+    var loading: Bool = false
     var fill: Color = QlutchTone.ink
     let action: () -> Void
     @Environment(\.tabContentWidth) private var tabContentWidth
     var body: some View {
         if fill == QlutchTone.ink {
-            ActionButton(type: .Primary, label: label, enabled: enabled, scale: PublicScale.of(tabContentWidth), action: action)
+            ActionButton(type: .Primary, label: label, enabled: enabled, loading: loading, scale: PublicScale.of(tabContentWidth), action: action)
         } else {
-            Button(action: { if enabled { action() } }) {
-                Text(label)
-                    .font(qlutchFont("NotoSansSC-Medium", 16))
-                    .foregroundStyle(QlutchTone.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 50)
-                    .background(enabled ? fill : QlutchTone.slate)
-                    .clipShape(Capsule())
+            Button(action: { if enabled && !loading { action() } }) {
+                HStack(spacing: 8) {
+                    if loading { LoadingSpinner(color: QlutchTone.white, size: 18, lineWidth: 2) }
+                    Text(label)
+                        .font(qlutchFont("NotoSansSC-Medium", 16))
+                        .foregroundStyle(QlutchTone.white)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 50)
+                .background(enabled ? fill : QlutchTone.slate)
+                .clipShape(Capsule())
             }
             .buttonStyle(.plain)
-            .disabled(!enabled)
+            .disabled(!enabled || loading)
         }
     }
 }
@@ -50,10 +54,11 @@ struct PrimaryButton: View {
 struct SecondaryButton: View {
     let label: String
     var enabled: Bool = true
+    var loading: Bool = false
     let action: () -> Void
     @Environment(\.tabContentWidth) private var tabContentWidth
     var body: some View {
-        ActionButton(type: .Secondary, label: label, enabled: enabled, scale: PublicScale.of(tabContentWidth), action: action)
+        ActionButton(type: .Secondary, label: label, enabled: enabled, loading: loading, scale: PublicScale.of(tabContentWidth), action: action)
     }
 }
 

@@ -659,6 +659,7 @@ internal fun ActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    loading: Boolean = false,
     icon: (@Composable () -> Unit)? = null,
     scale: Float = 1f,
     widthPx: Float? = if (type == ActionButtonType.Text) null else 358f,
@@ -710,14 +711,21 @@ internal fun ActionButton(
         plate.clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
-            enabled = enabled,
+            enabled = enabled && !loading,
             role = Role.Button,
             onClick = onClick,
         ),
         horizontalArrangement = Arrangement.spacedBy(d(8f), Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) Box(Modifier.size(d(iconSize)), contentAlignment = Alignment.Center) { icon() }
+        // A request in flight replaces the leading icon with the spinner, left of the label.
+        if (loading) {
+            Box(Modifier.size(d(iconSize)), contentAlignment = Alignment.Center) {
+                LoadingSpinner(color = textColor, size = d(18f), strokeWidth = d(2f))
+            }
+        } else if (icon != null) {
+            Box(Modifier.size(d(iconSize)), contentAlignment = Alignment.Center) { icon() }
+        }
         Text(label, style = publicText(16f * scale, textColor, PublicBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

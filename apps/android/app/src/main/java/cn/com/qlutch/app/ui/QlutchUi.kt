@@ -123,6 +123,7 @@ internal fun QlutchButton(
     fontFamily: FontFamily,
     fontWeight: FontWeight,
     enabled: Boolean = true,
+    loading: Boolean = false,
     onClick: () -> Unit = {},
 ) {
     val shape = RoundedCornerShape(radiusDp.dp)
@@ -140,16 +141,22 @@ internal fun QlutchButton(
         modifier = modifier.clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
-            enabled = enabled,
+            enabled = enabled && !loading,
             role = Role.Button,
             onClick = onClick,
         ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            style = qlutchText(textSizeSp, Color(labelColor), fontFamily, fontWeight),
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (loading) LoadingSpinner(color = Color(labelColor), size = 18.dp, strokeWidth = 2.dp)
+            Text(
+                text = label,
+                style = qlutchText(textSizeSp, Color(labelColor), fontFamily, fontWeight),
+            )
+        }
     }
 }
 
@@ -157,12 +164,13 @@ internal fun QlutchButton(
 internal fun PrimaryButton(
     label: String,
     enabled: Boolean = true,
+    loading: Boolean = false,
     container: Long = 0xFF0F172A,
     onClick: () -> Unit,
 ) {
     if (container == 0xFF0F172A) {
         val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
-        ActionButton(ActionButtonType.Primary, label, onClick, enabled = enabled, scale = scale)
+        ActionButton(ActionButtonType.Primary, label, onClick, enabled = enabled, loading = loading, scale = scale)
     } else {
         QlutchButton(
             label = label,
@@ -177,6 +185,7 @@ internal fun PrimaryButton(
             fontFamily = semi,
             fontWeight = FontWeight.SemiBold,
             enabled = enabled,
+            loading = loading,
             onClick = onClick,
         )
     }
@@ -184,9 +193,9 @@ internal fun PrimaryButton(
 
 /** U02 outlined capsule. */
 @Composable
-internal fun SecondaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun SecondaryButton(label: String, enabled: Boolean = true, loading: Boolean = false, onClick: () -> Unit) {
     val scale = publicContentScale(LocalConfiguration.current.screenWidthDp.toFloat())
-    ActionButton(ActionButtonType.Secondary, label, onClick, enabled = enabled, scale = scale)
+    ActionButton(ActionButtonType.Secondary, label, onClick, enabled = enabled, loading = loading, scale = scale)
 }
 
 /** U03 text action. No fill, stroke, or shadow. */
