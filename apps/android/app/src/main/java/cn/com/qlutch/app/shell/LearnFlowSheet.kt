@@ -63,7 +63,8 @@ import cn.com.qlutch.app.ui.CircleIconMark
 import cn.com.qlutch.app.ui.KnowledgePack
 import cn.com.qlutch.app.ui.PackLayout
 import cn.com.qlutch.app.ui.PackOwner
-import cn.com.qlutch.app.ui.FacetedProgressRing
+import cn.com.qlutch.app.ui.StudyArt
+import cn.com.qlutch.app.ui.StudyResumeCard
 import cn.com.qlutch.app.ui.PublicSheet
 import cn.com.qlutch.app.ui.publicSheetScreenCapHeight
 import cn.com.qlutch.app.ui.SearchCapsule
@@ -450,30 +451,18 @@ internal fun PointPickSheet(
     }
 }
 
+/// 「接着学」卡片：复用公共 [StudyResumeCard]（进度环类型 = 刷题卡进度），选中态 2 设计 px 薄荷绿描边。
 @Composable
 private fun NextPointCard(item: PointPickItem, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    Row(
-        rememberQuietClick(onClick)
-            .fillMaxWidth()
-            .height(92.dp)
-            .clip(shape)
-            .background(ShellTone.white)
-            .border(if (selected) 2.dp else 1.5.dp, if (selected) ShellTone.mintLine else ShellTone.line, shape)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        FacetedProgressRing(
-            size = 64.dp,
-            progress = item.progress ?: 0,
-            showsLabel = item.progress != null,
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(item.title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp, maxLines = 1)
-            Text(LearnFlowLogic.cardLine(item.cardCount), color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
-        }
-    }
+    StudyResumeCard(
+        art = StudyArt.Ring(percent = item.progress ?: 0, showsLabel = item.progress != null),
+        title = item.title,
+        subtitle = LearnFlowLogic.cardLine(item.cardCount),
+        scale = 1f,
+        selected = selected,
+        selectable = true,
+        onClick = onClick,
+    )
 }
 
 @Composable

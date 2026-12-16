@@ -28,13 +28,18 @@ private let lessonMenuLine = Color(red: 237 / 255, green: 238 / 255, blue: 242 /
 /// 首页右下角圆形按钮（开始学习）点开后的「选择课程」弹框（附件 1）：
 /// - 复用公共 PublicSheet（圆角 32 顶、遮罩、右上关闭圆钮、标题居中）与 SearchCapsule（Size52 搜索胶囊，占位「搜索」）；
 /// - 「我想学…」白卡：圆角 24 + 描边，输入想学的内容；左下「+」点开附件 2 的来源 pop 弹框；
-/// - 来源 pop 弹框复用系统 popover + PackActionMenu 同款白卡（r16 / 行高 46 / 1px 分隔线），右侧彩色来源图标。
-/// 英文按语义译为中文：Pick a lesson → 选择课程，Search → 搜索，I want to study... → 我想学…，Notes → 笔记，Photo → 照片，Equation → 公式。
+/// - 来源 pop 弹框复用系统 popover + PackActionMenu 同款白卡（r16 / 行高 46 / 1px 分隔线），右侧彩色来源图标；
+/// - 「继续学」（Jump back in）：有进行中的学习条目时显示小标题 + 公共卡片 StudyResumeCard（进度环 / 课程卡片两种左侧图形），
+///   卡片与搜索胶囊、我想学卡同宽（358，左右 16 设计 px 内边距，对齐原始截图）。
+/// 英文按语义译为中文：Pick a lesson → 选择课程，Search → 搜索，I want to study... → 我想学…，Notes → 笔记，Photo → 照片，Equation → 公式，Jump back in → 继续学。
 struct LessonPickSheet: View {
     let onDismiss: () -> Void
     let onSource: (LessonSource) -> Void
     /// 输入框有内容时右下角出现发送消息按钮，点它回调已填写的学习内容。
     var onSend: (String) -> Void = { _ in }
+    /// 「继续学」列表（首页快照「接着学」映射而来；空则不显示该模块）。
+    var resume: [StudyResumeItem] = []
+    var onResume: (StudyResumeItem) -> Void = { _ in }
     @Environment(\.tabContentWidth) private var tabContentWidth
     @State private var query = ""
     @State private var goal = ""
@@ -55,7 +60,9 @@ struct LessonPickSheet: View {
                         .frame(maxWidth: .infinity, alignment: .center)
                 ),
                 minHeight: minH,
-                heightCap: minH
+                heightCap: minH,
+                // 内容左右 16 设计 px（原始截图：搜索胶囊 / 我想学卡 / 继续学卡片同宽 358、左缘对齐 16）。
+                horizontalPadding: 16
             ) {
                 // 顶部留 16 设计 px：让搜索胶囊与上方标题/关闭圆钮之间保持间距，不贴在一起。
                 VStack(alignment: .leading, spacing: 18 * scale) {
@@ -65,16 +72,43 @@ struct LessonPickSheet: View {
                         onChange: { query = $0 },
                         onClear: { query = "" },
                         scale: scale,
-                        widthPx: 350,
+                        widthPx: 358,
                         height: .Size52
                     )
                     goalCard(scale: scale)
+                    jumpBackIn(scale: scale)
                 }
                 .padding(.top, 16 * scale)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// 「继续学」（Jump back in）：原始截图实测 = 小标题 17 SemiBold（墨迹距我想学卡底 30、距首张卡片 16）、
+    /// 竖排公共卡片间距 12；外层 18 + 这里 6 = 24 设计 px（与 Android 同口径）。
+    @ViewBuilder
+    private func jumpBackIn(scale: CGFloat) -> some View {
+        if !resume.isEmpty {
+            VStack(alignment: .leading, spacing: 12 * scale) {
+                Text(StudyResumeLogic.title)
+                    .font(qlutchFont("NotoSansSC-SemiBold", 17 * scale))
+                    .foregroundStyle(studyInk)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                ForEach(resume) { item in
+                    StudyResumeCard(
+                        art: item.art,
+                        title: item.title,
+                        subtitle: item.subtitle,
+                        scale: scale
+                    ) {
+                        onResume(item)
+                    }
+                }
+            }
+            .padding(.top, 6 * scale)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private func goalCard(scale: CGFloat) -> some View {

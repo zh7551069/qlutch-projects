@@ -48,6 +48,7 @@ import cn.com.qlutch.app.flow.FlowActivity
 import cn.com.qlutch.app.flow.FlowLogic
 import cn.com.qlutch.app.home.BridgeTab
 import cn.com.qlutch.app.home.HomeArt
+import cn.com.qlutch.app.home.HomeV1Cache
 import cn.com.qlutch.app.home.HomeV1FloatingButton
 import cn.com.qlutch.app.home.ImportEntry
 import cn.com.qlutch.app.home.PackLink
@@ -77,6 +78,7 @@ import cn.com.qlutch.app.shell.ShellTone
 import cn.com.qlutch.app.shell.learnFlowHaptics
 import cn.com.qlutch.app.ui.LessonPickSheet
 import cn.com.qlutch.app.ui.LessonSource
+import cn.com.qlutch.app.ui.StudyResumeLogic
 import cn.com.qlutch.app.ui.QlutchTone
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -361,7 +363,12 @@ private fun Shell(accessToken: String) {
         }
         // 「选择课程」弹框（附件 1）：搜索 + 「我想学…」卡；点「+」弹出来源 pop 弹框（附件 2）。
         if (lessonPickOpen && selected == 0 && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty()) {
+            // 「继续学」= 首页快照「接着学」里进行中的条目（HomeV1Cache 为首页最近一次加载结果）。
+            val resume = remember(lessonPickOpen, accessToken) {
+                StudyResumeLogic.jumpBackIn(HomeV1Cache.peek(accessToken)?.first?.continues.orEmpty())
+            }
             LessonPickSheet(
+                resume = resume,
                 onDismiss = { lessonPickOpen = false },
                 onSource = { source ->
                     when (source) {
@@ -374,6 +381,11 @@ private fun Shell(accessToken: String) {
                     }
                 },
                 onSend = { showDevNotice() },
+                // 点「继续学」卡片：收起弹框，打开对应知识包详情。
+                onResume = { item ->
+                    lessonPickOpen = false
+                    if (item.packId.isNotEmpty()) openPack(item.packId)
+                },
             )
         }
         ShareFlowHost()

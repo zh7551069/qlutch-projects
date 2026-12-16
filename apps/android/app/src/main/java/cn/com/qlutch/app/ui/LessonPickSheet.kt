@@ -76,14 +76,18 @@ private val LessonMenuLine = Color(0xFFEDEEF2)
  * - 复用公共 [PublicSheet]（圆角 32 顶、遮罩、右上关闭圆钮、标题居中）与 [SearchCapsule]（Size52 搜索胶囊，占位「搜索」）；
  * - 「我想学…」白卡：圆角 24 + 描边，输入想学的内容；左下方「+」点开附件 2 的来源 pop 弹框；
  *   输入框有内容时右下方自动出现发送消息按钮（深色圆钮 + ↑）；
- * - 来源 pop 弹框复用 [PackMenuPositionProvider]（alignEnd = false：左缘对齐 +，位于 + 正下方）与 PackActionMenu 同款白卡（r16 / 行高 46 / 1px 分隔线）。
- * 英文按语义译为中文：Pick a lesson → 选择课程，Search → 搜索，I want to study... → 我想学…，Notes → 笔记，Photo → 照片，Equation → 公式。
+ * - 来源 pop 弹框复用 [PackMenuPositionProvider]（alignEnd = false：左缘对齐 +，位于 + 正下方）与 PackActionMenu 同款白卡（r16 / 行高 46 / 1px 分隔线）；
+ * - 「继续学」（Jump back in）：有进行中的学习条目时显示小标题 + 公共卡片 [StudyResumeCard]（进度环 / 课程卡片两种左侧图形），
+ *   卡片与搜索胶囊、我想学卡同宽（358，左右 16 设计 px 内边距，对齐原始截图）。
+ * 英文按语义译为中文：Pick a lesson → 选择课程，Search → 搜索，I want to study... → 我想学…，Notes → 笔记，Photo → 照片，Equation → 公式，Jump back in → 继续学。
  */
 @Composable
 internal fun LessonPickSheet(
     onDismiss: () -> Unit,
     onSource: (LessonSource) -> Unit,
     onSend: (String) -> Unit = {},
+    resume: List<StudyResumeItem> = emptyList(),
+    onResume: (StudyResumeItem) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -107,6 +111,8 @@ internal fun LessonPickSheet(
         // 与附件同款高弹层：顶部留 80 设计 px；高度固定不超过视口。
         minHeight = sheetHeight,
         heightCap = sheetHeight,
+        // 内容左右 16 设计 px（原始截图：搜索胶囊 / 我想学卡 / 继续学卡片同宽 358、左缘对齐 16）。
+        horizontalPadding = d(16f),
         title = {
             Text(
                 "选择课程",
@@ -124,7 +130,7 @@ internal fun LessonPickSheet(
                 onClear = { query = "" },
                 placeholder = "搜索",
                 scale = scale,
-                widthPx = 350f,
+                widthPx = 358f,
                 height = SearchCapsuleHeight.Size52,
             )
             Column(
@@ -238,6 +244,29 @@ internal fun LessonPickSheet(
                                 }
                             }
                         }
+                    }
+                }
+            }
+            // 「继续学」（Jump back in）：原始截图实测 = 小标题 17 SemiBold（墨迹距我想学卡底 30、距首张卡片 16）、
+            // 竖排公共卡片间距 12；外层 18 + 这里 6 = 24 设计 px（Noto 字体行盒内墨迹偏下 2px，实测对齐 364.9/395.6）。
+            if (resume.isNotEmpty()) {
+                Column(
+                    Modifier.fillMaxWidth().padding(top = d(6f)),
+                    verticalArrangement = Arrangement.spacedBy(d(12f)),
+                ) {
+                    Text(
+                        StudyResumeLogic.TITLE,
+                        style = publicText(17f * scale, StudyInk, StudySemi, TextAlign.Start, 24f * scale),
+                        maxLines = 1,
+                    )
+                    resume.forEach { item ->
+                        StudyResumeCard(
+                            art = item.art,
+                            title = item.title,
+                            subtitle = item.subtitle,
+                            scale = scale,
+                            onClick = { onResume(item) },
+                        )
                     }
                 }
             }

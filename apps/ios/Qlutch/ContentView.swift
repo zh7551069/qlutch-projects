@@ -265,7 +265,14 @@ struct RootView: View {
                             showDevNotice()
                         }
                     },
-                    onSend: { _ in showDevNotice() }
+                    onSend: { _ in showDevNotice() },
+                    // 「继续学」= 首页快照「接着学」里进行中的条目（HomeV1Cache 为首页最近一次加载结果）。
+                    resume: StudyResumeLogic.jumpBackIn(HomeV1Cache.shared.peek(accessToken)?.presentation.continues ?? []),
+                    onResume: { item in
+                        // 点「继续学」卡片：收起弹框，打开对应知识包详情。
+                        lessonPickOpen = false
+                        if !item.packId.isEmpty { openedPack = item.packId }
+                    }
                 )
                 .zIndex(4)
             }

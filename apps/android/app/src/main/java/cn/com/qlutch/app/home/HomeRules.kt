@@ -313,6 +313,8 @@ data class ContinueCard(
     val percent: Int,
     val state: String?,
     val image: String,
+    /** 来源知识包 id：选择课程弹框「继续学」卡片点击后据此打开对应知识包。 */
+    val packId: String = "",
 )
 
 data class InviteCard(
@@ -360,6 +362,7 @@ private fun StudyContinueItem.toCard() = ContinueCard(
     progress_percent.toInt().coerceIn(0, 100),
     crystal_state,
     HomeArt.crystalQuantum,
+    pack_id,
 )
 
 private fun OnlineChallengeItem.toCard() = InviteCard(
