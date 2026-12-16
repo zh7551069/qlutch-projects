@@ -406,6 +406,8 @@ struct HomeV1Screen: View {
             accent: pack.bar,
             scale: s,
             progressPercent: pack.progressPercent,
+            // 首页卡片沿用原圆角 16（知识包首页保持公共组件默认 24）。
+            cornerRadius: 16,
             onOpen: {},
             onMenu: {}
         )

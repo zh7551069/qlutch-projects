@@ -65,6 +65,8 @@ struct PublicKnowledgePack<Avatar: View>: View {
     var authorName: String? = nil
     var scale: CGFloat = 1
     var progressPercent: Int? = nil
+    /// 圆角覆盖：nil 时 ChatPreview 20 / 其余 24；首页「我的知识包」卡传 16。
+    var cornerRadius: CGFloat? = nil
     let onOpen: () -> Void
     var onMenu: () -> Void = {}
     var onClose: () -> Void = {}
@@ -73,7 +75,7 @@ struct PublicKnowledgePack<Avatar: View>: View {
     var body: some View {
         let width: CGFloat = layout == .HorizontalCard ? 280 : 358
         let height: CGFloat = packCardHeight(layout)
-        let radius: CGFloat = layout == .ChatPreview ? 20 : 24
+        let radius: CGFloat = cornerRadius ?? (layout == .ChatPreview ? 20 : 24)
         let titleSize: CGFloat = layout == .ChatPreview ? 15 : 17
         let titleLine: CGFloat = layout == .ChatPreview ? 19 : 23
         let metaSize: CGFloat = layout == .ChatPreview ? 13 : 14
@@ -188,6 +190,7 @@ extension PublicKnowledgePack where Avatar == EmptyView {
         authorName: String? = nil,
         scale: CGFloat = 1,
         progressPercent: Int? = nil,
+        cornerRadius: CGFloat? = nil,
         onOpen: @escaping () -> Void,
         onMenu: @escaping () -> Void = {},
         onClose: @escaping () -> Void = {}
@@ -200,6 +203,7 @@ extension PublicKnowledgePack where Avatar == EmptyView {
         self.authorName = authorName
         self.scale = scale
         self.progressPercent = progressPercent
+        self.cornerRadius = cornerRadius
         self.onOpen = onOpen
         self.onMenu = onMenu
         self.onClose = onClose

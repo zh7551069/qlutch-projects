@@ -747,6 +747,8 @@ private fun MineCard(pack: V1Pack, scale: Float, onOpen: () -> Unit) {
         onOpen = onOpen,
         onMenu = {},
         modifier = Modifier.padding(horizontal = (HomeV1Spec.PAD * scale).dp),
+        // 首页卡片沿用原圆角 16（知识包首页保持公共组件默认 24）。
+        cornerRadius = 16f,
         scale = scale,
     )
 }

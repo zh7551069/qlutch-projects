@@ -45,6 +45,7 @@ internal fun MyPackCard(
     onOpen: () -> Unit,
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
+    cornerRadius: Float? = null,
     scale: Float = 1f,
 ) {
     KnowledgePack(
@@ -57,6 +58,7 @@ internal fun MyPackCard(
         onMenu = onMenu,
         progressPercent = progressPercent,
         modifier = modifier,
+        cornerRadius = cornerRadius,
         scale = scale,
     )
 }

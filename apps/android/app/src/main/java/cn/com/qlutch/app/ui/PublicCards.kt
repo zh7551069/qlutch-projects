@@ -149,6 +149,7 @@ internal fun KnowledgePack(
     onMenu: () -> Unit = {},
     onClose: () -> Unit = {},
     progressPercent: Int? = null,
+    cornerRadius: Float? = null,
     scale: Float = 1f,
 ) {
     val d = { px: Float -> designDp(px, scale) }
@@ -159,7 +160,8 @@ internal fun KnowledgePack(
         PackLayout.ListRowRing -> 92f
         PackLayout.ChatPreview -> 64f
     }
-    val radius = if (layout == PackLayout.ChatPreview) 20f else 24f
+    // 圆角：默认 ChatPreview 20 / 其余 24；首页「我的知识包」卡沿用原 16（传 cornerRadius 覆盖）。
+    val radius = cornerRadius ?: if (layout == PackLayout.ChatPreview) 20f else 24f
     val shape = RoundedCornerShape(d(radius))
     val titleSize = if (layout == PackLayout.ChatPreview) 15f else 17f
     val titleLine = if (layout == PackLayout.ChatPreview) 19f else 23f
