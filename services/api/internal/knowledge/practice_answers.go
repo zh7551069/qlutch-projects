@@ -538,7 +538,8 @@ func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practi
 			"combo_hit_3":    comboHit3,
 		},
 	}
-	if checkInJustNow || comboHit3 {
+	// 2 连命中卡同样需要连续打卡天数来显示「+N 天」。
+	if checkInJustNow || comboHit3 || session.Combo == 2 {
 		out["streak_day_count"] = streakDayCountForAnswerResponse(wallet, s.practiceDay())
 	}
 	if ledgers != nil {

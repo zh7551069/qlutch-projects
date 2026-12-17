@@ -14,11 +14,14 @@ struct PublicRewardCardSpec: Equatable {
     var headerVisible: Bool = false
     var headerTitle: String = ""
     var headerTheme: PublicRewardHeaderTheme? = nil
+    /// 连对卡红色页头上的靶心倍率胶囊文案（如 1.5× / 2×）；空则不显示，页头沿用原样式。
+    var multiplierLabel: String = ""
 }
 
 enum PublicRewardCardFactory {
     static func fromPracticeSignals(
         comboHit3: Bool,
+        comboHit2: Bool = false,
         yellowDropped: Bool,
         checkIn: Bool,
         xpDelta: Int,
@@ -26,7 +29,8 @@ enum PublicRewardCardFactory {
         streakDayCount: Int?
     ) -> PublicRewardCardSpec? {
         let useWhale = !yellowDropped && (streakDayCount ?? 0) >= 2
-        let icon = useWhale ? "practice/whale.png" : "practice/chick.png"
+        let streakIcon = useWhale ? "practice/whale.png" : "practice/chick.png"
+        // 连对档位形象按辉 2026-12-18 反馈与 Bridge：2 连命中小蓝鲸，3 连命中小恐龙。
         let dayLabel: String = {
             if yellowDropped { return "+1 天" }
             if let streak = streakDayCount, streak >= 2 { return "+\(streak) 天" }
@@ -34,18 +38,31 @@ enum PublicRewardCardFactory {
         }()
         if comboHit3 {
             return PublicRewardCardSpec(
-                iconAsset: icon,
+                iconAsset: "practice/dino.png",
                 dayLabel: dayLabel,
                 xpDelta: xpDelta,
                 coinsDelta: coinsDelta,
                 headerVisible: true,
                 headerTitle: "3连命中",
-                headerTheme: .red
+                headerTheme: .red,
+                multiplierLabel: "2×"
+            )
+        }
+        if comboHit2 {
+            return PublicRewardCardSpec(
+                iconAsset: "practice/whale.png",
+                dayLabel: dayLabel,
+                xpDelta: xpDelta,
+                coinsDelta: coinsDelta,
+                headerVisible: true,
+                headerTitle: "2连命中",
+                headerTheme: .red,
+                multiplierLabel: "1.5×"
             )
         }
         if yellowDropped {
             return PublicRewardCardSpec(
-                iconAsset: icon,
+                iconAsset: streakIcon,
                 dayLabel: dayLabel,
                 xpDelta: xpDelta,
                 coinsDelta: coinsDelta,
@@ -57,7 +74,7 @@ enum PublicRewardCardFactory {
         }
         if checkIn {
             return PublicRewardCardSpec(
-                iconAsset: icon,
+                iconAsset: streakIcon,
                 dayLabel: dayLabel,
                 xpDelta: xpDelta,
                 coinsDelta: coinsDelta,
@@ -78,12 +95,57 @@ struct PublicRewardCardOverlay: View {
     var body: some View {
         GeometryReader { geo in
             let scale = min(geo.size.width, 430) / 390
+            let comboHeader = spec.headerVisible && spec.headerTheme == .red && !spec.multiplierLabel.isEmpty
             ZStack {
                 if playSpray, let theme = spec.headerVisible ? spec.headerTheme : nil {
                     PublicRewardSpray(theme: theme) {
                         playSpray = false
                     }
                 }
+                if comboHeader {
+                    // Bridge：红色页头 326×180 r24 rgb(255,92,92)，白字标题 22 bold（top 14），
+                    // 靶心倍率胶囊 top 45，白卡 326 r20 自 top 69 起盖住页头下部，胶囊压在白卡上沿。
+                    ZStack(alignment: .top) {
+                        ZStack(alignment: .top) {
+                            RoundedRectangle(cornerRadius: 24 * scale, style: .continuous)
+                                .fill(Color(red: 1, green: 92/255, blue: 92/255))
+                                .frame(width: 326 * scale, height: 180 * scale)
+                            Text(spec.headerTitle)
+                                .font(qlutchFont("NotoSansSC-SemiBold", 22 * scale).weight(.bold))
+                                .foregroundStyle(Color.white)
+                                .padding(.top, 14 * scale)
+                        }
+                        PublicRewardCardBody(
+                            artName: spec.iconAsset,
+                            dayLabel: spec.dayLabel,
+                            xpDelta: spec.xpDelta,
+                            coinsDelta: spec.coinsDelta,
+                            showYellowChip: spec.showYellowChip,
+                            scale: scale,
+                            cardWidth: 326,
+                            cornerRadius: 20,
+                            bordered: true
+                        )
+                        .padding(.top, 69 * scale)
+                        HStack(spacing: 6 * scale) {
+                            if let badge = loadAssetImage("practice/target-badge.png") {
+                                Image(uiImage: badge)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 16 * scale, height: 16 * scale)
+                            }
+                            Text(spec.multiplierLabel)
+                                .font(qlutchFont("NotoSansSC-SemiBold", 13 * scale).weight(.bold))
+                                .foregroundStyle(Color(red: 239/255, green: 68/255, blue: 68/255))
+                        }
+                        .padding(.horizontal, 10 * scale)
+                        .padding(.vertical, 4 * scale)
+                        .background(Color.white, in: Capsule())
+                        .padding(.top, 45 * scale)
+                    }
+                    .offset(y: phase == 0 ? 36 : (phase == 2 ? -28 : 0))
+                    .opacity(phase == 2 ? 0 : 1)
+                } else {
                 VStack(spacing: 0) {
                     if spec.headerVisible, let theme = spec.headerTheme {
                         ZStack(alignment: .top) {
@@ -109,6 +171,7 @@ struct PublicRewardCardOverlay: View {
                 }
                 .offset(y: phase == 0 ? 36 : (phase == 2 ? -28 : 0))
                 .opacity(phase == 2 ? 0 : 1)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -139,6 +202,9 @@ private struct PublicRewardCardBody: View {
     let coinsDelta: Int
     let showYellowChip: Bool
     let scale: CGFloat
+    var cardWidth: CGFloat = 318
+    var cornerRadius: CGFloat = 18
+    var bordered: Bool = false
 
     var body: some View {
         VStack(spacing: 8 * scale) {
@@ -164,8 +230,12 @@ private struct PublicRewardCardBody: View {
             }
         }
         .padding(14 * scale)
-        .frame(width: 318 * scale)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 18 * scale, style: .continuous))
+        .frame(width: cardWidth * scale)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: cornerRadius * scale, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: cornerRadius * scale, style: .continuous)
+                .strokeBorder(bordered ? Color(red: 224/255, green: 229/255, blue: 242/255) : Color.clear, lineWidth: 1 * scale)
+        )
     }
 
     private func chip(_ text: String, _ bg: Color, _ scale: CGFloat) -> some View {
@@ -208,10 +278,18 @@ private struct PublicRewardSpray: View {
 }
 
 private func loadAssetImage(_ path: String) -> UIImage? {
-    let url = Bundle.main.bundleURL.appendingPathComponent(path)
-    if let data = try? Data(contentsOf: url) { return UIImage(data: data) }
-    // Android-style assets copied into bundle resources
-    let alt = Bundle.main.resourceURL?.appendingPathComponent(path)
-    if let alt, let data = try? Data(contentsOf: alt) { return UIImage(data: data) }
-    return UIImage(named: path)
+    // Android 资源名 "practice/..." 在 iOS 以文件夹引用打进 PracticeRun/。
+    var candidates = [path]
+    if path.hasPrefix("practice/") {
+        candidates.append("PracticeRun/" + path.dropFirst("practice/".count))
+    }
+    for candidate in candidates {
+        let url = Bundle.main.bundleURL.appendingPathComponent(candidate)
+        if let data = try? Data(contentsOf: url) { return UIImage(data: data) }
+        // Android-style assets copied into bundle resources
+        if let alt = Bundle.main.resourceURL?.appendingPathComponent(candidate),
+           let data = try? Data(contentsOf: alt) { return UIImage(data: data) }
+        if let named = UIImage(named: candidate) { return named }
+    }
+    return nil
 }

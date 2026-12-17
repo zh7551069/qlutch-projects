@@ -446,10 +446,13 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 if (answer.correct && answer.combo >= 2L) PracticeSound.play(context, "combo")
                                 val yellowDropped = rewards.yellowDropped || (answer.yellow_heart_count ?: 0L).toInt() > prevYellow
                                 val comboHit3 = rewards.comboHit3 || answer.combo_hit_3
+                                val comboHit2 = answer.correct && answer.combo == 2L && !comboHit3
+                                val comboCard = comboHit3 || comboHit2
                                 val spec = PublicRewardCardFactory.fromPracticeSignals(
                                     comboHit3 = comboHit3,
-                                    yellowDropped = yellowDropped && !comboHit3,
-                                    checkIn = rewards.checkIn && !comboHit3 && !yellowDropped,
+                                    comboHit2 = comboHit2,
+                                    yellowDropped = yellowDropped && !comboCard,
+                                    checkIn = rewards.checkIn && !comboCard && !yellowDropped,
                                     xpDelta = lastXpDelta,
                                     coinsDelta = lastCoinsDelta,
                                     streakDayCount = lastStreakDayCount,
