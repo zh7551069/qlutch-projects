@@ -287,7 +287,14 @@ func displayOptionText(text, title string) string {
 	if next == "" {
 		return raw
 	}
-	return next
+	switch next {
+	case "要掌握里的":
+		return "要掌握的内容"
+	case "和无关":
+		return "和本知识点无关"
+	default:
+		return next
+	}
 }
 
 func practiceHintText(card practiceCard) string {

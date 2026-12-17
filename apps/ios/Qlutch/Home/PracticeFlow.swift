@@ -109,7 +109,12 @@ enum PracticeRules {
         }
         next = next.replacingOccurrences(of: "\\s+", with: "", options: .regularExpression)
         next = next.trimmingCharacters(in: CharacterSet(charactersIn: " 、，,；;：:·"))
-        return next.isEmpty ? raw : next
+        if next.isEmpty { return raw }
+        switch next {
+        case "要掌握里的": return "要掌握的内容"
+        case "和无关": return "和本知识点无关"
+        default: return next
+        }
     }
 
     static func trail(_ nodes: [PackNodeView], nodeId: String) -> String {
@@ -822,27 +827,32 @@ struct PracticeFlow: View {
                     .background(Color(red: 255/255, green: 246/255, blue: 219/255), in: Capsule())
             }
             .frame(height: 40 * scale)
-            ScrollViewReader { _ in
+            ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 12 * scale) {
-                    HStack(spacing: 8 * scale) {
-                        if let fox = icons.fox {
-                            Image(uiImage: fox).resizable().scaledToFit().frame(width: 36 * scale, height: 36 * scale).clipShape(Circle())
+                VStack(alignment: .leading, spacing: (askingFollow ? 6 : 12) * scale) {
+                    if !askingFollow {
+                        HStack(spacing: 8 * scale) {
+                            if let fox = icons.fox {
+                                Image(uiImage: fox).resizable().scaledToFit().frame(width: 36 * scale, height: 36 * scale).clipShape(Circle())
+                            }
+                            Text(PracticeRules.solutionAuthor).font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                         }
-                        Text(PracticeRules.solutionAuthor).font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                     }
                     Text(nodeTitle.isEmpty ? PracticeRules.solution : nodeTitle)
-                        .font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
+                        .id("solution-start")
+                        .font(qlutchFont("NotoSansSC-SemiBold", (askingFollow ? 16 : 20) * scale))
                         .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                     ForEach(Array(laid.paragraphs.enumerated()), id: \.offset) { _, paragraph in
-                        Text(paragraph).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255)).lineSpacing(8 * scale)
+                        Text(paragraph).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255)).lineSpacing((askingFollow ? 4 : 8) * scale)
                     }
-                    VStack(alignment: .leading, spacing: 10 * scale) {
-                        Text(PracticeRules.keyPoints).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
-                        ForEach(Array(laid.points.enumerated()), id: \.offset) { _, point in
-                            HStack(alignment: .top, spacing: 8 * scale) {
-                                Circle().fill(Color(red: 108/255, green: 92/255, blue: 231/255)).frame(width: 6 * scale, height: 6 * scale).padding(.top, 6 * scale)
-                                Text(point).font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                    if !askingFollow {
+                        VStack(alignment: .leading, spacing: 10 * scale) {
+                            Text(PracticeRules.keyPoints).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                            ForEach(Array(laid.points.enumerated()), id: \.offset) { _, point in
+                                HStack(alignment: .top, spacing: 8 * scale) {
+                                    Circle().fill(Color(red: 108/255, green: 92/255, blue: 231/255)).frame(width: 6 * scale, height: 6 * scale).padding(.top, 6 * scale)
+                                    Text(point).font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                                }
                             }
                         }
                     }
@@ -869,10 +879,25 @@ struct PracticeFlow: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 8 * scale)
-                .id("solution-body")
+                .padding(.top, askingFollow ? 0 : 8 * scale)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .onChange(of: askingFollow) { _, open in
+                if open { proxy.scrollTo("solution-start", anchor: .top) }
+            }
+            }
+            if askingFollow {
+                VStack(alignment: .leading, spacing: 6 * scale) {
+                    Text(PracticeRules.keyPoints).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                    ForEach(Array(laid.points.enumerated()), id: \.offset) { _, point in
+                        HStack(alignment: .top, spacing: 8 * scale) {
+                            Circle().fill(Color(red: 108/255, green: 92/255, blue: 231/255)).frame(width: 6 * scale, height: 6 * scale).padding(.top, 6 * scale)
+                            Text(point).font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 8 * scale)
             }
             VStack(spacing: 10 * scale) {
                         HStack(spacing: 10 * scale) {

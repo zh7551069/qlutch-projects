@@ -117,7 +117,12 @@ internal object PracticeRules {
         listOf("「」", "“”", "\"\"", "''").forEach { next = next.replace(it, "") }
         next = next.replace(Regex("\\s+"), "")
         next = next.trim { it.isWhitespace() || it in "、，,；;：:·" }
-        return next.ifEmpty { raw }
+        if (next.isEmpty()) return raw
+        return when (next) {
+            "要掌握里的" -> "要掌握的内容"
+            "和无关" -> "和本知识点无关"
+            else -> next
+        }
     }
 
     fun elapsedLabel(ms: Long): String {

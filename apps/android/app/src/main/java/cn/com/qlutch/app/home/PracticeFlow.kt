@@ -1086,7 +1086,10 @@ private fun SolutionPage(
     var draft by remember { mutableStateOf("") }
     val askFocus = remember { FocusRequester() }
     LaunchedEffect(asking) {
-        if (asking) askFocus.requestFocus()
+        if (asking) {
+            solutionScroll.scrollTo(0)
+            askFocus.requestFocus()
+        }
     }
     fun sendDraft() {
         val question = draft.trim()
@@ -1139,27 +1142,31 @@ private fun SolutionPage(
                 )
             }
             Column(
-                Modifier.weight(1f).fillMaxWidth().clipToBounds().verticalScroll(solutionScroll).padding(horizontal = d(20f)).padding(top = d(8f), bottom = d(12f)),
-                verticalArrangement = Arrangement.spacedBy(d(12f)),
+                Modifier.weight(1f).fillMaxWidth().clipToBounds().verticalScroll(solutionScroll).padding(horizontal = d(20f)).padding(top = if (asking) 0.dp else d(8f), bottom = if (asking) d(4f) else d(12f)),
+                verticalArrangement = Arrangement.spacedBy(if (asking) d(6f) else d(12f)),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-                    if (icons.fox != null) {
-                        Image(icons.fox, contentDescription = PracticeRules.SOLUTION_AUTHOR, modifier = Modifier.size(d(36f)).clip(CircleShape), contentScale = ContentScale.Fit)
-                    } else {
-                        Box(Modifier.size(d(36f)).clip(CircleShape).background(brandSoft))
+                if (!asking) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+                        if (icons.fox != null) {
+                            Image(icons.fox, contentDescription = PracticeRules.SOLUTION_AUTHOR, modifier = Modifier.size(d(36f)).clip(CircleShape), contentScale = ContentScale.Fit)
+                        } else {
+                            Box(Modifier.size(d(36f)).clip(CircleShape).background(brandSoft))
+                        }
+                        Text(PracticeRules.SOLUTION_AUTHOR, color = ink, fontFamily = semi, fontSize = spx(14f))
                     }
-                    Text(PracticeRules.SOLUTION_AUTHOR, color = ink, fontFamily = semi, fontSize = spx(14f))
                 }
-                Text(title.ifBlank { PracticeRules.SOLUTION }, color = ink, fontFamily = semi, fontSize = spx(20f))
+                Text(title.ifBlank { PracticeRules.SOLUTION }, color = ink, fontFamily = semi, fontSize = if (asking) spx(16f) else spx(20f))
                 laid.paragraphs.forEach { paragraph ->
-                    Text(paragraph, color = ink, fontFamily = regular, fontSize = spx(15f), lineHeight = spx(28f))
+                    Text(paragraph, color = ink, fontFamily = regular, fontSize = spx(15f), lineHeight = if (asking) spx(22f) else spx(28f))
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(d(10f))) {
-                    Text(PracticeRules.KEY_POINTS, color = ink, fontFamily = semi, fontSize = spx(16f))
-                    laid.points.forEach { point ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.Top) {
-                            Box(Modifier.padding(top = d(6f)).size(d(6f)).clip(CircleShape).background(brand))
-                            Text(point, color = ink, fontFamily = regular, fontSize = spx(13f), modifier = Modifier.weight(1f))
+                if (!asking) {
+                    Column(verticalArrangement = Arrangement.spacedBy(d(10f))) {
+                        Text(PracticeRules.KEY_POINTS, color = ink, fontFamily = semi, fontSize = spx(16f))
+                        laid.points.forEach { point ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.Top) {
+                                Box(Modifier.padding(top = d(6f)).size(d(6f)).clip(CircleShape).background(brand))
+                                Text(point, color = ink, fontFamily = regular, fontSize = spx(13f), modifier = Modifier.weight(1f))
+                            }
                         }
                     }
                 }
@@ -1181,6 +1188,20 @@ private fun SolutionPage(
                     if (plain) Text(PracticeRules.PLAIN_TITLE, color = ink, fontFamily = semi, fontSize = spx(15f))
                     if (turn.reply.isNotEmpty()) {
                         Text(turn.reply, color = ink, fontFamily = regular, fontSize = spx(15f), lineHeight = spx(28f))
+                    }
+                }
+            }
+            if (asking) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = d(20f)).padding(bottom = d(8f)),
+                    verticalArrangement = Arrangement.spacedBy(d(6f)),
+                ) {
+                    Text(PracticeRules.KEY_POINTS, color = ink, fontFamily = semi, fontSize = spx(16f))
+                    laid.points.forEach { point ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.Top) {
+                            Box(Modifier.padding(top = d(6f)).size(d(6f)).clip(CircleShape).background(brand))
+                            Text(point, color = ink, fontFamily = regular, fontSize = spx(13f), modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
