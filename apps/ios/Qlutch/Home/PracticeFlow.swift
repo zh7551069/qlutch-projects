@@ -443,7 +443,7 @@ struct PracticeFlow: View {
             ZStack(alignment: .top) {
                 (phase == .loading ? Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255) : Color(red: 246 / 255, green: 248 / 255, blue: 1)).ignoresSafeArea()
                 switch phase {
-                case .loading: loadingPage(scale: scale, screenHeight: geo.size.height)
+                case .loading: loadingPage(scale: scale, screenHeight: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
                 case .failed: failedPage
                 case .question: questionPage(scale: scale)
                 case .result: resultPage(scale: scale)
@@ -1552,7 +1552,7 @@ struct PracticeLoadingCover: View {
                         Image(uiImage: frames[frame])
                             .resizable()
                             .scaledToFit()
-                            .frame(width: frames[frame].size.width / frames[frame].size.height * geo.size.height * 0.24, height: geo.size.height * 0.24)
+                            .frame(width: frames[frame].size.width / frames[frame].size.height * (geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom) * 0.24, height: (geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom) * 0.24)
                             .padding(.top, 28 * scale)
                     }
                     Spacer()
