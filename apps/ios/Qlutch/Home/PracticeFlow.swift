@@ -81,6 +81,12 @@ enum PracticeRules {
         }
         return (paragraphs, points, turns)
     }
+    /// 与服务端 practiceSolutionText 同口径。完成页讲解在会话已结束后可作本地回退。
+    static func solutionBody(correctOptionTexts: [String]) -> String {
+        let parts = correctOptionTexts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        return "小松鼠把这题摊开：" + parts.joined(separator: "；") + "。其余说法把范围说窄、说反，或和这个知识点无关。"
+    }
+
     static func elapsedLabel(_ ms: Int) -> String {
         let seconds = max(0, ms / 1000)
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
@@ -1375,7 +1381,25 @@ struct PracticeFlow: View {
     private func openSolutionFromResult(_ row: AnsweredPracticeRow) async {
         guard let session else { return }
         switch await PracticeRemote.solution(accessToken: accessToken, sessionId: session.session_id, cardId: row.id) {
-        case .failure(let message): pending = message
+        case .failure(let message):
+            let card = session.cards.first(where: { $0.card_id == row.id })
+            let correctIds = Set(card?.correct_option_ids ?? [])
+            let fromCard = card?.options.filter { correctIds.contains($0.option_id) }.map(\.text) ?? []
+            let texts: [String]
+            if fromCard.isEmpty {
+                texts = row.answerText.split(separator: "·").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            } else {
+                texts = fromCard
+            }
+            if !texts.isEmpty {
+                solutionCard = row.id
+                solutionText = PracticeRules.solutionBody(correctOptionTexts: texts)
+                solutionFromResult = true
+                hiddenTurns = PracticeRules.layoutSolution(solutionText).turns.count
+                phase = .solution
+                return
+            }
+            pending = message
         case .success(let value):
             solutionCard = row.id
             solutionText = value.body
@@ -1385,31 +1409,6 @@ struct PracticeFlow: View {
             phase = .solution
         }
     }
-
-    private func ask(_ question: String) async {
-        guard !question.isEmpty, let session else { return }
-        switch await PracticeRemote.followup(accessToken: accessToken, sessionId: session.session_id, cardId: solutionCard, question: question) {
-        case .failure(let message): pending = message
-        case .success(let value): solutionText = value.body
-        }
-    }
-}
-
-private struct PracticeIconBag {
-    var key: UIImage?
-    var redHeart: UIImage?
-    var blueHeart: UIImage?
-    var yellowHeart: UIImage?
-    var answer: UIImage?
-    var explain: UIImage?
-    var askFriend: UIImage?
-    var fox: UIImage?
-
-    static func load() -> PracticeIconBag {
-        func one(_ name: String) -> UIImage? {
-            guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "PracticeRun/icons") else { return nil }
-            return UIImage(contentsOfFile: url.path)
-        }
         return PracticeIconBag(
             key: one("key"), redHeart: one("red-heart"), blueHeart: one("blue-heart"), yellowHeart: one("yellow-heart"),
             answer: one("answer"), explain: one("explain"), askFriend: one("ask-friend"), fox: one("fox")

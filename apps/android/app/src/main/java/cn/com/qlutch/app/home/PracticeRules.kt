@@ -155,6 +155,12 @@ internal object PracticeRules {
         return listOf(pack, chapter, point).filter { it.isNotBlank() }.joinToString(" · ")
     }
 
+    /** 与服务端 practiceSolutionText 同口径。完成页讲解在会话已结束后可作本地回退。 */
+    fun solutionBody(correctOptionTexts: Collection<String>): String {
+        val parts = correctOptionTexts.map { it.trim() }.filter { it.isNotEmpty() }
+        return "小松鼠把这题摊开：" + parts.joinToString("；") + "。其余说法把范围说窄、说反，或和这个知识点无关。"
+    }
+
     fun trail(nodes: List<PackNodeView>, nodeId: String): String {
         val point = nodes.firstOrNull { it.id == nodeId } ?: return ""
         val chapter = nodes.firstOrNull { it.id == point.parentId }

@@ -494,7 +494,25 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                         when (val response = withContext(Dispatchers.IO) {
                             PracticeRemote.solution(accessToken, live.session_id, row.cardId)
                         }) {
-                            is PracticeResult.Failed -> pending = response.message
+                            is PracticeResult.Failed -> {
+                                val card = live.cards.firstOrNull { it.card_id == row.cardId }
+                                val correctIds = card?.correct_option_ids.orEmpty()
+                                val fromCard = card?.options
+                                    ?.filter { correctIds.contains(it.option_id) }
+                                    ?.map { it.text }
+                                    .orEmpty()
+                                val texts = fromCard.ifEmpty {
+                                    row.answerText.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
+                                }
+                                if (texts.isNotEmpty()) {
+                                    solutionCard = row.cardId
+                                    solutionText = PracticeRules.solutionBody(texts)
+                                    solutionFromResult = true
+                                    phase = PracticePhase.Solution
+                                } else {
+                                    pending = response.message
+                                }
+                            }
                             is PracticeResult.Ready -> {
                                 solutionCard = row.cardId
                                 solutionText = response.value.body

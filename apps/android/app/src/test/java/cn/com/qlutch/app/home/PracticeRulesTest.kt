@@ -121,6 +121,15 @@ class PracticeRulesTest {
         assertTrue(bridge != null && bridge!!.length() > 1000)
     }
 
+    @Test
+    fun solutionBodyMatchesServerTemplate() {
+        val body = PracticeRules.solutionBody(listOf("要掌握的内容", "考查时要看清"))
+        assertTrue(body.startsWith("小松鼠把这题摊开："))
+        assertTrue(body.contains("要掌握的内容"))
+        assertTrue(body.contains("考查时要看清"))
+        assertTrue(body.contains("其余说法把范围说窄、说反，或和这个知识点无关。"))
+    }
+
     private fun repoFile(relative: String): File {
         var dir = File(System.getProperty("user.dir") ?: ".").absoluteFile
         repeat(8) {

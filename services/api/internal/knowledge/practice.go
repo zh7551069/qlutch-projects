@@ -594,7 +594,8 @@ func (s *Service) withPracticeCard(ctx context.Context, accessToken, idemKey, op
 	if ownErr != nil {
 		return Result{Err: ownErr}
 	}
-	if session.Status == "completed" {
+	// 完成页「讲解」仍要拉/生成该题解答；其它作答类操作在完成后仍拒绝。
+	if session.Status == "completed" && op != opPracticeSolution {
 		return Result{Err: codeErr("PRACTICE_SESSION_NOT_ACTIVE")}
 	}
 	card, ok := session.cardByID(body.CardID)
