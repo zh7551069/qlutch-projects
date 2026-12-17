@@ -7,8 +7,6 @@ internal object AiChatLogic {
     const val DELETE_CONFIRM = "删除这段聊天？删除后无法恢复。"
     const val RECOGNIZE_FAIL = "识别失败，请重试"
 
-    enum class LearningMode { Memory, Notes, StepByStep }
-
     enum class Phase {
         ThinkingFirst,
         Landing,
@@ -18,6 +16,8 @@ internal object AiChatLogic {
         Failed,
     }
 
+    enum class LearningMode { Memory, Notes, StepByStep }
+
     data class ChatBubble(
         val id: String,
         val fromUser: Boolean,
@@ -25,20 +25,26 @@ internal object AiChatLogic {
         val thinking: Boolean = false,
     )
 
+    data class GearSettings(
+        val targetCardsOn: Boolean = false,
+        val targetCards: String = "",
+        val aiNoteOn: Boolean = false,
+        val aiNote: String = "",
+        val keepOriginal: Boolean = false,
+    )
+
     data class State(
-        val title: String = "",
+        val title: String = "Qlutch AI",
         val phase: Phase = Phase.ThinkingFirst,
         val mode: LearningMode = LearningMode.Memory,
         val packName: String = "",
-        val draft: String = "",
+        val packId: String = "",
+        val jobId: String = "",
+        val firstMaterialId: String = "",
         val generatedCount: Int = 0,
         val latestCardTitle: String = "",
-        val jobId: String = "",
-        val packId: String = "",
-        val firstMaterialId: String = "",
-        val conversationId: String = "",
         val bubbles: List<ChatBubble> = emptyList(),
-        val composerThinking: Boolean = false,
+        val gear: GearSettings = GearSettings(),
     )
 
     fun primaryLabel(mode: LearningMode): String? = when (mode) {
@@ -62,7 +68,12 @@ internal object AiChatLogic {
         return Triple(count, latest, complete)
     }
 
-    fun afterFirstThought(state: State, packName: String, packId: String = state.packId, firstMaterialId: String = state.firstMaterialId): State =
+    fun afterFirstThought(
+        state: State,
+        packName: String,
+        packId: String = state.packId,
+        firstMaterialId: String = state.firstMaterialId,
+    ): State =
         state.copy(
             phase = Phase.Landing,
             packName = packName.ifBlank { state.packName },
@@ -77,11 +88,12 @@ internal object AiChatLogic {
 
     fun onCancelSave(state: State): State = state.copy(phase = Phase.Landing)
 
-    fun onSaved(state: State, jobId: String, packId: String): State =
+    fun onSaved(state: State, jobId: String, packId: String, firstMaterialId: String = state.firstMaterialId): State =
         state.copy(
             phase = Phase.GeneratingCards,
             jobId = jobId,
             packId = packId,
+            firstMaterialId = firstMaterialId.ifBlank { state.firstMaterialId },
             generatedCount = 0,
             latestCardTitle = "",
         )
@@ -96,6 +108,22 @@ internal object AiChatLogic {
     fun onMapReady(state: State): State = state.copy(phase = Phase.MapReady)
 
     fun onFailed(state: State): State = state.copy(phase = Phase.Failed)
+
+    /** True when a pack/job already exists so retry should re-run import, not createPack. */
+    fun canRetryExistingJob(state: State): Boolean =
+        state.packId.isNotBlank() && state.firstMaterialId.isNotBlank()
+
+    /**
+     * Retry after generation/map failure.
+     * Existing pack+material → GeneratingCards (caller re-imports).
+     * Otherwise → SaveSheet so the user can save again without inventing a pack.
+     */
+    fun onRetry(state: State): State =
+        if (canRetryExistingJob(state)) {
+            state.copy(phase = Phase.GeneratingCards, jobId = "", generatedCount = 0, latestCardTitle = "")
+        } else {
+            state.copy(phase = Phase.SaveSheet)
+        }
 
     fun notesOrStepToast(mode: LearningMode): Boolean =
         mode == LearningMode.Notes || mode == LearningMode.StepByStep

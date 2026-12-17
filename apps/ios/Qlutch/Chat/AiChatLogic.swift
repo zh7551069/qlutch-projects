@@ -1,7 +1,7 @@
 import Foundation
 
-enum AiChatLearningMode: String { case memory, notes, stepByStep = "step_by_step" }
 enum AiChatPhase { case thinkingFirst, landing, saveSheet, generatingCards, mapReady, failed }
+enum AiChatMode { case memory, notes, stepByStep }
 
 struct AiChatBubble: Identifiable {
     let id: String
@@ -10,18 +10,27 @@ struct AiChatBubble: Identifiable {
     var thinking: Bool = false
 }
 
+struct AiChatGearSettings {
+    var targetCardsOn: Bool = false
+    var targetCards: String = ""
+    var aiNoteOn: Bool = false
+    var aiNote: String = ""
+    var keepOriginal: Bool = false
+}
+
 struct AiChatState {
-    var title = "Qlutch AI"
+    var title: String = "Qlutch AI"
     var phase: AiChatPhase = .thinkingFirst
-    var mode: AiChatLearningMode = .memory
-    var packName = ""
-    var generatedCount = 0
-    var latestCardTitle = ""
-    var jobId = ""
-    var packId = ""
-    var firstMaterialId = ""
+    var mode: AiChatMode = .memory
+    var packName: String = ""
+    var packId: String = ""
+    var jobId: String = ""
+    var firstMaterialId: String = ""
+    var generatedCount: Int = 0
+    var latestCardTitle: String = ""
     var bubbles: [AiChatBubble] = []
-    var composerThinking = false
+    var composerThinking: Bool = false
+    var gear: AiChatGearSettings = AiChatGearSettings()
 }
 
 enum AiChatLogic {
@@ -31,8 +40,12 @@ enum AiChatLogic {
     static let deleteConfirm = "删除这段聊天？删除后无法恢复。"
     static let recognizeFail = "识别失败，请重试"
 
-    static func primaryLabel(_ mode: AiChatLearningMode) -> String? {
-        switch mode { case .memory: return "开始记忆"; case .notes: return "生成笔记"; case .stepByStep: return nil }
+    static func primaryLabel(_ mode: AiChatMode) -> String? {
+        switch mode {
+        case .memory: return "开始记忆"
+        case .notes: return "生成笔记"
+        case .stepByStep: return nil
+        }
     }
 
     static func parseProgress(_ message: String?) -> (Int, String, Bool) {
@@ -42,14 +55,16 @@ enum AiChatLogic {
         var complete = false
         for part in message.split(separator: "|") {
             let p = String(part)
-            if p.hasPrefix("cards=") { count = Int(p.dropFirst(6)) ?? 0 }
-            else if p.hasPrefix("latest=") { latest = String(p.dropFirst(7)) }
-            else if p == "complete=1" { complete = true }
+            if p.hasPrefix("cards=") {
+                count = Int(p.replacingOccurrences(of: "cards=", with: "")) ?? 0
+            } else if p.hasPrefix("latest=") {
+                latest = p.replacingOccurrences(of: "latest=", with: "")
+            } else if p == "complete=1" {
+                complete = true
+            }
         }
         return (count, latest, complete)
     }
-
-    static func isCardsComplete(_ message: String?) -> Bool { parseProgress(message).2 }
 
     static func afterFirstThought(_ state: AiChatState, packName: String, packId: String = "", firstMaterialId: String = "") -> AiChatState {
         var next = state
@@ -73,23 +88,26 @@ enum AiChatLogic {
         return next
     }
 
-    static func onSaved(_ state: AiChatState, jobId: String, packId: String) -> AiChatState {
+    static func onSaved(_ state: AiChatState, jobId: String, packId: String, firstMaterialId: String = "") -> AiChatState {
         var next = state
         next.phase = .generatingCards
         next.jobId = jobId
         next.packId = packId
+        if !firstMaterialId.isEmpty { next.firstMaterialId = firstMaterialId }
         next.generatedCount = 0
         next.latestCardTitle = ""
         return next
     }
 
     static func onProgress(_ state: AiChatState, message: String?) -> AiChatState {
-        let p = parseProgress(message)
+        let (count, latest, _) = parseProgress(message)
         var next = state
-        next.generatedCount = p.0
-        next.latestCardTitle = p.1
+        next.generatedCount = count
+        next.latestCardTitle = latest
         return next
     }
+
+    static func isCardsComplete(_ message: String?) -> Bool { parseProgress(message).2 }
 
     static func onMapReady(_ state: AiChatState) -> AiChatState {
         var next = state
@@ -103,5 +121,24 @@ enum AiChatLogic {
         return next
     }
 
-    static func notesOrStepToast(_ mode: AiChatLearningMode) -> Bool { mode == .notes || mode == .stepByStep }
+    static func canRetryExistingJob(_ state: AiChatState) -> Bool {
+        !state.packId.isEmpty && !state.firstMaterialId.isEmpty
+    }
+
+    static func onRetry(_ state: AiChatState) -> AiChatState {
+        var next = state
+        if canRetryExistingJob(state) {
+            next.phase = .generatingCards
+            next.jobId = ""
+            next.generatedCount = 0
+            next.latestCardTitle = ""
+        } else {
+            next.phase = .saveSheet
+        }
+        return next
+    }
+
+    static func notesOrStepToast(_ mode: AiChatMode) -> Bool {
+        mode == .notes || mode == .stepByStep
+    }
 }
