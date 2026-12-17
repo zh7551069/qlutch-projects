@@ -79,6 +79,10 @@ func (s *Service) catalogSourceLocked(ctx context.Context, packID string) (Catal
 	if err != nil {
 		return CatalogSource{}, err
 	}
+	override := ""
+	if pack, err := s.store.FindPack(ctx, packID); err == nil && pack != nil {
+		override = pack.Title
+	}
 	count := 0
 	points := 0
 	for _, node := range nodes {
@@ -89,5 +93,5 @@ func (s *Service) catalogSourceLocked(ctx context.Context, packID string) (Catal
 			count += node.PracticeCardCount
 		}
 	}
-	return CatalogSource{PackID: packID, Title: packTitle(nodes), CardCount: count, ExamPointCount: points}, nil
+	return CatalogSource{PackID: packID, Title: packTitleWithOverride(override, nodes), CardCount: count, ExamPointCount: points}, nil
 }

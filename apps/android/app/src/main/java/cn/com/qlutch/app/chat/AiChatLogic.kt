@@ -5,6 +5,7 @@ internal object AiChatLogic {
     const val BLUR_TOAST = "照片模糊，请重新拍照或重新选择"
     const val FAIL_GENERATE = "生成失败，请重试"
     const val DELETE_CONFIRM = "删除这段聊天？删除后无法恢复。"
+    const val RECOGNIZE_FAIL = "识别失败，请重试"
 
     enum class LearningMode { Memory, Notes, StepByStep }
 
@@ -17,6 +18,13 @@ internal object AiChatLogic {
         Failed,
     }
 
+    data class ChatBubble(
+        val id: String,
+        val fromUser: Boolean,
+        val text: String,
+        val thinking: Boolean = false,
+    )
+
     data class State(
         val title: String = "",
         val phase: Phase = Phase.ThinkingFirst,
@@ -27,7 +35,10 @@ internal object AiChatLogic {
         val latestCardTitle: String = "",
         val jobId: String = "",
         val packId: String = "",
+        val firstMaterialId: String = "",
         val conversationId: String = "",
+        val bubbles: List<ChatBubble> = emptyList(),
+        val composerThinking: Boolean = false,
     )
 
     fun primaryLabel(mode: LearningMode): String? = when (mode) {
@@ -36,21 +47,28 @@ internal object AiChatLogic {
         LearningMode.StepByStep -> null
     }
 
-    fun parseProgress(message: String?): Pair<Int, String> {
-        if (message.isNullOrBlank()) return 0 to ""
+    fun parseProgress(message: String?): Triple<Int, String, Boolean> {
+        if (message.isNullOrBlank()) return Triple(0, "", false)
         var count = 0
         var latest = ""
+        var complete = false
         message.split("|").forEach { part ->
             when {
                 part.startsWith("cards=") -> count = part.removePrefix("cards=").toIntOrNull() ?: 0
                 part.startsWith("latest=") -> latest = part.removePrefix("latest=")
+                part == "complete=1" -> complete = true
             }
         }
-        return count to latest
+        return Triple(count, latest, complete)
     }
 
-    fun afterFirstThought(state: State, packName: String): State =
-        state.copy(phase = Phase.Landing, packName = packName.ifBlank { state.packName })
+    fun afterFirstThought(state: State, packName: String, packId: String = state.packId, firstMaterialId: String = state.firstMaterialId): State =
+        state.copy(
+            phase = Phase.Landing,
+            packName = packName.ifBlank { state.packName },
+            packId = packId.ifBlank { state.packId },
+            firstMaterialId = firstMaterialId.ifBlank { state.firstMaterialId },
+        )
 
     fun onStartMemory(state: State): State {
         if (state.mode != LearningMode.Memory) return state
@@ -69,9 +87,11 @@ internal object AiChatLogic {
         )
 
     fun onProgress(state: State, message: String?): State {
-        val (count, latest) = parseProgress(message)
+        val (count, latest, _) = parseProgress(message)
         return state.copy(generatedCount = count, latestCardTitle = latest)
     }
+
+    fun isCardsComplete(message: String?): Boolean = parseProgress(message).third
 
     fun onMapReady(state: State): State = state.copy(phase = Phase.MapReady)
 

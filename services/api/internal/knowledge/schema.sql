@@ -6,8 +6,11 @@
 CREATE TABLE IF NOT EXISTS knowledge_packs (
     pack_id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE knowledge_packs ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS knowledge_materials (
     material_id TEXT PRIMARY KEY,

@@ -17,6 +17,7 @@ var (
 type pack struct {
 	ID     string
 	UserID string
+	Title  string
 }
 
 type material struct {
@@ -77,6 +78,7 @@ type idemRow struct {
 // Material bytes are not stored here.
 type Store interface {
 	InsertPack(ctx context.Context, item pack) error
+	UpdatePackTitle(ctx context.Context, packID, title string) error
 	FindPack(ctx context.Context, id string) (*pack, error)
 	ListPacks(ctx context.Context, userID string) ([]pack, error)
 	InsertMaterial(ctx context.Context, item material) error

@@ -49,14 +49,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import cn.com.qlutch.app.ApiConfig
 import cn.com.qlutch.app.AuthSession
 import cn.com.qlutch.app.flow.ApiOutcome
-import cn.com.qlutch.app.flow.FlowLogic
 import cn.com.qlutch.app.flow.HttpIdentityApi
 import cn.com.qlutch.app.home.PackNodeView
 import cn.com.qlutch.app.ui.PublicKnowledgeMap
 import cn.com.qlutch.app.ui.showCapsule
-import cn.com.qlutch.app.ApiConfig
 import cn.com.qlutch.app.wireRequest
 import dev.qlutch.contract.parseKnowledgePackMap
 import java.io.File
@@ -115,13 +114,30 @@ internal fun AiChatScreen(
     var draft by remember { mutableStateOf("") }
     var mapNodes by remember { mutableStateOf<List<PackNodeView>>(emptyList()) }
     var saving by remember { mutableStateOf(false) }
+    var recognizing by remember { mutableStateOf(true) }
     var gearTeacher by remember { mutableStateOf(false) }
     var gearRemind by remember { mutableStateOf(false) }
     var gearShare by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(900)
-        state = AiChatLogic.afterFirstThought(state, "未命名知识包")
+        recognizing = true
+        thread {
+            val prepared = preparePackAndRecognize(photoPaths)
+            Handler(Looper.getMainLooper()).post {
+                recognizing = false
+                if (prepared == null) {
+                    showCapsule(AiChatLogic.RECOGNIZE_FAIL)
+                    state = AiChatLogic.onFailed(state)
+                } else {
+                    state = AiChatLogic.afterFirstThought(
+                        state,
+                        packName = prepared.title,
+                        packId = prepared.packId,
+                        firstMaterialId = prepared.firstMaterialId,
+                    )
+                }
+            }
+        }
     }
 
     LaunchedEffect(state.phase, state.jobId) {
@@ -137,7 +153,7 @@ internal fun AiChatScreen(
                 is ApiOutcome.Ok -> {
                     state = AiChatLogic.onProgress(state, job.value.progress_message)
                     when {
-                        job.value.status == FlowLogic.JOB_MAP_READY || job.value.map_ready -> {
+                        AiChatLogic.isCardsComplete(job.value.progress_message) -> {
                             mapNodes = loadMapNodes(bearer, job.value.pack_id)
                             state = AiChatLogic.onMapReady(state)
                             return@LaunchedEffect
@@ -162,12 +178,7 @@ internal fun AiChatScreen(
     ) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("返回") }
-            Text(
-                state.title,
-                modifier = Modifier.weight(1f),
-                fontSize = 18.sp,
-                maxLines = 1,
-            )
+            Text(state.title, modifier = Modifier.weight(1f), fontSize = 18.sp, maxLines = 1)
             Box {
                 TextButton(onClick = { showMore = true }) { Text("更多") }
                 if (showMore) {
@@ -213,7 +224,7 @@ internal fun AiChatScreen(
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Qlutch AI", fontSize = 14.sp, color = Color(0xFF64748B))
             when (state.phase) {
-                AiChatLogic.Phase.ThinkingFirst -> Text("思考中…")
+                AiChatLogic.Phase.ThinkingFirst -> Text(if (recognizing) "思考中…" else "思考中…")
                 AiChatLogic.Phase.Landing -> {
                     Text("学习方式", fontSize = 16.sp)
                     ModeCard("记忆模式", "生成题卡", state.mode == AiChatLogic.LearningMode.Memory) {
@@ -240,6 +251,9 @@ internal fun AiChatScreen(
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text(label) }
                     }
+                    if (state.packName.isNotBlank()) {
+                        Text(state.packName, fontSize = 13.sp, color = Color(0xFF64748B))
+                    }
                 }
                 AiChatLogic.Phase.SaveSheet -> {
                     Text("保存题卡到")
@@ -256,8 +270,10 @@ internal fun AiChatScreen(
                                 if (saving) return@Button
                                 saving = true
                                 val name = state.packName.ifBlank { "未命名知识包" }
+                                val packId = state.packId
+                                val materialId = state.firstMaterialId
                                 thread {
-                                    val result = saveAndImport(photoPaths, name)
+                                    val result = saveAndImport(photoPaths, name, packId, materialId)
                                     Handler(Looper.getMainLooper()).post {
                                         saving = false
                                         if (result == null) {
@@ -270,22 +286,15 @@ internal fun AiChatScreen(
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
                         ) { Text(if (saving) "保存中…" else "保存") }
-                        TextButton(onClick = { showGear = !showGear }) { Text("⚙") }
-                        TextButton(onClick = { state = AiChatLogic.onCancelSave(state) }) { Text("关闭") }
-                    }
-                    if (showGear) {
-                        Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).padding(12.dp)) {
-                            GearRow("邀请老师一起改", gearTeacher) { gearTeacher = it }
-                            GearRow("学习提醒", gearRemind) { gearRemind = it }
-                            GearRow("分享给好友", gearShare) { gearShare = it }
-                        }
+                        TextButton(onClick = { state = AiChatLogic.onCancelSave(state) }) { Text("取消") }
+                        TextButton(onClick = { showGear = true }) { Text("⚙") }
                     }
                 }
                 AiChatLogic.Phase.GeneratingCards -> {
                     Text("我们来学习 " + state.packName + "！")
-                    Text("正在生成题卡")
+                    Text("正在生成题卡…")
                     Text("已生成 " + state.generatedCount + " 张题卡")
-                    if (state.latestCardTitle.isNotBlank()) Text(state.latestCardTitle)
+                    if (state.latestCardTitle.isNotBlank()) Text("最新：" + state.latestCardTitle)
                 }
                 AiChatLogic.Phase.MapReady -> {
                     Text("我们来学习 " + state.packName + "！")
@@ -294,20 +303,28 @@ internal fun AiChatScreen(
                         scale = 1f,
                         showAdd = false,
                         onOpen = {},
-                        footer = {
-                            Button(
-                                onClick = { if (state.packId.isNotBlank()) onOpenPack(state.packId) },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
-                                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                            ) { Text("查看知识包") }
-                        },
                     )
+                    Button(
+                        onClick = { onOpenPack(state.packId) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("查看知识包") }
                 }
                 AiChatLogic.Phase.Failed -> {
                     Text(AiChatLogic.FAIL_GENERATE)
-                    Button(onClick = {
-                        state = state.copy(phase = AiChatLogic.Phase.SaveSheet)
-                    }) { Text("重试") }
+                    Button(onClick = { state = state.copy(phase = AiChatLogic.Phase.SaveSheet) }) { Text("重试") }
+                }
+            }
+            state.bubbles.forEach { bubble ->
+                val align = if (bubble.fromUser) Alignment.End else Alignment.Start
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = align) {
+                    Text(
+                        if (bubble.thinking) "思考中…" else bubble.text,
+                        modifier = Modifier
+                            .background(if (bubble.fromUser) Color(0xFF0F172A) else Color.White, RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                        color = if (bubble.fromUser) Color.White else Color(0xFF0F172A),
+                    )
                 }
             }
         }
@@ -320,16 +337,32 @@ internal fun AiChatScreen(
                 placeholder = { Text("我想学...") },
             )
             if (draft.isNotBlank()) {
-                TextButton(onClick = {
-                    draft = ""
-                    showCapsule(AiChatLogic.TOAST_CLOSED)
-                }) { Text("发送") }
+                TextButton(
+                    enabled = !state.composerThinking,
+                    onClick = {
+                        val text = draft.trim()
+                        if (text.isEmpty()) return@TextButton
+                        draft = ""
+                        val userId = UUID.randomUUID().toString()
+                        state = state.copy(
+                            bubbles = state.bubbles + AiChatLogic.ChatBubble(userId, true, text),
+                            composerThinking = true,
+                        )
+                        val packId = state.packId
+                        thread {
+                            val reply = requestAiReply(text, packId)
+                            Handler(Looper.getMainLooper()).post {
+                                val thinkingId = UUID.randomUUID().toString()
+                                val nextBubbles = state.bubbles +
+                                    AiChatLogic.ChatBubble(thinkingId, false, reply ?: AiChatLogic.FAIL_GENERATE)
+                                state = state.copy(bubbles = nextBubbles, composerThinking = false)
+                            }
+                        }
+                    },
+                ) { Text("发送") }
             }
         }
-
-        if (fromFlow) {
-            Text("来自注册拍照（首包引导完成时机待辉确认）", fontSize = 12.sp, color = Color.Gray)
-        }
+        // fromFlow onboarding completion timing remains undecided — no debug banner.
     }
 
     if (showDelete) {
@@ -343,12 +376,21 @@ internal fun AiChatScreen(
             }
         }
     }
+    if (showGear) {
+        Dialog(onDismissRequest = { showGear = false }) {
+            Column(Modifier.background(Color.White, RoundedCornerShape(16.dp)).padding(20.dp).width(280.dp)) {
+                Text("设置")
+                GearRow("老师模式", gearTeacher) { gearTeacher = it }
+                GearRow("提醒", gearRemind) { gearRemind = it }
+                GearRow("分享", gearShare) { gearShare = it }
+                TextButton(onClick = { showGear = false }) { Text("关闭") }
+            }
+        }
+    }
     previewPath?.let { path ->
         Dialog(onDismissRequest = { previewPath = null }) {
             val bmp = remember(path) { runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull() }
-            Box(Modifier.fillMaxWidth().background(Color.Black).clickable { previewPath = null }) {
-                if (bmp != null) Image(bmp, null, Modifier.fillMaxWidth(), contentScale = ContentScale.Fit)
-            }
+            if (bmp != null) Image(bmp, null, Modifier.fillMaxWidth())
         }
     }
 }
@@ -358,11 +400,10 @@ private fun ModeCard(title: String, subtitle: String?, selected: Boolean, onClic
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (selected) Color(0xFFE8EEF9) else Color.White)
-            .border(1.dp, if (selected) Color(0xFF0F172A) else Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
+            .border(1.dp, if (selected) Color(0xFF0F172A) else Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
+            .background(Color.White, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(16.dp),
+            .padding(12.dp),
     ) {
         Text(title, fontSize = 16.sp)
         if (subtitle != null) Text(subtitle, fontSize = 13.sp, color = Color(0xFF64748B))
@@ -377,7 +418,9 @@ private fun GearRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
     }
 }
 
-private fun saveAndImport(photoPaths: List<String>, packName: String): Pair<String, String>? {
+private data class PreparedPack(val packId: String, val firstMaterialId: String, val title: String)
+
+private fun preparePackAndRecognize(photoPaths: List<String>): PreparedPack? {
     val bearer = AuthSession.currentAccess()
     if (bearer.isBlank()) return null
     val api = HttpIdentityApi()
@@ -397,9 +440,54 @@ private fun saveAndImport(photoPaths: List<String>, packName: String): Pair<Stri
         if (put !is ApiOutcome.Ok) return null
         if (firstMaterial.isEmpty()) firstMaterial = upload.value.material_id
     }
+    val recognized = api.recognizeTitle(bearer, packId)
+    if (recognized !is ApiOutcome.Ok) return null
+    return PreparedPack(packId = packId, firstMaterialId = firstMaterial, title = recognized.value.first)
+}
+
+private fun saveAndImport(
+    photoPaths: List<String>,
+    packName: String,
+    existingPackId: String,
+    existingMaterialId: String,
+): Pair<String, String>? {
+    val bearer = AuthSession.currentAccess()
+    if (bearer.isBlank()) return null
+    val api = HttpIdentityApi()
+    var packId = existingPackId
+    var firstMaterial = existingMaterialId
+    if (packId.isBlank() || firstMaterial.isBlank()) {
+        val pack = api.createPack(bearer, packName)
+        if (pack !is ApiOutcome.Ok) return null
+        packId = pack.value.pack_id
+        val files = photoPaths.mapNotNull { path ->
+            val f = File(path)
+            if (!f.exists()) null else f.readBytes().takeIf { it.isNotEmpty() }?.let { path to it }
+        }
+        if (files.isEmpty()) return null
+        for ((path, bytes) in files) {
+            val upload = api.createUploadUrl(bearer, packId, "camera", "image/jpeg", bytes.size.toLong(), File(path).name)
+            if (upload !is ApiOutcome.Ok) return null
+            val put = api.putMaterial(upload.value.upload_url, upload.value.upload_method, upload.value.upload_headers, bytes)
+            if (put !is ApiOutcome.Ok) return null
+            if (firstMaterial.isEmpty()) firstMaterial = upload.value.material_id
+        }
+    } else {
+        val titled = api.setPackTitle(bearer, packId, packName)
+        if (titled !is ApiOutcome.Ok) return null
+    }
     val job = api.createImport(UUID.randomUUID().toString(), bearer, packId, firstMaterial, learningMode = "memory")
     if (job !is ApiOutcome.Ok) return null
     return job.value.job_id to job.value.pack_id
+}
+
+private fun requestAiReply(message: String, packId: String): String? {
+    val bearer = AuthSession.currentAccess()
+    if (bearer.isBlank()) return null
+    return when (val outcome = HttpIdentityApi().aiChatReply(bearer, message, packId)) {
+        is ApiOutcome.Ok -> outcome.value
+        else -> null
+    }
 }
 
 private fun loadMapNodes(bearer: String, packId: String): List<PackNodeView> {

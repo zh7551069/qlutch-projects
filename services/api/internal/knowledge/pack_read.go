@@ -128,9 +128,13 @@ func (s *Service) PackDetail(ctx context.Context, accessToken, packID string) Re
 	if err != nil {
 		return Result{Err: codeErr("INTERNAL")}
 	}
+	override := ""
+	if pack, err := s.store.FindPack(ctx, packID); err == nil && pack != nil {
+		override = pack.Title
+	}
 	return s.marshal(http.StatusOK, packDetailView{
 		PackID:    packID,
-		Title:     packTitle(nodes),
+		Title:     packTitleWithOverride(override, nodes),
 		MapReady:  enterableNodes(nodes),
 		OwnedByMe: true,
 		Account:   accountOf(account),
@@ -458,6 +462,13 @@ func (s *Service) ownedPack(ctx context.Context, account identity.AccountSnapsho
 }
 
 func packTitle(nodes []mapNode) string {
+	return packTitleWithOverride("", nodes)
+}
+
+func packTitleWithOverride(override string, nodes []mapNode) string {
+	if strings.TrimSpace(override) != "" {
+		return strings.TrimSpace(override)
+	}
 	sorted := cloneNodes(nodes)
 	sortMapNodes(sorted)
 	for _, node := range sorted {

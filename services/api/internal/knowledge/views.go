@@ -47,7 +47,9 @@ type skipView struct {
 	NextStep string      `json:"next_step"`
 }
 
-type packBody struct{}
+type packBody struct {
+	Title string `json:"title"`
+}
 
 type uploadBody struct {
 	PackID      string  `json:"pack_id"`
@@ -95,4 +97,30 @@ func progressPtr(value string) *string {
 	}
 	copied := value
 	return &copied
+}
+
+type recognizeTitleBody struct {
+	PackID string `json:"pack_id"`
+}
+
+type recognizeTitleView struct {
+	Title    string      `json:"title"`
+	PackID   string      `json:"pack_id"`
+	Account  accountView `json:"account"`
+	NextStep string      `json:"next_step"`
+}
+
+type aiChatReplyBody struct {
+	Message string `json:"message"`
+	PackID  string `json:"pack_id"`
+}
+
+type aiChatReplyView struct {
+	Reply    string      `json:"reply"`
+	Account  accountView `json:"account"`
+	NextStep string      `json:"next_step"`
+}
+
+type packTitleBody struct {
+	Title string `json:"title"`
 }

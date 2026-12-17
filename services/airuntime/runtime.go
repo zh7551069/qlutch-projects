@@ -25,6 +25,8 @@ const (
 	// Routing is by tier, not by vendor. Heavy is unused in this slice.
 	TierLight       = "轻"
 	TierRecognize   = "识别"
+	SubclassChat    = "chat"
+	SubclassTitle   = "title"
 	TierStandard    = "标准"
 	CallerLearner   = "learner"
 	templateS01     = "s01-map.v1"
@@ -131,6 +133,7 @@ type ProviderResponse struct {
 	Tokens    int
 	Map       MapTree
 	Questions []Question
+	Text      string
 }
 
 // Provider is the adapter slot. The production process does not install a

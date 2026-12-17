@@ -264,3 +264,48 @@ func trimStem(stem string) string {
 	}
 	return stem
 }
+
+// SummarizePackTitle asks the provider for a short pack name from one material.
+// It does not commit a knowledge map or import job.
+func (r *Runtime) SummarizePackTitle(ctx context.Context, contentType string, body []byte) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	provider := r.currentProvider()
+	if r == nil || provider == nil {
+		return "", ErrSubclassRequired
+	}
+	res, err := provider.Complete(ctx, ProviderRequest{
+		SceneCode: "TITLE",
+		Subclass:  SubclassTitle,
+		Tier:      TierRecognize,
+		Fragment:  body,
+		Media:     contentType,
+	})
+	if err != nil {
+		return "", err
+	}
+	return res.Text, nil
+}
+
+// ChatReply returns a plain-text assistant reply for the AI chat composer.
+func (r *Runtime) ChatReply(ctx context.Context, message string) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	provider := r.currentProvider()
+	if r == nil || provider == nil {
+		return "", ErrSubclassRequired
+	}
+	res, err := provider.Complete(ctx, ProviderRequest{
+		SceneCode: "CHAT",
+		Subclass:  SubclassChat,
+		Tier:      TierLight,
+		Fragment:  []byte(message),
+	})
+	if err != nil {
+		return "", err
+	}
+	return res.Text, nil
+}
+

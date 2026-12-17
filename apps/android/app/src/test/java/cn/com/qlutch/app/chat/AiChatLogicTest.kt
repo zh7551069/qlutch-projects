@@ -1,6 +1,7 @@
 package cn.com.qlutch.app.chat
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,16 +16,19 @@ class AiChatLogicTest {
 
     @Test
     fun parseProgress() {
-        val (count, latest) = AiChatLogic.parseProgress("cards=8|latest=辅助编程的主要形态和主导者是什么？")
+        val (count, latest, complete) = AiChatLogic.parseProgress("cards=8|latest=辅助编程的主要形态和主导者是什么？")
         assertEquals(8, count)
         assertEquals("辅助编程的主要形态和主导者是什么？", latest)
+        assertFalse(complete)
+        assertTrue(AiChatLogic.isCardsComplete("cards=8|latest=题A|complete=1"))
     }
 
     @Test
     fun memorySaveFlowPhases() {
         var state = AiChatLogic.State()
-        state = AiChatLogic.afterFirstThought(state, "线性代数")
+        state = AiChatLogic.afterFirstThought(state, "线性代数", packId = "pack_x", firstMaterialId = "mat_x")
         assertEquals(AiChatLogic.Phase.Landing, state.phase)
+        assertEquals("pack_x", state.packId)
         state = AiChatLogic.onStartMemory(state)
         assertEquals(AiChatLogic.Phase.SaveSheet, state.phase)
         state = AiChatLogic.onSaved(state, "job_1", "pack_1")

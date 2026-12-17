@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"context"
+	"strings"
 	"crypto/hmac"
 	"crypto/rand"
 	"encoding/hex"
@@ -118,11 +119,12 @@ func (s *Service) CreatePack(ctx context.Context, accessToken string, raw []byte
 	if _, err := canonicalJSON(raw); err != nil {
 		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 	}
-	if decErr := decodeObject(raw, &packBody{}); decErr != nil {
+	var body packBody
+	if decErr := decodeObject(raw, &body); decErr != nil {
 		return Result{Err: decErr}
 	}
 	s.mu.Lock()
-	item := pack{ID: newID("pack_"), UserID: account.UserID}
+	item := pack{ID: newID("pack_"), UserID: account.UserID, Title: strings.TrimSpace(body.Title)}
 	insertErr := s.store.InsertPack(ctx, item)
 	hook := s.onPackCreated
 	s.mu.Unlock()
@@ -558,3 +560,129 @@ func (s *Service) FindPromptBody(ctx context.Context, kind, key string) (string,
 	}
 	return s.store.FindPromptBody(ctx, kind, key)
 }
+
+// SetPackTitle stores the learner-edited knowledge pack name.
+func (s *Service) SetPackTitle(ctx context.Context, accessToken, packID string, raw []byte) Result {
+	account, authErr := s.identity.AccountFromAccess(ctx, accessToken)
+	if authErr != nil {
+		return Result{Err: fromIdentity(authErr)}
+	}
+	var body packTitleBody
+	if err := decodeObject(raw, &body); err != nil {
+		return Result{Err: err}
+	}
+	title := strings.TrimSpace(body.Title)
+	if title == "" {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	item, err := s.store.FindPack(ctx, packID)
+	if err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	if item == nil || item.UserID != account.UserID {
+		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	if err := s.store.UpdatePackTitle(ctx, packID, title); err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	fresh, authErr := s.identity.AccountFromAccess(ctx, accessToken)
+	if authErr != nil {
+		return Result{Err: fromIdentity(authErr)}
+	}
+	return s.marshal(http.StatusOK, packView{PackID: packID, Account: accountOf(fresh), NextStep: fresh.NextStep})
+}
+
+// RecognizeTitle runs real OCR/title summary for uploaded pack materials without starting an import job.
+func (s *Service) RecognizeTitle(ctx context.Context, accessToken string, raw []byte) Result {
+	account, authErr := s.identity.AccountFromAccess(ctx, accessToken)
+	if authErr != nil {
+		return Result{Err: fromIdentity(authErr)}
+	}
+	var body recognizeTitleBody
+	if err := decodeObject(raw, &body); err != nil {
+		return Result{Err: err}
+	}
+	if strings.TrimSpace(body.PackID) == "" {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	if s.runtime == nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	item, err := s.store.FindPack(ctx, body.PackID)
+	if err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	if item == nil || item.UserID != account.UserID {
+		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	materials, err := s.store.ListMaterials(ctx, body.PackID)
+	if err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	if len(materials) == 0 {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	var title string
+	for _, m := range materials {
+		b, found, readErr := readMaterialBody(ctx, s.blobs, m)
+		if readErr != nil || !found || len(b) == 0 {
+			continue
+		}
+		got, sumErr := s.runtime.SummarizePackTitle(ctx, m.ContentType, b)
+		if sumErr != nil {
+			return Result{Err: codeErr("INTERNAL")}
+		}
+		got = strings.TrimSpace(got)
+		if got != "" {
+			title = got
+			break
+		}
+	}
+	if title == "" {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	_ = s.store.UpdatePackTitle(ctx, body.PackID, title)
+	fresh, authErr := s.identity.AccountFromAccess(ctx, accessToken)
+	if authErr != nil {
+		return Result{Err: fromIdentity(authErr)}
+	}
+	return s.marshal(http.StatusOK, recognizeTitleView{
+		Title: title, PackID: body.PackID, Account: accountOf(fresh), NextStep: fresh.NextStep,
+	})
+}
+
+// AiChatReply returns a real AI text reply for the "我想学..." composer.
+func (s *Service) AiChatReply(ctx context.Context, accessToken string, raw []byte) Result {
+	if _, authErr := s.identity.AccountFromAccess(ctx, accessToken); authErr != nil {
+		return Result{Err: fromIdentity(authErr)}
+	}
+	var body aiChatReplyBody
+	if err := decodeObject(raw, &body); err != nil {
+		return Result{Err: err}
+	}
+	msg := strings.TrimSpace(body.Message)
+	if msg == "" {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	if s.runtime == nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	reply, err := s.runtime.ChatReply(ctx, msg)
+	if err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	reply = strings.TrimSpace(reply)
+	if reply == "" {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	fresh, authErr := s.identity.AccountFromAccess(ctx, accessToken)
+	if authErr != nil {
+		return Result{Err: fromIdentity(authErr)}
+	}
+	return s.marshal(http.StatusOK, aiChatReplyView{Reply: reply, Account: accountOf(fresh), NextStep: fresh.NextStep})
+}
+

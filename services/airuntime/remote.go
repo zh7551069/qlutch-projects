@@ -58,6 +58,10 @@ func (p *httpProvider) Complete(ctx context.Context, req ProviderRequest) (Provi
 		return p.completeOCR(ctx, req)
 	case req.Subclass == SubclassText:
 		return p.completeText(ctx, req, string(req.Fragment))
+	case req.Subclass == SubclassTitle:
+		return p.completeTitle(ctx, req)
+	case req.Subclass == SubclassChat:
+		return p.completeChatPlain(ctx, req)
 	default:
 		return ProviderResponse{}, ErrSubclassRequired
 	}
@@ -372,3 +376,56 @@ func composeSystemPrompt(version, learningMode string) string {
 	}
 	return base + "\n\n学习方式要求：\n" + extra
 }
+
+func (p *httpProvider) completeTitle(ctx context.Context, req ProviderRequest) (ProviderResponse, error) {
+	if len(req.Fragment) == 0 {
+		return ProviderResponse{}, errCall
+	}
+	system := "你是学习助手。根据教材照片内容，总结一个简短的知识包名称。只输出名称本身，不要标点解释，不超过20个字。"
+	if req.TemplateVersion != "" {
+		system = req.TemplateVersion
+	}
+	dataURL := "data:" + imageMIME(req.Fragment) + ";base64," + base64.StdEncoding.EncodeToString(req.Fragment)
+	messages := []chatMessage{
+		{Role: "system", Content: system},
+		{Role: "user", Content: []imagePart{{
+			Type:     "image_url",
+			ImageURL: imageURL{URL: dataURL},
+		}}},
+	}
+	text, tokens, err := p.completeChat(ctx, p.ocr, messages)
+	if err != nil {
+		return ProviderResponse{}, err
+	}
+	title := strings.TrimSpace(text)
+	title = strings.Trim(title, "\"'")
+	if title == "" {
+		return ProviderResponse{}, errParse
+	}
+	runes := []rune(title)
+	if len(runes) > 20 {
+		title = string(runes[:20])
+	}
+	return ProviderResponse{Tokens: tokens, Text: title}, nil
+}
+
+func (p *httpProvider) completeChatPlain(ctx context.Context, req ProviderRequest) (ProviderResponse, error) {
+	user := strings.TrimSpace(string(req.Fragment))
+	if user == "" {
+		return ProviderResponse{}, errCall
+	}
+	system := "你是 Qlutch AI 学习助手。用简洁中文回答学习者关于想学内容的问题，给出可行的学习建议。不要输出 JSON。"
+	if req.TemplateVersion != "" {
+		system = req.TemplateVersion
+	}
+	text, tokens, err := p.completeChat(ctx, p.text, []chatMessage{{Role: "system", Content: system}, {Role: "user", Content: user}})
+	if err != nil {
+		return ProviderResponse{}, err
+	}
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return ProviderResponse{}, errParse
+	}
+	return ProviderResponse{Tokens: tokens, Text: text}, nil
+}
+

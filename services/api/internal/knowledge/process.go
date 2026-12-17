@@ -6,6 +6,7 @@ import (
 	"errors"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/zh7551069/qlutch-projects/services/airuntime"
 	"strconv"
@@ -156,6 +157,14 @@ func (s *Service) ensurePrefetch(ctx context.Context, item *job) error {
 		return err
 	}
 	if count > 0 {
+		msg := item.ProgressMessage
+		if msg == "" {
+			msg = "cards=" + strconv.Itoa(count) + "|latest="
+		}
+		if !strings.Contains(msg, "complete=1") {
+			msg = msg + "|complete=1"
+			_ = s.store.UpdateJobProgress(ctx, item.ID, msg)
+		}
 		return nil
 	}
 	nodes, err := s.store.MapNodes(ctx, item.PackID)
@@ -168,7 +177,7 @@ func (s *Service) ensurePrefetch(ctx context.Context, item *job) error {
 func (s *Service) runPrefetch(ctx context.Context, item *job, nodes []mapNode) error {
 	selected := selectPoints(nodes)
 	if len(selected) == 0 {
-		return nil
+		return s.markCardsComplete(ctx, item.ID, 0, "")
 	}
 	total := 0
 	var latest string
@@ -181,7 +190,7 @@ func (s *Service) runPrefetch(ctx context.Context, item *job, nodes []mapNode) e
 			LearningMode: mode,
 		})
 		if err != nil {
-			return nil
+			return s.markCardsComplete(ctx, item.ID, total, latest)
 		}
 		rows := make([]prefetchRow, 0, len(out.Questions))
 		for i, question := range out.Questions {
@@ -210,7 +219,12 @@ func (s *Service) runPrefetch(ctx context.Context, item *job, nodes []mapNode) e
 		msg := "cards=" + strconv.Itoa(total) + "|latest=" + latest
 		_ = s.store.UpdateJobProgress(ctx, item.ID, msg)
 	}
-	return nil
+	return s.markCardsComplete(ctx, item.ID, total, latest)
+}
+
+func (s *Service) markCardsComplete(ctx context.Context, jobID string, total int, latest string) error {
+	msg := "cards=" + strconv.Itoa(total) + "|latest=" + latest + "|complete=1"
+	return s.store.UpdateJobProgress(ctx, jobID, msg)
 }
 
 
@@ -349,16 +363,19 @@ func (s *Service) runS01LearningPack(ctx context.Context, item *job, primary *ma
 	}
 	var merged airuntime.MapTree
 	var anyOK bool
+	var notReady int
 	for _, m := range materials {
 		body := primaryBody
 		if m.ID != primary.ID {
-			b, found, readErr := s.blobs.Read(ctx, m.ObjectKey)
+			b, found, readErr := readMaterialBody(ctx, s.blobs, m)
 			if readErr != nil || !found || len(b) == 0 || int64(len(b)) != m.ByteSize {
+				notReady++
 				continue
 			}
 			body = b
 		}
 		if body == nil {
+			notReady++
 			continue
 		}
 		out, runErr := s.runtime.RunS01(ctx, airuntime.S01Input{
@@ -377,6 +394,9 @@ func (s *Service) runS01LearningPack(ctx context.Context, item *job, primary *ma
 		merged = mergeLearningMaps(merged, out.Map)
 		anyOK = true
 	}
+	if notReady > 0 {
+		return airuntime.S01Output{}, errors.New("materials not ready")
+	}
 	if !anyOK {
 		return s.runtime.RunS01(ctx, airuntime.S01Input{
 			ContentType:  primary.ContentType,
@@ -387,6 +407,27 @@ func (s *Service) runS01LearningPack(ctx context.Context, item *job, primary *ma
 		})
 	}
 	return airuntime.S01Output{Map: merged}, nil
+}
+
+func readMaterialBody(ctx context.Context, blobs Blobs, m material) ([]byte, bool, error) {
+	var lastErr error
+	for attempt := 0; attempt < 5; attempt++ {
+		b, found, err := blobs.Read(ctx, m.ObjectKey)
+		if err != nil {
+			lastErr = err
+		} else if found && len(b) > 0 && int64(len(b)) == m.ByteSize {
+			return b, true, nil
+		}
+		select {
+		case <-ctx.Done():
+			return nil, false, ctx.Err()
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+	if lastErr != nil {
+		return nil, false, lastErr
+	}
+	return nil, false, nil
 }
 
 func mergeLearningMaps(a, b airuntime.MapTree) airuntime.MapTree {

@@ -60,6 +60,18 @@ func (m *memoryStore) InsertPack(_ context.Context, item pack) error {
 	return nil
 }
 
+func (m *memoryStore) UpdatePackTitle(_ context.Context, packID, title string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	item := m.packs[packID]
+	if item == nil {
+		return errNotFound
+	}
+	item.Title = title
+	return nil
+}
+
+
 func (m *memoryStore) FindPack(_ context.Context, id string) (*pack, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
