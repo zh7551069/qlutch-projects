@@ -1409,12 +1409,28 @@ struct PracticeFlow: View {
             phase = .solution
         }
     }
+private struct PracticeIconBag {
+    var key: UIImage?
+    var redHeart: UIImage?
+    var blueHeart: UIImage?
+    var yellowHeart: UIImage?
+    var answer: UIImage?
+    var explain: UIImage?
+    var askFriend: UIImage?
+    var fox: UIImage?
+
+    static func load() -> PracticeIconBag {
+        func one(_ name: String) -> UIImage? {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "PracticeRun/icons") else { return nil }
+            return UIImage(contentsOfFile: url.path)
+        }
         return PracticeIconBag(
             key: one("key"), redHeart: one("red-heart"), blueHeart: one("blue-heart"), yellowHeart: one("yellow-heart"),
             answer: one("answer"), explain: one("explain"), askFriend: one("ask-friend"), fox: one("fox")
         )
     }
 }
+
 
 private enum PracticeFrames {
     static func load() -> [UIImage] {
