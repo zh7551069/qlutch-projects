@@ -121,9 +121,69 @@ func TestPracticeFlowChargesOnceAndFinishesThePoint(t *testing.T) {
 		}
 		finishSession(t, h, access, decodeSession(t, opened.Body.Bytes()))
 	}
-	blocked := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt-纠缠"}`, "start-quota", access)
-	if blocked.StatusCode != http.StatusConflict || !strings.Contains(blocked.Body.String(), "PRACTICE_QUOTA_EXHAUSTED") {
-		t.Fatalf("quota = %d %s", blocked.StatusCode, blocked.Body)
+	openedAgain := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt-纠缠"}`, "start-quota", access)
+	if openedAgain.StatusCode != http.StatusCreated || strings.Contains(openedAgain.Body.String(), "PRACTICE_QUOTA_EXHAUSTED") {
+		t.Fatalf("sixth start = %d %s", openedAgain.StatusCode, openedAgain.Body)
+	}
+	if decodeSession(t, openedAgain.Body.Bytes()).PracticeRemaining != 5 {
+		t.Fatalf("start still charges practice count: %s", openedAgain.Body)
+	}
+}
+
+func TestFreeStartAfterFiveSessionsKeepsSolutionDailyLimit(t *testing.T) {
+	h := newKnowledge(t)
+	access, _, _ := h.register(t, "13800091041")
+	h.onboard(t, access)
+	packID := h.createPack(t, access).Body.Pack_id
+	points := []knowledge.SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "包", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "章", Position: 1},
+	}
+	for i, title := range []string{"甲", "乙"} {
+		points = append(points, knowledge.SeedNode{ID: "pt-" + title, ParentID: "ch", Kind: "point", Title: title, Position: i + 2, Crystal: "unlearned"})
+	}
+	if err := h.know.TestingSeedMap(context.Background(), packID, points); err != nil {
+		t.Fatal(err)
+	}
+	gen := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{}`, "gen-sol", access)
+	if gen.StatusCode != http.StatusAccepted {
+		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
+	}
+	first := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt-甲"}`, "start-sol-1", access)
+	if first.StatusCode != http.StatusCreated {
+		t.Fatalf("start 1 = %d %s", first.StatusCode, first.Body)
+	}
+	session := decodeSession(t, first.Body.Bytes())
+	for i, card := range session.Cards {
+		got := h.raw(t, http.MethodPost, "/v1/knowledge/practice-sessions/"+session.ID+"/solutions", `{"card_id":"`+card.ID+`"}`, "sol-"+card.ID, access)
+		if got.StatusCode != http.StatusOK {
+			t.Fatalf("solution %d = %d %s", i, got.StatusCode, got.Body)
+		}
+	}
+	finishSession(t, h, access, session)
+	second := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt-乙"}`, "start-sol-2", access)
+	if second.StatusCode != http.StatusCreated {
+		t.Fatalf("start 2 = %d %s", second.StatusCode, second.Body)
+	}
+	next := decodeSession(t, second.Body.Bytes())
+	if len(next.Cards) < 3 {
+		t.Fatalf("cards = %d", len(next.Cards))
+	}
+	for i := 0; i < 2; i++ {
+		card := next.Cards[i]
+		got := h.raw(t, http.MethodPost, "/v1/knowledge/practice-sessions/"+next.ID+"/solutions", `{"card_id":"`+card.ID+`"}`, "sol-b-"+card.ID, access)
+		if got.StatusCode != http.StatusOK {
+			t.Fatalf("solution extra %d = %d %s", i, got.StatusCode, got.Body)
+		}
+	}
+	blocked := h.raw(t, http.MethodPost, "/v1/knowledge/practice-sessions/"+next.ID+"/solutions", `{"card_id":"`+next.Cards[2].ID+`"}`, "sol-block", access)
+	if blocked.StatusCode != http.StatusTooManyRequests || !strings.Contains(blocked.Body.String(), "PRACTICE_SOLUTION_EXHAUSTED") {
+		t.Fatalf("solution limit = %d %s", blocked.StatusCode, blocked.Body)
+	}
+	finishSession(t, h, access, next)
+	// 解答额度用尽后，新的练习开局仍然可以。这个包只有两个知识点，开局次数本身不再封顶。
+	if next.PracticeRemaining != 5 {
+		t.Fatalf("two starts charged the daily practice count: %d", next.PracticeRemaining)
 	}
 }
 

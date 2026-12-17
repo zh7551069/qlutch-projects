@@ -184,11 +184,11 @@ internal fun PackPage(
         val startedAt = SystemClock.elapsedRealtime()
         startScope.launch {
             val started = withContext(Dispatchers.IO) { PracticeRemote.start(accessToken, packId, nodeId) }
-            if (generation != startGeneration) return@launch
             when (started) {
                 is PracticeResult.Failed -> {
-                    starting = false
-                    TopToastCenter.show(started.message, TopToastKind.Error)
+                    if (generation == startGeneration) starting = false
+                    val text = started.message.ifBlank { "服务暂时不可用" }
+                    TopToastCenter.show(text, TopToastKind.Error)
                 }
                 is PracticeResult.Ready -> {
                     val remain = PracticeRules.LOADING_HOLD_MS - (SystemClock.elapsedRealtime() - startedAt)

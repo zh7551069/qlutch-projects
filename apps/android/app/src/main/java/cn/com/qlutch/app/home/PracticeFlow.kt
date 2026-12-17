@@ -163,6 +163,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     var lastCoinsDelta by remember { mutableIntStateOf(0) }
     var lastStreakDayCount by remember { mutableStateOf<Int?>(null) }
     var motion by remember { mutableStateOf<PracticeMotionKind?>(null) }
+    var successHeld by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf("") }
     var elapsed by remember { mutableLongStateOf(PracticeRules.activeElapsedBase(opened.elapsed_ms)) }
     var ticking by remember { mutableStateOf(true) }
@@ -199,6 +200,21 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
         yellowHearts = (answer?.yellow_heart_count ?: live.yellow_heart_count ?: 0L).toInt()
         blueHearts = (answer?.blue_heart_inventory ?: live.blue_heart_inventory ?: 0L).toInt()
         xpDeltaChip = (answer?.experience_delta ?: 0L).toInt()
+    }
+
+    fun noteAnswerFailure(code: String, message: String) {
+        if (phase != PracticePhase.Question) return
+        if (code == PracticeFocusCooldownCode) focusOpen = true else pending = message
+    }
+
+    fun celebrateIfPassed(done: dev.qlutch.contract.PracticeSessionResult?) {
+        if (!PracticeRules.knowledgePointPassed(done?.crystal_state)) {
+            if (motion == PracticeMotionKind.Success) motion = null
+            return
+        }
+        PracticeSound.play(context, "success")
+        successHeld = false
+        motion = PracticeMotionKind.Success
     }
 
     fun applyCardGate(card: PracticeSessionCard) {
@@ -297,7 +313,8 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 busy = false
                                 if (response is PracticeResult.Failed) {
                                     // 契约 §7.2：蓝心用尽后的答错、或会话已 focus_exhausted 后再作答，返回 403 PRACTICE_FOCUS_COOLDOWN → 打开专注耗尽半屏
-                                    if (response.code == PracticeFocusCooldownCode) focusOpen = true else pending = response.message
+                                    // 答完离开答题页之后才回来的 PRACTICE_ACTION_MISMATCH 不再盖到完成页和解答页。
+                                    noteAnswerFailure(response.code, response.message)
                                     return@launch
                                 }
                                 val ready = response as PracticeResult.Ready
@@ -346,11 +363,11 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 }
                                 focusOpen = answer.session_status == "focus_exhausted"
                                 if (answer.session_status == "completed") {
-                                    PracticeSound.play(context, "success")
-                                    motion = PracticeMotionKind.Success
                                     result = answer.result ?: withContext(Dispatchers.IO) {
                                         (PracticeRemote.result(accessToken, live.session_id) as? PracticeResult.Ready)?.value
                                     }
+                                    celebrateIfPassed(result)
+                                    pending = ""
                                     if (!focusOpen) phase = PracticePhase.Result
                                     return@launch
                                 }
@@ -378,7 +395,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 }
                                 busy = false
                                 if (response is PracticeResult.Failed) {
-                                    if (response.code == PracticeFocusCooldownCode) focusOpen = true else pending = response.message
+                                    noteAnswerFailure(response.code, response.message)
                                     return@launch
                                 }
                                 val answer = (response as PracticeResult.Ready).value
@@ -388,6 +405,8 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                     result = answer.result ?: withContext(Dispatchers.IO) {
                                         (PracticeRemote.result(accessToken, live.session_id) as? PracticeResult.Ready)?.value
                                     }
+                                    celebrateIfPassed(result)
+                                    pending = ""
                                     phase = PracticePhase.Result
                                     return@launch
                                 }
@@ -443,7 +462,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 }
                                 busy = false
                                 if (response is PracticeResult.Failed) {
-                                    if (response.code == PracticeFocusCooldownCode) focusOpen = true else pending = response.message
+                                    noteAnswerFailure(response.code, response.message)
                                     return@launch
                                 }
                                 val answer = (response as PracticeResult.Ready).value
@@ -470,6 +489,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                         solutionCard = card.card_id
                                         solutionText = response.value.body
                                         solutionLeft = response.value.solution_remaining_today.toInt()
+                                        pending = ""
                                         phase = PracticePhase.Solution
                                     }
                                 }
@@ -508,6 +528,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                     solutionCard = row.cardId
                                     solutionText = PracticeRules.solutionBody(texts)
                                     solutionFromResult = true
+                                    pending = ""
                                     phase = PracticePhase.Solution
                                 } else {
                                     pending = response.message
@@ -518,6 +539,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 solutionText = response.value.body
                                 solutionLeft = response.value.solution_remaining_today.toInt()
                                 solutionFromResult = true
+                                pending = ""
                                 phase = PracticePhase.Solution
                             }
                         }
@@ -584,7 +606,17 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                 },
             )
         }
-        PracticeMotionOverlay(kind = motion, onFinished = { motion = null })
+        if (motion == PracticeMotionKind.Success && phase == PracticePhase.Result) {
+            PracticeMotionOverlay(
+                kind = PracticeMotionKind.Success,
+                fullBleed = true,
+                holdLastFrame = true,
+                startAtEnd = successHeld,
+                onFinished = { successHeld = true },
+            )
+        } else if (motion != null && motion != PracticeMotionKind.Success) {
+            PracticeMotionOverlay(kind = motion, onFinished = { motion = null })
+        }
         if (comboOpen) {
             RewardCardOverlay(
                 kind = rewardKind ?: PracticeRewardKind.Combo3,

@@ -81,6 +81,12 @@ enum PracticeRules {
         }
         return (paragraphs, points, turns)
     }
+    /// 知识点通过：这一组题卡都没有答错过。服务端把这种情况记成 crystal mastered。
+    /// 做完但有过答错是 half_cleared，会话同样 completed，但不播 success，也不出完成激励。
+    static func knowledgePointPassed(_ crystalState: String?) -> Bool {
+        crystalState == "mastered"
+    }
+
     /// 与服务端 practiceSolutionText 同口径。完成页讲解在会话已结束后可作本地回退。
     static func solutionBody(correctOptionTexts: [String]) -> String {
         let parts = correctOptionTexts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
@@ -420,6 +426,7 @@ struct PracticeFlow: View {
     @State private var lastCoinsDelta = 0
     @State private var lastStreakDayCount: Int? = nil
     @State private var motion: PracticeMotionKind? = nil
+    @State private var successHeld = false
     @State private var pending = ""
     @State private var elapsed = 0
     @State private var ticking = true
@@ -457,7 +464,13 @@ struct PracticeFlow: View {
                 }
                 if focusOpen { focusSheet }
                 if hintShopOpen { hintShopSheet }
-                PracticeMotionOverlay(kind: motion) { motion = nil }
+                if motion == .success && phase == .result {
+                    PracticeMotionOverlay(kind: .success, fullBleed: true, holdLastFrame: true, startAtEnd: successHeld) {
+                        successHeld = true
+                    }
+                } else if let burst = motion, burst != .success {
+                    PracticeMotionOverlay(kind: burst) { motion = nil }
+                }
                 if comboOpen { comboCard }
                 if !pending.isEmpty {
                     Text(pending).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(.white)
@@ -1253,7 +1266,8 @@ struct PracticeFlow: View {
         switch await PracticeRemote.judgeBundle(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id, optionId: optionId) {
         case .failure(let failure):
             // 契约 §7.2：蓝心用尽后的答错、或会话已 focus_exhausted 后再作答，返回 403 PRACTICE_FOCUS_COOLDOWN → 打开专注耗尽半屏
-            if failure.code == practiceFocusCooldownCode { focusOpen = true } else { pending = failure.message }
+            // judge / reveal / advance 在离开答题页之后返回的「这一题不能用这个按钮」不再留在完成页和解答页。
+            noteAnswerFailure(failure)
         case .success(let bundle):
             let answer = bundle.answer
             let rewards = bundle.rewards
@@ -1287,12 +1301,12 @@ struct PracticeFlow: View {
             }
             focusOpen = answer.session_status == PracticeSessionStatusFocusExhausted
             if answer.session_status == PracticeSessionStatusCompleted {
-                PracticeSound.play("success")
-                motion = .success
                 result = answer.result
                 if result == nil, case .success(let value) = await PracticeRemote.result(accessToken: accessToken, sessionId: session.session_id) {
                     result = value
                 }
+                celebrateIfPassed(result)
+                pending = ""
                 if !focusOpen { phase = .result }
             } else if answer.auto_advance == true && answer.stay_on_card != true {
                 try? await Task.sleep(nanoseconds: UInt64((reduceMotion ? 0.16 : 0.48) * 1_000_000_000))
@@ -1308,16 +1322,21 @@ struct PracticeFlow: View {
     }
 
     private func advance(_ session: PracticeSession, _ card: PracticeSessionCard) async {
-        guard !busy else { return }
+        guard !busy, phase == .question else { return }
         busy = true
         switch await PracticeRemote.advance(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
         case .failure(let failure):
-            if failure.code == practiceFocusCooldownCode { focusOpen = true } else { pending = failure.message }
+            noteAnswerFailure(failure)
         case .success(let answer):
             elapsed = PracticeRules.mergeActiveElapsed(localMs: elapsed, serverMs: answer.elapsed_ms)
             syncTop(session, answer: answer)
             if answer.session_status == PracticeSessionStatusCompleted {
                 result = answer.result
+                if result == nil, case .success(let value) = await PracticeRemote.result(accessToken: accessToken, sessionId: session.session_id) {
+                    result = value
+                }
+                celebrateIfPassed(result)
+                pending = ""
                 phase = .result
             } else {
                 let nextId = answer.current_card_id
@@ -1348,11 +1367,11 @@ struct PracticeFlow: View {
     }
 
     private func reveal(_ session: PracticeSession, _ card: PracticeSessionCard) async {
-        guard !busy, !browsing else { return }
+        guard !busy, !browsing, phase == .question else { return }
         busy = true
         switch await PracticeRemote.reveal(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
         case .failure(let failure):
-            if failure.code == practiceFocusCooldownCode { focusOpen = true } else { pending = failure.message }
+            noteAnswerFailure(failure)
         case .success(let answer):
             judged = answer
             rememberedWrong.insert(card.card_id)
@@ -1374,6 +1393,7 @@ struct PracticeFlow: View {
             solutionLeft = value.solution_remaining_today
             solutionFromResult = false
             hiddenTurns = PracticeRules.layoutSolution(value.body).turns.count
+            pending = ""
             phase = .solution
         }
     }
@@ -1396,6 +1416,7 @@ struct PracticeFlow: View {
                 solutionText = PracticeRules.solutionBody(correctOptionTexts: texts)
                 solutionFromResult = true
                 hiddenTurns = PracticeRules.layoutSolution(solutionText).turns.count
+                pending = ""
                 phase = .solution
                 return
             }
@@ -1406,8 +1427,24 @@ struct PracticeFlow: View {
             solutionLeft = value.solution_remaining_today
             solutionFromResult = true
             hiddenTurns = PracticeRules.layoutSolution(value.body).turns.count
+            pending = ""
             phase = .solution
         }
+    }
+
+    private func noteAnswerFailure(_ failure: PracticeRemoteFailure) {
+        guard phase == .question else { return }
+        if failure.code == practiceFocusCooldownCode { focusOpen = true } else { pending = failure.message }
+    }
+
+    private func celebrateIfPassed(_ done: PracticeSessionResult?) {
+        guard PracticeRules.knowledgePointPassed(done?.crystal_state) else {
+            if motion == .success { motion = nil }
+            return
+        }
+        PracticeSound.play("success")
+        successHeld = false
+        motion = .success
     }
 
     private func ask(_ question: String) async {

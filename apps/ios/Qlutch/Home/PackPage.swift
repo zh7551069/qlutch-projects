@@ -528,12 +528,13 @@ struct PackPage: View {
         startTask?.cancel()
         startTask = Task {
             let started = await PracticeRemote.start(accessToken: token, packId: pack, nodeId: nodeId)
-            if Task.isCancelled { return }
             switch started {
             case .failure(let message):
                 starting = false
-                TopToastCenter.shared.show(message: message, kind: .error)
+                let text = message.isEmpty ? "服务暂时不可用" : message
+                TopToastCenter.shared.show(message: text, kind: .error)
             case .success(let opened):
+                if Task.isCancelled { return }
                 let remain = PracticeRules.loadingHold - Date().timeIntervalSince(begun)
                 if remain > 0 {
                     try? await Task.sleep(nanoseconds: UInt64(remain * 1_000_000_000))

@@ -155,6 +155,12 @@ internal object PracticeRules {
         return listOf(pack, chapter, point).filter { it.isNotBlank() }.joinToString(" · ")
     }
 
+    /**
+     * 知识点通过：这一组题卡都没有答错过。服务端把这种情况记成 crystal mastered。
+     * 做完但有过答错是 half_cleared，会话同样 completed，但不播 success，也不出完成激励。
+     */
+    fun knowledgePointPassed(crystalState: String?): Boolean = crystalState == "mastered"
+
     /** 与服务端 practiceSolutionText 同口径。完成页讲解在会话已结束后可作本地回退。 */
     fun solutionBody(correctOptionTexts: Collection<String>): String {
         val parts = correctOptionTexts.map { it.trim() }.filter { it.isNotEmpty() }

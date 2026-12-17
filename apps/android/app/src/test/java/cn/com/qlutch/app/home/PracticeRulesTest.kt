@@ -122,6 +122,14 @@ class PracticeRulesTest {
     }
 
     @Test
+    fun knowledgePointPassesOnlyWhenNothingWasMissed() {
+        assertTrue(PracticeRules.knowledgePointPassed("mastered"))
+        assertFalse(PracticeRules.knowledgePointPassed("half_cleared"))
+        assertFalse(PracticeRules.knowledgePointPassed(null))
+        assertFalse(PracticeRules.knowledgePointPassed(""))
+    }
+
+    @Test
     fun solutionBodyMatchesServerTemplate() {
         val body = PracticeRules.solutionBody(listOf("要掌握的内容", "考查时要看清"))
         assertTrue(body.startsWith("小松鼠把这题摊开："))
