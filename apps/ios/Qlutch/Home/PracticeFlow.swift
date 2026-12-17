@@ -35,6 +35,8 @@ enum PracticeRules {
     static let follow = "追问"
     static let askPlaceholder = "输入你的问题..."
     static let plain = "小白解答"
+    static let plainBubble = "用更简单的话说一遍，像讲给小朋友听。"
+    static let plainTitle = "用更简单的话来说"
     static let experience = "经验"
     static let alphaFailed = "无法解出奔跑动画的透明通道"
     static let noCurrent = "当前没有要攻克的知识点"
@@ -56,10 +58,10 @@ enum PracticeRules {
         if serverMs > localMs + elapsedSyncSlackMs { return localMs }
         return max(localMs, serverMs)
     }
-    static func layoutSolution(_ body: String) -> (paragraphs: [String], points: [String]) {
-        let followParts = body.components(separatedBy: "\n\n追问：")
-        let main = followParts[0].trimmingCharacters(in: .whitespacesAndNewlines)
-        let follow = followParts.count > 1 ? followParts[1].trimmingCharacters(in: .whitespacesAndNewlines) : ""
+    static func layoutSolution(_ body: String) -> (paragraphs: [String], points: [String], turns: [(question: String, reply: String)]) {
+        // 服务端把追问历史追加在解答正文后面。输出解答稿没有这些块，打开时不画出来。
+        let main = body.components(separatedBy: "\n\n追问：").first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let history = body.contains("\n\n追问：") ? String(body[body.range(of: "\n\n追问：")!.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines) : ""
         var paragraphs: [String] = []
         var points: [String] = []
         let marker = "小松鼠把这题摊开："
@@ -72,8 +74,13 @@ enum PracticeRules {
         }
         if paragraphs.isEmpty && !main.isEmpty { paragraphs.append(main) }
         if points.isEmpty && !main.isEmpty { points.append(main) }
-        if !follow.isEmpty { paragraphs.append("追问：\(follow)") }
-        return (paragraphs, points)
+        let turns: [(question: String, reply: String)] = history.isEmpty ? [] : history.components(separatedBy: "\n\n追问：").compactMap { chunk in
+            let question = chunk.components(separatedBy: "\n小松鼠：").first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let reply = chunk.contains("\n小松鼠：") ? String(chunk[chunk.range(of: "\n小松鼠：")!.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines) : ""
+            if question.isEmpty && reply.isEmpty { return nil }
+            return (question, reply)
+        }
+        return (paragraphs, points, turns)
     }
     static func elapsedLabel(_ ms: Int) -> String {
         let seconds = max(0, ms / 1000)
@@ -354,6 +361,7 @@ struct PracticeFlow: View {
     @State private var solutionCard = ""
     @State private var followup = ""
     @State private var askingFollow = false
+    @State private var hiddenTurns = -1
     @State private var focusOpen = false
     @State private var hintShopOpen = false
     @State private var comboOpen = false
@@ -736,6 +744,7 @@ struct PracticeFlow: View {
 
     private func solutionPage(scale: CGFloat) -> some View {
         let laid = PracticeRules.layoutSolution(solutionText)
+        let freshTurns = hiddenTurns < 0 ? [] : Array(laid.turns.dropFirst(hiddenTurns))
         let answered = session?.answered_count ?? 0
         let total = session?.total_count ?? 0
         return VStack(spacing: 0) {
@@ -779,6 +788,7 @@ struct PracticeFlow: View {
                     .background(Color(red: 255/255, green: 246/255, blue: 219/255), in: Capsule())
             }
             .frame(height: 40 * scale)
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12 * scale) {
                     HStack(spacing: 8 * scale) {
@@ -802,19 +812,53 @@ struct PracticeFlow: View {
                             }
                         }
                     }
+                    ForEach(Array(freshTurns.enumerated()), id: \.offset) { _, turn in
+                        let plain = turn.question == PracticeRules.plain
+                        Text(plain ? PracticeRules.plainBubble : turn.question)
+                            .font(qlutchFont("NotoSansSC-Medium", 13 * scale))
+                            .foregroundStyle(Color(red: 108/255, green: 92/255, blue: 231/255))
+                            .padding(.horizontal, 14 * scale).padding(.vertical, 12 * scale)
+                            .background(Color(red: 236/255, green: 233/255, blue: 255/255), in: RoundedRectangle(cornerRadius: 16 * scale))
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                        HStack(spacing: 8 * scale) {
+                            if let fox = icons.fox {
+                                Image(uiImage: fox).resizable().scaledToFit().frame(width: 28 * scale, height: 28 * scale).clipShape(Circle())
+                            }
+                            Text(PracticeRules.solutionAuthor).font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
+                        }
+                        if plain {
+                            Text(PracticeRules.plainTitle).font(qlutchFont("NotoSansSC-SemiBold", 15 * scale))
+                        }
+                        if !turn.reply.isEmpty {
+                            Text(turn.reply).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).lineSpacing(8 * scale)
+                        }
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 8 * scale)
+                .id("solution-body")
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .onChange(of: askingFollow) { _, open in
+                if open {
+                    DispatchQueue.main.async { proxy.scrollTo("solution-body", anchor: .bottom) }
+                }
+            }
+            .onChange(of: freshTurns.count) { _, count in
+                if count > 0 {
+                    DispatchQueue.main.async { proxy.scrollTo("solution-body", anchor: .bottom) }
+                }
+            }
             }
             VStack(spacing: 10 * scale) {
-                HStack(spacing: 10 * scale) {
-                    explainAction(PracticeRules.plain, .plain, scale) { Task { await ask(PracticeRules.plain) } }
-                    explainAction(PracticeRules.follow, .follow, scale, selected: askingFollow) { askingFollow = true }
-                }
-                HStack(spacing: 10 * scale) {
-                    explainAction(PracticeRules.detail, .detail, scale) { TopToastCenter.shared.showCapsule(PracticeRules.comingSoon) }
-                    explainAction(PracticeRules.share, .share, scale) { TopToastCenter.shared.showCapsule(PracticeRules.comingSoon) }
-                }
+                        HStack(spacing: 10 * scale) {
+                            explainAction(PracticeRules.plain, .plain, scale) { Task { await ask(PracticeRules.plain) } }
+                            explainAction(PracticeRules.follow, .follow, scale, selected: askingFollow) { askingFollow = true }
+                        }
+                        HStack(spacing: 10 * scale) {
+                            explainAction(PracticeRules.detail, .detail, scale) { TopToastCenter.shared.showCapsule(PracticeRules.comingSoon) }
+                            explainAction(PracticeRules.share, .share, scale) { TopToastCenter.shared.showCapsule(PracticeRules.comingSoon) }
+                        }
             }
             if askingFollow {
                 HStack(spacing: 8 * scale) {
@@ -1250,6 +1294,7 @@ struct PracticeFlow: View {
             solutionText = value.body
             solutionLeft = value.solution_remaining_today
             solutionFromResult = false
+            hiddenTurns = PracticeRules.layoutSolution(value.body).turns.count
             phase = .solution
         }
     }
@@ -1263,6 +1308,7 @@ struct PracticeFlow: View {
             solutionText = value.body
             solutionLeft = value.solution_remaining_today
             solutionFromResult = true
+            hiddenTurns = PracticeRules.layoutSolution(value.body).turns.count
             phase = .solution
         }
     }

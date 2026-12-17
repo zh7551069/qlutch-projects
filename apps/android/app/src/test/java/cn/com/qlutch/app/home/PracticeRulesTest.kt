@@ -36,6 +36,17 @@ class PracticeRulesTest {
         assertEquals(listOf("其余说法把范围说窄、说反，或和这个知识点无关。"), laid.paragraphs)
         assertEquals(2, laid.points.size)
         assertTrue(laid.points[0].contains("要记住的范围"))
+        assertTrue(laid.turns.isEmpty())
+        val reopened = PracticeRules.layoutSolution(
+            "小松鼠把这题摊开：「甲」属于「乙」要记住的范围；考查「乙」时要看清「甲」。其余说法把范围说窄、说反，或和这个知识点无关。" +
+                "\n\n追问：小白解答\n小松鼠：还是抓住同一处，用更直白的话说，上面要记的内容不变。".repeat(2),
+        )
+        assertEquals(laid.paragraphs, reopened.paragraphs)
+        assertEquals(laid.points, reopened.points)
+        assertTrue(reopened.paragraphs.none { it.contains("追问：") })
+        assertEquals(2, reopened.turns.size)
+        assertEquals(PracticeRules.PLAIN, reopened.turns[0].question)
+        assertEquals(reopened.turns[0].reply, reopened.turns[1].reply)
         assertEquals("掌握", PracticeRules.crystalLabel("mastered"))
         assertEquals("擦到一半", PracticeRules.crystalLabel("half_cleared"))
         assertEquals("包 · 章 · 点", PracticeRules.breadcrumb("包", "章", "点"))

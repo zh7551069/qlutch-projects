@@ -1013,12 +1013,18 @@ private fun SolutionPage(
     onPending: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val storedTurns = remember { PracticeRules.layoutSolution(body).turns.size }
     val laid = PracticeRules.layoutSolution(body)
+    val freshTurns = laid.turns.drop(storedTurns)
+    val solutionScroll = rememberScrollState()
     var asking by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     val askFocus = remember { FocusRequester() }
     LaunchedEffect(asking) {
         if (asking) askFocus.requestFocus()
+    }
+    LaunchedEffect(asking, freshTurns.size, solutionScroll.maxValue) {
+        if (asking || freshTurns.isNotEmpty()) solutionScroll.animateScrollTo(solutionScroll.maxValue)
     }
     fun sendDraft() {
         val question = draft.trim()
@@ -1071,7 +1077,7 @@ private fun SolutionPage(
                 )
             }
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = d(20f)).padding(top = d(8f), bottom = d(12f)),
+                Modifier.weight(1f).fillMaxWidth().clipToBounds().verticalScroll(solutionScroll).padding(horizontal = d(20f)).padding(top = d(8f), bottom = d(12f)),
                 verticalArrangement = Arrangement.spacedBy(d(12f)),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
@@ -1095,8 +1101,28 @@ private fun SolutionPage(
                         }
                     }
                 }
+                freshTurns.forEach { turn ->
+                    val plain = turn.question == PracticeRules.PLAIN
+                    Text(
+                        if (plain) PracticeRules.PLAIN_BUBBLE else turn.question,
+                        color = brand,
+                        fontFamily = medium,
+                        fontSize = spx(13f),
+                        modifier = Modifier.align(Alignment.End).clip(RoundedCornerShape(d(16f))).background(Color(0xFFECE9FF)).padding(horizontal = d(14f), vertical = d(12f)),
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+                        if (icons.fox != null) {
+                            Image(icons.fox, contentDescription = null, modifier = Modifier.size(d(28f)).clip(CircleShape), contentScale = ContentScale.Fit)
+                        }
+                        Text(PracticeRules.SOLUTION_AUTHOR, color = ink, fontFamily = semi, fontSize = spx(13f))
+                    }
+                    if (plain) Text(PracticeRules.PLAIN_TITLE, color = ink, fontFamily = semi, fontSize = spx(15f))
+                    if (turn.reply.isNotEmpty()) {
+                        Text(turn.reply, color = ink, fontFamily = regular, fontSize = spx(15f), lineHeight = spx(28f))
+                    }
+                }
             }
-            Column(Modifier.padding(horizontal = d(20f)), verticalArrangement = Arrangement.spacedBy(d(10f))) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = d(20f)), verticalArrangement = Arrangement.spacedBy(d(10f))) {
                 Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
                     ExplainAction(PracticeRules.PLAIN, ExplainGlyph.Plain, scale, Modifier.weight(1f)) { onAsk(PracticeRules.PLAIN) }
                     ExplainAction(PracticeRules.FOLLOW, ExplainGlyph.Follow, scale, Modifier.weight(1f), selected = asking) {

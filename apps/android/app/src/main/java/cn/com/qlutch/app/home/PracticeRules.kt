@@ -1,6 +1,12 @@
 package cn.com.qlutch.app.home
 
-internal data class SolutionLayout(val paragraphs: List<String>, val points: List<String>)
+internal data class SolutionTurn(val question: String, val reply: String)
+
+internal data class SolutionLayout(
+    val paragraphs: List<String>,
+    val points: List<String>,
+    val turns: List<SolutionTurn>,
+)
 
 internal object PracticeRules {
     const val LOADING = "加载中"
@@ -34,6 +40,8 @@ internal object PracticeRules {
     const val FOLLOW = "追问"
     const val ASK_PLACEHOLDER = "输入你的问题..."
     const val PLAIN = "小白解答"
+    const val PLAIN_BUBBLE = "用更简单的话说一遍，像讲给小朋友听。"
+    const val PLAIN_TITLE = "用更简单的话来说"
     const val EXPERIENCE = "经验"
     const val ALPHA_FAILED = "无法解出奔跑动画的透明通道"
     const val NO_CURRENT = "当前没有要攻克的知识点"
@@ -68,9 +76,9 @@ internal object PracticeRules {
     }
 
     fun layoutSolution(body: String): SolutionLayout {
-        val followParts = body.split("\n\n追问：", limit = 2)
-        val main = followParts[0].trim()
-        val follow = followParts.getOrNull(1)?.trim().orEmpty()
+        // 服务端把追问历史追加在解答正文后面。输出解答稿没有这些块，打开时不画出来。
+        val main = body.substringBefore("\n\n追问：").trim()
+        val history = body.substringAfter("\n\n追问：", "").trim()
         val paragraphs = mutableListOf<String>()
         val points = mutableListOf<String>()
         val marker = "小松鼠把这题摊开："
@@ -83,8 +91,16 @@ internal object PracticeRules {
         }
         if (paragraphs.isEmpty() && main.isNotEmpty()) paragraphs += main
         if (points.isEmpty() && main.isNotEmpty()) points += main
-        if (follow.isNotEmpty()) paragraphs += "追问：$follow"
-        return SolutionLayout(paragraphs, points)
+        val turns = if (history.isEmpty()) {
+            emptyList()
+        } else {
+            history.split("\n\n追问：").map { chunk ->
+                val question = chunk.substringBefore("\n小松鼠：").trim()
+                val reply = chunk.substringAfter("\n小松鼠：", "").trim()
+                SolutionTurn(question, reply)
+            }.filter { it.question.isNotEmpty() || it.reply.isNotEmpty() }
+        }
+        return SolutionLayout(paragraphs, points, turns)
     }
 
     fun elapsedLabel(ms: Long): String {
