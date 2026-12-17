@@ -141,7 +141,7 @@ internal fun ImportSheetHost(
         preview = image
         shots = shotList
     }
-    bridge.onCommand = { command, next ->
+    bridge.onCommand = onCommand@{ command, next ->
         when (command) {
             ImportCommand.Dismiss -> {
                 bridge.session += 1
@@ -152,6 +152,7 @@ internal fun ImportSheetHost(
                 onToast(ImportSheetLogic.TOAST_CLOSED)
             }
             ImportCommand.PickAlbum -> {
+                if (!PhotoQualityCompressor.canAddShot(bridge.shots.size)) return@onCommand
                 pickKind = "album"
                 pickToken += 1
             }
@@ -160,6 +161,7 @@ internal fun ImportSheetHost(
                 pickToken += 1
             }
             ImportCommand.Capture -> {
+                if (!PhotoQualityCompressor.canAddShot(bridge.shots.size)) return@onCommand
                 val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
                 cameraGranted = granted
                 if (granted) takeSheetPhoto(context, captureHandle, bridge) else requestCamera()
@@ -478,7 +480,7 @@ private fun PhotoFrame(
                     } else if (state.frame == ImportFrame.PhotoReady || state.frame == ImportFrame.PhotoUploading) {
                         TextbookPage()
                     }
-                    if (ImportSheetLogic.showShutter(state)) {
+                    if (ImportSheetLogic.showShutter(state) && PhotoQualityCompressor.canAddShot(shots.size)) {
                         Shutter(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) { onEvent(ImportEvent.Shutter) }
                     }
                     if (state.frame == ImportFrame.PhotoUploading) UploadingOverlay()
@@ -497,7 +499,9 @@ private fun PhotoFrame(
                         SampleThumb(slotKind) { onEvent(ImportEvent.CloseSlot(slotKind)) }
                     }
                 }
-                AddTile { onEvent(ImportEvent.Add) }
+                if (PhotoQualityCompressor.canAddShot(shots.size)) {
+                    AddTile { onEvent(ImportEvent.Add) }
+                }
             }
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Privacy(13)
@@ -856,6 +860,7 @@ private class SheetBridge(entry: ImportEntry, packs: List<KnownPack>) {
         var type = loaded.type
         var previewBmp = loaded.preview
         if (source == ImportSheetLogic.SOURCE_CAMERA || type.startsWith("image/")) {
+            if (!PhotoQualityCompressor.canAddShot(shots.size)) return
             val gate = PhotoQualityCompressor.compressOrReject(bytes)
             if (!gate.ok) {
                 if (gate.reason == PhotoQualityCompressor.Reason.BLURRY) {

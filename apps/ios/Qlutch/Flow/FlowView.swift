@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 import UIKit
 import Contacts
 import UserNotifications
@@ -49,6 +50,10 @@ struct FlowView: View {
     @State private var showAiChat = false
     @State private var aiChatPhotos: [URL] = []
     @State private var showCamera = false
+    @State private var draftPhotos: [FlowDraftPhoto] = []
+    @State private var draftSerial = 0
+    @State private var showPackAlbum = false
+    @State private var packAlbumItem: PhotosPickerItem? = nil
     @State private var waitRetryable = false
     @State private var waitFailed = false
     @State private var waitMessage = ""
@@ -128,17 +133,21 @@ struct FlowView: View {
         .sheet(isPresented: $showCamera) {
             CameraCapture { data in
                 showCamera = false
-                let gate = PhotoQualityCompressor.compressOrReject(data)
-                guard gate.ok else {
-                    if gate.reason == .blurry {
-                        TopToastCenter.shared.showCapsule(AiChatLogic.blurToast)
+                acceptPackPhoto(data)
+            }
+        }
+        .photosPicker(isPresented: $showPackAlbum, selection: $packAlbumItem, matching: .images)
+        .onChange(of: packAlbumItem) { _, item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self) {
+                    await MainActor.run {
+                        acceptPackPhoto(data)
+                        packAlbumItem = nil
                     }
-                    return
+                } else {
+                    await MainActor.run { packAlbumItem = nil }
                 }
-                let url = FileManager.default.temporaryDirectory.appendingPathComponent("ai-chat-flow.jpg")
-                try? gate.bytes.write(to: url)
-                aiChatPhotos = [url]
-                showAiChat = true
             }
         }
         .fullScreenCover(isPresented: $showAiChat) {
@@ -528,37 +537,93 @@ struct FlowView: View {
     }
 
     private var pack: some View {
-        VStack(spacing: 0) {
+        let canAdd = PhotoQualityCompressor.canAddShot(currentCount: draftPhotos.count)
+        return VStack(spacing: 0) {
             BackOnlyTopBar(onBack: back)
             PromptRow(title: "创建第一个知识包", subtitle: "先把一份教材或课件交进来")
             Spacer()
-            VStack(spacing: 16) {
-                ZStack {
-                    if let image = bundled("flow_icon_camera", "png") {
-                        Image(uiImage: image).resizable().scaledToFit().frame(width: 28, height: 28)
+            if draftPhotos.isEmpty {
+                VStack(spacing: 16) {
+                    ZStack {
+                        if let image = bundled("flow_icon_camera", "png") {
+                            Image(uiImage: image).resizable().scaledToFit().frame(width: 28, height: 28)
+                        }
                     }
+                    .frame(width: 64, height: 64)
+                    .background(QlutchTone.slot)
+                    .clipShape(Circle())
+                    Text("拍摄教材或课件")
+                        .font(qlutchFont("NotoSansSC-Medium", 16))
+                        .foregroundStyle(QlutchTone.ink)
                 }
-                .frame(width: 64, height: 64)
-                .background(QlutchTone.slot)
-                .clipShape(Circle())
-                Text("拍摄教材或课件")
-                    .font(qlutchFont("NotoSansSC-Medium", 16))
-                    .foregroundStyle(QlutchTone.ink)
+                .frame(width: 358, height: 190)
+                .overlay(DropZoneDash())
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(draftPhotos) { shot in
+                            ZStack(alignment: .topTrailing) {
+                                Image(uiImage: shot.image)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 72, height: 72)
+                                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                                Button {
+                                    draftPhotos.removeAll { $0.id == shot.id }
+                                } label: {
+                                    Text("×")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundStyle(.white)
+                                        .frame(width: 20, height: 20)
+                                        .background(Color.black.opacity(0.55))
+                                        .clipShape(Circle())
+                                }
+                                .padding(4)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
             }
-            .frame(width: 358, height: 190)
-            .overlay(DropZoneDash())
             Spacer()
             Text("教材不用于训练模型").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchTone.footer)
             VStack(spacing: 16) {
-                PrimaryButton(label: "拍照") {
+                if !draftPhotos.isEmpty {
+                    PrimaryButton(label: "确认上传") {
+                        aiChatPhotos = draftPhotos.map(\.url)
+                        showAiChat = true
+                    }
+                }
+                PrimaryButton(label: draftPhotos.isEmpty ? "拍照" : "继续拍照", enabled: canAdd) {
+                    guard canAdd else { return }
                     AVCaptureDevice.requestAccess(for: .video) { granted in
                         if granted { DispatchQueue.main.async { showCamera = true } }
                     }
+                }
+                SecondaryButton(label: "从相册选择", enabled: canAdd) {
+                    guard canAdd else { return }
+                    showPackAlbum = true
                 }
                 SecondaryButton(label: "更多导入方式") { push(.more) }
             }
             .padding(.horizontal, 16).padding(.bottom, 34).padding(.top, 12)
         }
+    }
+
+    private func acceptPackPhoto(_ data: Data) {
+        guard PhotoQualityCompressor.canAddShot(currentCount: draftPhotos.count) else { return }
+        let gate = PhotoQualityCompressor.compressOrReject(data)
+        guard gate.ok else {
+            if gate.reason == .blurry {
+                TopToastCenter.shared.showCapsule(AiChatLogic.blurToast)
+            }
+            return
+        }
+        draftSerial += 1
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ai-chat-flow-\(draftSerial).jpg")
+        try? gate.bytes.write(to: url)
+        let image = UIImage(data: gate.bytes) ?? UIImage()
+        draftPhotos.append(FlowDraftPhoto(id: draftSerial, url: url, image: image))
     }
 
     private var more: some View {
@@ -1194,6 +1259,12 @@ final class LocationAsk: NSObject, ObservableObject, CLLocationManagerDelegate {
         self.done = nil
         finish?()
     }
+}
+
+private struct FlowDraftPhoto: Identifiable {
+    let id: Int
+    let url: URL
+    let image: UIImage
 }
 
 private struct CameraCapture: UIViewControllerRepresentable {

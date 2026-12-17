@@ -638,7 +638,7 @@ struct ImportSheetHost: View {
                     } else if state.frame == .photoReady || state.frame == .photoUploading {
                         TextbookPage()
                     }
-                    if ImportSheetLogic.showShutter(state) {
+                    if ImportSheetLogic.showShutter(state) && PhotoQualityCompressor.canAddShot(currentCount: shots.count) {
                         Button { dispatch(.shutter) } label: { shutter }
                             .padding(.bottom, 16)
                     }
@@ -658,7 +658,9 @@ struct ImportSheetHost: View {
                                 sampleThumb(slot) { dispatch(.closeSlot(slot)) }
                             }
                         }
-                        addTile { dispatch(.add) }
+                        if PhotoQualityCompressor.canAddShot(currentCount: shots.count) {
+                            addTile { dispatch(.add) }
+                        }
                     }
                     .padding(.horizontal, 16)
                 }
@@ -891,10 +893,12 @@ struct ImportSheetHost: View {
             TopToastCenter.shared.showCapsule(ImportSheetLogic.toastClosed)
             onToast(ImportSheetLogic.toastClosed)
         case .pickAlbum:
+            guard PhotoQualityCompressor.canAddShot(currentCount: shots.count) else { return }
             showAlbum = true
         case .pickFile:
             showFile = true
         case .capture:
+            guard PhotoQualityCompressor.canAddShot(currentCount: shots.count) else { return }
             takePhoto()
         case .submit(let source):
             let captured = session
@@ -944,6 +948,7 @@ struct ImportSheetHost: View {
         var bytes = data
         var contentType = type
         if source == ImportSheetLogic.sourceCamera || type.hasPrefix("image/") {
+            guard PhotoQualityCompressor.canAddShot(currentCount: shots.count) else { return }
             let gate = PhotoQualityCompressor.compressOrReject(data)
             guard gate.ok else {
                 if gate.reason == .blurry {
