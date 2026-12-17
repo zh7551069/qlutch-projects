@@ -261,7 +261,30 @@ func buildPracticeCard(packID, nodeID, title, clause string, index int, kind str
 	for i := range card.Options {
 		card.Options[i].Text = displayOptionText(card.Options[i].Text, title)
 	}
+	card.Stem = displayStemText(card.Stem, title)
 	return card
+}
+
+// displayStemText 去掉题干里重复的同一知识点名。clause 与 title 不同时原句留下。
+func displayStemText(stem, title string) string {
+	raw := strings.TrimSpace(stem)
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return raw
+	}
+	quoted := "「" + title + "」"
+	switch raw {
+	case "多选题：关于" + quoted + "的" + quoted + "，哪些说法站得住？":
+		return "多选题：关于" + quoted + "，哪些说法站得住？"
+	case "关于" + quoted + "，哪一项是在考查" + quoted + "？":
+		return "关于" + quoted + "，哪一项是在考查这个知识点？"
+	case quoted + "是" + quoted + "里需要掌握的内容。":
+		return quoted + "是需要掌握的内容。"
+	case quoted + "和" + quoted + "毫无关系。":
+		return quoted + "和本知识点毫无关系。"
+	default:
+		return raw
+	}
 }
 
 // displayOptionText 去掉选项里重复的知识点名和包着它的引号。判断题的「正确」「错误」不动。

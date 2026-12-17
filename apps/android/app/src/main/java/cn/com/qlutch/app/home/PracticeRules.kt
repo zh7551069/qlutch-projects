@@ -125,6 +125,21 @@ internal object PracticeRules {
         }
     }
 
+    /** 已存题干把同一个知识点名写了两遍。clause 与 title 相同时只留一次，句子仍通顺。两者不同则原样留下。 */
+    fun displayStem(stem: String, pointTitle: String): String {
+        val raw = stem.trim()
+        val title = pointTitle.trim()
+        if (title.isEmpty()) return raw
+        val quoted = "「$title」"
+        return when (raw) {
+            "多选题：关于${quoted}的${quoted}，哪些说法站得住？" -> "多选题：关于${quoted}，哪些说法站得住？"
+            "关于${quoted}，哪一项是在考查${quoted}？" -> "关于${quoted}，哪一项是在考查这个知识点？"
+            "${quoted}是${quoted}里需要掌握的内容。" -> "${quoted}是需要掌握的内容。"
+            "${quoted}和${quoted}毫无关系。" -> "${quoted}和本知识点毫无关系。"
+            else -> raw
+        }
+    }
+
     fun elapsedLabel(ms: Long): String {
         val seconds = (ms / 1000L).coerceAtLeast(0L)
         return "%d:%02d".format(seconds / 60L, seconds % 60L)

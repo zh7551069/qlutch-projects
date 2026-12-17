@@ -117,6 +117,26 @@ enum PracticeRules {
         }
     }
 
+    /// 已存题干把同一个知识点名写了两遍。clause 与 title 相同时只留一次，句子仍通顺。两者不同则原样留下。
+    static func displayStem(_ stem: String, pointTitle: String) -> String {
+        let raw = stem.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = pointTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if title.isEmpty { return raw }
+        let quoted = "「\(title)」"
+        switch raw {
+        case "多选题：关于\(quoted)的\(quoted)，哪些说法站得住？":
+            return "多选题：关于\(quoted)，哪些说法站得住？"
+        case "关于\(quoted)，哪一项是在考查\(quoted)？":
+            return "关于\(quoted)，哪一项是在考查这个知识点？"
+        case "\(quoted)是\(quoted)里需要掌握的内容。":
+            return "\(quoted)是需要掌握的内容。"
+        case "\(quoted)和\(quoted)毫无关系。":
+            return "\(quoted)和本知识点毫无关系。"
+        default:
+            return raw
+        }
+    }
+
     static func trail(_ nodes: [PackNodeView], nodeId: String) -> String {
         guard let point = nodes.first(where: { $0.id == nodeId }) else { return "" }
         let chapter = nodes.first { $0.id == point.parentId }
@@ -338,9 +358,10 @@ struct PracticeFlow: View {
             let prior = card.selected_option_ids ?? []
             if !prior.isEmpty || card.correct != nil {
                 let ids = prior.isEmpty ? (card.correct_option_ids ?? []) : prior
-                let label = card.options.filter { ids.contains($0.option_id) }.map(\.text).joined(separator: " · ")
                 rows.removeAll { $0.id == card.card_id }
-                rows.append(AnsweredPracticeRow(id: card.card_id, stem: card.stem, answerText: label))
+                let pointTitle = nodes.first { $0.id == card.node_id }?.title ?? nodes.first { $0.id == opened.node_id }?.title ?? ""
+                let label = card.options.filter { ids.contains($0.option_id) }.map { PracticeRules.displayOption($0.text, pointTitle: pointTitle) }.joined(separator: " · ")
+                rows.append(AnsweredPracticeRow(id: card.card_id, stem: PracticeRules.displayStem(card.stem, pointTitle: pointTitle), answerText: label))
             }
         }
         var options = true
@@ -572,7 +593,7 @@ struct PracticeFlow: View {
                                 .background(Color(red: 228/255, green: 222/255, blue: 1), in: Capsule())
                         }
                         Text(PracticeRules.trail(nodes, nodeId: session.node_id)).foregroundStyle(Color(red: 146/255, green: 152/255, blue: 188/255))
-                        Text(card.stem).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
+                        Text(PracticeRules.displayStem(card.stem, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
                         if let hint = hints[card.card_id] { Text(hint).foregroundStyle(.secondary) }
                         if !showOptions && !browsing {
                             VStack(spacing: 0) {
@@ -683,7 +704,7 @@ struct PracticeFlow: View {
     private func upsertAnswered(_ card: PracticeSessionCard, selectedIds: [String], correctIds: [String]?) {
         let row = AnsweredPracticeRow(
             id: card.card_id,
-            stem: card.stem,
+            stem: PracticeRules.displayStem(card.stem, pointTitle: nodes.first { $0.id == card.node_id }?.title ?? nodeTitle),
             answerText: answerLabel(for: card, selectedIds: selectedIds, correctIds: correctIds)
         )
         answeredRows.removeAll { $0.id == card.card_id }

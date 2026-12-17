@@ -818,7 +818,7 @@ private fun QuestionPage(
                     )
                 }
                 Text(trail, color = muted, fontFamily = regular, fontSize = spx(13f))
-                Text(card.stem, color = ink, fontFamily = semi, fontSize = spx(20f))
+                Text(PracticeRules.displayStem(card.stem, pointTitle), color = ink, fontFamily = semi, fontSize = spx(20f))
                 if (!hint.isNullOrBlank()) Text(hint, color = muted, fontFamily = regular, fontSize = spx(14f))
                 if (!showOptions && !browsing) {
                     val thinkShape = RoundedCornerShape(d(24f))
@@ -940,7 +940,7 @@ private fun answerLabelFor(card: PracticeSessionCard, selectedIds: Collection<St
 private fun upsertAnswered(rows: List<AnsweredPracticeRow>, card: PracticeSessionCard, selectedIds: Collection<String>, correctIds: Collection<String>? = null, pointTitle: String = ""): List<AnsweredPracticeRow> {
     val row = AnsweredPracticeRow(
         cardId = card.card_id,
-        stem = card.stem,
+        stem = PracticeRules.displayStem(card.stem, pointTitle),
         answerText = answerLabelFor(card, selectedIds, correctIds, pointTitle),
     )
     return rows.filterNot { it.cardId == card.card_id } + row
