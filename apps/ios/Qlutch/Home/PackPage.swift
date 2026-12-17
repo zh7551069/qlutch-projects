@@ -169,6 +169,8 @@ struct PackPage: View {
     let onLeave: () -> Void
     var autoOpenPointPick: Bool = false
     var onAutoOpenPointPickConsumed: () -> Void = {}
+    var autoStartPractice: Bool = false
+    var onAutoStartPracticeConsumed: () -> Void = {}
     var onPointPickBack: (() -> Void)? = nil
 
     @State private var tab = PackTab.path
@@ -191,6 +193,7 @@ struct PackPage: View {
     @State private var ready = false
     @State private var snap = PackSnapshot()
     @State private var didAutoOpenPointPick = false
+    @State private var didAutoStartPractice = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -205,6 +208,8 @@ struct PackPage: View {
                     }
                     .padding(px(16, scale))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                } else if !ready {
+                    packDetailSkeleton(scale)
                 } else {
                     page(scale)
                 }
@@ -273,6 +278,13 @@ struct PackPage: View {
                     PracticeFlow(accessToken: accessToken, packId: packId, nodes: snap.nodes, opened: opened, onLeave: {
                         practice = false
                         openedSession = nil
+                        Task {
+                            let refreshed = await loadPack(accessToken: accessToken, packId: packId)
+                            if !refreshed.missing {
+                                snap = refreshed
+                                ready = true
+                            }
+                        }
                     })
                 }
                 if starting && !practice {
@@ -292,14 +304,28 @@ struct PackPage: View {
             }
         }
         .onAppear {
-            guard autoOpenPointPick, !didAutoOpenPointPick else { return }
-            didAutoOpenPointPick = true
-            learnFlowHaptic()
-            learnFlowAnimate { pointPick = true }
-            onAutoOpenPointPickConsumed()
+            if autoOpenPointPick && !didAutoOpenPointPick {
+                didAutoOpenPointPick = true
+                learnFlowHaptic()
+                learnFlowAnimate { pointPick = true }
+                onAutoOpenPointPickConsumed()
+            }
+            if autoStartPractice && ready && !didAutoStartPractice {
+                didAutoStartPractice = true
+                onAutoStartPracticeConsumed()
+                beginPractice()
+            }
+        }
+        .onChange(of: ready) { _, isReady in
+            if isReady && autoStartPractice && !didAutoStartPractice {
+                didAutoStartPractice = true
+                onAutoStartPracticeConsumed()
+                beginPractice()
+            }
         }
         .onChange(of: packId) { _, _ in
             didAutoOpenPointPick = false
+            didAutoStartPractice = false
         }
     }
 
@@ -514,6 +540,40 @@ struct PackPage: View {
             showDevNotice()
         }
     }
+
+
+    @ViewBuilder
+    private func packDetailSkeleton(_ scale: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: px(12, scale)) {
+            HStack {
+                navCircle(scale, .back, onLeave)
+                Spacer()
+                SkeletonBlock(cornerRadius: px(18, scale)).frame(width: px(36, scale), height: px(36, scale))
+                SkeletonBlock(cornerRadius: px(18, scale)).frame(width: px(36, scale), height: px(36, scale))
+            }
+            SkeletonBlock(cornerRadius: px(8, scale)).frame(width: px(180, scale), height: px(28, scale))
+            SkeletonBlock(cornerRadius: 999).frame(width: px(72, scale), height: px(22, scale))
+            HStack(spacing: px(12, scale)) {
+                ForEach(0..<3, id: \.self) { _ in
+                    SkeletonBlock(cornerRadius: 999).frame(width: px(72, scale), height: px(28, scale))
+                }
+            }
+            ForEach(0..<5, id: \.self) { _ in
+                HStack(spacing: px(12, scale)) {
+                    SkeletonBlock(cornerRadius: px(26, scale)).frame(width: px(52, scale), height: px(52, scale))
+                    VStack(alignment: .leading, spacing: px(8, scale)) {
+                        SkeletonBlock(cornerRadius: px(6, scale)).frame(maxWidth: .infinity).frame(height: px(16, scale))
+                        SkeletonBlock(cornerRadius: px(6, scale)).frame(width: px(120, scale), height: px(12, scale))
+                    }
+                }
+                .padding(.vertical, px(6, scale))
+            }
+            Spacer()
+        }
+        .padding(px(16, scale))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
 
     private func beginPractice() {
         guard !starting, !practice else { return }

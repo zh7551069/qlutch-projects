@@ -262,16 +262,16 @@ internal fun NodeModeSheet(
 ) {
     LearnFlowCard(onDismiss = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(ShellCopy.learnTitle, color = ShellTone.ink, fontFamily = shellBold, fontSize = 40.sp)
+            Text(ShellCopy.learnTitle, color = ShellTone.ink, fontFamily = shellBold, fontSize = 36.sp)
             Box(contentAlignment = Alignment.Center) {
                 if (idle) {
-                    ShellImage(ShellArt.sproutIdle, Modifier.size(96.dp))
+                    ShellImage(ShellArt.sproutIdle, Modifier.size(width = 88.dp, height = 114.dp))
                 } else {
                     ShellImage(ShellArt.halo, Modifier.size(width = 132.dp, height = 60.dp))
-                    ShellImage(ShellArt.sproutActive, Modifier.size(96.dp))
+                    ShellImage(ShellArt.sproutActive, Modifier.size(width = 88.dp, height = 114.dp))
                 }
             }
-            Text(nodeTitle, color = ShellTone.ink, fontFamily = shellBold, fontSize = 20.sp, textAlign = TextAlign.Center, maxLines = 2)
+            Text(nodeTitle, color = ShellTone.ink, fontFamily = shellBold, fontSize = 18.sp, textAlign = TextAlign.Center, maxLines = 2)
         }
         LearnModeRows(mode, expanded, onMode, onExpand, onStart, onLiveRow, onParked)
     }

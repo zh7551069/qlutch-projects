@@ -96,6 +96,7 @@ struct RootView: View {
     @State private var selectedPackId: String? = nil
     @State private var catalogPacks: [CatalogPack] = []
     @State private var openPointPickOnArrive = false
+    @State private var autoStartPractice = false
     @State private var returnToPackPick = false
     @State private var learnMode = LearnMode.memory
     @State private var hidesDock = false
@@ -117,6 +118,13 @@ struct RootView: View {
                         onImportChange: { homeImport = $0 },
                         onSchoolChange: { homeSchool = $0 },
                         onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); learnFlowAnimate { beginOpen = true } } },
+                        onOpenPack: { id in if !id.isEmpty { openedPack = id } },
+                        onContinuePractice: { id in
+                            if !id.isEmpty {
+                                autoStartPractice = true
+                                openedPack = id
+                            }
+                        },
                         onOpenSettings: {
                             tab = .profile
                             openMeSettingsToken += 1
@@ -147,10 +155,13 @@ struct RootView: View {
                     onLeave: {
                         self.openedPack = nil
                         openPointPickOnArrive = false
+                        autoStartPractice = false
                         returnToPackPick = false
                     },
                     autoOpenPointPick: openPointPickOnArrive,
                     onAutoOpenPointPickConsumed: { openPointPickOnArrive = false },
+                    autoStartPractice: autoStartPractice,
+                    onAutoStartPracticeConsumed: { autoStartPractice = false },
                     onPointPickBack: returnToPackPick ? {
                         self.openedPack = nil
                         learnFlowAnimate { packPickOpen = true }

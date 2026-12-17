@@ -11,6 +11,8 @@ struct HomeV1Screen: View {
     var onImportChange: (Bool) -> Void = { _ in }
     var onSchoolChange: (Bool) -> Void = { _ in }
     var onBeginLearn: () -> Void = {}
+    var onOpenPack: (String) -> Void = { _ in }
+    var onContinuePractice: (String) -> Void = { _ in }
     var onOpenSettings: () -> Void = {}
     /// 外部（首页右下「选择课程」弹框选了来源）请求打开导入弹层：落到已有的 ImportSheetHost 入口。
     var pendingImport: ImportEntry? = nil
@@ -32,6 +34,8 @@ struct HomeV1Screen: View {
         onImportChange: @escaping (Bool) -> Void = { _ in },
         onSchoolChange: @escaping (Bool) -> Void = { _ in },
         onBeginLearn: @escaping () -> Void = {},
+        onOpenPack: @escaping (String) -> Void = { _ in },
+        onContinuePractice: @escaping (String) -> Void = { _ in },
         onOpenSettings: @escaping () -> Void = {},
         pendingImport: ImportEntry? = nil,
         onPendingImportConsumed: @escaping () -> Void = {},
@@ -43,6 +47,8 @@ struct HomeV1Screen: View {
         self.onImportChange = onImportChange
         self.onSchoolChange = onSchoolChange
         self.onBeginLearn = onBeginLearn
+        self.onOpenPack = onOpenPack
+        self.onContinuePractice = onContinuePractice
         self.onOpenSettings = onOpenSettings
         self.pendingImport = pendingImport
         self.onPendingImportConsumed = onPendingImportConsumed
@@ -171,7 +177,7 @@ struct HomeV1Screen: View {
                     gap(13, s)
                     slideRow(HomeV1Spec.continueRow, HomeV1Spec.continueGap, s) {
                         ForEach(Array(continues.enumerated()), id: \.offset) { _, slide in
-                            continueCard(slide, s)
+                            continueCard(slide, s).onTapGesture { if !slide.id.isEmpty { onContinuePractice(slide.id) } }
                         }
                     }
                 }
@@ -254,7 +260,7 @@ struct HomeV1Screen: View {
     }
 
     private var continues: [HomeV1Slide] {
-        live.continues.map { HomeV1Slide(title: $0.title, meta: $0.activity, image: HomeV1Art.cover, percent: $0.percent) }
+        live.continues.map { HomeV1Slide(title: $0.title, meta: $0.activity, image: HomeV1Art.cover, id: $0.packId, percent: $0.percent) }
     }
 
     private var talks: [HomeV1Slide] {
@@ -689,6 +695,7 @@ private struct HomeV1Slide {
     var title: String
     var meta: String
     var image: String
+    var id: String = ""
     var percent: Int = 0
 }
 

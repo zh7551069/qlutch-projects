@@ -78,6 +78,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import cn.com.qlutch.app.ui.ActionButton
+import cn.com.qlutch.app.ui.SkeletonBlock
 import cn.com.qlutch.app.ui.ActionButtonType
 import cn.com.qlutch.app.ui.CircleIconButton
 import cn.com.qlutch.app.ui.CircleIconKind
@@ -149,8 +150,11 @@ internal fun PackPage(
     onAuthExpired: (String) -> Unit = {},
     autoOpenPointPick: Boolean = false,
     onAutoOpenPointPickConsumed: () -> Unit = {},
+    autoStartPractice: Boolean = false,
+    onAutoStartPracticeConsumed: () -> Unit = {},
     onPointPickBack: (() -> Unit)? = null,
 ) {
+    val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(PackTab.PATH) }
     var importing by remember { mutableStateOf(false) }
     var knowledge by remember { mutableStateOf(false) }
@@ -207,6 +211,11 @@ internal fun PackPage(
         pointPick = true
         learnFlowHaptics(hapticsEarly)
         onAutoOpenPointPickConsumed()
+    }
+    LaunchedEffect(autoStartPractice, ready, packId) {
+        if (!autoStartPractice || !ready) return@LaunchedEffect
+        onAutoStartPracticeConsumed()
+        beginPractice()
     }
     LaunchedEffect(packId, accessToken) {
         val loaded = withContext(Dispatchers.IO) {
@@ -281,6 +290,8 @@ internal fun PackPage(
                 CircleButton(onLeave)
                 Text(blocked, color = titleInk, fontFamily = semi, fontSize = (16f * scale).sp, modifier = Modifier.padding(top = d(24f, scale)))
             }
+        } else if (!ready) {
+            PackDetailSkeleton(scale, onLeave)
         } else {
             val points = snap.nodes.filter { it.kind == "point" }
             val notes = snap.materials.filter { it.source == PackPageLogic.NOTE_SOURCE }
@@ -387,6 +398,15 @@ internal fun PackPage(
             PracticeFlow(accessToken, packId, snap.nodes, opened, onLeave = {
                 practice = false
                 openedSession = null
+                scope.launch {
+                    val refreshed = withContext(Dispatchers.IO) {
+                        runCatching { loadPack(accessToken, packId) }.getOrNull()
+                    }
+                    if (refreshed != null && refreshed.failure.isEmpty() && !refreshed.missing) {
+                        snap = refreshed
+                        ready = true
+                    }
+                }
             })
         }
         if (starting && !practice) {
@@ -1098,6 +1118,45 @@ private fun decodePackBitmap(stream: java.io.InputStream): androidx.compose.ui.g
     while (edge / sample > 512 && sample < 16) sample *= 2
     val opts = BitmapFactory.Options().apply { inSampleSize = sample }
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
+}
+
+
+
+@Composable
+private fun PackDetailSkeleton(scale: Float, onLeave: () -> Unit) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = d(16f, scale))) {
+        Row(Modifier.fillMaxWidth().height(d(48f, scale)), verticalAlignment = Alignment.CenterVertically) {
+            CircleButton(onLeave)
+            Spacer(Modifier.weight(1f))
+            SkeletonBlock(Modifier.size(d(36f, scale)), shape = CircleShape)
+            Spacer(Modifier.width(d(8f, scale)))
+            SkeletonBlock(Modifier.size(d(36f, scale)), shape = CircleShape)
+        }
+        Spacer(Modifier.height(d(12f, scale)))
+        SkeletonBlock(Modifier.width(d(180f, scale)).height(d(28f, scale)), cornerRadius = 8f * scale)
+        Spacer(Modifier.height(d(10f, scale)))
+        SkeletonBlock(Modifier.width(d(72f, scale)).height(d(22f, scale)), cornerRadius = 999f)
+        Spacer(Modifier.height(d(16f, scale)))
+        Row(horizontalArrangement = Arrangement.spacedBy(d(12f, scale))) {
+            repeat(3) {
+                SkeletonBlock(Modifier.width(d(72f, scale)).height(d(28f, scale)), cornerRadius = 999f)
+            }
+        }
+        Spacer(Modifier.height(d(20f, scale)))
+        repeat(5) {
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = d(10f, scale)),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(d(12f, scale)),
+            ) {
+                SkeletonBlock(Modifier.size(d(52f, scale)), shape = CircleShape)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(8f, scale))) {
+                    SkeletonBlock(Modifier.fillMaxWidth().height(d(16f, scale)), cornerRadius = 6f * scale)
+                    SkeletonBlock(Modifier.width(d(120f, scale)).height(d(12f, scale)), cornerRadius = 6f * scale)
+                }
+            }
+        }
+    }
 }
 
 private fun loadPack(accessToken: String, packId: String): PackSnapshot {

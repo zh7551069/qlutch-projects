@@ -875,6 +875,7 @@ func (s *Service) sessionViewWithQuota(account identity.AccountSnapshot, session
 		if len(rt.Eliminated) > 0 {
 			view.Eliminated = append([]string(nil), rt.Eliminated...)
 		}
+		view.CorrectIDs = append([]string(nil), card.CorrectIDs...)
 		if len(rt.Selected) > 0 {
 			view.Selected = append([]string(nil), rt.Selected...)
 			view.Verdicts = make([]verdictView, 0, len(rt.Verdicts))
@@ -884,7 +885,6 @@ func (s *Service) sessionViewWithQuota(account identity.AccountSnapshot, session
 			if rt.Passed {
 				flag := true
 				view.Correct = &flag
-				view.CorrectIDs = append([]string(nil), card.CorrectIDs...)
 			}
 		}
 		cards = append(cards, view)

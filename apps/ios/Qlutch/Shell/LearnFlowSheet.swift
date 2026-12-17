@@ -224,25 +224,25 @@ struct NodeModeSheet: View {
         LearnFlowCard(onDismiss: onDismiss) {
             VStack(spacing: 0) {
                 Text(ShellCopy.learnTitle)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 40))
+                    .font(qlutchFont("NotoSansSC-SemiBold", 36))
                     .foregroundStyle(ShellTone.ink)
                     .padding(.bottom, 8)
                 Group {
                     if idle {
-                        ShellAsset(name: ShellArt.sproutIdle).frame(width: 96, height: 96)
+                        ShellAsset(name: ShellArt.sproutIdle).frame(width: 88, height: 114)
                     } else {
                         ZStack {
                             ShellAsset(name: ShellArt.halo)
                                 .frame(width: 132, height: 60)
                                 .offset(y: 32)
-                            ShellAsset(name: ShellArt.sproutActive).frame(width: 96, height: 96)
+                            ShellAsset(name: ShellArt.sproutActive).frame(width: 88, height: 114)
                         }
                         .frame(height: 110)
                     }
                 }
                 .padding(.bottom, 10)
                 Text(nodeTitle)
-                    .font(qlutchFont("NotoSansSC-Bold", 20))
+                    .font(qlutchFont("NotoSansSC-Bold", 18))
                     .foregroundStyle(ShellTone.ink)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
