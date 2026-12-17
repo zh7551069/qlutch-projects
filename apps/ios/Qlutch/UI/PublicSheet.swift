@@ -146,6 +146,9 @@ struct PublicSheet<Content: View>: View {
     @ViewBuilder var content: () -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var origin: Date? = nil
+    /// TimelineView can stop ticking while the keyboard is up, freezing the entrance mid-way.
+    /// This flag is set after settleMs so the sheet still lands on screen.
+    @State private var entranceSettled = false
     @State private var sheetHeight: CGFloat = 0
     @State private var contentHeight: CGFloat = 0
     @State private var footerHeight: CGFloat = 0
@@ -164,8 +167,8 @@ struct PublicSheet<Content: View>: View {
             let motionDone = reduceMotion || (origin.map { Date().timeIntervalSince($0) * 1000 >= PublicSheetSpec.settleMs } ?? false)
             TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: motionDone)) { timeline in
                 let elapsed = sheetElapsed(at: timeline.date)
-                let travel = publicSheetTravel(elapsedMs: elapsed, reduceMotion: reduceMotion)
-                let layer = publicScrimLayerAlpha(elapsedMs: elapsed, reduceMotion: reduceMotion)
+                let travel = entranceSettled ? 0 : publicSheetTravel(elapsedMs: elapsed, reduceMotion: reduceMotion)
+                let layer = entranceSettled ? 1 : publicScrimLayerAlpha(elapsedMs: elapsed, reduceMotion: reduceMotion)
                 let showHeader = title != nil || onClose != nil
                 let headerH = showHeader ? PublicSheetSpec.header * scale : 0
                 let chrome = (PublicSheetSpec.padTop + PublicSheetSpec.padBottom) * scale + headerH + footerHeight
@@ -212,6 +215,11 @@ struct PublicSheet<Content: View>: View {
             if origin == nil && (value > 0 || minHeight != nil) { origin = Date() }
         }
         .onPreferenceChange(PublicSheetFooterHeightKey.self) { footerHeight = $0 }
+        .task {
+            let nanos = UInt64(PublicSheetSpec.settleMs * 1_000_000)
+            try? await Task.sleep(nanoseconds: nanos)
+            entranceSettled = true
+        }
     }
 
     private func sheetElapsed(at date: Date) -> Double {

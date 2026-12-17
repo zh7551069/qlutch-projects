@@ -644,7 +644,7 @@ struct PracticeFlow: View {
                                 .disabled(browsing || elim || picked || busy || (stay && !multi))
                             }
                         }
-                    if showOptions {
+                    if showOptions || browsing {
                         VStack(spacing: (hinted ? 6 : 10) * scale) {
                             HStack(spacing: 10 * scale) {
                                 tool(PracticeRules.hint, icon: icons.key, scale: scale) { Task { await askHint(session, card) } }
