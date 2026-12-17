@@ -87,6 +87,14 @@ enum PracticeRules {
         crystalState == "mastered"
     }
 
+    /// 一次答对率：会话内 coins_earned 只累加首答金币（默认 1/题），相对 total_count。
+    /// floor 百分比，clamp 0…100；total_count≤0 时为 0。
+    static func firstTryRatePercent(coinsEarned: Int, totalCount: Int) -> Int {
+        guard totalCount > 0 else { return 0 }
+        let raw = coinsEarned * 100 / totalCount
+        return min(100, max(0, raw))
+    }
+
     /// 与服务端 practiceSolutionText 同口径。完成页讲解在会话已结束后可作本地回退。
     static func solutionBody(correctOptionTexts: [String]) -> String {
         let parts = correctOptionTexts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
@@ -751,9 +759,14 @@ struct PracticeFlow: View {
             VStack(spacing: 10 * scale) {
                 Text(nodeTitle.isEmpty ? "知识点" : nodeTitle)
                     .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
-                Circle().fill(Color(red: 229/255, green: 231/255, blue: 235/255).opacity(0.35))
-                    .frame(width: 128 * scale, height: 128 * scale)
-                    .overlay(Text("环占位").font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(Color(red: 107/255, green: 114/255, blue: 128/255)))
+                ResultAccuracyRingView(
+                    size: 128 * scale,
+                    coinsEarned: result?.coins_earned ?? 0,
+                    totalCount: result?.total_count ?? 0,
+                    passed: PracticeRules.knowledgePointPassed(result?.crystal_state),
+                    reduceMotion: reduceMotion,
+                    onStartSuccessCelebration: { celebrateIfPassed(result) }
+                )
                 Text("知识点尽入脑海").font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
                 if result?.check_in_feedback == true {
                     Text("今日打卡奖励已发放").foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
@@ -1091,70 +1104,67 @@ struct PracticeFlow: View {
         let onClose: () -> Void
         @State private var offsetY: CGFloat = 36
         @State private var opacity: Double = 1
+        @State private var playBullseye = false
 
         var body: some View {
-            VStack(spacing: 8) {
-                if kind == .yellowBonus {
-                    Text("黄心奖励！")
-                        .font(qlutchFont("NotoSansSC-Bold", 18))
-                        .frame(width: 318, height: 56)
-                        .background(Color(red: 254/255, green: 198/255, blue: 50/255), in: RoundedRectangle(cornerRadius: 24))
-                }
-                if kind == .combo3 {
-                    Text("3连命中")
-                        .font(qlutchFont("NotoSansSC-Bold", 18))
-                        .foregroundStyle(.white)
-                        .frame(width: 318, height: 56)
-                        .background(Color(red: 1, green: 90/255, blue: 95/255), in: RoundedRectangle(cornerRadius: 24))
-                }
-                VStack(spacing: 8) {
-                    let useWhale = kind != .yellowBonus && (streakDayCount ?? 0) >= 2
-                    let assetName = useWhale ? "whale" : "chick"
-                    if let path = Bundle.main.path(forResource: assetName, ofType: "png", inDirectory: "PracticeRun"),
-                       let art = UIImage(contentsOfFile: path) {
-                        Image(uiImage: art).resizable().scaledToFit().frame(width: 148, height: 148)
-                    }
-                    let dayLabel: String = {
-                        if kind == .yellowBonus { return "+1 天" }
-                        if let streak = streakDayCount, streak >= 2 { return "+\(streak) 天" }
-                        return "+1 天"
-                    }()
-                    Text(dayLabel).font(qlutchFont("NotoSansSC-Bold", 28))
-                    HStack(spacing: 8) {
-                        if xpDelta != 0 {
-                            Text("+\(xpDelta) 经验").font(qlutchFont("NotoSansSC-Bold", 13))
-                                .padding(.horizontal, 12).padding(.vertical, 6)
-                                .background(Color(red: 220/255, green: 245/255, blue: 236/255), in: Capsule())
-                        }
-                        if coinsDelta != 0 {
-                            Text("+\(coinsDelta) 金币").font(qlutchFont("NotoSansSC-Bold", 13))
-                                .padding(.horizontal, 12).padding(.vertical, 6)
-                                .background(Color(red: 1, green: 246/255, blue: 217/255), in: Capsule())
-                        }
-                        if kind == .yellowBonus {
-                            Text("+1 黄心").font(qlutchFont("NotoSansSC-Bold", 13))
-                                .padding(.horizontal, 12).padding(.vertical, 6)
-                                .background(Color(red: 1, green: 236/255, blue: 242/255), in: Capsule())
-                        }
+            ZStack {
+                if playBullseye && kind == .combo3 {
+                    PracticeMotionOverlay(kind: .bullseye) {
+                        playBullseye = false
                     }
                 }
-                .frame(width: 318)
-                .padding(14)
-                .background(.white, in: RoundedRectangle(cornerRadius: 18))
+                Group {
+                    switch kind {
+                    case .yellowBonus:
+                        VStack(spacing: 8) {
+                            Text("黄心奖励！")
+                                .font(qlutchFont("NotoSansSC-Bold", 18))
+                                .frame(width: 318, height: 56)
+                                .background(Color(red: 254/255, green: 198/255, blue: 50/255), in: RoundedRectangle(cornerRadius: 24))
+                            rewardBody(showYellowChip: true)
+                        }
+                    case .combo3:
+                        ZStack(alignment: .top) {
+                            Text("3连命中")
+                                .font(qlutchFont("NotoSansSC-Bold", 18))
+                                .foregroundStyle(.white)
+                                .frame(width: 318, height: 56)
+                                .background(Color(red: 1, green: 90/255, blue: 95/255), in: RoundedRectangle(cornerRadius: 24))
+                            rewardBody(showYellowChip: false)
+                                .padding(.top, 28)
+                        }
+                        .frame(width: 318)
+                    case .checkIn:
+                        rewardBody(showYellowChip: false)
+                    }
+                }
+                .offset(y: offsetY)
+                .opacity(opacity)
             }
-            .offset(y: offsetY)
-            .opacity(opacity)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .allowsHitTesting(false)
-            .task(id: kind) {
+            .task(id: String(describing: kind)) {
                 let enter = reduceMotion ? 0.04 : 0.20
-                let hold = reduceMotion ? 0.12 : 0.60
                 let exit = reduceMotion ? 0.04 : 0.16
                 offsetY = 36
                 opacity = 1
+                playBullseye = false
                 withAnimation(.easeOut(duration: enter)) { offsetY = 0 }
                 try? await Task.sleep(nanoseconds: UInt64(enter * 1_000_000_000))
-                try? await Task.sleep(nanoseconds: UInt64(hold * 1_000_000_000))
+                if kind == .combo3 {
+                    if reduceMotion {
+                        try? await Task.sleep(nanoseconds: UInt64(0.12 * 1_000_000_000))
+                    } else {
+                        playBullseye = true
+                        // 25 frames × 40ms
+                        try? await Task.sleep(nanoseconds: 1_000_000_000)
+                        playBullseye = false
+                        try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    }
+                } else {
+                    let hold = reduceMotion ? 0.12 : 0.60
+                    try? await Task.sleep(nanoseconds: UInt64(hold * 1_000_000_000))
+                }
                 withAnimation(.easeIn(duration: exit)) {
                     offsetY = -28
                     opacity = 0
@@ -1162,6 +1172,44 @@ struct PracticeFlow: View {
                 try? await Task.sleep(nanoseconds: UInt64(exit * 1_000_000_000))
                 onClose()
             }
+        }
+
+        @ViewBuilder
+        private func rewardBody(showYellowChip: Bool) -> some View {
+            let useWhale = kind != .yellowBonus && (streakDayCount ?? 0) >= 2
+            let assetName = useWhale ? "whale" : "chick"
+            let dayLabel: String = {
+                if kind == .yellowBonus { return "+1 天" }
+                if let streak = streakDayCount, streak >= 2 { return "+" + String(streak) + " 天" }
+                return "+1 天"
+            }()
+            VStack(spacing: 8) {
+                if let path = Bundle.main.path(forResource: assetName, ofType: "png", inDirectory: "PracticeRun"),
+                   let art = UIImage(contentsOfFile: path) {
+                    Image(uiImage: art).resizable().scaledToFit().frame(width: 148, height: 148)
+                }
+                Text(dayLabel).font(qlutchFont("NotoSansSC-Bold", 28))
+                HStack(spacing: 8) {
+                    if xpDelta != 0 {
+                        Text("+" + String(xpDelta) + " 经验").font(qlutchFont("NotoSansSC-Bold", 13))
+                            .padding(.horizontal, 12).padding(.vertical, 6)
+                            .background(Color(red: 220/255, green: 245/255, blue: 236/255), in: Capsule())
+                    }
+                    if coinsDelta != 0 {
+                        Text("+" + String(coinsDelta) + " 金币").font(qlutchFont("NotoSansSC-Bold", 13))
+                            .padding(.horizontal, 12).padding(.vertical, 6)
+                            .background(Color(red: 1, green: 246/255, blue: 217/255), in: Capsule())
+                    }
+                    if showYellowChip {
+                        Text("+1 黄心").font(qlutchFont("NotoSansSC-Bold", 13))
+                            .padding(.horizontal, 12).padding(.vertical, 6)
+                            .background(Color(red: 1, green: 236/255, blue: 242/255), in: Capsule())
+                    }
+                }
+            }
+            .frame(width: 318)
+            .padding(14)
+            .background(.white, in: RoundedRectangle(cornerRadius: 18))
         }
     }
 
@@ -1287,7 +1335,8 @@ struct PracticeFlow: View {
                 if rewards.comboHit3 || answer.combo_hit_3 {
                     rewardKind = .combo3
                     comboOpen = true
-                    motion = .bullseye
+                    // 靶心改由奖励卡内播放，避免与页头/白卡时间轴打架。
+                    motion = nil
                 } else if rewards.yellowDropped || (answer.yellow_heart_count ?? 0) > prevYellow {
                     rewardKind = .yellowBonus
                     comboOpen = true
@@ -1305,7 +1354,9 @@ struct PracticeFlow: View {
                 if result == nil, case .success(let value) = await PracticeRemote.result(accessToken: accessToken, sessionId: session.session_id) {
                     result = value
                 }
-                celebrateIfPassed(result)
+                if !PracticeRules.knowledgePointPassed(result?.crystal_state) {
+                    if motion == .success { motion = nil }
+                }
                 pending = ""
                 if !focusOpen { phase = .result }
             } else if answer.auto_advance == true && answer.stay_on_card != true {
@@ -1335,7 +1386,9 @@ struct PracticeFlow: View {
                 if result == nil, case .success(let value) = await PracticeRemote.result(accessToken: accessToken, sessionId: session.session_id) {
                     result = value
                 }
-                celebrateIfPassed(result)
+                if !PracticeRules.knowledgePointPassed(result?.crystal_state) {
+                    if motion == .success { motion = nil }
+                }
                 pending = ""
                 phase = .result
             } else {
@@ -1435,6 +1488,66 @@ struct PracticeFlow: View {
     private func noteAnswerFailure(_ failure: PracticeRemoteFailure) {
         guard phase == .question else { return }
         if failure.code == practiceFocusCooldownCode { focusOpen = true } else { pending = failure.message }
+    }
+
+    private struct ResultAccuracyRingView: View {
+        let size: CGFloat
+        let coinsEarned: Int
+        let totalCount: Int
+        let passed: Bool
+        let reduceMotion: Bool
+        let onStartSuccessCelebration: () -> Void
+        @State private var shownProgress = 0
+        @State private var rotationDegrees: Double = 0
+        @State private var ringOpacity: Double = 1
+        @State private var celebrationStarted = false
+
+        var body: some View {
+            FacetedProgressRing(size: size, progress: shownProgress)
+                .rotation3DEffect(.degrees(rotationDegrees), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
+                .opacity(ringOpacity)
+                .task(id: "\(coinsEarned)-\(totalCount)-\(passed)-\(reduceMotion)") {
+                    await runAnimation()
+                }
+        }
+
+        private func runAnimation() async {
+            celebrationStarted = false
+            rotationDegrees = 0
+            ringOpacity = 1
+            let target = PracticeRules.firstTryRatePercent(coinsEarned: coinsEarned, totalCount: totalCount)
+            if reduceMotion {
+                shownProgress = target
+            } else {
+                shownProgress = 0
+                let steps = 30
+                for step in 1...steps {
+                    try? await Task.sleep(nanoseconds: 1_000_000_000 / UInt64(steps))
+                    if Task.isCancelled { return }
+                    shownProgress = (target * step) / steps
+                }
+                shownProgress = target
+            }
+            guard passed else { return }
+            let steps = 30
+            for step in 1...steps {
+                try? await Task.sleep(nanoseconds: 1_000_000_000 / UInt64(steps))
+                if Task.isCancelled { return }
+                let t = Double(step) / Double(steps)
+                rotationDegrees = 360 * t
+                ringOpacity = max(0, 1 - t)
+                if !celebrationStarted && rotationDegrees >= 180 {
+                    celebrationStarted = true
+                    onStartSuccessCelebration()
+                }
+            }
+            rotationDegrees = 360
+            ringOpacity = 0
+            if !celebrationStarted {
+                celebrationStarted = true
+                onStartSuccessCelebration()
+            }
+        }
     }
 
     private func celebrateIfPassed(_ done: PracticeSessionResult?) {

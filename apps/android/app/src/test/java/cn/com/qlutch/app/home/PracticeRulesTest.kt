@@ -130,6 +130,40 @@ class PracticeRulesTest {
     }
 
     @Test
+    fun firstTryRatePercentMatchesCoinsOverTotal() {
+        assertEquals(50, PracticeRules.firstTryRatePercent(5, 10))
+        assertEquals(100, PracticeRules.firstTryRatePercent(10, 10))
+        assertEquals(100, PracticeRules.firstTryRatePercent(12, 10))
+        assertEquals(0, PracticeRules.firstTryRatePercent(0, 10))
+        assertEquals(0, PracticeRules.firstTryRatePercent(5, 0))
+        assertEquals(0, PracticeRules.firstTryRatePercent(5, -1))
+        assertEquals(33, PracticeRules.firstTryRatePercent(1, 3))
+        assertEquals(0, PracticeRules.firstTryRatePercent(-3, 10))
+    }
+
+    @Test
+    fun celebrationVisualsKeepApprovedWiring() {
+        val source = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/PracticeFlow.kt").readText()
+        val reward = source.substringAfter("private fun RewardCardOverlay(").substringBefore("private fun RewardCardBody(")
+        assertTrue(reward.contains("PracticeRewardKind.Combo3"))
+        assertTrue(reward.contains("padding(top = d(28f))"))
+        assertTrue(reward.contains("PracticeMotionKind.Bullseye"))
+        assertTrue(reward.contains("delay(if (reduceMotion) 120 else 1000)"))
+        assertTrue(reward.contains("if (kind == PracticeRewardKind.Combo3)"))
+        assertTrue(source.contains("ResultAccuracyRing("))
+        assertTrue(source.contains("FacetedProgressRing("))
+        assertFalse(source.contains("环占位"))
+        val ringSource = source.substringAfter("private fun ResultAccuracyRing(").substringBefore("private enum class PracticeRewardKind")
+        assertTrue(ringSource.contains("shownProgress = 0"))
+        assertTrue(ringSource.contains("delay(1000L / steps)"))
+        assertTrue(ringSource.contains("rotationY >= 180f"))
+        assertTrue(ringSource.contains("onStartSuccessCelebration()"))
+        assertTrue(source.contains("onStartSuccessCelebration = { celebrateIfPassed(result) }"))
+        assertTrue(source.contains("靶心改由奖励卡内播放"))
+        assertFalse(source.contains("motion = PracticeMotionKind.Bullseye"))
+    }
+
+    @Test
     fun solutionBodyMatchesServerTemplate() {
         val body = PracticeRules.solutionBody(listOf("要掌握的内容", "考查时要看清"))
         assertTrue(body.startsWith("小松鼠把这题摊开："))

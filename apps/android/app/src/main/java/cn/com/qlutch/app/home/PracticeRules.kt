@@ -161,6 +161,19 @@ internal object PracticeRules {
      */
     fun knowledgePointPassed(crystalState: String?): Boolean = crystalState == "mastered"
 
+    /**
+     * 一次答对率：会话内 coins_earned 只累加首答金币（默认 1/题），相对 total_count。
+     * floor 百分比，clamp 0…100；total_count≤0 时为 0。
+     */
+    fun firstTryRatePercent(coinsEarned: Long, totalCount: Long): Int {
+        if (totalCount <= 0L) return 0
+        val raw = coinsEarned * 100L / totalCount
+        return raw.coerceIn(0L, 100L).toInt()
+    }
+
+    fun firstTryRatePercent(coinsEarned: Int, totalCount: Int): Int =
+        firstTryRatePercent(coinsEarned.toLong(), totalCount.toLong())
+
     /** 与服务端 practiceSolutionText 同口径。完成页讲解在会话已结束后可作本地回退。 */
     fun solutionBody(correctOptionTexts: Collection<String>): String {
         val parts = correctOptionTexts.map { it.trim() }.filter { it.isNotEmpty() }

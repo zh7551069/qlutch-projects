@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,6 +80,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.view.WindowManager
+import cn.com.qlutch.app.ui.FacetedProgressRing
 import cn.com.qlutch.app.R
 import cn.com.qlutch.app.splash.ReduceMotion
 import androidx.lifecycle.Lifecycle
@@ -346,7 +348,8 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                         rewards.comboHit3 || answer.combo_hit_3 -> {
                                             rewardKind = PracticeRewardKind.Combo3
                                             comboOpen = true
-                                            motion = PracticeMotionKind.Bullseye
+                                            // 靶心改由奖励卡内播放，避免与页头/白卡时间轴打架。
+                                            motion = null
                                         }
                                         rewards.yellowDropped || (answer.yellow_heart_count ?: 0L).toInt() > prevYellow -> {
                                             rewardKind = PracticeRewardKind.YellowBonus
@@ -366,7 +369,9 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                     result = answer.result ?: withContext(Dispatchers.IO) {
                                         (PracticeRemote.result(accessToken, live.session_id) as? PracticeResult.Ready)?.value
                                     }
-                                    celebrateIfPassed(result)
+                                    if (!PracticeRules.knowledgePointPassed(result?.crystal_state)) {
+                                        if (motion == PracticeMotionKind.Success) motion = null
+                                    }
                                     pending = ""
                                     if (!focusOpen) phase = PracticePhase.Result
                                     return@launch
@@ -405,7 +410,9 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                     result = answer.result ?: withContext(Dispatchers.IO) {
                                         (PracticeRemote.result(accessToken, live.session_id) as? PracticeResult.Ready)?.value
                                     }
-                                    celebrateIfPassed(result)
+                                    if (!PracticeRules.knowledgePointPassed(result?.crystal_state)) {
+                                        if (motion == PracticeMotionKind.Success) motion = null
+                                    }
                                     pending = ""
                                     phase = PracticePhase.Result
                                     return@launch
@@ -506,8 +513,10 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                 nodeTitle = nodeTitle,
                 answeredRows = answeredRows,
                 accessToken = accessToken,
+                reduceMotion = reduceMotion,
                 onLeave = onLeave,
                 onPendingMode = { TopToastCenter.show("即将开放", TopToastKind.Warning) },
+                onStartSuccessCelebration = { celebrateIfPassed(result) },
                 onExplain = { row ->
                     val live = session ?: return@ResultPage
                     scope.launch {
@@ -1002,8 +1011,10 @@ private fun ResultPage(
     nodeTitle: String,
     answeredRows: List<AnsweredPracticeRow>,
     accessToken: String,
+    reduceMotion: Boolean,
     onLeave: () -> Unit,
     onPendingMode: () -> Unit,
+    onStartSuccessCelebration: () -> Unit,
     onExplain: (AnsweredPracticeRow) -> Unit,
 ) {
     val context = LocalContext.current
@@ -1037,9 +1048,14 @@ private fun ResultPage(
                 verticalArrangement = Arrangement.spacedBy(d(10f)),
             ) {
                 Text(nodeTitle.ifBlank { "知识点" }, color = ink, fontFamily = semi, fontSize = spx(16f))
-                Box(Modifier.size(d(128f)).clip(CircleShape).background(Color(0x59E5E7EB)), contentAlignment = Alignment.Center) {
-                    Text("环占位", color = Color(0xFF6B7280), fontFamily = regular, fontSize = spx(12f))
-                }
+                ResultAccuracyRing(
+                    size = d(128f),
+                    coinsEarned = result?.coins_earned ?: 0L,
+                    totalCount = result?.total_count ?: 0L,
+                    passed = PracticeRules.knowledgePointPassed(result?.crystal_state),
+                    reduceMotion = reduceMotion,
+                    onStartSuccessCelebration = onStartSuccessCelebration,
+                )
                 Text("知识点尽入脑海", color = Color(0xFF5A6082), fontFamily = regular, fontSize = spx(13f))
                 if (result?.check_in_feedback == true) {
                     Text("今日打卡奖励已发放", color = greenNew, fontFamily = semi, fontSize = spx(13f))
@@ -1377,6 +1393,69 @@ private fun HintShopSheet(reduceMotion: Boolean, onClose: () -> Unit, onBuyPack:
     }
 }
 
+
+@Composable
+private fun ResultAccuracyRing(
+    size: androidx.compose.ui.unit.Dp,
+    coinsEarned: Long,
+    totalCount: Long,
+    passed: Boolean,
+    reduceMotion: Boolean,
+    onStartSuccessCelebration: () -> Unit,
+) {
+    val target = PracticeRules.firstTryRatePercent(coinsEarned, totalCount)
+    val density = LocalDensity.current
+    var shownProgress by remember(target) { mutableIntStateOf(if (reduceMotion) target else 0) }
+    var rotationY by remember { mutableFloatStateOf(0f) }
+    var ringAlpha by remember { mutableFloatStateOf(1f) }
+    var celebrationStarted by remember { mutableStateOf(false) }
+
+    LaunchedEffect(target, passed, reduceMotion) {
+        celebrationStarted = false
+        rotationY = 0f
+        ringAlpha = 1f
+        if (reduceMotion) {
+            shownProgress = target
+        } else {
+            shownProgress = 0
+            val steps = 30
+            for (step in 1..steps) {
+                delay(1000L / steps)
+                shownProgress = (target * step) / steps
+            }
+            shownProgress = target
+        }
+        if (!passed) return@LaunchedEffect
+        val steps = 30
+        for (step in 1..steps) {
+            delay(1000L / steps)
+            val t = step / steps.toFloat()
+            rotationY = 360f * t
+            ringAlpha = (1f - t).coerceIn(0f, 1f)
+            if (!celebrationStarted && rotationY >= 180f - 0.01f) {
+                celebrationStarted = true
+                onStartSuccessCelebration()
+            }
+        }
+        rotationY = 360f
+        ringAlpha = 0f
+        if (!celebrationStarted) {
+            celebrationStarted = true
+            onStartSuccessCelebration()
+        }
+    }
+
+    FacetedProgressRing(
+        size = size,
+        progress = shownProgress,
+        modifier = Modifier.graphicsLayer {
+            this.rotationY = rotationY
+            this.alpha = ringAlpha
+            cameraDistance = 12f * density.density
+        },
+    )
+}
+
 private enum class PracticeRewardKind { CheckIn, YellowBonus, Combo3 }
 
 @Composable
@@ -1389,14 +1468,30 @@ private fun RewardCardOverlay(
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
-    // 交互流程：无全屏遮罩；从偏下淡入上移约 200ms → 居中停留约 0.6s → 上移淡出约 160ms。
-    // 打卡卡 / 3 连命中卡只采信服务端 streak_day_count；≥2 小蓝鲸，否则小鸡。黄心固定小鸡。禁止 SavedStreak。
+    // Combo3：入场居中 → 靶心播完 → 再停 1s → 上滑消失。CheckIn/Yellow 仍约 0.6s 停留。
+    // 页头与白卡重叠：红头在后，白卡上移盖住下两角（重叠约 28@1x，页头高 56）。
     var phase by remember { mutableIntStateOf(0) }
+    var playBullseye by remember { mutableStateOf(false) }
+    var bullseyeDone by remember { mutableStateOf(false) }
     LaunchedEffect(kind, reduceMotion) {
         phase = 0
+        playBullseye = false
+        bullseyeDone = false
         delay(if (reduceMotion) 40 else 200)
         phase = 1
-        delay(if (reduceMotion) 120 else 600)
+        if (kind == PracticeRewardKind.Combo3) {
+            if (reduceMotion) {
+                bullseyeDone = true
+            } else {
+                playBullseye = true
+                while (!bullseyeDone) {
+                    delay(16)
+                }
+            }
+            delay(if (reduceMotion) 120 else 1000)
+        } else {
+            delay(if (reduceMotion) 120 else 600)
+        }
         phase = 2
         delay(if (reduceMotion) 40 else 160)
         onClose()
@@ -1432,74 +1527,134 @@ private fun RewardCardOverlay(
         }
         val dayLabel = when {
             kind == PracticeRewardKind.YellowBonus -> "+1 天"
-            (streakDayCount ?: 0) >= 2 -> "+${streakDayCount} 天"
+            (streakDayCount ?: 0) >= 2 -> "+" + streakDayCount + " 天"
             else -> "+1 天"
         }
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.offset(y = offsetY).graphicsLayer { this.alpha = alpha },
+        if (playBullseye && kind == PracticeRewardKind.Combo3) {
+            PracticeMotionOverlay(
+                kind = PracticeMotionKind.Bullseye,
+                onFinished = {
+                    playBullseye = false
+                    bullseyeDone = true
+                },
+            )
+        }
+        Box(
+            modifier = Modifier
+                .offset(y = offsetY)
+                .graphicsLayer { this.alpha = alpha }
+                .width(d(318f)),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            if (kind == PracticeRewardKind.YellowBonus) {
-                Box(
-                    Modifier.width(d(318f)).height(d(56f)).clip(RoundedCornerShape(d(24f))).background(Color(0xFFFEC632)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("黄心奖励！", color = Color(0xFF111827), fontFamily = semi, fontSize = spx(18f))
+            when (kind) {
+                PracticeRewardKind.YellowBonus -> {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier.width(d(318f)).height(d(56f)).clip(RoundedCornerShape(d(24f))).background(Color(0xFFFEC632)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("黄心奖励！", color = Color(0xFF111827), fontFamily = semi, fontSize = spx(18f))
+                        }
+                        Spacer(Modifier.height(d(8f)))
+                        RewardCardBody(
+                            art = art,
+                            dayLabel = dayLabel,
+                            xpDelta = xpDelta,
+                            coinsDelta = coinsDelta,
+                            showYellowChip = true,
+                            d = { d(it) },
+                            spx = { spx(it) },
+                        )
+                    }
                 }
-                Spacer(Modifier.height(d(8f)))
+                PracticeRewardKind.Combo3 -> {
+                    Box(Modifier.width(d(318f))) {
+                        Box(
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .width(d(318f))
+                                .height(d(56f))
+                                .clip(RoundedCornerShape(d(24f)))
+                                .background(Color(0xFFFF5A5F)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("3连命中", color = Color.White, fontFamily = semi, fontSize = spx(18f))
+                        }
+                        Box(Modifier.align(Alignment.TopCenter).padding(top = d(28f))) {
+                            RewardCardBody(
+                                art = art,
+                                dayLabel = dayLabel,
+                                xpDelta = xpDelta,
+                                coinsDelta = coinsDelta,
+                                showYellowChip = false,
+                                d = { d(it) },
+                                spx = { spx(it) },
+                            )
+                        }
+                    }
+                }
+                PracticeRewardKind.CheckIn -> {
+                    RewardCardBody(
+                        art = art,
+                        dayLabel = dayLabel,
+                        xpDelta = xpDelta,
+                        coinsDelta = coinsDelta,
+                        showYellowChip = false,
+                        d = { d(it) },
+                        spx = { spx(it) },
+                    )
+                }
             }
-            if (kind == PracticeRewardKind.Combo3) {
-                Box(
-                    Modifier.width(d(318f)).height(d(56f)).clip(RoundedCornerShape(d(24f))).background(Color(0xFFFF5A5F)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("3连命中", color = Color.White, fontFamily = semi, fontSize = spx(18f))
-                }
-                Spacer(Modifier.height(d(8f)))
-            }
-            Column(
-                Modifier.width(d(318f)).clip(RoundedCornerShape(d(18f))).background(Color.White).padding(d(14f)),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(d(8f)),
-            ) {
-                if (art != null) {
-                    Image(art, contentDescription = null, modifier = Modifier.size(d(148f)), contentScale = ContentScale.Fit)
-                }
+        }
+    }
+}
+
+@Composable
+private fun RewardCardBody(
+    art: androidx.compose.ui.graphics.ImageBitmap?,
+    dayLabel: String,
+    xpDelta: Int,
+    coinsDelta: Int,
+    showYellowChip: Boolean,
+    d: (Float) -> androidx.compose.ui.unit.Dp,
+    spx: (Float) -> androidx.compose.ui.unit.TextUnit,
+) {
+    Column(
+        Modifier.width(d(318f)).clip(RoundedCornerShape(d(18f))).background(Color.White).padding(d(14f)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(d(8f)),
+    ) {
+        if (art != null) {
+            Image(art, contentDescription = null, modifier = Modifier.size(d(148f)), contentScale = ContentScale.Fit)
+        }
+        Text(dayLabel, color = ink, fontFamily = semi, fontSize = spx(28f))
+        Row(horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+            if (xpDelta != 0) {
                 Text(
-                    dayLabel,
+                    "+" + xpDelta + " 经验",
                     color = ink,
                     fontFamily = semi,
-                    fontSize = spx(28f),
+                    fontSize = spx(13f),
+                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFDCF5EC)).padding(horizontal = d(12f), vertical = d(6f)),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-                    if (xpDelta != 0) {
-                        Text(
-                            "+$xpDelta 经验",
-                            color = ink,
-                            fontFamily = semi,
-                            fontSize = spx(13f),
-                            modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFDCF5EC)).padding(horizontal = d(12f), vertical = d(6f)),
-                        )
-                    }
-                    if (coinsDelta != 0) {
-                        Text(
-                            "+$coinsDelta 金币",
-                            color = ink,
-                            fontFamily = semi,
-                            fontSize = spx(13f),
-                            modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFF6DB)).padding(horizontal = d(12f), vertical = d(6f)),
-                        )
-                    }
-                    if (kind == PracticeRewardKind.YellowBonus) {
-                        Text(
-                            "+1 黄心",
-                            color = ink,
-                            fontFamily = semi,
-                            fontSize = spx(13f),
-                            modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFECF2)).padding(horizontal = d(12f), vertical = d(6f)),
-                        )
-                    }
-                }
+            }
+            if (coinsDelta != 0) {
+                Text(
+                    "+" + coinsDelta + " 金币",
+                    color = ink,
+                    fontFamily = semi,
+                    fontSize = spx(13f),
+                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFF6DB)).padding(horizontal = d(12f), vertical = d(6f)),
+                )
+            }
+            if (showYellowChip) {
+                Text(
+                    "+1 黄心",
+                    color = ink,
+                    fontFamily = semi,
+                    fontSize = spx(13f),
+                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFECF2)).padding(horizontal = d(12f), vertical = d(6f)),
+                )
             }
         }
     }
