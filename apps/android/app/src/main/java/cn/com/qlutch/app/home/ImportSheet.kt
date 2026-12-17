@@ -82,6 +82,7 @@ import cn.com.qlutch.app.R
 import cn.com.qlutch.app.flow.ApiOutcome
 import cn.com.qlutch.app.flow.FlowLogic
 import cn.com.qlutch.app.flow.HttpIdentityApi
+import cn.com.qlutch.app.media.PhotoQualityCompressor
 import cn.com.qlutch.app.splash.ReduceMotion
 import cn.com.qlutch.app.ui.CircleIconButton
 import cn.com.qlutch.app.ui.CircleIconKind
@@ -116,7 +117,7 @@ internal fun ImportSheetHost(
     onDismiss: () -> Unit,
     onToast: (String) -> Unit,
     onOpenRecording: (String, String) -> Unit,
-    onOpenAiChat: () -> Unit = { onDismiss() },
+    onOpenAiChat: (List<String>) -> Unit = { onDismiss() },
     onOpenMining: (String, String, String) -> Unit = { _, _, _ -> onDismiss() },
     appendPackId: String = "",
     includeRecording: Boolean = false,
@@ -195,7 +196,14 @@ internal fun ImportSheetHost(
                 onDismiss()
             }
             is ImportCommand.OpenAiChat -> {
-                onOpenAiChat()
+                val paths = shots.take(5).mapIndexedNotNull { index, shot ->
+                    runCatching {
+                        val file = java.io.File(context.cacheDir, "ai-chat-shot-$index.jpg")
+                        file.writeBytes(shot.bytes)
+                        file.absolutePath
+                    }.getOrNull()
+                }
+                onOpenAiChat(paths)
             }
             is ImportCommand.OpenMining -> {
                 bridge.session += 1
@@ -844,14 +852,29 @@ private class SheetBridge(entry: ImportEntry, packs: List<KnownPack>) {
 
     fun accept(loaded: Loaded, source: String, token: Int) {
         if (token != session) return
-        payload = loaded.bytes
-        payloadType = loaded.type
+        var bytes = loaded.bytes
+        var type = loaded.type
+        var previewBmp = loaded.preview
+        if (source == ImportSheetLogic.SOURCE_CAMERA || type.startsWith("image/")) {
+            val gate = PhotoQualityCompressor.compressOrReject(bytes)
+            if (!gate.ok) {
+                if (gate.reason == PhotoQualityCompressor.Reason.BLURRY) {
+                    cn.com.qlutch.app.ui.showCapsule(cn.com.qlutch.app.chat.AiChatLogic.BLUR_TOAST)
+                }
+                return
+            }
+            bytes = if (gate.bytes.isNotEmpty()) gate.bytes else bytes
+            type = "image/jpeg"
+            previewBmp = decodePreview(bytes) ?: previewBmp
+        }
+        payload = bytes
+        payloadType = type
         payloadName = loaded.name
-        preview = loaded.preview
-        val image = loaded.preview
+        preview = previewBmp
+        val image = previewBmp
         if (image != null) {
             shotSerial += 1
-            shots = shots + ImportShot(shotSerial, loaded.bytes, loaded.type, loaded.name, source, image)
+            shots = shots + ImportShot(shotSerial, bytes, type, loaded.name, source, image)
         } else {
             shots = emptyList()
         }

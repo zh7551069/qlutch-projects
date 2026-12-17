@@ -58,8 +58,9 @@ type uploadBody struct {
 }
 
 type importBody struct {
-	PackID     string `json:"pack_id"`
-	MaterialID string `json:"material_id"`
+	PackID       string `json:"pack_id"`
+	MaterialID   string `json:"material_id"`
+	LearningMode string `json:"learning_mode"`
 }
 
 type skipBody struct{}

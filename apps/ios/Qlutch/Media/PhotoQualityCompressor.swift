@@ -4,7 +4,7 @@ import UIKit
 enum PhotoQualityCompressor {
     static let maxBytes = 1_048_576
     static let maxShots = 5
-    static var blurVarianceThreshold: Double = 40.0
+    nonisolated(unsafe) static var blurVarianceThreshold: Double = 40.0
 
     enum Reason { case blurry, empty, decodeFailed, compressFailed }
 

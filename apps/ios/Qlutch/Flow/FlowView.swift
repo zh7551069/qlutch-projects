@@ -46,6 +46,8 @@ struct FlowView: View {
     @State private var jobId = ""
     @State private var packId = ""
     @State private var materialId = ""
+    @State private var showAiChat = false
+    @State private var aiChatPhotos: [URL] = []
     @State private var showCamera = false
     @State private var waitRetryable = false
     @State private var waitFailed = false
@@ -127,15 +129,31 @@ struct FlowView: View {
             CameraCapture { data in
                 showCamera = false
                 let gate = PhotoQualityCompressor.compressOrReject(data)
-                    guard gate.ok else {
-                        if gate.reason == .blurry {
-                            // toast if available
-                        }
-                        return
+                guard gate.ok else {
+                    if gate.reason == .blurry {
+                        TopToastCenter.shared.showCapsule(AiChatLogic.blurToast)
                     }
-                    // TODO(t1126): present AiChatView(fromFlow: true) with gate.bytes; do not open wait / auto map job.
                     return
+                }
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent("ai-chat-flow.jpg")
+                try? gate.bytes.write(to: url)
+                aiChatPhotos = [url]
+                showAiChat = true
             }
+        }
+        .fullScreenCover(isPresented: $showAiChat) {
+            AiChatView(
+                fromFlow: true,
+                photoURLs: aiChatPhotos,
+                onBack: { showAiChat = false },
+                onDeletedHome: { showAiChat = false },
+                onOpenPack: { packId in
+                    showAiChat = false
+                    if let url = URL(string: "qlutch://pack/\(packId)") {
+                        UIApplication.shared.open(url)
+                    }
+                }
+            )
         }
     }
 

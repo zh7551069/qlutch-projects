@@ -38,6 +38,7 @@ type postgresStore struct {
 	pquota    string
 	pfocus    string
 	pidem     string
+	prompts   string
 }
 
 // OpenPostgres migrates knowledge tables into schema and returns a store.
@@ -72,10 +73,12 @@ func OpenPostgres(ctx context.Context, pool *pgxpool.Pool, schema string) (Store
 		pquota:    ident + ".knowledge_practice_quota",
 		pfocus:    ident + ".knowledge_practice_focus",
 		pidem:     ident + ".knowledge_practice_idem",
+		prompts:   ident + ".prompt_templates",
 	}
 	if err := store.migrate(ctx, ident); err != nil {
 		return nil, redactStoreErr(err)
 	}
+	_ = SeedDefaultPromptTemplates(ctx, store)
 	return store, nil
 }
 
@@ -92,6 +95,9 @@ func (p *postgresStore) migrate(ctx context.Context, ident string) error {
 		return err
 	}
 	if _, err := tx.Exec(ctx, knowledgeSchemaSQL); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, "ALTER TABLE "+p.jobs+" ADD COLUMN IF NOT EXISTS learning_mode TEXT"); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -214,8 +220,8 @@ func (p *postgresStore) AcceptJob(ctx context.Context, item job) error {
 	if active > 0 {
 		return errConflict
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO `+p.jobs+` (job_id, pack_id, material_id, user_id, source, status) VALUES ($1, $2, $3, $4, $5, $6)`,
-		item.ID, item.PackID, item.MaterialID, item.UserID, item.Source, item.Status)
+	_, err = tx.Exec(ctx, `INSERT INTO `+p.jobs+` (job_id, pack_id, material_id, user_id, source, status, learning_mode) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		item.ID, item.PackID, item.MaterialID, item.UserID, item.Source, item.Status, nullIfEmpty(item.LearningMode))
 	if err != nil {
 		return mapWriteErr(err)
 	}
@@ -228,12 +234,12 @@ func (p *postgresStore) DeleteJob(ctx context.Context, id string) error {
 }
 
 func (p *postgresStore) FindJob(ctx context.Context, id string) (*job, error) {
-	row := p.pool.QueryRow(ctx, `SELECT job_id, pack_id, material_id, user_id, source, status, progress_message, failure_code, failure_message FROM `+p.jobs+` WHERE job_id = $1`, id)
+	row := p.pool.QueryRow(ctx, `SELECT job_id, pack_id, material_id, user_id, source, status, progress_message, failure_code, failure_message, learning_mode FROM `+p.jobs+` WHERE job_id = $1`, id)
 	return scanJob(row)
 }
 
 func (p *postgresStore) UpdateJobStatus(ctx context.Context, id, status string) (*job, error) {
-	row := p.pool.QueryRow(ctx, `UPDATE `+p.jobs+` SET status = $2, updated_at = now() WHERE job_id = $1 RETURNING job_id, pack_id, material_id, user_id, source, status, progress_message, failure_code, failure_message`, id, status)
+	row := p.pool.QueryRow(ctx, `UPDATE `+p.jobs+` SET status = $2, updated_at = now() WHERE job_id = $1 RETURNING job_id, pack_id, material_id, user_id, source, status, progress_message, failure_code, failure_message, learning_mode`, id, status)
 	item, err := scanJob(row)
 	if err != nil {
 		return nil, mapWriteErr(err)
@@ -246,8 +252,8 @@ func (p *postgresStore) UpdateJobStatus(ctx context.Context, id, status string) 
 
 func scanJob(row pgx.Row) (*job, error) {
 	var item job
-	var progress, failureCode, failureMessage *string
-	err := row.Scan(&item.ID, &item.PackID, &item.MaterialID, &item.UserID, &item.Source, &item.Status, &progress, &failureCode, &failureMessage)
+	var progress, failureCode, failureMessage, learningMode *string
+	err := row.Scan(&item.ID, &item.PackID, &item.MaterialID, &item.UserID, &item.Source, &item.Status, &progress, &failureCode, &failureMessage, &learningMode)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -263,7 +269,17 @@ func scanJob(row pgx.Row) (*job, error) {
 	if failureMessage != nil {
 		item.FailureMessage = *failureMessage
 	}
+	if learningMode != nil {
+		item.LearningMode = *learningMode
+	}
 	return &item, nil
+}
+
+func nullIfEmpty(v string) any {
+	if v == "" {
+		return nil
+	}
+	return v
 }
 
 func (p *postgresStore) CountJobs(ctx context.Context, userID string) (int, error) {

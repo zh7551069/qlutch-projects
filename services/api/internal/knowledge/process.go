@@ -72,7 +72,7 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 		if item.Status != statusMapReady {
 			return nil
 		}
-		if !s.isAIChatJob(item.ID) {
+		if !s.isAIChatJob(item) {
 			if err := s.identity.CompleteFirstPack(ctx, item.UserID); err != nil {
 				return err
 			}
@@ -96,13 +96,19 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 	if status, message, ok := s.stagingImportStatus(mat.ContentType, body); ok {
 		return s.store.FailJob(ctx, item.ID, status, message)
 	}
-	out, err := s.runtime.RunS01(ctx, airuntime.S01Input{
-		ContentType:  mat.ContentType,
-		Body:         body,
-		PackID:       item.PackID,
-		JobID:        item.ID,
-		LearningMode: s.learningModeFor(item.ID),
-	})
+	mode := s.learningModeOf(item)
+	var out airuntime.S01Output
+	if mode != "" {
+		out, err = s.runS01LearningPack(ctx, item, mat, body, mode)
+	} else {
+		out, err = s.runtime.RunS01(ctx, airuntime.S01Input{
+			ContentType:  mat.ContentType,
+			Body:         body,
+			PackID:       item.PackID,
+			JobID:        item.ID,
+			LearningMode: mode,
+		})
+	}
 	if err != nil {
 		if errors.Is(err, airuntime.ErrLedger) {
 			return err
@@ -116,7 +122,7 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 	if err := s.store.CommitMapReady(ctx, item.ID, item.UserID, nodes); err != nil {
 		return err
 	}
-	if !s.isAIChatJob(item.ID) {
+	if !s.isAIChatJob(item) {
 		if err := s.identity.CompleteFirstPack(ctx, item.UserID); err != nil {
 			return err
 		}
@@ -166,7 +172,7 @@ func (s *Service) runPrefetch(ctx context.Context, item *job, nodes []mapNode) e
 	}
 	total := 0
 	var latest string
-	mode := s.learningModeFor(item.ID)
+	mode := s.learningModeOf(item)
 	for _, node := range selected {
 		out, err := s.runtime.RunS02(ctx, airuntime.S02Input{
 			Nodes:        []airuntime.NodeRef{{ID: node.ID, Title: node.Title}},
@@ -332,3 +338,66 @@ func filterJob(nodes []mapNode, jobID string) []mapNode {
 	}
 	return out
 }
+
+func (s *Service) runS01LearningPack(ctx context.Context, item *job, primary *material, primaryBody []byte, mode string) (airuntime.S01Output, error) {
+	materials, err := s.store.ListMaterials(ctx, item.PackID)
+	if err != nil {
+		return airuntime.S01Output{}, err
+	}
+	if len(materials) == 0 {
+		materials = []material{*primary}
+	}
+	var merged airuntime.MapTree
+	var anyOK bool
+	for _, m := range materials {
+		body := primaryBody
+		if m.ID != primary.ID {
+			b, found, readErr := s.blobs.Read(ctx, m.ObjectKey)
+			if readErr != nil || !found || len(b) == 0 || int64(len(b)) != m.ByteSize {
+				continue
+			}
+			body = b
+		}
+		if body == nil {
+			continue
+		}
+		out, runErr := s.runtime.RunS01(ctx, airuntime.S01Input{
+			ContentType:  m.ContentType,
+			Body:         body,
+			PackID:       item.PackID,
+			JobID:        item.ID,
+			LearningMode: mode,
+		})
+		if runErr != nil {
+			if errors.Is(runErr, airuntime.ErrLedger) {
+				return airuntime.S01Output{}, runErr
+			}
+			continue
+		}
+		merged = mergeLearningMaps(merged, out.Map)
+		anyOK = true
+	}
+	if !anyOK {
+		return s.runtime.RunS01(ctx, airuntime.S01Input{
+			ContentType:  primary.ContentType,
+			Body:         primaryBody,
+			PackID:       item.PackID,
+			JobID:        item.ID,
+			LearningMode: mode,
+		})
+	}
+	return airuntime.S01Output{Map: merged}, nil
+}
+
+func mergeLearningMaps(a, b airuntime.MapTree) airuntime.MapTree {
+	if len(a.Catalogs) == 0 {
+		return b
+	}
+	if len(b.Catalogs) == 0 {
+		return a
+	}
+	out := a
+	out.Catalogs = append(append([]airuntime.Catalog{}, a.Catalogs...), b.Catalogs...)
+	return out
+}
+

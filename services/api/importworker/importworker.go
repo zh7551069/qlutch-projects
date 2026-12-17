@@ -79,6 +79,7 @@ func Open(ctx context.Context, cfg Config) (*Processor, error) {
 		}
 		return nil, errors.New("knowledge store unavailable")
 	}
+	knowledge.InstallPromptLookups(knowStore)
 	learner, err := identity.New(identity.Options{Store: identStore})
 	if err != nil {
 		if owned {

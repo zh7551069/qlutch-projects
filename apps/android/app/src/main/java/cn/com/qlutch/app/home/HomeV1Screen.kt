@@ -468,7 +468,7 @@ internal fun HomeV1Screen(
                     recording = KnownPack(id, title)
                     importEntry = null
                 },
-                onOpenAiChat = { context.startActivity(AiChatActivity.intent(context)) },
+                onOpenAiChat = { paths -> context.startActivity(AiChatActivity.intent(context, photoPaths = paths)) },
                 onOpenMining = { jobId, packId, materialId ->
                     importEntry = null
                     miningError = ""

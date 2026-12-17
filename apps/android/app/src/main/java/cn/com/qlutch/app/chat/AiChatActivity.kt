@@ -2,43 +2,85 @@ package cn.com.qlutch.app.chat
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import cn.com.qlutch.app.AuthSession
+import cn.com.qlutch.app.flow.ApiOutcome
+import cn.com.qlutch.app.flow.FlowLogic
+import cn.com.qlutch.app.flow.HttpIdentityApi
+import cn.com.qlutch.app.home.PackNodeView
+import cn.com.qlutch.app.ui.PublicKnowledgeMap
 import cn.com.qlutch.app.ui.showCapsule
-import kotlinx.coroutines.delay
+import cn.com.qlutch.app.ApiConfig
+import cn.com.qlutch.app.wireRequest
+import dev.qlutch.contract.parseKnowledgePackMap
+import java.io.File
+import java.util.UUID
+import kotlin.concurrent.thread
 
 class AiChatActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val fromFlow = intent.getBooleanExtra(EXTRA_FROM_FLOW, false)
+        val paths = intent.getStringArrayListExtra(EXTRA_PHOTO_PATHS).orEmpty()
         setContent {
             AiChatScreen(
                 fromFlow = fromFlow,
+                photoPaths = paths,
                 onBack = { finish() },
                 onDeletedHome = {
                     setResult(RESULT_OK, Intent().putExtra(EXTRA_DELETE_HOME, true))
+                    finish()
+                },
+                onOpenPack = { packId ->
+                    val open = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("qlutch://pack/$packId"))
+                    open.setPackage(packageName)
+                    startActivity(open)
                     finish()
                 },
             )
@@ -48,23 +90,67 @@ class AiChatActivity : ComponentActivity() {
     companion object {
         const val EXTRA_FROM_FLOW = "from_flow"
         const val EXTRA_DELETE_HOME = "delete_home"
-        fun intent(context: Context, fromFlow: Boolean = false): Intent =
-            Intent(context, AiChatActivity::class.java).putExtra(EXTRA_FROM_FLOW, fromFlow)
+        const val EXTRA_PHOTO_PATHS = "photo_paths"
+        fun intent(context: Context, fromFlow: Boolean = false, photoPaths: List<String> = emptyList()): Intent =
+            Intent(context, AiChatActivity::class.java)
+                .putExtra(EXTRA_FROM_FLOW, fromFlow)
+                .putStringArrayListExtra(EXTRA_PHOTO_PATHS, ArrayList(photoPaths.take(5)))
     }
 }
 
 @Composable
 internal fun AiChatScreen(
     fromFlow: Boolean,
+    photoPaths: List<String>,
     onBack: () -> Unit,
     onDeletedHome: () -> Unit,
+    onOpenPack: (String) -> Unit,
 ) {
-    var state by remember { mutableStateOf(AiChatLogic.State(title = "AI 聊天")) }
+    val context = LocalContext.current
+    var state by remember { mutableStateOf(AiChatLogic.State(title = "Qlutch AI")) }
     var showDelete by remember { mutableStateOf(false) }
+    var showMore by remember { mutableStateOf(false) }
+    var showGear by remember { mutableStateOf(false) }
+    var previewPath by remember { mutableStateOf<String?>(null) }
+    var draft by remember { mutableStateOf("") }
+    var mapNodes by remember { mutableStateOf<List<PackNodeView>>(emptyList()) }
+    var saving by remember { mutableStateOf(false) }
+    var gearTeacher by remember { mutableStateOf(false) }
+    var gearRemind by remember { mutableStateOf(false) }
+    var gearShare by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        delay(900)
+        kotlinx.coroutines.delay(900)
         state = AiChatLogic.afterFirstThought(state, "未命名知识包")
+    }
+
+    LaunchedEffect(state.phase, state.jobId) {
+        if (state.phase != AiChatLogic.Phase.GeneratingCards || state.jobId.isBlank()) return@LaunchedEffect
+        while (true) {
+            kotlinx.coroutines.delay(1200)
+            val bearer = AuthSession.currentAccess()
+            if (bearer.isBlank()) {
+                state = AiChatLogic.onFailed(state)
+                return@LaunchedEffect
+            }
+            when (val job = HttpIdentityApi().getJob(bearer, state.jobId)) {
+                is ApiOutcome.Ok -> {
+                    state = AiChatLogic.onProgress(state, job.value.progress_message)
+                    when {
+                        job.value.status == FlowLogic.JOB_MAP_READY || job.value.map_ready -> {
+                            mapNodes = loadMapNodes(bearer, job.value.pack_id)
+                            state = AiChatLogic.onMapReady(state)
+                            return@LaunchedEffect
+                        }
+                        job.value.status.contains("failed") -> {
+                            state = AiChatLogic.onFailed(state)
+                            return@LaunchedEffect
+                        }
+                    }
+                }
+                else -> Unit
+            }
+        }
     }
 
     Column(
@@ -72,74 +158,265 @@ internal fun AiChatScreen(
             .fillMaxSize()
             .background(Color(0xFFF7F8FA))
             .statusBarsPadding()
-            .padding(16.dp),
+            .padding(horizontal = 16.dp),
     ) {
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("返回") }
-            Text(state.title, modifier = Modifier.weight(1f), fontSize = 18.sp)
-            TextButton(onClick = { showDelete = true }) { Text("更多") }
-        }
-
-        when (state.phase) {
-            AiChatLogic.Phase.ThinkingFirst -> Text("思考中…")
-            AiChatLogic.Phase.Landing -> {
-                Text("学习方式")
-                TextButton(onClick = { state = state.copy(mode = AiChatLogic.LearningMode.Memory) }) {
-                    Text("记忆模式 / 生成题卡")
-                }
-                TextButton(onClick = {
-                    state = state.copy(mode = AiChatLogic.LearningMode.Notes)
-                    showCapsule(AiChatLogic.TOAST_CLOSED)
-                }) { Text("笔记 / 生成笔记") }
-                TextButton(onClick = {
-                    state = state.copy(mode = AiChatLogic.LearningMode.StepByStep)
-                    showCapsule(AiChatLogic.TOAST_CLOSED)
-                }) { Text("逐步讲解") }
-                AiChatLogic.primaryLabel(state.mode)?.let { label ->
-                    Button(onClick = {
-                        if (AiChatLogic.notesOrStepToast(state.mode)) {
-                            showCapsule(AiChatLogic.TOAST_CLOSED)
-                        } else {
-                            state = AiChatLogic.onStartMemory(state)
-                        }
-                    }) { Text(label) }
-                }
-                Text(state.packName)
-            }
-            AiChatLogic.Phase.SaveSheet -> {
-                Text("保存题卡到")
-                Text("新知识包名称：" + state.packName)
-                Button(onClick = {
-                    state = AiChatLogic.onSaved(state, jobId = "pending", packId = "pending")
-                }) { Text("保存") }
-                TextButton(onClick = { state = AiChatLogic.onCancelSave(state) }) { Text("关闭") }
-            }
-            AiChatLogic.Phase.GeneratingCards -> {
-                Text("我们来学习 " + state.packName + "！")
-                Text("正在生成题卡")
-                Text("已生成 " + state.generatedCount + " 张题卡")
-                Text(state.latestCardTitle)
-            }
-            AiChatLogic.Phase.MapReady -> {
-                Text("知识地图（公共组件接入中）")
-                Button(onClick = onBack) { Text("查看知识包") }
-            }
-            AiChatLogic.Phase.Failed -> Text(AiChatLogic.FAIL_GENERATE)
-        }
-
-        if (showDelete) {
-            Box(Modifier.padding(top = 24.dp)) {
-                Column {
-                    Text(AiChatLogic.DELETE_CONFIRM)
-                    Row {
-                        TextButton(onClick = { showDelete = false }) { Text("取消") }
-                        TextButton(onClick = onDeletedHome) { Text("删除") }
+            Text(
+                state.title,
+                modifier = Modifier.weight(1f),
+                fontSize = 18.sp,
+                maxLines = 1,
+            )
+            Box {
+                TextButton(onClick = { showMore = true }) { Text("更多") }
+                if (showMore) {
+                    Column(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .background(Color.White, RoundedCornerShape(12.dp))
+                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
+                            .padding(8.dp),
+                    ) {
+                        TextButton(onClick = {
+                            showMore = false
+                            showDelete = true
+                        }) { Text("删除聊天") }
                     }
                 }
             }
         }
+
+        if (photoPaths.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                photoPaths.take(5).forEach { path ->
+                    val bmp = remember(path) {
+                        runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
+                    }
+                    Box(
+                        Modifier
+                            .size(64.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White)
+                            .clickable { previewPath = path },
+                    ) {
+                        if (bmp != null) {
+                            Image(bmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        }
+                        Text("🔍", Modifier.align(Alignment.BottomEnd).padding(4.dp), fontSize = 10.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Qlutch AI", fontSize = 14.sp, color = Color(0xFF64748B))
+            when (state.phase) {
+                AiChatLogic.Phase.ThinkingFirst -> Text("思考中…")
+                AiChatLogic.Phase.Landing -> {
+                    Text("学习方式", fontSize = 16.sp)
+                    ModeCard("记忆模式", "生成题卡", state.mode == AiChatLogic.LearningMode.Memory) {
+                        state = state.copy(mode = AiChatLogic.LearningMode.Memory)
+                    }
+                    ModeCard("笔记", "生成笔记", state.mode == AiChatLogic.LearningMode.Notes) {
+                        state = state.copy(mode = AiChatLogic.LearningMode.Notes)
+                        showCapsule(AiChatLogic.TOAST_CLOSED)
+                    }
+                    ModeCard("逐步讲解", null, state.mode == AiChatLogic.LearningMode.StepByStep) {
+                        state = state.copy(mode = AiChatLogic.LearningMode.StepByStep)
+                        showCapsule(AiChatLogic.TOAST_CLOSED)
+                    }
+                    AiChatLogic.primaryLabel(state.mode)?.let { label ->
+                        Button(
+                            onClick = {
+                                if (AiChatLogic.notesOrStepToast(state.mode)) {
+                                    showCapsule(AiChatLogic.TOAST_CLOSED)
+                                } else {
+                                    state = AiChatLogic.onStartMemory(state)
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(label) }
+                    }
+                }
+                AiChatLogic.Phase.SaveSheet -> {
+                    Text("保存题卡到")
+                    TextField(
+                        value = state.packName,
+                        onValueChange = { state = state.copy(packName = it) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("新知识包名称") },
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            enabled = !saving,
+                            onClick = {
+                                if (saving) return@Button
+                                saving = true
+                                val name = state.packName.ifBlank { "未命名知识包" }
+                                thread {
+                                    val result = saveAndImport(photoPaths, name)
+                                    Handler(Looper.getMainLooper()).post {
+                                        saving = false
+                                        if (result == null) {
+                                            state = AiChatLogic.onFailed(state.copy(packName = name))
+                                        } else {
+                                            state = AiChatLogic.onSaved(state.copy(packName = name), result.first, result.second)
+                                        }
+                                    }
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
+                        ) { Text(if (saving) "保存中…" else "保存") }
+                        TextButton(onClick = { showGear = !showGear }) { Text("⚙") }
+                        TextButton(onClick = { state = AiChatLogic.onCancelSave(state) }) { Text("关闭") }
+                    }
+                    if (showGear) {
+                        Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                            GearRow("邀请老师一起改", gearTeacher) { gearTeacher = it }
+                            GearRow("学习提醒", gearRemind) { gearRemind = it }
+                            GearRow("分享给好友", gearShare) { gearShare = it }
+                        }
+                    }
+                }
+                AiChatLogic.Phase.GeneratingCards -> {
+                    Text("我们来学习 " + state.packName + "！")
+                    Text("正在生成题卡")
+                    Text("已生成 " + state.generatedCount + " 张题卡")
+                    if (state.latestCardTitle.isNotBlank()) Text(state.latestCardTitle)
+                }
+                AiChatLogic.Phase.MapReady -> {
+                    Text("我们来学习 " + state.packName + "！")
+                    PublicKnowledgeMap(
+                        nodes = mapNodes,
+                        scale = 1f,
+                        showAdd = false,
+                        onOpen = {},
+                        footer = {
+                            Button(
+                                onClick = { if (state.packId.isNotBlank()) onOpenPack(state.packId) },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
+                                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                            ) { Text("查看知识包") }
+                        },
+                    )
+                }
+                AiChatLogic.Phase.Failed -> {
+                    Text(AiChatLogic.FAIL_GENERATE)
+                    Button(onClick = {
+                        state = state.copy(phase = AiChatLogic.Phase.SaveSheet)
+                    }) { Text("重试") }
+                }
+            }
+        }
+
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextField(
+                value = draft,
+                onValueChange = { draft = it },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("我想学...") },
+            )
+            if (draft.isNotBlank()) {
+                TextButton(onClick = {
+                    draft = ""
+                    showCapsule(AiChatLogic.TOAST_CLOSED)
+                }) { Text("发送") }
+            }
+        }
+
         if (fromFlow) {
             Text("来自注册拍照（首包引导完成时机待辉确认）", fontSize = 12.sp, color = Color.Gray)
         }
+    }
+
+    if (showDelete) {
+        Dialog(onDismissRequest = { showDelete = false }) {
+            Column(Modifier.background(Color.White, RoundedCornerShape(16.dp)).padding(20.dp)) {
+                Text(AiChatLogic.DELETE_CONFIRM)
+                Row {
+                    TextButton(onClick = { showDelete = false }) { Text("取消") }
+                    TextButton(onClick = onDeletedHome) { Text("删除") }
+                }
+            }
+        }
+    }
+    previewPath?.let { path ->
+        Dialog(onDismissRequest = { previewPath = null }) {
+            val bmp = remember(path) { runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull() }
+            Box(Modifier.fillMaxWidth().background(Color.Black).clickable { previewPath = null }) {
+                if (bmp != null) Image(bmp, null, Modifier.fillMaxWidth(), contentScale = ContentScale.Fit)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModeCard(title: String, subtitle: String?, selected: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) Color(0xFFE8EEF9) else Color.White)
+            .border(1.dp, if (selected) Color(0xFF0F172A) else Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+    ) {
+        Text(title, fontSize = 16.sp)
+        if (subtitle != null) Text(subtitle, fontSize = 13.sp, color = Color(0xFF64748B))
+    }
+}
+
+@Composable
+private fun GearRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label)
+        TextButton(onClick = { onChange(!on) }) { Text(if (on) "开" else "关") }
+    }
+}
+
+private fun saveAndImport(photoPaths: List<String>, packName: String): Pair<String, String>? {
+    val bearer = AuthSession.currentAccess()
+    if (bearer.isBlank()) return null
+    val api = HttpIdentityApi()
+    val pack = api.createPack(bearer)
+    if (pack !is ApiOutcome.Ok) return null
+    val packId = pack.value.pack_id
+    val files = photoPaths.mapNotNull { path ->
+        val f = File(path)
+        if (!f.exists()) null else f.readBytes().takeIf { it.isNotEmpty() }?.let { path to it }
+    }
+    if (files.isEmpty()) return null
+    var firstMaterial = ""
+    for ((path, bytes) in files) {
+        val upload = api.createUploadUrl(bearer, packId, "camera", "image/jpeg", bytes.size.toLong(), File(path).name)
+        if (upload !is ApiOutcome.Ok) return null
+        val put = api.putMaterial(upload.value.upload_url, upload.value.upload_method, upload.value.upload_headers, bytes)
+        if (put !is ApiOutcome.Ok) return null
+        if (firstMaterial.isEmpty()) firstMaterial = upload.value.material_id
+    }
+    val job = api.createImport(UUID.randomUUID().toString(), bearer, packId, firstMaterial, learningMode = "memory")
+    if (job !is ApiOutcome.Ok) return null
+    return job.value.job_id to job.value.pack_id
+}
+
+private fun loadMapNodes(bearer: String, packId: String): List<PackNodeView> {
+    val raw = wireRequest(ApiConfig.BASE_URL, "GET", "/v1/knowledge/packs/$packId/map", bearer) ?: return emptyList()
+    if (raw.status != 200) return emptyList()
+    val map = runCatching { parseKnowledgePackMap(raw.text) }.getOrNull() ?: return emptyList()
+    return map.nodes.map {
+        PackNodeView(
+            id = it.node_id,
+            kind = it.kind,
+            title = it.title,
+            position = it.position.toInt(),
+            crystal = it.crystal_state,
+            cardCount = it.practice_card_count?.toInt() ?: 0,
+            isCurrent = it.is_current == true,
+            parentId = it.parent_id.orEmpty(),
+            progress = it.progress_percent?.toInt(),
+        )
     }
 }

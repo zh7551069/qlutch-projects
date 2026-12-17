@@ -24,6 +24,7 @@ enum ImportCommand: Equatable {
     case submit(String)
     case failed
     case openRecording(String, String)
+    case openAiChat
 }
 
 struct KnownPack: Equatable, Identifiable {
@@ -345,10 +346,10 @@ enum ImportSheetLogic {
             guard state.hasPick, !state.slots.isEmpty else { return (state, nil) }
             guard state.pickSource == sourceCamera || state.pickSource == sourceFile else { return (state, .toastClosed) }
             var next = state
-            next.frame = .photoUploading
-            next.busy = true
+            next.presented = false
+            next.busy = false
             next.menu = false
-            return (next, .submit(state.pickSource))
+            return (next, .openAiChat)
         case .note:
             guard !state.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return (state, nil) }
             var next = state
@@ -368,6 +369,7 @@ struct ImportSheetHost: View {
     var knownPacks: [KnownPack] = []
     let onDismiss: () -> Void
     let onToast: (String) -> Void
+    var onOpenAiChat: ([URL]) -> Void = { urls in NotificationCenter.default.post(name: .qlutchOpenAiChat, object: urls) }
     var onOpenRecording: (String, String) -> Void = { _, _ in }
 
     @State private var state: ImportState
@@ -922,6 +924,14 @@ struct ImportSheetHost: View {
         case .failed:
             TopToastCenter.shared.showCapsule(ImportSheetLogic.toastFailed)
             onToast(ImportSheetLogic.toastFailed)
+        case .openAiChat:
+            let urls: [URL] = shots.prefix(5).compactMap { shot in
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent("ai-chat-shot-\(shot.id).jpg")
+                do { try shot.data.write(to: url); return url } catch { return nil }
+            }
+            session += 1
+            onOpenAiChat(urls)
+            onDismiss()
         case .openRecording(let packId, let title):
             session += 1
             onOpenRecording(packId, title)
@@ -931,14 +941,27 @@ struct ImportSheetHost: View {
 
     private func accept(_ data: Data, type: String, source: String, name: String?) {
         guard !data.isEmpty else { return }
-        payload = data
-        payloadType = type
+        var bytes = data
+        var contentType = type
+        if source == ImportSheetLogic.sourceCamera || type.hasPrefix("image/") {
+            let gate = PhotoQualityCompressor.compressOrReject(data)
+            guard gate.ok else {
+                if gate.reason == .blurry {
+                    TopToastCenter.shared.showCapsule(AiChatLogic.blurToast)
+                }
+                return
+            }
+            bytes = gate.bytes
+            contentType = "image/jpeg"
+        }
+        payload = bytes
+        payloadType = contentType
         payloadName = name
-        let image = UIImage(data: data)
+        let image = UIImage(data: bytes)
         preview = image
         if let image {
             shotSerial += 1
-            shots.append(ImportShot(id: shotSerial, data: data, type: type, name: name, source: source, image: image))
+            shots.append(ImportShot(id: shotSerial, data: bytes, type: contentType, name: name, source: source, image: image))
         } else {
             shots = []
         }

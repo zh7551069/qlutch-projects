@@ -120,6 +120,7 @@ func (s *Server) Handler(origins []string) http.Handler {
 	mux.HandleFunc("GET /readyz", s.readyz)
 	identity.Mount(mux, s.ident)
 	knowledge.Mount(mux, s.know)
+	knowledge.MountPromptAdmin(mux, s.know)
 	home.Mount(mux, s.home)
 	engage.Mount(mux, s.engage)
 	identity.MountStagingReveal(mux, s.ident, s.reveal)

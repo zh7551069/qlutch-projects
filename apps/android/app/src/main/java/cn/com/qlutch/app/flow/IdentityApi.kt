@@ -76,7 +76,7 @@ internal interface IdentityApi {
         filename: String?,
     ): ApiOutcome<MaterialUploadUrlResponse>
     fun putMaterial(url: String, method: String, headers: Map<String, String>, bytes: ByteArray): ApiOutcome<Unit>
-    fun createImport(idempotencyKey: String, bearer: String, packId: String, materialId: String): ApiOutcome<KnowledgeJob>
+    fun createImport(idempotencyKey: String, bearer: String, packId: String, materialId: String, learningMode: String = ""): ApiOutcome<KnowledgeJob>
     fun getJob(bearer: String, jobId: String): ApiOutcome<KnowledgeJob>
 }
 
@@ -156,9 +156,12 @@ internal class HttpIdentityApi : IdentityApi {
         }
     }
 
-    override fun createImport(idempotencyKey: String, bearer: String, packId: String, materialId: String): ApiOutcome<KnowledgeJob> {
-        val body = ImportRequest(packId, materialId)
-        return call("POST", "/v1/knowledge/imports", body.toJSON().toString(), idempotencyKey, bearer, ::parseKnowledgeJob)
+    override fun createImport(idempotencyKey: String, bearer: String, packId: String, materialId: String, learningMode: String): ApiOutcome<KnowledgeJob> {
+        val body = org.json.JSONObject()
+        body.put("pack_id", packId)
+        body.put("material_id", materialId)
+        if (learningMode.isNotEmpty()) body.put("learning_mode", learningMode)
+        return call("POST", "/v1/knowledge/imports", body.toString(), idempotencyKey, bearer, ::parseKnowledgeJob)
     }
 
     override fun getJob(bearer: String, jobId: String): ApiOutcome<KnowledgeJob> {

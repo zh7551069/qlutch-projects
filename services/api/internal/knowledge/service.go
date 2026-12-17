@@ -263,12 +263,16 @@ func (s *Service) Import(ctx context.Context, accessToken, idemKey string, raw [
 		return s.remember(ctx, account.UserID, opImport, idemKey, hash, Result{Err: codeErr("VALIDATION_MATERIAL_NOT_UPLOADED")}, "")
 	}
 	item := job{
-		ID:         newID("job_"),
-		PackID:     mat.PackID,
-		MaterialID: mat.ID,
-		UserID:     account.UserID,
-		Source:     mat.Source,
-		Status:     statusAccepted,
+		ID:           newID("job_"),
+		PackID:       mat.PackID,
+		MaterialID:   mat.ID,
+		UserID:       account.UserID,
+		Source:       mat.Source,
+		Status:       statusAccepted,
+		LearningMode: normalizeLearningMode(body.LearningMode),
+	}
+	if item.LearningMode != "" {
+		s.SetJobLearningMode(item.ID, item.LearningMode)
 	}
 	if err := s.store.AcceptJob(ctx, item); err != nil {
 		if errors.Is(err, errConflict) {
@@ -499,17 +503,58 @@ func (s *Service) SetJobLearningMode(jobID, mode string) {
 }
 
 func (s *Service) learningModeFor(jobID string) string {
-	if s == nil {
+	if s == nil || jobID == "" {
 		return ""
 	}
-	v, ok := s.learningModes.Load(jobID)
-	if !ok {
-		return ""
+	if v, ok := s.learningModes.Load(jobID); ok {
+		if mode, _ := v.(string); mode != "" {
+			return mode
+		}
 	}
-	mode, _ := v.(string)
-	return mode
+	return ""
 }
 
-func (s *Service) isAIChatJob(jobID string) bool {
-	return s.learningModeFor(jobID) != ""
+func (s *Service) learningModeOf(item *job) string {
+	if item == nil {
+		return ""
+	}
+	if item.LearningMode != "" {
+		return item.LearningMode
+	}
+	return s.learningModeFor(item.ID)
+}
+
+func (s *Service) isAIChatJob(item *job) bool {
+	return s.learningModeOf(item) != ""
+}
+
+func normalizeLearningMode(raw string) string {
+	switch raw {
+	case "memory", "notes", "step_by_step":
+		return raw
+	default:
+		return ""
+	}
+}
+
+
+func (s *Service) ListPromptTemplates(ctx context.Context) ([]promptTemplate, error) {
+	if s == nil || s.store == nil {
+		return nil, errNotFound
+	}
+	return s.store.ListPromptTemplates(ctx)
+}
+
+func (s *Service) UpsertPromptTemplate(ctx context.Context, item promptTemplate) error {
+	if s == nil || s.store == nil {
+		return errNotFound
+	}
+	return s.store.UpsertPromptTemplate(ctx, item)
+}
+
+func (s *Service) FindPromptBody(ctx context.Context, kind, key string) (string, bool, error) {
+	if s == nil || s.store == nil {
+		return "", false, errNotFound
+	}
+	return s.store.FindPromptBody(ctx, kind, key)
 }

@@ -66,6 +66,7 @@ func run(log *slog.Logger) error {
 		log.Error("knowledge", "reason", "schema was not created")
 		return errors.New("knowledge store unavailable")
 	}
+	knowledge.InstallPromptLookups(knowledgeStore)
 	engageStore, err := engage.OpenPostgres(migCtx, pool, "")
 	migCancel()
 	if err != nil {

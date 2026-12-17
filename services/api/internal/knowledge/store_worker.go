@@ -8,7 +8,7 @@ import (
 )
 
 func (p *postgresStore) ClaimJob(ctx context.Context, id string) (*job, bool, error) {
-	row := p.pool.QueryRow(ctx, `UPDATE `+p.jobs+` SET status = 'running', updated_at = now() WHERE job_id = $1 AND status = 'accepted' RETURNING job_id, pack_id, material_id, user_id, source, status, progress_message, failure_code, failure_message`, id)
+	row := p.pool.QueryRow(ctx, `UPDATE `+p.jobs+` SET status = 'running', updated_at = now() WHERE job_id = $1 AND status = 'accepted' RETURNING job_id, pack_id, material_id, user_id, source, status, progress_message, failure_code, failure_message, learning_mode`, id)
 	item, err := scanJob(row)
 	if err != nil {
 		return nil, false, err

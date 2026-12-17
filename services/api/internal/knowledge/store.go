@@ -39,6 +39,7 @@ type job struct {
 	Source          string
 	Status          string
 	ProgressMessage string
+	LearningMode    string
 	FailureCode     string
 	FailureMessage  string
 }
@@ -125,6 +126,9 @@ type Store interface {
 	SaveEconomyWallet(ctx context.Context, wallet economyWallet) error
 	FindLedgerByDedupe(ctx context.Context, userID, source, dedupeKey string) (*ledgerEntry, error)
 	SaveLedgerEntry(ctx context.Context, entry ledgerEntry) error
+	ListPromptTemplates(ctx context.Context) ([]promptTemplate, error)
+	UpsertPromptTemplate(ctx context.Context, item promptTemplate) error
+	FindPromptBody(ctx context.Context, kind, key string) (string, bool, error)
 }
 
 // Blobs is an S3-compatible object store. Implementations must not log secrets or object bytes.

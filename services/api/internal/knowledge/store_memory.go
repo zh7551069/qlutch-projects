@@ -26,6 +26,7 @@ type memoryStore struct {
 	pidem        map[string]*practiceIdem
 	wallets      map[string]*economyWallet
 	ledgers      map[string]*ledgerEntry
+	prompts      map[string]promptTemplate
 }
 
 func newMemoryStore() *memoryStore {
@@ -45,6 +46,7 @@ func newMemoryStore() *memoryStore {
 		pidem:        map[string]*practiceIdem{},
 		wallets:      map[string]*economyWallet{},
 		ledgers:      map[string]*ledgerEntry{},
+		prompts:      map[string]promptTemplate{},
 	}
 }
 

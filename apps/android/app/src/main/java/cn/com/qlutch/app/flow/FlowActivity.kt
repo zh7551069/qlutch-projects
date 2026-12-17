@@ -752,7 +752,14 @@ private fun NewUserFlow(
                         }
                         return@PackScreen
                     }
-                    aiChatContext.startActivity(AiChatActivity.intent(aiChatContext, fromFlow = true))
+                    val path = runCatching {
+                        val file = java.io.File(aiChatContext.cacheDir, "ai-chat-flow.jpg")
+                        file.writeBytes(if (gate.bytes.isNotEmpty()) gate.bytes else bytes)
+                        file.absolutePath
+                    }.getOrNull().orEmpty()
+                    aiChatContext.startActivity(
+                        AiChatActivity.intent(aiChatContext, fromFlow = true, photoPaths = listOfNotNull(path.takeIf { it.isNotEmpty() }))
+                    )
                 },
                 onMore = { push(FlowPlace(FlowRoute.MORE, stepIndex = 7)) },
             )
