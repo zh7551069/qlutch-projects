@@ -225,9 +225,9 @@ func (p *postgresStore) CreatePracticeSession(ctx context.Context, session pract
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
-	if err := bumpPracticeQuota(ctx, tx, p.pquota, session.UserID, day, limit, practiceQuota{Practice: 1}); err != nil {
-		return err
-	}
+	// 开局不增加 practice_used。解答日限额仍在 SavePracticeSession 里按 practiceDailyLimit 扣。
+	_ = day
+	_ = limit
 	if err := upsertPracticeSession(ctx, tx, p.psessions, session); err != nil {
 		return err
 	}

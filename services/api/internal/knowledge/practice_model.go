@@ -8,6 +8,8 @@ import (
 )
 
 const (
+	// practiceDailyLimit 是免费解答的当日上限（PRACTICE_SOLUTION_EXHAUSTED）。
+	// 开局不占用、也不累加这项。提示另用 hintDailyCapDefault。
 	practiceDailyLimit       = 5
 	hintDailyCapDefault      = 5
 	focusDailyDefault        = 10
