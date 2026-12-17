@@ -171,6 +171,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     var pendingAfterReward by remember { mutableStateOf<(() -> Unit)?>(null) }
     var cardFlipDir by remember { mutableIntStateOf(0) }
     var cardFlipTick by remember { mutableIntStateOf(0) }
+    var coverUnder by remember { mutableStateOf<PracticeCoverSnap?>(null) }
     var lastXpDelta by remember { mutableIntStateOf(0) }
     var lastCoinsDelta by remember { mutableIntStateOf(0) }
     var lastStreakDayCount by remember { mutableStateOf<Int?>(null) }
@@ -321,7 +322,9 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                         answeredCount = progressAnswered,
                         flipDir = cardFlipDir,
                         flipTick = cardFlipTick,
+                        coverUnder = coverUnder,
                         reduceMotion = reduceMotion,
+                        onCoverSettled = { coverUnder = null },
                         onClose = onLeave,
                         onToggle = { id ->
                             if (busy || browsing || !showOptions) return@QuestionPage
@@ -468,6 +471,22 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                         val nextId = answer.current_card_id
                                         val nextIndex = live.cards.indexOfFirst { it.card_id == nextId }.takeIf { it >= 0 }
                                             ?: (cardIndex + 1).coerceAtMost(live.cards.lastIndex)
+                                        val coverFromIndex = browseIndex ?: cardIndex
+                                        val coverFromCard = live.cards.getOrNull(coverFromIndex)
+                                        if (!reduceMotion && coverFromCard != null) {
+                                            coverUnder = PracticeCoverSnap(
+                                                card = coverFromCard,
+                                                trail = current.ifBlank { PracticeRules.trail(nodes, live.node_id) },
+                                                pointTitle = nodeTitle,
+                                                hint = hints[coverFromCard.card_id],
+                                                showOptions = showOptions || (browseIndex != null && browseIndex != answerCursor),
+                                                browsing = browseIndex != null && browseIndex != answerCursor,
+                                                judged = judged?.takeIf { it.card_id == coverFromCard.card_id },
+                                                eliminatedIds = eliminated[coverFromCard.card_id].orEmpty(),
+                                            )
+                                        } else {
+                                            coverUnder = null
+                                        }
                                         cardFlipDir = 1
                                         cardFlipTick += 1
                                         cardIndex = nextIndex
@@ -494,6 +513,22 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                         val nextId = answer.current_card_id
                                         val nextIndex = live.cards.indexOfFirst { it.card_id == nextId }.takeIf { it >= 0 }
                                             ?: (cardIndex + 1).coerceAtMost(live.cards.lastIndex)
+                                        val coverFromIndex = browseIndex ?: cardIndex
+                                        val coverFromCard = live.cards.getOrNull(coverFromIndex)
+                                        if (!reduceMotion && coverFromCard != null) {
+                                            coverUnder = PracticeCoverSnap(
+                                                card = coverFromCard,
+                                                trail = current.ifBlank { PracticeRules.trail(nodes, live.node_id) },
+                                                pointTitle = nodeTitle,
+                                                hint = hints[coverFromCard.card_id],
+                                                showOptions = showOptions || (browseIndex != null && browseIndex != answerCursor),
+                                                browsing = browseIndex != null && browseIndex != answerCursor,
+                                                judged = judged?.takeIf { it.card_id == coverFromCard.card_id },
+                                                eliminatedIds = eliminated[coverFromCard.card_id].orEmpty(),
+                                            )
+                                        } else {
+                                            coverUnder = null
+                                        }
                                         cardFlipDir = 1
                                         cardFlipTick += 1
                                         cardIndex = nextIndex
@@ -542,6 +577,24 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 val nextId = answer.current_card_id
                                 val nextIndex = live.cards.indexOfFirst { it.card_id == nextId }.takeIf { it >= 0 }
                                     ?: (cardIndex + 1).coerceAtMost(live.cards.lastIndex)
+                                val coverFromIndex = browseIndex ?: cardIndex
+                                val coverFromCard = live.cards.getOrNull(coverFromIndex)
+                                if (!reduceMotion && coverFromCard != null) {
+                                    coverUnder = PracticeCoverSnap(
+                                        card = coverFromCard,
+                                        trail = current.ifBlank { PracticeRules.trail(nodes, live.node_id) },
+                                        pointTitle = nodeTitle,
+                                        hint = hints[coverFromCard.card_id],
+                                        showOptions = showOptions || (browseIndex != null && browseIndex != answerCursor),
+                                        browsing = browseIndex != null && browseIndex != answerCursor,
+                                        judged = judged?.takeIf { it.card_id == coverFromCard.card_id },
+                                        eliminatedIds = eliminated[coverFromCard.card_id].orEmpty(),
+                                    )
+                                } else {
+                                    coverUnder = null
+                                }
+                                cardFlipDir = 1
+                                cardFlipTick += 1
                                 cardIndex = nextIndex
                                 answerCursor = nextIndex
                                 browseIndex = null
@@ -550,12 +603,44 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                         },
                         onShowOptions = { showOptions = true },
                         onBrowsePrev = {
+                            val coverFromIndex = browseIndex ?: cardIndex
+                            val coverFromCard = live.cards.getOrNull(coverFromIndex)
+                            if (!reduceMotion && coverFromCard != null) {
+                                coverUnder = PracticeCoverSnap(
+                                    card = coverFromCard,
+                                    trail = current.ifBlank { PracticeRules.trail(nodes, live.node_id) },
+                                    pointTitle = nodeTitle,
+                                    hint = hints[coverFromCard.card_id],
+                                    showOptions = showOptions || (browseIndex != null && browseIndex != answerCursor),
+                                    browsing = browseIndex != null && browseIndex != answerCursor,
+                                    judged = judged?.takeIf { it.card_id == coverFromCard.card_id },
+                                    eliminatedIds = eliminated[coverFromCard.card_id].orEmpty(),
+                                )
+                            } else {
+                                coverUnder = null
+                            }
                             cardFlipDir = -1
                             cardFlipTick += 1
                             val idx = (browseIndex ?: answerCursor) - 1
                             if (idx >= 0) browseIndex = idx
                         },
                         onBrowseNext = {
+                            val coverFromIndex = browseIndex ?: cardIndex
+                            val coverFromCard = live.cards.getOrNull(coverFromIndex)
+                            if (!reduceMotion && coverFromCard != null) {
+                                coverUnder = PracticeCoverSnap(
+                                    card = coverFromCard,
+                                    trail = current.ifBlank { PracticeRules.trail(nodes, live.node_id) },
+                                    pointTitle = nodeTitle,
+                                    hint = hints[coverFromCard.card_id],
+                                    showOptions = showOptions || (browseIndex != null && browseIndex != answerCursor),
+                                    browsing = browseIndex != null && browseIndex != answerCursor,
+                                    judged = judged?.takeIf { it.card_id == coverFromCard.card_id },
+                                    eliminatedIds = eliminated[coverFromCard.card_id].orEmpty(),
+                                )
+                            } else {
+                                coverUnder = null
+                            }
                             cardFlipDir = 1
                             cardFlipTick += 1
                             val idx = (browseIndex ?: answerCursor) + 1
@@ -892,6 +977,140 @@ private fun android.content.Context.findActivity(): android.app.Activity? {
     return null
 }
 
+private data class PracticeCoverSnap(
+    val card: PracticeSessionCard,
+    val trail: String,
+    val pointTitle: String,
+    val hint: String?,
+    val showOptions: Boolean,
+    val browsing: Boolean,
+    val judged: PracticeAnswerResponse?,
+    val eliminatedIds: Set<String>,
+)
+
+@Composable
+private fun PracticeQuestionCoverFace(
+    snap: PracticeCoverSnap,
+    scale: Float,
+    d: (Float) -> androidx.compose.ui.unit.Dp,
+    spx: (Float) -> androidx.compose.ui.unit.TextUnit,
+    modifier: Modifier = Modifier,
+) {
+    val card = snap.card
+    val cardShape = RoundedCornerShape(d(24f))
+    val typeLabel = when {
+        card.type == "multiple_choice" -> "多选题"
+        !card.type_label.isNullOrBlank() -> card.type_label
+        card.type == "true_false" -> "判断题"
+        else -> "单选"
+    }
+    val hinted = !snap.hint.isNullOrBlank()
+    val shownVerdicts = if (snap.judged?.card_id == card.card_id) snap.judged.option_verdicts else card.option_verdicts.orEmpty()
+    Column(
+        modifier
+            .dropShadow(
+                cardShape,
+                Shadow(
+                    radius = d(24f),
+                    spread = 0.dp,
+                    offset = DpOffset(0.dp, d(8f)),
+                    color = Color(0xFF20244A),
+                    alpha = 0.06f,
+                ),
+            )
+            .clip(cardShape)
+            .background(Color.White)
+            .padding(d(16f)),
+        verticalArrangement = Arrangement.spacedBy(if (hinted) d(4f) else d(12f)),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+            val badge = when {
+                snap.browsing -> "翻看"
+                !snap.showOptions -> "阅题"
+                snap.judged?.card_id == card.card_id && snap.judged.correct == false -> "重做"
+                else -> "新题"
+            }
+            Text(badge, color = greenNew, fontFamily = semi, fontSize = spx(13f))
+            Spacer(Modifier.weight(1f))
+            Text(
+                typeLabel.orEmpty(),
+                color = brand,
+                fontFamily = semi,
+                fontSize = spx(12f),
+                modifier = Modifier.clip(RoundedCornerShape(d(10f))).background(brandSoft).padding(horizontal = d(8f), vertical = d(4f)),
+            )
+        }
+        Text(snap.trail, color = muted, fontFamily = regular, fontSize = spx(13f))
+        Text(PracticeRules.displayStem(card.stem, snap.pointTitle), color = ink, fontFamily = semi, fontSize = spx(20f))
+        if (!snap.hint.isNullOrBlank()) Text(snap.hint, color = muted, fontFamily = regular, fontSize = spx(14f))
+        if (!snap.showOptions && !snap.browsing) {
+            val thinkShape = RoundedCornerShape(d(24f))
+            Column(
+                Modifier.fillMaxWidth().clip(thinkShape).background(Color.White).border(d(1f), Color(0xFFE4E8F5), thinkShape),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(start = d(24f), end = d(24f), top = d(24f), bottom = d(8f)),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(d(14f)),
+                ) {
+                    RecallThinkMark(d(48f))
+                    Text("先想出答案，再看选项", color = ink, fontFamily = regular, fontSize = spx(16f))
+                }
+                Box(Modifier.fillMaxWidth().height(d(56f)), contentAlignment = Alignment.Center) {
+                    Text("显示选项", color = ink, fontFamily = semi, fontSize = spx(16f))
+                }
+            }
+        } else {
+            card.options.forEachIndexed { index, option ->
+                val verdict = shownVerdicts.firstOrNull { it.option_id == option.option_id }
+                val elim = option.option_id in snap.eliminatedIds
+                val letterCorrect = verdict?.is_correct == true && (verdict.selected == true || snap.judged?.action == "reveal")
+                val letterWrong = verdict?.selected == true && verdict.is_correct == false
+                val bg = when {
+                    elim -> Color(0xFFF3F4F8)
+                    letterCorrect -> correctBg
+                    letterWrong -> wrongBg
+                    else -> optionBg
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = d(64f))
+                        .clip(RoundedCornerShape(d(16f)))
+                        .background(bg)
+                        .padding(horizontal = d(16f), vertical = d(14f))
+                        .then(if (elim) Modifier.graphicsLayer { alpha = 0.45f } else Modifier),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(d(12f)),
+                ) {
+                    Text(
+                        ('A' + index).toString(),
+                        color = when {
+                            letterCorrect -> Color(0xFF10B981)
+                            letterWrong -> Color(0xFFEF4444)
+                            else -> ink
+                        },
+                        fontFamily = semi,
+                        fontSize = spx(15f),
+                    )
+                    Text(
+                        PracticeRules.displayOption(option.text, snap.pointTitle),
+                        color = when {
+                            letterCorrect -> Color(0xFF10B981)
+                            letterWrong -> Color(0xFFEF4444)
+                            else -> ink
+                        },
+                        fontFamily = regular,
+                        fontSize = spx(14f),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun QuestionPage(
     trail: String,
@@ -917,7 +1136,9 @@ private fun QuestionPage(
     answeredCount: Int,
     flipDir: Int,
     flipTick: Int,
+    coverUnder: PracticeCoverSnap?,
     reduceMotion: Boolean,
+    onCoverSettled: () -> Unit,
     onClose: () -> Unit,
     onToggle: (String) -> Unit,
     onAdvance: () -> Unit,
@@ -937,10 +1158,12 @@ private fun QuestionPage(
         LaunchedEffect(flipTick, reduceMotion) {
             if (flipTick == 0) {
                 flipProgress = 1f
+                onCoverSettled()
                 return@LaunchedEffect
             }
             if (reduceMotion) {
                 flipProgress = 1f
+                onCoverSettled()
                 return@LaunchedEffect
             }
             flipProgress = 0f
@@ -950,6 +1173,7 @@ private fun QuestionPage(
                 flipProgress = step / steps.toFloat()
             }
             flipProgress = 1f
+            onCoverSettled()
         }
         val enterAngle = if (flipDir < 0) 135f else 45f
         val flipRotation = enterAngle + (90f - enterAngle) * flipProgress
@@ -999,6 +1223,18 @@ val typeLabel = when {
                 Modifier.verticalScroll(rememberScrollState()).padding(horizontal = d(20f), vertical = if (hinted) d(4f) else d(14f)),
             ) {
                 val cardShape = RoundedCornerShape(d(24f))
+                val under = coverUnder
+                val showCover = under != null && flipProgress < 1f && flipTick > 0 && !reduceMotion
+                Box(Modifier.fillMaxWidth()) {
+                if (showCover && under != null) {
+                    PracticeQuestionCoverFace(
+                        snap = under,
+                        scale = scale,
+                        d = { d(it) },
+                        spx = { spx(it) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -1136,6 +1372,7 @@ val typeLabel = when {
                     }
                 }
                 }
+                } // Box cover
             }
             }
             Row(

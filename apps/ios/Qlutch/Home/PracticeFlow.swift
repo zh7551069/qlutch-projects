@@ -498,6 +498,12 @@ struct PracticeFlow: View {
     @State private var cardFlipDir = 0
     @State private var cardFlipTick = 0
     @State private var flipProgress: CGFloat = 1
+    @State private var coverUnderCard: PracticeSessionCard? = nil
+    @State private var coverUnderHint: String? = nil
+    @State private var coverUnderShowOptions = false
+    @State private var coverUnderBrowsing = false
+    @State private var coverUnderJudged: PracticeAnswerResponse? = nil
+    @State private var coverUnderEliminated: Set<String> = []
     @State private var lastXpDelta = 0
     @State private var lastCoinsDelta = 0
     @State private var lastStreakDayCount: Int? = nil
@@ -635,6 +641,104 @@ struct PracticeFlow: View {
         }.padding(16)
     }
 
+    private func captureCoverUnder(from card: PracticeSessionCard, browsingNow: Bool, showOptionsNow: Bool) {
+        if reduceMotion {
+            coverUnderCard = nil
+            return
+        }
+        coverUnderCard = card
+        coverUnderHint = hints[card.card_id]
+        coverUnderShowOptions = showOptionsNow || browsingNow
+        coverUnderBrowsing = browsingNow
+        coverUnderJudged = judged?.card_id == card.card_id ? judged : nil
+        coverUnderEliminated = eliminated[card.card_id] ?? []
+    }
+
+    private func clearCoverUnder() {
+        coverUnderCard = nil
+        coverUnderHint = nil
+        coverUnderJudged = nil
+        coverUnderEliminated = []
+    }
+
+    @ViewBuilder private func questionCoverFace(
+        card: PracticeSessionCard,
+        hint: String?,
+        showOptions: Bool,
+        browsing: Bool,
+        judged: PracticeAnswerResponse?,
+        eliminated: Set<String>,
+        scale: CGFloat
+    ) -> some View {
+        let typeLabel: String = {
+            if card.type == PracticeCardTypeMultipleChoice { return "多选题" }
+            if let label = card.type_label, !label.isEmpty { return label }
+            if card.type == PracticeCardTypeTrueFalse { return "判断题" }
+            return "单选"
+        }()
+        let hinted = !(hint ?? "").isEmpty
+        let shownVerdicts = judged?.card_id == card.card_id ? (judged?.option_verdicts ?? []) : (card.option_verdicts ?? [])
+        let badge: String = {
+            if browsing { return "翻看" }
+            if !showOptions { return "阅题" }
+            if judged?.card_id == card.card_id && judged?.correct == false { return "重做" }
+            return "新题"
+        }()
+        VStack(alignment: .leading, spacing: (hinted ? 4 : 12) * scale) {
+            HStack {
+                Text(badge).foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
+                Spacer()
+                Text(typeLabel).font(qlutchFont("NotoSansSC-SemiBold", 12 * scale)).padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(Color(red: 228/255, green: 222/255, blue: 1), in: Capsule())
+            }
+            Text(PracticeRules.trail(nodes, nodeId: card.node_id)).foregroundStyle(Color(red: 146/255, green: 152/255, blue: 188/255))
+            Text(PracticeRules.displayStem(card.stem, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
+            if let hint, !hint.isEmpty { Text(hint).foregroundStyle(.secondary) }
+            if !showOptions && !browsing {
+                VStack(spacing: 0) {
+                    VStack(spacing: 14 * scale) {
+                        RecallThinkMark(scale: scale)
+                        Text(PracticeRules.recallHint).font(qlutchFont("NotoSansSC-Regular", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                    }
+                    .padding(.horizontal, 24 * scale).padding(.top, 24 * scale).padding(.bottom, 8 * scale)
+                    Text(PracticeRules.showOptions)
+                        .font(qlutchFont("NotoSansSC-Bold", 16 * scale))
+                        .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                        .frame(maxWidth: .infinity).frame(height: 56 * scale)
+                }
+                .frame(maxWidth: .infinity)
+                .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * scale))
+                .overlay(RoundedRectangle(cornerRadius: 24 * scale).stroke(Color(red: 228/255, green: 232/255, blue: 245/255), lineWidth: 1 * scale))
+            } else {
+                ForEach(Array(card.options.enumerated()), id: \.element.option_id) { index, option in
+                    let verdict = shownVerdicts.first(where: { $0.option_id == option.option_id })
+                    let elim = eliminated.contains(option.option_id)
+                    let letterCorrect = verdict?.is_correct == true && (verdict?.selected == true || judged?.action == PracticeAnswerActionReveal)
+                    let letterWrong = verdict?.selected == true && verdict?.is_correct == false
+                    HStack(alignment: .center, spacing: 12 * scale) {
+                        Text(String(UnicodeScalar(65 + index)!))
+                            .font(qlutchFont("NotoSansSC-SemiBold", 15 * scale))
+                            .foregroundStyle(letterCorrect ? Color(red: 16/255, green: 185/255, blue: 129/255) : letterWrong ? Color(red: 239/255, green: 68/255, blue: 68/255) : Color(red: 32/255, green: 36/255, blue: 74/255))
+                        Text(PracticeRules.displayOption(option.text, pointTitle: nodeTitle))
+                            .font(qlutchFont("NotoSansSC-Regular", 14 * scale))
+                            .foregroundStyle(letterCorrect ? Color(red: 16/255, green: 185/255, blue: 129/255) : letterWrong ? Color(red: 239/255, green: 68/255, blue: 68/255) : Color(red: 32/255, green: 36/255, blue: 74/255))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, 16 * scale)
+                    .padding(.vertical, 14 * scale)
+                    .frame(maxWidth: .infinity, minHeight: 64 * scale, alignment: .leading)
+                    .background(optionColor(option.option_id, verdict, elim), in: RoundedRectangle(cornerRadius: 16 * scale))
+                    .opacity(elim ? 0.45 : 1)
+                }
+            }
+        }
+        .padding(16 * scale)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * scale))
+        .shadow(color: Color(red: 32/255, green: 36/255, blue: 74/255).opacity(0.06), radius: 12 * scale, x: 0, y: 8 * scale)
+    }
+
     @ViewBuilder private func questionPage(scale: CGFloat) -> some View {
         if let session, session.cards.indices.contains(browseIndex ?? cardIndex) {
             let displayIndex = browseIndex ?? cardIndex
@@ -683,6 +787,18 @@ struct PracticeFlow: View {
                 }
                 .padding(.horizontal, 24 * scale)
                 ScrollView {
+                    ZStack(alignment: .top) {
+                    if let under = coverUnderCard, flipProgress < 1, !reduceMotion {
+                        questionCoverFace(
+                            card: under,
+                            hint: coverUnderHint,
+                            showOptions: coverUnderShowOptions,
+                            browsing: coverUnderBrowsing,
+                            judged: coverUnderJudged,
+                            eliminated: coverUnderEliminated,
+                            scale: scale
+                        )
+                    }
                     VStack(alignment: .leading, spacing: (hinted ? 4 : 12) * scale) {
                         HStack {
                             Text(badgeText(card)).foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
@@ -768,16 +884,26 @@ struct PracticeFlow: View {
                     .padding(.horizontal, 20 * scale)
                     .padding(.vertical, (hinted ? 4 : 14) * scale)
                     .onChange(of: cardFlipTick) { _, _ in
-                        flipProgress = 0
-                        withAnimation(.easeOut(duration: reduceMotion ? 0.01 : 0.42)) {
+                        if reduceMotion {
                             flipProgress = 1
+                            clearCoverUnder()
+                        } else {
+                            flipProgress = 0
+                            withAnimation(.easeOut(duration: 0.42)) {
+                                flipProgress = 1
+                            }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
+                                clearCoverUnder()
+                            }
                         }
                     }
+                    } // ZStack cover
                 }
                 HStack(spacing: 12 * scale) {
                     softNav("上一题", enabled: displayIndex > 0, scale: scale, leading: true) {
                         let idx = displayIndex - 1
                         if idx >= 0 {
+                            captureCoverUnder(from: card, browsingNow: browsing, showOptionsNow: showOptions)
                             cardFlipDir = -1
                             cardFlipTick += 1
                             browseIndex = idx
@@ -789,10 +915,12 @@ struct PracticeFlow: View {
                         } else {
                             let idx = displayIndex + 1
                             if idx == answerCursor {
+                                captureCoverUnder(from: card, browsingNow: browsing, showOptionsNow: showOptions)
                                 cardFlipDir = 1
                                 cardFlipTick += 1
                                 browseIndex = nil
                             } else if idx < session.cards.count {
+                                captureCoverUnder(from: card, browsingNow: browsing, showOptionsNow: showOptions)
                                 cardFlipDir = 1
                                 cardFlipTick += 1
                                 browseIndex = idx
@@ -1421,6 +1549,7 @@ struct PracticeFlow: View {
                 }
                 let nextId = answer.current_card_id
                 let nextIndex = session.cards.firstIndex { $0.card_id == nextId } ?? min(cardIndex + 1, session.cards.count - 1)
+                captureCoverUnder(from: card, browsingNow: false, showOptionsNow: showOptions)
                 cardFlipDir = 1
                 cardFlipTick += 1
                 cardIndex = nextIndex
@@ -1454,6 +1583,7 @@ struct PracticeFlow: View {
             } else {
                 let nextId = answer.current_card_id
                 let nextIndex = session.cards.firstIndex { $0.card_id == nextId } ?? min(cardIndex + 1, session.cards.count - 1)
+                captureCoverUnder(from: card, browsingNow: false, showOptionsNow: showOptions)
                 cardFlipDir = 1
                 cardFlipTick += 1
                 cardIndex = nextIndex

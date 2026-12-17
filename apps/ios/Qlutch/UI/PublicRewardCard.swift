@@ -93,7 +93,8 @@ struct PublicRewardCardOverlay: View {
                             Text(spec.headerTitle)
                                 .font(qlutchFont("NotoSansSC-SemiBold", 18 * scale))
                                 .foregroundStyle(Color(red: 17/255, green: 24/255, blue: 39/255))
-                                .frame(width: 318 * scale, height: 44 * scale)
+                                .multilineTextAlignment(.center)
+                                .frame(width: 318 * scale, height: 44 * scale, alignment: .center)
                         }
                     }
                     PublicRewardCardBody(
