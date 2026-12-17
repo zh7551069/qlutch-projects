@@ -258,7 +258,36 @@ func buildPracticeCard(packID, nodeID, title, clause string, index int, kind str
 		}
 		card.CorrectIDs = []string{"a"}
 	}
+	for i := range card.Options {
+		card.Options[i].Text = displayOptionText(card.Options[i].Text, title)
+	}
 	return card
+}
+
+// displayOptionText 去掉选项里重复的知识点名和包着它的引号。判断题的「正确」「错误」不动。
+func displayOptionText(text, title string) string {
+	raw := strings.TrimSpace(text)
+	if raw == "正确" || raw == "错误" {
+		return raw
+	}
+	title = strings.TrimSpace(title)
+	if title == "" || !strings.Contains(raw, title) {
+		return raw
+	}
+	next := raw
+	for _, pair := range [][2]string{{"「", "」"}, {"“", "”"}, {"\"", "\""}, {"'", "'"}} {
+		next = strings.ReplaceAll(next, pair[0]+title+pair[1], "")
+	}
+	next = strings.ReplaceAll(next, title, "")
+	for _, empty := range []string{"「」", "“”", "\"\"", "''"} {
+		next = strings.ReplaceAll(next, empty, "")
+	}
+	next = strings.Join(strings.Fields(next), "")
+	next = strings.Trim(next, " 、，,；;：:·")
+	if next == "" {
+		return raw
+	}
+	return next
 }
 
 func practiceHintText(card practiceCard) string {

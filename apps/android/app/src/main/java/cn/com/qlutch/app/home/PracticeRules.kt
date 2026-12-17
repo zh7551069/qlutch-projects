@@ -103,6 +103,23 @@ internal object PracticeRules {
         return SolutionLayout(paragraphs, points, turns)
     }
 
+    /** 已存选项把知识点名写进了正文。展示时拿掉名称和包着它的引号，判断句留下。判题仍用 option id。 */
+    fun displayOption(text: String, pointTitle: String): String {
+        val raw = text.trim()
+        if (raw == "正确" || raw == "错误") return raw
+        val title = pointTitle.trim()
+        if (title.isEmpty() || !raw.contains(title)) return raw
+        var next = raw
+        listOf("「" to "」", "“" to "”", "\"" to "\"", "'" to "'").forEach { (open, close) ->
+            next = next.replace(open + title + close, "")
+        }
+        next = next.replace(title, "")
+        listOf("「」", "“”", "\"\"", "''").forEach { next = next.replace(it, "") }
+        next = next.replace(Regex("\\s+"), "")
+        next = next.trim { it.isWhitespace() || it in "、，,；;：:·" }
+        return next.ifEmpty { raw }
+    }
+
     fun elapsedLabel(ms: Long): String {
         val seconds = (ms / 1000L).coerceAtLeast(0L)
         return "%d:%02d".format(seconds / 60L, seconds % 60L)

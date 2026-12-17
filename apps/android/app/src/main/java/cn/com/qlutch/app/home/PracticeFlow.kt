@@ -177,7 +177,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
         opened.cards.forEach { card ->
             val prior = card.selected_option_ids.orEmpty()
             if (prior.isNotEmpty() || card.correct != null) {
-                rows = upsertAnswered(rows, card, prior, card.correct_option_ids)
+                rows = upsertAnswered(rows, card, prior, card.correct_option_ids, nodes.firstOrNull { it.id == opened.node_id }?.title.orEmpty())
             }
         }
         mutableStateOf(rows)
@@ -256,6 +256,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                 } else {
                     QuestionPage(
                         trail = current.ifBlank { PracticeRules.trail(nodes, live.node_id) },
+                        pointTitle = nodeTitle,
                         session = live,
                         card = card,
                         selected = selected,
@@ -311,6 +312,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                     card,
                                     answer.selected_option_ids.orEmpty(),
                                     answer.correct_option_ids,
+                                    nodeTitle,
                                 )
                                 elapsed = PracticeRules.mergeActiveElapsed(elapsed, answer.elapsed_ms)
                                 lastXpDelta = answer.experience_delta.toInt()
@@ -452,6 +454,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                     card,
                                     answer.selected_option_ids.orEmpty(),
                                     answer.correct_option_ids,
+                                    nodeTitle,
                                 )
                                 syncTopBar(live, answer)
                                 PracticeSound.play(context, "wrong")
@@ -702,6 +705,7 @@ private fun android.content.Context.findActivity(): android.app.Activity? {
 @Composable
 private fun QuestionPage(
     trail: String,
+    pointTitle: String,
     session: PracticeSession,
     card: PracticeSessionCard,
     selected: Set<String>,
@@ -772,9 +776,10 @@ private fun QuestionPage(
                 Text(if (xpDelta >= 0) "+$xpDelta" else "$xpDelta", color = ink, fontFamily = semi, fontSize = spx(13f))
                 Text(PracticeRules.EXPERIENCE, color = ink, fontFamily = regular, fontSize = spx(13f))
             }
+            val hinted = !hint.isNullOrBlank()
             Column(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
             Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = d(20f), vertical = d(14f)),
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = d(20f), vertical = if (hinted) d(4f) else d(14f)),
             ) {
                 val cardShape = RoundedCornerShape(d(24f))
                 Column(
@@ -793,7 +798,7 @@ private fun QuestionPage(
                         .clip(cardShape)
                         .background(Color.White)
                         .padding(d(16f)),
-                    verticalArrangement = Arrangement.spacedBy(d(12f)),
+                    verticalArrangement = Arrangement.spacedBy(if (hinted) d(4f) else d(12f)),
                 ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                     val badge = when {
@@ -876,7 +881,7 @@ private fun QuestionPage(
                                 fontSize = spx(15f),
                             )
                             Text(
-                                option.text,
+                                PracticeRules.displayOption(option.text, pointTitle),
                                 color = when {
                                     letterCorrect -> Color(0xFF10B981)
                                     letterWrong -> Color(0xFFEF4444)
@@ -897,7 +902,7 @@ private fun QuestionPage(
                     }
                 }
                 if (!browsing && showOptions) {
-                    Column(Modifier.fillMaxWidth().padding(top = d(4f)), verticalArrangement = Arrangement.spacedBy(d(10f))) {
+                    Column(Modifier.fillMaxWidth().padding(top = if (hinted) 0.dp else d(4f)), verticalArrangement = Arrangement.spacedBy(if (hinted) d(6f) else d(10f))) {
                         Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
                             Tool("提示", scale, Modifier.weight(1f), icons.key, onHint)
                             Tool("答案", scale, Modifier.weight(1f), icons.answer, onReveal)
@@ -912,7 +917,7 @@ private fun QuestionPage(
             }
             }
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = d(24f), vertical = d(16f)),
+                Modifier.fillMaxWidth().padding(horizontal = d(24f), vertical = if (hinted) d(8f) else d(16f)),
                 horizontalArrangement = Arrangement.spacedBy(d(12f)),
             ) {
                 SoftNav("上一题", enabled = canBrowsePrev, scale = scale, leading = true, modifier = Modifier.weight(1f), onClick = onBrowsePrev)
@@ -927,16 +932,16 @@ private fun QuestionPage(
     }
 }
 
-private fun answerLabelFor(card: PracticeSessionCard, selectedIds: Collection<String>, correctIds: Collection<String>? = null): String {
+private fun answerLabelFor(card: PracticeSessionCard, selectedIds: Collection<String>, correctIds: Collection<String>? = null, pointTitle: String = ""): String {
     val ids = selectedIds.toList().ifEmpty { correctIds.orEmpty().toList() }
-    return card.options.filter { it.option_id in ids }.joinToString(" · ") { it.text }
+    return card.options.filter { it.option_id in ids }.joinToString(" · ") { PracticeRules.displayOption(it.text, pointTitle) }
 }
 
-private fun upsertAnswered(rows: List<AnsweredPracticeRow>, card: PracticeSessionCard, selectedIds: Collection<String>, correctIds: Collection<String>? = null): List<AnsweredPracticeRow> {
+private fun upsertAnswered(rows: List<AnsweredPracticeRow>, card: PracticeSessionCard, selectedIds: Collection<String>, correctIds: Collection<String>? = null, pointTitle: String = ""): List<AnsweredPracticeRow> {
     val row = AnsweredPracticeRow(
         cardId = card.card_id,
         stem = card.stem,
-        answerText = answerLabelFor(card, selectedIds, correctIds),
+        answerText = answerLabelFor(card, selectedIds, correctIds, pointTitle),
     )
     return rows.filterNot { it.cardId == card.card_id } + row
 }
@@ -1082,9 +1087,6 @@ private fun SolutionPage(
     val askFocus = remember { FocusRequester() }
     LaunchedEffect(asking) {
         if (asking) askFocus.requestFocus()
-    }
-    LaunchedEffect(asking, freshTurns.size, solutionScroll.maxValue) {
-        if (asking || freshTurns.isNotEmpty()) solutionScroll.animateScrollTo(solutionScroll.maxValue)
     }
     fun sendDraft() {
         val question = draft.trim()
@@ -1241,11 +1243,13 @@ private fun SolutionPage(
                     }
                 }
             }
-            Box(
-                Modifier.fillMaxWidth().padding(horizontal = d(20f), vertical = d(16f)).height(d(52f)).clip(RoundedCornerShape(d(18f))).background(brand).clickable(onClick = onBack),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(PracticeRules.CONTINUE, color = Color.White, fontFamily = semi, fontSize = spx(16f))
+            if (!asking) {
+                Box(
+                    Modifier.fillMaxWidth().padding(horizontal = d(20f), vertical = d(16f)).height(d(52f)).clip(RoundedCornerShape(d(18f))).background(brand).clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(PracticeRules.CONTINUE, color = Color.White, fontFamily = semi, fontSize = spx(16f))
+                }
             }
         }
     }

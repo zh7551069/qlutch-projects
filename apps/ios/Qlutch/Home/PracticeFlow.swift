@@ -93,6 +93,25 @@ enum PracticeRules {
         default: return state
         }
     }
+    /// 已存选项把知识点名写进了正文。展示时拿掉名称和包着它的引号，判断句留下。判题仍用 option id。
+    static func displayOption(_ text: String, pointTitle: String) -> String {
+        let raw = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if raw == "正确" || raw == "错误" { return raw }
+        let title = pointTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if title.isEmpty || !raw.contains(title) { return raw }
+        var next = raw
+        for pair in [("「", "」"), ("“", "”"), ("\"", "\""), ("'", "'")] {
+            next = next.replacingOccurrences(of: pair.0 + title + pair.1, with: "")
+        }
+        next = next.replacingOccurrences(of: title, with: "")
+        for empty in ["「」", "“”", "\"\"", "''"] {
+            next = next.replacingOccurrences(of: empty, with: "")
+        }
+        next = next.replacingOccurrences(of: "\\s+", with: "", options: .regularExpression)
+        next = next.trimmingCharacters(in: CharacterSet(charactersIn: " 、，,；;：:·"))
+        return next.isEmpty ? raw : next
+    }
+
     static func trail(_ nodes: [PackNodeView], nodeId: String) -> String {
         guard let point = nodes.first(where: { $0.id == nodeId }) else { return "" }
         let chapter = nodes.first { $0.id == point.parentId }
@@ -507,7 +526,8 @@ struct PracticeFlow: View {
                 return "单选"
             }()
             let stay = judged?.card_id == card.card_id && judged?.stay_on_card == true && !browsing
-            VStack(spacing: 10 * scale) {
+            let hinted = !(hints[card.card_id] ?? "").isEmpty
+            VStack(spacing: (hinted ? 6 : 10) * scale) {
                 ZStack {
                     HStack { back; Spacer() }
                     Text(PracticeRules.display).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
@@ -539,7 +559,7 @@ struct PracticeFlow: View {
                 }
                 .padding(.horizontal, 24 * scale)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 12 * scale) {
+                    VStack(alignment: .leading, spacing: (hinted ? 4 : 12) * scale) {
                         HStack {
                             Text(badgeText(card)).foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
                             Spacer()
@@ -580,7 +600,7 @@ struct PracticeFlow: View {
                                         Text(String(UnicodeScalar(65 + index)!))
                                             .font(qlutchFont("NotoSansSC-SemiBold", 15 * scale))
                                             .foregroundStyle(letterCorrect ? Color(red: 16/255, green: 185/255, blue: 129/255) : letterWrong ? Color(red: 239/255, green: 68/255, blue: 68/255) : Color(red: 32/255, green: 36/255, blue: 74/255))
-                                        Text(option.text)
+                                        Text(PracticeRules.displayOption(option.text, pointTitle: nodeTitle))
                                             .font(qlutchFont("NotoSansSC-Regular", 14 * scale))
                                             .foregroundStyle(letterCorrect ? Color(red: 16/255, green: 185/255, blue: 129/255) : letterWrong ? Color(red: 239/255, green: 68/255, blue: 68/255) : Color(red: 32/255, green: 36/255, blue: 74/255))
                                             .fixedSize(horizontal: false, vertical: true)
@@ -600,7 +620,7 @@ struct PracticeFlow: View {
                             }
                         }
                     if !browsing && showOptions {
-                        VStack(spacing: 10 * scale) {
+                        VStack(spacing: (hinted ? 6 : 10) * scale) {
                             HStack(spacing: 10 * scale) {
                                 tool(PracticeRules.hint, icon: icons.key, scale: scale) { Task { await askHint(session, card) } }
                                 tool(PracticeRules.answer, icon: icons.answer, scale: scale) { Task { await reveal(session, card) } }
@@ -612,7 +632,7 @@ struct PracticeFlow: View {
                                 }
                             }
                         }
-                        .padding(.top, 4 * scale)
+                        .padding(.top, hinted ? 0 : 4 * scale)
                     }
                     }
                     .padding(16 * scale)
@@ -620,7 +640,7 @@ struct PracticeFlow: View {
                     .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * scale))
                     .shadow(color: Color(red: 32/255, green: 36/255, blue: 74/255).opacity(0.06), radius: 12 * scale, x: 0, y: 8 * scale)
                     .padding(.horizontal, 20 * scale)
-                    .padding(.vertical, 14 * scale)
+                    .padding(.vertical, (hinted ? 4 : 14) * scale)
                 }
                 HStack(spacing: 12 * scale) {
                     softNav("上一题", enabled: displayIndex > 0, scale: scale, leading: true) {
@@ -652,7 +672,7 @@ struct PracticeFlow: View {
 
     private func answerLabel(for card: PracticeSessionCard, selectedIds: [String], correctIds: [String]?) -> String {
         let ids = selectedIds.isEmpty ? (correctIds ?? []) : selectedIds
-        return card.options.filter { ids.contains($0.option_id) }.map(\.text).joined(separator: " · ")
+        return card.options.filter { ids.contains($0.option_id) }.map { PracticeRules.displayOption($0.text, pointTitle: nodeTitle) }.joined(separator: " · ")
     }
 
     private func upsertAnswered(_ card: PracticeSessionCard, selectedIds: [String], correctIds: [String]?) {
@@ -802,7 +822,7 @@ struct PracticeFlow: View {
                     .background(Color(red: 255/255, green: 246/255, blue: 219/255), in: Capsule())
             }
             .frame(height: 40 * scale)
-            ScrollViewReader { proxy in
+            ScrollViewReader { _ in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12 * scale) {
                     HStack(spacing: 8 * scale) {
@@ -853,16 +873,6 @@ struct PracticeFlow: View {
                 .id("solution-body")
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .onChange(of: askingFollow) { _, open in
-                if open {
-                    DispatchQueue.main.async { proxy.scrollTo("solution-body", anchor: .bottom) }
-                }
-            }
-            .onChange(of: freshTurns.count) { _, count in
-                if count > 0 {
-                    DispatchQueue.main.async { proxy.scrollTo("solution-body", anchor: .bottom) }
-                }
-            }
             }
             VStack(spacing: 10 * scale) {
                         HStack(spacing: 10 * scale) {
@@ -907,14 +917,16 @@ struct PracticeFlow: View {
                 .frame(height: 48 * scale)
                 .padding(.horizontal, 16 * scale)
             }
-            Button(PracticeRules.continueTitle) {
-                phase = solutionFromResult ? .result : .question
-                solutionFromResult = false
+            if !askingFollow {
+                Button(PracticeRules.continueTitle) {
+                    phase = solutionFromResult ? .result : .question
+                    solutionFromResult = false
+                }
+                .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(.white)
+                .frame(maxWidth: .infinity).frame(height: 52 * scale)
+                .background(Color(red: 108/255, green: 92/255, blue: 231/255), in: RoundedRectangle(cornerRadius: 18 * scale))
+                .padding(.top, 16 * scale)
             }
-            .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(.white)
-            .frame(maxWidth: .infinity).frame(height: 52 * scale)
-            .background(Color(red: 108/255, green: 92/255, blue: 231/255), in: RoundedRectangle(cornerRadius: 18 * scale))
-            .padding(.top, 16 * scale)
         }
         .padding(.horizontal, 20 * scale)
         .background(Color(red: 246/255, green: 248/255, blue: 255/255))
