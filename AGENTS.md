@@ -1,5 +1,5 @@
 <!-- bmad:context -->
-<!-- Verified 2026-12-17 against 5f457c7250d6d86fb1beb41b773dc7b29b11d3ea. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
+<!-- Verified 2026-12-17 against a227b135fbc30f69c1b4c4e2a18b87b22ff696f7. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
 
 ## qlutch-projects
 
@@ -15,7 +15,7 @@ Qlutch 学习 App 的单仓，包含 Android、iOS、鸿蒙客户端，后管，
 ## Where things are
 
 - 改接口时先看 `docs/contracts/README.md`，再改 `packages/contracts/openapi.yaml`。
-- HTTP 路由在 `services/api/internal/server/server.go` 挂载，分别进入 `services/api/internal/identity/`、`knowledge/`、`home/`、`engage/`。改某个域的行为前先读该目录的 `doc.go`。
+- HTTP 路由在 `services/api/internal/server/server.go` 挂载，分别进入 `services/api/internal/identity/`、`knowledge/`、`home/`、`engage/`。改 identity、knowledge 或 engage 的行为前先读该目录的 `doc.go`。`home/` 没有 `doc.go`，包说明在 `services/api/internal/home/service.go` 开头的注释里。
 - 导入后的挖掘在 `services/api/importworker/importworker.go`，队列在 `services/worker/internal/queue/queue.go`。
 - 首页聚合在 `services/api/internal/home/`，首页读取知识包的部分在 `services/api/internal/knowledge/home_read.go`。
 - Android 与 iOS 的接口根在 `config/environments.json`，各端读取处是 `apps/android/app/src/main/java/cn/com/qlutch/app/ApiConfig.kt`、`apps/ios/Qlutch/ApiConfig.swift`、`apps/harmony/entry/src/main/ets/config/ApiConfig.ets`。
