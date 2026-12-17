@@ -198,6 +198,7 @@ internal fun ImportSheetHost(
                 onDismiss()
             }
             is ImportCommand.OpenAiChat -> {
+                if (shots.isEmpty()) return@onCommand
                 val paths = shots.take(5).mapIndexedNotNull { index, shot ->
                     runCatching {
                         val file = java.io.File(context.cacheDir, "ai-chat-shot-$index.jpg")
@@ -859,7 +860,9 @@ private class SheetBridge(entry: ImportEntry, packs: List<KnownPack>) {
         var bytes = loaded.bytes
         var type = loaded.type
         var previewBmp = loaded.preview
-        if (source == ImportSheetLogic.SOURCE_CAMERA || type.startsWith("image/")) {
+        val photo = source == ImportSheetLogic.SOURCE_CAMERA || type.startsWith("image/") ||
+            loaded.preview != null || looksLikeImage(bytes)
+        if (photo) {
             if (!PhotoQualityCompressor.canAddShot(shots.size)) return
             val gate = PhotoQualityCompressor.compressOrReject(bytes)
             if (!gate.ok) {
@@ -877,13 +880,13 @@ private class SheetBridge(entry: ImportEntry, packs: List<KnownPack>) {
         payloadName = loaded.name
         preview = previewBmp
         val image = previewBmp
-        if (image != null) {
+        if (photo && image != null) {
             shotSerial += 1
             shots = shots + ImportShot(shotSerial, bytes, type, loaded.name, source, image)
         } else {
             shots = emptyList()
         }
-        dispatch(ImportEvent.Picked(source))
+        dispatch(ImportEvent.Picked(source, photo))
     }
 
     fun removeShot(id: Int) {
@@ -974,7 +977,13 @@ private fun looksLikeImage(bytes: ByteArray): Boolean {
     if (bytes.size < 4) return false
     val jpeg = bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte()
     val png = bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte()
-    return jpeg || png
+    if (jpeg || png) return true
+    fun ascii(at: Int, s: String) = bytes.size >= at + s.length && s.indices.all { bytes[at + it] == s[it].code.toByte() }
+    val gif = ascii(0, "GIF8")
+    val webp = ascii(0, "RIFF") && ascii(8, "WEBP")
+    val bmp = bytes[0] == 'B'.code.toByte() && bytes[1] == 'M'.code.toByte()
+    val heif = ascii(4, "ftyp") && listOf("heic", "heix", "hevc", "mif1", "msf1").any { ascii(8, it) }
+    return gif || webp || bmp || heif
 }
 
 private fun decodePreview(bytes: ByteArray): ImageBitmap? {

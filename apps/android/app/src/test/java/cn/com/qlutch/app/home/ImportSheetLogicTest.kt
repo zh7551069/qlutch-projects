@@ -214,4 +214,33 @@ class ImportSheetLogicTest {
     private fun id(entry: ImportEntry) = ImportSheetLogic.frameId(ImportSheetLogic.start(entry))
 
     private fun stateOf(frame: ImportFrame) = ImportState(presented = true, frame = frame)
+
+    @Test
+    fun nonImageFileFromPhotoMenuKeepsOldUploadPathAndImageFileStaysOnPhotoPath() {
+        val menu = ImportSheetLogic.start(ImportEntry.Photo)
+        // PDF / non-image chosen via 从文件选择: continue submits on the old upload path, not AI chat.
+        val pdf = ImportSheetLogic.reduce(menu, ImportEvent.Picked(ImportSheetLogic.SOURCE_FILE, photo = false)).first
+        assertEquals(ImportFrame.PhotoReady, pdf.frame)
+        assertFalse(pdf.photoChannel)
+        val pdfContinue = ImportSheetLogic.reduce(pdf, ImportEvent.Continue)
+        assertEquals(ImportCommand.Submit(ImportSheetLogic.SOURCE_FILE), pdfContinue.second)
+        assertEquals(ImportFrame.PhotoUploading, pdfContinue.first.frame)
+        assertTrue(pdfContinue.first.presented)
+        // Upload success still opens mining (old path).
+        val done = ImportSheetLogic.reduce(pdfContinue.first, ImportEvent.Finished(true, "job-1", "pack-1", "mat-1"))
+        assertTrue(done.second is ImportCommand.OpenMining)
+
+        // Image chosen via 从文件选择 is 选图: photo path into AI chat.
+        val image = ImportSheetLogic.reduce(menu, ImportEvent.Picked(ImportSheetLogic.SOURCE_FILE, photo = true)).first
+        assertTrue(image.photoChannel)
+        assertTrue(ImportSheetLogic.reduce(image, ImportEvent.Continue).second is ImportCommand.OpenAiChat)
+
+        // Camera shots are always the photo channel.
+        val camera = ImportSheetLogic.reduce(menu, ImportEvent.Picked(ImportSheetLogic.SOURCE_CAMERA)).first
+        assertTrue(ImportSheetLogic.reduce(camera, ImportEvent.Continue).second is ImportCommand.OpenAiChat)
+
+        // After a non-image file, a later camera shot returns to the photo channel.
+        val again = ImportSheetLogic.reduce(pdf, ImportEvent.Picked(ImportSheetLogic.SOURCE_CAMERA)).first
+        assertTrue(ImportSheetLogic.reduce(again, ImportEvent.Continue).second is ImportCommand.OpenAiChat)
+    }
 }

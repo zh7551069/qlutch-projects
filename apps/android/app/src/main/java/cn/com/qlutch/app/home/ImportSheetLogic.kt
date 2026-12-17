@@ -29,6 +29,8 @@ internal data class ImportState(
     val slots: Set<SampleSlot> = SampleSlot.entries.toSet(),
     val hasPick: Boolean = false,
     val pickSource: String = "",
+    /** False when the photo-menu file pick is a non-image file (PDF etc.); continue then keeps the old upload/mining path. */
+    val photoChannel: Boolean = true,
     val note: String = "",
     val videoLink: String = "",
     val packQuery: String = "",
@@ -51,7 +53,7 @@ internal sealed class ImportEvent {
     data object Shutter : ImportEvent()
     data object Album : ImportEvent()
     data object File : ImportEvent()
-    data class Picked(val source: String) : ImportEvent()
+    data class Picked(val source: String, val photo: Boolean = true) : ImportEvent()
     data class Focus(val source: String) : ImportEvent()
     data class CloseSlot(val slot: SampleSlot) : ImportEvent()
     data object Continue : ImportEvent()
@@ -235,7 +237,7 @@ internal object ImportSheetLogic {
             ImportEvent.Album -> if (state.menu) state.copy(menu = false) to ImportCommand.PickAlbum else state to null
             ImportEvent.File -> if (state.menu || state.pendingFile) state.copy(menu = false) to ImportCommand.PickFile else state to null
             ImportEvent.PickCancelled -> onPickCancelled(state)
-            is ImportEvent.Picked -> onPicked(state, event.source)
+            is ImportEvent.Picked -> onPicked(state, event.source, event.photo)
             is ImportEvent.Focus -> onFocus(state, event.source)
             is ImportEvent.CloseSlot -> onCloseSlot(state, event.slot)
             ImportEvent.Continue -> onContinue(state)
@@ -286,7 +288,7 @@ internal object ImportSheetLogic {
         return state.copy(pickSource = source) to null
     }
 
-    private fun onPicked(state: ImportState, source: String): Pair<ImportState, ImportCommand?> {
+    private fun onPicked(state: ImportState, source: String, photo: Boolean): Pair<ImportState, ImportCommand?> {
         if (source != SOURCE_CAMERA && source != SOURCE_FILE) return state to ImportCommand.ToastClosed
         return state.copy(
             frame = ImportFrame.PhotoReady,
@@ -294,6 +296,7 @@ internal object ImportSheetLogic {
             pendingFile = false,
             hasPick = true,
             pickSource = source,
+            photoChannel = source == SOURCE_CAMERA || photo,
             slots = SampleSlot.entries.toSet(),
             busy = false,
         ) to null
@@ -336,6 +339,10 @@ internal object ImportSheetLogic {
                 if (!state.hasPick || state.slots.isEmpty()) return state to null
                 if (state.pickSource != SOURCE_CAMERA && state.pickSource != SOURCE_FILE) {
                     return state to ImportCommand.ToastClosed
+                }
+                if (!state.photoChannel && state.pickSource == SOURCE_FILE) {
+                    // Non-image file from the photo menu: old upload + mining path, never AI chat.
+                    return state.copy(frame = ImportFrame.PhotoUploading, busy = true, menu = false) to ImportCommand.Submit(SOURCE_FILE)
                 }
                 state.copy(presented = false, busy = false, menu = false) to ImportCommand.OpenAiChat
             }

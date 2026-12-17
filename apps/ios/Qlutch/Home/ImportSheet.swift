@@ -43,7 +43,7 @@ enum ImportEvent {
     case shutter
     case album
     case file
-    case picked(String)
+    case picked(String, Bool)
     case focus(String)
     case closeSlot(SampleSlot)
     case continueTap
@@ -67,6 +67,8 @@ struct ImportState: Equatable {
     var slots: Set<SampleSlot> = Set(SampleSlot.allCases)
     var hasPick = false
     var pickSource = ""
+    /// False when the photo-menu file pick is a non-image file (PDF etc.); continue keeps the old upload/mining path.
+    var photoChannel = true
     var note = ""
     var videoLink = ""
     var packQuery = ""
@@ -211,7 +213,7 @@ enum ImportSheetLogic {
             var closed = state
             closed.menu = false
             return (closed, nil)
-        case .picked(let source):
+        case .picked(let source, let photo):
             guard source == sourceCamera || source == sourceFile else { return (state, .toastClosed) }
             var next = state
             next.frame = .photoReady
@@ -219,6 +221,7 @@ enum ImportSheetLogic {
             next.pendingFile = false
             next.hasPick = true
             next.pickSource = source
+            next.photoChannel = source == ImportSheetLogic.sourceCamera || photo
             next.slots = Set(SampleSlot.allCases)
             next.busy = false
             return (next, nil)
@@ -345,6 +348,14 @@ enum ImportSheetLogic {
         case .photoReady:
             guard state.hasPick, !state.slots.isEmpty else { return (state, nil) }
             guard state.pickSource == sourceCamera || state.pickSource == sourceFile else { return (state, .toastClosed) }
+            if !state.photoChannel && state.pickSource == sourceFile {
+                // Non-image file from the photo menu: old upload + mining path, never AI chat.
+                var old = state
+                old.frame = .photoUploading
+                old.busy = true
+                old.menu = false
+                return (old, .submit(sourceFile))
+            }
             var next = state
             next.presented = false
             next.busy = false
@@ -929,6 +940,7 @@ struct ImportSheetHost: View {
             TopToastCenter.shared.showCapsule(ImportSheetLogic.toastFailed)
             onToast(ImportSheetLogic.toastFailed)
         case .openAiChat:
+            guard !shots.isEmpty else { return }
             let urls: [URL] = shots.prefix(5).compactMap { shot in
                 let url = FileManager.default.temporaryDirectory.appendingPathComponent("ai-chat-shot-\(shot.id).jpg")
                 do { try shot.data.write(to: url); return url } catch { return nil }
@@ -947,7 +959,8 @@ struct ImportSheetHost: View {
         guard !data.isEmpty else { return }
         var bytes = data
         var contentType = type
-        if source == ImportSheetLogic.sourceCamera || type.hasPrefix("image/") {
+        let photo = source == ImportSheetLogic.sourceCamera || type.hasPrefix("image/") || UIImage(data: data) != nil
+        if photo {
             guard PhotoQualityCompressor.canAddShot(currentCount: shots.count) else { return }
             let gate = PhotoQualityCompressor.compressOrReject(data)
             guard gate.ok else {
@@ -964,13 +977,13 @@ struct ImportSheetHost: View {
         payloadName = name
         let image = UIImage(data: bytes)
         preview = image
-        if let image {
+        if photo, let image {
             shotSerial += 1
             shots.append(ImportShot(id: shotSerial, data: bytes, type: contentType, name: name, source: source, image: image))
         } else {
             shots = []
         }
-        dispatch(.picked(source))
+        dispatch(.picked(source, photo))
     }
 
     private func removeShot(_ id: Int) {
