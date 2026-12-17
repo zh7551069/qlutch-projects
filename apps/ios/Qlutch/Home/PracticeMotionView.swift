@@ -52,7 +52,8 @@ struct PracticeMotionOverlay: View {
 
     private func play() async {
         guard let kind else { return }
-        let loaded = (1...25).compactMap { i -> UIImage? in
+        let last = kind == .success ? 50 : 25
+        let loaded = (1...last).compactMap { i -> UIImage? in
             let name = String(format: "f-%02d", i)
             guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: kind.folder) else { return nil }
             return UIImage(contentsOfFile: url.path)

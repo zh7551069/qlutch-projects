@@ -87,7 +87,8 @@ internal fun PracticeMotionOverlay(
 }
 
 private fun loadMotionFrames(context: Context, folder: String): List<androidx.compose.ui.graphics.ImageBitmap> {
-    val names = (1..25).map { "f-%02d.png".format(it) }
+    val last = if (folder.endsWith("/success")) 50 else 25
+    val names = (1..last).map { "f-%02d.png".format(it) }
     return names.mapNotNull { name ->
         runCatching {
             context.assets.open("$folder/$name").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
