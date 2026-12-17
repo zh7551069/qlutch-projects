@@ -1409,6 +1409,16 @@ struct PracticeFlow: View {
             phase = .solution
         }
     }
+
+    private func ask(_ question: String) async {
+        guard !question.isEmpty, let session else { return }
+        switch await PracticeRemote.followup(accessToken: accessToken, sessionId: session.session_id, cardId: solutionCard, question: question) {
+        case .failure(let message): pending = message
+        case .success(let value): solutionText = value.body
+        }
+    }
+}
+
 private struct PracticeIconBag {
     var key: UIImage?
     var redHeart: UIImage?
