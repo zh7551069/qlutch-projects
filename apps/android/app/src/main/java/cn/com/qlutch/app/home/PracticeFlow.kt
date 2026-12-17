@@ -1409,9 +1409,20 @@ private fun ResultAccuracyRing(
     var rotationY by remember { mutableFloatStateOf(0f) }
     var ringAlpha by remember { mutableFloatStateOf(1f) }
     var celebrationStarted by remember { mutableStateOf(false) }
+    // 全对时旋转到 180° 后，用紫底打勾图标接替立体进度环继续转完后半圈（同一角度、同一透明度）。
+    var showCheck by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val checkIcon = remember {
+        runCatching {
+            context.assets.open("practice/icons/purple-check.png").use { stream ->
+                BitmapFactory.decodeStream(stream)?.asImageBitmap()
+            }
+        }.getOrNull()
+    }
 
     LaunchedEffect(target, passed, reduceMotion) {
         celebrationStarted = false
+        showCheck = false
         rotationY = 0f
         ringAlpha = 1f
         if (reduceMotion) {
@@ -1434,6 +1445,7 @@ private fun ResultAccuracyRing(
             ringAlpha = (1f - t).coerceIn(0f, 1f)
             if (!celebrationStarted && rotationY >= 180f - 0.01f) {
                 celebrationStarted = true
+                showCheck = checkIcon != null
                 onStartSuccessCelebration()
             }
         }
@@ -1445,15 +1457,25 @@ private fun ResultAccuracyRing(
         }
     }
 
-    FacetedProgressRing(
-        size = size,
-        progress = shownProgress,
-        modifier = Modifier.graphicsLayer {
-            this.rotationY = rotationY
-            this.alpha = ringAlpha
-            cameraDistance = 12f * density.density
-        },
-    )
+    val spin = Modifier.graphicsLayer {
+        this.rotationY = rotationY
+        this.alpha = ringAlpha
+        cameraDistance = 12f * density.density
+    }
+    if (showCheck && checkIcon != null) {
+        Image(
+            bitmap = checkIcon,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(size).then(spin),
+        )
+    } else {
+        FacetedProgressRing(
+            size = size,
+            progress = shownProgress,
+            modifier = spin,
+        )
+    }
 }
 
 private enum class PracticeRewardKind { CheckIn, YellowBonus, Combo3 }

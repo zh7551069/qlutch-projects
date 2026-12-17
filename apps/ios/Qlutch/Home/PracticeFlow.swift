@@ -1501,9 +1501,24 @@ struct PracticeFlow: View {
         @State private var rotationDegrees: Double = 0
         @State private var ringOpacity: Double = 1
         @State private var celebrationStarted = false
+        // 全对时旋转到 180° 后，用紫底打勾图标接替立体进度环继续转完后半圈（同一角度、同一透明度）。
+        @State private var showCheck = false
+        private static let checkIcon: UIImage? = {
+            guard let url = Bundle.main.url(forResource: "purple-check", withExtension: "png", subdirectory: "PracticeRun/icons") else { return nil }
+            return UIImage(contentsOfFile: url.path)
+        }()
 
         var body: some View {
-            FacetedProgressRing(size: size, progress: shownProgress)
+            Group {
+                if showCheck, let checkIcon = Self.checkIcon {
+                    Image(uiImage: checkIcon)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: size, height: size)
+                } else {
+                    FacetedProgressRing(size: size, progress: shownProgress)
+                }
+            }
                 .rotation3DEffect(.degrees(rotationDegrees), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
                 .opacity(ringOpacity)
                 .task(id: "\(coinsEarned)-\(totalCount)-\(passed)-\(reduceMotion)") {
@@ -1513,6 +1528,7 @@ struct PracticeFlow: View {
 
         private func runAnimation() async {
             celebrationStarted = false
+            showCheck = false
             rotationDegrees = 0
             ringOpacity = 1
             let target = PracticeRules.firstTryRatePercent(coinsEarned: coinsEarned, totalCount: totalCount)
@@ -1538,6 +1554,7 @@ struct PracticeFlow: View {
                 ringOpacity = max(0, 1 - t)
                 if !celebrationStarted && rotationDegrees >= 180 {
                     celebrationStarted = true
+                    showCheck = Self.checkIcon != nil
                     onStartSuccessCelebration()
                 }
             }
