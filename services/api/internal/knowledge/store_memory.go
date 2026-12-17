@@ -248,7 +248,7 @@ func (m *memoryStore) FailJob(_ context.Context, id, status, message string) err
 	if item == nil {
 		return errNotFound
 	}
-	if item.Status != statusAccepted && item.Status != statusRunning {
+	if item.Status != statusAccepted && item.Status != statusRunning && item.Status != statusMapReady {
 		return errConflict
 	}
 	item.Status = status

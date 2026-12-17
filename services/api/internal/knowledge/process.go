@@ -18,7 +18,7 @@ const (
 )
 
 // SetRuntime installs the airuntime entry used by ProcessImport.
-// It does not mark a job map_ready. Production main leaves the provider unset.
+// It does not mark a job map_ready. API and worker install the provider from env.
 func (s *Service) SetRuntime(rt *airuntime.Runtime) {
 	s.runtime = rt
 }
@@ -190,7 +190,7 @@ func (s *Service) runPrefetch(ctx context.Context, item *job, nodes []mapNode) e
 			LearningMode: mode,
 		})
 		if err != nil {
-			return s.markCardsComplete(ctx, item.ID, total, latest)
+			return s.store.FailJob(ctx, item.ID, statusFailedRetryable, msgRetryable)
 		}
 		rows := make([]prefetchRow, 0, len(out.Questions))
 		for i, question := range out.Questions {

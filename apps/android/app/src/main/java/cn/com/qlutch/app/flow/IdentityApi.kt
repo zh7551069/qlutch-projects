@@ -68,7 +68,7 @@ internal interface IdentityApi {
     fun skipFirstPack(idempotencyKey: String, bearer: String): ApiOutcome<FirstPackSkipResponse>
     fun createPack(bearer: String, title: String = ""): ApiOutcome<KnowledgePack>
     fun setPackTitle(bearer: String, packId: String, title: String): ApiOutcome<KnowledgePack>
-    fun recognizeTitle(bearer: String, packId: String): ApiOutcome<Pair<String, String>>
+    fun recognizeTitle(bearer: String, images: List<Pair<String, ByteArray>>): ApiOutcome<String>
     fun aiChatReply(bearer: String, message: String, packId: String = ""): ApiOutcome<String>
     fun createUploadUrl(
         bearer: String,
@@ -133,11 +133,18 @@ internal class HttpIdentityApi : IdentityApi {
         return call("POST", "/v1/knowledge/packs/$encoded/title", body.toString(), "", bearer, ::parseKnowledgePack)
     }
 
-    override fun recognizeTitle(bearer: String, packId: String): ApiOutcome<Pair<String, String>> {
-        val body = org.json.JSONObject().put("pack_id", packId)
+    override fun recognizeTitle(bearer: String, images: List<Pair<String, ByteArray>>): ApiOutcome<String> {
+        val arr = org.json.JSONArray()
+        for ((contentType, bytes) in images) {
+            if (bytes.isEmpty()) continue
+            val item = org.json.JSONObject()
+            item.put("content_type", contentType.ifBlank { "image/jpeg" })
+            item.put("data_base64", android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP))
+            arr.put(item)
+        }
+        val body = org.json.JSONObject().put("images", arr)
         return call("POST", "/v1/knowledge/recognize-title", body.toString(), "", bearer) { text ->
-            val root = org.json.JSONObject(text)
-            root.getString("title") to root.getString("pack_id")
+            org.json.JSONObject(text).getString("title")
         }
     }
 

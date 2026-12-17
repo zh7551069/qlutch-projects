@@ -99,8 +99,14 @@ func progressPtr(value string) *string {
 	return &copied
 }
 
+type recognizeTitleImage struct {
+	ContentType string `json:"content_type"`
+	DataBase64  string `json:"data_base64"`
+}
+
 type recognizeTitleBody struct {
-	PackID string `json:"pack_id"`
+	PackID string                `json:"pack_id"`
+	Images []recognizeTitleImage `json:"images"`
 }
 
 type recognizeTitleView struct {

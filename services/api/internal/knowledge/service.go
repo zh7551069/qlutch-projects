@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"context"
+	"encoding/base64"
 	"strings"
 	"crypto/hmac"
 	"crypto/rand"
@@ -594,7 +595,9 @@ func (s *Service) SetPackTitle(ctx context.Context, accessToken, packID string, 
 	return s.marshal(http.StatusOK, packView{PackID: packID, Account: accountOf(fresh), NextStep: fresh.NextStep})
 }
 
-// RecognizeTitle runs real OCR/title summary for uploaded pack materials without starting an import job.
+// RecognizeTitle runs real OCR/title summary from inline image bytes (preferred)
+// or from already-uploaded pack materials. Inline images do not create a knowledge pack
+// and do not start an import/map job.
 func (s *Service) RecognizeTitle(ctx context.Context, accessToken string, raw []byte) Result {
 	account, authErr := s.identity.AccountFromAccess(ctx, accessToken)
 	if authErr != nil {
@@ -604,11 +607,48 @@ func (s *Service) RecognizeTitle(ctx context.Context, accessToken string, raw []
 	if err := decodeObject(raw, &body); err != nil {
 		return Result{Err: err}
 	}
-	if strings.TrimSpace(body.PackID) == "" {
-		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
-	}
 	if s.runtime == nil {
 		return Result{Err: codeErr("INTERNAL")}
+	}
+	fresh, authErr := s.identity.AccountFromAccess(ctx, accessToken)
+	if authErr != nil {
+		return Result{Err: fromIdentity(authErr)}
+	}
+	accountView := accountOf(fresh)
+	if len(body.Images) > 0 {
+		var title string
+		for _, img := range body.Images {
+			data := strings.TrimSpace(img.DataBase64)
+			if data == "" {
+				continue
+			}
+			bytes, err := decodeBase64Payload(data)
+			if err != nil || len(bytes) == 0 {
+				continue
+			}
+			ct := strings.TrimSpace(img.ContentType)
+			if ct == "" {
+				ct = "image/jpeg"
+			}
+			got, sumErr := s.runtime.SummarizePackTitle(ctx, ct, bytes)
+			if sumErr != nil {
+				return Result{Err: codeErr("INTERNAL")}
+			}
+			got = strings.TrimSpace(got)
+			if got != "" {
+				title = got
+				break
+			}
+		}
+		if title == "" {
+			return Result{Err: codeErr("INTERNAL")}
+		}
+		return s.marshal(http.StatusOK, recognizeTitleView{
+			Title: title, PackID: "", Account: accountView, NextStep: fresh.NextStep,
+		})
+	}
+	if strings.TrimSpace(body.PackID) == "" {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -645,13 +685,8 @@ func (s *Service) RecognizeTitle(ctx context.Context, accessToken string, raw []
 	if title == "" {
 		return Result{Err: codeErr("INTERNAL")}
 	}
-	_ = s.store.UpdatePackTitle(ctx, body.PackID, title)
-	fresh, authErr := s.identity.AccountFromAccess(ctx, accessToken)
-	if authErr != nil {
-		return Result{Err: fromIdentity(authErr)}
-	}
 	return s.marshal(http.StatusOK, recognizeTitleView{
-		Title: title, PackID: body.PackID, Account: accountOf(fresh), NextStep: fresh.NextStep,
+		Title: title, PackID: body.PackID, Account: accountView, NextStep: fresh.NextStep,
 	})
 }
 
@@ -686,3 +721,9 @@ func (s *Service) AiChatReply(ctx context.Context, accessToken string, raw []byt
 	return s.marshal(http.StatusOK, aiChatReplyView{Reply: reply, Account: accountOf(fresh), NextStep: fresh.NextStep})
 }
 
+func decodeBase64Payload(raw string) ([]byte, error) {
+	if i := strings.Index(raw, ","); i >= 0 && strings.Contains(strings.ToLower(raw[:i]), "base64") {
+		raw = raw[i+1:]
+	}
+	return base64.StdEncoding.DecodeString(raw)
+}

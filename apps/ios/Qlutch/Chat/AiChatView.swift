@@ -148,9 +148,7 @@ struct AiChatView: View {
         }
         state = AiChatLogic.afterFirstThought(
             state,
-            packName: prepared.title,
-            packId: prepared.packId,
-            firstMaterialId: prepared.firstMaterialId
+            packName: prepared.title
         )
     }
 
@@ -160,9 +158,7 @@ struct AiChatView: View {
         let name = state.packName.isEmpty ? "未命名知识包" : state.packName
         guard let result = await AiChatSave.save(
             photoURLs: photoURLs,
-            packName: name,
-            packId: state.packId,
-            firstMaterialId: state.firstMaterialId
+            packName: name
         ) else {
             state = AiChatLogic.onFailed(state)
             return

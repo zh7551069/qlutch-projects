@@ -34,7 +34,7 @@ func (p *postgresStore) FailJob(ctx context.Context, id, status, message string)
 	if status != statusFailedRetryable && status != statusFailedTerminal {
 		return errConflict
 	}
-	tag, err := p.pool.Exec(ctx, `UPDATE `+p.jobs+` SET status = $2, failure_code = NULL, failure_message = $3, updated_at = now() WHERE job_id = $1 AND status IN ('accepted', 'running')`, id, status, message)
+	tag, err := p.pool.Exec(ctx, `UPDATE `+p.jobs+` SET status = $2, failure_code = NULL, failure_message = $3, updated_at = now() WHERE job_id = $1 AND status IN ('accepted', 'running', 'map_ready')`, id, status, message)
 	if err != nil {
 		return err
 	}

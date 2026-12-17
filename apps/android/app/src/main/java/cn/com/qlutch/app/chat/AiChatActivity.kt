@@ -132,8 +132,6 @@ internal fun AiChatScreen(
                     state = AiChatLogic.afterFirstThought(
                         state,
                         packName = prepared.title,
-                        packId = prepared.packId,
-                        firstMaterialId = prepared.firstMaterialId,
                     )
                 }
             }
@@ -270,10 +268,8 @@ internal fun AiChatScreen(
                                 if (saving) return@Button
                                 saving = true
                                 val name = state.packName.ifBlank { "未命名知识包" }
-                                val packId = state.packId
-                                val materialId = state.firstMaterialId
                                 thread {
-                                    val result = saveAndImport(photoPaths, name, packId, materialId)
+                                    val result = saveAndImport(photoPaths, name)
                                     Handler(Looper.getMainLooper()).post {
                                         saving = false
                                         if (result == null) {
@@ -418,13 +414,32 @@ private fun GearRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
     }
 }
 
-private data class PreparedPack(val packId: String, val firstMaterialId: String, val title: String)
+private data class PreparedPack(val title: String)
 
 private fun preparePackAndRecognize(photoPaths: List<String>): PreparedPack? {
     val bearer = AuthSession.currentAccess()
     if (bearer.isBlank()) return null
     val api = HttpIdentityApi()
-    val pack = api.createPack(bearer)
+    val images = photoPaths.mapNotNull { path ->
+        val f = File(path)
+        if (!f.exists()) null else f.readBytes().takeIf { it.isNotEmpty() }?.let { "image/jpeg" to it }
+    }
+    if (images.isEmpty()) return null
+    val recognized = api.recognizeTitle(bearer, images)
+    if (recognized !is ApiOutcome.Ok) return null
+    val title = recognized.value.trim()
+    if (title.isEmpty()) return null
+    return PreparedPack(title = title)
+}
+
+private fun saveAndImport(
+    photoPaths: List<String>,
+    packName: String,
+): Pair<String, String>? {
+    val bearer = AuthSession.currentAccess()
+    if (bearer.isBlank()) return null
+    val api = HttpIdentityApi()
+    val pack = api.createPack(bearer, packName)
     if (pack !is ApiOutcome.Ok) return null
     val packId = pack.value.pack_id
     val files = photoPaths.mapNotNull { path ->
@@ -439,42 +454,6 @@ private fun preparePackAndRecognize(photoPaths: List<String>): PreparedPack? {
         val put = api.putMaterial(upload.value.upload_url, upload.value.upload_method, upload.value.upload_headers, bytes)
         if (put !is ApiOutcome.Ok) return null
         if (firstMaterial.isEmpty()) firstMaterial = upload.value.material_id
-    }
-    val recognized = api.recognizeTitle(bearer, packId)
-    if (recognized !is ApiOutcome.Ok) return null
-    return PreparedPack(packId = packId, firstMaterialId = firstMaterial, title = recognized.value.first)
-}
-
-private fun saveAndImport(
-    photoPaths: List<String>,
-    packName: String,
-    existingPackId: String,
-    existingMaterialId: String,
-): Pair<String, String>? {
-    val bearer = AuthSession.currentAccess()
-    if (bearer.isBlank()) return null
-    val api = HttpIdentityApi()
-    var packId = existingPackId
-    var firstMaterial = existingMaterialId
-    if (packId.isBlank() || firstMaterial.isBlank()) {
-        val pack = api.createPack(bearer, packName)
-        if (pack !is ApiOutcome.Ok) return null
-        packId = pack.value.pack_id
-        val files = photoPaths.mapNotNull { path ->
-            val f = File(path)
-            if (!f.exists()) null else f.readBytes().takeIf { it.isNotEmpty() }?.let { path to it }
-        }
-        if (files.isEmpty()) return null
-        for ((path, bytes) in files) {
-            val upload = api.createUploadUrl(bearer, packId, "camera", "image/jpeg", bytes.size.toLong(), File(path).name)
-            if (upload !is ApiOutcome.Ok) return null
-            val put = api.putMaterial(upload.value.upload_url, upload.value.upload_method, upload.value.upload_headers, bytes)
-            if (put !is ApiOutcome.Ok) return null
-            if (firstMaterial.isEmpty()) firstMaterial = upload.value.material_id
-        }
-    } else {
-        val titled = api.setPackTitle(bearer, packId, packName)
-        if (titled !is ApiOutcome.Ok) return null
     }
     val job = api.createImport(UUID.randomUUID().toString(), bearer, packId, firstMaterial, learningMode = "memory")
     if (job !is ApiOutcome.Ok) return null

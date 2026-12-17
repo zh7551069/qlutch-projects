@@ -10,25 +10,40 @@ enum AiChatSave {
     }
 
     struct Prepared {
-        let packId: String
-        let firstMaterialId: String
         let title: String
     }
 
     static func prepareAndRecognize(photoURLs: [URL]) async -> Prepared? {
         let bearer = await AuthSession.shared.validBearer("")
         guard !bearer.isEmpty else { return nil }
+        var images: [[String: String]] = []
+        for url in photoURLs.prefix(5) {
+            guard let bytes = try? Data(contentsOf: url), !bytes.isEmpty else { continue }
+            images.append([
+                "content_type": "image/jpeg",
+                "data_base64": bytes.base64EncodedString(),
+            ])
+        }
+        guard !images.isEmpty else { return nil }
+        guard let title = try? await recognizeTitle(images: images, bearer: bearer), !title.isEmpty else { return nil }
+        return Prepared(title: title)
+    }
+
+    static func save(photoURLs: [URL], packName: String) async -> (jobId: String, packId: String)? {
+        let bearer = await AuthSession.shared.validBearer("")
+        guard !bearer.isEmpty else { return nil }
         let client = QlutchClient(baseURL: ApiConfig.baseURL)
         do {
             let pack = try await client.createKnowledgePack(bearer: bearer)
             guard (200..<300).contains(pack.statusCode) else { return nil }
-            let packId = pack.body.pack_id
-            var firstMaterial = ""
+            let usePackId = pack.body.pack_id
+            try await setPackTitle(packId: usePackId, title: packName, bearer: bearer)
+            var useMaterial = ""
             for url in photoURLs.prefix(5) {
                 guard let bytes = try? Data(contentsOf: url), !bytes.isEmpty else { continue }
                 let upload = try await client.createKnowledgeMaterialUploadUrl(
                     body: MaterialUploadUrlRequest(
-                        pack_id: packId,
+                        pack_id: usePackId,
                         source: MaterialSourceCamera,
                         content_type: "image/jpeg",
                         byte_size: bytes.count,
@@ -43,51 +58,9 @@ enum AiChatSave {
                 req.httpBody = bytes
                 let (_, resp) = try await URLSession.shared.data(for: req)
                 guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return nil }
-                if firstMaterial.isEmpty { firstMaterial = upload.body.material_id }
+                if useMaterial.isEmpty { useMaterial = upload.body.material_id }
             }
-            guard !firstMaterial.isEmpty else { return nil }
-            guard let title = try await recognizeTitle(packId: packId, bearer: bearer) else { return nil }
-            return Prepared(packId: packId, firstMaterialId: firstMaterial, title: title)
-        } catch {
-            return nil
-        }
-    }
-
-    static func save(photoURLs: [URL], packName: String, packId: String, firstMaterialId: String) async -> (jobId: String, packId: String)? {
-        let bearer = await AuthSession.shared.validBearer("")
-        guard !bearer.isEmpty else { return nil }
-        let client = QlutchClient(baseURL: ApiConfig.baseURL)
-        do {
-            var usePackId = packId
-            var useMaterial = firstMaterialId
-            if usePackId.isEmpty || useMaterial.isEmpty {
-                let pack = try await client.createKnowledgePack(bearer: bearer)
-                guard (200..<300).contains(pack.statusCode) else { return nil }
-                usePackId = pack.body.pack_id
-                for url in photoURLs.prefix(5) {
-                    guard let bytes = try? Data(contentsOf: url), !bytes.isEmpty else { continue }
-                    let upload = try await client.createKnowledgeMaterialUploadUrl(
-                        body: MaterialUploadUrlRequest(
-                            pack_id: usePackId,
-                            source: MaterialSourceCamera,
-                            content_type: "image/jpeg",
-                            byte_size: bytes.count,
-                            filename: url.lastPathComponent
-                        ),
-                        bearer: bearer
-                    )
-                    guard (200..<300).contains(upload.statusCode), let putURL = URL(string: upload.body.upload_url) else { return nil }
-                    var req = URLRequest(url: putURL)
-                    req.httpMethod = upload.body.upload_method.isEmpty ? "PUT" : upload.body.upload_method
-                    for (k, v) in upload.body.upload_headers { req.setValue(v, forHTTPHeaderField: k) }
-                    req.httpBody = bytes
-                    let (_, resp) = try await URLSession.shared.data(for: req)
-                    guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return nil }
-                    if useMaterial.isEmpty { useMaterial = upload.body.material_id }
-                }
-            } else {
-                _ = try await setPackTitle(packId: usePackId, title: packName, bearer: bearer)
-            }
+            guard !useMaterial.isEmpty else { return nil }
             let job = try await client.createKnowledgeImport(
                 idempotencyKey: UUID().uuidString,
                 body: ImportRequest(pack_id: usePackId, material_id: useMaterial, learning_mode: "memory"),
@@ -163,12 +136,12 @@ enum AiChatSave {
         }
     }
 
-    private static func recognizeTitle(packId: String, bearer: String) async throws -> String? {
+    private static func recognizeTitle(images: [[String: String]], bearer: String) async throws -> String? {
         var req = URLRequest(url: ApiConfig.baseURL.appendingPathComponent("v1/knowledge/recognize-title"))
         req.httpMethod = "POST"
         req.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONSerialization.data(withJSONObject: ["pack_id": packId])
+        req.httpBody = try JSONSerialization.data(withJSONObject: ["images": images])
         let (data, resp) = try await URLSession.shared.data(for: req)
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return nil }
         let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any]
