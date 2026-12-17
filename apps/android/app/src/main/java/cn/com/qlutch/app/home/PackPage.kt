@@ -1,5 +1,9 @@
 package cn.com.qlutch.app.home
 
+import cn.com.qlutch.app.ui.PublicKnowledgeMap
+
+import cn.com.qlutch.app.chat.AiChatActivity
+
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -306,7 +310,7 @@ internal fun PackPage(
                 DetailTabs(scale, tab) { tab = it }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (tab) {
-                        PackTab.PATH -> PathList(scale, points, openNodeBegin) { knowledge = true }
+                        PackTab.PATH -> PublicKnowledgeMap(nodes = points, scale = scale, showAdd = true, onOpen = openNodeBegin, onAdd = { knowledge = true })
                         PackTab.MATERIALS -> MaterialsList(
                             scale, notes, imports, snap.cards, cardsExpanded,
                             onExpand = { cardsExpanded = true },
@@ -1109,7 +1113,7 @@ internal fun CircleButton(onClick: () -> Unit, close: Boolean = false) {
     )
 }
 
-private fun decodePackBitmap(stream: java.io.InputStream): androidx.compose.ui.graphics.ImageBitmap? {
+internal fun decodePackBitmap(stream: java.io.InputStream): androidx.compose.ui.graphics.ImageBitmap? {
     val bytes = stream.readBytes()
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)

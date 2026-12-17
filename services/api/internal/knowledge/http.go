@@ -23,6 +23,9 @@ type Handler struct {
 func Mount(mux *http.ServeMux, svc *Service) {
 	h := &Handler{svc: svc, log: slog.Default()}
 	mux.HandleFunc("POST /v1/knowledge/packs", h.createPack)
+	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/title", h.setPackTitle)
+	mux.HandleFunc("POST /v1/knowledge/recognize-title", h.recognizeTitle)
+	mux.HandleFunc("POST /v1/knowledge/ai-chat/reply", h.aiChatReply)
 	mux.HandleFunc("POST /v1/knowledge/materials/upload-url", h.uploadURL)
 	mux.HandleFunc("POST /v1/knowledge/imports", h.importJob)
 	mux.HandleFunc("GET /v1/knowledge/jobs/{id}", h.job)
@@ -384,3 +387,31 @@ func (h *Handler) shopUnlimited(w http.ResponseWriter, r *http.Request) {
 	}
 	h.finish(w, r, h.svc.ShopStub(r.Context(), bearerToken(r), raw))
 }
+
+func (h *Handler) setPackTitle(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.SetPackTitle(r.Context(), bearerToken(r), r.PathValue("pack_id"), raw))
+}
+
+func (h *Handler) recognizeTitle(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.RecognizeTitle(r.Context(), bearerToken(r), raw))
+}
+
+func (h *Handler) aiChatReply(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.AiChatReply(r.Context(), bearerToken(r), raw))
+}
+

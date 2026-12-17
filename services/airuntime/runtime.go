@@ -25,6 +25,8 @@ const (
 	// Routing is by tier, not by vendor. Heavy is unused in this slice.
 	TierLight       = "轻"
 	TierRecognize   = "识别"
+	SubclassChat    = "chat"
+	SubclassTitle   = "title"
 	TierStandard    = "标准"
 	CallerLearner   = "learner"
 	templateS01     = "s01-map.v1"
@@ -75,6 +77,7 @@ type LedgerEntry struct {
 	Media           string
 	NodeTitle       string
 	QuestionLimit   int
+	LearningMode    string
 }
 
 // CallResult is the provider result for one fragment or one node.
@@ -122,6 +125,7 @@ type ProviderRequest struct {
 	Fragment        []byte
 	NodeTitle       string
 	QuestionLimit   int
+	LearningMode    string
 }
 
 // ProviderResponse is the provider output for that one call.
@@ -129,6 +133,7 @@ type ProviderResponse struct {
 	Tokens    int
 	Map       MapTree
 	Questions []Question
+	Text      string
 }
 
 // Provider is the adapter slot. The production process does not install a
@@ -139,6 +144,7 @@ type Provider interface {
 
 // Runtime is the unified model entry used by the API and worker processes.
 type Runtime struct {
+	prompts PromptSource
 	mu          sync.Mutex
 	provider    Provider
 	recorder    Recorder
@@ -228,6 +234,7 @@ func (r *Runtime) Call(ctx context.Context, entry LedgerEntry) (CallResult, erro
 		Media:           entry.Media,
 		NodeTitle:       entry.NodeTitle,
 		QuestionLimit:   entry.QuestionLimit,
+		LearningMode:    entry.LearningMode,
 	}
 	if entry.SceneCode == SceneS02 {
 		if entry.NodeTitle == "" || len(entry.Fragments) != 0 {

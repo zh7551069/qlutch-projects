@@ -17,6 +17,7 @@ var (
 type pack struct {
 	ID     string
 	UserID string
+	Title  string
 }
 
 type material struct {
@@ -39,6 +40,7 @@ type job struct {
 	Source          string
 	Status          string
 	ProgressMessage string
+	LearningMode    string
 	FailureCode     string
 	FailureMessage  string
 }
@@ -76,6 +78,7 @@ type idemRow struct {
 // Material bytes are not stored here.
 type Store interface {
 	InsertPack(ctx context.Context, item pack) error
+	UpdatePackTitle(ctx context.Context, packID, title string) error
 	FindPack(ctx context.Context, id string) (*pack, error)
 	ListPacks(ctx context.Context, userID string) ([]pack, error)
 	InsertMaterial(ctx context.Context, item material) error
@@ -84,6 +87,7 @@ type Store interface {
 	DeleteJob(ctx context.Context, id string) error
 	FindJob(ctx context.Context, id string) (*job, error)
 	UpdateJobStatus(ctx context.Context, id, status string) (*job, error)
+	UpdateJobProgress(ctx context.Context, id, message string) error
 	CountJobs(ctx context.Context, userID string) (int, error)
 	RecordSkip(ctx context.Context, userID string, at time.Time) error
 	SkipRecorded(ctx context.Context, userID string) (bool, error)
@@ -124,6 +128,9 @@ type Store interface {
 	SaveEconomyWallet(ctx context.Context, wallet economyWallet) error
 	FindLedgerByDedupe(ctx context.Context, userID, source, dedupeKey string) (*ledgerEntry, error)
 	SaveLedgerEntry(ctx context.Context, entry ledgerEntry) error
+	ListPromptTemplates(ctx context.Context) ([]promptTemplate, error)
+	UpsertPromptTemplate(ctx context.Context, item promptTemplate) error
+	FindPromptBody(ctx context.Context, kind, key string) (string, bool, error)
 }
 
 // Blobs is an S3-compatible object store. Implementations must not log secrets or object bytes.

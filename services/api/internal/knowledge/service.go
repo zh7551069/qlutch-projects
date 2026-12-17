@@ -2,6 +2,8 @@ package knowledge
 
 import (
 	"context"
+	"encoding/base64"
+	"strings"
 	"crypto/hmac"
 	"crypto/rand"
 	"encoding/hex"
@@ -45,6 +47,7 @@ type Service struct {
 	holdRecording     atomic.Bool
 	recordingDecide   func([]byte) (status, code, message string, ok bool)
 	onPackCreated     func(ctx context.Context, userID, packID string) error
+	learningModes sync.Map
 }
 
 // New builds a knowledge service. Identity is required.
@@ -117,11 +120,12 @@ func (s *Service) CreatePack(ctx context.Context, accessToken string, raw []byte
 	if _, err := canonicalJSON(raw); err != nil {
 		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 	}
-	if decErr := decodeObject(raw, &packBody{}); decErr != nil {
+	var body packBody
+	if decErr := decodeObject(raw, &body); decErr != nil {
 		return Result{Err: decErr}
 	}
 	s.mu.Lock()
-	item := pack{ID: newID("pack_"), UserID: account.UserID}
+	item := pack{ID: newID("pack_"), UserID: account.UserID, Title: strings.TrimSpace(body.Title)}
 	insertErr := s.store.InsertPack(ctx, item)
 	hook := s.onPackCreated
 	s.mu.Unlock()
@@ -262,12 +266,16 @@ func (s *Service) Import(ctx context.Context, accessToken, idemKey string, raw [
 		return s.remember(ctx, account.UserID, opImport, idemKey, hash, Result{Err: codeErr("VALIDATION_MATERIAL_NOT_UPLOADED")}, "")
 	}
 	item := job{
-		ID:         newID("job_"),
-		PackID:     mat.PackID,
-		MaterialID: mat.ID,
-		UserID:     account.UserID,
-		Source:     mat.Source,
-		Status:     statusAccepted,
+		ID:           newID("job_"),
+		PackID:       mat.PackID,
+		MaterialID:   mat.ID,
+		UserID:       account.UserID,
+		Source:       mat.Source,
+		Status:       statusAccepted,
+		LearningMode: normalizeLearningMode(body.LearningMode),
+	}
+	if item.LearningMode != "" {
+		s.SetJobLearningMode(item.ID, item.LearningMode)
 	}
 	if err := s.store.AcceptJob(ctx, item); err != nil {
 		if errors.Is(err, errConflict) {
@@ -487,4 +495,235 @@ type Result struct {
 	Status int
 	Body   []byte
 	Err    *Error
+}
+
+
+func (s *Service) SetJobLearningMode(jobID, mode string) {
+	if s == nil || jobID == "" || mode == "" {
+		return
+	}
+	s.learningModes.Store(jobID, mode)
+}
+
+func (s *Service) learningModeFor(jobID string) string {
+	if s == nil || jobID == "" {
+		return ""
+	}
+	if v, ok := s.learningModes.Load(jobID); ok {
+		if mode, _ := v.(string); mode != "" {
+			return mode
+		}
+	}
+	return ""
+}
+
+func (s *Service) learningModeOf(item *job) string {
+	if item == nil {
+		return ""
+	}
+	if item.LearningMode != "" {
+		return item.LearningMode
+	}
+	return s.learningModeFor(item.ID)
+}
+
+func (s *Service) isAIChatJob(item *job) bool {
+	return s.learningModeOf(item) != ""
+}
+
+func normalizeLearningMode(raw string) string {
+	switch raw {
+	case "memory", "notes", "step_by_step":
+		return raw
+	default:
+		return ""
+	}
+}
+
+
+func (s *Service) ListPromptTemplates(ctx context.Context) ([]promptTemplate, error) {
+	if s == nil || s.store == nil {
+		return nil, errNotFound
+	}
+	return s.store.ListPromptTemplates(ctx)
+}
+
+func (s *Service) UpsertPromptTemplate(ctx context.Context, item promptTemplate) error {
+	if s == nil || s.store == nil {
+		return errNotFound
+	}
+	return s.store.UpsertPromptTemplate(ctx, item)
+}
+
+func (s *Service) FindPromptBody(ctx context.Context, kind, key string) (string, bool, error) {
+	if s == nil || s.store == nil {
+		return "", false, errNotFound
+	}
+	return s.store.FindPromptBody(ctx, kind, key)
+}
+
+// SetPackTitle stores the learner-edited knowledge pack name.
+func (s *Service) SetPackTitle(ctx context.Context, accessToken, packID string, raw []byte) Result {
+	account, authErr := s.identity.AccountFromAccess(ctx, accessToken)
+	if authErr != nil {
+		return Result{Err: fromIdentity(authErr)}
+	}
+	var body packTitleBody
+	if err := decodeObject(raw, &body); err != nil {
+		return Result{Err: err}
+	}
+	title := strings.TrimSpace(body.Title)
+	if title == "" {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	item, err := s.store.FindPack(ctx, packID)
+	if err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	if item == nil || item.UserID != account.UserID {
+		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	if err := s.store.UpdatePackTitle(ctx, packID, title); err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	fresh, authErr := s.identity.AccountFromAccess(ctx, accessToken)
+	if authErr != nil {
+		return Result{Err: fromIdentity(authErr)}
+	}
+	return s.marshal(http.StatusOK, packView{PackID: packID, Account: accountOf(fresh), NextStep: fresh.NextStep})
+}
+
+// RecognizeTitle runs real OCR/title summary from inline image bytes (preferred)
+// or from already-uploaded pack materials. Inline images do not create a knowledge pack
+// and do not start an import/map job.
+func (s *Service) RecognizeTitle(ctx context.Context, accessToken string, raw []byte) Result {
+	account, authErr := s.identity.AccountFromAccess(ctx, accessToken)
+	if authErr != nil {
+		return Result{Err: fromIdentity(authErr)}
+	}
+	var body recognizeTitleBody
+	if err := decodeObject(raw, &body); err != nil {
+		return Result{Err: err}
+	}
+	if s.runtime == nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	fresh, authErr := s.identity.AccountFromAccess(ctx, accessToken)
+	if authErr != nil {
+		return Result{Err: fromIdentity(authErr)}
+	}
+	accountView := accountOf(fresh)
+	if len(body.Images) > 0 {
+		var title string
+		for _, img := range body.Images {
+			data := strings.TrimSpace(img.DataBase64)
+			if data == "" {
+				continue
+			}
+			bytes, err := decodeBase64Payload(data)
+			if err != nil || len(bytes) == 0 {
+				continue
+			}
+			ct := strings.TrimSpace(img.ContentType)
+			if ct == "" {
+				ct = "image/jpeg"
+			}
+			got, sumErr := s.runtime.SummarizePackTitle(ctx, ct, bytes)
+			if sumErr != nil {
+				return Result{Err: codeErr("INTERNAL")}
+			}
+			got = strings.TrimSpace(got)
+			if got != "" {
+				title = got
+				break
+			}
+		}
+		if title == "" {
+			return Result{Err: codeErr("INTERNAL")}
+		}
+		return s.marshal(http.StatusOK, recognizeTitleView{
+			Title: title, PackID: "", Account: accountView, NextStep: fresh.NextStep,
+		})
+	}
+	if strings.TrimSpace(body.PackID) == "" {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	item, err := s.store.FindPack(ctx, body.PackID)
+	if err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	if item == nil || item.UserID != account.UserID {
+		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	materials, err := s.store.ListMaterials(ctx, body.PackID)
+	if err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	if len(materials) == 0 {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	var title string
+	for _, m := range materials {
+		b, found, readErr := readMaterialBody(ctx, s.blobs, m)
+		if readErr != nil || !found || len(b) == 0 {
+			continue
+		}
+		got, sumErr := s.runtime.SummarizePackTitle(ctx, m.ContentType, b)
+		if sumErr != nil {
+			return Result{Err: codeErr("INTERNAL")}
+		}
+		got = strings.TrimSpace(got)
+		if got != "" {
+			title = got
+			break
+		}
+	}
+	if title == "" {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	return s.marshal(http.StatusOK, recognizeTitleView{
+		Title: title, PackID: body.PackID, Account: accountView, NextStep: fresh.NextStep,
+	})
+}
+
+// AiChatReply returns a real AI text reply for the "我想学..." composer.
+func (s *Service) AiChatReply(ctx context.Context, accessToken string, raw []byte) Result {
+	if _, authErr := s.identity.AccountFromAccess(ctx, accessToken); authErr != nil {
+		return Result{Err: fromIdentity(authErr)}
+	}
+	var body aiChatReplyBody
+	if err := decodeObject(raw, &body); err != nil {
+		return Result{Err: err}
+	}
+	msg := strings.TrimSpace(body.Message)
+	if msg == "" {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	if s.runtime == nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	reply, err := s.runtime.ChatReply(ctx, msg)
+	if err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	reply = strings.TrimSpace(reply)
+	if reply == "" {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	fresh, authErr := s.identity.AccountFromAccess(ctx, accessToken)
+	if authErr != nil {
+		return Result{Err: fromIdentity(authErr)}
+	}
+	return s.marshal(http.StatusOK, aiChatReplyView{Reply: reply, Account: accountOf(fresh), NextStep: fresh.NextStep})
+}
+
+func decodeBase64Payload(raw string) ([]byte, error) {
+	if i := strings.Index(raw, ","); i >= 0 && strings.Contains(strings.ToLower(raw[:i]), "base64") {
+		raw = raw[i+1:]
+	}
+	return base64.StdEncoding.DecodeString(raw)
 }

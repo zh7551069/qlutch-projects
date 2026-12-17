@@ -8,7 +8,7 @@ import (
 )
 
 func (p *postgresStore) ClaimJob(ctx context.Context, id string) (*job, bool, error) {
-	row := p.pool.QueryRow(ctx, `UPDATE `+p.jobs+` SET status = 'running', updated_at = now() WHERE job_id = $1 AND status = 'accepted' RETURNING job_id, pack_id, material_id, user_id, source, status, progress_message, failure_code, failure_message`, id)
+	row := p.pool.QueryRow(ctx, `UPDATE `+p.jobs+` SET status = 'running', updated_at = now() WHERE job_id = $1 AND status = 'accepted' RETURNING job_id, pack_id, material_id, user_id, source, status, progress_message, failure_code, failure_message, learning_mode`, id)
 	item, err := scanJob(row)
 	if err != nil {
 		return nil, false, err
@@ -34,7 +34,7 @@ func (p *postgresStore) FailJob(ctx context.Context, id, status, message string)
 	if status != statusFailedRetryable && status != statusFailedTerminal {
 		return errConflict
 	}
-	tag, err := p.pool.Exec(ctx, `UPDATE `+p.jobs+` SET status = $2, failure_code = NULL, failure_message = $3, updated_at = now() WHERE job_id = $1 AND status IN ('accepted', 'running')`, id, status, message)
+	tag, err := p.pool.Exec(ctx, `UPDATE `+p.jobs+` SET status = $2, failure_code = NULL, failure_message = $3, updated_at = now() WHERE job_id = $1 AND status IN ('accepted', 'running', 'map_ready')`, id, status, message)
 	if err != nil {
 		return err
 	}

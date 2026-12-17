@@ -24,6 +24,7 @@ enum ImportCommand: Equatable {
     case submit(String)
     case failed
     case openRecording(String, String)
+    case openAiChat
 }
 
 struct KnownPack: Equatable, Identifiable {
@@ -42,7 +43,7 @@ enum ImportEvent {
     case shutter
     case album
     case file
-    case picked(String)
+    case picked(String, Bool)
     case focus(String)
     case closeSlot(SampleSlot)
     case continueTap
@@ -66,6 +67,8 @@ struct ImportState: Equatable {
     var slots: Set<SampleSlot> = Set(SampleSlot.allCases)
     var hasPick = false
     var pickSource = ""
+    /// False when the photo-menu file pick is a non-image file (PDF etc.); continue keeps the old upload/mining path.
+    var photoChannel = true
     var note = ""
     var videoLink = ""
     var packQuery = ""
@@ -210,7 +213,7 @@ enum ImportSheetLogic {
             var closed = state
             closed.menu = false
             return (closed, nil)
-        case .picked(let source):
+        case .picked(let source, let photo):
             guard source == sourceCamera || source == sourceFile else { return (state, .toastClosed) }
             var next = state
             next.frame = .photoReady
@@ -218,6 +221,7 @@ enum ImportSheetLogic {
             next.pendingFile = false
             next.hasPick = true
             next.pickSource = source
+            next.photoChannel = source == ImportSheetLogic.sourceCamera || photo
             next.slots = Set(SampleSlot.allCases)
             next.busy = false
             return (next, nil)
@@ -344,11 +348,19 @@ enum ImportSheetLogic {
         case .photoReady:
             guard state.hasPick, !state.slots.isEmpty else { return (state, nil) }
             guard state.pickSource == sourceCamera || state.pickSource == sourceFile else { return (state, .toastClosed) }
+            if !state.photoChannel && state.pickSource == sourceFile {
+                // Non-image file from the photo menu: old upload + mining path, never AI chat.
+                var old = state
+                old.frame = .photoUploading
+                old.busy = true
+                old.menu = false
+                return (old, .submit(sourceFile))
+            }
             var next = state
-            next.frame = .photoUploading
-            next.busy = true
+            next.presented = false
+            next.busy = false
             next.menu = false
-            return (next, .submit(state.pickSource))
+            return (next, .openAiChat)
         case .note:
             guard !state.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return (state, nil) }
             var next = state
@@ -368,6 +380,7 @@ struct ImportSheetHost: View {
     var knownPacks: [KnownPack] = []
     let onDismiss: () -> Void
     let onToast: (String) -> Void
+    var onOpenAiChat: ([URL]) -> Void = { urls in NotificationCenter.default.post(name: .qlutchOpenAiChat, object: urls) }
     var onOpenRecording: (String, String) -> Void = { _, _ in }
 
     @State private var state: ImportState
@@ -636,7 +649,7 @@ struct ImportSheetHost: View {
                     } else if state.frame == .photoReady || state.frame == .photoUploading {
                         TextbookPage()
                     }
-                    if ImportSheetLogic.showShutter(state) {
+                    if ImportSheetLogic.showShutter(state) && PhotoQualityCompressor.canAddShot(currentCount: shots.count) {
                         Button { dispatch(.shutter) } label: { shutter }
                             .padding(.bottom, 16)
                     }
@@ -656,7 +669,9 @@ struct ImportSheetHost: View {
                                 sampleThumb(slot) { dispatch(.closeSlot(slot)) }
                             }
                         }
-                        addTile { dispatch(.add) }
+                        if PhotoQualityCompressor.canAddShot(currentCount: shots.count) {
+                            addTile { dispatch(.add) }
+                        }
                     }
                     .padding(.horizontal, 16)
                 }
@@ -889,10 +904,12 @@ struct ImportSheetHost: View {
             TopToastCenter.shared.showCapsule(ImportSheetLogic.toastClosed)
             onToast(ImportSheetLogic.toastClosed)
         case .pickAlbum:
+            guard PhotoQualityCompressor.canAddShot(currentCount: shots.count) else { return }
             showAlbum = true
         case .pickFile:
             showFile = true
         case .capture:
+            guard PhotoQualityCompressor.canAddShot(currentCount: shots.count) else { return }
             takePhoto()
         case .submit(let source):
             let captured = session
@@ -922,6 +939,15 @@ struct ImportSheetHost: View {
         case .failed:
             TopToastCenter.shared.showCapsule(ImportSheetLogic.toastFailed)
             onToast(ImportSheetLogic.toastFailed)
+        case .openAiChat:
+            guard !shots.isEmpty else { return }
+            let urls: [URL] = shots.prefix(5).compactMap { shot in
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent("ai-chat-shot-\(shot.id).jpg")
+                do { try shot.data.write(to: url); return url } catch { return nil }
+            }
+            session += 1
+            onOpenAiChat(urls)
+            onDismiss()
         case .openRecording(let packId, let title):
             session += 1
             onOpenRecording(packId, title)
@@ -931,18 +957,33 @@ struct ImportSheetHost: View {
 
     private func accept(_ data: Data, type: String, source: String, name: String?) {
         guard !data.isEmpty else { return }
-        payload = data
-        payloadType = type
+        var bytes = data
+        var contentType = type
+        let photo = source == ImportSheetLogic.sourceCamera || type.hasPrefix("image/") || UIImage(data: data) != nil
+        if photo {
+            guard PhotoQualityCompressor.canAddShot(currentCount: shots.count) else { return }
+            let gate = PhotoQualityCompressor.compressOrReject(data)
+            guard gate.ok else {
+                if gate.reason == .blurry {
+                    TopToastCenter.shared.showCapsule(AiChatLogic.blurToast)
+                }
+                return
+            }
+            bytes = gate.bytes
+            contentType = "image/jpeg"
+        }
+        payload = bytes
+        payloadType = contentType
         payloadName = name
-        let image = UIImage(data: data)
+        let image = UIImage(data: bytes)
         preview = image
-        if let image {
+        if photo, let image {
             shotSerial += 1
-            shots.append(ImportShot(id: shotSerial, data: data, type: type, name: name, source: source, image: image))
+            shots.append(ImportShot(id: shotSerial, data: bytes, type: contentType, name: name, source: source, image: image))
         } else {
             shots = []
         }
-        dispatch(.picked(source))
+        dispatch(.picked(source, photo))
     }
 
     private func removeShot(_ id: Int) {

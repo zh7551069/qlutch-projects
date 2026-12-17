@@ -66,6 +66,7 @@ func run(log *slog.Logger) error {
 		log.Error("knowledge", "reason", "schema was not created")
 		return errors.New("knowledge store unavailable")
 	}
+	knowledge.InstallPromptLookups(knowledgeStore)
 	engageStore, err := engage.OpenPostgres(migCtx, pool, "")
 	migCancel()
 	if err != nil {
@@ -88,6 +89,7 @@ func run(log *slog.Logger) error {
 	}
 
 	rt := airuntime.New()
+	airuntime.InstallFromEnv(rt)
 	log.Info("ai runtime", "status", rt.Status())
 	staging := identity.StagingEnv(cfg.EnvName)
 	reveal := identity.NewStagingReveal(cfg.EnvName, os.Getenv("QLUTCH_STAGING_OTP_TOKEN"))
@@ -119,7 +121,8 @@ func run(log *slog.Logger) error {
 			AccessKey: cfg.S3AccessKey,
 			Secret:    cfg.S3SecretKey,
 		},
-		Queue: knowledge.RedisQueue{Client: redisClient, Key: cfg.WorkerQueue},
+		Queue:   knowledge.RedisQueue{Client: redisClient, Key: cfg.WorkerQueue},
+		Runtime: rt,
 	})
 	if err != nil {
 		return err

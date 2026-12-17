@@ -38,6 +38,7 @@ type postgresStore struct {
 	pquota    string
 	pfocus    string
 	pidem     string
+	prompts   string
 }
 
 // OpenPostgres migrates knowledge tables into schema and returns a store.
@@ -72,10 +73,12 @@ func OpenPostgres(ctx context.Context, pool *pgxpool.Pool, schema string) (Store
 		pquota:    ident + ".knowledge_practice_quota",
 		pfocus:    ident + ".knowledge_practice_focus",
 		pidem:     ident + ".knowledge_practice_idem",
+		prompts:   ident + ".prompt_templates",
 	}
 	if err := store.migrate(ctx, ident); err != nil {
 		return nil, redactStoreErr(err)
 	}
+	_ = SeedDefaultPromptTemplates(ctx, store)
 	return store, nil
 }
 
@@ -94,16 +97,28 @@ func (p *postgresStore) migrate(ctx context.Context, ident string) error {
 	if _, err := tx.Exec(ctx, knowledgeSchemaSQL); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, "ALTER TABLE "+p.jobs+" ADD COLUMN IF NOT EXISTS learning_mode TEXT"); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, "ALTER TABLE "+p.packs+" ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT ''"); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
 }
 
 func (p *postgresStore) InsertPack(ctx context.Context, item pack) error {
-	_, err := p.pool.Exec(ctx, `INSERT INTO `+p.packs+` (pack_id, user_id) VALUES ($1, $2)`, item.ID, item.UserID)
+	_, err := p.pool.Exec(ctx, `INSERT INTO `+p.packs+` (pack_id, user_id, title) VALUES ($1, $2, $3)`, item.ID, item.UserID, item.Title)
 	return mapWriteErr(err)
 }
 
+func (p *postgresStore) UpdatePackTitle(ctx context.Context, packID, title string) error {
+	_, err := p.pool.Exec(ctx, `UPDATE `+p.packs+` SET title = $2 WHERE pack_id = $1`, packID, title)
+	return mapWriteErr(err)
+}
+
+
 func (p *postgresStore) ListPacks(ctx context.Context, userID string) ([]pack, error) {
-	rows, err := p.pool.Query(ctx, `SELECT pack_id, user_id FROM `+p.packs+` WHERE user_id = $1 ORDER BY created_at, pack_id`, userID)
+	rows, err := p.pool.Query(ctx, `SELECT pack_id, user_id, COALESCE(title, '') FROM `+p.packs+` WHERE user_id = $1 ORDER BY created_at, pack_id`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +126,7 @@ func (p *postgresStore) ListPacks(ctx context.Context, userID string) ([]pack, e
 	out := make([]pack, 0)
 	for rows.Next() {
 		var item pack
-		if err := rows.Scan(&item.ID, &item.UserID); err != nil {
+		if err := rows.Scan(&item.ID, &item.UserID, &item.Title); err != nil {
 			return nil, err
 		}
 		out = append(out, item)
@@ -121,7 +136,7 @@ func (p *postgresStore) ListPacks(ctx context.Context, userID string) ([]pack, e
 
 func (p *postgresStore) FindPack(ctx context.Context, id string) (*pack, error) {
 	var item pack
-	err := p.pool.QueryRow(ctx, `SELECT pack_id, user_id FROM `+p.packs+` WHERE pack_id = $1`, id).Scan(&item.ID, &item.UserID)
+	err := p.pool.QueryRow(ctx, `SELECT pack_id, user_id, COALESCE(title, '') FROM `+p.packs+` WHERE pack_id = $1`, id).Scan(&item.ID, &item.UserID, &item.Title)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -214,8 +229,8 @@ func (p *postgresStore) AcceptJob(ctx context.Context, item job) error {
 	if active > 0 {
 		return errConflict
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO `+p.jobs+` (job_id, pack_id, material_id, user_id, source, status) VALUES ($1, $2, $3, $4, $5, $6)`,
-		item.ID, item.PackID, item.MaterialID, item.UserID, item.Source, item.Status)
+	_, err = tx.Exec(ctx, `INSERT INTO `+p.jobs+` (job_id, pack_id, material_id, user_id, source, status, learning_mode) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		item.ID, item.PackID, item.MaterialID, item.UserID, item.Source, item.Status, nullIfEmpty(item.LearningMode))
 	if err != nil {
 		return mapWriteErr(err)
 	}
@@ -228,12 +243,12 @@ func (p *postgresStore) DeleteJob(ctx context.Context, id string) error {
 }
 
 func (p *postgresStore) FindJob(ctx context.Context, id string) (*job, error) {
-	row := p.pool.QueryRow(ctx, `SELECT job_id, pack_id, material_id, user_id, source, status, progress_message, failure_code, failure_message FROM `+p.jobs+` WHERE job_id = $1`, id)
+	row := p.pool.QueryRow(ctx, `SELECT job_id, pack_id, material_id, user_id, source, status, progress_message, failure_code, failure_message, learning_mode FROM `+p.jobs+` WHERE job_id = $1`, id)
 	return scanJob(row)
 }
 
 func (p *postgresStore) UpdateJobStatus(ctx context.Context, id, status string) (*job, error) {
-	row := p.pool.QueryRow(ctx, `UPDATE `+p.jobs+` SET status = $2, updated_at = now() WHERE job_id = $1 RETURNING job_id, pack_id, material_id, user_id, source, status, progress_message, failure_code, failure_message`, id, status)
+	row := p.pool.QueryRow(ctx, `UPDATE `+p.jobs+` SET status = $2, updated_at = now() WHERE job_id = $1 RETURNING job_id, pack_id, material_id, user_id, source, status, progress_message, failure_code, failure_message, learning_mode`, id, status)
 	item, err := scanJob(row)
 	if err != nil {
 		return nil, mapWriteErr(err)
@@ -246,8 +261,8 @@ func (p *postgresStore) UpdateJobStatus(ctx context.Context, id, status string) 
 
 func scanJob(row pgx.Row) (*job, error) {
 	var item job
-	var progress, failureCode, failureMessage *string
-	err := row.Scan(&item.ID, &item.PackID, &item.MaterialID, &item.UserID, &item.Source, &item.Status, &progress, &failureCode, &failureMessage)
+	var progress, failureCode, failureMessage, learningMode *string
+	err := row.Scan(&item.ID, &item.PackID, &item.MaterialID, &item.UserID, &item.Source, &item.Status, &progress, &failureCode, &failureMessage, &learningMode)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -263,7 +278,17 @@ func scanJob(row pgx.Row) (*job, error) {
 	if failureMessage != nil {
 		item.FailureMessage = *failureMessage
 	}
+	if learningMode != nil {
+		item.LearningMode = *learningMode
+	}
 	return &item, nil
+}
+
+func nullIfEmpty(v string) any {
+	if v == "" {
+		return nil
+	}
+	return v
 }
 
 func (p *postgresStore) CountJobs(ctx context.Context, userID string) (int, error) {
@@ -377,5 +402,11 @@ func redactStoreErr(err error) error {
 	if strings.Contains(msg, "://") || strings.Contains(lower, "password") || strings.Contains(lower, "qlutch-local-dev") {
 		return errors.New("knowledge store unavailable")
 	}
+	return err
+}
+
+
+func (p *postgresStore) UpdateJobProgress(ctx context.Context, id, message string) error {
+	_, err := p.pool.Exec(ctx, `UPDATE `+p.jobs+` SET progress_message = $2, updated_at = now() WHERE job_id = $1`, id, message)
 	return err
 }

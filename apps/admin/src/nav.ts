@@ -10,6 +10,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { id: 'home', label: '工作台', href: '/', roles: ['duty', 'admin'] },
   { id: 'access', label: '权限占位', href: '/access', roles: ['admin'] },
+  { id: 'a35', label: 'A35 提示词模板', href: '/a35', roles: ['duty', 'admin'] },
 ]
 
 export function visibleNav(role: Role): NavItem[] {

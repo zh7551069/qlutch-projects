@@ -6,8 +6,11 @@
 CREATE TABLE IF NOT EXISTS knowledge_packs (
     pack_id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE knowledge_packs ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS knowledge_materials (
     material_id TEXT PRIMARY KEY,
@@ -32,6 +35,7 @@ CREATE TABLE IF NOT EXISTS knowledge_jobs (
     source TEXT NOT NULL,
     status TEXT NOT NULL,
     progress_message TEXT,
+    learning_mode TEXT,
     failure_code TEXT,
     failure_message TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -164,6 +168,7 @@ CREATE TABLE IF NOT EXISTS knowledge_recording_jobs (
     source TEXT NOT NULL,
     status TEXT NOT NULL,
     progress_message TEXT,
+    learning_mode TEXT,
     failure_code TEXT,
     failure_message TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -286,4 +291,18 @@ CREATE TABLE IF NOT EXISTS knowledge_economy_ledger (
     dedupe_key TEXT NOT NULL,
     payload JSONB NOT NULL,
     UNIQUE (user_id, source, dedupe_key)
+);
+
+
+CREATE TABLE IF NOT EXISTS prompt_templates (
+    template_id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    template_key TEXT NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (kind, template_key),
+    CHECK (kind IN ('scene', 'learning_mode')),
+    CHECK (char_length(template_key) > 0),
+    CHECK (char_length(body) > 0)
 );

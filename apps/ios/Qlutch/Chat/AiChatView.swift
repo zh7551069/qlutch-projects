@@ -1,0 +1,429 @@
+import SwiftUI
+
+struct AiChatView: View {
+    let fromFlow: Bool
+    let photoURLs: [URL]
+    var onBack: () -> Void
+    var onDeletedHome: () -> Void
+    var onOpenPack: (String) -> Void
+
+    @State private var state = AiChatState()
+    @State private var draft = ""
+    @State private var showDelete = false
+    @State private var showMore = false
+    @State private var showGear = false
+    @State private var saving = false
+    @State private var retrying = false
+    @State private var recognizing = true
+    @State private var mapNodes: [PackNodeView] = []
+    @State private var previewURL: URL?
+
+    private let pageBg = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
+    private let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
+    private let muted = Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255)
+    private let cardLine = Color(red: 226 / 255, green: 227 / 255, blue: 231 / 255)
+
+    var body: some View {
+        GeometryReader { proxy in
+            let scale = PublicScale.of(proxy.size.width)
+            ZStack(alignment: .bottom) {
+                pageBg.ignoresSafeArea()
+                VStack(alignment: .leading, spacing: 12) {
+                    topBar(scale: scale)
+                    if !photoURLs.isEmpty { photoStrip }
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) {
+                            avatarHeader
+                            phaseBody(scale: scale)
+                            ForEach(state.bubbles) { bubble in
+                                HStack {
+                                    if bubble.fromUser { Spacer(minLength: 40) }
+                                    if bubble.thinking {
+                                        LoadingSpinner(color: ink, size: 20)
+                                    } else {
+                                        Text(bubble.text)
+                                            .padding(12)
+                                            .background(bubble.fromUser ? ink : Color.white)
+                                            .foregroundStyle(bubble.fromUser ? Color.white : ink)
+                                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                                    }
+                                    if !bubble.fromUser { Spacer(minLength: 40) }
+                                }
+                            }
+                        }
+                    }
+                    composer(scale: scale)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+
+                if state.phase == .saveSheet {
+                    PublicSheet(
+                        onDismiss: { state = AiChatLogic.onCancelSave(state) },
+                        onClose: { state = AiChatLogic.onCancelSave(state) },
+                        title: AnyView(Text("保存题卡到").font(.system(size: 17, weight: .semibold)).foregroundStyle(ink)),
+                        footer: AnyView(
+                            HStack(spacing: 12) {
+                                ActionButton(type: .Primary, label: saving ? "保存中…" : "保存", enabled: !saving, loading: saving, scale: scale, widthPx: nil, action: { Task { await save() } })
+                                    .frame(maxWidth: .infinity)
+                                CircleIconButton(scale: scale, action: { showGear = true }) {
+                                    PublicIconMark(icon: .Settings, tint: PublicTone.ink).frame(width: 20 * scale, height: 20 * scale)
+                                }
+                            }
+                            .padding(.top, 12)
+                        )
+                    ) {
+                        Text("新知识包名称").font(.system(size: 13)).foregroundStyle(muted)
+                        saveNameField(scale: scale)
+                    }
+                }
+
+                if showGear {
+                    PublicSheet(
+                        onDismiss: { showGear = false },
+                        onClose: { showGear = false },
+                        title: AnyView(Text("保存到知识包").font(.system(size: 17, weight: .semibold)).foregroundStyle(ink)),
+                        footer: AnyView(
+                            ActionButton(type: .Primary, label: saving ? "保存中…" : "保存", enabled: !saving, loading: saving, scale: scale, widthPx: nil, action: { Task { await save() } })
+                                .frame(maxWidth: .infinity)
+                                .padding(.top, 12)
+                        )
+                    ) {
+                        gearBody(scale: scale)
+                    }
+                }
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if showMore {
+                Color.black.opacity(0.001).ignoresSafeArea().onTapGesture { showMore = false }
+                VStack {
+                    HStack {
+                        Spacer()
+                        moreMenu
+                            .padding(.trailing, 16)
+                            .padding(.top, 56)
+                    }
+                    Spacer()
+                }
+            }
+        }
+        .task { await recognizeOnEnter() }
+        .confirmationDialog(AiChatLogic.deleteConfirm, isPresented: $showDelete, titleVisibility: .visible) {
+            Button("删除", role: .destructive, action: onDeletedHome)
+            Button("取消", role: .cancel) {}
+        }
+        .task(id: state.jobId + String(describing: state.phase)) { await pollIfNeeded() }
+        .sheet(item: Binding(
+            get: { previewURL.map { IdentifiedURL(url: $0) } },
+            set: { previewURL = $0?.url }
+        )) { item in
+            if let data = try? Data(contentsOf: item.url), let ui = UIImage(data: data) {
+                Image(uiImage: ui).resizable().scaledToFit().padding()
+            }
+        }
+    }
+
+    private var moreMenu: some View {
+        VStack(spacing: 0) {
+            Button {
+                showMore = false
+                showDelete = true
+            } label: {
+                HStack {
+                    Text("删除聊天").foregroundStyle(ink)
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 44)
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(width: 210)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .shadow(color: ink.opacity(0.16), radius: 18, x: 0, y: 6)
+    }
+
+    private func topBar(scale: CGFloat) -> some View {
+        HStack(spacing: 8) {
+            CircleIconButton(scale: scale, action: onBack) {
+                PublicIconMark(icon: .Back, tint: PublicTone.ink).frame(width: 20 * scale, height: 20 * scale)
+            }
+            Text(state.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
+            Spacer()
+            CircleIconButton(scale: scale, action: { showMore = true }) {
+                PublicIconMark(icon: .More, tint: PublicTone.ink).frame(width: 20 * scale, height: 20 * scale)
+            }
+        }
+    }
+
+    private var photoStrip: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Array(photoURLs.prefix(5).enumerated()), id: \.offset) { _, url in
+                    if let data = try? Data(contentsOf: url), let ui = UIImage(data: data) {
+                        ZStack(alignment: .bottomTrailing) {
+                            Image(uiImage: ui).resizable().scaledToFill()
+                                .frame(width: 64, height: 64)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                            Circle().fill(Color.white.opacity(0.92)).frame(width: 18, height: 18)
+                                .overlay(PublicIconMark(icon: .Search, tint: PublicTone.ink).frame(width: 12, height: 12))
+                                .padding(4)
+                        }
+                        .onTapGesture { previewURL = url }
+                    }
+                }
+            }
+        }
+    }
+
+    private var avatarHeader: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Circle().fill(ink).frame(width: 36, height: 36)
+                    .overlay(Text("Q").foregroundStyle(.white).fontWeight(.bold))
+                Text("Qlutch AI").font(.system(size: 14, weight: .semibold)).foregroundStyle(ink)
+            }
+            if state.phase == .thinkingFirst || recognizing || state.composerThinking || state.bubbles.contains(where: { $0.thinking }) {
+                LoadingSpinner(color: ink, size: 22)
+                    .padding(.leading, 7)
+            }
+        }
+    }
+
+    @ViewBuilder private func phaseBody(scale: CGFloat) -> some View {
+        switch state.phase {
+        case .thinkingFirst:
+            EmptyView()
+        case .landing:
+            Text("学习方式").font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
+            modeButton("记忆模式", "生成题卡", .memory)
+            modeButton("笔记", "生成笔记", .notes)
+            modeButton("逐步讲解", nil, .stepByStep)
+            if let label = AiChatLogic.primaryLabel(state.mode) {
+                ActionButton(type: .Primary, label: label, scale: scale, widthPx: nil, action: {
+                    if AiChatLogic.notesOrStepToast(state.mode) {
+                        TopToastCenter.shared.showCapsule(AiChatLogic.toastClosed)
+                    } else {
+                        state = AiChatLogic.onStartMemory(state)
+                    }
+                })
+                .frame(maxWidth: .infinity)
+            }
+            if !state.packName.isEmpty {
+                Text(state.packName).font(.footnote).foregroundStyle(muted).frame(maxWidth: .infinity)
+            }
+        case .saveSheet:
+            EmptyView()
+        case .generatingCards:
+            Text("我们来学习 \(state.packName)！").font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
+            HStack(spacing: 8) {
+                LoadingSpinner(color: ink, size: 18)
+                Text("正在生成题卡").font(.system(size: 15, weight: .bold)).foregroundStyle(ink)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("已生成 \(state.generatedCount) 张题卡").foregroundStyle(ink)
+                if !state.latestCardTitle.isEmpty {
+                    Text(state.latestCardTitle).font(.footnote).foregroundStyle(muted)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(red: 242 / 255, green: 244 / 255, blue: 250 / 255))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+        case .mapReady:
+            Text("我们来学习 \(state.packName)！").font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
+            PublicKnowledgeMap(nodes: mapNodes, scale: scale, showAdd: false, onOpen: { _ in })
+            ActionButton(type: .Primary, label: "查看知识包", scale: scale, widthPx: nil, action: { onOpenPack(state.packId) })
+                .frame(maxWidth: .infinity)
+        case .failed:
+            VStack(alignment: .leading, spacing: 12) {
+                Text(AiChatLogic.failGenerate).foregroundStyle(ink)
+                ActionButton(type: .Primary, label: retrying ? "重试中…" : "重试", enabled: !retrying, loading: retrying, scale: scale, widthPx: nil, action: { Task { await retry() } })
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(16)
+            .background(Color.white)
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(cardLine, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+        }
+    }
+
+    private func modeButton(_ title: String, _ subtitle: String?, _ mode: AiChatMode) -> some View {
+        let selected = state.mode == mode
+        return Button {
+            state.mode = mode
+            if AiChatLogic.notesOrStepToast(mode) {
+                TopToastCenter.shared.showCapsule(AiChatLogic.toastClosed)
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.system(size: 16, weight: .semibold))
+                if let subtitle { Text(subtitle).font(.system(size: 13)) }
+            }
+            .foregroundStyle(selected ? Color.white : ink)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(selected ? ink : Color.white)
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(selected ? ink : cardLine, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func composer(scale: CGFloat) -> some View {
+        HStack(spacing: 8) {
+            TextField("我想学...", text: $draft)
+                .padding(.horizontal, 16)
+                .frame(height: 44)
+                .background(Color.white)
+                .overlay(RoundedRectangle(cornerRadius: 22).stroke(cardLine, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 22))
+            if !draft.isEmpty {
+                ActionButton(type: .Primary, label: "发送", enabled: !state.composerThinking, scale: scale, widthPx: nil, hugWidth: true, action: { Task { await sendDraft() } })
+            }
+        }
+    }
+
+    @ViewBuilder private func gearBody(scale: CGFloat) -> some View {
+        Text("新知识包名称").font(.system(size: 13)).foregroundStyle(muted)
+        saveNameField(scale: scale)
+        gearSwitch("目标题卡数", state.gear.targetCardsOn) { state.gear.targetCardsOn = $0 }
+        if state.gear.targetCardsOn {
+            TextField("输入数字", text: Binding(
+                get: { state.gear.targetCards },
+                set: { state.gear.targetCards = $0.filter(\.isNumber) }
+            ))
+            .padding(12)
+            .background(Color.white)
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(cardLine, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+        gearSwitch("给 AI 添加说明", state.gear.aiNoteOn) { state.gear.aiNoteOn = $0 }
+        if state.gear.aiNoteOn {
+            TextField("可填写希望关注的主题等补充说明", text: Binding(
+                get: { state.gear.aiNote },
+                set: { state.gear.aiNote = $0 }
+            ), axis: .vertical)
+            .frame(minHeight: 96, alignment: .top)
+            .padding(12)
+            .background(Color.white)
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(cardLine, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+        gearSwitch("保留原文", state.gear.keepOriginal) { state.gear.keepOriginal = $0 }
+    }
+
+    private func gearSwitch(_ label: String, _ on: Bool, _ onChange: @escaping (Bool) -> Void) -> some View {
+        Toggle(isOn: Binding(get: { on }, set: onChange)) {
+            Text(label).foregroundStyle(ink)
+        }
+        .tint(ink)
+        .padding(.vertical, 4)
+    }
+
+    private func saveNameField(scale: CGFloat) -> some View {
+        HStack {
+            TextField("新知识包名称", text: Binding(
+                get: { state.packName },
+                set: { state.packName = $0 }
+            ))
+            if !state.packName.isEmpty {
+                Button { state.packName = "" } label: {
+                    PublicIconMark(icon: .Close, tint: muted).frame(width: 14, height: 14)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 48)
+        .background(Color.white)
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(cardLine, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func recognizeOnEnter() async {
+        recognizing = true
+        defer { recognizing = false }
+        guard let prepared = await AiChatSave.prepareAndRecognize(photoURLs: photoURLs) else {
+            TopToastCenter.shared.showCapsule(AiChatLogic.recognizeFail)
+            state = AiChatLogic.onFailed(state)
+            return
+        }
+        state = AiChatLogic.afterFirstThought(state, packName: prepared.title)
+    }
+
+    private func save() async {
+        saving = true
+        defer { saving = false }
+        let name = state.packName.isEmpty ? "未命名知识包" : state.packName
+        guard let result = await AiChatSave.save(
+            photoURLs: photoURLs,
+            packName: name,
+            existingPackId: state.packId,
+            existingMaterialId: state.firstMaterialId
+        ) else {
+            state = AiChatLogic.onFailed(state)
+            return
+        }
+        state.packName = name
+        state = AiChatLogic.onSaved(state, jobId: result.jobId, packId: result.packId, firstMaterialId: result.materialId)
+        showGear = false
+    }
+
+    private func retry() async {
+        if retrying { return }
+        if !AiChatLogic.canRetryExistingJob(state) {
+            state = AiChatLogic.onRetry(state)
+            return
+        }
+        retrying = true
+        defer { retrying = false }
+        state = AiChatLogic.onRetry(state)
+        guard let jobId = await AiChatSave.retryImport(packId: state.packId, materialId: state.firstMaterialId) else {
+            state = AiChatLogic.onFailed(state)
+            return
+        }
+        state.jobId = jobId
+        state.phase = .generatingCards
+    }
+
+    private func pollIfNeeded() async {
+        guard state.phase == .generatingCards, !state.jobId.isEmpty else { return }
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            guard let job = await AiChatSave.pollJob(jobId: state.jobId) else { continue }
+            state = AiChatLogic.onProgress(state, message: job.progressMessage)
+            if AiChatLogic.isCardsComplete(job.progressMessage) {
+                mapNodes = await AiChatSave.loadMapNodes(packId: job.packId)
+                state = AiChatLogic.onMapReady(state)
+                return
+            }
+            if job.status.contains("failed") {
+                state = AiChatLogic.onFailed(state)
+                return
+            }
+        }
+    }
+
+    private func sendDraft() async {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        draft = ""
+        let thinkingId = UUID().uuidString
+        state.bubbles.append(AiChatBubble(id: UUID().uuidString, fromUser: true, text: text))
+        state.bubbles.append(AiChatBubble(id: thinkingId, fromUser: false, text: "", thinking: true))
+        state.composerThinking = true
+        let reply = await AiChatSave.aiReply(message: text, packId: state.packId)
+        state.composerThinking = false
+        state.bubbles.removeAll { $0.id == thinkingId }
+        state.bubbles.append(AiChatBubble(id: UUID().uuidString, fromUser: false, text: reply ?? AiChatLogic.failGenerate))
+    }
+}
+
+private struct IdentifiedURL: Identifiable {
+    let url: URL
+    var id: String { url.absoluteString }
+}

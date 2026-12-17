@@ -82,6 +82,7 @@ import cn.com.qlutch.app.R
 import cn.com.qlutch.app.flow.ApiOutcome
 import cn.com.qlutch.app.flow.FlowLogic
 import cn.com.qlutch.app.flow.HttpIdentityApi
+import cn.com.qlutch.app.media.PhotoQualityCompressor
 import cn.com.qlutch.app.splash.ReduceMotion
 import cn.com.qlutch.app.ui.CircleIconButton
 import cn.com.qlutch.app.ui.CircleIconKind
@@ -116,6 +117,7 @@ internal fun ImportSheetHost(
     onDismiss: () -> Unit,
     onToast: (String) -> Unit,
     onOpenRecording: (String, String) -> Unit,
+    onOpenAiChat: (List<String>) -> Unit = { onDismiss() },
     onOpenMining: (String, String, String) -> Unit = { _, _, _ -> onDismiss() },
     appendPackId: String = "",
     includeRecording: Boolean = false,
@@ -139,7 +141,7 @@ internal fun ImportSheetHost(
         preview = image
         shots = shotList
     }
-    bridge.onCommand = { command, next ->
+    bridge.onCommand = onCommand@{ command, next ->
         when (command) {
             ImportCommand.Dismiss -> {
                 bridge.session += 1
@@ -150,6 +152,7 @@ internal fun ImportSheetHost(
                 onToast(ImportSheetLogic.TOAST_CLOSED)
             }
             ImportCommand.PickAlbum -> {
+                if (!PhotoQualityCompressor.canAddShot(bridge.shots.size)) return@onCommand
                 pickKind = "album"
                 pickToken += 1
             }
@@ -158,6 +161,7 @@ internal fun ImportSheetHost(
                 pickToken += 1
             }
             ImportCommand.Capture -> {
+                if (!PhotoQualityCompressor.canAddShot(bridge.shots.size)) return@onCommand
                 val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
                 cameraGranted = granted
                 if (granted) takeSheetPhoto(context, captureHandle, bridge) else requestCamera()
@@ -192,6 +196,17 @@ internal fun ImportSheetHost(
                 bridge.session += 1
                 onOpenRecording(command.packId, command.title)
                 onDismiss()
+            }
+            is ImportCommand.OpenAiChat -> {
+                if (shots.isEmpty()) return@onCommand
+                val paths = shots.take(5).mapIndexedNotNull { index, shot ->
+                    runCatching {
+                        val file = java.io.File(context.cacheDir, "ai-chat-shot-$index.jpg")
+                        file.writeBytes(shot.bytes)
+                        file.absolutePath
+                    }.getOrNull()
+                }
+                onOpenAiChat(paths)
             }
             is ImportCommand.OpenMining -> {
                 bridge.session += 1
@@ -466,7 +481,7 @@ private fun PhotoFrame(
                     } else if (state.frame == ImportFrame.PhotoReady || state.frame == ImportFrame.PhotoUploading) {
                         TextbookPage()
                     }
-                    if (ImportSheetLogic.showShutter(state)) {
+                    if (ImportSheetLogic.showShutter(state) && PhotoQualityCompressor.canAddShot(shots.size)) {
                         Shutter(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) { onEvent(ImportEvent.Shutter) }
                     }
                     if (state.frame == ImportFrame.PhotoUploading) UploadingOverlay()
@@ -485,7 +500,9 @@ private fun PhotoFrame(
                         SampleThumb(slotKind) { onEvent(ImportEvent.CloseSlot(slotKind)) }
                     }
                 }
-                AddTile { onEvent(ImportEvent.Add) }
+                if (PhotoQualityCompressor.canAddShot(shots.size)) {
+                    AddTile { onEvent(ImportEvent.Add) }
+                }
             }
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Privacy(13)
@@ -840,18 +857,36 @@ private class SheetBridge(entry: ImportEntry, packs: List<KnownPack>) {
 
     fun accept(loaded: Loaded, source: String, token: Int) {
         if (token != session) return
-        payload = loaded.bytes
-        payloadType = loaded.type
+        var bytes = loaded.bytes
+        var type = loaded.type
+        var previewBmp = loaded.preview
+        val photo = source == ImportSheetLogic.SOURCE_CAMERA || type.startsWith("image/") ||
+            loaded.preview != null || looksLikeImage(bytes)
+        if (photo) {
+            if (!PhotoQualityCompressor.canAddShot(shots.size)) return
+            val gate = PhotoQualityCompressor.compressOrReject(bytes)
+            if (!gate.ok) {
+                if (gate.reason == PhotoQualityCompressor.Reason.BLURRY) {
+                    cn.com.qlutch.app.ui.showCapsule(cn.com.qlutch.app.chat.AiChatLogic.BLUR_TOAST)
+                }
+                return
+            }
+            bytes = if (gate.bytes.isNotEmpty()) gate.bytes else bytes
+            type = "image/jpeg"
+            previewBmp = decodePreview(bytes) ?: previewBmp
+        }
+        payload = bytes
+        payloadType = type
         payloadName = loaded.name
-        preview = loaded.preview
-        val image = loaded.preview
-        if (image != null) {
+        preview = previewBmp
+        val image = previewBmp
+        if (photo && image != null) {
             shotSerial += 1
-            shots = shots + ImportShot(shotSerial, loaded.bytes, loaded.type, loaded.name, source, image)
+            shots = shots + ImportShot(shotSerial, bytes, type, loaded.name, source, image)
         } else {
             shots = emptyList()
         }
-        dispatch(ImportEvent.Picked(source))
+        dispatch(ImportEvent.Picked(source, photo))
     }
 
     fun removeShot(id: Int) {
@@ -942,7 +977,13 @@ private fun looksLikeImage(bytes: ByteArray): Boolean {
     if (bytes.size < 4) return false
     val jpeg = bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte()
     val png = bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte()
-    return jpeg || png
+    if (jpeg || png) return true
+    fun ascii(at: Int, s: String) = bytes.size >= at + s.length && s.indices.all { bytes[at + it] == s[it].code.toByte() }
+    val gif = ascii(0, "GIF8")
+    val webp = ascii(0, "RIFF") && ascii(8, "WEBP")
+    val bmp = bytes[0] == 'B'.code.toByte() && bytes[1] == 'M'.code.toByte()
+    val heif = ascii(4, "ftyp") && listOf("heic", "heix", "hevc", "mif1", "msf1").any { ascii(8, it) }
+    return gif || webp || bmp || heif
 }
 
 private fun decodePreview(bytes: ByteArray): ImageBitmap? {

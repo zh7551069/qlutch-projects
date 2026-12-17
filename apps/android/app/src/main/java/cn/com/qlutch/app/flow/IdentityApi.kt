@@ -66,7 +66,10 @@ internal interface IdentityApi {
     fun onboarding(bearer: String): ApiOutcome<OnboardingState>
     fun writeOnboarding(bearer: String, stepId: String, nickname: String?, answer: String?): ApiOutcome<OnboardingState>
     fun skipFirstPack(idempotencyKey: String, bearer: String): ApiOutcome<FirstPackSkipResponse>
-    fun createPack(bearer: String): ApiOutcome<KnowledgePack>
+    fun createPack(bearer: String, title: String = ""): ApiOutcome<KnowledgePack>
+    fun setPackTitle(bearer: String, packId: String, title: String): ApiOutcome<KnowledgePack>
+    fun recognizeTitle(bearer: String, images: List<Pair<String, ByteArray>>): ApiOutcome<String>
+    fun aiChatReply(bearer: String, message: String, packId: String = ""): ApiOutcome<String>
     fun createUploadUrl(
         bearer: String,
         packId: String,
@@ -76,7 +79,7 @@ internal interface IdentityApi {
         filename: String?,
     ): ApiOutcome<MaterialUploadUrlResponse>
     fun putMaterial(url: String, method: String, headers: Map<String, String>, bytes: ByteArray): ApiOutcome<Unit>
-    fun createImport(idempotencyKey: String, bearer: String, packId: String, materialId: String): ApiOutcome<KnowledgeJob>
+    fun createImport(idempotencyKey: String, bearer: String, packId: String, materialId: String, learningMode: String = ""): ApiOutcome<KnowledgeJob>
     fun getJob(bearer: String, jobId: String): ApiOutcome<KnowledgeJob>
 }
 
@@ -118,8 +121,39 @@ internal class HttpIdentityApi : IdentityApi {
         return call("POST", "/v1/knowledge/first-pack/skip", "{}", idempotencyKey, bearer, ::parseFirstPackSkipResponse)
     }
 
-    override fun createPack(bearer: String): ApiOutcome<KnowledgePack> {
-        return call("POST", "/v1/knowledge/packs", "{}", "", bearer, ::parseKnowledgePack)
+    override fun createPack(bearer: String, title: String): ApiOutcome<KnowledgePack> {
+        val body = org.json.JSONObject()
+        if (title.isNotBlank()) body.put("title", title)
+        return call("POST", "/v1/knowledge/packs", body.toString(), "", bearer, ::parseKnowledgePack)
+    }
+
+    override fun setPackTitle(bearer: String, packId: String, title: String): ApiOutcome<KnowledgePack> {
+        val body = org.json.JSONObject().put("title", title)
+        val encoded = cn.com.qlutch.app.encodeQuery(packId)
+        return call("POST", "/v1/knowledge/packs/$encoded/title", body.toString(), "", bearer, ::parseKnowledgePack)
+    }
+
+    override fun recognizeTitle(bearer: String, images: List<Pair<String, ByteArray>>): ApiOutcome<String> {
+        val arr = org.json.JSONArray()
+        for ((contentType, bytes) in images) {
+            if (bytes.isEmpty()) continue
+            val item = org.json.JSONObject()
+            item.put("content_type", contentType.ifBlank { "image/jpeg" })
+            item.put("data_base64", android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP))
+            arr.put(item)
+        }
+        val body = org.json.JSONObject().put("images", arr)
+        return call("POST", "/v1/knowledge/recognize-title", body.toString(), "", bearer) { text ->
+            org.json.JSONObject(text).getString("title")
+        }
+    }
+
+    override fun aiChatReply(bearer: String, message: String, packId: String): ApiOutcome<String> {
+        val body = org.json.JSONObject().put("message", message)
+        if (packId.isNotBlank()) body.put("pack_id", packId)
+        return call("POST", "/v1/knowledge/ai-chat/reply", body.toString(), "", bearer) { text ->
+            org.json.JSONObject(text).getString("reply")
+        }
     }
 
     override fun createUploadUrl(
@@ -156,9 +190,12 @@ internal class HttpIdentityApi : IdentityApi {
         }
     }
 
-    override fun createImport(idempotencyKey: String, bearer: String, packId: String, materialId: String): ApiOutcome<KnowledgeJob> {
-        val body = ImportRequest(packId, materialId)
-        return call("POST", "/v1/knowledge/imports", body.toJSON().toString(), idempotencyKey, bearer, ::parseKnowledgeJob)
+    override fun createImport(idempotencyKey: String, bearer: String, packId: String, materialId: String, learningMode: String): ApiOutcome<KnowledgeJob> {
+        val body = org.json.JSONObject()
+        body.put("pack_id", packId)
+        body.put("material_id", materialId)
+        if (learningMode.isNotEmpty()) body.put("learning_mode", learningMode)
+        return call("POST", "/v1/knowledge/imports", body.toString(), idempotencyKey, bearer, ::parseKnowledgeJob)
     }
 
     override fun getJob(bearer: String, jobId: String): ApiOutcome<KnowledgeJob> {

@@ -3,6 +3,7 @@ import { EnvBanner } from './components/EnvBanner'
 import { appEnv } from './env'
 import { canAccess, visibleNav } from './nav'
 import { EmptyPage } from './pages/Empty'
+import { A35PromptTemplates } from './pages/A35PromptTemplates'
 import { LoginPage } from './pages/LoginPage'
 import { Shell } from './pages/Shell'
 import { Unauthorized } from './pages/Unauthorized'
@@ -56,15 +57,17 @@ export function App() {
   }
 
   const route = normalize(path)
-  const page = canAccess(session.role, route) ? (
+  const page = !canAccess(session.role, route) ? (
+    <Unauthorized />
+  ) : route === '/a35' ? (
+    <A35PromptTemplates />
+  ) : (
     <EmptyPage
       title={
         visibleNav(session.role).find((item) => item.href === route)?.label ??
         '工作台'
       }
     />
-  ) : (
-    <Unauthorized />
   )
 
   return (

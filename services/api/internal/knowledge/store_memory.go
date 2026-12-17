@@ -26,6 +26,7 @@ type memoryStore struct {
 	pidem        map[string]*practiceIdem
 	wallets      map[string]*economyWallet
 	ledgers      map[string]*ledgerEntry
+	prompts      map[string]promptTemplate
 }
 
 func newMemoryStore() *memoryStore {
@@ -45,6 +46,7 @@ func newMemoryStore() *memoryStore {
 		pidem:        map[string]*practiceIdem{},
 		wallets:      map[string]*economyWallet{},
 		ledgers:      map[string]*ledgerEntry{},
+		prompts:      map[string]promptTemplate{},
 	}
 }
 
@@ -57,6 +59,18 @@ func (m *memoryStore) InsertPack(_ context.Context, item pack) error {
 	m.packs[item.ID] = clonePack(&item)
 	return nil
 }
+
+func (m *memoryStore) UpdatePackTitle(_ context.Context, packID, title string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	item := m.packs[packID]
+	if item == nil {
+		return errNotFound
+	}
+	item.Title = title
+	return nil
+}
+
 
 func (m *memoryStore) FindPack(_ context.Context, id string) (*pack, error) {
 	m.mu.Lock()
@@ -234,7 +248,7 @@ func (m *memoryStore) FailJob(_ context.Context, id, status, message string) err
 	if item == nil {
 		return errNotFound
 	}
-	if item.Status != statusAccepted && item.Status != statusRunning {
+	if item.Status != statusAccepted && item.Status != statusRunning && item.Status != statusMapReady {
 		return errConflict
 	}
 	item.Status = status
@@ -376,4 +390,18 @@ func cloneIdem(in *idemRow) *idemRow {
 		}
 	}
 	return &out
+}
+
+
+func (m *memoryStore) UpdateJobProgress(ctx context.Context, id, message string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	item, ok := m.jobs[id]
+	if !ok || item == nil {
+		return nil
+	}
+	copy := *item
+	copy.ProgressMessage = message
+	m.jobs[id] = &copy
+	return nil
 }

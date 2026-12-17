@@ -426,15 +426,14 @@ struct PackPage: View {
 
     private func pathList(_ scale: CGFloat, _ points: [PackNodeView]) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: px(26, scale)) {
-                ForEach(Array(points.enumerated()), id: \.element.id) { index, node in
-                    pathNode(scale, node, PackPageLogic.pathIndent(index), PackPageLogic.nodeTitleGap(index))
-                }
-                addPointNode(scale, PackPageLogic.pathIndent(points.count))
-            }
-            .padding(.horizontal, px(16, scale))
-            .padding(.top, px(24, scale))
-            .padding(.bottom, px(128, scale))
+            PublicKnowledgeMap(
+                nodes: points,
+                scale: scale,
+                showAdd: true,
+                onOpen: { openNodeBegin($0) },
+                onAdd: { knowledge = true }
+            )
+            .padding(.bottom, px(104, scale))
         }
     }
 

@@ -55,7 +55,7 @@ func (s *Service) LearnerHomePacks(ctx context.Context, userID string) ([]HomePa
 		if err != nil {
 			return nil, nil, err
 		}
-		title := packTitle(nodes)
+		title := packTitleWithOverride(row.Title, nodes)
 		points := 0
 		for _, node := range nodes {
 			if node.Kind == "point" {

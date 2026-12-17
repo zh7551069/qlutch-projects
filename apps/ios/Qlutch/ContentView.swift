@@ -14,6 +14,9 @@ struct RootView: View {
     @State private var purpose = FlowLogic.purposeRegister
     @State private var accessToken = ""
     @State private var pendingPack: String? = nil
+    @State private var showAiChat = false
+    @State private var aiChatPhotos: [URL] = []
+    @State private var aiChatFromFlow = false
 
     var body: some View {
         ZStack {
@@ -41,6 +44,28 @@ struct RootView: View {
             accessToken = ""
             purpose = FlowLogic.purposeLogin
             phase = "flow"
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .qlutchOpenAiChat)) { note in
+            aiChatPhotos = (note.object as? [URL]) ?? []
+            aiChatFromFlow = false
+            showAiChat = true
+        }
+        .fullScreenCover(isPresented: $showAiChat) {
+            AiChatView(
+                fromFlow: aiChatFromFlow,
+                photoURLs: aiChatPhotos,
+                onBack: { showAiChat = false },
+                onDeletedHome: { showAiChat = false; phase = "home" },
+                onOpenPack: { packId in
+                    showAiChat = false
+                    pendingPack = packId
+                    if phase == "home" { /* PackLink via URL */ 
+                        if let url = URL(string: "qlutch://pack/\(packId)") {
+                            UIApplication.shared.open(url)
+                        }
+                    }
+                }
+            )
         }
     }
 

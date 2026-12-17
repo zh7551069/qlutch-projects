@@ -1,5 +1,7 @@
 package cn.com.qlutch.app.flow
 
+import cn.com.qlutch.app.chat.AiChatActivity
+
 import android.Manifest
 import java.io.File
 import androidx.core.content.FileProvider
@@ -20,6 +22,7 @@ import androidx.activity.compose.setContent
 import android.view.ViewTreeObserver
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -157,6 +160,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Text
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import cn.com.qlutch.app.media.PhotoQualityCompressor
+import cn.com.qlutch.app.chat.AiChatLogic
+import androidx.compose.ui.unit.sp
 
 class FlowActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -199,6 +208,7 @@ private fun NewUserFlow(
     onLeave: () -> Unit,
     initialError: String = "",
 ) {
+    val aiChatContext = LocalContext.current
     var place by remember { mutableStateOf(FlowPlace(FlowRoute.AUTH)) }
     var backStack by remember { mutableStateOf(listOf<FlowPlace>()) }
     var mode by remember { mutableStateOf(purpose) }
@@ -740,8 +750,12 @@ private fun NewUserFlow(
                 error = error,
                 busy = busy,
                 onBack = { back() },
-                onPhoto = { bytes ->
-                    submitMaterial("camera", "image/jpeg", bytes, null, FlowRoute.PACK)
+                onPhotosConfirmed = { paths ->
+                    // Photo path: already locally compressed in PackScreen. No wait page / auto first-pack job.
+                    if (paths.isEmpty()) return@PackScreen
+                    aiChatContext.startActivity(
+                        AiChatActivity.intent(aiChatContext, fromFlow = true, photoPaths = paths)
+                    )
                 },
                 onMore = { push(FlowPlace(FlowRoute.MORE, stepIndex = 7)) },
             )
@@ -1743,16 +1757,41 @@ private fun DrawScope.drawDropZoneDash() {
 
 private fun Modifier.dropZoneDash(): Modifier = this.drawBehind { drawDropZoneDash() }
 
+private data class PackShot(
+    val id: Int,
+    val bytes: ByteArray,
+    val preview: ImageBitmap,
+)
+
 @Composable
 private fun PackScreen(
     error: String,
     busy: Boolean,
     onBack: () -> Unit,
-    onPhoto: (ByteArray) -> Unit,
+    onPhotosConfirmed: (List<String>) -> Unit,
     onMore: () -> Unit,
 ) {
     val context = LocalContext.current
+    var shots by remember { mutableStateOf<List<PackShot>>(emptyList()) }
+    var shotSerial by remember { mutableStateOf(0) }
     var pendingPhotoUri by remember { mutableStateOf<Uri?>(null) }
+
+    fun acceptOriginal(bytes: ByteArray) {
+        if (!PhotoQualityCompressor.canAddShot(shots.size)) return
+        if (bytes.isEmpty()) return
+        val gate = PhotoQualityCompressor.compressOrReject(bytes)
+        if (!gate.ok) {
+            if (gate.reason == PhotoQualityCompressor.Reason.BLURRY) {
+                showCapsule(AiChatLogic.BLUR_TOAST)
+            }
+            return
+        }
+        val compressed = if (gate.bytes.isNotEmpty()) gate.bytes else bytes
+        val bmp = android.graphics.BitmapFactory.decodeByteArray(compressed, 0, compressed.size) ?: return
+        shotSerial += 1
+        shots = shots + PackShot(shotSerial, compressed, bmp.asImageBitmap())
+    }
+
     val capture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val uri = pendingPhotoUri
         pendingPhotoUri = null
@@ -1771,10 +1810,11 @@ private fun PackScreen(
                 "QlutchPackCapture",
                 "fullres jpegBytes=" + bytes.size + " " + opts.outWidth + "x" + opts.outHeight,
             )
-            onPhoto(bytes)
+            acceptOriginal(bytes)
         }
     }
     fun launchFullResCamera() {
+        if (!PhotoQualityCompressor.canAddShot(shots.size)) return
         val file = File(context.cacheDir, "pack_capture_" + System.currentTimeMillis() + ".jpg")
         val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
         pendingPhotoUri = uri
@@ -1783,28 +1823,96 @@ private fun PackScreen(
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) launchFullResCamera()
     }
+    val album = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val bytes = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        }.getOrNull() ?: return@rememberLauncherForActivityResult
+        acceptOriginal(bytes)
+    }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val data = result.data
+        val uri = data?.data ?: data?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+            ?: return@rememberLauncherForActivityResult
+        val bytes = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        }.getOrNull() ?: return@rememberLauncherForActivityResult
+        acceptOriginal(bytes)
+    }
+    fun launchAlbum() {
+        if (!PhotoQualityCompressor.canAddShot(shots.size)) return
+        if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(context)) {
+            album.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        } else {
+            val intent = android.content.Intent(android.content.Intent.ACTION_PICK).apply {
+                setDataAndType(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*")
+            }
+            runCatching { gallery.launch(intent) }
+        }
+    }
+
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         BackOnlyTopBar(onBack)
         PromptRow("创建第一个知识包", "先把一份教材或课件交进来")
         Spacer(Modifier.weight(1f))
-        Column(
-            Modifier
-                .width(358.dp)
-                .height(190.dp)
-                .dropZoneDash()
-                .clip(RoundedCornerShape(24.dp)),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        ) {
-            Box(Modifier.size(64.dp).clip(CircleShape).background(QlutchTone.slot), contentAlignment = Alignment.Center) {
-                Image(
-                    painter = painterResource(R.drawable.flow_icon_camera),
-                    contentDescription = null,
-                    modifier = Modifier.size(28.dp),
-                    contentScale = ContentScale.Fit,
-                )
+        if (shots.isEmpty()) {
+            Column(
+                Modifier
+                    .width(358.dp)
+                    .height(190.dp)
+                    .dropZoneDash()
+                    .clip(RoundedCornerShape(24.dp)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            ) {
+                Box(Modifier.size(64.dp).clip(CircleShape).background(QlutchTone.slot), contentAlignment = Alignment.Center) {
+                    Image(
+                        painter = painterResource(R.drawable.flow_icon_camera),
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp),
+                        contentScale = ContentScale.Fit,
+                    )
+                }
+                Text("拍摄教材或课件", style = qlutchText(16, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold, lineSp = 22))
             }
-            Text("拍摄教材或课件", style = qlutchText(16, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold, lineSp = 22))
+        } else {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                shots.forEach { shot ->
+                    Box(
+                        Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(QlutchTone.slot),
+                    ) {
+                        Image(
+                            bitmap = shot.preview,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                        )
+                        Box(
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(4.dp)
+                                .size(20.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.55f))
+                                .clickable(enabled = !busy) {
+                                    shots = shots.filter { it.id != shot.id }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("×", color = Color.White, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
         }
         Spacer(Modifier.weight(1f))
         Column(
@@ -1818,10 +1926,31 @@ private fun PackScreen(
                 Text(packError, style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                PrimaryButton("拍照", enabled = !busy) {
+                if (shots.isNotEmpty()) {
+                    PrimaryButton("确认上传", enabled = !busy) {
+                        val paths = shots.mapIndexedNotNull { index, shot ->
+                            runCatching {
+                                val file = File(context.cacheDir, "ai-chat-flow-$index.jpg")
+                                file.writeBytes(shot.bytes)
+                                file.absolutePath
+                            }.getOrNull()
+                        }
+                        if (paths.isNotEmpty()) onPhotosConfirmed(paths)
+                    }
+                }
+                val canAdd = PhotoQualityCompressor.canAddShot(shots.size)
+                PrimaryButton(
+                    if (shots.isEmpty()) "拍照" else "继续拍照",
+                    enabled = !busy && canAdd,
+                ) {
                     val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
                     if (granted) launchFullResCamera() else launcher.launch(Manifest.permission.CAMERA)
                 }
+                SecondaryButton(
+                    "从相册选择",
+                    enabled = !busy && canAdd,
+                    onClick = { launchAlbum() },
+                )
                 SecondaryButton("更多导入方式", enabled = !busy, onClick = onMore)
             }
         }

@@ -1,5 +1,7 @@
 package cn.com.qlutch.app.home
 
+import cn.com.qlutch.app.chat.AiChatActivity
+
 import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
@@ -466,6 +468,7 @@ internal fun HomeV1Screen(
                     recording = KnownPack(id, title)
                     importEntry = null
                 },
+                onOpenAiChat = { paths -> context.startActivity(AiChatActivity.intent(context, photoPaths = paths)) },
                 onOpenMining = { jobId, packId, materialId ->
                     importEntry = null
                     miningError = ""

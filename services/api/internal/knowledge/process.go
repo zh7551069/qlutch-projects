@@ -6,8 +6,10 @@ import (
 	"errors"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/zh7551069/qlutch-projects/services/airuntime"
+	"strconv"
 )
 
 const (
@@ -16,7 +18,7 @@ const (
 )
 
 // SetRuntime installs the airuntime entry used by ProcessImport.
-// It does not mark a job map_ready. Production main leaves the provider unset.
+// It does not mark a job map_ready. API and worker install the provider from env.
 func (s *Service) SetRuntime(rt *airuntime.Runtime) {
 	s.runtime = rt
 }
@@ -71,8 +73,10 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 		if item.Status != statusMapReady {
 			return nil
 		}
-		if err := s.identity.CompleteFirstPack(ctx, item.UserID); err != nil {
-			return err
+		if !s.isAIChatJob(item) {
+			if err := s.identity.CompleteFirstPack(ctx, item.UserID); err != nil {
+				return err
+			}
 		}
 		return s.ensurePrefetch(ctx, item)
 	}
@@ -93,12 +97,19 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 	if status, message, ok := s.stagingImportStatus(mat.ContentType, body); ok {
 		return s.store.FailJob(ctx, item.ID, status, message)
 	}
-	out, err := s.runtime.RunS01(ctx, airuntime.S01Input{
-		ContentType: mat.ContentType,
-		Body:        body,
-		PackID:      item.PackID,
-		JobID:       item.ID,
-	})
+	mode := s.learningModeOf(item)
+	var out airuntime.S01Output
+	if mode != "" {
+		out, err = s.runS01LearningPack(ctx, item, mat, body, mode)
+	} else {
+		out, err = s.runtime.RunS01(ctx, airuntime.S01Input{
+			ContentType:  mat.ContentType,
+			Body:         body,
+			PackID:       item.PackID,
+			JobID:        item.ID,
+			LearningMode: mode,
+		})
+	}
 	if err != nil {
 		if errors.Is(err, airuntime.ErrLedger) {
 			return err
@@ -112,8 +123,10 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 	if err := s.store.CommitMapReady(ctx, item.ID, item.UserID, nodes); err != nil {
 		return err
 	}
-	if err := s.identity.CompleteFirstPack(ctx, item.UserID); err != nil {
-		return err
+	if !s.isAIChatJob(item) {
+		if err := s.identity.CompleteFirstPack(ctx, item.UserID); err != nil {
+			return err
+		}
 	}
 	return s.runPrefetch(ctx, item, nodes)
 }
@@ -144,6 +157,14 @@ func (s *Service) ensurePrefetch(ctx context.Context, item *job) error {
 		return err
 	}
 	if count > 0 {
+		msg := item.ProgressMessage
+		if msg == "" {
+			msg = "cards=" + strconv.Itoa(count) + "|latest="
+		}
+		if !strings.Contains(msg, "complete=1") {
+			msg = msg + "|complete=1"
+			_ = s.store.UpdateJobProgress(ctx, item.ID, msg)
+		}
 		return nil
 	}
 	nodes, err := s.store.MapNodes(ctx, item.PackID)
@@ -156,39 +177,57 @@ func (s *Service) ensurePrefetch(ctx context.Context, item *job) error {
 func (s *Service) runPrefetch(ctx context.Context, item *job, nodes []mapNode) error {
 	selected := selectPoints(nodes)
 	if len(selected) == 0 {
-		return nil
+		return s.markCardsComplete(ctx, item.ID, 0, "")
 	}
-	out, err := s.runtime.RunS02(ctx, airuntime.S02Input{
-		Nodes:  selected,
-		PackID: item.PackID,
-		JobID:  item.ID,
-	})
-	if err != nil || len(out.Questions) == 0 {
-		return nil
-	}
-	rows := make([]prefetchRow, 0, len(out.Questions))
-	for i, question := range out.Questions {
-		if question.Stem == "" || question.NodeID == "" {
+	total := 0
+	var latest string
+	mode := s.learningModeOf(item)
+	for _, node := range selected {
+		out, err := s.runtime.RunS02(ctx, airuntime.S02Input{
+			Nodes:        []airuntime.NodeRef{{ID: node.ID, Title: node.Title}},
+			PackID:       item.PackID,
+			JobID:        item.ID,
+			LearningMode: mode,
+		})
+		if err != nil {
+			return s.store.FailJob(ctx, item.ID, statusFailedRetryable, msgRetryable)
+		}
+		rows := make([]prefetchRow, 0, len(out.Questions))
+		for i, question := range out.Questions {
+			if question.Stem == "" {
+				continue
+			}
+			nodeID := question.NodeID
+			if nodeID == "" {
+				nodeID = node.ID
+			}
+			rows = append(rows, prefetchRow{
+				ID:       newID("pre_"),
+				PackID:   item.PackID,
+				JobID:    item.ID,
+				NodeID:   nodeID,
+				Stem:     question.Stem,
+				Position: total + i,
+			})
+			latest = question.Stem
+		}
+		if len(rows) == 0 {
 			continue
 		}
-		rows = append(rows, prefetchRow{
-			ID:       newID("pre_"),
-			PackID:   item.PackID,
-			JobID:    item.ID,
-			NodeID:   question.NodeID,
-			Stem:     question.Stem,
-			Position: i,
-		})
+		_ = s.store.InsertPrefetch(ctx, rows)
+		total += len(rows)
+		msg := "cards=" + strconv.Itoa(total) + "|latest=" + latest
+		_ = s.store.UpdateJobProgress(ctx, item.ID, msg)
 	}
-	if len(rows) == 0 {
-		return nil
-	}
-	_ = s.store.InsertPrefetch(ctx, rows)
-	return nil
+	return s.markCardsComplete(ctx, item.ID, total, latest)
 }
 
-// TestingMapEnterable reports whether the pack has a catalog, chapter, and point.
-// It is not an HTTP route and does not change status.
+func (s *Service) markCardsComplete(ctx context.Context, jobID string, total int, latest string) error {
+	msg := "cards=" + strconv.Itoa(total) + "|latest=" + latest + "|complete=1"
+	return s.store.UpdateJobProgress(ctx, jobID, msg)
+}
+
+
 func (s *Service) TestingMapEnterable(ctx context.Context, packID string) (bool, error) {
 	nodes, err := s.store.MapNodes(ctx, packID)
 	if err != nil {
@@ -313,3 +352,93 @@ func filterJob(nodes []mapNode, jobID string) []mapNode {
 	}
 	return out
 }
+
+func (s *Service) runS01LearningPack(ctx context.Context, item *job, primary *material, primaryBody []byte, mode string) (airuntime.S01Output, error) {
+	materials, err := s.store.ListMaterials(ctx, item.PackID)
+	if err != nil {
+		return airuntime.S01Output{}, err
+	}
+	if len(materials) == 0 {
+		materials = []material{*primary}
+	}
+	var merged airuntime.MapTree
+	var anyOK bool
+	var notReady int
+	for _, m := range materials {
+		body := primaryBody
+		if m.ID != primary.ID {
+			b, found, readErr := readMaterialBody(ctx, s.blobs, m)
+			if readErr != nil || !found || len(b) == 0 || int64(len(b)) != m.ByteSize {
+				notReady++
+				continue
+			}
+			body = b
+		}
+		if body == nil {
+			notReady++
+			continue
+		}
+		out, runErr := s.runtime.RunS01(ctx, airuntime.S01Input{
+			ContentType:  m.ContentType,
+			Body:         body,
+			PackID:       item.PackID,
+			JobID:        item.ID,
+			LearningMode: mode,
+		})
+		if runErr != nil {
+			if errors.Is(runErr, airuntime.ErrLedger) {
+				return airuntime.S01Output{}, runErr
+			}
+			continue
+		}
+		merged = mergeLearningMaps(merged, out.Map)
+		anyOK = true
+	}
+	if notReady > 0 {
+		return airuntime.S01Output{}, errors.New("materials not ready")
+	}
+	if !anyOK {
+		return s.runtime.RunS01(ctx, airuntime.S01Input{
+			ContentType:  primary.ContentType,
+			Body:         primaryBody,
+			PackID:       item.PackID,
+			JobID:        item.ID,
+			LearningMode: mode,
+		})
+	}
+	return airuntime.S01Output{Map: merged}, nil
+}
+
+func readMaterialBody(ctx context.Context, blobs Blobs, m material) ([]byte, bool, error) {
+	var lastErr error
+	for attempt := 0; attempt < 5; attempt++ {
+		b, found, err := blobs.Read(ctx, m.ObjectKey)
+		if err != nil {
+			lastErr = err
+		} else if found && len(b) > 0 && int64(len(b)) == m.ByteSize {
+			return b, true, nil
+		}
+		select {
+		case <-ctx.Done():
+			return nil, false, ctx.Err()
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+	if lastErr != nil {
+		return nil, false, lastErr
+	}
+	return nil, false, nil
+}
+
+func mergeLearningMaps(a, b airuntime.MapTree) airuntime.MapTree {
+	if len(a.Catalogs) == 0 {
+		return b
+	}
+	if len(b.Catalogs) == 0 {
+		return a
+	}
+	out := a
+	out.Catalogs = append(append([]airuntime.Catalog{}, a.Catalogs...), b.Catalogs...)
+	return out
+}
+
