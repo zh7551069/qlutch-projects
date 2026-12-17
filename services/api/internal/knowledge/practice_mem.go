@@ -158,13 +158,9 @@ func (m *memoryStore) CreatePracticeSession(_ context.Context, session practiceS
 			return errConflict
 		}
 	}
-	key := practiceQuotaKey(session.UserID, day)
-	quota := m.pquota[key]
-	if quota.Practice >= limit {
-		return errQuota
-	}
-	quota.Practice++
-	m.pquota[key] = quota
+	// 开局不记 practice_used。day、limit 仍留给解答和提示的 SavePracticeSession。
+	_ = day
+	_ = limit
 	if session.Hints == nil {
 		session.Hints = map[string]string{}
 	}

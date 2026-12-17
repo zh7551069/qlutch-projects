@@ -270,9 +270,7 @@ func (s *Service) CreatePracticeSession(ctx context.Context, accessToken, idemKe
 	if err != nil {
 		return Result{Err: codeErr("INTERNAL")}
 	}
-	if quota.Practice >= practiceDailyLimit {
-		return Result{Err: codeErr("PRACTICE_QUOTA_EXHAUSTED")}
-	}
+	// 开局不再占用每日练习次数。practiceDailyLimit 仍用于解答日限额。
 	wallet, werr := s.loadWallet(ctx, account.UserID, day, account)
 	if werr != nil {
 		return Result{Err: codeErr("INTERNAL")}
@@ -300,7 +298,6 @@ func (s *Service) CreatePracticeSession(ctx context.Context, accessToken, idemKe
 	if err := s.store.SaveEconomyWallet(ctx, *wallet); err != nil {
 		return Result{Err: codeErr("INTERNAL")}
 	}
-	quota.Practice++
 	result := s.sessionResultWithQuota(ctx, account, &session, quota, http.StatusCreated)
 	if result.Err != nil {
 		return result
