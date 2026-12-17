@@ -31,7 +31,6 @@ enum PracticeRules {
     static let comingSoon = "即将开放"
     static let showOptions = "显示选项"
     static let recallHint = "先想出答案，再看选项"
-    static let share = "分享"
     static let follow = "追问"
     static let askPlaceholder = "输入你的问题..."
     static let plain = "小白解答"
