@@ -1,0 +1,38 @@
+package cn.com.qlutch.app.chat
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AiChatLogicTest {
+    @Test
+    fun primaryLabels() {
+        assertEquals("开始记忆", AiChatLogic.primaryLabel(AiChatLogic.LearningMode.Memory))
+        assertEquals("生成笔记", AiChatLogic.primaryLabel(AiChatLogic.LearningMode.Notes))
+        assertNull(AiChatLogic.primaryLabel(AiChatLogic.LearningMode.StepByStep))
+    }
+
+    @Test
+    fun parseProgress() {
+        val (count, latest) = AiChatLogic.parseProgress("cards=8|latest=辅助编程的主要形态和主导者是什么？")
+        assertEquals(8, count)
+        assertEquals("辅助编程的主要形态和主导者是什么？", latest)
+    }
+
+    @Test
+    fun memorySaveFlowPhases() {
+        var state = AiChatLogic.State()
+        state = AiChatLogic.afterFirstThought(state, "线性代数")
+        assertEquals(AiChatLogic.Phase.Landing, state.phase)
+        state = AiChatLogic.onStartMemory(state)
+        assertEquals(AiChatLogic.Phase.SaveSheet, state.phase)
+        state = AiChatLogic.onSaved(state, "job_1", "pack_1")
+        assertEquals(AiChatLogic.Phase.GeneratingCards, state.phase)
+        state = AiChatLogic.onProgress(state, "cards=2|latest=题A")
+        assertEquals(2, state.generatedCount)
+        state = AiChatLogic.onMapReady(state)
+        assertEquals(AiChatLogic.Phase.MapReady, state.phase)
+        assertTrue(AiChatLogic.notesOrStepToast(AiChatLogic.LearningMode.Notes))
+    }
+}

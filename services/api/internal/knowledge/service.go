@@ -45,6 +45,7 @@ type Service struct {
 	holdRecording     atomic.Bool
 	recordingDecide   func([]byte) (status, code, message string, ok bool)
 	onPackCreated     func(ctx context.Context, userID, packID string) error
+	learningModes sync.Map
 }
 
 // New builds a knowledge service. Identity is required.
@@ -487,4 +488,28 @@ type Result struct {
 	Status int
 	Body   []byte
 	Err    *Error
+}
+
+
+func (s *Service) SetJobLearningMode(jobID, mode string) {
+	if s == nil || jobID == "" || mode == "" {
+		return
+	}
+	s.learningModes.Store(jobID, mode)
+}
+
+func (s *Service) learningModeFor(jobID string) string {
+	if s == nil {
+		return ""
+	}
+	v, ok := s.learningModes.Load(jobID)
+	if !ok {
+		return ""
+	}
+	mode, _ := v.(string)
+	return mode
+}
+
+func (s *Service) isAIChatJob(jobID string) bool {
+	return s.learningModeFor(jobID) != ""
 }

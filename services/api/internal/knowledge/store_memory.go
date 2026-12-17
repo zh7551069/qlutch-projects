@@ -377,3 +377,17 @@ func cloneIdem(in *idemRow) *idemRow {
 	}
 	return &out
 }
+
+
+func (m *memoryStore) UpdateJobProgress(ctx context.Context, id, message string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	item, ok := m.jobs[id]
+	if !ok || item == nil {
+		return nil
+	}
+	copy := *item
+	copy.ProgressMessage = message
+	m.jobs[id] = &copy
+	return nil
+}

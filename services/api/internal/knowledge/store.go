@@ -84,6 +84,7 @@ type Store interface {
 	DeleteJob(ctx context.Context, id string) error
 	FindJob(ctx context.Context, id string) (*job, error)
 	UpdateJobStatus(ctx context.Context, id, status string) (*job, error)
+	UpdateJobProgress(ctx context.Context, id, message string) error
 	CountJobs(ctx context.Context, userID string) (int, error)
 	RecordSkip(ctx context.Context, userID string, at time.Time) error
 	SkipRecorded(ctx context.Context, userID string) (bool, error)

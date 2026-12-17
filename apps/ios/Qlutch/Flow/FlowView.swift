@@ -126,7 +126,15 @@ struct FlowView: View {
         .sheet(isPresented: $showCamera) {
             CameraCapture { data in
                 showCamera = false
-                submitMaterial(source: "camera", contentType: "image/jpeg", bytes: data, filename: nil, waitSource: .pack)
+                let gate = PhotoQualityCompressor.compressOrReject(data)
+                    guard gate.ok else {
+                        if gate.reason == .blurry {
+                            // toast if available
+                        }
+                        return
+                    }
+                    // TODO(t1126): present AiChatView(fromFlow: true) with gate.bytes; do not open wait / auto map job.
+                    return
             }
         }
     }

@@ -75,6 +75,7 @@ type LedgerEntry struct {
 	Media           string
 	NodeTitle       string
 	QuestionLimit   int
+	LearningMode    string
 }
 
 // CallResult is the provider result for one fragment or one node.
@@ -122,6 +123,7 @@ type ProviderRequest struct {
 	Fragment        []byte
 	NodeTitle       string
 	QuestionLimit   int
+	LearningMode    string
 }
 
 // ProviderResponse is the provider output for that one call.
@@ -139,6 +141,7 @@ type Provider interface {
 
 // Runtime is the unified model entry used by the API and worker processes.
 type Runtime struct {
+	prompts PromptSource
 	mu          sync.Mutex
 	provider    Provider
 	recorder    Recorder
@@ -228,6 +231,7 @@ func (r *Runtime) Call(ctx context.Context, entry LedgerEntry) (CallResult, erro
 		Media:           entry.Media,
 		NodeTitle:       entry.NodeTitle,
 		QuestionLimit:   entry.QuestionLimit,
+		LearningMode:    entry.LearningMode,
 	}
 	if entry.SceneCode == SceneS02 {
 		if entry.NodeTitle == "" || len(entry.Fragments) != 0 {

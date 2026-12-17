@@ -83,6 +83,7 @@ internal sealed class ImportCommand {
     data object Failed : ImportCommand()
     data class OpenRecording(val packId: String, val title: String) : ImportCommand()
     data class OpenMining(val jobId: String, val packId: String, val materialId: String) : ImportCommand()
+    data object OpenAiChat : ImportCommand()
 }
 
 internal object ImportSheetLogic {
@@ -336,7 +337,7 @@ internal object ImportSheetLogic {
                 if (state.pickSource != SOURCE_CAMERA && state.pickSource != SOURCE_FILE) {
                     return state to ImportCommand.ToastClosed
                 }
-                state.copy(frame = ImportFrame.PhotoUploading, busy = true, menu = false) to ImportCommand.Submit(state.pickSource)
+                state.copy(presented = false, busy = false, menu = false) to ImportCommand.OpenAiChat
             }
             ImportFrame.Note -> {
                 if (state.note.isBlank()) return state to null

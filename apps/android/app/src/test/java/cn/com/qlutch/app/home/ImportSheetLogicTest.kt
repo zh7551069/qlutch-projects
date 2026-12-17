@@ -66,18 +66,16 @@ class ImportSheetLogicTest {
         assertTrue(ImportSheetLogic.reduce(state, ImportEvent.Shutter).second is ImportCommand.Capture)
         assertFalse(ImportSheetLogic.reduce(state, ImportEvent.Shutter).first.menu)
         assertTrue(ImportSheetLogic.continueEnabled(state))
-        val uploading = ImportSheetLogic.reduce(state, ImportEvent.Continue)
-        assertEquals(ImportSheetLogic.ID_PHOTO_UPLOAD, ImportSheetLogic.frameId(uploading.first))
-        assertTrue(uploading.second is ImportCommand.Submit)
-        assertEquals(ImportSheetLogic.SOURCE_CAMERA, (uploading.second as ImportCommand.Submit).source)
-        assertFalse(ImportSheetLogic.showShutter(uploading.first))
-        assertFalse(ImportSheetLogic.continueEnabled(uploading.first))
+        val opened = ImportSheetLogic.reduce(state, ImportEvent.Continue)
+        assertFalse(opened.first.presented)
+        assertTrue(opened.second is ImportCommand.OpenAiChat)
         val file = ImportSheetLogic.reduce(
             ImportSheetLogic.start(ImportEntry.File),
             ImportEvent.Picked(ImportSheetLogic.SOURCE_FILE),
         ).first
-        val fileSubmit = ImportSheetLogic.reduce(file, ImportEvent.Continue).second as ImportCommand.Submit
-        assertEquals(ImportSheetLogic.SOURCE_FILE, fileSubmit.source)
+        val fileOpened = ImportSheetLogic.reduce(file, ImportEvent.Continue)
+        assertTrue(fileOpened.second is ImportCommand.OpenAiChat)
+        assertFalse(fileOpened.first.presented)
     }
 
     @Test
@@ -89,23 +87,24 @@ class ImportSheetLogicTest {
         val focused = ImportSheetLogic.reduce(ready, ImportEvent.Focus(ImportSheetLogic.SOURCE_FILE)).first
         assertEquals(ImportFrame.PhotoReady, focused.frame)
         assertEquals(ImportSheetLogic.SOURCE_FILE, focused.pickSource)
-        val submit = ImportSheetLogic.reduce(focused, ImportEvent.Continue).second as ImportCommand.Submit
-        assertEquals(ImportSheetLogic.SOURCE_FILE, submit.source)
+        val opened = ImportSheetLogic.reduce(focused, ImportEvent.Continue).second
+        assertTrue(opened is ImportCommand.OpenAiChat)
         val rejected = ImportSheetLogic.reduce(ready, ImportEvent.Focus("isbn"))
         assertEquals(ready.pickSource, rejected.first.pickSource)
         assertNull(rejected.second)
     }
 
     @Test
-    fun aSuccessfulImportOpensMiningAndAFailureStaysOnTheSheet() {
-        val uploading = ImportSheetLogic.reduce(
+    fun aSuccessfulNoteImportStillOpensMiningAndAFailureStaysOnTheSheet() {
+        val note = ImportSheetLogic.reduce(
             ImportSheetLogic.reduce(
-                ImportSheetLogic.start(ImportEntry.Photo),
-                ImportEvent.Picked(ImportSheetLogic.SOURCE_CAMERA),
+                ImportSheetLogic.start(ImportEntry.More),
+                ImportEvent.More("笔记"),
             ).first,
-            ImportEvent.Continue,
+            ImportEvent.Note("一段笔记"),
         ).first
-        assertEquals(ImportFrame.PhotoUploading, uploading.frame)
+        val uploading = ImportSheetLogic.reduce(note, ImportEvent.Continue).first
+        assertTrue(uploading.busy)
         val opened = ImportSheetLogic.reduce(uploading, ImportEvent.Finished(true, "job_1", "pack_1", "mat_1"))
         assertFalse(opened.first.presented)
         val mining = opened.second as ImportCommand.OpenMining
@@ -113,7 +112,6 @@ class ImportSheetLogicTest {
         assertEquals("pack_1", mining.packId)
         assertEquals("mat_1", mining.materialId)
         val failed = ImportSheetLogic.reduce(uploading, ImportEvent.Finished(false))
-        assertEquals(ImportFrame.PhotoReady, failed.first.frame)
         assertTrue(failed.second is ImportCommand.Failed)
         assertTrue(failed.first.presented)
     }

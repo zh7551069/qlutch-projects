@@ -1,5 +1,7 @@
 package cn.com.qlutch.app.flow
 
+import cn.com.qlutch.app.chat.AiChatActivity
+
 import android.Manifest
 import java.io.File
 import androidx.core.content.FileProvider
@@ -199,6 +201,7 @@ private fun NewUserFlow(
     onLeave: () -> Unit,
     initialError: String = "",
 ) {
+    val aiChatContext = LocalContext.current
     var place by remember { mutableStateOf(FlowPlace(FlowRoute.AUTH)) }
     var backStack by remember { mutableStateOf(listOf<FlowPlace>()) }
     var mode by remember { mutableStateOf(purpose) }
@@ -741,7 +744,15 @@ private fun NewUserFlow(
                 busy = busy,
                 onBack = { back() },
                 onPhoto = { bytes ->
-                    submitMaterial("camera", "image/jpeg", bytes, null, FlowRoute.PACK)
+                    // Photo path: local compress gate then AI chat. No wait page / auto first-pack job.
+                    val gate = cn.com.qlutch.app.media.PhotoQualityCompressor.compressOrReject(bytes)
+                    if (!gate.ok) {
+                        if (gate.reason == cn.com.qlutch.app.media.PhotoQualityCompressor.Reason.BLURRY) {
+                            showCapsule(cn.com.qlutch.app.chat.AiChatLogic.BLUR_TOAST)
+                        }
+                        return@PackScreen
+                    }
+                    aiChatContext.startActivity(AiChatActivity.intent(aiChatContext, fromFlow = true))
                 },
                 onMore = { push(FlowPlace(FlowRoute.MORE, stepIndex = 7)) },
             )

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/zh7551069/qlutch-projects/services/airuntime"
+	"strconv"
 )
 
 const (
@@ -71,8 +72,10 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 		if item.Status != statusMapReady {
 			return nil
 		}
-		if err := s.identity.CompleteFirstPack(ctx, item.UserID); err != nil {
-			return err
+		if !s.isAIChatJob(item.ID) {
+			if err := s.identity.CompleteFirstPack(ctx, item.UserID); err != nil {
+				return err
+			}
 		}
 		return s.ensurePrefetch(ctx, item)
 	}
@@ -94,10 +97,11 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 		return s.store.FailJob(ctx, item.ID, status, message)
 	}
 	out, err := s.runtime.RunS01(ctx, airuntime.S01Input{
-		ContentType: mat.ContentType,
-		Body:        body,
-		PackID:      item.PackID,
-		JobID:       item.ID,
+		ContentType:  mat.ContentType,
+		Body:         body,
+		PackID:       item.PackID,
+		JobID:        item.ID,
+		LearningMode: s.learningModeFor(item.ID),
 	})
 	if err != nil {
 		if errors.Is(err, airuntime.ErrLedger) {
@@ -112,8 +116,10 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 	if err := s.store.CommitMapReady(ctx, item.ID, item.UserID, nodes); err != nil {
 		return err
 	}
-	if err := s.identity.CompleteFirstPack(ctx, item.UserID); err != nil {
-		return err
+	if !s.isAIChatJob(item.ID) {
+		if err := s.identity.CompleteFirstPack(ctx, item.UserID); err != nil {
+			return err
+		}
 	}
 	return s.runPrefetch(ctx, item, nodes)
 }
@@ -158,37 +164,50 @@ func (s *Service) runPrefetch(ctx context.Context, item *job, nodes []mapNode) e
 	if len(selected) == 0 {
 		return nil
 	}
-	out, err := s.runtime.RunS02(ctx, airuntime.S02Input{
-		Nodes:  selected,
-		PackID: item.PackID,
-		JobID:  item.ID,
-	})
-	if err != nil || len(out.Questions) == 0 {
-		return nil
-	}
-	rows := make([]prefetchRow, 0, len(out.Questions))
-	for i, question := range out.Questions {
-		if question.Stem == "" || question.NodeID == "" {
+	total := 0
+	var latest string
+	mode := s.learningModeFor(item.ID)
+	for _, node := range selected {
+		out, err := s.runtime.RunS02(ctx, airuntime.S02Input{
+			Nodes:        []airuntime.NodeRef{{ID: node.ID, Title: node.Title}},
+			PackID:       item.PackID,
+			JobID:        item.ID,
+			LearningMode: mode,
+		})
+		if err != nil {
+			return nil
+		}
+		rows := make([]prefetchRow, 0, len(out.Questions))
+		for i, question := range out.Questions {
+			if question.Stem == "" {
+				continue
+			}
+			nodeID := question.NodeID
+			if nodeID == "" {
+				nodeID = node.ID
+			}
+			rows = append(rows, prefetchRow{
+				ID:       newID("pre_"),
+				PackID:   item.PackID,
+				JobID:    item.ID,
+				NodeID:   nodeID,
+				Stem:     question.Stem,
+				Position: total + i,
+			})
+			latest = question.Stem
+		}
+		if len(rows) == 0 {
 			continue
 		}
-		rows = append(rows, prefetchRow{
-			ID:       newID("pre_"),
-			PackID:   item.PackID,
-			JobID:    item.ID,
-			NodeID:   question.NodeID,
-			Stem:     question.Stem,
-			Position: i,
-		})
+		_ = s.store.InsertPrefetch(ctx, rows)
+		total += len(rows)
+		msg := "cards=" + strconv.Itoa(total) + "|latest=" + latest
+		_ = s.store.UpdateJobProgress(ctx, item.ID, msg)
 	}
-	if len(rows) == 0 {
-		return nil
-	}
-	_ = s.store.InsertPrefetch(ctx, rows)
 	return nil
 }
 
-// TestingMapEnterable reports whether the pack has a catalog, chapter, and point.
-// It is not an HTTP route and does not change status.
+
 func (s *Service) TestingMapEnterable(ctx context.Context, packID string) (bool, error) {
 	nodes, err := s.store.MapNodes(ctx, packID)
 	if err != nil {

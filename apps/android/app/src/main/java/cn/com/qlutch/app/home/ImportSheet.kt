@@ -116,6 +116,7 @@ internal fun ImportSheetHost(
     onDismiss: () -> Unit,
     onToast: (String) -> Unit,
     onOpenRecording: (String, String) -> Unit,
+    onOpenAiChat: () -> Unit = { onDismiss() },
     onOpenMining: (String, String, String) -> Unit = { _, _, _ -> onDismiss() },
     appendPackId: String = "",
     includeRecording: Boolean = false,
@@ -192,6 +193,9 @@ internal fun ImportSheetHost(
                 bridge.session += 1
                 onOpenRecording(command.packId, command.title)
                 onDismiss()
+            }
+            is ImportCommand.OpenAiChat -> {
+                onOpenAiChat()
             }
             is ImportCommand.OpenMining -> {
                 bridge.session += 1

@@ -1,5 +1,7 @@
 package cn.com.qlutch.app.home
 
+import cn.com.qlutch.app.chat.AiChatActivity
+
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas

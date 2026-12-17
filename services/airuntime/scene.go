@@ -7,6 +7,7 @@ import (
 
 // S01Input is one map attempt. Body is split inside the runtime and is not stored.
 type S01Input struct {
+	LearningMode string
 	ContentType string
 	Body        []byte
 	PackID      string
@@ -27,6 +28,7 @@ type NodeRef struct {
 
 // S02Input asks for a small batch on the current node and the next one.
 type S02Input struct {
+	LearningMode string
 	Nodes  []NodeRef
 	PackID string
 	JobID  string
@@ -84,6 +86,7 @@ func (r *Runtime) RunS01(ctx context.Context, in S01Input) (S01Output, error) {
 			TemplateVersion: version,
 			Media:           media,
 			Fragments:       [][]byte{part},
+			LearningMode:    in.LearningMode,
 		})
 		if callErr != nil {
 			return S01Output{}, r.failAttempt(ctx, base, callErr)
@@ -164,6 +167,7 @@ func (r *Runtime) RunS02(ctx context.Context, in S02Input) (S02Output, error) {
 			TemplateVersion: base.TemplateVersion,
 			NodeTitle:       node.Title,
 			QuestionLimit:   prefetchPerNode,
+			LearningMode:    in.LearningMode,
 		})
 		if callErr != nil {
 			base.Tokens = 0
