@@ -443,7 +443,7 @@ struct PracticeFlow: View {
             ZStack(alignment: .top) {
                 (phase == .loading ? Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255) : Color(red: 246 / 255, green: 248 / 255, blue: 1)).ignoresSafeArea()
                 switch phase {
-                case .loading: loadingPage(scale: scale)
+                case .loading: loadingPage(scale: scale, screenHeight: geo.size.height)
                 case .failed: failedPage
                 case .question: questionPage(scale: scale)
                 case .result: resultPage(scale: scale)
@@ -510,7 +510,7 @@ struct PracticeFlow: View {
         }
     }
 
-    private func loadingPage(scale: CGFloat) -> some View {
+    private func loadingPage(scale: CGFloat, screenHeight: CGFloat) -> some View {
         VStack {
             HStack { back; Spacer() }
             Spacer()
@@ -525,7 +525,7 @@ struct PracticeFlow: View {
                 Image(uiImage: frames[frame])
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 154 * scale, height: 205 * scale)
+                    .frame(width: frames[frame].size.width / frames[frame].size.height * screenHeight * 0.24, height: screenHeight * 0.24)
                     .padding(.top, 28 * scale)
             }
             Spacer()
@@ -644,7 +644,7 @@ struct PracticeFlow: View {
                                 .disabled(browsing || elim || picked || busy || (stay && !multi))
                             }
                         }
-                    if !browsing && showOptions {
+                    if showOptions {
                         VStack(spacing: (hinted ? 6 : 10) * scale) {
                             HStack(spacing: 10 * scale) {
                                 tool(PracticeRules.hint, icon: icons.key, scale: scale) { Task { await askHint(session, card) } }
@@ -871,7 +871,7 @@ struct PracticeFlow: View {
                             ForEach(Array(laid.points.enumerated()), id: \.offset) { _, point in
                                 HStack(alignment: .top, spacing: 8 * scale) {
                                     Circle().fill(Color(red: 108/255, green: 92/255, blue: 231/255)).frame(width: 6 * scale, height: 6 * scale).padding(.top, 6 * scale)
-                                    Text(point).font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                                    Text(PracticeRules.displayOption(point, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                                 }
                             }
                         }
@@ -912,7 +912,7 @@ struct PracticeFlow: View {
                     ForEach(Array(laid.points.enumerated()), id: \.offset) { _, point in
                         HStack(alignment: .top, spacing: 8 * scale) {
                             Circle().fill(Color(red: 108/255, green: 92/255, blue: 231/255)).frame(width: 6 * scale, height: 6 * scale).padding(.top, 6 * scale)
-                            Text(point).font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                            Text(PracticeRules.displayOption(point, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                         }
                     }
                 }
@@ -1326,6 +1326,7 @@ struct PracticeFlow: View {
     }
 
     private func askHint(_ session: PracticeSession, _ card: PracticeSessionCard) async {
+        if browsing { return }
         switch await PracticeRemote.hint(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
         case .failure(let message):
             if message.contains("提示") || message.contains("HINT") || message.contains("用尽") || message.contains("不足") {
@@ -1341,7 +1342,7 @@ struct PracticeFlow: View {
     }
 
     private func reveal(_ session: PracticeSession, _ card: PracticeSessionCard) async {
-        guard !busy else { return }
+        guard !busy, !browsing else { return }
         busy = true
         switch await PracticeRemote.reveal(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
         case .failure(let failure):
@@ -1358,6 +1359,7 @@ struct PracticeFlow: View {
     }
 
     private func openSolution(_ session: PracticeSession, _ card: PracticeSessionCard) async {
+        if browsing { return }
         switch await PracticeRemote.solution(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
         case .failure(let message): pending = message
         case .success(let value):
@@ -1427,7 +1429,16 @@ private enum PracticeFrames {
         case .none, .noneSkipLast, .noneSkipFirst:
             return []
         default:
-            return images
+            return cropRunToOpaque(images)
+        }
+    }
+
+    /// 奔跑帧画布是 540×960，50 帧里松鼠不透明区域大约落在 x 40…440、y 240…750。整帧塞进 205pt 时可见高度只有屏高一成。
+    private static func cropRunToOpaque(_ images: [UIImage]) -> [UIImage] {
+        let rect = CGRect(x: 40, y: 240, width: 400, height: 510)
+        return images.map { image in
+            guard let cg = image.cgImage, cg.width == 540, cg.height == 960, let cropped = cg.cropping(to: rect) else { return image }
+            return UIImage(cgImage: cropped, scale: image.scale, orientation: image.imageOrientation)
         }
     }
 }
@@ -1541,7 +1552,7 @@ struct PracticeLoadingCover: View {
                         Image(uiImage: frames[frame])
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 154 * scale, height: 205 * scale)
+                            .frame(width: frames[frame].size.width / frames[frame].size.height * geo.size.height * 0.24, height: geo.size.height * 0.24)
                             .padding(.top, 28 * scale)
                     }
                     Spacer()

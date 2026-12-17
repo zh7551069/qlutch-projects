@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -628,8 +629,7 @@ private fun LoadingPage(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
         val scale = min(maxWidth.value, 430f) / 390f
-        val squirrelW = 154f * scale
-        val squirrelH = 205f * scale
+        val squirrel = runSquirrelSize(LocalConfiguration.current.screenHeightDp.toFloat(), frames.getOrNull(frame))
         CircleButton(onLeave)
         Column(
             Modifier.fillMaxSize(),
@@ -658,7 +658,7 @@ private fun LoadingPage(
                 Image(
                     frames[frame],
                     contentDescription = "小松鼠奔跑",
-                    modifier = Modifier.width(squirrelW.dp).height(squirrelH.dp),
+                    modifier = Modifier.width(squirrel.first.dp).height(squirrel.second.dp),
                     contentScale = ContentScale.Fit,
                 )
             }
@@ -901,7 +901,7 @@ private fun QuestionPage(
                         }
                     }
                 }
-                if (!browsing && showOptions) {
+                if (showOptions) {
                     Column(Modifier.fillMaxWidth().padding(top = if (hinted) 0.dp else d(4f)), verticalArrangement = Arrangement.spacedBy(if (hinted) d(6f) else d(10f))) {
                         Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
                             Tool("提示", scale, Modifier.weight(1f), icons.key, onHint)
@@ -1165,7 +1165,7 @@ private fun SolutionPage(
                         laid.points.forEach { point ->
                             Row(horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.Top) {
                                 Box(Modifier.padding(top = d(6f)).size(d(6f)).clip(CircleShape).background(brand))
-                                Text(point, color = ink, fontFamily = regular, fontSize = spx(13f), modifier = Modifier.weight(1f))
+                                Text(PracticeRules.displayOption(point, title), color = ink, fontFamily = regular, fontSize = spx(13f), modifier = Modifier.weight(1f))
                             }
                         }
                     }
@@ -1200,7 +1200,7 @@ private fun SolutionPage(
                     laid.points.forEach { point ->
                         Row(horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.Top) {
                             Box(Modifier.padding(top = d(6f)).size(d(6f)).clip(CircleShape).background(brand))
-                            Text(point, color = ink, fontFamily = regular, fontSize = spx(13f), modifier = Modifier.weight(1f))
+                            Text(PracticeRules.displayOption(point, title), color = ink, fontFamily = regular, fontSize = spx(13f), modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -1601,7 +1601,52 @@ private fun loadRunFrames(context: android.content.Context): List<androidx.compo
     if (AndroidColor.alpha(corner) > 250 && AndroidColor.red(corner) < 8 && AndroidColor.green(corner) < 8 && AndroidColor.blue(corner) < 8) {
         return emptyList()
     }
-    return frames.map { it.asImageBitmap() }
+    return cropRunToOpaque(frames).map { it.asImageBitmap() }
+}
+
+/** 奔跑帧画布约 540×960，松鼠不透明区域只有画布高度的一半。按整帧 205dp 摆，可见松鼠只有屏高的一成。裁到不透明区域后再按屏高 24% 画。 */
+private fun cropRunToOpaque(frames: List<Bitmap>): List<Bitmap> {
+    val width = frames.first().width
+    val height = frames.first().height
+    val pixels = IntArray(width * height)
+    var left = width
+    var top = height
+    var right = 0
+    var bottom = 0
+    for (frame in frames) {
+        if (frame.width != width || frame.height != height) return frames
+        frame.getPixels(pixels, 0, width, 0, 0, width, height)
+        var y = 0
+        while (y < height) {
+            val row = y * width
+            var x = 0
+            while (x < width) {
+                if (AndroidColor.alpha(pixels[row + x]) > 16) {
+                    if (x < left) left = x
+                    if (y < top) top = y
+                    if (x > right) right = x
+                    if (y > bottom) bottom = y
+                }
+                x += 2
+            }
+            y += 2
+        }
+    }
+    if (right <= left || bottom <= top) return frames
+    left = (left - 2).coerceAtLeast(0)
+    top = (top - 2).coerceAtLeast(0)
+    right = (right + 3).coerceAtMost(width)
+    bottom = (bottom + 3).coerceAtMost(height)
+    val cropW = right - left
+    val cropH = bottom - top
+    if (cropW < 8 || cropH < 8) return frames
+    return frames.map { Bitmap.createBitmap(it, left, top, cropW, cropH) }
+}
+
+private fun runSquirrelSize(screenHeightDp: Float, frame: androidx.compose.ui.graphics.ImageBitmap?): Pair<Float, Float> {
+    val height = (screenHeightDp * 0.24f).coerceAtLeast(120f)
+    val aspect = if (frame != null && frame.height > 0) frame.width.toFloat() / frame.height.toFloat() else 154f / 205f
+    return height * aspect to height
 }
 
 @Composable
