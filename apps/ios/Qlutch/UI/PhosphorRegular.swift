@@ -136,7 +136,8 @@ func phosphorTokens(_ spec: String) -> [String] {
             flush()
             out.append(String(ch))
         } else if ch == "-" {
-            if number.isEmpty {
+            let exponentSign = number.last == "e" || number.last == "E"
+            if number.isEmpty || exponentSign {
                 number.append(ch)
             } else {
                 flush()

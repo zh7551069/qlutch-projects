@@ -180,6 +180,8 @@ func TestFreeStartAfterFiveSessionsKeepsSolutionDailyLimit(t *testing.T) {
 	if blocked.StatusCode != http.StatusTooManyRequests || !strings.Contains(blocked.Body.String(), "PRACTICE_SOLUTION_EXHAUSTED") {
 		t.Fatalf("solution limit = %d %s", blocked.StatusCode, blocked.Body)
 	}
+	finishSession(t, h, access, next)
+	// 解答额度用尽后，新的练习开局仍然可以。这个包只有两个知识点，开局次数本身不再封顶。
 	if next.PracticeRemaining != 5 {
 		t.Fatalf("two starts charged the daily practice count: %d", next.PracticeRemaining)
 	}
@@ -256,6 +258,7 @@ type practiceSessionSnap struct {
 	Mode              string             `json:"mode_label"`
 	Focus             int                `json:"focus_remaining"`
 	Experience        int                `json:"experience"`
+	ElapsedMs         int64              `json:"elapsed_ms"`
 	PracticeRemaining int                `json:"practice_remaining_today"`
 	Total             int                `json:"total_count"`
 	Current           string             `json:"current_card_id"`
@@ -807,4 +810,83 @@ func TestPracticeCheckInStreakDayCount(t *testing.T) {
 			t.Fatalf("expected streak 1 for zero+today: %s", last)
 		}
 	})
+}
+
+func TestPracticeElapsedDoesNotCountTimeAway(t *testing.T) {
+	h := newKnowledge(t)
+	access, _, _ := h.register(t, "13800091021")
+	h.onboard(t, access)
+	packID := h.createPack(t, access).Body.Pack_id
+	if err := h.know.TestingSeedMap(context.Background(), packID, []knowledge.SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "包", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "章", Position: 1},
+		{ID: "pt", ParentID: "ch", Kind: "point", Title: "计时", Position: 2, Crystal: "unlearned"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	base := time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC)
+	h.know.TestingSetClock(func() time.Time { return base })
+	gen := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{"node_id":"pt"}`, "gen-elapsed", access)
+	if gen.StatusCode != http.StatusAccepted {
+		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
+	}
+	started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt"}`, "start-elapsed", access)
+	if started.StatusCode != http.StatusCreated {
+		t.Fatalf("start = %d %s", started.StatusCode, started.Body)
+	}
+	h.know.TestingSetClock(func() time.Time { return base.Add(6 * 24 * time.Hour) })
+	resumed := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt"}`, "resume-elapsed", access)
+	if resumed.StatusCode != http.StatusOK {
+		t.Fatalf("resume = %d %s", resumed.StatusCode, resumed.Body)
+	}
+	session := decodeSession(t, resumed.Body.Bytes())
+	if session.ElapsedMs > 2*60*1000 {
+		t.Fatalf("elapsed includes time away: %d", session.ElapsedMs)
+	}
+}
+
+func TestMultipleChoiceStayStillShowsTheNextOption(t *testing.T) {
+	h := newKnowledge(t)
+	access, _, _ := h.register(t, "13800091022")
+	h.onboard(t, access)
+	packID := h.createPack(t, access).Body.Pack_id
+	if err := h.know.TestingSeedMap(context.Background(), packID, []knowledge.SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "包", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "章", Position: 1},
+		{ID: "pt", ParentID: "ch", Kind: "point", Title: "多选停留", Position: 2, Crystal: "unlearned"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	gen := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{"node_id":"pt"}`, "gen-multi", access)
+	if gen.StatusCode != http.StatusAccepted {
+		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
+	}
+	started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt"}`, "start-multi", access)
+	if started.StatusCode != http.StatusCreated {
+		t.Fatalf("start = %d %s", started.StatusCode, started.Body)
+	}
+	session := decodeSession(t, started.Body.Bytes())
+	judgeCorrect(t, h, access, session.ID, cardByID(session, session.Current))
+	live := h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access)
+	cur := decodeSession(t, live.Body.Bytes())
+	card := cardByID(cur, cur.Current)
+	if card.Type != "multiple_choice" {
+		t.Fatalf("current = %s", card.Type)
+	}
+	first := h.raw(t, http.MethodPost, "/v1/knowledge/practice-sessions/"+session.ID+"/answers",
+		`{"card_id":"`+card.ID+`","option_id":"b","action":"judge"}`, "multi-b", access)
+	if first.StatusCode != http.StatusOK || !strings.Contains(first.Body.String(), `"stay_on_card":true`) {
+		t.Fatalf("first wrong = %d %s", first.StatusCode, first.Body)
+	}
+	second := h.raw(t, http.MethodPost, "/v1/knowledge/practice-sessions/"+session.ID+"/answers",
+		`{"card_id":"`+card.ID+`","option_id":"d","action":"judge"}`, "multi-d", access)
+	if second.StatusCode != http.StatusOK || strings.Contains(second.Body.String(), "PRACTICE_ACTION_MISMATCH") {
+		t.Fatalf("next option = %d %s", second.StatusCode, second.Body)
+	}
+	if !strings.Contains(second.Body.String(), `"option_id":"d"`) || !strings.Contains(second.Body.String(), `"is_correct":false`) {
+		t.Fatalf("missing verdict: %s", second.Body)
+	}
+	if !strings.Contains(second.Body.String(), `"stay_on_card":true`) {
+		t.Fatalf("stay dropped: %s", second.Body)
+	}
 }

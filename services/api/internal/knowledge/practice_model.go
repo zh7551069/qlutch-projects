@@ -21,13 +21,16 @@ const (
 	yellowHeartMaxDefault    = 3
 	hintSessionFreeDefault   = 0
 	practiceModeLabel        = "强化记忆"
-	rulesetVersion           = "quiz-rebuild-v1"
-	opPracticeGen            = "practice_gen"
-	opPracticeStart          = "practice_start"
-	opPracticeAnswer         = "practice_answer"
-	opPracticeHint           = "practice_hint"
-	opPracticeSolution       = "practice_solution"
-	opPracticeFollowup       = "practice_followup"
+	// Active answering time only. A gap longer than this is time away from the
+	// round, not time spent on the question, and is not added to elapsed_ms.
+	practiceActiveGap  = 30 * time.Minute
+	rulesetVersion     = "quiz-rebuild-v1"
+	opPracticeGen      = "practice_gen"
+	opPracticeStart    = "practice_start"
+	opPracticeAnswer   = "practice_answer"
+	opPracticeHint     = "practice_hint"
+	opPracticeSolution = "practice_solution"
+	opPracticeFollowup = "practice_followup"
 )
 
 // Deprecated constants kept only as comments in older docs:
@@ -108,6 +111,7 @@ type practiceSession struct {
 	MaxCombo         int                     `json:"max_combo"`
 	ElapsedMs        int64                   `json:"elapsed_ms"`
 	StartedAt        time.Time               `json:"started_at"`
+	LastActiveAt     time.Time               `json:"last_active_at,omitempty"`
 	Cards            []practiceCard          `json:"cards"`
 	Answers          []practiceAnswer        `json:"answers"`
 	Hints            map[string]string       `json:"hints"`
@@ -256,7 +260,66 @@ func buildPracticeCard(packID, nodeID, title, clause string, index int, kind str
 		}
 		card.CorrectIDs = []string{"a"}
 	}
+	for i := range card.Options {
+		card.Options[i].Text = displayOptionText(card.Options[i].Text, title)
+	}
+	card.Stem = displayStemText(card.Stem, title)
 	return card
+}
+
+// displayStemText 去掉题干里重复的同一知识点名。clause 与 title 不同时原句留下。
+func displayStemText(stem, title string) string {
+	raw := strings.TrimSpace(stem)
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return raw
+	}
+	quoted := "「" + title + "」"
+	switch raw {
+	case "多选题：关于" + quoted + "的" + quoted + "，哪些说法站得住？":
+		return "多选题：关于" + quoted + "，哪些说法站得住？"
+	case "关于" + quoted + "，哪一项是在考查" + quoted + "？":
+		return "关于" + quoted + "，哪一项是在考查这个知识点？"
+	case quoted + "是" + quoted + "里需要掌握的内容。":
+		return quoted + "是需要掌握的内容。"
+	case quoted + "和" + quoted + "毫无关系。":
+		return quoted + "和本知识点毫无关系。"
+	default:
+		return raw
+	}
+}
+
+// displayOptionText 去掉选项里重复的知识点名和包着它的引号。判断题的「正确」「错误」不动。
+func displayOptionText(text, title string) string {
+	raw := strings.TrimSpace(text)
+	if raw == "正确" || raw == "错误" {
+		return raw
+	}
+	title = strings.TrimSpace(title)
+	if title == "" || !strings.Contains(raw, title) {
+		return raw
+	}
+	next := raw
+	for _, pair := range [][2]string{{"「", "」"}, {"“", "”"}, {"\"", "\""}, {"'", "'"}} {
+		next = strings.ReplaceAll(next, pair[0]+title+pair[1], "")
+	}
+	next = strings.ReplaceAll(next, title, "")
+	for _, empty := range []string{"「」", "“”", "\"\"", "''"} {
+		next = strings.ReplaceAll(next, empty, "")
+	}
+	next = strings.Join(strings.Fields(next), "")
+	next = strings.Trim(next, " 、，,；;：:·")
+	if next == "" {
+		return raw
+	}
+	switch next {
+	case "要掌握里的":
+		return "要掌握的内容"
+	case "和无关":
+		return "和本知识点无关"
+	default:
+		return next
+	}
 }
 
 func practiceHintText(card practiceCard) string {

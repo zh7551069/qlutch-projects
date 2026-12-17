@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -96,7 +97,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import cn.com.qlutch.app.ui.TopToastCenter
 import cn.com.qlutch.app.ui.TopToastKind
 import dev.qlutch.contract.PracticeSession
+import android.os.SystemClock
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -165,6 +168,7 @@ internal fun PackPage(
     // t599u：开局请求在知识包页完成；失败留在本页用公共 toast 提示，成功才打开刷题流程。
     var openedSession by remember { mutableStateOf<PracticeSession?>(null) }
     var starting by remember { mutableStateOf(false) }
+    var startGeneration by remember { mutableIntStateOf(0) }
     val startScope = rememberCoroutineScope()
 
     fun beginPractice() {
@@ -174,18 +178,26 @@ internal fun PackPage(
             TopToastCenter.show(PracticeRules.NO_CURRENT, TopToastKind.Error)
             return
         }
+        val generation = startGeneration + 1
+        startGeneration = generation
         starting = true
+        val startedAt = SystemClock.elapsedRealtime()
         startScope.launch {
-            try {
-                when (val started = withContext(Dispatchers.IO) { PracticeRemote.start(accessToken, packId, nodeId) }) {
-                    is PracticeResult.Failed -> TopToastCenter.show(started.message, TopToastKind.Error)
-                    is PracticeResult.Ready -> {
-                        openedSession = started.value
-                        practice = true
-                    }
+            val started = withContext(Dispatchers.IO) { PracticeRemote.start(accessToken, packId, nodeId) }
+            when (started) {
+                is PracticeResult.Failed -> {
+                    if (generation == startGeneration) starting = false
+                    val text = started.message.ifBlank { "服务暂时不可用" }
+                    TopToastCenter.show(text, TopToastKind.Error)
                 }
-            } finally {
-                starting = false
+                is PracticeResult.Ready -> {
+                    val remain = PracticeRules.LOADING_HOLD_MS - (SystemClock.elapsedRealtime() - startedAt)
+                    if (remain > 0) delay(remain)
+                    if (generation != startGeneration) return@launch
+                    openedSession = started.value
+                    practice = true
+                    starting = false
+                }
             }
         }
     }
@@ -375,6 +387,12 @@ internal fun PackPage(
             PracticeFlow(accessToken, packId, snap.nodes, opened, onLeave = {
                 practice = false
                 openedSession = null
+            })
+        }
+        if (starting && !practice) {
+            PracticeLoadingCover(onLeave = {
+                startGeneration += 1
+                starting = false
             })
         }
     }

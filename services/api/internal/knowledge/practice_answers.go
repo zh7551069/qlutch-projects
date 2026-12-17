@@ -116,7 +116,9 @@ func (s *Service) submitPracticeAnswerV2(ctx context.Context, accessToken, idemK
 }
 
 func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnapshot, session *practiceSession, wallet *economyWallet, card practiceCard, rt *cardRuntime, body answerBodyV2, day string) Result {
-	if rt.Stay {
+	if rt.Stay && (card.Type != "multiple_choice" || rt.Revealed) {
+		// 多选错选后的本次停留里，再点其他选项仍要回该项对错，且不重复扣心。
+		// 单选、判断、以及已经 reveal 的题，停留中不能再 judge。
 		return Result{Err: codeErr("PRACTICE_ACTION_MISMATCH")}
 	}
 	if rt.Passed {
@@ -185,6 +187,8 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 			if selectedCorrect >= len(card.CorrectIDs) && !rt.WrongSettled {
 				cardComplete = true
 				correctEvent = true
+			} else if rt.WrongSettled || rt.Stay {
+				stay = true
 			}
 		}
 	} else {

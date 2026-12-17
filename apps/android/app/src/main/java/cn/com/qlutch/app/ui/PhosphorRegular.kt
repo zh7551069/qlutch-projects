@@ -140,7 +140,10 @@ internal fun phosphorTokens(spec: String): List<String> {
                 out.add(ch.toString())
             }
             ch == '-' -> {
-                if (number.isEmpty()) number.append(ch) else {
+                // 相邻数字用减号分开（10-5 → 10, -5）。科学计数法的指数符号要留在同一个数里，
+                // 否则 6.28666e-05 会被拆成 "6.28666e"，toFloat() 崩溃。
+                val exponentSign = number.isNotEmpty() && (number.last() == 'e' || number.last() == 'E')
+                if (number.isEmpty() || exponentSign) number.append(ch) else {
                     flush()
                     number.append(ch)
                 }

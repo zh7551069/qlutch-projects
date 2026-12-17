@@ -27,6 +27,9 @@ internal enum class PracticeMotionKind { YellowHeart, Bullseye, Success }
 internal fun PracticeMotionOverlay(
     kind: PracticeMotionKind?,
     size: Dp = 220.dp,
+    fullBleed: Boolean = false,
+    holdLastFrame: Boolean = false,
+    startAtEnd: Boolean = false,
     onFinished: () -> Unit,
 ) {
     if (kind == null) return
@@ -41,22 +44,45 @@ internal fun PracticeMotionOverlay(
         LaunchedEffect(kind) { onFinished() }
         return
     }
-    var index by remember(kind) { mutableIntStateOf(0) }
-    LaunchedEffect(kind, frames) {
+    var index by remember(kind) { mutableIntStateOf(if (startAtEnd) frames.lastIndex else 0) }
+    LaunchedEffect(kind, frames, startAtEnd) {
+        if (startAtEnd) {
+            index = frames.lastIndex
+            onFinished()
+            return@LaunchedEffect
+        }
         while (index < frames.lastIndex) {
             delay(40)
             index += 1
         }
+        if (holdLastFrame) {
+            onFinished()
+            return@LaunchedEffect
+        }
         delay(40)
         onFinished()
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Image(
-            frames[index.coerceIn(0, frames.lastIndex)],
-            contentDescription = null,
-            modifier = Modifier.size(size),
-            contentScale = ContentScale.Fit,
-        )
+    val frame = frames[index.coerceIn(0, frames.lastIndex)]
+    if (fullBleed) {
+        // 答题完成激励是 390×844 全屏帧，环和彩纸按稿面铺开，不再收进 220 方框。
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Image(
+                frame,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.FillWidth,
+                alignment = Alignment.TopCenter,
+            )
+        }
+    } else {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Image(
+                frame,
+                contentDescription = null,
+                modifier = Modifier.size(size),
+                contentScale = ContentScale.Fit,
+            )
+        }
     }
 }
 

@@ -1,8 +1,24 @@
 package cn.com.qlutch.app.home
 
+internal data class SolutionTurn(val question: String, val reply: String)
+
+internal data class SolutionLayout(
+    val paragraphs: List<String>,
+    val points: List<String>,
+    val turns: List<SolutionTurn>,
+)
+
 internal object PracticeRules {
     const val LOADING = "加载中"
     const val MODE = "强化记忆"
+    /** 刷题页顶栏展示名。不改变开局模式，服务端 mode_label 仍是「强化记忆」。 */
+    const val DISPLAY = "记忆模式"
+    const val LOADING_HOLD_MS = 800L
+    const val ACTIVE_ELAPSED_CAP_MS = 12L * 60L * 60L * 1000L
+    const val ELAPSED_SYNC_SLACK_MS = 5_000L
+    const val KEY_POINTS = "核心要点"
+    const val SOLUTION_AUTHOR = "Qlutch"
+    const val DETAIL = "详解"
     const val NEXT = "下一题"
     const val REVEAL = "答案"
     const val ASK_FRIEND_TOAST = "即将开放"
@@ -22,7 +38,10 @@ internal object PracticeRules {
     const val ASK_FRIEND = "求助好友"
     const val SHARE = "分享"
     const val FOLLOW = "追问"
+    const val ASK_PLACEHOLDER = "输入你的问题..."
     const val PLAIN = "小白解答"
+    const val PLAIN_BUBBLE = "用更简单的话说一遍，像讲给小朋友听。"
+    const val PLAIN_TITLE = "用更简单的话来说"
     const val EXPERIENCE = "经验"
     const val ALPHA_FAILED = "无法解出奔跑动画的透明通道"
     const val NO_CURRENT = "当前没有要攻克的知识点"
@@ -37,6 +56,90 @@ internal object PracticeRules {
 
     fun progress(answered: Int, total: Int): String = "$answered / $total"
 
+    fun progressFraction(answered: Int, total: Int): Float {
+        if (total <= 0) return 0f
+        return answered.coerceIn(0, total).toFloat() / total.toFloat()
+    }
+
+    /** 服务端旧计时把离开期间按墙钟算进 elapsed_ms。超过本轮合理上限的值不拿来当本轮用时。 */
+    fun activeElapsedBase(serverMs: Long): Long {
+        if (serverMs <= 0L) return 0L
+        if (serverMs > ACTIVE_ELAPSED_CAP_MS) return 0L
+        return serverMs
+    }
+
+    /** 前台计时为准。服务端若把离开期间加进去，会一下子超前，这时保留本地用时。 */
+    fun mergeActiveElapsed(localMs: Long, serverMs: Long): Long {
+        if (serverMs <= 0L || serverMs > ACTIVE_ELAPSED_CAP_MS) return localMs
+        if (serverMs > localMs + ELAPSED_SYNC_SLACK_MS) return localMs
+        return maxOf(localMs, serverMs)
+    }
+
+    fun layoutSolution(body: String): SolutionLayout {
+        // 服务端把追问历史追加在解答正文后面。输出解答稿没有这些块，打开时不画出来。
+        val main = body.substringBefore("\n\n追问：").trim()
+        val history = body.substringAfter("\n\n追问：", "").trim()
+        val paragraphs = mutableListOf<String>()
+        val points = mutableListOf<String>()
+        val marker = "小松鼠把这题摊开："
+        if (main.contains(marker)) {
+            val after = main.substringAfter(marker)
+            val clausePart = after.substringBefore("。")
+            val tail = after.substringAfter("。", "").trim()
+            points += clausePart.split("；").map { it.trim().trimEnd('。') }.filter { it.isNotEmpty() }
+            if (tail.isNotEmpty()) paragraphs += tail
+        }
+        if (paragraphs.isEmpty() && main.isNotEmpty()) paragraphs += main
+        if (points.isEmpty() && main.isNotEmpty()) points += main
+        val turns = if (history.isEmpty()) {
+            emptyList()
+        } else {
+            history.split("\n\n追问：").map { chunk ->
+                val question = chunk.substringBefore("\n小松鼠：").trim()
+                val reply = chunk.substringAfter("\n小松鼠：", "").trim()
+                SolutionTurn(question, reply)
+            }.filter { it.question.isNotEmpty() || it.reply.isNotEmpty() }
+        }
+        return SolutionLayout(paragraphs, points, turns)
+    }
+
+    /** 已存选项把知识点名写进了正文。展示时拿掉名称和包着它的引号，判断句留下。判题仍用 option id。 */
+    fun displayOption(text: String, pointTitle: String): String {
+        val raw = text.trim()
+        if (raw == "正确" || raw == "错误") return raw
+        val title = pointTitle.trim()
+        if (title.isEmpty() || !raw.contains(title)) return raw
+        var next = raw
+        listOf("「" to "」", "“" to "”", "\"" to "\"", "'" to "'").forEach { (open, close) ->
+            next = next.replace(open + title + close, "")
+        }
+        next = next.replace(title, "")
+        listOf("「」", "“”", "\"\"", "''").forEach { next = next.replace(it, "") }
+        next = next.replace(Regex("\\s+"), "")
+        next = next.trim { it.isWhitespace() || it in "、，,；;：:·" }
+        if (next.isEmpty()) return raw
+        return when (next) {
+            "要掌握里的" -> "要掌握的内容"
+            "和无关" -> "和本知识点无关"
+            else -> next
+        }
+    }
+
+    /** 已存题干把同一个知识点名写了两遍。clause 与 title 相同时只留一次，句子仍通顺。两者不同则原样留下。 */
+    fun displayStem(stem: String, pointTitle: String): String {
+        val raw = stem.trim()
+        val title = pointTitle.trim()
+        if (title.isEmpty()) return raw
+        val quoted = "「$title」"
+        return when (raw) {
+            "多选题：关于${quoted}的${quoted}，哪些说法站得住？" -> "多选题：关于${quoted}，哪些说法站得住？"
+            "关于${quoted}，哪一项是在考查${quoted}？" -> "关于${quoted}，哪一项是在考查这个知识点？"
+            "${quoted}是${quoted}里需要掌握的内容。" -> "${quoted}是需要掌握的内容。"
+            "${quoted}和${quoted}毫无关系。" -> "${quoted}和本知识点毫无关系。"
+            else -> raw
+        }
+    }
+
     fun elapsedLabel(ms: Long): String {
         val seconds = (ms / 1000L).coerceAtLeast(0L)
         return "%d:%02d".format(seconds / 60L, seconds % 60L)
@@ -50,6 +153,31 @@ internal object PracticeRules {
 
     fun breadcrumb(pack: String, chapter: String, point: String): String {
         return listOf(pack, chapter, point).filter { it.isNotBlank() }.joinToString(" · ")
+    }
+
+    /**
+     * 知识点通过：这一组题卡都没有答错过。服务端把这种情况记成 crystal mastered。
+     * 做完但有过答错是 half_cleared，会话同样 completed，但不播 success，也不出完成激励。
+     */
+    fun knowledgePointPassed(crystalState: String?): Boolean = crystalState == "mastered"
+
+    /**
+     * 一次答对率：会话内 coins_earned 只累加首答金币（默认 1/题），相对 total_count。
+     * floor 百分比，clamp 0…100；total_count≤0 时为 0。
+     */
+    fun firstTryRatePercent(coinsEarned: Long, totalCount: Long): Int {
+        if (totalCount <= 0L) return 0
+        val raw = coinsEarned * 100L / totalCount
+        return raw.coerceIn(0L, 100L).toInt()
+    }
+
+    fun firstTryRatePercent(coinsEarned: Int, totalCount: Int): Int =
+        firstTryRatePercent(coinsEarned.toLong(), totalCount.toLong())
+
+    /** 与服务端 practiceSolutionText 同口径。完成页讲解在会话已结束后可作本地回退。 */
+    fun solutionBody(correctOptionTexts: Collection<String>): String {
+        val parts = correctOptionTexts.map { it.trim() }.filter { it.isNotEmpty() }
+        return "小松鼠把这题摊开：" + parts.joinToString("；") + "。其余说法把范围说窄、说反，或和这个知识点无关。"
     }
 
     fun trail(nodes: List<PackNodeView>, nodeId: String): String {

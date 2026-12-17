@@ -179,6 +179,7 @@ struct PackPage: View {
     // t599u：开局请求在知识包页完成；失败留在本页用公共 toast 提示，成功才打开刷题流程。
     @State private var openedSession: PracticeSession? = nil
     @State private var starting = false
+    @State private var startTask: Task<Void, Never>? = nil
     @State private var beginLearn = false
     @State private var beginExpanded = false
     @State private var learnMode = LearnMode.memory
@@ -272,6 +273,12 @@ struct PackPage: View {
                     PracticeFlow(accessToken: accessToken, packId: packId, nodes: snap.nodes, opened: opened, onLeave: {
                         practice = false
                         openedSession = nil
+                    })
+                }
+                if starting && !practice {
+                    PracticeLoadingCover(onLeave: {
+                        startTask?.cancel()
+                        starting = false
                     })
                 }
             }
@@ -517,15 +524,25 @@ struct PackPage: View {
         starting = true
         let token = accessToken
         let pack = packId
-        Task {
+        let begun = Date()
+        startTask?.cancel()
+        startTask = Task {
             let started = await PracticeRemote.start(accessToken: token, packId: pack, nodeId: nodeId)
-            starting = false
             switch started {
             case .failure(let message):
-                TopToastCenter.shared.show(message: message, kind: .error)
+                starting = false
+                let text = message.isEmpty ? "服务暂时不可用" : message
+                TopToastCenter.shared.show(message: text, kind: .error)
             case .success(let opened):
+                if Task.isCancelled { return }
+                let remain = PracticeRules.loadingHold - Date().timeIntervalSince(begun)
+                if remain > 0 {
+                    try? await Task.sleep(nanoseconds: UInt64(remain * 1_000_000_000))
+                }
+                if Task.isCancelled { return }
                 openedSession = opened
                 practice = true
+                starting = false
             }
         }
     }

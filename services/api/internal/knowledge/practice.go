@@ -247,6 +247,9 @@ func (s *Service) CreatePracticeSession(ctx context.Context, accessToken, idemKe
 	if active != nil {
 		if active.PackID == packID && active.NodeID == body.NodeID {
 			s.touchElapsed(active)
+			if err := s.store.SavePracticeSession(ctx, *active, day, practiceDailyLimit, practiceQuota{}, nil, "", nil); err != nil {
+				return Result{Err: codeErr("INTERNAL")}
+			}
 			result := s.sessionResult(ctx, account, active, day, http.StatusOK)
 			return s.rememberPractice(ctx, account.UserID, opPracticeStart, idemKey, hash, result)
 		}
@@ -287,6 +290,7 @@ func (s *Service) CreatePracticeSession(ctx context.Context, accessToken, idemKe
 		HintInventory:    wallet.HintInventory,
 		SessionFreeHints: hintSessionFreeDefault,
 		StartedAt:        s.now(),
+		LastActiveAt:     s.now(),
 		Cards:            cards,
 		Hints:            map[string]string{},
 		Solutions:        map[string]string{},
@@ -587,7 +591,8 @@ func (s *Service) withPracticeCard(ctx context.Context, accessToken, idemKey, op
 	if ownErr != nil {
 		return Result{Err: ownErr}
 	}
-	if session.Status == "completed" {
+	// 完成页「讲解」仍要拉/生成该题解答；其它作答类操作在完成后仍拒绝。
+	if session.Status == "completed" && op != opPracticeSolution {
 		return Result{Err: codeErr("PRACTICE_SESSION_NOT_ACTIVE")}
 	}
 	card, ok := session.cardByID(body.CardID)
@@ -655,17 +660,34 @@ func (s *Service) practiceDay() string {
 }
 
 func (s *Service) touchElapsed(session *practiceSession) {
+	now := s.now()
 	if session.StartedAt.IsZero() {
-		session.StartedAt = s.now()
+		session.StartedAt = now
 	}
-	ms := s.now().Sub(session.StartedAt).Milliseconds()
-	if ms < session.ElapsedMs {
-		ms = session.ElapsedMs
+	if session.LastActiveAt.IsZero() {
+		wall := now.Sub(session.StartedAt)
+		if wall < 0 {
+			wall = 0
+		}
+		switch {
+		case session.ElapsedMs > practiceActiveGap.Milliseconds():
+			// Older builds stored wall-clock time since StartedAt, so a resumed
+			// session counted every absence. That is not this round's answering time.
+			session.ElapsedMs = 0
+		case session.ElapsedMs == 0 && wall <= practiceActiveGap:
+			session.ElapsedMs = wall.Milliseconds()
+		}
+		session.LastActiveAt = now
+		return
 	}
-	if ms < 0 {
-		ms = 0
+	gap := now.Sub(session.LastActiveAt)
+	if gap < 0 {
+		gap = 0
 	}
-	session.ElapsedMs = ms
+	if gap > 0 && gap <= practiceActiveGap {
+		session.ElapsedMs += gap.Milliseconds()
+	}
+	session.LastActiveAt = now
 }
 
 func (s *Service) sessionResult(ctx context.Context, account identity.AccountSnapshot, session *practiceSession, day string, status int) Result {

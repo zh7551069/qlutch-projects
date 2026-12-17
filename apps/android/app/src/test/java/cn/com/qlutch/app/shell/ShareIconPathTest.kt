@@ -1,6 +1,7 @@
 package cn.com.qlutch.app.shell
 
 import cn.com.qlutch.app.ui.phosphorTokens
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,6 +29,14 @@ class ShareIconPathTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun scientificExponentStaysOneNumberAndAdjacentMinusStillSplits() {
+        val scientific = phosphorTokens("C 6.28666e-05 9.39154")
+        assertEquals(listOf("C", "6.28666e-05", "9.39154"), scientific)
+        assertEquals(6.28666e-05f, scientific[1].toFloat(), 1e-9f)
+        assertEquals(listOf("M", "10", "-5"), phosphorTokens("M 10-5"))
     }
 
     @Test
