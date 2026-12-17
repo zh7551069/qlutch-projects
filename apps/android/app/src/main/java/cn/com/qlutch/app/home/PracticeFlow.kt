@@ -82,6 +82,11 @@ import androidx.compose.ui.unit.sp
 import android.view.WindowManager
 import cn.com.qlutch.app.ui.FacetedProgressRing
 import cn.com.qlutch.app.R
+import cn.com.qlutch.app.ui.PublicRewardCardSpec
+import cn.com.qlutch.app.ui.PublicRewardCardOverlay
+import cn.com.qlutch.app.ui.PublicRewardCardFactory
+import cn.com.qlutch.app.ui.ActionButtonType
+import cn.com.qlutch.app.ui.ActionButton
 import cn.com.qlutch.app.splash.ReduceMotion
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -92,6 +97,7 @@ import cn.com.qlutch.app.ui.PublicSheet
 import cn.com.qlutch.app.ui.TopToastCenter
 import cn.com.qlutch.app.ui.TopToastKind
 import dev.qlutch.contract.PracticeAnswerResponse
+import dev.qlutch.contract.PracticeOptionVerdict
 import dev.qlutch.contract.PracticeSession
 import dev.qlutch.contract.PracticeSessionCard
 import dev.qlutch.contract.PracticeSessionResult
@@ -159,8 +165,12 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     var followup by remember { mutableStateOf("") }
     var focusOpen by remember { mutableStateOf(false) }
     var hintShopOpen by remember { mutableStateOf(false) }
-    var comboOpen by remember { mutableStateOf(false) }
-    var rewardKind by remember { mutableStateOf<PracticeRewardKind?>(null) }
+    var rewardSpec by remember { mutableStateOf<PublicRewardCardSpec?>(null) }
+    var rewardOpen by remember { mutableStateOf(false) }
+    var progressAnswered by remember { mutableIntStateOf(opened.answered_count.toInt()) }
+    var pendingAfterReward by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var cardFlipDir by remember { mutableIntStateOf(0) }
+    var cardFlipTick by remember { mutableIntStateOf(0) }
     var lastXpDelta by remember { mutableIntStateOf(0) }
     var lastCoinsDelta by remember { mutableIntStateOf(0) }
     var lastStreakDayCount by remember { mutableStateOf<Int?>(null) }
@@ -202,6 +212,20 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
         yellowHearts = (answer?.yellow_heart_count ?: live.yellow_heart_count ?: 0L).toInt()
         blueHearts = (answer?.blue_heart_inventory ?: live.blue_heart_inventory ?: 0L).toInt()
         xpDeltaChip = (answer?.experience_delta ?: 0L).toInt()
+    }
+
+    fun runAfterReward(block: () -> Unit) {
+        if (rewardOpen) {
+            pendingAfterReward = block
+        } else {
+            block()
+        }
+    }
+
+    fun applyLocalProgress(answerCount: Long?) {
+        if (answerCount != null) {
+            progressAnswered = answerCount.toInt()
+        }
     }
 
     fun noteAnswerFailure(code: String, message: String) {
@@ -294,6 +318,10 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                         canBrowsePrev = displayIndex > 0,
                         canBrowseNext = displayIndex < live.cards.lastIndex,
                         stay = judged?.card_id == card.card_id && judged?.stay_on_card == true && !browsing,
+                        answeredCount = progressAnswered,
+                        flipDir = cardFlipDir,
+                        flipTick = cardFlipTick,
+                        reduceMotion = reduceMotion,
                         onClose = onLeave,
                         onToggle = { id ->
                             if (busy || browsing || !showOptions) return@QuestionPage
@@ -306,16 +334,79 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                             // 多选错选后仍停留，但每一项都要立刻出对错，不能当成「这题不能点」。
                             if (stayNow && !multi) return@QuestionPage
                             if (judged?.card_id == card.card_id && judged?.auto_advance == true) return@QuestionPage
+                            val correctIds = card.correct_option_ids
+                            val local = PracticeRules.evaluateOptionClick(
+                                cardType = card.type,
+                                correctIds = correctIds,
+                                previouslySelected = selected,
+                                previouslyWrongSettled = stayNow || card.card_id in rememberedWrong,
+                                clickedId = id,
+                            )
                             busy = true
                             val cardId = card.card_id
+                            if (local != null) {
+                                // 实时判定：立刻显示对错并播音，不等待服务端回包。
+                                selected = local.selectedIds.toSet()
+                                judged = PracticeAnswerResponse(
+                                    session_id = live.session_id,
+                                    card_id = cardId,
+                                    correct = local.optionCorrect,
+                                    card_complete = local.cardComplete,
+                                    stay_on_card = local.stayOnCard,
+                                    auto_advance = local.autoAdvance,
+                                    requeued = !local.optionCorrect,
+                                    selected_option_ids = local.selectedIds,
+                                    correct_option_ids = local.correctIds,
+                                    option_verdicts = local.verdicts.map { (oid, ok) ->
+                                        PracticeOptionVerdict(oid, selected = true, is_correct = ok)
+                                    },
+                                    is_last = card.is_last,
+                                    action = "judge",
+                                    focus_remaining = live.focus_remaining,
+                                    focus_daily_cap = live.focus_daily_cap,
+                                    focus_next_regen_at = null,
+                                    yellow_heart_count = live.yellow_heart_count,
+                                    blue_heart_inventory = live.blue_heart_inventory,
+                                    hint_inventory = live.hint_inventory,
+                                    hint_remaining_today = live.hint_remaining_today,
+                                    session_free_hints_remaining = live.session_free_hints_remaining,
+                                    combo = live.combo,
+                                    max_combo = live.max_combo,
+                                    combo_hit_3 = false,
+                                    streak_day_count = null,
+                                    xp_total = null,
+                                    experience = live.experience,
+                                    experience_delta = 0L,
+                                    coins_delta = 0L,
+                                    answered_count = progressAnswered.toLong(),
+                                    total_count = live.total_count,
+                                    progress_numerator = null,
+                                    progress_denominator = null,
+                                    current_card_id = live.current_card_id,
+                                    session_status = live.status,
+                                    elapsed_ms = elapsed,
+                                    wallet = null,
+                                    result = null,
+                                    account = live.account,
+                                    next_step = live.next_step,
+                                )
+                                if (local.optionCorrect) {
+                                    PracticeSound.play(context, "correct")
+                                } else {
+                                    PracticeSound.play(context, "wrong")
+                                    PracticeSound.vibrateWrong(context)
+                                    rememberedWrong = rememberedWrong + cardId
+                                }
+                                if (local.progressAdvances) {
+                                    progressAnswered = (progressAnswered + 1).coerceAtMost(live.total_count.toInt())
+                                }
+                            }
                             scope.launch {
                                 val response = withContext(Dispatchers.IO) {
                                     PracticeRemote.judge(accessToken, live.session_id, cardId, id)
                                 }
                                 busy = false
                                 if (response is PracticeResult.Failed) {
-                                    // 契约 §7.2：蓝心用尽后的答错、或会话已 focus_exhausted 后再作答，返回 403 PRACTICE_FOCUS_COOLDOWN → 打开专注耗尽半屏
-                                    // 答完离开答题页之后才回来的 PRACTICE_ACTION_MISMATCH 不再盖到完成页和解答页。
                                     noteAnswerFailure(response.code, response.message)
                                     return@launch
                                 }
@@ -323,8 +414,10 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 val answer = ready.value
                                 val rewards = ready.rewards
                                 val prevYellow = yellowHearts
+                                // 服务端回包纠正展示与记账；对错音效已在本地播过时不再重复。
                                 judged = answer
                                 syncTopBar(live, answer)
+                                applyLocalProgress(answer.answered_count)
                                 if (answer.requeued == true || !answer.correct) rememberedWrong = rememberedWrong + cardId
                                 selected = answer.selected_option_ids.orEmpty().toSet()
                                 answeredRows = upsertAnswered(
@@ -338,33 +431,51 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 lastXpDelta = answer.experience_delta.toInt()
                                 lastCoinsDelta = answer.coins_delta.toInt()
                                 lastStreakDayCount = rewards.streakDayCount ?: answer.streak_day_count?.toInt()
-                                if (answer.correct) {
-                                    PracticeSound.play(context, "correct")
-                                    if (answer.combo >= 2L) PracticeSound.play(context, "combo")
-                                    if ((answer.yellow_heart_count ?: 0L).toInt() > prevYellow || rewards.yellowDropped) {
-                                        motion = PracticeMotionKind.YellowHeart
+                                if (local == null) {
+                                    val optionOk = answer.option_verdicts.firstOrNull { it.option_id == id }?.is_correct == true
+                                    if (optionOk || answer.correct) {
+                                        PracticeSound.play(context, "correct")
+                                    } else {
+                                        PracticeSound.play(context, "wrong")
+                                        PracticeSound.vibrateWrong(context)
                                     }
-                                    when {
-                                        rewards.comboHit3 || answer.combo_hit_3 -> {
-                                            rewardKind = PracticeRewardKind.Combo3
-                                            comboOpen = true
-                                            // 靶心改由奖励卡内播放，避免与页头/白卡时间轴打架。
-                                            motion = null
-                                        }
-                                        rewards.yellowDropped || (answer.yellow_heart_count ?: 0L).toInt() > prevYellow -> {
-                                            rewardKind = PracticeRewardKind.YellowBonus
-                                            comboOpen = true
-                                        }
-                                        rewards.checkIn -> {
-                                            rewardKind = PracticeRewardKind.CheckIn
-                                            comboOpen = true
-                                        }
-                                    }
-                                } else {
-                                    PracticeSound.play(context, "wrong")
-                                    PracticeSound.vibrateWrong(context)
+                                }
+                                if (answer.correct && answer.combo >= 2L) PracticeSound.play(context, "combo")
+                                val yellowDropped = rewards.yellowDropped || (answer.yellow_heart_count ?: 0L).toInt() > prevYellow
+                                val comboHit3 = rewards.comboHit3 || answer.combo_hit_3
+                                val spec = PublicRewardCardFactory.fromPracticeSignals(
+                                    comboHit3 = comboHit3,
+                                    yellowDropped = yellowDropped && !comboHit3,
+                                    checkIn = rewards.checkIn && !comboHit3 && !yellowDropped,
+                                    xpDelta = lastXpDelta,
+                                    coinsDelta = lastCoinsDelta,
+                                    streakDayCount = lastStreakDayCount,
+                                )
+                                if (spec != null) {
+                                    rewardSpec = spec
+                                    rewardOpen = true
+                                    motion = null
                                 }
                                 focusOpen = answer.session_status == "focus_exhausted"
+                                fun goNextOrResult() {
+                                    if (answer.session_status == "completed") {
+                                        // result assigned below before calling
+                                        pending = ""
+                                        if (!focusOpen) phase = PracticePhase.Result
+                                        return
+                                    }
+                                    if (answer.auto_advance == true && answer.stay_on_card != true) {
+                                        val nextId = answer.current_card_id
+                                        val nextIndex = live.cards.indexOfFirst { it.card_id == nextId }.takeIf { it >= 0 }
+                                            ?: (cardIndex + 1).coerceAtMost(live.cards.lastIndex)
+                                        cardFlipDir = 1
+                                        cardFlipTick += 1
+                                        cardIndex = nextIndex
+                                        answerCursor = nextIndex
+                                        browseIndex = null
+                                        applyCardGate(live.cards[nextIndex])
+                                    }
+                                }
                                 if (answer.session_status == "completed") {
                                     result = answer.result ?: withContext(Dispatchers.IO) {
                                         (PracticeRemote.result(accessToken, live.session_id) as? PracticeResult.Ready)?.value
@@ -373,18 +484,29 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                         if (motion == PracticeMotionKind.Success) motion = null
                                     }
                                     pending = ""
-                                    if (!focusOpen) phase = PracticePhase.Result
+                                    runAfterReward {
+                                        if (!focusOpen) phase = PracticePhase.Result
+                                    }
                                     return@launch
                                 }
                                 if (answer.auto_advance == true && answer.stay_on_card != true) {
-                                    delay(if (reduceMotion) 160 else 480)
-                                    val nextId = answer.current_card_id
-                                    val nextIndex = live.cards.indexOfFirst { it.card_id == nextId }.takeIf { it >= 0 }
-                                        ?: (cardIndex + 1).coerceAtMost(live.cards.lastIndex)
-                                    cardIndex = nextIndex
-                                    answerCursor = nextIndex
-                                    browseIndex = null
-                                    applyCardGate(live.cards[nextIndex])
+                                    val advanceBlock = {
+                                        val nextId = answer.current_card_id
+                                        val nextIndex = live.cards.indexOfFirst { it.card_id == nextId }.takeIf { it >= 0 }
+                                            ?: (cardIndex + 1).coerceAtMost(live.cards.lastIndex)
+                                        cardFlipDir = 1
+                                        cardFlipTick += 1
+                                        cardIndex = nextIndex
+                                        answerCursor = nextIndex
+                                        browseIndex = null
+                                        applyCardGate(live.cards[nextIndex])
+                                    }
+                                    if (rewardOpen) {
+                                        runAfterReward(advanceBlock)
+                                    } else {
+                                        delay(if (reduceMotion) 160 else 480)
+                                        advanceBlock()
+                                    }
                                 }
                             }
                         },
@@ -428,10 +550,14 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                         },
                         onShowOptions = { showOptions = true },
                         onBrowsePrev = {
+                            cardFlipDir = -1
+                            cardFlipTick += 1
                             val idx = (browseIndex ?: answerCursor) - 1
                             if (idx >= 0) browseIndex = idx
                         },
                         onBrowseNext = {
+                            cardFlipDir = 1
+                            cardFlipTick += 1
                             val idx = (browseIndex ?: answerCursor) + 1
                             if (idx <= live.cards.lastIndex) {
                                 if (idx == answerCursor) browseIndex = null else browseIndex = idx
@@ -626,14 +752,19 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
         } else if (motion != null && motion != PracticeMotionKind.Success) {
             PracticeMotionOverlay(kind = motion, onFinished = { motion = null })
         }
-        if (comboOpen) {
-            RewardCardOverlay(
-                kind = rewardKind ?: PracticeRewardKind.Combo3,
-                xpDelta = lastXpDelta,
-                coinsDelta = lastCoinsDelta,
-                streakDayCount = lastStreakDayCount,
+        val activeReward = rewardSpec
+        if (rewardOpen && activeReward != null) {
+            PublicRewardCardOverlay(
+                spec = activeReward,
                 reduceMotion = reduceMotion,
-                onClose = { comboOpen = false; rewardKind = null; lastStreakDayCount = null },
+                onFinished = {
+                    rewardOpen = false
+                    rewardSpec = null
+                    lastStreakDayCount = null
+                    val pending = pendingAfterReward
+                    pendingAfterReward = null
+                    pending?.invoke()
+                },
             )
         }
         if (pending.isNotBlank()) {
@@ -783,6 +914,10 @@ private fun QuestionPage(
     canBrowsePrev: Boolean,
     canBrowseNext: Boolean,
     stay: Boolean,
+    answeredCount: Int,
+    flipDir: Int,
+    flipTick: Int,
+    reduceMotion: Boolean,
     onClose: () -> Unit,
     onToggle: (String) -> Unit,
     onAdvance: () -> Unit,
@@ -798,7 +933,30 @@ private fun QuestionPage(
         val scale = min(maxWidth.value, 430f) / 390f
         fun d(v: Float) = (v * scale).dp
         fun spx(v: Float) = (v * scale).sp
-        val typeLabel = when {
+                var flipProgress by remember(flipTick) { mutableFloatStateOf(0f) }
+        LaunchedEffect(flipTick, reduceMotion) {
+            if (flipTick == 0) {
+                flipProgress = 1f
+                return@LaunchedEffect
+            }
+            if (reduceMotion) {
+                flipProgress = 1f
+                return@LaunchedEffect
+            }
+            flipProgress = 0f
+            val steps = 18
+            for (step in 1..steps) {
+                delay(280L / steps)
+                flipProgress = step / steps.toFloat()
+            }
+            flipProgress = 1f
+        }
+        val enterAngle = if (flipDir < 0) 135f else 45f
+        val flipRotation = enterAngle + (90f - enterAngle) * flipProgress
+        val cardRotationY = (90f - flipRotation)
+        val cardOffsetX = (1f - flipProgress) * (if (flipDir < 0) -64f else 64f)
+
+val typeLabel = when {
             card.type == "multiple_choice" -> "多选题"
             !card.type_label.isNullOrBlank() -> card.type_label
             card.type == "true_false" -> "判断题"
@@ -809,7 +967,7 @@ private fun QuestionPage(
                 CircleButton(onClose, close = true, size = d(36f), modifier = Modifier.align(Alignment.CenterStart).padding(start = d(16f)))
                 Text(PracticeRules.DISPLAY, color = ink, fontFamily = semi, fontSize = spx(16f))
             }
-            val answered = session.answered_count.toInt()
+            val answered = answeredCount
             val total = session.total_count.toInt()
             Row(
                 Modifier.fillMaxWidth().padding(start = d(24f), end = d(24f), top = d(4f)),
@@ -844,6 +1002,11 @@ private fun QuestionPage(
                 Column(
                     Modifier
                         .fillMaxWidth()
+                        .graphicsLayer {
+                            rotationY = cardRotationY
+                            translationX = cardOffsetX * density
+                            cameraDistance = 16f * density
+                        }
                         .dropShadow(
                             cardShape,
                             Shadow(
@@ -1108,12 +1271,15 @@ private fun ResultPage(
             Spacer(Modifier.height(d(24f)))
         }
             Spacer(Modifier.height(d(12f)))
-            Box(
-                Modifier.fillMaxWidth().height(d(50f)).clip(RoundedCornerShape(999.dp)).background(brand).clickable(onClick = onLeave),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(PracticeRules.CONTINUE, color = Color.White, fontFamily = semi, fontSize = spx(16f))
-            }
+            ActionButton(
+                type = ActionButtonType.Primary,
+                label = PracticeRules.CONTINUE,
+                onClick = onLeave,
+                scale = scale,
+                widthPx = 358f,
+                heightPx = 50f,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Spacer(Modifier.height(d(16f)))
         }
     }
@@ -1437,20 +1603,29 @@ private fun ResultAccuracyRing(
             shownProgress = target
         }
         if (!passed) return@LaunchedEffect
+        // 环：正面(0°) 透明度1 → 侧面(90°) 透明度0；随后紫勾：侧面(-90°) 透明度0 → 正面(0°) 透明度1。
         val steps = 30
         for (step in 1..steps) {
             delay(1000L / steps)
             val t = step / steps.toFloat()
-            rotationY = 360f * t
+            rotationY = 90f * t
             ringAlpha = (1f - t).coerceIn(0f, 1f)
-            if (!celebrationStarted && rotationY >= 180f - 0.01f) {
-                celebrationStarted = true
-                showCheck = checkIcon != null
-                onStartSuccessCelebration()
-            }
         }
-        rotationY = 360f
+        rotationY = 90f
         ringAlpha = 0f
+        showCheck = checkIcon != null
+        if (showCheck) {
+            rotationY = -90f
+            ringAlpha = 0f
+            for (step in 1..steps) {
+                delay(1000L / steps)
+                val t = step / steps.toFloat()
+                rotationY = -90f + 90f * t
+                ringAlpha = t.coerceIn(0f, 1f)
+            }
+            rotationY = 0f
+            ringAlpha = 1f
+        }
         if (!celebrationStarted) {
             celebrationStarted = true
             onStartSuccessCelebration()
@@ -1475,210 +1650,6 @@ private fun ResultAccuracyRing(
             progress = shownProgress,
             modifier = spin,
         )
-    }
-}
-
-private enum class PracticeRewardKind { CheckIn, YellowBonus, Combo3 }
-
-@Composable
-private fun RewardCardOverlay(
-    kind: PracticeRewardKind,
-    xpDelta: Int,
-    coinsDelta: Int,
-    streakDayCount: Int?,
-    reduceMotion: Boolean,
-    onClose: () -> Unit,
-) {
-    val context = LocalContext.current
-    // Combo3：入场居中 → 靶心播完 → 再停 1s → 上滑消失。CheckIn/Yellow 仍约 0.6s 停留。
-    // 页头与白卡重叠：红头在后，白卡上移盖住下两角（重叠约 28@1x，页头高 56）。
-    var phase by remember { mutableIntStateOf(0) }
-    var playBullseye by remember { mutableStateOf(false) }
-    var bullseyeDone by remember { mutableStateOf(false) }
-    LaunchedEffect(kind, reduceMotion) {
-        phase = 0
-        playBullseye = false
-        bullseyeDone = false
-        delay(if (reduceMotion) 40 else 200)
-        phase = 1
-        if (kind == PracticeRewardKind.Combo3) {
-            if (reduceMotion) {
-                bullseyeDone = true
-            } else {
-                playBullseye = true
-                while (!bullseyeDone) {
-                    delay(16)
-                }
-            }
-            delay(if (reduceMotion) 120 else 1000)
-        } else {
-            delay(if (reduceMotion) 120 else 600)
-        }
-        phase = 2
-        delay(if (reduceMotion) 40 else 160)
-        onClose()
-    }
-    val enterMs = if (reduceMotion) 40 else 200
-    val exitMs = if (reduceMotion) 40 else 160
-    val offsetY by animateDpAsState(
-        targetValue = when (phase) {
-            0 -> 36.dp
-            1 -> 0.dp
-            else -> (-28).dp
-        },
-        animationSpec = tween(durationMillis = if (phase == 2) exitMs else enterMs),
-        label = "reward-offset",
-    )
-    val alpha by animateFloatAsState(
-        targetValue = if (phase == 2) 0f else 1f,
-        animationSpec = tween(durationMillis = if (phase == 0) enterMs else exitMs),
-        label = "reward-alpha",
-    )
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val scale = min(maxWidth.value, 430f) / 390f
-        fun d(v: Float) = (v * scale).dp
-        fun spx(v: Float) = (v * scale).sp
-        val useWhale = kind != PracticeRewardKind.YellowBonus && (streakDayCount ?: 0) >= 2
-        val art = remember(kind, useWhale) {
-            val asset = if (useWhale) "practice/whale.png" else "practice/chick.png"
-            runCatching {
-                context.assets.open(asset).use { stream ->
-                    android.graphics.BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                }
-            }.getOrNull()
-        }
-        val dayLabel = when {
-            kind == PracticeRewardKind.YellowBonus -> "+1 天"
-            (streakDayCount ?: 0) >= 2 -> "+" + streakDayCount + " 天"
-            else -> "+1 天"
-        }
-        if (playBullseye && kind == PracticeRewardKind.Combo3) {
-            PracticeMotionOverlay(
-                kind = PracticeMotionKind.Bullseye,
-                onFinished = {
-                    playBullseye = false
-                    bullseyeDone = true
-                },
-            )
-        }
-        Box(
-            modifier = Modifier
-                .offset(y = offsetY)
-                .graphicsLayer { this.alpha = alpha }
-                .width(d(318f)),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            when (kind) {
-                PracticeRewardKind.YellowBonus -> {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            Modifier.width(d(318f)).height(d(56f)).clip(RoundedCornerShape(d(24f))).background(Color(0xFFFEC632)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("黄心奖励！", color = Color(0xFF111827), fontFamily = semi, fontSize = spx(18f))
-                        }
-                        Spacer(Modifier.height(d(8f)))
-                        RewardCardBody(
-                            art = art,
-                            dayLabel = dayLabel,
-                            xpDelta = xpDelta,
-                            coinsDelta = coinsDelta,
-                            showYellowChip = true,
-                            d = { d(it) },
-                            spx = { spx(it) },
-                        )
-                    }
-                }
-                PracticeRewardKind.Combo3 -> {
-                    Box(Modifier.width(d(318f))) {
-                        Box(
-                            Modifier
-                                .align(Alignment.TopCenter)
-                                .width(d(318f))
-                                .height(d(56f))
-                                .clip(RoundedCornerShape(d(24f)))
-                                .background(Color(0xFFFF5A5F)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("3连命中", color = Color.White, fontFamily = semi, fontSize = spx(18f))
-                        }
-                        Box(Modifier.align(Alignment.TopCenter).padding(top = d(28f))) {
-                            RewardCardBody(
-                                art = art,
-                                dayLabel = dayLabel,
-                                xpDelta = xpDelta,
-                                coinsDelta = coinsDelta,
-                                showYellowChip = false,
-                                d = { d(it) },
-                                spx = { spx(it) },
-                            )
-                        }
-                    }
-                }
-                PracticeRewardKind.CheckIn -> {
-                    RewardCardBody(
-                        art = art,
-                        dayLabel = dayLabel,
-                        xpDelta = xpDelta,
-                        coinsDelta = coinsDelta,
-                        showYellowChip = false,
-                        d = { d(it) },
-                        spx = { spx(it) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RewardCardBody(
-    art: androidx.compose.ui.graphics.ImageBitmap?,
-    dayLabel: String,
-    xpDelta: Int,
-    coinsDelta: Int,
-    showYellowChip: Boolean,
-    d: (Float) -> androidx.compose.ui.unit.Dp,
-    spx: (Float) -> androidx.compose.ui.unit.TextUnit,
-) {
-    Column(
-        Modifier.width(d(318f)).clip(RoundedCornerShape(d(18f))).background(Color.White).padding(d(14f)),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(d(8f)),
-    ) {
-        if (art != null) {
-            Image(art, contentDescription = null, modifier = Modifier.size(d(148f)), contentScale = ContentScale.Fit)
-        }
-        Text(dayLabel, color = ink, fontFamily = semi, fontSize = spx(28f))
-        Row(horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-            if (xpDelta != 0) {
-                Text(
-                    "+" + xpDelta + " 经验",
-                    color = ink,
-                    fontFamily = semi,
-                    fontSize = spx(13f),
-                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFDCF5EC)).padding(horizontal = d(12f), vertical = d(6f)),
-                )
-            }
-            if (coinsDelta != 0) {
-                Text(
-                    "+" + coinsDelta + " 金币",
-                    color = ink,
-                    fontFamily = semi,
-                    fontSize = spx(13f),
-                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFF6DB)).padding(horizontal = d(12f), vertical = d(6f)),
-                )
-            }
-            if (showYellowChip) {
-                Text(
-                    "+1 黄心",
-                    color = ink,
-                    fontFamily = semi,
-                    fontSize = spx(13f),
-                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFECF2)).padding(horizontal = d(12f), vertical = d(6f)),
-                )
-            }
-        }
     }
 }
 

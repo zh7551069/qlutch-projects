@@ -156,6 +156,7 @@ private fun Shell(accessToken: String) {
     var catalogPacks by remember { mutableStateOf<List<CatalogPack>>(emptyList()) }
     var learnMode by remember { mutableStateOf(LearnMode.Memory) }
     var openPointPickOnArrive by remember { mutableStateOf(false) }
+    var autoStartPractice by remember { mutableStateOf(false) }
     var returnToPackPick by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     val remote = remember { ShellRemote() }
@@ -231,11 +232,14 @@ private fun Shell(accessToken: String) {
                 onLeave = {
                     openedPack = null
                     openPointPickOnArrive = false
+                    autoStartPractice = false
                     returnToPackPick = false
                 },
                 onAuthExpired = onAuthExpired,
                 autoOpenPointPick = openPointPickOnArrive,
                 onAutoOpenPointPickConsumed = { openPointPickOnArrive = false },
+                autoStartPractice = autoStartPractice,
+                onAutoStartPracticeConsumed = { autoStartPractice = false },
                 onPointPickBack = if (returnToPackPick) {
                     {
                         openedPack = null
@@ -256,6 +260,12 @@ private fun Shell(accessToken: String) {
                     onSchoolChange = { homeSchool = it },
                     onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },
                     onOpenPack = openPack,
+                    onContinuePractice = { id ->
+                        if (id.isNotEmpty()) {
+                            autoStartPractice = true
+                            openedPack = id
+                        }
+                    },
                     onOpenSettings = {
                         selected = 4
                         openMeSettingsToken += 1

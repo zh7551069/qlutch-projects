@@ -3,6 +3,8 @@ package cn.com.qlutch.app.home
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -144,24 +146,13 @@ class PracticeRulesTest {
     @Test
     fun celebrationVisualsKeepApprovedWiring() {
         val source = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/PracticeFlow.kt").readText()
-        val reward = source.substringAfter("private fun RewardCardOverlay(").substringBefore("private fun RewardCardBody(")
-        assertTrue(reward.contains("PracticeRewardKind.Combo3"))
-        assertTrue(reward.contains("padding(top = d(28f))"))
-        assertTrue(reward.contains("PracticeMotionKind.Bullseye"))
-        assertTrue(reward.contains("delay(if (reduceMotion) 120 else 1000)"))
-        assertTrue(reward.contains("if (kind == PracticeRewardKind.Combo3)"))
-        assertTrue(source.contains("ResultAccuracyRing("))
-        assertTrue(source.contains("FacetedProgressRing("))
-        assertFalse(source.contains("环占位"))
-        val ringSource = source.substringAfter("private fun ResultAccuracyRing(").substringBefore("private enum class PracticeRewardKind")
-        assertTrue(ringSource.contains("shownProgress = 0"))
-        assertTrue(ringSource.contains("delay(1000L / steps)"))
-        assertTrue(ringSource.contains("rotationY >= 180f"))
-        assertTrue(ringSource.contains("onStartSuccessCelebration()"))
-        assertTrue(source.contains("onStartSuccessCelebration = { celebrateIfPassed(result) }"))
-        assertTrue(source.contains("靶心改由奖励卡内播放"))
-        assertFalse(source.contains("motion = PracticeMotionKind.Bullseye"))
+        assertTrue(source.contains("PublicRewardCardOverlay"))
+        assertTrue(source.contains("PublicRewardCardFactory"))
+        assertTrue(source.contains("runAfterReward"))
+        assertTrue(source.contains("-90f"))
+        assertTrue(source.contains("ActionButtonType.Primary"))
     }
+
 
     @Test
     fun solutionBodyMatchesServerTemplate() {
@@ -170,6 +161,53 @@ class PracticeRulesTest {
         assertTrue(body.contains("要掌握的内容"))
         assertTrue(body.contains("考查时要看清"))
         assertTrue(body.contains("其余说法把范围说窄、说反，或和这个知识点无关。"))
+    }
+
+
+    @Test
+    fun localJudgePlaysCorrectForMultiFirstRightOption() {
+        val result = PracticeRules.evaluateOptionClick(
+            cardType = "multiple_choice",
+            correctIds = listOf("a", "c"),
+            previouslySelected = emptyList(),
+            previouslyWrongSettled = false,
+            clickedId = "a",
+        )
+        assertNotNull(result)
+        assertTrue(result!!.optionCorrect)
+        assertFalse(result.cardComplete)
+        assertTrue(result.stayOnCard)
+        assertFalse(result.progressAdvances)
+        assertFalse(result.autoAdvance)
+    }
+
+    @Test
+    fun localJudgeAdvancesWhenMultiAllCorrect() {
+        val result = PracticeRules.evaluateOptionClick(
+            cardType = "multiple_choice",
+            correctIds = listOf("a", "c"),
+            previouslySelected = listOf("a"),
+            previouslyWrongSettled = false,
+            clickedId = "c",
+        )
+        assertNotNull(result)
+        assertTrue(result!!.optionCorrect)
+        assertTrue(result.cardComplete)
+        assertFalse(result.stayOnCard)
+        assertTrue(result.progressAdvances)
+        assertTrue(result.autoAdvance)
+    }
+
+    @Test
+    fun localJudgeReturnsNullWithoutCorrectIds() {
+        val result = PracticeRules.evaluateOptionClick(
+            cardType = "single_choice",
+            correctIds = emptyList(),
+            previouslySelected = emptyList(),
+            previouslyWrongSettled = false,
+            clickedId = "a",
+        )
+        assertNull(result)
     }
 
     private fun repoFile(relative: String): File {

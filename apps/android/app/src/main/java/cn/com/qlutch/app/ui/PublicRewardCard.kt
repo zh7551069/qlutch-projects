@@ -1,0 +1,340 @@
+package cn.com.qlutch.app.ui
+
+import android.graphics.BitmapFactory
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import cn.com.qlutch.app.R
+import kotlinx.coroutines.delay
+import kotlin.math.min
+
+/** 奖励卡页头主题：决定页头底色与抛洒动效。 */
+internal enum class PublicRewardHeaderTheme {
+    /** 黄色页头 + 黄心抛洒。 */
+    YELLOW,
+    /** 红色页头 + 靶心抛洒。 */
+    RED,
+}
+
+/**
+ * 刷题激励卡配置。图标、经验、金币、天数文案、页头标题/显隐/主题均可传入。
+ * 出卡方组装这份数据即可，不再各自画 CheckIn / YellowBonus / Combo3。
+ */
+internal data class PublicRewardCardSpec(
+    val iconAsset: String,
+    val dayLabel: String,
+    val xpDelta: Int,
+    val coinsDelta: Int,
+    val showYellowChip: Boolean = false,
+    val headerVisible: Boolean = false,
+    val headerTitle: String = "",
+    val headerTheme: PublicRewardHeaderTheme? = null,
+)
+
+/**
+ * 公共奖励卡：小鸡/小蓝鲸白卡 + 可选圆角页头，带进卡、出卡动效。
+ * YELLOW 主题播黄心抛洒；RED 主题播靶心抛洒。页头在白卡后，重叠减少以露出完整标题。
+ */
+@Composable
+internal fun PublicRewardCardOverlay(
+    spec: PublicRewardCardSpec,
+    reduceMotion: Boolean,
+    onFinished: () -> Unit,
+) {
+    val context = LocalContext.current
+    val semi = FontFamily(Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold))
+    val ink = Color(0xFF0F172A)
+    var phase by remember { mutableIntStateOf(0) }
+    var playSpray by remember { mutableStateOf(false) }
+    var sprayDone by remember { mutableStateOf(false) }
+    val theme = if (spec.headerVisible) spec.headerTheme else null
+    LaunchedEffect(spec, reduceMotion) {
+        phase = 0
+        playSpray = false
+        sprayDone = false
+        delay(if (reduceMotion) 40 else 200)
+        phase = 1
+        if (theme != null) {
+            if (reduceMotion) {
+                sprayDone = true
+            } else {
+                playSpray = true
+                while (!sprayDone) delay(16)
+            }
+            delay(if (reduceMotion) 120 else if (theme == PublicRewardHeaderTheme.RED) 1000 else 600)
+        } else {
+            delay(if (reduceMotion) 120 else 600)
+        }
+        phase = 2
+        delay(if (reduceMotion) 40 else 160)
+        onFinished()
+    }
+    val enterMs = if (reduceMotion) 40 else 200
+    val exitMs = if (reduceMotion) 40 else 160
+    val offsetY by animateDpAsState(
+        targetValue = when (phase) {
+            0 -> 36.dp
+            1 -> 0.dp
+            else -> (-28).dp
+        },
+        animationSpec = tween(durationMillis = if (phase == 2) exitMs else enterMs),
+        label = "public-reward-offset",
+    )
+    val alpha by animateFloatAsState(
+        targetValue = if (phase == 2) 0f else 1f,
+        animationSpec = tween(durationMillis = if (phase == 0) enterMs else exitMs),
+        label = "public-reward-alpha",
+    )
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val scale = min(maxWidth.value, 430f) / 390f
+        fun d(v: Float) = (v * scale).dp
+        fun spx(v: Float) = (v * scale).sp
+        val art = remember(spec.iconAsset) {
+            runCatching {
+                context.assets.open(spec.iconAsset).use { stream ->
+                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                }
+            }.getOrNull()
+        }
+        if (playSpray && theme != null) {
+            PublicRewardSpray(
+                theme = theme,
+                onFinished = {
+                    playSpray = false
+                    sprayDone = true
+                },
+            )
+        }
+        // 页头高 56；白卡上移重叠约 12，露出约 44，标题在露出区水平+视觉垂直居中。
+        val headerHeight = 56f
+        val overlap = if (spec.headerVisible) 12f else 0f
+        Box(
+            modifier = Modifier
+                .offset(y = offsetY)
+                .graphicsLayer { this.alpha = alpha }
+                .width(d(318f)),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            if (spec.headerVisible && theme != null) {
+                val headerColor = when (theme) {
+                    PublicRewardHeaderTheme.YELLOW -> Color(0xFFFEC632)
+                    PublicRewardHeaderTheme.RED -> Color(0xFFFF5A5A)
+                }
+                Box(
+                    Modifier
+                        .width(d(318f))
+                        .height(d(headerHeight))
+                        .clip(RoundedCornerShape(d(24f)))
+                        .background(headerColor),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    Box(
+                        Modifier
+                            .width(d(318f))
+                            .height(d(headerHeight - overlap)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            spec.headerTitle,
+                            color = Color(0xFF111827),
+                            fontFamily = semi,
+                            fontSize = spx(18f),
+                        )
+                    }
+                }
+            }
+            Column(
+                Modifier.padding(top = if (spec.headerVisible) d(headerHeight - overlap) else d(0f)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                PublicRewardCardBody(
+                    art = art,
+                    dayLabel = spec.dayLabel,
+                    xpDelta = spec.xpDelta,
+                    coinsDelta = spec.coinsDelta,
+                    showYellowChip = spec.showYellowChip,
+                    d = { d(it) },
+                    spx = { spx(it) },
+                    ink = ink,
+                    semi = semi,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PublicRewardCardBody(
+    art: ImageBitmap?,
+    dayLabel: String,
+    xpDelta: Int,
+    coinsDelta: Int,
+    showYellowChip: Boolean,
+    d: (Float) -> androidx.compose.ui.unit.Dp,
+    spx: (Float) -> androidx.compose.ui.unit.TextUnit,
+    ink: Color,
+    semi: FontFamily,
+) {
+    Column(
+        Modifier.width(d(318f)).clip(RoundedCornerShape(d(18f))).background(Color.White).padding(d(14f)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(d(8f)),
+    ) {
+        if (art != null) {
+            Image(art, contentDescription = null, modifier = Modifier.size(d(148f)), contentScale = ContentScale.Fit)
+        }
+        Text(dayLabel, color = ink, fontFamily = semi, fontSize = spx(28f))
+        Row(horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+            if (xpDelta != 0) {
+                Text(
+                    "+" + xpDelta + " 经验",
+                    color = ink,
+                    fontFamily = semi,
+                    fontSize = spx(13f),
+                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFDCF5EC)).padding(horizontal = d(12f), vertical = d(6f)),
+                )
+            }
+            if (coinsDelta != 0) {
+                Text(
+                    "+" + coinsDelta + " 金币",
+                    color = ink,
+                    fontFamily = semi,
+                    fontSize = spx(13f),
+                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFF6DB)).padding(horizontal = d(12f), vertical = d(6f)),
+                )
+            }
+            if (showYellowChip) {
+                Text(
+                    "+1 黄心",
+                    color = ink,
+                    fontFamily = semi,
+                    fontSize = spx(13f),
+                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFECF2)).padding(horizontal = d(12f), vertical = d(6f)),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PublicRewardSpray(
+    theme: PublicRewardHeaderTheme,
+    onFinished: () -> Unit,
+) {
+    val context = LocalContext.current
+    val folder = when (theme) {
+        PublicRewardHeaderTheme.YELLOW -> "practice/motions/yellow-heart"
+        PublicRewardHeaderTheme.RED -> "practice/motions/bullseye"
+    }
+    val frames = remember(theme) {
+        (1..25).mapNotNull { index ->
+            val name = "f-%02d.png".format(index)
+            runCatching {
+                context.assets.open("$folder/$name").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+            }.getOrNull()
+        }
+    }
+    if (frames.isEmpty()) {
+        LaunchedEffect(theme) { onFinished() }
+        return
+    }
+    var index by remember(theme) { mutableIntStateOf(0) }
+    LaunchedEffect(theme, frames) {
+        while (index < frames.lastIndex) {
+            delay(40)
+            index += 1
+        }
+        delay(40)
+        onFinished()
+    }
+    val frame = frames[index.coerceIn(0, frames.lastIndex)]
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Image(frame, contentDescription = null, modifier = Modifier.size(220.dp), contentScale = ContentScale.Fit)
+    }
+}
+
+/** 刷题场景把服务端奖励信号组装成公共卡配置。 */
+internal object PublicRewardCardFactory {
+    fun fromPracticeSignals(
+        comboHit3: Boolean,
+        yellowDropped: Boolean,
+        checkIn: Boolean,
+        xpDelta: Int,
+        coinsDelta: Int,
+        streakDayCount: Int?,
+    ): PublicRewardCardSpec? {
+        val useWhale = !yellowDropped && (streakDayCount ?: 0) >= 2
+        val icon = if (useWhale) "practice/whale.png" else "practice/chick.png"
+        val dayLabel = when {
+            yellowDropped -> "+1 天"
+            (streakDayCount ?: 0) >= 2 -> "+" + streakDayCount + " 天"
+            else -> "+1 天"
+        }
+        return when {
+            comboHit3 -> PublicRewardCardSpec(
+                iconAsset = icon,
+                dayLabel = dayLabel,
+                xpDelta = xpDelta,
+                coinsDelta = coinsDelta,
+                headerVisible = true,
+                headerTitle = "3连命中",
+                headerTheme = PublicRewardHeaderTheme.RED,
+            )
+            yellowDropped -> PublicRewardCardSpec(
+                iconAsset = icon,
+                dayLabel = dayLabel,
+                xpDelta = xpDelta,
+                coinsDelta = coinsDelta,
+                showYellowChip = true,
+                headerVisible = true,
+                headerTitle = "黄心奖励！",
+                headerTheme = PublicRewardHeaderTheme.YELLOW,
+            )
+            checkIn -> PublicRewardCardSpec(
+                iconAsset = icon,
+                dayLabel = dayLabel,
+                xpDelta = xpDelta,
+                coinsDelta = coinsDelta,
+                headerVisible = false,
+            )
+            else -> null
+        }
+    }
+}

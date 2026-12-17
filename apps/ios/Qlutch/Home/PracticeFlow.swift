@@ -83,6 +83,69 @@ enum PracticeRules {
     }
     /// 知识点通过：这一组题卡都没有答错过。服务端把这种情况记成 crystal mastered。
     /// 做完但有过答错是 half_cleared，会话同样 completed，但不播 success，也不出完成激励。
+    struct LocalOptionClickResult {
+        var optionId: String
+        var optionCorrect: Bool
+        var selectedIds: [String]
+        var correctIds: [String]
+        var cardComplete: Bool
+        var stayOnCard: Bool
+        var autoAdvance: Bool
+        var progressAdvances: Bool
+        var verdicts: [(id: String, ok: Bool)]
+    }
+
+    static func evaluateOptionClick(
+        cardType: PracticeCardType,
+        correctIds: [String]?,
+        previouslySelected: [String],
+        previouslyWrongSettled: Bool,
+        clickedId: String
+    ) -> LocalOptionClickResult? {
+        let answers = Array(Set((correctIds ?? []).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }))
+        guard !answers.isEmpty else { return nil }
+        let answerSet = Set(answers)
+        let optionCorrect = answerSet.contains(clickedId)
+        var selected: [String] = []
+        for id in previouslySelected where !id.isEmpty {
+            if !selected.contains(id) { selected.append(id) }
+        }
+        if !selected.contains(clickedId) { selected.append(clickedId) }
+        let wrongSettled = previouslyWrongSettled || !optionCorrect
+        let selectedCorrect = selected.filter { answerSet.contains($0) }.count
+        let multi = cardType == PracticeCardTypeMultipleChoice
+        let cardComplete: Bool
+        let stayOnCard: Bool
+        let progressAdvances: Bool
+        if multi {
+            if !optionCorrect {
+                cardComplete = false; stayOnCard = true; progressAdvances = false
+            } else if selectedCorrect >= answers.count && !wrongSettled {
+                cardComplete = true; stayOnCard = false; progressAdvances = true
+            } else {
+                cardComplete = false; stayOnCard = true; progressAdvances = false
+            }
+        } else {
+            cardComplete = true
+            if optionCorrect {
+                stayOnCard = false; progressAdvances = !previouslyWrongSettled
+            } else {
+                stayOnCard = true; progressAdvances = false
+            }
+        }
+        return LocalOptionClickResult(
+            optionId: clickedId,
+            optionCorrect: optionCorrect,
+            selectedIds: selected,
+            correctIds: answers,
+            cardComplete: cardComplete,
+            stayOnCard: stayOnCard,
+            autoAdvance: cardComplete && !stayOnCard,
+            progressAdvances: progressAdvances,
+            verdicts: selected.map { (id: $0, ok: answerSet.contains($0)) }
+        )
+    }
+
     static func knowledgePointPassed(_ crystalState: String?) -> Bool {
         crystalState == "mastered"
     }
@@ -339,7 +402,6 @@ private struct PracticeRewardFlags {
     }
 }
 
-private enum PracticeRewardKind { case checkIn, yellowBonus, combo3 }
 
 private struct PracticeAnswerBundle {
     let answer: PracticeAnswerResponse
@@ -367,6 +429,7 @@ struct PracticeFlow: View {
         self.packId = packId
         self.nodes = nodes
         self.onLeave = onLeave
+        self._progressAnswered = State(initialValue: opened.answered_count)
         let idx = max(0, opened.cards.firstIndex { $0.card_id == opened.current_card_id } ?? 0)
         var wrong: Set<String> = []
         var elim: [String: Set<String>] = [:]
@@ -428,8 +491,10 @@ struct PracticeFlow: View {
     @State private var hiddenTurns = -1
     @State private var focusOpen = false
     @State private var hintShopOpen = false
-    @State private var comboOpen = false
-    @State private var rewardKind: PracticeRewardKind? = nil
+    @State private var rewardOpen = false
+    @State private var rewardSpec: PublicRewardCardSpec? = nil
+    @State private var progressAnswered = 0
+    @State private var pendingAfterReward: (() -> Void)? = nil
     @State private var lastXpDelta = 0
     @State private var lastCoinsDelta = 0
     @State private var lastStreakDayCount: Int? = nil
@@ -479,7 +544,7 @@ struct PracticeFlow: View {
                 } else if let burst = motion, burst != .success {
                     PracticeMotionOverlay(kind: burst) { motion = nil }
                 }
-                if comboOpen { comboCard }
+                if rewardOpen { comboCard }
                 if !pending.isEmpty {
                     Text(pending).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(.white)
                         .padding(.horizontal, 16).padding(.vertical, 10).background(Color(red: 30 / 255, green: 36 / 255, blue: 51 / 255), in: Capsule())
@@ -591,11 +656,11 @@ struct PracticeFlow: View {
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color(red: 228/255, green: 232/255, blue: 245/255))
                             Capsule().fill(Color(red: 108/255, green: 92/255, blue: 231/255))
-                                .frame(width: bar.size.width * PracticeRules.progressFraction(answered: session.answered_count, total: session.total_count))
+                                .frame(width: bar.size.width * PracticeRules.progressFraction(answered: progressAnswered, total: session.total_count))
                         }
                     }
                     .frame(height: 6 * scale)
-                    Text(PracticeRules.progress(answered: session.answered_count, total: session.total_count))
+                    Text(PracticeRules.progress(answered: progressAnswered, total: session.total_count))
                         .font(qlutchFont("NotoSansSC-SemiBold", 12 * scale))
                         .foregroundStyle(Color(red: 146/255, green: 152/255, blue: 188/255))
                 }
@@ -808,10 +873,7 @@ struct PracticeFlow: View {
             Spacer().frame(height: 12 * scale)
         }.padding(.horizontal, 24 * scale)
         }
-            Button(PracticeRules.continueTitle) { onLeave() }
-                .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(.white)
-                .frame(maxWidth: .infinity).frame(height: 50 * scale)
-                .background(Color(red: 108/255, green: 92/255, blue: 231/255), in: Capsule())
+            PrimaryButton(label: PracticeRules.continueTitle, fill: QlutchTone.ink, action: onLeave)
                 .padding(.horizontal, 24 * scale)
                 .padding(.top, 12 * scale)
                 .padding(.bottom, 16 * scale)
@@ -1085,133 +1147,21 @@ struct PracticeFlow: View {
         }
     }
 
-    private var comboCard: some View {
-        let kind = rewardKind ?? .combo3
-        // 打卡卡 / 3 连命中卡只采信服务端 streak_day_count；≥2 小蓝鲸，否则小鸡。黄心固定小鸡。禁止 SavedStreak。
-        return RewardCardHost(kind: kind, xpDelta: lastXpDelta, coinsDelta: lastCoinsDelta, streakDayCount: lastStreakDayCount, reduceMotion: reduceMotion) {
-            comboOpen = false
-            rewardKind = nil
-            lastStreakDayCount = nil
+        private var comboCard: some View {
+        Group {
+            if let spec = rewardSpec {
+                PublicRewardCardOverlay(spec: spec, reduceMotion: reduceMotion) {
+                    rewardOpen = false
+                    rewardSpec = nil
+                    lastStreakDayCount = nil
+                    let pending = pendingAfterReward
+                    pendingAfterReward = nil
+                    pending?()
+                }
+            }
         }
     }
 
-    private struct RewardCardHost: View {
-        let kind: PracticeRewardKind
-        let xpDelta: Int
-        let coinsDelta: Int
-        let streakDayCount: Int?
-        let reduceMotion: Bool
-        let onClose: () -> Void
-        @State private var offsetY: CGFloat = 36
-        @State private var opacity: Double = 1
-        @State private var playBullseye = false
-
-        var body: some View {
-            ZStack {
-                if playBullseye && kind == .combo3 {
-                    PracticeMotionOverlay(kind: .bullseye) {
-                        playBullseye = false
-                    }
-                }
-                Group {
-                    switch kind {
-                    case .yellowBonus:
-                        VStack(spacing: 8) {
-                            Text("黄心奖励！")
-                                .font(qlutchFont("NotoSansSC-Bold", 18))
-                                .frame(width: 318, height: 56)
-                                .background(Color(red: 254/255, green: 198/255, blue: 50/255), in: RoundedRectangle(cornerRadius: 24))
-                            rewardBody(showYellowChip: true)
-                        }
-                    case .combo3:
-                        ZStack(alignment: .top) {
-                            Text("3连命中")
-                                .font(qlutchFont("NotoSansSC-Bold", 18))
-                                .foregroundStyle(.white)
-                                .frame(width: 318, height: 56)
-                                .background(Color(red: 1, green: 90/255, blue: 95/255), in: RoundedRectangle(cornerRadius: 24))
-                            rewardBody(showYellowChip: false)
-                                .padding(.top, 28)
-                        }
-                        .frame(width: 318)
-                    case .checkIn:
-                        rewardBody(showYellowChip: false)
-                    }
-                }
-                .offset(y: offsetY)
-                .opacity(opacity)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .allowsHitTesting(false)
-            .task(id: String(describing: kind)) {
-                let enter = reduceMotion ? 0.04 : 0.20
-                let exit = reduceMotion ? 0.04 : 0.16
-                offsetY = 36
-                opacity = 1
-                playBullseye = false
-                withAnimation(.easeOut(duration: enter)) { offsetY = 0 }
-                try? await Task.sleep(nanoseconds: UInt64(enter * 1_000_000_000))
-                if kind == .combo3 {
-                    if reduceMotion {
-                        try? await Task.sleep(nanoseconds: UInt64(0.12 * 1_000_000_000))
-                    } else {
-                        playBullseye = true
-                        // 25 frames × 40ms
-                        try? await Task.sleep(nanoseconds: 1_000_000_000)
-                        playBullseye = false
-                        try? await Task.sleep(nanoseconds: 1_000_000_000)
-                    }
-                } else {
-                    let hold = reduceMotion ? 0.12 : 0.60
-                    try? await Task.sleep(nanoseconds: UInt64(hold * 1_000_000_000))
-                }
-                withAnimation(.easeIn(duration: exit)) {
-                    offsetY = -28
-                    opacity = 0
-                }
-                try? await Task.sleep(nanoseconds: UInt64(exit * 1_000_000_000))
-                onClose()
-            }
-        }
-
-        @ViewBuilder
-        private func rewardBody(showYellowChip: Bool) -> some View {
-            let useWhale = kind != .yellowBonus && (streakDayCount ?? 0) >= 2
-            let assetName = useWhale ? "whale" : "chick"
-            let dayLabel: String = {
-                if kind == .yellowBonus { return "+1 天" }
-                if let streak = streakDayCount, streak >= 2 { return "+" + String(streak) + " 天" }
-                return "+1 天"
-            }()
-            VStack(spacing: 8) {
-                if let path = Bundle.main.path(forResource: assetName, ofType: "png", inDirectory: "PracticeRun"),
-                   let art = UIImage(contentsOfFile: path) {
-                    Image(uiImage: art).resizable().scaledToFit().frame(width: 148, height: 148)
-                }
-                Text(dayLabel).font(qlutchFont("NotoSansSC-Bold", 28))
-                HStack(spacing: 8) {
-                    if xpDelta != 0 {
-                        Text("+" + String(xpDelta) + " 经验").font(qlutchFont("NotoSansSC-Bold", 13))
-                            .padding(.horizontal, 12).padding(.vertical, 6)
-                            .background(Color(red: 220/255, green: 245/255, blue: 236/255), in: Capsule())
-                    }
-                    if coinsDelta != 0 {
-                        Text("+" + String(coinsDelta) + " 金币").font(qlutchFont("NotoSansSC-Bold", 13))
-                            .padding(.horizontal, 12).padding(.vertical, 6)
-                            .background(Color(red: 1, green: 246/255, blue: 217/255), in: Capsule())
-                    }
-                    if showYellowChip {
-                        Text("+1 黄心").font(qlutchFont("NotoSansSC-Bold", 13))
-                            .padding(.horizontal, 12).padding(.vertical, 6)
-                            .background(Color(red: 1, green: 236/255, blue: 242/255), in: Capsule())
-                    }
-                }
-            }
-            .frame(width: 318)
-            .padding(14)
-            .background(.white, in: RoundedRectangle(cornerRadius: 18))
-        }
-    }
 
     private var back: some View {
         Button(action: onLeave) {
@@ -1311,6 +1261,28 @@ struct PracticeFlow: View {
         if judged?.card_id == card.card_id && judged?.stay_on_card == true && !multi { return }
         busy = true
         let prevYellow = yellowHearts
+        let stayNow = judged?.card_id == card.card_id && judged?.stay_on_card == true
+        let local = PracticeRules.evaluateOptionClick(
+            cardType: card.type,
+            correctIds: card.correct_option_ids,
+            previouslySelected: Array(selected),
+            previouslyWrongSettled: stayNow || rememberedWrong.contains(card.card_id),
+            clickedId: optionId
+        )
+        if let local {
+            selected = Set(local.selectedIds)
+            if local.optionCorrect {
+                PracticeSound.play("correct")
+            } else {
+                PracticeSound.play("wrong")
+                await PracticeSound.vibrateWrong()
+                rememberedWrong.insert(card.card_id)
+            }
+            if local.progressAdvances {
+                progressAnswered = min(progressAnswered + 1, session.total_count)
+            }
+            // Build lightweight judged preview via option_verdicts on a copied answer is hard; keep selected + temporary flags.
+        }
         switch await PracticeRemote.judgeBundle(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id, optionId: optionId) {
         case .failure(let failure):
             // 契约 §7.2：蓝心用尽后的答错、或会话已 focus_exhausted 后再作答，返回 403 PRACTICE_FOCUS_COOLDOWN → 打开专注耗尽半屏
@@ -1321,6 +1293,7 @@ struct PracticeFlow: View {
             let rewards = bundle.rewards
             judged = answer
             syncTop(session, answer: answer)
+            progressAnswered = answer.answered_count
             if answer.requeued == true || !answer.correct { rememberedWrong.insert(card.card_id) }
             selected = Set(answer.selected_option_ids ?? [])
             upsertAnswered(card, selectedIds: answer.selected_option_ids ?? [], correctIds: answer.correct_option_ids)
@@ -1332,17 +1305,19 @@ struct PracticeFlow: View {
                 PracticeSound.play("correct")
                 if answer.combo >= 2 { PracticeSound.play("combo") }
                 if (answer.yellow_heart_count ?? 0) > prevYellow || rewards.yellowDropped { motion = .yellowHeart }
-                if rewards.comboHit3 || answer.combo_hit_3 {
-                    rewardKind = .combo3
-                    comboOpen = true
-                    // 靶心改由奖励卡内播放，避免与页头/白卡时间轴打架。
+                let yellowDropped = rewards.yellowDropped || (answer.yellow_heart_count ?? 0) > prevYellow
+                let comboHit3 = rewards.comboHit3 || answer.combo_hit_3
+                if let spec = PublicRewardCardFactory.fromPracticeSignals(
+                    comboHit3: comboHit3,
+                    yellowDropped: yellowDropped && !comboHit3,
+                    checkIn: rewards.checkIn && !comboHit3 && !yellowDropped,
+                    xpDelta: lastXpDelta,
+                    coinsDelta: lastCoinsDelta,
+                    streakDayCount: lastStreakDayCount
+                ) {
+                    rewardSpec = spec
+                    rewardOpen = true
                     motion = nil
-                } else if rewards.yellowDropped || (answer.yellow_heart_count ?? 0) > prevYellow {
-                    rewardKind = .yellowBonus
-                    comboOpen = true
-                } else if rewards.checkIn {
-                    rewardKind = .checkIn
-                    comboOpen = true
                 }
             } else {
                 PracticeSound.play("wrong")
@@ -1358,9 +1333,20 @@ struct PracticeFlow: View {
                     if motion == .success { motion = nil }
                 }
                 pending = ""
+                if rewardOpen {
+                    await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+                        pendingAfterReward = { cont.resume() }
+                    }
+                }
                 if !focusOpen { phase = .result }
             } else if answer.auto_advance == true && answer.stay_on_card != true {
-                try? await Task.sleep(nanoseconds: UInt64((reduceMotion ? 0.16 : 0.48) * 1_000_000_000))
+                if rewardOpen {
+                    await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+                        pendingAfterReward = { cont.resume() }
+                    }
+                } else {
+                    try? await Task.sleep(nanoseconds: UInt64((reduceMotion ? 0.16 : 0.48) * 1_000_000_000))
+                }
                 let nextId = answer.current_card_id
                 let nextIndex = session.cards.firstIndex { $0.card_id == nextId } ?? min(cardIndex + 1, session.cards.count - 1)
                 cardIndex = nextIndex
@@ -1550,16 +1536,25 @@ struct PracticeFlow: View {
                 try? await Task.sleep(nanoseconds: 1_000_000_000 / UInt64(steps))
                 if Task.isCancelled { return }
                 let t = Double(step) / Double(steps)
-                rotationDegrees = 360 * t
+                rotationDegrees = 90 * t
                 ringOpacity = max(0, 1 - t)
-                if !celebrationStarted && rotationDegrees >= 180 {
-                    celebrationStarted = true
-                    showCheck = Self.checkIcon != nil
-                    onStartSuccessCelebration()
-                }
             }
-            rotationDegrees = 360
+            rotationDegrees = 90
             ringOpacity = 0
+            showCheck = Self.checkIcon != nil
+            if showCheck {
+                rotationDegrees = -90
+                ringOpacity = 0
+                for step in 1...steps {
+                    try? await Task.sleep(nanoseconds: 1_000_000_000 / UInt64(steps))
+                    if Task.isCancelled { return }
+                    let t = Double(step) / Double(steps)
+                    rotationDegrees = -90 + 90 * t
+                    ringOpacity = min(1, t)
+                }
+                rotationDegrees = 0
+                ringOpacity = 1
+            }
             if !celebrationStarted {
                 celebrationStarted = true
                 onStartSuccessCelebration()

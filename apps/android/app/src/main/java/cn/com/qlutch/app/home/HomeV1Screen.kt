@@ -148,6 +148,7 @@ internal fun HomeV1Screen(
     onSchoolChange: (Boolean) -> Unit,
     onBeginLearn: () -> Unit,
     onOpenPack: (String) -> Unit,
+    onContinuePractice: (String) -> Unit = onOpenPack,
     onOpenSettings: () -> Unit,
     onAuthExpired: (String) -> Unit,
     pendingImport: ImportEntry? = null,
@@ -278,7 +279,7 @@ internal fun HomeV1Screen(
                         Gap(13f, scale)
                         SlideBand(HomeV1Spec.CONTINUE_ROW_H, HomeV1Spec.CONTINUE_GAP, scale, continues.size) { index ->
                             val slide = continues[index]
-                            ContinueSlideCard(slide, scale)
+                            ContinueSlideCard(slide, scale, onClick = { if (slide.id.isNotEmpty()) onContinuePractice(slide.id) else flash(SEE_ALL) })
                         }
                     }
                     Gap(if (continues.isEmpty()) 22f else 20f, scale)
@@ -701,7 +702,7 @@ private fun SlideBand(
 
 /** 「接着学」卡片（参考附件）：白卡 291.3×82.6 r24，左侧立体进度环（公共 FacetedProgressRing，Ø58 盒 → 渲染≈50，带 % 标签），标题 16 + 副标 14。 */
 @Composable
-private fun ContinueSlideCard(slide: V1Slide, scale: Float) {
+private fun ContinueSlideCard(slide: V1Slide, scale: Float, onClick: () -> Unit) {
     val d = { px: Float -> (px * scale).dp }
     val shape = RoundedCornerShape(d(24f))
     Row(
@@ -709,6 +710,7 @@ private fun ContinueSlideCard(slide: V1Slide, scale: Float) {
             .width(d(HomeV1Spec.CONTINUE_CARD_W))
             .height(d(HomeV1Spec.CONTINUE_CARD_H))
             .then(cardPlate(shape, scale))
+            .clickable(onClick = onClick)
             .padding(start = d(12f), end = d(14f)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(d(9.5f)),
@@ -978,7 +980,7 @@ private fun decodeHomeV1(context: android.content.Context, name: String): ImageB
 }
 
 private fun continueSlides(view: HomePresentation): List<V1Slide> =
-    view.continues.map { V1Slide(it.title, it.activity, HomeV1Art.cover, percent = it.percent) }
+    view.continues.map { V1Slide(it.title, it.activity, HomeV1Art.cover, id = it.packId, percent = it.percent) }
 
 private fun talkSlides(view: HomePresentation): List<V1Slide> =
     view.talks.map { V1Slide(it.title, it.whenLabel, HomeV1Art.chat) }

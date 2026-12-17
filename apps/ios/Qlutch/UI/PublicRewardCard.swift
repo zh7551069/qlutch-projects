@@ -1,0 +1,216 @@
+import SwiftUI
+
+enum PublicRewardHeaderTheme {
+    case yellow
+    case red
+}
+
+struct PublicRewardCardSpec: Equatable {
+    var iconAsset: String
+    var dayLabel: String
+    var xpDelta: Int
+    var coinsDelta: Int
+    var showYellowChip: Bool = false
+    var headerVisible: Bool = false
+    var headerTitle: String = ""
+    var headerTheme: PublicRewardHeaderTheme? = nil
+}
+
+enum PublicRewardCardFactory {
+    static func fromPracticeSignals(
+        comboHit3: Bool,
+        yellowDropped: Bool,
+        checkIn: Bool,
+        xpDelta: Int,
+        coinsDelta: Int,
+        streakDayCount: Int?
+    ) -> PublicRewardCardSpec? {
+        let useWhale = !yellowDropped && (streakDayCount ?? 0) >= 2
+        let icon = useWhale ? "practice/whale.png" : "practice/chick.png"
+        let dayLabel: String = {
+            if yellowDropped { return "+1 天" }
+            if let streak = streakDayCount, streak >= 2 { return "+\(streak) 天" }
+            return "+1 天"
+        }()
+        if comboHit3 {
+            return PublicRewardCardSpec(
+                iconAsset: icon,
+                dayLabel: dayLabel,
+                xpDelta: xpDelta,
+                coinsDelta: coinsDelta,
+                headerVisible: true,
+                headerTitle: "3连命中",
+                headerTheme: .red
+            )
+        }
+        if yellowDropped {
+            return PublicRewardCardSpec(
+                iconAsset: icon,
+                dayLabel: dayLabel,
+                xpDelta: xpDelta,
+                coinsDelta: coinsDelta,
+                showYellowChip: true,
+                headerVisible: true,
+                headerTitle: "黄心奖励！",
+                headerTheme: .yellow
+            )
+        }
+        if checkIn {
+            return PublicRewardCardSpec(
+                iconAsset: icon,
+                dayLabel: dayLabel,
+                xpDelta: xpDelta,
+                coinsDelta: coinsDelta,
+                headerVisible: false
+            )
+        }
+        return nil
+    }
+}
+
+struct PublicRewardCardOverlay: View {
+    let spec: PublicRewardCardSpec
+    let reduceMotion: Bool
+    let onFinished: () -> Void
+    @State private var phase = 0
+    @State private var playSpray = false
+
+    var body: some View {
+        GeometryReader { geo in
+            let scale = min(geo.size.width, 430) / 390
+            ZStack {
+                if playSpray, let theme = spec.headerVisible ? spec.headerTheme : nil {
+                    PublicRewardSpray(theme: theme) {
+                        playSpray = false
+                    }
+                }
+                VStack(spacing: 0) {
+                    if spec.headerVisible, let theme = spec.headerTheme {
+                        ZStack(alignment: .top) {
+                            RoundedRectangle(cornerRadius: 24 * scale, style: .continuous)
+                                .fill(theme == .yellow ? Color(red: 254/255, green: 198/255, blue: 50/255) : Color(red: 1, green: 90/255, blue: 90/255))
+                                .frame(width: 318 * scale, height: 56 * scale)
+                            Text(spec.headerTitle)
+                                .font(qlutchFont("NotoSansSC-SemiBold", 18 * scale))
+                                .foregroundStyle(Color(red: 17/255, green: 24/255, blue: 39/255))
+                                .frame(width: 318 * scale, height: 44 * scale)
+                        }
+                    }
+                    PublicRewardCardBody(
+                        artName: spec.iconAsset,
+                        dayLabel: spec.dayLabel,
+                        xpDelta: spec.xpDelta,
+                        coinsDelta: spec.coinsDelta,
+                        showYellowChip: spec.showYellowChip,
+                        scale: scale
+                    )
+                    .padding(.top, spec.headerVisible ? -(12 * scale) : 0)
+                }
+                .offset(y: phase == 0 ? 36 : (phase == 2 ? -28 : 0))
+                .opacity(phase == 2 ? 0 : 1)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .task(id: spec) {
+            phase = 0
+            playSpray = false
+            try? await Task.sleep(nanoseconds: reduceMotion ? 40_000_000 : 200_000_000)
+            phase = 1
+            if spec.headerVisible, spec.headerTheme != nil {
+                if !reduceMotion { playSpray = true }
+                let wait: UInt64 = reduceMotion ? 120_000_000 : (spec.headerTheme == .red ? 1_000_000_000 : 600_000_000)
+                try? await Task.sleep(nanoseconds: wait)
+            } else {
+                try? await Task.sleep(nanoseconds: reduceMotion ? 120_000_000 : 600_000_000)
+            }
+            phase = 2
+            try? await Task.sleep(nanoseconds: reduceMotion ? 40_000_000 : 160_000_000)
+            onFinished()
+        }
+        .animation(.easeInOut(duration: reduceMotion ? 0.04 : 0.2), value: phase)
+    }
+}
+
+private struct PublicRewardCardBody: View {
+    let artName: String
+    let dayLabel: String
+    let xpDelta: Int
+    let coinsDelta: Int
+    let showYellowChip: Bool
+    let scale: CGFloat
+
+    var body: some View {
+        VStack(spacing: 8 * scale) {
+            if let ui = UIImage(named: artName) ?? loadAssetImage(artName) {
+                Image(uiImage: ui)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 148 * scale, height: 148 * scale)
+            }
+            Text(dayLabel)
+                .font(qlutchFont("NotoSansSC-SemiBold", 28 * scale))
+                .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+            HStack(spacing: 8 * scale) {
+                if xpDelta != 0 {
+                    chip("+" + String(xpDelta) + " 经验", Color(red: 220/255, green: 245/255, blue: 236/255), scale)
+                }
+                if coinsDelta != 0 {
+                    chip("+" + String(coinsDelta) + " 金币", Color(red: 1, green: 246/255, blue: 219/255), scale)
+                }
+                if showYellowChip {
+                    chip("+1 黄心", Color(red: 1, green: 236/255, blue: 242/255), scale)
+                }
+            }
+        }
+        .padding(14 * scale)
+        .frame(width: 318 * scale)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: 18 * scale, style: .continuous))
+    }
+
+    private func chip(_ text: String, _ bg: Color, _ scale: CGFloat) -> some View {
+        Text(text)
+            .font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
+            .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+            .padding(.horizontal, 12 * scale)
+            .padding(.vertical, 6 * scale)
+            .background(bg, in: Capsule())
+    }
+}
+
+private struct PublicRewardSpray: View {
+    let theme: PublicRewardHeaderTheme
+    let onFinished: () -> Void
+    @State private var index = 0
+
+    var body: some View {
+        let folder = theme == .yellow ? "practice/motions/yellow-heart" : "practice/motions/bullseye"
+        let frames = (1...25).compactMap { loadAssetImage(String(format: "%@/f-%02d.png", folder, $0)) }
+        Group {
+            if frames.indices.contains(index) {
+                Image(uiImage: frames[index])
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 220, height: 220)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task {
+            guard !frames.isEmpty else { onFinished(); return }
+            while index < frames.count - 1 {
+                try? await Task.sleep(nanoseconds: 40_000_000)
+                index += 1
+            }
+            try? await Task.sleep(nanoseconds: 40_000_000)
+            onFinished()
+        }
+    }
+}
+
+private func loadAssetImage(_ path: String) -> UIImage? {
+    let url = Bundle.main.bundleURL.appendingPathComponent(path)
+    if let data = try? Data(contentsOf: url) { return UIImage(data: data) }
+    // Android-style assets copied into bundle resources
+    let alt = Bundle.main.resourceURL?.appendingPathComponent(path)
+    if let alt, let data = try? Data(contentsOf: alt) { return UIImage(data: data) }
+    return UIImage(named: path)
+}

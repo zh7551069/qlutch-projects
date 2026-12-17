@@ -180,6 +180,81 @@ internal object PracticeRules {
         return "小松鼠把这题摊开：" + parts.joinToString("；") + "。其余说法把范围说窄、说反，或和这个知识点无关。"
     }
 
+
+    /**
+     * 客户端实时判定：题卡已带 correct_option_ids 时，点击当下即可出对错与音效。
+     * 多选完成口径对齐服务端：点错则停留；已选正确项覆盖全部正确答案且此前没有错选，才算完成并前进。
+     */
+    data class LocalOptionClickResult(
+        val optionId: String,
+        val optionCorrect: Boolean,
+        val selectedIds: List<String>,
+        val correctIds: List<String>,
+        val cardComplete: Boolean,
+        val stayOnCard: Boolean,
+        val autoAdvance: Boolean,
+        val progressAdvances: Boolean,
+        val verdicts: List<Pair<String, Boolean>>,
+    )
+
+    fun evaluateOptionClick(
+        cardType: String,
+        correctIds: Collection<String>?,
+        previouslySelected: Collection<String>,
+        previouslyWrongSettled: Boolean,
+        clickedId: String,
+    ): LocalOptionClickResult? {
+        val answers = correctIds?.map { it.trim() }?.filter { it.isNotEmpty() }?.distinct().orEmpty()
+        if (answers.isEmpty()) return null
+        val answerSet = answers.toSet()
+        val optionCorrect = clickedId in answerSet
+        val selected = LinkedHashSet<String>()
+        previouslySelected.forEach { if (it.isNotBlank()) selected.add(it) }
+        selected.add(clickedId)
+        val wrongSettled = previouslyWrongSettled || !optionCorrect
+        val selectedCorrect = selected.count { it in answerSet }
+        val multi = cardType == "multiple_choice"
+        val cardComplete: Boolean
+        val stayOnCard: Boolean
+        val progressAdvances: Boolean
+        if (multi) {
+            if (!optionCorrect) {
+                cardComplete = false
+                stayOnCard = true
+                progressAdvances = false
+            } else if (selectedCorrect >= answers.size && !wrongSettled) {
+                cardComplete = true
+                stayOnCard = false
+                progressAdvances = true
+            } else {
+                cardComplete = false
+                stayOnCard = true
+                progressAdvances = false
+            }
+        } else {
+            cardComplete = true
+            if (optionCorrect) {
+                stayOnCard = false
+                progressAdvances = !previouslyWrongSettled
+            } else {
+                stayOnCard = true
+                progressAdvances = false
+            }
+        }
+        val verdicts = selected.map { id -> id to (id in answerSet) }
+        return LocalOptionClickResult(
+            optionId = clickedId,
+            optionCorrect = optionCorrect,
+            selectedIds = selected.toList(),
+            correctIds = answers,
+            cardComplete = cardComplete,
+            stayOnCard = stayOnCard,
+            autoAdvance = cardComplete && !stayOnCard,
+            progressAdvances = progressAdvances,
+            verdicts = verdicts,
+        )
+    }
+
     fun trail(nodes: List<PackNodeView>, nodeId: String): String {
         val point = nodes.firstOrNull { it.id == nodeId } ?: return ""
         val chapter = nodes.firstOrNull { it.id == point.parentId }
