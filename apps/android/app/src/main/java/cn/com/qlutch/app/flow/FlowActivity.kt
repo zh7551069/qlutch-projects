@@ -1,6 +1,9 @@
 package cn.com.qlutch.app.flow
 
 import android.Manifest
+import java.io.File
+import androidx.core.content.FileProvider
+import android.net.Uri
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.ImageDecoder
@@ -1749,14 +1752,36 @@ private fun PackScreen(
     onMore: () -> Unit,
 ) {
     val context = LocalContext.current
-    val capture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
-        if (bitmap == null) return@rememberLauncherForActivityResult
-        val stream = java.io.ByteArrayOutputStream()
-        bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, stream)
-        onPhoto(stream.toByteArray())
+    var pendingPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    val capture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val uri = pendingPhotoUri
+        pendingPhotoUri = null
+        if (!ok || uri == null) return@rememberLauncherForActivityResult
+        val bytes = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        }.getOrNull()
+        runCatching {
+            val name = uri.lastPathSegment ?: return@runCatching
+            File(context.cacheDir, name).takeIf { it.exists() }?.delete()
+        }
+        if (bytes != null && bytes.isNotEmpty()) {
+            val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+            android.util.Log.i(
+                "QlutchPackCapture",
+                "fullres jpegBytes=" + bytes.size + " " + opts.outWidth + "x" + opts.outHeight,
+            )
+            onPhoto(bytes)
+        }
+    }
+    fun launchFullResCamera() {
+        val file = File(context.cacheDir, "pack_capture_" + System.currentTimeMillis() + ".jpg")
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+        pendingPhotoUri = uri
+        capture.launch(uri)
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) capture.launch(null)
+        if (granted) launchFullResCamera()
     }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         BackOnlyTopBar(onBack)
@@ -1795,7 +1820,7 @@ private fun PackScreen(
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 PrimaryButton("拍照", enabled = !busy) {
                     val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-                    if (granted) capture.launch(null) else launcher.launch(Manifest.permission.CAMERA)
+                    if (granted) launchFullResCamera() else launcher.launch(Manifest.permission.CAMERA)
                 }
                 SecondaryButton("更多导入方式", enabled = !busy, onClick = onMore)
             }
