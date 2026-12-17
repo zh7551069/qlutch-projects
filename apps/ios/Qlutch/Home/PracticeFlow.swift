@@ -495,6 +495,9 @@ struct PracticeFlow: View {
     @State private var rewardSpec: PublicRewardCardSpec? = nil
     @State private var progressAnswered = 0
     @State private var pendingAfterReward: (() -> Void)? = nil
+    @State private var cardFlipDir = 0
+    @State private var cardFlipTick = 0
+    @State private var flipProgress: CGFloat = 1
     @State private var lastXpDelta = 0
     @State private var lastCoinsDelta = 0
     @State private var lastStreakDayCount: Int? = nil
@@ -644,6 +647,10 @@ struct PracticeFlow: View {
             }()
             let stay = judged?.card_id == card.card_id && judged?.stay_on_card == true && !browsing
             let hinted = !(hints[card.card_id] ?? "").isEmpty
+            let enterAngle: CGFloat = cardFlipDir < 0 ? 135 : 45
+            let flipRotation = enterAngle + (90 - enterAngle) * flipProgress
+            let cardRotationY = 90 - flipRotation
+            let cardOffsetX = (1 - flipProgress) * (cardFlipDir < 0 ? -64 : 64)
             VStack(spacing: (hinted ? 6 : 10) * scale) {
                 ZStack {
                     HStack { back; Spacer() }
@@ -756,20 +763,40 @@ struct PracticeFlow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * scale))
                     .shadow(color: Color(red: 32/255, green: 36/255, blue: 74/255).opacity(0.06), radius: 12 * scale, x: 0, y: 8 * scale)
+                    .rotation3DEffect(.degrees(Double(cardRotationY)), axis: (x: 0, y: 1, z: 0), perspective: 0.65)
+                    .offset(x: cardOffsetX * scale)
                     .padding(.horizontal, 20 * scale)
                     .padding(.vertical, (hinted ? 4 : 14) * scale)
+                    .onChange(of: cardFlipTick) { _, _ in
+                        flipProgress = 0
+                        withAnimation(.easeOut(duration: reduceMotion ? 0.01 : 0.42)) {
+                            flipProgress = 1
+                        }
+                    }
                 }
                 HStack(spacing: 12 * scale) {
                     softNav("上一题", enabled: displayIndex > 0, scale: scale, leading: true) {
                         let idx = displayIndex - 1
-                        if idx >= 0 { browseIndex = idx }
+                        if idx >= 0 {
+                            cardFlipDir = -1
+                            cardFlipTick += 1
+                            browseIndex = idx
+                        }
                     }
                     outlineNav("下一题", enabled: stay || displayIndex < session.cards.count - 1, scale: scale, trailing: true) {
                         if stay {
                             Task { await advance(session, card) }
                         } else {
                             let idx = displayIndex + 1
-                            if idx == answerCursor { browseIndex = nil } else if idx < session.cards.count { browseIndex = idx }
+                            if idx == answerCursor {
+                                cardFlipDir = 1
+                                cardFlipTick += 1
+                                browseIndex = nil
+                            } else if idx < session.cards.count {
+                                cardFlipDir = 1
+                                cardFlipTick += 1
+                                browseIndex = idx
+                            }
                         }
                     }
                 }
@@ -1271,6 +1298,47 @@ struct PracticeFlow: View {
         )
         if let local {
             selected = Set(local.selectedIds)
+            judged = PracticeAnswerResponse(
+                session_id: session.session_id,
+                card_id: card.card_id,
+                correct: local.optionCorrect,
+                card_complete: local.cardComplete,
+                stay_on_card: local.stayOnCard,
+                auto_advance: local.autoAdvance,
+                requeued: !local.optionCorrect,
+                selected_option_ids: local.selectedIds,
+                correct_option_ids: local.correctIds,
+                option_verdicts: local.verdicts.map { PracticeOptionVerdict(option_id: $0.id, selected: true, is_correct: $0.ok) },
+                is_last: card.is_last,
+                action: PracticeAnswerActionJudge,
+                focus_remaining: session.focus_remaining,
+                focus_daily_cap: session.focus_daily_cap,
+                focus_next_regen_at: nil,
+                yellow_heart_count: session.yellow_heart_count,
+                blue_heart_inventory: session.blue_heart_inventory,
+                hint_inventory: session.hint_inventory,
+                hint_remaining_today: session.hint_remaining_today,
+                session_free_hints_remaining: session.session_free_hints_remaining,
+                combo: session.combo,
+                max_combo: session.max_combo,
+                combo_hit_3: false,
+                streak_day_count: nil,
+                xp_total: nil,
+                experience: session.experience,
+                experience_delta: 0,
+                coins_delta: 0,
+                answered_count: progressAnswered,
+                total_count: session.total_count,
+                progress_numerator: nil,
+                progress_denominator: nil,
+                current_card_id: session.current_card_id,
+                session_status: session.status,
+                elapsed_ms: elapsed,
+                wallet: nil,
+                result: nil,
+                account: session.account,
+                next_step: session.next_step
+            )
             if local.optionCorrect {
                 PracticeSound.play("correct")
             } else {
@@ -1281,7 +1349,6 @@ struct PracticeFlow: View {
             if local.progressAdvances {
                 progressAnswered = min(progressAnswered + 1, session.total_count)
             }
-            // Build lightweight judged preview via option_verdicts on a copied answer is hard; keep selected + temporary flags.
         }
         switch await PracticeRemote.judgeBundle(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id, optionId: optionId) {
         case .failure(let failure):
@@ -1301,8 +1368,16 @@ struct PracticeFlow: View {
             lastXpDelta = answer.experience_delta
             lastCoinsDelta = answer.coins_delta
             lastStreakDayCount = rewards.streakDayCount ?? answer.streak_day_count.map { Int($0) }
+            if local == nil {
+                let optionOk = answer.option_verdicts.first(where: { $0.option_id == optionId })?.is_correct == true
+                if optionOk || answer.correct {
+                    PracticeSound.play("correct")
+                } else {
+                    PracticeSound.play("wrong")
+                    await PracticeSound.vibrateWrong()
+                }
+            }
             if answer.correct {
-                PracticeSound.play("correct")
                 if answer.combo >= 2 { PracticeSound.play("combo") }
                 if (answer.yellow_heart_count ?? 0) > prevYellow || rewards.yellowDropped { motion = .yellowHeart }
                 let yellowDropped = rewards.yellowDropped || (answer.yellow_heart_count ?? 0) > prevYellow
@@ -1319,9 +1394,6 @@ struct PracticeFlow: View {
                     rewardOpen = true
                     motion = nil
                 }
-            } else {
-                PracticeSound.play("wrong")
-                await PracticeSound.vibrateWrong()
             }
             focusOpen = answer.session_status == PracticeSessionStatusFocusExhausted
             if answer.session_status == PracticeSessionStatusCompleted {
@@ -1349,6 +1421,8 @@ struct PracticeFlow: View {
                 }
                 let nextId = answer.current_card_id
                 let nextIndex = session.cards.firstIndex { $0.card_id == nextId } ?? min(cardIndex + 1, session.cards.count - 1)
+                cardFlipDir = 1
+                cardFlipTick += 1
                 cardIndex = nextIndex
                 answerCursor = nextIndex
                 browseIndex = nil
@@ -1380,6 +1454,8 @@ struct PracticeFlow: View {
             } else {
                 let nextId = answer.current_card_id
                 let nextIndex = session.cards.firstIndex { $0.card_id == nextId } ?? min(cardIndex + 1, session.cards.count - 1)
+                cardFlipDir = 1
+                cardFlipTick += 1
                 cardIndex = nextIndex
                 answerCursor = nextIndex
                 browseIndex = nil
