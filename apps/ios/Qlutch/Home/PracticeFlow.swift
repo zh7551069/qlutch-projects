@@ -513,6 +513,7 @@ struct PracticeFlow: View {
                     Text(PracticeRules.display).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                 }
                 .frame(height: 48 * scale)
+                .padding(.horizontal, 24 * scale)
                 HStack(spacing: 10 * scale) {
                     GeometryReader { bar in
                         ZStack(alignment: .leading) {
@@ -526,6 +527,7 @@ struct PracticeFlow: View {
                         .font(qlutchFont("NotoSansSC-SemiBold", 12 * scale))
                         .foregroundStyle(Color(red: 146/255, green: 152/255, blue: 188/255))
                 }
+                .padding(.horizontal, 24 * scale)
                 HStack(spacing: 12 * scale) {
                     topStat(icons.key, "\(hintLeft)", scale)
                     topStat(icons.redHeart, "\(focusLeft)", scale)
@@ -535,6 +537,7 @@ struct PracticeFlow: View {
                     Text(xpDelta >= 0 ? "+\(xpDelta)" : "\(xpDelta)").font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
                     Text(PracticeRules.experience).font(qlutchFont("NotoSansSC-Regular", 13 * scale))
                 }
+                .padding(.horizontal, 24 * scale)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12 * scale) {
                         HStack {
@@ -547,15 +550,20 @@ struct PracticeFlow: View {
                         Text(card.stem).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
                         if let hint = hints[card.card_id] { Text(hint).foregroundStyle(.secondary) }
                         if !showOptions && !browsing {
-                            VStack(spacing: 14 * scale) {
-                                RecallThinkMark(scale: scale)
-                                Text(PracticeRules.recallHint).font(qlutchFont("NotoSansSC-Regular", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                            VStack(spacing: 0) {
+                                VStack(spacing: 14 * scale) {
+                                    RecallThinkMark(scale: scale)
+                                    Text(PracticeRules.recallHint).font(qlutchFont("NotoSansSC-Regular", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                                }
+                                .padding(.horizontal, 24 * scale).padding(.top, 24 * scale).padding(.bottom, 8 * scale)
                                 Button(PracticeRules.showOptions) { showOptions = true }
                                     .font(qlutchFont("NotoSansSC-Bold", 16 * scale))
                                     .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                                     .frame(maxWidth: .infinity).frame(height: 56 * scale)
                             }
-                            .padding(20 * scale).background(.white, in: RoundedRectangle(cornerRadius: 20 * scale))
+                            .frame(maxWidth: .infinity)
+                            .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * scale))
+                            .overlay(RoundedRectangle(cornerRadius: 24 * scale).stroke(Color(red: 228/255, green: 232/255, blue: 245/255), lineWidth: 1 * scale))
                         } else {
                             let shownVerdicts = judged?.card_id == card.card_id ? (judged?.option_verdicts ?? []) : (card.option_verdicts ?? [])
                             ForEach(Array(card.options.enumerated()), id: \.element.option_id) { index, option in
@@ -607,6 +615,12 @@ struct PracticeFlow: View {
                         .padding(.top, 4 * scale)
                     }
                     }
+                    .padding(16 * scale)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * scale))
+                    .shadow(color: Color(red: 32/255, green: 36/255, blue: 74/255).opacity(0.06), radius: 12 * scale, x: 0, y: 8 * scale)
+                    .padding(.horizontal, 20 * scale)
+                    .padding(.vertical, 14 * scale)
                 }
                 HStack(spacing: 12 * scale) {
                     softNav("上一题", enabled: displayIndex > 0, scale: scale, leading: true) {
@@ -622,8 +636,8 @@ struct PracticeFlow: View {
                         }
                     }
                 }
+                .padding(.horizontal, 24 * scale)
             }
-            .padding(.horizontal, 24 * scale)
             .padding(.vertical, 12 * scale)
         }
     }

@@ -55,6 +55,28 @@ class PracticeRulesTest {
     }
 
     @Test
+    fun questionCardWrapsTheStemAndTheKeyboardDoesNotPan() {
+        val source = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/PracticeFlow.kt").readText()
+        val question = source.substringAfter("private fun QuestionPage(").substringBefore("private fun answerLabelFor")
+        val stem = question.indexOf("card.stem")
+        val card = question.indexOf("color = Color(0xFF20244A)")
+        assertTrue(card in 0 until stem)
+        assertTrue(question.contains("RoundedCornerShape(d(24f))"))
+        assertTrue(question.contains("先想出答案，再看选项"))
+        assertTrue(question.contains("Color(0xFFE4E8F5)"))
+        val solution = source.substringAfter("private fun SolutionPage(").substringBefore("private fun FocusSheet")
+        assertTrue(solution.contains("imePadding()"))
+        assertTrue(solution.contains("记忆模式") || source.contains("PracticeRules.DISPLAY"))
+        assertTrue(source.contains("SOFT_INPUT_ADJUST_NOTHING"))
+        val ios = repoFile("apps/ios/Qlutch/Home/PracticeFlow.swift").readText()
+        val iosQuestion = ios.substringAfter("private func questionPage").substringBefore("private func badgeText")
+        val iosStem = iosQuestion.indexOf("card.stem")
+        val iosCard = iosQuestion.indexOf("opacity(0.06)")
+        assertTrue(iosCard > iosStem)
+        assertTrue(iosQuestion.contains("cornerRadius: 24 * scale"))
+    }
+
+    @Test
     fun runFramesKeepTheFirstVersionWebmAndAnAlphaFlag() {
         val webm = repoFile("apps/android/app/src/main/assets/practice/run-loop-2s-alpha.webm").readBytes()
         val source = repoFile("design/bridge-export/小松鼠奔跑-2s-20261202/run-loop-2s-alpha.webm").readBytes()

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -53,6 +54,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -61,17 +63,21 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.view.WindowManager
 import cn.com.qlutch.app.R
 import cn.com.qlutch.app.splash.ReduceMotion
 import androidx.lifecycle.Lifecycle
@@ -118,6 +124,7 @@ private enum class PracticePhase { Loading, Failed, Question, Result, Solution }
 @Composable
 // t599u：开局请求在知识包页完成，成功后把已拿到的 session 传进来，这里不再 POST 开局，直接进答题。
 internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackNodeView>, opened: PracticeSession, onLeave: () -> Unit) {
+    KeepPracticeWindowStill()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val reduceMotion = remember { ReduceMotion.isEnabled(context) }
@@ -664,6 +671,34 @@ private fun FailedPage(message: String, onLeave: () -> Unit) {
     }
 }
 
+/** 练习页在 MainActivity 里。默认软键盘会把整窗往上推，顶栏离开屏幕。这里改成不平移，由解答页自己让出键盘。 */
+@Composable
+private fun KeepPracticeWindowStill() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = view.context.findActivity()?.window
+        val previous = window?.attributes?.softInputMode
+        if (window != null && previous != null) {
+            window.setSoftInputMode(
+                previous and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST.inv() or
+                    WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING,
+            )
+        }
+        onDispose {
+            if (window != null && previous != null) window.setSoftInputMode(previous)
+        }
+    }
+}
+
+private fun android.content.Context.findActivity(): android.app.Activity? {
+    var current: android.content.Context = this
+    while (current is android.content.ContextWrapper) {
+        if (current is android.app.Activity) return current
+        current = current.baseContext
+    }
+    return null
+}
+
 @Composable
 private fun QuestionPage(
     trail: String,
@@ -739,9 +774,27 @@ private fun QuestionPage(
             }
             Column(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
             Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = d(24f), vertical = d(16f)),
-                verticalArrangement = Arrangement.spacedBy(d(12f)),
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = d(20f), vertical = d(14f)),
             ) {
+                val cardShape = RoundedCornerShape(d(24f))
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .dropShadow(
+                            cardShape,
+                            Shadow(
+                                radius = d(24f),
+                                spread = 0.dp,
+                                offset = DpOffset(0.dp, d(8f)),
+                                color = Color(0xFF20244A),
+                                alpha = 0.06f,
+                            ),
+                        )
+                        .clip(cardShape)
+                        .background(Color.White)
+                        .padding(d(16f)),
+                    verticalArrangement = Arrangement.spacedBy(d(12f)),
+                ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                     val badge = when {
                         browsing -> "翻看"
@@ -763,13 +816,19 @@ private fun QuestionPage(
                 Text(card.stem, color = ink, fontFamily = semi, fontSize = spx(20f))
                 if (!hint.isNullOrBlank()) Text(hint, color = muted, fontFamily = regular, fontSize = spx(14f))
                 if (!showOptions && !browsing) {
+                    val thinkShape = RoundedCornerShape(d(24f))
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(d(20f))).background(Color.White).padding(d(20f)),
+                        Modifier.fillMaxWidth().clip(thinkShape).background(Color.White).border(d(1f), Color(0xFFE4E8F5), thinkShape),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(d(14f)),
                     ) {
-                        RecallThinkMark(d(48f))
-                        Text("先想出答案，再看选项", color = ink, fontFamily = regular, fontSize = spx(16f))
+                        Column(
+                            Modifier.fillMaxWidth().padding(start = d(24f), end = d(24f), top = d(24f), bottom = d(8f)),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(d(14f)),
+                        ) {
+                            RecallThinkMark(d(48f))
+                            Text("先想出答案，再看选项", color = ink, fontFamily = regular, fontSize = spx(16f))
+                        }
                         Box(
                             Modifier.fillMaxWidth().height(d(56f)).clickable(onClick = onShowOptions),
                             contentAlignment = Alignment.Center,
@@ -848,6 +907,7 @@ private fun QuestionPage(
                             Tool("求助好友", scale, Modifier.weight(1f), icons.askFriend, onAskFriend)
                         }
                     }
+                }
                 }
             }
             }
@@ -1037,7 +1097,7 @@ private fun SolutionPage(
         val scale = min(maxWidth.value, 430f) / 390f
         fun d(v: Float) = (v * scale).dp
         fun spx(v: Float) = (v * scale).sp
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().imePadding()) {
             Box(Modifier.fillMaxWidth().height(d(48f))) {
                 Box(
                     Modifier.align(Alignment.CenterStart).padding(start = d(16f)).size(d(36f)).clickable(onClick = onBack),
