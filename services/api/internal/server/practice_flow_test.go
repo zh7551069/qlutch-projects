@@ -890,3 +890,71 @@ func TestMultipleChoiceStayStillShowsTheNextOption(t *testing.T) {
 		t.Fatalf("stay dropped: %s", second.Body)
 	}
 }
+
+func TestPracticeComboMultiplierAwardsXPAndCoins(t *testing.T) {
+	h := newKnowledge(t)
+	access, _, _ := h.register(t, "13800093001")
+	h.onboard(t, access)
+	packID := h.createPack(t, access).Body.Pack_id
+	points := []knowledge.SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "连对倍率", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "第一章", Position: 1},
+		{ID: "pt-a", ParentID: "ch", Kind: "point", Title: "连对点", Position: 2, Crystal: "unlearned"},
+	}
+	if err := h.know.TestingSeedMap(context.Background(), packID, points); err != nil {
+		t.Fatal(err)
+	}
+	gen := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{}`, "gen-mult", access)
+	if gen.StatusCode != http.StatusAccepted {
+		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
+	}
+	started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt-a"}`, "start-mult", access)
+	if started.StatusCode != http.StatusCreated {
+		t.Fatalf("start = %d %s", started.StatusCode, started.Body)
+	}
+	session := decodeSession(t, started.Body.Bytes())
+	if session.Total < 3 {
+		t.Fatalf("need at least 3 cards: %s", started.Body)
+	}
+	// 基础首答 10 经验 + 1 金币。2 连 ×1.5 → 15 经验、2 金币（1.5 四舍五入）；3 连 ×2 → 20 经验、2 金币。
+	want := map[int][2]int{1: {10, 1}, 2: {15, 2}, 3: {20, 2}}
+	for i := 0; i < 3; i++ {
+		live := h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access)
+		cur := decodeSession(t, live.Body.Bytes())
+		card := cardByID(cur, cur.Current)
+		if card.ID == "" {
+			for _, c := range cur.Cards {
+				if !c.Passed {
+					card = c
+					break
+				}
+			}
+		}
+		body := judgeCorrect(t, h, access, session.ID, card)
+		var got struct {
+			Correct bool `json:"correct"`
+			Combo   int  `json:"combo"`
+			XP      int  `json:"experience_delta"`
+			Coins   int  `json:"coins_delta"`
+			Ledger  []struct {
+				Asset string `json:"asset"`
+				Delta int    `json:"delta"`
+			} `json:"ledger_entries"`
+		}
+		if err := json.Unmarshal(body, &got); err != nil {
+			t.Fatal(err)
+		}
+		w, ok := want[i+1]
+		if !ok {
+			break
+		}
+		if !got.Correct || got.Combo != i+1 || got.XP != w[0] || got.Coins != w[1] {
+			t.Fatalf("answer %d = %s", i+1, body)
+		}
+		for _, e := range got.Ledger {
+			if (e.Asset == "xp" && e.Delta != w[0]) || (e.Asset == "coins" && e.Delta != w[1]) {
+				t.Fatalf("answer %d ledger mismatch: %s", i+1, body)
+			}
+		}
+	}
+}
