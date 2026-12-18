@@ -1506,15 +1506,13 @@ struct PracticeFlow: View {
                 }
             }
             if answer.correct {
-                if answer.combo >= 2 { PracticeSound.play("combo") }
+                let combo = Int(answer.combo)
+                if PublicRewardCardFactory.comboBreakpoint(combo) { PracticeSound.play("combo") }
                 if (answer.yellow_heart_count ?? 0) > prevYellow || rewards.yellowDropped { motion = .yellowHeart }
                 let yellowDropped = rewards.yellowDropped || (answer.yellow_heart_count ?? 0) > prevYellow
-                let comboHit3 = rewards.comboHit3 || answer.combo_hit_3
-                let comboHit2 = answer.combo == 2 && !comboHit3
-                let comboCard = comboHit3 || comboHit2
+                let comboCard = PublicRewardCardFactory.comboBreakpoint(combo)
                 if let spec = PublicRewardCardFactory.fromPracticeSignals(
-                    comboHit3: comboHit3,
-                    comboHit2: comboHit2,
+                    combo: combo,
                     yellowDropped: yellowDropped && !comboCard,
                     checkIn: rewards.checkIn && !comboCard && !yellowDropped,
                     xpDelta: lastXpDelta,

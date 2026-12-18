@@ -9,9 +9,11 @@ import (
 var (
 	errConflict = errors.New("conflict")
 	errNotFound = errors.New("not found")
-	errStorage  = errors.New("object storage unavailable")
-	errQueue    = errors.New("queue unavailable")
-	errQuota    = errors.New("quota")
+	// ErrInsufficientCoins is returned when a coin spend exceeds the economy wallet.
+	ErrInsufficientCoins = errors.New("insufficient coins")
+	errStorage           = errors.New("object storage unavailable")
+	errQueue             = errors.New("queue unavailable")
+	errQuota             = errors.New("quota")
 )
 
 type pack struct {
@@ -128,6 +130,9 @@ type Store interface {
 	SaveEconomyWallet(ctx context.Context, wallet economyWallet) error
 	FindLedgerByDedupe(ctx context.Context, userID, source, dedupeKey string) (*ledgerEntry, error)
 	SaveLedgerEntry(ctx context.Context, entry ledgerEntry) error
+	// CommitEconomy writes ledger rows, the wallet, and an optional practice session in one transaction.
+	// session may be nil. The returned int is the wallet version stored.
+	CommitEconomy(ctx context.Context, wallet economyWallet, entries []ledgerEntry, session *practiceSession, day string, limit int, delta practiceQuota, focusEnds *time.Time, crystal string, idem *practiceIdem) (int, error)
 	ListPromptTemplates(ctx context.Context) ([]promptTemplate, error)
 	UpsertPromptTemplate(ctx context.Context, item promptTemplate) error
 	FindPromptBody(ctx context.Context, kind, key string) (string, bool, error)

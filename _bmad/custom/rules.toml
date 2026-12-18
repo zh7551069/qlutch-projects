@@ -11,3 +11,17 @@ persistent_facts = [
 persistent_facts = [
   "测试流程暂停（辉 2026-12-17 确认）：从现在起，协作模式不再安排 APP测试专家测试，也不再要求全栈做界面自测。交付后由辉手动测试。等辉以后再优化测试效率之前，不要点名测试专家，也不要让全栈为交付去跑模拟器或真机上的界面自测、截图和自测回执。编译、单元测试，以及 BMAD 构建本身要求的代码检查，不在这次移除范围内。",
 ]
+
+[[rules]]
+id = "arch-spine-social-currency"
+match = ["bmad-agent-architect", "bmad-agent-pm", "bmad-agent-po", "bmad-build", "bmad-build-auto", "bmad-agent-dev", "bmad-code-review"]
+
+[rules.workflow]
+persistent_facts = [
+  "file:{project-root}/_bmad-output/arch-spine-social-currency/arch-spine-social-currency.md",
+]
+
+[rules.agent]
+persistent_facts = [
+  "file:{project-root}/_bmad-output/arch-spine-social-currency/arch-spine-social-currency.md",
+]

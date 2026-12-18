@@ -19,9 +19,28 @@ struct PublicRewardCardSpec: Equatable {
 }
 
 enum PublicRewardCardFactory {
+    /// 调研阶梯的命中点。2 连没有倍率，不弹连对卡。
+    static func comboBreakpoint(_ combo: Int) -> Bool {
+        switch combo {
+        case 3, 5, 10, 15, 20, 25, 30, 35: return true
+        default: return false
+        }
+    }
+
+    static func comboMultiplierLabel(_ combo: Int) -> String? {
+        if combo >= 35 { return "×5" }
+        if combo >= 30 { return "×4.5" }
+        if combo >= 25 { return "×4" }
+        if combo >= 20 { return "×3.5" }
+        if combo >= 15 { return "×3" }
+        if combo >= 10 { return "×2.5" }
+        if combo >= 5 { return "×2" }
+        if combo >= 3 { return "×1.5" }
+        return nil
+    }
+
     static func fromPracticeSignals(
-        comboHit3: Bool,
-        comboHit2: Bool = false,
+        combo: Int,
         yellowDropped: Bool,
         checkIn: Bool,
         xpDelta: Int,
@@ -30,34 +49,21 @@ enum PublicRewardCardFactory {
     ) -> PublicRewardCardSpec? {
         let useWhale = !yellowDropped && (streakDayCount ?? 0) >= 2
         let streakIcon = useWhale ? "practice/whale.png" : "practice/chick.png"
-        // 连对档位形象按辉 2026-12-18 反馈与 Bridge：2 连命中小蓝鲸，3 连命中小恐龙。
         let dayLabel: String = {
             if yellowDropped { return "+1 天" }
             if let streak = streakDayCount, streak >= 2 { return "+\(streak) 天" }
             return "+1 天"
         }()
-        if comboHit3 {
+        if comboBreakpoint(combo), let multiplier = comboMultiplierLabel(combo) {
             return PublicRewardCardSpec(
                 iconAsset: "practice/dino.png",
                 dayLabel: dayLabel,
                 xpDelta: xpDelta,
                 coinsDelta: coinsDelta,
                 headerVisible: true,
-                headerTitle: "3连命中",
+                headerTitle: "\(combo)连命中",
                 headerTheme: .red,
-                multiplierLabel: "×2"
-            )
-        }
-        if comboHit2 {
-            return PublicRewardCardSpec(
-                iconAsset: "practice/whale.png",
-                dayLabel: dayLabel,
-                xpDelta: xpDelta,
-                coinsDelta: coinsDelta,
-                headerVisible: true,
-                headerTitle: "2连命中",
-                headerTheme: .red,
-                multiplierLabel: "×1.5"
+                multiplierLabel: multiplier
             )
         }
         if yellowDropped {

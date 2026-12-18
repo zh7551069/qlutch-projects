@@ -215,12 +215,17 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 
 	if correctEvent {
 		isRetry := rt.EverWrong || rt.Revealed
-		session.Combo++
-		if session.Combo > session.MaxCombo {
-			session.MaxCombo = session.Combo
-		}
-		if session.Combo == 3 {
-			comboHit3 = true
+		// 变更条 v0.1.2：无辅助才计入连对。用了提示就断，不把这一题算进阶梯。
+		if rt.HintUsed > 0 {
+			session.Combo = 0
+		} else {
+			session.Combo++
+			if session.Combo > session.MaxCombo {
+				session.MaxCombo = session.Combo
+			}
+			if session.Combo == 3 {
+				comboHit3 = true
+			}
 		}
 		xp := xpFirstCorrectDefault
 		source := "quiz.first_correct_xp"
@@ -228,35 +233,37 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 			xp = xpRetryCorrectDefault
 			source = "quiz.retry_correct_xp"
 		}
-		// 辉 2026-12-18：2 连对奖励 1.5 倍金币和经验，3 连对奖励 2 倍；用提示后答对连对倍率不生效。
 		if rt.HintUsed == 0 {
 			xp = comboMultiplied(xp, session.Combo)
 		}
 		xpDelta = xp
 		session.XPEarned += xp
-		_ = s.applyLedger(ctx, wallet, ledgerEntry{
+		if err := s.applyLedger(ctx, wallet, ledgerEntry{
 			UserID: wallet.UserID, Asset: "xp", Delta: xp, Source: source,
 			DedupeKey: session.ID + ":" + card.ID + ":xp", RefType: "practice_card", RefID: card.ID,
-		})
+		}); err != nil {
+			return Result{Err: codeErr("INTERNAL")}
+		}
 		ledgerSummaries = append(ledgerSummaries, map[string]any{"source": source, "asset": "xp", "delta": xp})
 		if !isRetry {
 			coinsDelta = coinsFirstCorrectDefault
-			if rt.HintUsed == 0 {
-				coinsDelta = comboMultiplied(coinsDelta, session.Combo)
-			}
 			session.CoinsEarned += coinsDelta
-			_ = s.applyLedger(ctx, wallet, ledgerEntry{
+			if err := s.applyLedger(ctx, wallet, ledgerEntry{
 				UserID: wallet.UserID, Asset: "coins", Delta: coinsDelta, Source: "quiz.first_correct_coins",
 				DedupeKey: session.ID + ":" + card.ID + ":first_correct_coins", RefType: "practice_card", RefID: card.ID,
-			})
+			}); err != nil {
+				return Result{Err: codeErr("INTERNAL")}
+			}
 			ledgerSummaries = append(ledgerSummaries, map[string]any{"source": "quiz.first_correct_coins", "asset": "coins", "delta": coinsDelta})
 		}
 		if s.maybeDropYellow(session, wallet) {
 			yellowDrop = true
-			_ = s.applyLedger(ctx, wallet, ledgerEntry{
+			if err := s.applyLedger(ctx, wallet, ledgerEntry{
 				UserID: wallet.UserID, Asset: "yellow_heart", Delta: 1, Source: "quiz.yellow_drop",
 				DedupeKey: session.ID + ":" + card.ID + ":yellow_drop", RefType: "practice_card", RefID: card.ID,
-			})
+			}); err != nil {
+				return Result{Err: codeErr("INTERNAL")}
+			}
 		}
 		rt.Passed = true
 		rt.Stay = false
@@ -278,12 +285,8 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 	if wallet.FirstAnswerDay == "" {
 		wallet.FirstAnswerDay = day
 	}
-	// 打卡奖励卡：当天首次「答对」触发一次；不在完成页无条件再置位。
-	// 连续打卡天数仅在首次写入当日时更新（§5.1.1）。
-	if correctEvent && wallet.CheckInRewardDay != day {
-		prevRewardDay := wallet.CheckInRewardDay
-		wallet.CheckInStreakCount = nextCheckInStreakCount(prevRewardDay, day, wallet.CheckInStreakCount)
-		wallet.CheckInRewardDay = day
+	// 连胜按当日答对题量。达到 basic（2 题）才记连胜一天，不再把第一次答对当成打卡。
+	if correctEvent && noteQuestionForStreak(wallet, day) {
 		session.CheckIn = true
 		checkInJustNow = true
 	}
@@ -374,37 +377,47 @@ func (s *Service) consumeHeart(ctx context.Context, session *practiceSession, wa
 	attempt := len(session.Answers) + 1
 	if session.YellowHearts > 0 {
 		session.YellowHearts--
-		_ = s.applyLedger(ctx, wallet, ledgerEntry{
+		if err := s.applyLedger(ctx, wallet, ledgerEntry{
 			UserID: wallet.UserID, Asset: "yellow_heart", Delta: -1, Source: "quiz.wrong_focus",
 			DedupeKey: session.ID + ":" + cardID + ":" + itoa(attempt) + ":wrong_heart",
 			RefType:   "practice_card", RefID: cardID,
-		})
+		}); err != nil {
+			return codeErr("INTERNAL")
+		}
 		return nil
 	}
 	if wallet.Focus > 0 {
-		_ = s.applyLedger(ctx, wallet, ledgerEntry{
+		if err := s.applyLedger(ctx, wallet, ledgerEntry{
 			UserID: wallet.UserID, Asset: "focus", Delta: -1, Source: "quiz.wrong_focus",
 			DedupeKey: session.ID + ":" + cardID + ":" + itoa(attempt) + ":wrong_heart",
 			RefType:   "practice_card", RefID: cardID,
-		})
+		}); err != nil {
+			return codeErr("INTERNAL")
+		}
 		session.Focus = wallet.Focus
 		if wallet.Focus == 0 {
 			wallet.FocusUpdatedAt = s.now()
-			// 专注刚变为 0：若当时持有提前持有的蓝心，仅标记可接续，本拍不消耗蓝心。
+			// 专注刚变为 0：若当时已持有蓝心，只标记接续，本拍不消耗蓝心。
 			return s.markBlueContinuationOrExhaust(session, wallet)
 		}
 		return nil
 	}
-	// focus 已为 0：下一次应扣专注的答错才消耗蓝心（须为本耗尽周期开始前/当时持有的接续资格）。
+	// focus 已为 0：下一次应扣专注的答错才消耗蓝心（须为本耗尽周期开始前持有的接续资格）。
 	if session.BlueContinuation && wallet.BlueHearts > 0 {
-		_ = s.applyLedger(ctx, wallet, ledgerEntry{
+		if err := s.applyLedger(ctx, wallet, ledgerEntry{
 			UserID: wallet.UserID, Asset: "blue_heart", Delta: -1, Source: "quiz.blue_consume",
 			DedupeKey: session.ID + ":" + cardID + ":" + itoa(attempt) + ":blue",
 			RefType:   "practice_card", RefID: cardID,
-		})
+		}); err != nil {
+			return codeErr("INTERNAL")
+		}
 		session.BlueHearts = wallet.BlueHearts
 		session.Status = "in_progress"
 		session.Focus = 0
+		if wallet.BlueHearts == 0 {
+			session.BlueContinuation = false
+			s.endBluePause(wallet, s.practiceDay())
+		}
 		return nil
 	}
 	session.BlueContinuation = false
@@ -415,13 +428,16 @@ func (s *Service) consumeHeart(ctx context.Context, session *practiceSession, wa
 
 func (s *Service) markBlueContinuationOrExhaust(session *practiceSession, wallet *economyWallet) *Error {
 	session.Focus = 0
+	wallet.Focus = 0
 	if wallet.BlueHearts > 0 {
 		session.BlueContinuation = true
+		wallet.BlueRegenPaused = true
 		session.BlueHearts = wallet.BlueHearts
 		session.Status = "in_progress"
 		return nil
 	}
 	session.BlueContinuation = false
+	wallet.BlueRegenPaused = false
 	session.Status = "focus_exhausted"
 	return nil
 }
@@ -475,13 +491,10 @@ func (s *Service) syncSessionEconomy(session *practiceSession, wallet *economyWa
 }
 
 func (s *Service) persistAnswer(ctx context.Context, session *practiceSession, wallet *economyWallet, day string, result Result, userID string, body answerBodyV2) error {
-	if err := s.store.SaveEconomyWallet(ctx, *wallet); err != nil {
-		return err
-	}
 	_ = body
 	_ = userID
 	_ = result
-	return s.store.SavePracticeSession(ctx, *session, day, practiceDailyLimit, practiceQuota{}, nil, session.Crystal, nil)
+	return s.commitEconomy(ctx, wallet, session, day, practiceDailyLimit, practiceQuota{}, nil, session.Crystal, nil)
 }
 
 func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practiceSession, wallet *economyWallet, card practiceCard, action string, correct, cardComplete, stay, autoAdvance, requeued bool, xpDelta, coinsDelta int, comboHit3, yellowDrop, checkInJustNow bool, rt *cardRuntime, ledgers []map[string]any) map[string]any {
@@ -545,8 +558,7 @@ func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practi
 			"combo_hit_3":    comboHit3,
 		},
 	}
-	// 2 连命中卡同样需要连续打卡天数来显示「+N 天」。
-	if checkInJustNow || comboHit3 || session.Combo == 2 {
+	if checkInJustNow || comboTierHit(session.Combo) {
 		out["streak_day_count"] = streakDayCountForAnswerResponse(wallet, s.practiceDay())
 	}
 	if ledgers != nil {
@@ -578,14 +590,40 @@ func itoa(v int) string {
 	return strconv.Itoa(v)
 }
 
-// comboMultiplied 按连对档位放大单题经验或金币：2 连 1.5 倍，3 连 2 倍，其余不变。
-// 经验、金币与账本均为整数，乘出小数时四舍五入（半数进位）。
-func comboMultiplied(base, combo int) int {
+// comboTierHit is true on the answer that first reaches a ladder step.
+func comboTierHit(combo int) bool {
 	switch combo {
-	case 2:
-		return (base*3 + 1) / 2
-	case 3:
-		return base * 2
+	case 3, 5, 10, 15, 20, 25, 30, 35:
+		return true
+	default:
+		return false
 	}
-	return base
+}
+
+// comboMultiplied scales XP by the research ladder. Coins are not passed through here.
+// 3→1.5x, 5→2x, 10→2.5x, 15→3x, 20→3.5x, 25→4x, 30→4.5x, 35+→5x. Half-up rounding.
+func comboMultiplied(base, combo int) int {
+	numer, denom := 1, 1
+	switch {
+	case combo >= 35:
+		numer = 5
+	case combo >= 30:
+		numer, denom = 9, 2
+	case combo >= 25:
+		numer = 4
+	case combo >= 20:
+		numer, denom = 7, 2
+	case combo >= 15:
+		numer = 3
+	case combo >= 10:
+		numer, denom = 5, 2
+	case combo >= 5:
+		numer = 2
+	case combo >= 3:
+		numer, denom = 3, 2
+	}
+	if denom == 1 {
+		return base * numer
+	}
+	return (base*numer + denom/2) / denom
 }

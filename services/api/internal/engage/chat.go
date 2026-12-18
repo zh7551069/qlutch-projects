@@ -2,12 +2,15 @@ package engage
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"sort"
 	"strings"
 	"time"
 
 	qlutchapi "github.com/zh7551069/qlutch-projects/packages/contracts/gen/go"
+
+	"github.com/zh7551069/qlutch-projects/services/api/internal/knowledge"
 )
 
 func (s *Service) ListChats(ctx context.Context, accessToken string, limit int, cursor string) Result {
@@ -371,10 +374,6 @@ func (s *Service) Gift(ctx context.Context, accessToken, key, conversationID str
 	if authErr != nil {
 		return Result{Err: authErr}
 	}
-	snap, homeErr := s.home.Read(ctx, accessToken)
-	if homeErr != nil {
-		return failHome(homeErr)
-	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	replay, hash, done := s.replay(ctx, account.UserID, "chat-gift", key, raw)
@@ -396,13 +395,26 @@ func (s *Service) Gift(ctx context.Context, accessToken, key, conversationID str
 	if unit > 0 && spent/unit != body.Quantity {
 		return s.remember(ctx, account.UserID, "chat-gift", key, hash, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
 	}
-	if snap.Wallet.Coins < spent {
-		return s.remember(ctx, account.UserID, "chat-gift", key, hash, Result{Err: codeErr("WALLET_INSUFFICIENT_COINS")})
+	if spent > 0 {
+		if spent > int64(int(^uint(0)>>1)) {
+			return s.remember(ctx, account.UserID, "chat-gift", key, hash, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		}
+		if _, err := s.know.SpendEconomyCoins(ctx, account.UserID, int(spent), "chat.gift", "chat-gift:"+key); err != nil {
+			if errors.Is(err, knowledge.ErrInsufficientCoins) {
+				return s.remember(ctx, account.UserID, "chat-gift", key, hash, Result{Err: codeErr("WALLET_INSUFFICIENT_COINS")})
+			}
+			return Result{Err: codeErr("INTERNAL")}
+		}
 	}
 	id := newID("gift_")
 	if err := s.store.SaveGift(ctx, gift{
 		ID: id, ConversationID: conversationID, Kind: body.Kind, Quantity: body.Quantity, CoinsSpent: spent,
 	}); err != nil {
+		if spent > 0 {
+			if _, refundErr := s.know.GrantEconomyCoins(ctx, account.UserID, int(spent), "chat.gift_refund", "chat-gift:"+key+":refund"); refundErr != nil {
+				return Result{Err: codeErr("INTERNAL")}
+			}
+		}
 		return Result{Err: codeErr("INTERNAL")}
 	}
 	return s.remember(ctx, account.UserID, "chat-gift", key, hash, s.marshal(http.StatusCreated, qlutchapi.ChatGift{

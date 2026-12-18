@@ -70,6 +70,28 @@ func (s *Service) TestingSeedEconomyWallet(ctx context.Context, userID string, f
 	return s.store.SaveEconomyWallet(ctx, *wallet)
 }
 
+// TestingSetEconomyCoins sets the economy wallet coin balance for tests.
+func (s *Service) TestingSetEconomyCoins(ctx context.Context, userID string, coins int) error {
+	if s == nil {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	day := s.practiceDay()
+	wallet, err := s.store.GetEconomyWallet(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if wallet == nil {
+		wallet = &economyWallet{UserID: userID, SignupDay: day, FocusDay: day, FocusUpdatedAt: s.now()}
+	}
+	if coins < 0 {
+		coins = 0
+	}
+	wallet.Coins = coins
+	return s.store.SaveEconomyWallet(ctx, *wallet)
+}
+
 type genBody struct {
 	NodeID *string `json:"node_id"`
 }
@@ -389,10 +411,12 @@ func (s *Service) CreatePracticeHint(ctx context.Context, accessToken, idemKey, 
 		if session.SessionFreeHints > 0 {
 			session.SessionFreeHints--
 		} else if wallet.HintInventory > 0 {
-			_ = s.applyLedger(ctx, wallet, ledgerEntry{
+			if err := s.applyLedger(ctx, wallet, ledgerEntry{
 				UserID: wallet.UserID, Asset: "hint_inventory", Delta: -1, Source: "quiz.hint_use",
 				DedupeKey: session.ID + ":" + card.ID + ":hint", RefType: "practice_card", RefID: card.ID,
-			})
+			}); err != nil {
+				return Result{Err: codeErr("INTERNAL")}
+			}
 		} else if wallet.HintInventory == 0 && session.SessionFreeHints == 0 {
 			// baseline learning path: allow daily quota without purchased inventory
 		} else {
@@ -418,10 +442,7 @@ func (s *Service) CreatePracticeHint(ctx context.Context, accessToken, idemKey, 
 		if result.Err != nil {
 			return result
 		}
-		if err := s.store.SaveEconomyWallet(ctx, *wallet); err != nil {
-			return Result{Err: codeErr("INTERNAL")}
-		}
-		if err := s.store.SavePracticeSession(ctx, *session, day, practiceDailyLimit, practiceQuota{Hint: 1}, nil, "", nil); err != nil {
+		if err := s.commitEconomy(ctx, wallet, session, day, practiceDailyLimit, practiceQuota{Hint: 1}, nil, "", nil); err != nil {
 			if err == errQuota {
 				return Result{Err: codeErr("PRACTICE_HINT_EXHAUSTED")}
 			}

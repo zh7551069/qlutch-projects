@@ -174,6 +174,10 @@ func (m *memoryStore) CreatePracticeSession(_ context.Context, session practiceS
 func (m *memoryStore) SavePracticeSession(_ context.Context, session practiceSession, day string, limit int, delta practiceQuota, focusEnds *time.Time, crystal string, idem *practiceIdem) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	return m.savePracticeSessionLocked(session, day, limit, delta, focusEnds, crystal, idem)
+}
+
+func (m *memoryStore) savePracticeSessionLocked(session practiceSession, day string, limit int, delta practiceQuota, focusEnds *time.Time, crystal string, idem *practiceIdem) error {
 	if m.psessions[session.ID] == nil {
 		return errNotFound
 	}
@@ -265,6 +269,7 @@ func cloneWallet(in *economyWallet) *economyWallet {
 		return nil
 	}
 	out := *in
+	out.Pending = nil
 	return &out
 }
 
@@ -274,11 +279,49 @@ func (m *memoryStore) GetEconomyWallet(_ context.Context, userID string) (*econo
 	return cloneWallet(m.wallets[userID]), nil
 }
 
-func (m *memoryStore) SaveEconomyWallet(_ context.Context, wallet economyWallet) error {
+func (m *memoryStore) SaveEconomyWallet(ctx context.Context, wallet economyWallet) error {
+	_, err := m.CommitEconomy(ctx, wallet, nil, nil, "", 0, practiceQuota{}, nil, "", nil)
+	return err
+}
+
+func (m *memoryStore) CommitEconomy(_ context.Context, wallet economyWallet, entries []ledgerEntry, session *practiceSession, day string, limit int, delta practiceQuota, focusEnds *time.Time, crystal string, idem *practiceIdem) (int, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.wallets[wallet.UserID] = cloneWallet(&wallet)
-	return nil
+	if session != nil && m.psessions[session.ID] == nil {
+		return 0, errNotFound
+	}
+	if session != nil {
+		quota := m.pquota[practiceQuotaKey(session.UserID, day)]
+		if delta.Hint > 0 && quota.Hint+delta.Hint > limit {
+			return 0, errQuota
+		}
+		if delta.Solution > 0 && quota.Solution+delta.Solution > limit {
+			return 0, errQuota
+		}
+		if delta.Practice > 0 && quota.Practice+delta.Practice > limit {
+			return 0, errQuota
+		}
+	}
+	for _, entry := range entries {
+		if m.ledgers[ledgerKey(entry.UserID, entry.Source, entry.DedupeKey)] != nil {
+			return 0, errConflict
+		}
+	}
+	bumped, err := prepareWalletWrite(m.wallets[wallet.UserID], wallet)
+	if err != nil {
+		return 0, err
+	}
+	if session != nil {
+		if err := m.savePracticeSessionLocked(*session, day, limit, delta, focusEnds, crystal, idem); err != nil {
+			return 0, err
+		}
+	}
+	for _, entry := range entries {
+		stored := entry
+		m.ledgers[ledgerKey(entry.UserID, entry.Source, entry.DedupeKey)] = &stored
+	}
+	m.wallets[wallet.UserID] = cloneWallet(&bumped)
+	return bumped.Version, nil
 }
 
 func ledgerKey(userID, source, dedupe string) string {
