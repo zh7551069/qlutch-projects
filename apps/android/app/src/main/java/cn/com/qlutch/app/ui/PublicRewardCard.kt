@@ -67,7 +67,7 @@ internal data class PublicRewardCardSpec(
     val headerVisible: Boolean = false,
     val headerTitle: String = "",
     val headerTheme: PublicRewardHeaderTheme? = null,
-    /** 连对卡红色页头上的靶心倍率胶囊文案（如 1.5× / 2×）；空则不显示，页头沿用原样式。 */
+    /** 连对卡红色页头上的靶心倍率胶囊文案（如 ×1.5 / ×2）；空则不显示，页头沿用原样式。 */
     val multiplierLabel: String = "",
 )
 
@@ -150,9 +150,14 @@ internal fun PublicRewardCardOverlay(
         val overlap = if (spec.headerVisible) 12f else 0f
         val comboHeader = spec.headerVisible && theme == PublicRewardHeaderTheme.RED && spec.multiplierLabel.isNotEmpty()
         if (comboHeader) {
-            // Bridge：红色页头 326×180 r24 rgb(255,92,92)，白字标题 22 bold（top 14），
-            // 靶心倍率胶囊 top 45，白卡 326 r20 自 top 69 起盖住页头下部，胶囊压在白卡上沿。
-            val cardTop = 69f
+            // Bridge：红色页头 326×180 r24 rgb(255,92,92)，白字标题 22 bold。
+            // title 距页头上边缘 = 14；倍率胶囊与白卡间距须等于该值。
+            // 胶囊 top 45、高约 24（图标 16 + 上下 pad 4×2）→ 底边 69；白卡 top = 69 + 14 = 83。
+            val titleTop = 14f
+            val badgeTop = 45f
+            val badgeHeight = 24f
+            val gapTitleToEdge = titleTop // 倍数与卡片间距 = title 距上边缘
+            val cardTop = badgeTop + badgeHeight + gapTitleToEdge // 83
             Box(
                 modifier = Modifier
                     .offset(y = offsetY)
@@ -173,7 +178,7 @@ internal fun PublicRewardCardOverlay(
                         fontFamily = semi,
                         fontWeight = FontWeight.Bold,
                         fontSize = spx(22f),
-                        modifier = Modifier.align(Alignment.TopCenter).padding(top = d(14f)),
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = d(titleTop)),
                     )
                 }
                 Column(
@@ -205,7 +210,7 @@ internal fun PublicRewardCardOverlay(
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = d(45f))
+                        .padding(top = d(badgeTop))
                         .clip(RoundedCornerShape(999.dp))
                         .background(Color.White)
                         .padding(horizontal = d(10f), vertical = d(4f)),
@@ -375,8 +380,15 @@ private fun PublicRewardSpray(
         onFinished()
     }
     val frame = frames[index.coerceIn(0, frames.lastIndex)]
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Image(frame, contentDescription = null, modifier = Modifier.size(220.dp), contentScale = ContentScale.Fit)
+    // 靶心/黄心抛洒帧为 390×844 全屏序列；收进 220 方框会被卡片挡住且几乎看不见。
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Image(
+            frame,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.FillWidth,
+            alignment = Alignment.TopCenter,
+        )
     }
 }
 
@@ -408,7 +420,7 @@ internal object PublicRewardCardFactory {
                 headerVisible = true,
                 headerTitle = "3连命中",
                 headerTheme = PublicRewardHeaderTheme.RED,
-                multiplierLabel = "2×",
+                multiplierLabel = "×2",
             )
             comboHit2 -> PublicRewardCardSpec(
                 iconAsset = "practice/whale.png",
@@ -418,7 +430,7 @@ internal object PublicRewardCardFactory {
                 headerVisible = true,
                 headerTitle = "2连命中",
                 headerTheme = PublicRewardHeaderTheme.RED,
-                multiplierLabel = "1.5×",
+                multiplierLabel = "×1.5",
             )
             yellowDropped -> PublicRewardCardSpec(
                 iconAsset = streakIcon,

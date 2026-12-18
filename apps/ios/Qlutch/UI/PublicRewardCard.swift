@@ -14,7 +14,7 @@ struct PublicRewardCardSpec: Equatable {
     var headerVisible: Bool = false
     var headerTitle: String = ""
     var headerTheme: PublicRewardHeaderTheme? = nil
-    /// 连对卡红色页头上的靶心倍率胶囊文案（如 1.5× / 2×）；空则不显示，页头沿用原样式。
+    /// 连对卡红色页头上的靶心倍率胶囊文案（如 ×1.5 / ×2）；空则不显示，页头沿用原样式。
     var multiplierLabel: String = ""
 }
 
@@ -45,7 +45,7 @@ enum PublicRewardCardFactory {
                 headerVisible: true,
                 headerTitle: "3连命中",
                 headerTheme: .red,
-                multiplierLabel: "2×"
+                multiplierLabel: "×2"
             )
         }
         if comboHit2 {
@@ -57,7 +57,7 @@ enum PublicRewardCardFactory {
                 headerVisible: true,
                 headerTitle: "2连命中",
                 headerTheme: .red,
-                multiplierLabel: "1.5×"
+                multiplierLabel: "×1.5"
             )
         }
         if yellowDropped {
@@ -103,8 +103,8 @@ struct PublicRewardCardOverlay: View {
                     }
                 }
                 if comboHeader {
-                    // Bridge：红色页头 326×180 r24 rgb(255,92,92)，白字标题 22 bold（top 14），
-                    // 靶心倍率胶囊 top 45，白卡 326 r20 自 top 69 起盖住页头下部，胶囊压在白卡上沿。
+                    // Bridge：红色页头 326×180 r24；title 距上边缘 14；倍率胶囊与白卡间距须等于该值。
+                    // 胶囊 top 45、高约 24 → 底边 69；白卡 top = 69 + 14 = 83。
                     ZStack(alignment: .top) {
                         ZStack(alignment: .top) {
                             RoundedRectangle(cornerRadius: 24 * scale, style: .continuous)
@@ -126,7 +126,7 @@ struct PublicRewardCardOverlay: View {
                             cornerRadius: 20,
                             bordered: true
                         )
-                        .padding(.top, 69 * scale)
+                        .padding(.top, 83 * scale)
                         HStack(spacing: 6 * scale) {
                             if let badge = loadAssetImage("practice/target-badge.png") {
                                 Image(uiImage: badge)
@@ -181,7 +181,15 @@ struct PublicRewardCardOverlay: View {
             try? await Task.sleep(nanoseconds: reduceMotion ? 40_000_000 : 200_000_000)
             phase = 1
             if spec.headerVisible, spec.headerTheme != nil {
-                if !reduceMotion { playSpray = true }
+                if reduceMotion {
+                    // skip spray
+                } else {
+                    playSpray = true
+                    // 等抛洒播完（与 Android sprayDone 对齐），再停顿
+                    while playSpray {
+                        try? await Task.sleep(nanoseconds: 16_000_000)
+                    }
+                }
                 let wait: UInt64 = reduceMotion ? 120_000_000 : (spec.headerTheme == .red ? 1_000_000_000 : 600_000_000)
                 try? await Task.sleep(nanoseconds: wait)
             } else {
@@ -256,12 +264,14 @@ private struct PublicRewardSpray: View {
     var body: some View {
         let folder = theme == .yellow ? "practice/motions/yellow-heart" : "practice/motions/bullseye"
         let frames = (1...25).compactMap { loadAssetImage(String(format: "%@/f-%02d.png", folder, $0)) }
+        // 靶心/黄心抛洒帧为 390×844 全屏序列；收进 220 方框会被卡片挡住且几乎看不见。
         Group {
             if frames.indices.contains(index) {
                 Image(uiImage: frames[index])
                     .resizable()
-                    .scaledToFit()
-                    .frame(width: 220, height: 220)
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

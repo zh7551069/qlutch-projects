@@ -1740,9 +1740,11 @@ struct PracticeFlow: View {
                 shownProgress = target
             }
             guard passed else { return }
+            // 辉 2026-12-18：旋转速度加快一倍（每段 1000ms → 500ms）；彩纸在环透明度到 0 时开播。
             let steps = 30
+            let rotateStepNs: UInt64 = 500_000_000 / UInt64(steps)
             for step in 1...steps {
-                try? await Task.sleep(nanoseconds: 1_000_000_000 / UInt64(steps))
+                try? await Task.sleep(nanoseconds: rotateStepNs)
                 if Task.isCancelled { return }
                 let t = Double(step) / Double(steps)
                 rotationDegrees = 90 * t
@@ -1750,12 +1752,16 @@ struct PracticeFlow: View {
             }
             rotationDegrees = 90
             ringOpacity = 0
+            if !celebrationStarted {
+                celebrationStarted = true
+                onStartSuccessCelebration()
+            }
             showCheck = Self.checkIcon != nil
             if showCheck {
                 rotationDegrees = -90
                 ringOpacity = 0
                 for step in 1...steps {
-                    try? await Task.sleep(nanoseconds: 1_000_000_000 / UInt64(steps))
+                    try? await Task.sleep(nanoseconds: rotateStepNs)
                     if Task.isCancelled { return }
                     let t = Double(step) / Double(steps)
                     rotationDegrees = -90 + 90 * t
@@ -1763,10 +1769,6 @@ struct PracticeFlow: View {
                 }
                 rotationDegrees = 0
                 ringOpacity = 1
-            }
-            if !celebrationStarted {
-                celebrationStarted = true
-                onStartSuccessCelebration()
             }
         }
     }

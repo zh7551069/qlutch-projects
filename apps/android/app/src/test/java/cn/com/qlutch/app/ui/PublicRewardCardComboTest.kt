@@ -27,7 +27,7 @@ class PublicRewardCardComboTest {
         assertEquals("2连命中", s.headerTitle)
         assertEquals(PublicRewardHeaderTheme.RED, s.headerTheme)
         assertTrue(s.headerVisible)
-        assertEquals("1.5×", s.multiplierLabel)
+        assertEquals("×1.5", s.multiplierLabel)
         assertEquals("+2 天", s.dayLabel)
         assertEquals(10, s.xpDelta)
         assertEquals(1, s.coinsDelta)
@@ -39,7 +39,7 @@ class PublicRewardCardComboTest {
             val s = spec(combo3 = true, combo2 = false, streak = streak)!!
             assertEquals("practice/dino.png", s.iconAsset)
             assertEquals("3连命中", s.headerTitle)
-            assertEquals("2×", s.multiplierLabel)
+            assertEquals("×2", s.multiplierLabel)
         }
         assertEquals("+1 天", spec(combo3 = true, combo2 = false, streak = 1)!!.dayLabel)
     }
@@ -81,8 +81,13 @@ class PublicRewardCardComboTest {
         assertTrue(repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/PracticeFlow.kt").readText().contains("comboHit2 = comboHit2"))
         assertTrue(repoFile("apps/ios/Qlutch/Home/PracticeFlow.swift").readText().contains("comboHit2: comboHit2"))
         val ios = repoFile("apps/ios/Qlutch/UI/PublicRewardCard.swift").readText()
-        assertTrue(ios.contains("multiplierLabel: \"2×\""))
-        assertTrue(ios.contains("multiplierLabel: \"1.5×\""))
+        assertTrue(ios.contains("multiplierLabel: \"×2\""))
+        assertTrue(ios.contains("multiplierLabel: \"×1.5\""))
         assertTrue(ios.contains("PracticeRun/"))
+        val androidCard = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/ui/PublicRewardCard.kt").readText()
+        assertTrue(androidCard.contains("val cardTop = badgeTop + badgeHeight + gapTitleToEdge"))
+        assertTrue(androidCard.contains("ContentScale.FillWidth"))
+        assertTrue(ios.contains(".padding(.top, 83 * scale)"))
+        assertTrue(ios.contains("scaledToFill()"))
     }
 }

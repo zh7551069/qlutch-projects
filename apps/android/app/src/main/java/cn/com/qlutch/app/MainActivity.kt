@@ -180,7 +180,13 @@ private fun Shell(accessToken: String) {
         }
     }
     val openPack: (String) -> Unit = { id ->
-        if (id.isNotEmpty()) openedPack = id
+        if (id.isNotEmpty()) {
+            // 普通进详情不得沿用「接着学」残留的 autoStart，否则会直接进答题页。
+            autoStartPractice = false
+            openPointPickOnArrive = false
+            returnToPackPick = false
+            openedPack = id
+        }
     }
     // 退出登录：本地会话立即清空（[cn.com.qlutch.app.AuthSession.logout] 后台再尽力 revoke 服务端会话），回登录页。
     val onLogout: () -> Unit = {
