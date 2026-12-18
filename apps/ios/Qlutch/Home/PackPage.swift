@@ -364,9 +364,11 @@ struct PackPage: View {
             .onPreferenceChange(PackTitleBottomKey.self) { stickyTitleVisible = $0 < px(48, scale) + 1 }
             .onPreferenceChange(PackTabsBottomKey.self) { stickyTabsVisible = $0 < px(48, scale) + 1 }
             VStack(spacing: 0) {
-                nav(scale, stickyTitle: stickyTitleVisible ? snap.title : nil)
-                    .background(LinearGradient(colors: [pageColor, pageColor.opacity(0)], startPoint: .top, endPoint: .bottom))
-                if stickyTabsVisible { stickyCapsuleTabs(scale) }
+                VStack(spacing: 0) {
+                    nav(scale, stickyTitle: stickyTitleVisible ? snap.title : nil)
+                    if stickyTabsVisible { stickyCapsuleTabs(scale) }
+                }
+                .background(LinearGradient(colors: [pageColor, pageColor.opacity(0)], startPoint: .top, endPoint: .bottom))
                 Spacer(minLength: 0)
             }
             learnBar(scale)
@@ -474,16 +476,13 @@ struct PackPage: View {
     }
 
     private func pathList(_ scale: CGFloat, _ points: [PackNodeView]) -> some View {
-        ScrollView {
-            PublicKnowledgeMap(
-                nodes: points,
-                scale: scale,
-                showAdd: true,
-                onOpen: { openNodeBegin($0) },
-                onAdd: { knowledge = true }
-            )
-            .padding(.bottom, px(104, scale))
-        }
+        PublicKnowledgeMap(
+            nodes: points,
+            scale: scale,
+            showAdd: true,
+            onOpen: { openNodeBegin($0) },
+            onAdd: { knowledge = true }
+        )
     }
 
     private func pathNode(_ scale: CGFloat, _ node: PackNodeView, _ indent: Int, _ titleGap: CGFloat) -> some View {
@@ -660,7 +659,7 @@ struct PackPage: View {
     }
 
     private func materialsList(_ scale: CGFloat, _ notes: [KnowledgeMaterialItem], _ imports: [KnowledgeMaterialItem]) -> some View {
-        ScrollView {
+        Group {
             VStack(alignment: .leading, spacing: px(14, scale)) {
                 earnCard(scale)
                 HStack(spacing: px(8, scale)) {
@@ -804,7 +803,7 @@ struct PackPage: View {
     private func boardList(_ scale: CGFloat, _ friends: [KnowledgePackLeaderboardEntry], _ selfRow: KnowledgePackLeaderboardEntry?) -> some View {
         let xp = selfRow?.experience ?? 0
         let rank = selfRow?.rank ?? 0
-        return ScrollView {
+        return Group {
             VStack(alignment: .leading, spacing: px(12, scale)) {
                 liveCard(scale)
                 rankRow(scale, PackPageLogic.you, PackPageLogic.xpLine(xp), rank, true)

@@ -119,6 +119,7 @@ private val wrongBg = Color(0xFFFFE8E8)
 private val optionBg = Color(0xFFF3F1FA)
 private val loadBg = Color(0xFFF2F5F7)
 private val semi = FontFamily(Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold))
+private val extrabold = FontFamily(Font(R.font.noto_sans_sc_extrabold, FontWeight.ExtraBold))
 private val medium = FontFamily(Font(R.font.noto_sans_sc_medium, FontWeight.Medium))
 private val regular = FontFamily(Font(R.font.noto_sans_sc_regular))
 private val greenNew = Color(0xFF00BFA6)
@@ -175,6 +176,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     var cardFlipTick by remember { mutableIntStateOf(0) }
     var coverUnder by remember { mutableStateOf<PracticeCoverSnap?>(null) }
     var lastXpDelta by remember { mutableIntStateOf(0) }
+    var sessionXpEarned by remember { mutableIntStateOf(opened.experience.toInt()) }
     var lastCoinsDelta by remember { mutableIntStateOf(0) }
     var lastStreakDayCount by remember { mutableStateOf<Int?>(null) }
     var motion by remember { mutableStateOf<PracticeMotionKind?>(null) }
@@ -446,6 +448,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 )
                                 elapsed = PracticeRules.mergeActiveElapsed(elapsed, answer.elapsed_ms)
                                 lastXpDelta = answer.experience_delta.toInt()
+                                if (answer.experience_delta > 0L) sessionXpEarned += answer.experience_delta.toInt()
                                 lastCoinsDelta = answer.coins_delta.toInt()
                                 lastStreakDayCount = rewards.streakDayCount ?: answer.streak_day_count?.toInt()
                                 if (local == null) {
@@ -738,6 +741,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
             }
             PracticePhase.Result -> ResultPage(
                 result = result,
+                sessionXpEarned = sessionXpEarned,
                 nodeTitle = nodeTitle,
                 answeredRows = answeredRows,
                 accessToken = accessToken,
@@ -1427,6 +1431,7 @@ private fun upsertAnswered(rows: List<AnsweredPracticeRow>, card: PracticeSessio
 @Composable
 private fun ResultPage(
     result: PracticeSessionResult?,
+    sessionXpEarned: Int,
     nodeTitle: String,
     answeredRows: List<AnsweredPracticeRow>,
     accessToken: String,
@@ -1457,11 +1462,11 @@ private fun ResultPage(
                 ) {
                     Spacer(Modifier.height(d(8f)))
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("答题", color = titleInk, fontFamily = semi, fontSize = spx(14f))
-                        Text("完成", color = titleInk, fontFamily = semi, fontSize = spx(34f), modifier = Modifier.padding(top = d(2f)))
+                        Text("答题", color = titleInk, fontFamily = extrabold, fontSize = spx(14f))
+                        Text("完成", color = titleInk, fontFamily = extrabold, fontSize = spx(34f), modifier = Modifier.padding(top = d(2f)))
                     }
                     Row(Modifier.padding(top = d(12f)), horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.CenterVertically) {
-                        ResultRewardChip(icons.xp, "+${result?.experience ?: 0}", Color(0xFFECE9FF), brand, d(10f), spx(12f), d(18f))
+                        ResultRewardChip(icons.xp, "+$sessionXpEarned XP", Color(0xFFDCFCE7), Color(0xFF18A34A), d(10f), spx(12f), d(18f))
                         ResultRewardChip(icons.coin, "+${result?.coins_earned ?: 0}", Color(0xFFFFF6DB), ink, d(10f), spx(12f), d(18f))
                     }
                     Spacer(Modifier.height(d(16f)))
@@ -1472,7 +1477,7 @@ private fun ResultPage(
                     ) {
                         Text(nodeTitle.ifBlank { "知识点" }, color = ink, fontFamily = semi, fontSize = spx(16f))
                         ResultAccuracyRing(
-                            size = d(157f),
+                            size = d(121f),
                             coinsEarned = result?.coins_earned ?: 0L,
                             totalCount = result?.total_count ?: 0L,
                             passed = PracticeRules.knowledgePointPassed(result?.crystal_state),

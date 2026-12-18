@@ -225,7 +225,7 @@ class FacetedProgressRingTest {
         assertTrue(iosPack.contains("layout: .ListRow"))
         assertTrue(iosPack.contains("owner: .Mine"))
         assertTrue(iosPack.contains("meta: deck.sheets"))
-        assertTrue(iosPack.contains("progressPercent: 0"))
+        assertTrue(iosPack.contains("progressPercent: deck.progressPercent"))
         assertFalse(iosLegacy.contains("struct PackCardView"))
         assertFalse(legacy.contains("private fun InviteCardView"))
         val sharedPack = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/MyPackCard.kt").readText()

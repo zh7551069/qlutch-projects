@@ -356,12 +356,15 @@ internal fun PackPage(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(pageBg, pageBg.copy(alpha = 0f))))
-                        .onGloballyPositioned { coords ->
+                        .background(Brush.verticalGradient(listOf(pageBg, pageBg.copy(alpha = 0f)))),
+                ) {
+                    DetailNav(
+                        scale, tab, onLeave, ping,
+                        stickyTitle = if (stickyTitle) snap.title else null,
+                        modifier = Modifier.onGloballyPositioned { coords ->
                             navBottomInRoot = coords.positionInRoot().y + coords.size.height
                         },
-                ) {
-                    DetailNav(scale, tab, onLeave, ping, stickyTitle = if (stickyTitle) snap.title else null)
+                    )
                     if (stickyTabs) {
                         StickyCapsuleTabs(scale, tab) { tab = it }
                     }
@@ -466,9 +469,9 @@ internal fun PackPage(
 }
 
 @Composable
-private fun DetailNav(scale: Float, tab: PackTab, onBack: () -> Unit, onClosed: () -> Unit, stickyTitle: String? = null) {
+private fun DetailNav(scale: Float, tab: PackTab, onBack: () -> Unit, onClosed: () -> Unit, stickyTitle: String? = null, modifier: Modifier = Modifier) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = d(15.17f, scale), vertical = d(4f, scale)),
+        modifier.fillMaxWidth().padding(horizontal = d(15.17f, scale), vertical = d(4f, scale)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NavCircle(scale, Glyph.Back, onBack)

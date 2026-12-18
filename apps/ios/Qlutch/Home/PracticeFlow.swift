@@ -453,6 +453,7 @@ struct PracticeFlow: View {
         }
         _phase = State(initialValue: .question)
         _session = State(initialValue: opened)
+        _sessionXpEarned = State(initialValue: opened.experience)
         _cardIndex = State(initialValue: idx)
         _answerCursor = State(initialValue: idx)
         _rememberedWrong = State(initialValue: wrong)
@@ -506,6 +507,7 @@ struct PracticeFlow: View {
     @State private var coverUnderJudged: PracticeAnswerResponse? = nil
     @State private var coverUnderEliminated: Set<String> = []
     @State private var lastXpDelta = 0
+    @State private var sessionXpEarned = 0
     @State private var lastCoinsDelta = 0
     @State private var lastStreakDayCount: Int? = nil
     @State private var motion: PracticeMotionKind? = nil
@@ -988,18 +990,18 @@ struct PracticeFlow: View {
                 VStack(spacing: 12 * scale) {
                     Color.clear.frame(height: 48 * scale)
                     VStack(spacing: 2 * scale) {
-                        Text("答题").font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(titleInk)
-                        Text("完成").font(qlutchFont("NotoSansSC-SemiBold", 34 * scale)).foregroundStyle(titleInk)
+                        Text("答题").font(qlutchFont("NotoSansSC-Bold", 14 * scale)).foregroundStyle(titleInk)
+                        Text("完成").font(qlutchFont("NotoSansSC-Bold", 34 * scale)).foregroundStyle(titleInk)
                     }
                     HStack(spacing: 8 * scale) {
-                        resultRewardChip(icons.xp, "+\(result?.experience ?? 0)", Color(red: 236/255, green: 233/255, blue: 1), Color(red: 108/255, green: 92/255, blue: 231/255), scale)
+                        resultRewardChip(icons.xp, "+\(sessionXpEarned) XP", Color(red: 220/255, green: 252/255, blue: 231/255), Color(red: 24/255, green: 163/255, blue: 74/255), scale)
                         resultRewardChip(icons.coin, "+\(result?.coins_earned ?? 0)", Color(red: 1, green: 246/255, blue: 217/255), titleInk, scale)
                     }
                     VStack(spacing: 10 * scale) {
                         Text(nodeTitle.isEmpty ? "知识点" : nodeTitle)
                             .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(titleInk)
                         ResultAccuracyRingView(
-                            size: 157 * scale,
+                            size: 121 * scale,
                             coinsEarned: result?.coins_earned ?? 0,
                             totalCount: result?.total_count ?? 0,
                             passed: PracticeRules.knowledgePointPassed(result?.crystal_state),
@@ -1538,6 +1540,7 @@ struct PracticeFlow: View {
             upsertAnswered(card, selectedIds: answer.selected_option_ids ?? [], correctIds: answer.correct_option_ids)
             elapsed = PracticeRules.mergeActiveElapsed(localMs: elapsed, serverMs: answer.elapsed_ms)
             lastXpDelta = answer.experience_delta
+            if answer.experience_delta > 0 { sessionXpEarned += answer.experience_delta }
             lastCoinsDelta = answer.coins_delta
             lastStreakDayCount = rewards.streakDayCount ?? answer.streak_day_count.map { Int($0) }
             if local == nil {
