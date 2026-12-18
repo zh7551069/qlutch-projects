@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -42,6 +43,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +84,10 @@ import cn.com.qlutch.app.wireRequest
 import dev.qlutch.contract.parseKnowledgePackMap
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.concurrent.thread
 
 private val PageBg = Color(0xFFF6F8FF)
@@ -101,6 +108,14 @@ class AiChatActivity : ComponentActivity() {
                     onBack = { finish() },
                     onDeletedHome = {
                         setResult(RESULT_OK, Intent().putExtra(EXTRA_DELETE_HOME, true))
+                        finish()
+                    },
+                    onGoHome = {
+                        // 注册路径进入首页：清掉下面的注册流程（FlowActivity），返回键不会再回到注册拍照。
+                        val home = Intent(this, cn.com.qlutch.app.MainActivity::class.java)
+                            .putExtra(cn.com.qlutch.app.MainActivity.EXTRA_ACCESS, AuthSession.storageKey())
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                        startActivity(home)
                         finish()
                     },
                     onOpenPack = { packId ->
@@ -132,7 +147,38 @@ internal fun AiChatScreen(
     onBack: () -> Unit,
     onDeletedHome: () -> Unit,
     onOpenPack: (String) -> Unit,
+    onGoHome: () -> Unit = onDeletedHome,
 ) {
+    val leaveScope = rememberCoroutineScope()
+    // 保存面板「保存」成功后为 true；跨配置变更保留。
+    var savedSuccessfully by rememberSaveable { mutableStateOf(false) }
+    val firstPackMarked = remember { AtomicBoolean(false) }
+    var leaving by remember { mutableStateOf(false) }
+
+    suspend fun ensureFirstPackMarked() {
+        if (!AiChatLogic.shouldMarkFirstPackDone(fromFlow, savedSuccessfully)) return
+        if (firstPackMarked.get()) return
+        val ok = withContext(Dispatchers.IO) { markFirstPackDone() }
+        if (ok) firstPackMarked.set(true)
+    }
+
+    fun leave(toHome: Boolean) {
+        if (!toHome) {
+            onBack()
+            return
+        }
+        if (leaving) return
+        leaving = true
+        leaveScope.launch {
+            // 保存成功时的标记若失败，离开首页前再试一次，保证再次打开 App 按已完成进入首页。
+            ensureFirstPackMarked()
+            onGoHome()
+        }
+    }
+
+    BackHandler(enabled = fromFlow) {
+        leave(AiChatLogic.backGoesHome(fromFlow, savedSuccessfully))
+    }
     var state by remember { mutableStateOf(AiChatLogic.State(title = "Qlutch AI")) }
     var showDelete by remember { mutableStateOf(false) }
     var showMore by remember { mutableStateOf(false) }
@@ -163,6 +209,12 @@ internal fun AiChatScreen(
                 if (result == null) {
                     state = AiChatLogic.onFailed(state.copy(packName = name))
                 } else {
+                    savedSuccessfully = true
+                    if (AiChatLogic.shouldMarkFirstPackDone(fromFlow, true)) {
+                        thread {
+                            if (markFirstPackDone()) firstPackMarked.set(true)
+                        }
+                    }
                     state = AiChatLogic.onSaved(
                         state.copy(packName = name),
                         jobId = result.jobId,
@@ -256,7 +308,10 @@ internal fun AiChatScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                CircleIconButton(onClick = onBack, scale = scale) {
+                CircleIconButton(
+                    onClick = { leave(AiChatLogic.backGoesHome(fromFlow, savedSuccessfully)) },
+                    scale = scale,
+                ) {
                     PublicIconMark(PublicIcon.Back, Modifier.fillMaxSize(), PublicTone.ink)
                 }
                 Text(
@@ -667,7 +722,7 @@ internal fun AiChatScreen(
                             label = "删除",
                             onClick = {
                                 showDelete = false
-                                onDeletedHome()
+                                if (AiChatLogic.deleteGoesHome(fromFlow)) leave(true) else onDeletedHome()
                             },
                             scale = scale,
                             hugWidth = true,
@@ -889,6 +944,13 @@ private fun saveAndImport(
     )
     if (job !is ApiOutcome.Ok) return null
     return SaveResult(job.value.job_id, job.value.pack_id, materialId)
+}
+
+/** 复用「跳过首包」接口：只把账号首包步骤记为完成（has_first_pack=true），不建包、不建作业；幂等。 */
+private fun markFirstPackDone(): Boolean {
+    val bearer = AuthSession.currentAccess()
+    if (bearer.isBlank()) return false
+    return HttpIdentityApi().skipFirstPack(UUID.randomUUID().toString(), bearer) is ApiOutcome.Ok
 }
 
 private fun retryImport(packId: String, materialId: String): String? {

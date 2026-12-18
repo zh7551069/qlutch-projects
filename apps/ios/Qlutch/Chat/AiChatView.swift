@@ -6,6 +6,8 @@ struct AiChatView: View {
     var onBack: () -> Void
     var onDeletedHome: () -> Void
     var onOpenPack: (String) -> Void
+    /// 注册路径需要进入首页时调用（保存成功后的返回、确认删除）。首页路径不使用。
+    var onGoHome: () -> Void = {}
 
     @State private var state = AiChatState()
     @State private var draft = ""
@@ -17,6 +19,10 @@ struct AiChatView: View {
     @State private var recognizing = true
     @State private var mapNodes: [PackNodeView] = []
     @State private var previewURL: URL?
+    /// 保存面板「保存」成功后为 true。
+    @State private var savedSuccessfully = false
+    @State private var firstPackMarked = false
+    @State private var leaving = false
 
     private let pageBg = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
     private let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
@@ -110,7 +116,13 @@ struct AiChatView: View {
         }
         .task { await recognizeOnEnter() }
         .confirmationDialog(AiChatLogic.deleteConfirm, isPresented: $showDelete, titleVisibility: .visible) {
-            Button("删除", role: .destructive, action: onDeletedHome)
+            Button("删除", role: .destructive) {
+                if AiChatLogic.deleteGoesHome(fromFlow: fromFlow) {
+                    leave(toHome: true)
+                } else {
+                    onDeletedHome()
+                }
+            }
             Button("取消", role: .cancel) {}
         }
         .task(id: state.jobId + String(describing: state.phase)) { await pollIfNeeded() }
@@ -147,7 +159,9 @@ struct AiChatView: View {
 
     private func topBar(scale: CGFloat) -> some View {
         HStack(spacing: 8) {
-            CircleIconButton(scale: scale, action: onBack) {
+            CircleIconButton(scale: scale, action: {
+                leave(toHome: AiChatLogic.backGoesHome(fromFlow: fromFlow, savedSuccessfully: savedSuccessfully))
+            }) {
                 PublicIconMark(icon: .Back, tint: PublicTone.ink).frame(width: 20 * scale, height: 20 * scale)
             }
             Text(state.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
@@ -368,9 +382,29 @@ struct AiChatView: View {
             state = AiChatLogic.onFailed(state)
             return
         }
+        savedSuccessfully = true
+        if AiChatLogic.shouldMarkFirstPackDone(fromFlow: fromFlow, savedSuccessfully: true) {
+            firstPackMarked = await AiChatSave.markFirstPackDone()
+        }
         state.packName = name
         state = AiChatLogic.onSaved(state, jobId: result.jobId, packId: result.packId, firstMaterialId: result.materialId)
         showGear = false
+    }
+
+    private func leave(toHome: Bool) {
+        guard toHome else {
+            onBack()
+            return
+        }
+        guard !leaving else { return }
+        leaving = true
+        Task {
+            // 保存成功时的标记若失败，离开首页前再试一次，保证再次打开 App 按已完成进入首页。
+            if AiChatLogic.shouldMarkFirstPackDone(fromFlow: fromFlow, savedSuccessfully: savedSuccessfully), !firstPackMarked {
+                firstPackMarked = await AiChatSave.markFirstPackDone()
+            }
+            onGoHome()
+        }
     }
 
     private func retry() async {
