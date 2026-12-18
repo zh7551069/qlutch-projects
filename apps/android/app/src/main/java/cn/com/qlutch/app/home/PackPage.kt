@@ -107,6 +107,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.mutableFloatStateOf
 
 private val pageBg = Color(0xFFF9FAFC)
 private val titleInk = Color(0xFF0A1018)
@@ -303,24 +308,40 @@ internal fun PackPage(
             val friends = snap.board.filter { !it.is_self }
             val selfXp = PackPageLogic.selfExperience(snap.board.map { it.is_self to it.experience })
             val selfRank = snap.board.firstOrNull { it.is_self }?.rank ?: 0L
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-                DetailNav(scale, tab, onLeave, ping)
-                DetailTitle(scale, snap.title)
-                if (snap.owned) OwnerChip(scale)
-                DetailTabs(scale, tab) { tab = it }
-                Box(Modifier.weight(1f).fillMaxWidth()) {
+            val scroll = rememberScrollState()
+            var navBottomInRoot by remember { mutableFloatStateOf(0f) }
+            var titleBottomInRoot by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+            var tabsBottomInRoot by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+            val stickyTitle = titleBottomInRoot <= navBottomInRoot + 1f
+            val stickyTabs = tabsBottomInRoot <= navBottomInRoot + 1f
+            Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scroll)
+                        .padding(bottom = d(104f, scale)),
+                ) {
+                    Spacer(Modifier.height(d(48f, scale)))
+                    DetailTitle(
+                        scale,
+                        snap.title,
+                        modifier = Modifier.onGloballyPositioned { coords ->
+                            titleBottomInRoot = coords.positionInRoot().y + coords.size.height
+                        },
+                    )
+                    if (snap.owned) OwnerChip(scale)
+                    DetailTabs(
+                        scale,
+                        tab,
+                        modifier = Modifier.onGloballyPositioned { coords ->
+                            tabsBottomInRoot = coords.positionInRoot().y + coords.size.height
+                        },
+                    ) { tab = it }
                     when (tab) {
-                        PackTab.PATH -> Column(
-                            // 7990a15 把 PathList 换成 PublicKnowledgeMap 时丢了滚动；这里按原 PathList 恢复纵向滚动，底部留白同为 128（地图自带 24 + 104）。
-                            Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(bottom = d(104f, scale)),
-                        ) {
-                            PublicKnowledgeMap(nodes = points, scale = scale, showAdd = true, onOpen = openNodeBegin, onAdd = { knowledge = true })
-                        }
+                        PackTab.PATH -> PublicKnowledgeMap(nodes = points, scale = scale, showAdd = true, onOpen = openNodeBegin, onAdd = { knowledge = true })
                         PackTab.MATERIALS -> MaterialsList(
                             scale, notes, imports, snap.cards, cardsExpanded,
+                            nestedScroll = true,
                             onExpand = { cardsExpanded = true },
                             onImport = openImport,
                             onNote = ping,
@@ -328,10 +349,24 @@ internal fun PackPage(
                             onHighlight = ping,
                             onEarn = ping,
                         )
-                        PackTab.BOARD -> BoardList(scale, ready, friends, selfXp, selfRank, ping, snap.title, snap.cards.size, packId)
+                        PackTab.BOARD -> BoardList(scale, ready, friends, selfXp, selfRank, ping, snap.title, snap.cards.size, packId, nestedScroll = true)
                     }
-                    LearnBar(scale, onStart = startPointPick, onAdd = { knowledge = true })
                 }
+                Column(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(pageBg, pageBg.copy(alpha = 0f))))
+                        .onGloballyPositioned { coords ->
+                            navBottomInRoot = coords.positionInRoot().y + coords.size.height
+                        },
+                ) {
+                    DetailNav(scale, tab, onLeave, ping, stickyTitle = if (stickyTitle) snap.title else null)
+                    if (stickyTabs) {
+                        StickyCapsuleTabs(scale, tab) { tab = it }
+                    }
+                }
+                LearnBar(scale, onStart = startPointPick, onAdd = { knowledge = true })
             }
         }
         if (knowledge) {
@@ -431,13 +466,25 @@ internal fun PackPage(
 }
 
 @Composable
-private fun DetailNav(scale: Float, tab: PackTab, onBack: () -> Unit, onClosed: () -> Unit) {
+private fun DetailNav(scale: Float, tab: PackTab, onBack: () -> Unit, onClosed: () -> Unit, stickyTitle: String? = null) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = d(15.17f, scale), vertical = d(4f, scale)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NavCircle(scale, Glyph.Back, onBack)
-        Spacer(Modifier.weight(1f))
+        if (!stickyTitle.isNullOrBlank()) {
+            Text(
+                stickyTitle,
+                color = titleInk,
+                fontFamily = semi,
+                fontSize = (16f * scale).sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = d(8f, scale)),
+            )
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(d(6.2f, scale))) {
             NavCircle(scale, Glyph.Share, onClosed)
             if (tab == PackTab.MATERIALS) NavCircle(scale, Glyph.Search, onClosed)
@@ -463,9 +510,9 @@ private fun NavCircle(scale: Float, glyph: Glyph, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DetailTitle(scale: Float, title: String) {
+private fun DetailTitle(scale: Float, title: String, modifier: Modifier = Modifier) {
     Row(
-        Modifier.fillMaxWidth().padding(start = d(16f, scale), end = d(16f, scale), top = d(28f, scale)),
+        modifier.fillMaxWidth().padding(start = d(16f, scale), end = d(16f, scale), top = d(28f, scale)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DetailImage("chip", Modifier.size(d(26.93f, scale), d(26.62f, scale)).clip(RoundedCornerShape(d(6f, scale))))
@@ -505,13 +552,13 @@ private fun OwnerChip(scale: Float) {
 }
 
 @Composable
-private fun DetailTabs(scale: Float, selected: PackTab, onSelect: (PackTab) -> Unit) {
+private fun DetailTabs(scale: Float, selected: PackTab, modifier: Modifier = Modifier, onSelect: (PackTab) -> Unit) {
     val tabs = listOf(
         PackTab.PATH to PackPageLogic.TAB_PATH,
         PackTab.MATERIALS to PackPageLogic.TAB_MATERIALS,
         PackTab.BOARD to PackPageLogic.TAB_BOARD,
     )
-    Column(Modifier.padding(top = d(22f, scale))) {
+    Column(modifier.padding(top = d(22f, scale))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = d(16f, scale))) {
             tabs.forEach { (kind, label) ->
                 val on = kind == selected
@@ -531,6 +578,38 @@ private fun DetailTabs(scale: Float, selected: PackTab, onSelect: (PackTab) -> U
                 .height(d(0.62f, scale))
                 .background(hairline),
         )
+    }
+}
+
+@Composable
+private fun StickyCapsuleTabs(scale: Float, selected: PackTab, onSelect: (PackTab) -> Unit) {
+    val tabs = listOf(
+        PackTab.PATH to PackPageLogic.TAB_PATH,
+        PackTab.MATERIALS to PackPageLogic.TAB_MATERIALS,
+        PackTab.BOARD to PackPageLogic.TAB_BOARD,
+    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = d(16f, scale), vertical = d(8f, scale)),
+        horizontalArrangement = Arrangement.spacedBy(d(8f, scale)),
+    ) {
+        tabs.forEach { (kind, label) ->
+            val on = kind == selected
+            Text(
+                label,
+                color = if (on) Color.White else titleInk,
+                fontFamily = semi,
+                fontSize = (13f * scale).sp,
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (on) Color(0xFF1C1F33) else Color.White)
+                    .border(d(1f, scale), if (on) Color(0xFF1C1F33) else titleInk, RoundedCornerShape(999.dp))
+                    .clickable { onSelect(kind) }
+                    .padding(horizontal = d(14f, scale), vertical = d(8f, scale)),
+            )
+        }
     }
 }
 
@@ -677,12 +756,13 @@ private fun MaterialsList(
     onCards: () -> Unit,
     onHighlight: () -> Unit,
     onEarn: () -> Unit,
+    nestedScroll: Boolean = false,
 ) {
+    val base = Modifier
+        .fillMaxWidth()
+        .padding(start = d(16f, scale), end = d(16f, scale), top = d(16f, scale), bottom = if (nestedScroll) d(24f, scale) else d(128f, scale))
     Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(start = d(16f, scale), end = d(16f, scale), top = d(16f, scale), bottom = d(128f, scale)),
+        (if (nestedScroll) base else base.fillMaxSize().verticalScroll(rememberScrollState())),
         verticalArrangement = Arrangement.spacedBy(d(14f, scale)),
     ) {
         EarnCard(scale, onEarn)
@@ -857,13 +937,14 @@ private fun BoardList(
     packTitle: String,
     cardCount: Int,
     packId: String,
+    nestedScroll: Boolean = false,
 ) {
     val showEmpty = ready && friends.isEmpty()
+    val base = Modifier
+        .fillMaxWidth()
+        .padding(start = d(16f, scale), end = d(16f, scale), top = d(16f, scale), bottom = if (nestedScroll) d(24f, scale) else d(128f, scale))
     Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(start = d(16f, scale), end = d(16f, scale), top = d(16f, scale), bottom = d(128f, scale)),
+        (if (nestedScroll) base else base.fillMaxSize().verticalScroll(rememberScrollState())),
         verticalArrangement = Arrangement.spacedBy(d(12f, scale)),
     ) {
         LiveCard(scale, onClosed)

@@ -87,13 +87,13 @@ internal data class DemoDeck(
     val badges: List<String> = emptyList(),
 )
 
-private fun deckOf(pack: CatalogPack) = DemoDeck(
+private fun deckOf(pack: CatalogPack, progressByPack: Map<String, Int> = emptyMap()) = DemoDeck(
     pack.title,
     ShellRules.sheetCount(pack.card_count),
     examPointLabel(pack.exam_point_count),
     ShellRules.barColor(pack.color),
     pack.pack_id,
-    0,
+    progressByPack[pack.pack_id] ?: 0,
     pack.badges.orEmpty(),
 )
 
@@ -158,12 +158,14 @@ internal fun PackHomePage(
                     remote.official(accessToken),
                 )
             }
+            val progressLoad = withContext(Dispatchers.IO) { remote.studyProgress(accessToken) }
+            val progressByPack = if (progressLoad.ok) progressLoad.value.orEmpty() else emptyMap()
             val filterLoad = withContext(Dispatchers.IO) { remote.filters(accessToken) }
-            if (loaded.first.ok) mine = loaded.first.value.orEmpty().map(::deckOf)
+            if (loaded.first.ok) mine = loaded.first.value.orEmpty().map { deckOf(it, progressByPack) }
             else relayFailure(loaded.first.code, loaded.first.message, onAuthExpired) { flash(it)}
-            if (loaded.second.ok) publicRows = loaded.second.value.orEmpty().map(::deckOf)
+            if (loaded.second.ok) publicRows = loaded.second.value.orEmpty().map { deckOf(it, progressByPack) }
             else relayFailure(loaded.second.code, loaded.second.message, onAuthExpired) { flash(it)}
-            if (loaded.third.ok) officialRows = loaded.third.value.orEmpty().map(::deckOf)
+            if (loaded.third.ok) officialRows = loaded.third.value.orEmpty().map { deckOf(it, progressByPack) }
             else relayFailure(loaded.third.code, loaded.third.message, onAuthExpired) { flash(it)}
             if (filterLoad.ok) filters = filterLoad.value
             else if (filterLoad.code == "AUTH_EXPIRED") onAuthExpired(filterLoad.message.ifBlank { "登录已失效" })

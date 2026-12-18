@@ -10,10 +10,18 @@ struct DemoDeck: Identifiable {
     let bar: Color
     let packId: String?
     let badges: [String]
+    let progressPercent: Int
 }
 
-private func deckOf(_ pack: CatalogPack) -> DemoDeck {
-    DemoDeck(title: pack.title, sheets: ShellRules.sheetCount(pack.card_count), bar: ShellRules.barColor(pack.color), packId: pack.pack_id, badges: pack.badges ?? [])
+private func deckOf(_ pack: CatalogPack, progressByPack: [String: Int] = [:]) -> DemoDeck {
+    DemoDeck(
+        title: pack.title,
+        sheets: ShellRules.sheetCount(pack.card_count),
+        bar: ShellRules.barColor(pack.color),
+        packId: pack.pack_id,
+        badges: pack.badges ?? [],
+        progressPercent: progressByPack[pack.pack_id] ?? 0
+    )
 }
 private let packPlusRows = [
     (ShellCopy.cardCreate, ShellCopy.cardCreateSub),
@@ -118,10 +126,12 @@ struct PackHomePage: View {
         let mine = await ShellRemote.mine(bearer: accessToken)
         let publicList = await ShellRemote.publicCatalog(bearer: accessToken, levelId: levelId, subjectId: subjectId, schoolId: schoolId)
         let official = await ShellRemote.official(bearer: accessToken)
+        let progressLoad = await ShellRemote.studyProgress(bearer: accessToken)
+        let progressByPack = progressLoad.ok ? (progressLoad.value ?? [:]) : [:]
         let filterLoad = await ShellRemote.filters(bearer: accessToken)
-        if mine.ok { loadedMine = (mine.value ?? []).map(deckOf) } else { raise(mine.message)}
-        if publicList.ok { publicRows = (publicList.value ?? []).map(deckOf) } else { raise(publicList.message)}
-        if official.ok { officialRows = (official.value ?? []).map(deckOf) } else { raise(official.message)}
+        if mine.ok { loadedMine = (mine.value ?? []).map { deckOf($0, progressByPack: progressByPack) } } else { raise(mine.message)}
+        if publicList.ok { publicRows = (publicList.value ?? []).map { deckOf($0, progressByPack: progressByPack) } } else { raise(publicList.message)}
+        if official.ok { officialRows = (official.value ?? []).map { deckOf($0, progressByPack: progressByPack) } } else { raise(official.message)}
         if filterLoad.ok { filters = filterLoad.value }
         // 只缓存默认筛选（无筛选）下的列表：切 tab 回来筛选条件会重置为默认，避免先闪出筛选后的旧列表。
         if levelId.isEmpty && subjectId.isEmpty && schoolId.isEmpty {
@@ -192,7 +202,7 @@ struct PackHomePage: View {
             meta: deck.sheets,
             accent: deck.bar,
             scale: PublicScale.of(tabContentWidth),
-            progressPercent: 0,
+            progressPercent: deck.progressPercent,
             onOpen: {
                 if ShellRules.canOpenPack(deck.packId), let id = deck.packId { onOpenPack(id) }
             },

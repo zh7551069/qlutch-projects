@@ -145,6 +145,18 @@ internal object PracticeRemote {
     }
 
     /** 带登录会话：bearer 换成当前有效 access token；401 AUTH_EXPIRED 时用 refresh_token 刷新并重试一次。 */
+    data class EconomyWallet(val coins: Long, val xpTotal: Long)
+
+    /** GET /v1/economy/wallet — 用户累计金币与经验（非本场）。 */
+    fun wallet(accessToken: String): PracticeResult<EconomyWallet> {
+        val call = request("GET", "/v1/economy/wallet", null, accessToken, null)
+        if (call.status != 200) return PracticeResult.Failed(message(call.text), errorCode(call.text))
+        return runCatching {
+            val root = JSONObject(call.text)
+            PracticeResult.Ready(EconomyWallet(root.getLong("coins"), root.getLong("xp_total")))
+        }.getOrElse { PracticeResult.Failed(message(call.text)) }
+    }
+
     private fun request(method: String, path: String, body: String?, bearer: String, idempotencyKey: String?): PracticeHttp {
         val effective = cn.com.qlutch.app.AuthSession.bearerFor(bearer)
         val first = once(method, path, body, effective, idempotencyKey)

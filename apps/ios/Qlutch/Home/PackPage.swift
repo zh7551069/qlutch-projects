@@ -105,10 +105,9 @@ enum PackPageLogic {
     /// Current wins over the ring and the check. Half-cleared and dusty nodes
     /// that are not current use the ring. Unlearned stays the muted sprout.
     static func pathFace(_ crystal: String?, current: Bool) -> PathFace {
-        if current { return .sprout }
+        // 验收：进行中与待开始都用立体进度环；mastered 仍为完成勾。current 另驱动波纹。
         if crystal == "mastered" { return .done }
-        if crystal == "half_cleared" || crystal == "dusty" { return .progress }
-        return .sproutMuted
+        return .progress
     }
 
     /// Highest tier that does not exceed the server percent. Missing stays on the 0 tier.
@@ -174,6 +173,8 @@ struct PackPage: View {
     var onPointPickBack: (() -> Void)? = nil
 
     @State private var tab = PackTab.path
+    @State private var stickyTitleVisible = false
+    @State private var stickyTabsVisible = false
     @State private var importing = false
     @State private var knowledge = false
     @State private var sheetPacks: [KnownPack] = []
@@ -335,35 +336,83 @@ struct PackPage: View {
         let imports = snap.materials.filter { $0.source != PackPageLogic.noteSource }
         let friends = snap.board.filter { !$0.is_self }
         let selfRow = snap.board.first { $0.is_self }
-        return VStack(spacing: 0) {
-            nav(scale)
-            titleRow(scale)
-            if snap.owned { ownerChip(scale) }
-            tabs(scale)
-            ZStack(alignment: .bottom) {
-                Group {
-                    switch tab {
-                    case .path: pathList(scale, points)
-                    case .materials: materialsList(scale, notes, imports)
-                    case .board: boardList(scale, friends, selfRow)
+        let pageColor = Color(red: 249/255, green: 250/255, blue: 252/255)
+        return ZStack(alignment: .bottom) {
+            ScrollView {
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: px(48, scale))
+                    titleRow(scale)
+                        .background(GeometryReader { geo in
+                            Color.clear.preference(key: PackTitleBottomKey.self, value: geo.frame(in: .named("packDetail")).maxY)
+                        })
+                    if snap.owned { ownerChip(scale) }
+                    tabs(scale)
+                        .background(GeometryReader { geo in
+                            Color.clear.preference(key: PackTabsBottomKey.self, value: geo.frame(in: .named("packDetail")).maxY)
+                        })
+                    Group {
+                        switch tab {
+                        case .path: pathList(scale, points)
+                        case .materials: materialsList(scale, notes, imports)
+                        case .board: boardList(scale, friends, selfRow)
+                        }
                     }
+                    Color.clear.frame(height: px(104, scale))
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                learnBar(scale)
             }
+            .coordinateSpace(name: "packDetail")
+            .onPreferenceChange(PackTitleBottomKey.self) { stickyTitleVisible = $0 < px(48, scale) + 1 }
+            .onPreferenceChange(PackTabsBottomKey.self) { stickyTabsVisible = $0 < px(48, scale) + 1 }
+            VStack(spacing: 0) {
+                nav(scale, stickyTitle: stickyTitleVisible ? snap.title : nil)
+                    .background(LinearGradient(colors: [pageColor, pageColor.opacity(0)], startPoint: .top, endPoint: .bottom))
+                if stickyTabsVisible { stickyCapsuleTabs(scale) }
+                Spacer(minLength: 0)
+            }
+            learnBar(scale)
         }
     }
 
-    private func nav(_ scale: CGFloat) -> some View {
+    private func nav(_ scale: CGFloat, stickyTitle: String? = nil) -> some View {
         HStack(spacing: px(6.2, scale)) {
             navCircle(scale, .back, onLeave)
-            Spacer()
+            if let stickyTitle, !stickyTitle.isEmpty {
+                Text(stickyTitle)
+                    .font(qlutchFont("NotoSansSC-SemiBold", px(16, scale)))
+                    .foregroundStyle(titleInk)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, px(8, scale))
+            } else {
+                Spacer()
+            }
             navCircle(scale, .share) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) }
             if tab == .materials { navCircle(scale, .search) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) } }
             navCircle(scale, .more) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) }
         }
         .padding(.horizontal, px(15.17, scale))
         .padding(.vertical, px(4, scale))
+    }
+
+    private func stickyCapsuleTabs(_ scale: CGFloat) -> some View {
+        HStack(spacing: px(8, scale)) {
+            ForEach(PackTab.allCases, id: \.self) { item in
+                let on = item == tab
+                Button { tab = item } label: {
+                    Text(item.rawValue)
+                        .font(qlutchFont("NotoSansSC-SemiBold", px(13, scale)))
+                        .foregroundStyle(on ? Color.white : titleInk)
+                        .padding(.horizontal, px(14, scale))
+                        .padding(.vertical, px(8, scale))
+                        .background(on ? Color(red: 28/255, green: 31/255, blue: 51/255) : Color.white, in: Capsule())
+                        .overlay(Capsule().stroke(on ? Color(red: 28/255, green: 31/255, blue: 51/255) : titleInk, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, px(16, scale))
+        .padding(.vertical, px(8, scale))
     }
 
     private func navCircle(_ scale: CGFloat, _ kind: Glyph, _ action: @escaping () -> Void) -> some View {
@@ -1017,4 +1066,14 @@ private func loadPack(accessToken: String, packId: String) async -> PackSnapshot
     let cards = (try? await api.listKnowledgePackPracticeCards(pack_id: packId, bearer: token))?.body.items ?? []
     let board = (try? await api.getKnowledgePackLeaderboard(pack_id: packId, bearer: token))?.body.items ?? []
     return PackSnapshot(title: detail.body.title, owned: true, nodes: nodes, materials: materials, cards: cards, board: board, missing: false)
+}
+
+private struct PackTitleBottomKey: PreferenceKey {
+    static let defaultValue: CGFloat = .greatestFiniteMagnitude
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+private struct PackTabsBottomKey: PreferenceKey {
+    static let defaultValue: CGFloat = .greatestFiniteMagnitude
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }

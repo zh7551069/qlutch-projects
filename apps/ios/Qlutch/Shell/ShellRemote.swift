@@ -48,6 +48,24 @@ enum ShellRemote {
         }
     }
 
+    /// pack_id → progress_percent，口径同首页我的卡组（GET /v1/home study_continue）。
+    static func studyProgress(bearer: String) async -> ShellLoad<[String: Int]> {
+        let bearer = await AuthSession.shared.validBearer(bearer)
+        do {
+            let response = try await QlutchClient(baseURL: ApiConfig.baseURL).getHome(bearer: bearer)
+            if response.statusCode == 200 {
+                var map: [String: Int] = [:]
+                for item in response.body.study_continue.items {
+                    map[item.pack_id] = min(100, max(0, item.progress_percent))
+                }
+                return ShellLoad(value: map, ok: true)
+            }
+            return ShellLoad(message: "服务暂时不可用")
+        } catch {
+            return ShellLoad(message: "服务暂时不可用")
+        }
+    }
+
     static func coins(bearer: String) async -> ShellLoad<Int> {
         let bearer = await AuthSession.shared.validBearer(bearer)
         do {

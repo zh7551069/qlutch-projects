@@ -482,7 +482,8 @@ struct PracticeFlow: View {
     @State private var yellowHearts = 0
     @State private var blueHearts = 0
     @State private var focusLeft = 0
-    @State private var xpDelta = 0
+    @State private var xpTotal = 0
+    @State private var coinsTotal = 0
     @State private var result: PracticeSessionResult?
     @State private var solutionText = ""
     @State private var solutionCard = ""
@@ -565,6 +566,7 @@ struct PracticeFlow: View {
             PracticeSound.ensure()
             icons = PracticeIconBag.load()
             await boot()
+            await loadWallet()
         }
         .task(id: phase) { await animate() }
         .task(id: "\(phase)-\(ticking)") { await tickElapsed() }
@@ -586,13 +588,34 @@ struct PracticeFlow: View {
         frames = PracticeFrames.load()
     }
 
+    private func loadWallet() async {
+        let bearer = await AuthSession.shared.validBearer(accessToken)
+        var request = URLRequest(url: ApiConfig.baseURL.appendingPathComponent("v1/economy/wallet"))
+        request.httpMethod = "GET"
+        request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+                  let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+            if let coins = json["coins"] as? Int { coinsTotal = coins }
+            else if let coins = json["coins"] as? NSNumber { coinsTotal = coins.intValue }
+            if let xp = json["xp_total"] as? Int { xpTotal = xp }
+            else if let xp = json["xp_total"] as? NSNumber { xpTotal = xp.intValue }
+        } catch {
+            // keep previous totals
+        }
+    }
+
     private func syncTop(_ live: PracticeSession, answer: PracticeAnswerResponse? = nil) {
         hintLeft = answer?.hint_remaining_today ?? live.hint_remaining_today
         focusLeft = answer?.focus_remaining ?? live.focus_remaining
         yellowHearts = answer?.yellow_heart_count ?? live.yellow_heart_count ?? 0
         blueHearts = answer?.blue_heart_inventory ?? live.blue_heart_inventory ?? 0
-        xpDelta = answer?.experience_delta ?? 0
         solutionLeft = live.solution_remaining_today
+        if let answer {
+            xpTotal = answer.xp_total ?? answer.experience
+            if let wallet = answer.wallet { coinsTotal = wallet.coins }
+        }
     }
 
     private func applyGate(_ card: PracticeSessionCard) {
@@ -782,8 +805,8 @@ struct PracticeFlow: View {
                     if blueHearts > 0 { topStat(icons.blueHeart, "\(blueHearts)", scale) }
                     if yellowHearts > 0 { topStat(icons.yellowHeart, "\(yellowHearts)", scale) }
                     Spacer()
-                    Text(xpDelta >= 0 ? "+\(xpDelta)" : "\(xpDelta)").font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
-                    Text(PracticeRules.experience).font(qlutchFont("NotoSansSC-Regular", 13 * scale))
+                    topStat(icons.coin, "\(coinsTotal)", scale)
+                    topStat(icons.xp, "\(xpTotal)", scale)
                 }
                 .padding(.horizontal, 24 * scale)
                 ScrollView {
@@ -958,85 +981,105 @@ struct PracticeFlow: View {
     }
 
     private func resultPage(scale: CGFloat) -> some View {
-        // 继续按钮固定在屏幕底部（不随滚动），上方内容在它上面滚动。
-        VStack(spacing: 0) {
-        ScrollView {
-        VStack(spacing: 12 * scale) {
-            Spacer().frame(height: 36 * scale)
-            HStack(alignment: .bottom, spacing: 4 * scale) {
-                Text("答题").font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(Color(red: 108/255, green: 92/255, blue: 231/255))
-                Text("完成").font(qlutchFont("NotoSansSC-SemiBold", 34 * scale)).foregroundStyle(Color(red: 108/255, green: 92/255, blue: 231/255))
-            }
-            HStack(spacing: 8 * scale) {
-                Text("+\(result?.experience ?? 0) 经验").font(qlutchFont("NotoSansSC-Bold", 12 * scale))
-                    .foregroundStyle(Color(red: 108/255, green: 92/255, blue: 231/255))
-                    .padding(.horizontal, 10 * scale).padding(.vertical, 6 * scale)
-                    .background(Color(red: 236/255, green: 233/255, blue: 1), in: Capsule())
-                Text("+\(result?.coins_earned ?? 0) 金币").font(qlutchFont("NotoSansSC-Bold", 12 * scale))
-                    .padding(.horizontal, 10 * scale).padding(.vertical, 6 * scale)
-                    .background(Color(red: 1, green: 246/255, blue: 217/255), in: Capsule())
+        let titleInk = Color(red: 28/255, green: 31/255, blue: 51/255)
+        let page = Color(red: 249/255, green: 250/255, blue: 252/255)
+        return ZStack(alignment: .bottom) {
+            ScrollView {
+                VStack(spacing: 12 * scale) {
+                    Color.clear.frame(height: 48 * scale)
+                    VStack(spacing: 2 * scale) {
+                        Text("答题").font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(titleInk)
+                        Text("完成").font(qlutchFont("NotoSansSC-SemiBold", 34 * scale)).foregroundStyle(titleInk)
+                    }
+                    HStack(spacing: 8 * scale) {
+                        resultRewardChip(icons.xp, "+\(result?.experience ?? 0)", Color(red: 236/255, green: 233/255, blue: 1), Color(red: 108/255, green: 92/255, blue: 231/255), scale)
+                        resultRewardChip(icons.coin, "+\(result?.coins_earned ?? 0)", Color(red: 1, green: 246/255, blue: 217/255), titleInk, scale)
+                    }
+                    VStack(spacing: 10 * scale) {
+                        Text(nodeTitle.isEmpty ? "知识点" : nodeTitle)
+                            .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(titleInk)
+                        ResultAccuracyRingView(
+                            size: 157 * scale,
+                            coinsEarned: result?.coins_earned ?? 0,
+                            totalCount: result?.total_count ?? 0,
+                            passed: PracticeRules.knowledgePointPassed(result?.crystal_state),
+                            reduceMotion: reduceMotion,
+                            onStartSuccessCelebration: { celebrateIfPassed(result) }
+                        )
+                        Text("知识点尽入脑海").font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                        if result?.check_in_feedback == true {
+                            Text("今日打卡奖励已发放").foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
+                        }
+                        ActionButton(type: .Secondary, label: "来一轮艰难模式", scale: scale, heightPx: 48, action: { TopToastCenter.shared.showCapsule("即将开放") })
+                        ActionButton(type: .Secondary, label: "来一轮竞速模式", scale: scale, heightPx: 48, action: { TopToastCenter.shared.showCapsule("即将开放") })
+                    }
+                    .padding(18 * scale)
+                    .frame(maxWidth: .infinity)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 22 * scale))
+                    if !answeredRows.isEmpty {
+                        Text("已作答").font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(titleInk).frame(maxWidth: .infinity, alignment: .leading)
+                        ForEach(answeredRows) { row in
+                            VStack(alignment: .leading, spacing: 6 * scale) {
+                                Text(row.stem).font(qlutchFont("NotoSansSC-Medium", 15 * scale)).foregroundStyle(Color(red: 45/255, green: 49/255, blue: 84/255))
+                                if !row.answerText.isEmpty {
+                                    Text(row.answerText).font(qlutchFont("NotoSansSC-Regular", 14 * scale)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 140/255))
+                                }
+                                ActionButton(type: .Secondary, label: "讲解", scale: scale, heightPx: 40, action: { Task { await openSolutionFromResult(row) } }) {
+                                    if let img = icons.explain {
+                                        Image(uiImage: img).resizable().scaledToFit()
+                                    }
+                                }
+                            }
+                            .padding(.horizontal, 12 * scale).padding(.vertical, 14 * scale)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(.white, in: RoundedRectangle(cornerRadius: 20 * scale))
+                            .overlay(RoundedRectangle(cornerRadius: 20 * scale).stroke(Color(red: 232/255, green: 234/255, blue: 244/255), lineWidth: 1))
+                        }
+                    }
+                    Color.clear.frame(height: 140 * scale)
+                }
+                .padding(.horizontal, 24 * scale)
             }
             VStack(spacing: 10 * scale) {
-                Text(nodeTitle.isEmpty ? "知识点" : nodeTitle)
-                    .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
-                ResultAccuracyRingView(
-                    size: 128 * scale,
-                    coinsEarned: result?.coins_earned ?? 0,
-                    totalCount: result?.total_count ?? 0,
-                    passed: PracticeRules.knowledgePointPassed(result?.crystal_state),
-                    reduceMotion: reduceMotion,
-                    onStartSuccessCelebration: { celebrateIfPassed(result) }
-                )
-                Text("知识点尽入脑海").font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
-                if result?.check_in_feedback == true {
-                    Text("今日打卡奖励已发放").foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
-                }
-                resultModeRow("来一轮艰难模式", scale: scale)
-                resultModeRow("来一轮竞速模式", scale: scale)
+                ActionButton(type: .Secondary, label: "用这套卡组挑战好友", scale: scale, heightPx: 50, action: { TopToastCenter.shared.showCapsule("即将开放") })
+                ActionButton(type: .Primary, label: PracticeRules.continueTitle, scale: scale, heightPx: 50, action: onLeave)
             }
-            .padding(18 * scale)
+            .padding(.horizontal, 24 * scale)
+            .padding(.top, 24 * scale)
+            .padding(.bottom, 16 * scale)
             .frame(maxWidth: .infinity)
-            .background(.white, in: RoundedRectangle(cornerRadius: 22 * scale))
-            if !answeredRows.isEmpty {
-                Text("已作答").font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255)).frame(maxWidth: .infinity, alignment: .leading)
-                ForEach(answeredRows) { row in
-                    VStack(alignment: .leading, spacing: 6 * scale) {
-                        Text(row.stem).font(qlutchFont("NotoSansSC-Medium", 15 * scale)).foregroundStyle(Color(red: 45/255, green: 49/255, blue: 84/255))
-                        if !row.answerText.isEmpty {
-                            Text(row.answerText).font(qlutchFont("NotoSansSC-Regular", 14 * scale)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 140/255))
-                        }
-                        Button("讲解") { Task { await openSolutionFromResult(row) } }
-                            .font(qlutchFont("NotoSansSC-Bold", 15 * scale))
-                            .foregroundStyle(Color(red: 108/255, green: 92/255, blue: 231/255))
-                            .frame(maxWidth: .infinity).frame(height: 40 * scale)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 20 * scale))
-                            .overlay(RoundedRectangle(cornerRadius: 20 * scale).stroke(Color(red: 214/255, green: 216/255, blue: 232/255), lineWidth: 1))
+            .background(LinearGradient(colors: [page.opacity(0), page, page], startPoint: .top, endPoint: .bottom))
+            VStack {
+                HStack {
+                    Button(action: onLeave) {
+                        Text("×").font(qlutchFont("NotoSansSC-SemiBold", 22 * scale))
+                            .frame(width: 36 * scale, height: 36 * scale)
+                            .background(.white, in: Circle())
                     }
-                    .padding(.horizontal, 12 * scale)
-                    .padding(.vertical, 14 * scale)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 20 * scale))
-                    .overlay(RoundedRectangle(cornerRadius: 20 * scale).stroke(Color(red: 232/255, green: 234/255, blue: 244/255), lineWidth: 1))
+                    .padding(.leading, 16 * scale)
+                    Spacer()
                 }
+                .frame(height: 48 * scale)
+                Spacer(minLength: 0)
             }
-            Button("用这套卡组挑战好友") { TopToastCenter.shared.showCapsule(PracticeRules.comingSoon) }
-                .font(qlutchFont("NotoSansSC-Regular", 13 * scale))
-                .foregroundStyle(Color(red: 91/255, green: 33/255, blue: 182/255))
-                .frame(maxWidth: .infinity).frame(height: 44 * scale)
-                .background(.white, in: RoundedRectangle(cornerRadius: 14 * scale))
-                .overlay(RoundedRectangle(cornerRadius: 14 * scale).stroke(Color(red: 224/255, green: 229/255, blue: 242/255), lineWidth: 1))
-            Spacer().frame(height: 12 * scale)
-        }.padding(.horizontal, 24 * scale)
+            .allowsHitTesting(true)
         }
-            PrimaryButton(label: PracticeRules.continueTitle, fill: QlutchTone.ink, action: onLeave)
-                .padding(.horizontal, 24 * scale)
-                .padding(.top, 12 * scale)
-                .padding(.bottom, 16 * scale)
-        }
+        .background(page)
         .task(id: result?.check_in_feedback) {
-            // 答题完成即打卡：服务端确认 check_in_feedback 后累计本地连胜（顶部芯片火焰两态的数据源）。
             if result?.check_in_feedback == true { SavedStreak.mark(accessToken: accessToken) }
         }
+    }
+
+    @ViewBuilder
+    private func resultRewardChip(_ icon: UIImage?, _ label: String, _ bg: Color, _ fg: Color, _ scale: CGFloat) -> some View {
+        HStack(spacing: 4 * scale) {
+            if let icon {
+                Image(uiImage: icon).resizable().scaledToFit().frame(width: 18 * scale, height: 18 * scale)
+            }
+            Text(label).font(qlutchFont("NotoSansSC-SemiBold", 12 * scale)).foregroundStyle(fg)
+        }
+        .padding(.horizontal, 10 * scale).padding(.vertical, 6 * scale)
+        .background(bg, in: Capsule())
     }
 
     private func resultModeRow(_ title: String, scale: CGFloat) -> some View {
@@ -1089,7 +1132,8 @@ struct PracticeFlow: View {
                 topStat(icons.redHeart, "\(focusLeft)", scale)
                 topStat(icons.blueHeart, "\(blueHearts)", scale)
                 Spacer()
-                Text("\(xpDelta >= 0 ? "+\(xpDelta)" : "\(xpDelta)") \(PracticeRules.experience)")
+                topStat(icons.coin, "\(coinsTotal)", scale)
+                topStat(icons.xp, "\(xpTotal)", scale)
                     .font(qlutchFont("NotoSansSC-SemiBold", 12 * scale))
                     .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                     .padding(.horizontal, 10 * scale).padding(.vertical, 6 * scale)
@@ -1740,9 +1784,9 @@ struct PracticeFlow: View {
                 shownProgress = target
             }
             guard passed else { return }
-            // 辉 2026-12-18：旋转速度加快一倍（每段 1000ms → 500ms）；彩纸在环透明度到 0 时开播。
+            // 辉 2026-12-18：旋转速度加快一倍（每段 500ms → 250ms）；彩纸在环透明度到 0 时开播。
             let steps = 30
-            let rotateStepNs: UInt64 = 500_000_000 / UInt64(steps)
+            let rotateStepNs: UInt64 = 250_000_000 / UInt64(steps)
             for step in 1...steps {
                 try? await Task.sleep(nanoseconds: rotateStepNs)
                 if Task.isCancelled { return }
@@ -1801,6 +1845,8 @@ private struct PracticeIconBag {
     var explain: UIImage?
     var askFriend: UIImage?
     var fox: UIImage?
+    var coin: UIImage?
+    var xp: UIImage?
 
     static func load() -> PracticeIconBag {
         func one(_ name: String) -> UIImage? {
@@ -1809,7 +1855,8 @@ private struct PracticeIconBag {
         }
         return PracticeIconBag(
             key: one("key"), redHeart: one("red-heart"), blueHeart: one("blue-heart"), yellowHeart: one("yellow-heart"),
-            answer: one("answer"), explain: one("explain"), askFriend: one("ask-friend"), fox: one("fox")
+            answer: one("answer"), explain: one("explain"), askFriend: one("ask-friend"), fox: one("fox"),
+            coin: one("coin-clean"), xp: one("xp-badge")
         )
     }
 }
