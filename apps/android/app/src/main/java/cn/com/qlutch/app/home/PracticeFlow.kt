@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -118,6 +119,7 @@ private val wrongBg = Color(0xFFFFE8E8)
 private val optionBg = Color(0xFFF3F1FA)
 private val loadBg = Color(0xFFF2F5F7)
 private val semi = FontFamily(Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold))
+private val extrabold = FontFamily(Font(R.font.noto_sans_sc_extrabold, FontWeight.ExtraBold))
 private val medium = FontFamily(Font(R.font.noto_sans_sc_medium, FontWeight.Medium))
 private val regular = FontFamily(Font(R.font.noto_sans_sc_regular))
 private val greenNew = Color(0xFF00BFA6)
@@ -158,7 +160,8 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     var yellowHearts by remember { mutableIntStateOf((opened.yellow_heart_count ?: 0L).toInt()) }
     var blueHearts by remember { mutableIntStateOf((opened.blue_heart_inventory ?: 0L).toInt()) }
     var focusLeft by remember { mutableIntStateOf(opened.focus_remaining.toInt()) }
-    var xpDeltaChip by remember { mutableIntStateOf(0) }
+    var xpTotalChip by remember { mutableIntStateOf(0) }
+    var coinsChip by remember { mutableIntStateOf(0) }
     var result by remember { mutableStateOf<PracticeSessionResult?>(null) }
     var solutionText by remember { mutableStateOf("") }
     var solutionCard by remember { mutableStateOf("") }
@@ -173,6 +176,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     var cardFlipTick by remember { mutableIntStateOf(0) }
     var coverUnder by remember { mutableStateOf<PracticeCoverSnap?>(null) }
     var lastXpDelta by remember { mutableIntStateOf(0) }
+    var sessionXpEarned by remember { mutableIntStateOf(opened.experience.toInt()) }
     var lastCoinsDelta by remember { mutableIntStateOf(0) }
     var lastStreakDayCount by remember { mutableStateOf<Int?>(null) }
     var motion by remember { mutableStateOf<PracticeMotionKind?>(null) }
@@ -212,7 +216,12 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
         focusLeft = (answer?.focus_remaining ?: live.focus_remaining).toInt()
         yellowHearts = (answer?.yellow_heart_count ?: live.yellow_heart_count ?: 0L).toInt()
         blueHearts = (answer?.blue_heart_inventory ?: live.blue_heart_inventory ?: 0L).toInt()
-        xpDeltaChip = (answer?.experience_delta ?: 0L).toInt()
+        // 顶栏显示用户累计：优先答题回包 experience/xp_total 与 wallet.coins；勿用 experience_delta（翻题会归零）。
+        if (answer != null) {
+            val xp = answer.xp_total ?: answer.experience
+            xpTotalChip = xp.toInt()
+            answer.wallet?.let { coinsChip = it.coins.toInt() }
+        }
     }
 
     fun runAfterReward(block: () -> Unit) {
@@ -252,6 +261,13 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     }
 
     LaunchedEffect(Unit) { PracticeSound.ensure(context) }
+    LaunchedEffect(accessToken) {
+        val loaded = withContext(Dispatchers.IO) { PracticeRemote.wallet(accessToken) }
+        if (loaded is PracticeResult.Ready) {
+            coinsChip = loaded.value.coins.toInt()
+            xpTotalChip = loaded.value.xpTotal.toInt()
+        }
+    }
     LaunchedEffect(phase, frames) {
         if (phase != PracticePhase.Loading || frames.isEmpty()) return@LaunchedEffect
         while (true) {
@@ -311,7 +327,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                         focusLeft = focusLeft,
                         yellowHearts = yellowHearts,
                         blueHearts = blueHearts,
-                        xpDelta = xpDeltaChip,
+                        coins = coinsChip, xpTotal = xpTotalChip,
                         elapsed = elapsed,
                         icons = icons,
                         showOptions = showOptions || browsing,
@@ -432,6 +448,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 )
                                 elapsed = PracticeRules.mergeActiveElapsed(elapsed, answer.elapsed_ms)
                                 lastXpDelta = answer.experience_delta.toInt()
+                                if (answer.experience_delta > 0L) sessionXpEarned += answer.experience_delta.toInt()
                                 lastCoinsDelta = answer.coins_delta.toInt()
                                 lastStreakDayCount = rewards.streakDayCount ?: answer.streak_day_count?.toInt()
                                 if (local == null) {
@@ -722,10 +739,12 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
             }
             PracticePhase.Result -> ResultPage(
                 result = result,
+                sessionXpEarned = sessionXpEarned,
                 nodeTitle = nodeTitle,
                 answeredRows = answeredRows,
                 accessToken = accessToken,
                 reduceMotion = reduceMotion,
+                icons = icons,
                 onLeave = onLeave,
                 onPendingMode = { TopToastCenter.show("即将开放", TopToastKind.Warning) },
                 onStartSuccessCelebration = { celebrateIfPassed(result) },
@@ -775,7 +794,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                 hintLeft = hintLeft,
                 focusLeft = focusLeft,
                 blueHearts = blueHearts,
-                xpDelta = xpDeltaChip,
+                coins = coinsChip, xpTotal = xpTotalChip,
                 icons = icons,
                 onAsk = { question ->
                     val live = session ?: return@SolutionPage
@@ -1126,7 +1145,8 @@ private fun QuestionPage(
     focusLeft: Int,
     yellowHearts: Int,
     blueHearts: Int,
-    xpDelta: Int,
+    coins: Int,
+    xpTotal: Int,
     elapsed: Long,
     icons: PracticeIcons,
     showOptions: Boolean,
@@ -1215,8 +1235,8 @@ val typeLabel = when {
                 if (blueHearts > 0) TopStat(icons.blueHeart, blueHearts.toString(), d(22f), spx(16f))
                 if (yellowHearts > 0) TopStat(icons.yellowHeart, yellowHearts.toString(), d(22f), spx(16f))
                 Spacer(Modifier.weight(1f))
-                Text(if (xpDelta >= 0) "+$xpDelta" else "$xpDelta", color = ink, fontFamily = semi, fontSize = spx(13f))
-                Text(PracticeRules.EXPERIENCE, color = ink, fontFamily = regular, fontSize = spx(13f))
+                TopStat(icons.coin, coins.toString(), d(22f), spx(16f))
+                TopStat(icons.xp, xpTotal.toString(), d(22f), spx(16f))
             }
             val hinted = !hint.isNullOrBlank()
             Column(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
@@ -1409,127 +1429,128 @@ private fun upsertAnswered(rows: List<AnsweredPracticeRow>, card: PracticeSessio
 @Composable
 private fun ResultPage(
     result: PracticeSessionResult?,
+    sessionXpEarned: Int,
     nodeTitle: String,
     answeredRows: List<AnsweredPracticeRow>,
     accessToken: String,
     reduceMotion: Boolean,
+    icons: PracticeIcons,
     onLeave: () -> Unit,
     onPendingMode: () -> Unit,
     onStartSuccessCelebration: () -> Unit,
     onExplain: (AnsweredPracticeRow) -> Unit,
 ) {
     val context = LocalContext.current
-    // 答题完成即打卡：服务端确认 check_in_feedback 后累计本地连胜（顶部芯片火焰两态的数据源）。
     LaunchedEffect(result?.check_in_feedback) {
         if (result?.check_in_feedback == true) SavedStreak.mark(context, accessToken)
     }
-    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(paper)) {
         val scale = min(maxWidth.value, 430f) / 390f
         fun d(v: Float) = (v * scale).dp
         fun spx(v: Float) = (v * scale).sp
-        // 继续按钮固定在屏幕底部（不随滚动），上方内容在它上面滚动。
-        Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.height(d(36f)))
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(d(4f))) {
-                Text("答题", color = brand, fontFamily = semi, fontSize = spx(14f))
-                Text("完成", color = brand, fontFamily = semi, fontSize = spx(34f))
+        val titleInk = Color(0xFF1C1F33)
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Box(Modifier.fillMaxWidth().height(d(48f))) {
+                CircleButton(onLeave, close = true, size = d(36f), modifier = Modifier.align(Alignment.CenterStart).padding(start = d(16f)))
             }
-            Row(Modifier.padding(top = d(8f)), horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-                Text("+${result?.experience ?: 0} 经验", color = brand, fontFamily = semi, fontSize = spx(12f), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFECE9FF)).padding(horizontal = d(10f), vertical = d(6f)))
-                Text("+${result?.coins_earned ?: 0} 金币", color = ink, fontFamily = semi, fontSize = spx(12f), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFFF6DB)).padding(horizontal = d(10f), vertical = d(6f)))
-            }
-            Spacer(Modifier.height(d(16f)))
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(d(22f))).background(Color.White).padding(d(18f)),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(d(10f)),
-            ) {
-                Text(nodeTitle.ifBlank { "知识点" }, color = ink, fontFamily = semi, fontSize = spx(16f))
-                ResultAccuracyRing(
-                    size = d(128f),
-                    coinsEarned = result?.coins_earned ?: 0L,
-                    totalCount = result?.total_count ?: 0L,
-                    passed = PracticeRules.knowledgePointPassed(result?.crystal_state),
-                    reduceMotion = reduceMotion,
-                    onStartSuccessCelebration = onStartSuccessCelebration,
-                )
-                Text("知识点尽入脑海", color = Color(0xFF5A6082), fontFamily = regular, fontSize = spx(13f))
-                if (result?.check_in_feedback == true) {
-                    Text("今日打卡奖励已发放", color = greenNew, fontFamily = semi, fontSize = spx(13f))
-                }
-                ResultModeRow("来一轮艰难模式", onPendingMode, scale)
-                ResultModeRow("来一轮竞速模式", onPendingMode, scale)
-            }
-            if (answeredRows.isNotEmpty()) {
-                Spacer(Modifier.height(d(16f)))
-                Text("已作答", color = ink, fontFamily = semi, fontSize = spx(14f), modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(d(10f)))
-                Column(verticalArrangement = Arrangement.spacedBy(d(10f)), modifier = Modifier.fillMaxWidth()) {
-                    answeredRows.forEach { row ->
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(d(20f)))
-                                .background(Color.White)
-                                .border(1.dp, Color(0xFFE8EAF4), RoundedCornerShape(d(20f)))
-                                .padding(horizontal = d(12f), vertical = d(14f)),
-                            verticalArrangement = Arrangement.spacedBy(d(6f)),
-                        ) {
-                            Text(row.stem, color = Color(0xFF2D3154), fontFamily = regular, fontSize = spx(15f))
-                            if (row.answerText.isNotBlank()) {
-                                Text(row.answerText, color = Color(0xFF5A608C), fontFamily = regular, fontSize = spx(14f))
-                            }
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(d(40f))
-                                    .clip(RoundedCornerShape(d(20f)))
-                                    .background(Color.White)
-                                    .border(1.dp, Color(0xFFD6D8E8), RoundedCornerShape(d(20f)))
-                                    .clickable { onExplain(row) },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text("讲解", color = brand, fontFamily = semi, fontSize = spx(15f))
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = d(24f)).padding(bottom = d(140f)),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Spacer(Modifier.height(d(8f)))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("答题", color = titleInk, fontFamily = extrabold, fontSize = spx(14f))
+                        Text("完成", color = titleInk, fontFamily = extrabold, fontSize = spx(34f), modifier = Modifier.padding(top = d(2f)))
+                    }
+                    Row(Modifier.padding(top = d(12f)), horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.CenterVertically) {
+                        ResultRewardChip(icons.xp, "+$sessionXpEarned XP", Color(0xFFDCFCE7), Color(0xFF18A34A), d(10f), spx(12f), d(18f))
+                        ResultRewardChip(icons.coin, "+${result?.coins_earned ?: 0}", Color(0xFFFFF6DB), ink, d(10f), spx(12f), d(18f))
+                    }
+                    Spacer(Modifier.height(d(16f)))
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(d(22f))).background(Color.White).padding(d(18f)),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(d(10f)),
+                    ) {
+                        Text(nodeTitle.ifBlank { "知识点" }, color = ink, fontFamily = semi, fontSize = spx(16f))
+                        ResultAccuracyRing(
+                            size = d(121f),
+                            coinsEarned = result?.coins_earned ?: 0L,
+                            totalCount = result?.total_count ?: 0L,
+                            passed = PracticeRules.knowledgePointPassed(result?.crystal_state),
+                            reduceMotion = reduceMotion,
+                            onStartSuccessCelebration = onStartSuccessCelebration,
+                        )
+                        Text("知识点尽入脑海", color = Color(0xFF5A6082), fontFamily = regular, fontSize = spx(13f))
+                        if (result?.check_in_feedback == true) {
+                            Text("今日打卡奖励已发放", color = greenNew, fontFamily = semi, fontSize = spx(13f))
+                        }
+                        ActionButton(type = ActionButtonType.Secondary, label = "来一轮艰难模式", onClick = onPendingMode, scale = scale, widthPx = 322f, heightPx = 48f, modifier = Modifier.fillMaxWidth())
+                        ActionButton(type = ActionButtonType.Secondary, label = "来一轮竞速模式", onClick = onPendingMode, scale = scale, widthPx = 322f, heightPx = 48f, modifier = Modifier.fillMaxWidth())
+                    }
+                    if (answeredRows.isNotEmpty()) {
+                        Spacer(Modifier.height(d(16f)))
+                        Text("已作答", color = ink, fontFamily = semi, fontSize = spx(14f), modifier = Modifier.fillMaxWidth())
+                        Spacer(Modifier.height(d(10f)))
+                        Column(verticalArrangement = Arrangement.spacedBy(d(10f)), modifier = Modifier.fillMaxWidth()) {
+                            answeredRows.forEach { row ->
+                                Column(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(d(20f))).background(Color.White).border(1.dp, Color(0xFFE8EAF4), RoundedCornerShape(d(20f))).padding(horizontal = d(12f), vertical = d(14f)),
+                                    verticalArrangement = Arrangement.spacedBy(d(6f)),
+                                ) {
+                                    Text(row.stem, color = Color(0xFF2D3154), fontFamily = regular, fontSize = spx(15f))
+                                    if (row.answerText.isNotBlank()) {
+                                        Text(row.answerText, color = Color(0xFF5A608C), fontFamily = regular, fontSize = spx(14f))
+                                    }
+                                    ActionButton(
+                                        type = ActionButtonType.Secondary,
+                                        label = "讲解",
+                                        onClick = { onExplain(row) },
+                                        scale = scale,
+                                        widthPx = null,
+                                        heightPx = 40f,
+                                        icon = icons.explain?.let { bmp -> { Image(bmp, contentDescription = null, modifier = Modifier.size(d(20f)), contentScale = ContentScale.Fit) } },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
                             }
                         }
                     }
+                    Spacer(Modifier.height(d(24f)))
+                }
+                Column(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(colorStops = arrayOf(0f to paper.copy(alpha = 0f), 0.35f to paper, 1f to paper))).padding(horizontal = d(24f)).padding(top = d(24f), bottom = d(16f)),
+                    verticalArrangement = Arrangement.spacedBy(d(10f)),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    ActionButton(type = ActionButtonType.Secondary, label = "用这套卡组挑战好友", onClick = onPendingMode, scale = scale, widthPx = 358f, heightPx = 50f, modifier = Modifier.fillMaxWidth())
+                    ActionButton(type = ActionButtonType.Primary, label = PracticeRules.CONTINUE, onClick = onLeave, scale = scale, widthPx = 358f, heightPx = 50f, modifier = Modifier.fillMaxWidth())
                 }
             }
-            Spacer(Modifier.height(d(12f)))
-            Box(
-                Modifier.fillMaxWidth().height(d(44f)).clip(RoundedCornerShape(d(14f))).background(Color.White).border(1.dp, Color(0xFFE0E5F2), RoundedCornerShape(d(14f))).clickable(onClick = onPendingMode),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("用这套卡组挑战好友", color = Color(0xFF5B21B6), fontFamily = regular, fontSize = spx(13f))
-            }
-            Spacer(Modifier.height(d(24f)))
-        }
-            Spacer(Modifier.height(d(12f)))
-            ActionButton(
-                type = ActionButtonType.Primary,
-                label = PracticeRules.CONTINUE,
-                onClick = onLeave,
-                scale = scale,
-                widthPx = 358f,
-                heightPx = 50f,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(d(16f)))
         }
     }
 }
 
 @Composable
-private fun ResultModeRow(label: String, onClick: () -> Unit, scale: Float) {
-    Box(
-        Modifier.fillMaxWidth().height((48f * scale).dp).clip(RoundedCornerShape((12f * scale).dp)).background(Color.White).border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape((12f * scale).dp)).clickable(onClick = onClick),
-        contentAlignment = Alignment.CenterStart,
+private fun ResultRewardChip(
+    icon: androidx.compose.ui.graphics.ImageBitmap?,
+    label: String,
+    background: Color,
+    foreground: Color,
+    pad: androidx.compose.ui.unit.Dp,
+    textSize: androidx.compose.ui.unit.TextUnit,
+    iconSize: androidx.compose.ui.unit.Dp,
+) {
+    Row(
+        Modifier.clip(RoundedCornerShape(999.dp)).background(background).padding(horizontal = pad, vertical = pad * 0.6f),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(label, color = ink, fontFamily = semi, fontSize = (12f * scale).sp, modifier = Modifier.padding(start = (14f * scale).dp))
+        if (icon != null) {
+            Image(icon, contentDescription = null, modifier = Modifier.size(iconSize), contentScale = ContentScale.Fit)
+        }
+        Text(label, color = foreground, fontFamily = semi, fontSize = textSize)
     }
 }
 
@@ -1542,7 +1563,8 @@ private fun SolutionPage(
     hintLeft: Int,
     focusLeft: Int,
     blueHearts: Int,
-    xpDelta: Int,
+    coins: Int,
+    xpTotal: Int,
     icons: PracticeIcons,
     onAsk: (String) -> Unit,
     onPending: () -> Unit,
@@ -1603,13 +1625,8 @@ private fun SolutionPage(
                     TopStat(icons.blueHeart, blueHearts.toString(), d(22f), spx(13f))
                 }
                 Spacer(Modifier.weight(1f))
-                Text(
-                    "${if (xpDelta >= 0) "+$xpDelta" else "$xpDelta"} ${PracticeRules.EXPERIENCE}",
-                    color = ink,
-                    fontFamily = semi,
-                    fontSize = spx(12f),
-                    modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xFFFFF6DB)).padding(horizontal = d(10f), vertical = d(6f)),
-                )
+                TopStat(icons.coin, coins.toString(), d(22f), spx(13f))
+                TopStat(icons.xp, xpTotal.toString(), d(22f), spx(13f))
             }
             Column(
                 Modifier.weight(1f).fillMaxWidth().clipToBounds().verticalScroll(solutionScroll).padding(horizontal = d(20f)).padding(top = if (asking) 0.dp else d(8f), bottom = if (asking) d(4f) else d(12f)),
@@ -1844,7 +1861,7 @@ private fun ResultAccuracyRing(
         // 环：正面(0°) 透明度1 → 侧面(90°) 透明度0；随后紫勾：侧面(-90°) 透明度0 → 正面(0°) 透明度1。
         // 辉 2026-12-18：旋转速度加快一倍（每段 1000ms → 500ms）；彩纸在环透明度到 0 时开播。
         val steps = 30
-        val rotateStepMs = 500L / steps
+        val rotateStepMs = 250L / steps
         for (step in 1..steps) {
             delay(rotateStepMs)
             val t = step / steps.toFloat()
@@ -2007,6 +2024,8 @@ private data class PracticeIcons(
     val explain: androidx.compose.ui.graphics.ImageBitmap?,
     val askFriend: androidx.compose.ui.graphics.ImageBitmap?,
     val fox: androidx.compose.ui.graphics.ImageBitmap?,
+    val coin: androidx.compose.ui.graphics.ImageBitmap?,
+    val xp: androidx.compose.ui.graphics.ImageBitmap?,
 )
 
 private fun loadPracticeIcons(context: android.content.Context): PracticeIcons {
@@ -2022,6 +2041,8 @@ private fun loadPracticeIcons(context: android.content.Context): PracticeIcons {
         one("explain.png"),
         one("ask-friend.png"),
         one("fox.png"),
+        one("coin.png"),
+        one("xp-badge.png"),
     )
 }
 

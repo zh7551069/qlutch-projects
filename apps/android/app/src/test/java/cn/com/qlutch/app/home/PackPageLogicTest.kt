@@ -78,15 +78,16 @@ class PackPageLogicTest {
 
     @Test
     fun pathUsesThreeFacesAndDoesNotBakeTheExamplePercent() {
-        assertEquals(PathFace.SPROUT, PackPageLogic.pathFace("mastered", true))
+        // 验收：进行中/待开始均为立体进度环；仅 mastered 为完成勾。isCurrent 另驱动波纹。
+        assertEquals(PathFace.DONE, PackPageLogic.pathFace("mastered", true))
         assertEquals(PathFace.DONE, PackPageLogic.pathFace("mastered", false))
         assertEquals(PathFace.PROGRESS, PackPageLogic.pathFace("half_cleared", false))
-        assertEquals(PathFace.SPROUT, PackPageLogic.pathFace("half_cleared", true))
-        assertEquals(PathFace.SPROUT, PackPageLogic.pathFace("unlearned", true))
-        assertEquals(PathFace.SPROUT_MUTED, PackPageLogic.pathFace("unlearned", false))
+        assertEquals(PathFace.PROGRESS, PackPageLogic.pathFace("half_cleared", true))
+        assertEquals(PathFace.PROGRESS, PackPageLogic.pathFace("unlearned", true))
+        assertEquals(PathFace.PROGRESS, PackPageLogic.pathFace("unlearned", false))
         assertEquals(PathFace.PROGRESS, PackPageLogic.pathFace("dusty", false))
-        assertEquals(PathFace.SPROUT, PackPageLogic.pathFace("dusty", true))
-        assertEquals(PathFace.SPROUT_MUTED, PackPageLogic.pathFace(null, false))
+        assertEquals(PathFace.PROGRESS, PackPageLogic.pathFace("dusty", true))
+        assertEquals(PathFace.PROGRESS, PackPageLogic.pathFace(null, false))
         assertNull(PackPageLogic.ringLabel(null))
         assertEquals("0%", PackPageLogic.ringLabel(0))
         assertEquals("37%", PackPageLogic.ringLabel(37))

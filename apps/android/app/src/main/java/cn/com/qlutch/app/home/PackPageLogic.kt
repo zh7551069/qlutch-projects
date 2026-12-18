@@ -145,10 +145,9 @@ internal object PackPageLogic {
      * The trailing plus node is not a face.
      */
     fun pathFace(crystal: String?, isCurrent: Boolean): PathFace = when {
-        isCurrent -> PathFace.SPROUT
+        // 验收：进行中与待开始都用立体进度环；mastered 仍为完成勾。isCurrent 另驱动波纹。
         crystal == "mastered" -> PathFace.DONE
-        crystal == "half_cleared" || crystal == "dusty" -> PathFace.PROGRESS
-        else -> PathFace.SPROUT_MUTED
+        else -> PathFace.PROGRESS
     }
 
     /** Highest tier that does not exceed the server percent. Missing stays on the 0 tier. */

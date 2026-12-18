@@ -25,7 +25,7 @@ struct PublicKnowledgeMap: View {
     private func pathNode(_ scale: CGFloat, _ node: PackNodeView, _ indent: Int, _ titleGap: CGFloat) -> some View {
         Button { onOpen(node) } label: {
             HStack(alignment: .center, spacing: px(titleGap, scale)) {
-                nodeArt(scale, PackPageLogic.pathFace(node.crystal, current: node.isCurrent), node.progress)
+                nodeArt(scale, PackPageLogic.pathFace(node.crystal, current: node.isCurrent), node.progress, rippling: node.isCurrent)
                 VStack(alignment: .leading, spacing: px(4, scale)) {
                     Text(node.title)
                         .font(qlutchFont("NotoSansSC-Medium", px(14, scale)))
@@ -43,19 +43,19 @@ struct PublicKnowledgeMap: View {
     }
 
     @ViewBuilder
-    private func nodeArt(_ scale: CGFloat, _ face: PathFace, _ percent: Int?) -> some View {
+    private func nodeArt(_ scale: CGFloat, _ face: PathFace, _ percent: Int?, rippling: Bool = false) -> some View {
         let side = px(68.4, scale)
         ZStack {
             switch face {
             case .done:
                 detailImage("check").frame(width: side, height: side)
-            case .sprout:
-                detailImage("ripple").frame(width: px(95, scale), height: px(40, scale)).offset(y: px(16, scale))
-                detailImage("sprout").frame(width: side, height: side)
-            case .sproutMuted:
-                detailImage("sprout-muted").frame(width: side, height: side)
-            case .progress:
-                FacetedProgressRing(size: side, progress: percent ?? 0, showsLabel: percent != nil)
+            case .sprout, .sproutMuted, .progress:
+                if rippling {
+                    MapRippleHalo(scale: scale)
+                        .frame(width: px(95, scale), height: px(40, scale))
+                        .offset(y: px(16, scale))
+                }
+                FacetedProgressRing(size: side, progress: percent ?? 0, showsLabel: true)
             }
         }
         .frame(width: side, height: side)
@@ -96,5 +96,36 @@ private enum PublicKnowledgeMapArt {
             return image
         }
         return UIImage(named: name)
+    }
+}
+
+/// 进行中节点：环下方浅绿椭圆由内向外荡漾。
+private struct MapRippleHalo: View {
+    var scale: CGFloat
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: false)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            let p = CGFloat(t.truncatingRemainder(dividingBy: 1.2) / 1.2)
+            Canvas { ctx, size in
+                let w = size.width
+                let h = size.height
+                let base = Color(red: 139/255, green: 224/255, blue: 168/255)
+                for i in 0..<3 {
+                    let local = (p + CGFloat(i) / 3).truncatingRemainder(dividingBy: 1)
+                    let alpha = (1 - local) * 0.45
+                    let rx = w * (0.18 + 0.42 * local)
+                    let ry = h * (0.18 + 0.42 * local)
+                    let rect = CGRect(
+                        x: (w - rx * 2) / 2,
+                        y: (h - ry * 2) / 2 + h * 0.08,
+                        width: rx * 2,
+                        height: ry * 2
+                    )
+                    let path = Path(ellipseIn: rect)
+                    ctx.stroke(path, with: .color(base.opacity(Double(alpha))), lineWidth: max(1, 1.6 * scale))
+                }
+            }
+        }
     }
 }

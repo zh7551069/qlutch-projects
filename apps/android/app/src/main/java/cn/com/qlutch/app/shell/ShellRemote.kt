@@ -51,6 +51,17 @@ internal class ShellRemote {
 
     fun filters(bearer: String): ShellLoad<CatalogFilters> = read(bearer, "/v1/knowledge/catalog/filters", ::parseCatalogFilters)
 
+    /** pack_id → progress_percent，口径同首页我的卡组（GET /v1/home study_continue）。 */
+    fun studyProgress(bearer: String): ShellLoad<Map<String, Int>> {
+        val raw = get(bearer, "/v1/home")
+        if (!raw.ok) return ShellLoad(null, false, raw.code, raw.message)
+        val snap = runCatching { parseHomeSnapshot(raw.value.orEmpty()) }.getOrNull() ?: return failed("服务暂时不可用")
+        val map = snap.study_continue.items.associate { item ->
+            item.pack_id to item.progress_percent.toInt().coerceIn(0, 100)
+        }
+        return ShellLoad(map, true)
+    }
+
     fun coins(bearer: String): ShellLoad<Long> {
         val raw = get(bearer, "/v1/home")
         if (!raw.ok) return ShellLoad(null, false, raw.code, raw.message)

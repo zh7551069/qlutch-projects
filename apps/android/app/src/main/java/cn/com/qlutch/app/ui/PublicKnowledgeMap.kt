@@ -34,6 +34,16 @@ import cn.com.qlutch.app.home.PackNodeView
 import cn.com.qlutch.app.home.PackPageLogic
 import cn.com.qlutch.app.home.PathFace
 import cn.com.qlutch.app.home.decodePackBitmap
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 
 private val titleInk = Color(0xFF0F172A)
 private val tabMuted = Color(0xFF64748B)
@@ -78,7 +88,7 @@ private fun MapPathNode(scale: Float, node: PackNodeView, indent: Int, titleGap:
             .clickable { onOpen(node) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MapNodeArt(scale, face, node.progress)
+        MapNodeArt(scale, face, node.progress, rippling = node.isCurrent)
         Column(Modifier.padding(start = d(titleGap, scale)).weight(1f)) {
             Text(node.title, color = titleInk, fontFamily = semi, fontSize = (14f * scale).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
@@ -93,20 +103,54 @@ private fun MapPathNode(scale: Float, node: PackNodeView, indent: Int, titleGap:
 }
 
 @Composable
-private fun MapNodeArt(scale: Float, face: PathFace, percent: Int?) {
+private fun MapNodeArt(scale: Float, face: PathFace, percent: Int?, rippling: Boolean = false) {
     val side = d(68.4f, scale)
     Box(Modifier.size(side), contentAlignment = Alignment.Center) {
         when (face) {
             PathFace.DONE -> MapDetailImage("check", Modifier.size(side))
-            PathFace.SPROUT -> {
-                MapDetailImage("ripple", Modifier.width(d(95f, scale)).height(d(40f, scale)).align(Alignment.BottomCenter))
-                MapDetailImage("sprout", Modifier.size(side))
+            PathFace.SPROUT, PathFace.SPROUT_MUTED, PathFace.PROGRESS -> {
+                if (rippling) {
+                    MapRippleHalo(scale, Modifier.align(Alignment.BottomCenter))
+                }
+                FacetedProgressRing(
+                    size = side,
+                    progress = percent ?: 0,
+                    showsLabel = true,
+                )
             }
-            PathFace.SPROUT_MUTED -> MapDetailImage("sprout-muted", Modifier.size(side))
-            PathFace.PROGRESS -> FacetedProgressRing(
-                size = side,
-                progress = percent ?: 0,
-                showsLabel = percent != null,
+        }
+    }
+}
+
+/** 进行中节点：环下方浅绿椭圆由内向外荡漾。 */
+@Composable
+private fun MapRippleHalo(scale: Float, modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "map-ripple")
+    val phase = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "map-ripple-phase",
+    )
+    val width = d(95f, scale)
+    val height = d(40f, scale)
+    Canvas(modifier.width(width).height(height)) {
+        val w = size.width
+        val h = size.height
+        val baseColor = Color(0xFF8BE0A8)
+        for (i in 0..2) {
+            val local = (phase.value + i / 3f) % 1f
+            val alpha = (1f - local) * 0.45f
+            val rx = w * (0.18f + 0.42f * local)
+            val ry = h * (0.18f + 0.42f * local)
+            drawOval(
+                color = baseColor.copy(alpha = alpha),
+                topLeft = Offset((w - rx * 2f) / 2f, (h - ry * 2f) / 2f + h * 0.08f),
+                size = Size(rx * 2f, ry * 2f),
+                style = Stroke(width = (1.6f * scale).coerceAtLeast(1f)),
             )
         }
     }
