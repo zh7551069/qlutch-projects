@@ -143,7 +143,15 @@ struct RootView: View {
                         onImportChange: { homeImport = $0 },
                         onSchoolChange: { homeSchool = $0 },
                         onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); learnFlowAnimate { beginOpen = true } } },
-                        onOpenPack: { id in if !id.isEmpty { openedPack = id } },
+                        onOpenPack: { id in
+                            if !id.isEmpty {
+                                // 普通进详情不得沿用「接着学」残留的 autoStart，否则会直接进答题页。
+                                autoStartPractice = false
+                                openPointPickOnArrive = false
+                                returnToPackPick = false
+                                openedPack = id
+                            }
+                        },
                         onContinuePractice: { id in
                             if !id.isEmpty {
                                 autoStartPractice = true
@@ -165,7 +173,12 @@ struct RootView: View {
                 case .profile:
                     MeHomePage(accessToken: accessToken, hidesDock: $hidesDock, openSettingsToken: openMeSettingsToken, onLogout: { AuthSession.shared.logout() })
                 case .packs:
-                    PackHomePage(accessToken: accessToken, onLive: { tab = .live }, onOpenPack: { openedPack = $0 })
+                    PackHomePage(accessToken: accessToken, onLive: { tab = .live }, onOpenPack: { id in
+                        autoStartPractice = false
+                        openPointPickOnArrive = false
+                        returnToPackPick = false
+                        openedPack = id
+                    })
                 case .friends:
                     FriendsPage(accessToken: accessToken, onLive: { tab = .live })
                 }
@@ -308,7 +321,12 @@ struct RootView: View {
                     onResume: { item in
                         // 点「继续学」卡片：收起弹框，打开对应知识包详情。
                         lessonPickOpen = false
-                        if !item.packId.isEmpty { openedPack = item.packId }
+                        if !item.packId.isEmpty {
+                            autoStartPractice = false
+                            openPointPickOnArrive = false
+                            returnToPackPick = false
+                            openedPack = item.packId
+                        }
                     }
                 )
                 .zIndex(4)

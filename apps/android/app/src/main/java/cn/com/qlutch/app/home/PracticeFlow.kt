@@ -1844,31 +1844,33 @@ private fun ResultAccuracyRing(
         }
         if (!passed) return@LaunchedEffect
         // 环：正面(0°) 透明度1 → 侧面(90°) 透明度0；随后紫勾：侧面(-90°) 透明度0 → 正面(0°) 透明度1。
+        // 辉 2026-12-18：旋转速度加快一倍（每段 1000ms → 500ms）；彩纸在环透明度到 0 时开播。
         val steps = 30
+        val rotateStepMs = 500L / steps
         for (step in 1..steps) {
-            delay(1000L / steps)
+            delay(rotateStepMs)
             val t = step / steps.toFloat()
             rotationY = 90f * t
             ringAlpha = (1f - t).coerceIn(0f, 1f)
         }
         rotationY = 90f
         ringAlpha = 0f
+        if (!celebrationStarted) {
+            celebrationStarted = true
+            onStartSuccessCelebration()
+        }
         showCheck = checkIcon != null
         if (showCheck) {
             rotationY = -90f
             ringAlpha = 0f
             for (step in 1..steps) {
-                delay(1000L / steps)
+                delay(rotateStepMs)
                 val t = step / steps.toFloat()
                 rotationY = -90f + 90f * t
                 ringAlpha = t.coerceIn(0f, 1f)
             }
             rotationY = 0f
             ringAlpha = 1f
-        }
-        if (!celebrationStarted) {
-            celebrationStarted = true
-            onStartSuccessCelebration()
         }
     }
 
