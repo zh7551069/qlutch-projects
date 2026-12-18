@@ -228,6 +228,10 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 			xp = xpRetryCorrectDefault
 			source = "quiz.retry_correct_xp"
 		}
+		// 辉 2026-12-18：2 连对奖励 1.5 倍金币和经验，3 连对奖励 2 倍；用提示后答对连对倍率不生效。
+		if rt.HintUsed == 0 {
+			xp = comboMultiplied(xp, session.Combo)
+		}
 		xpDelta = xp
 		session.XPEarned += xp
 		_ = s.applyLedger(ctx, wallet, ledgerEntry{
@@ -237,6 +241,9 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 		ledgerSummaries = append(ledgerSummaries, map[string]any{"source": source, "asset": "xp", "delta": xp})
 		if !isRetry {
 			coinsDelta = coinsFirstCorrectDefault
+			if rt.HintUsed == 0 {
+				coinsDelta = comboMultiplied(coinsDelta, session.Combo)
+			}
 			session.CoinsEarned += coinsDelta
 			_ = s.applyLedger(ctx, wallet, ledgerEntry{
 				UserID: wallet.UserID, Asset: "coins", Delta: coinsDelta, Source: "quiz.first_correct_coins",
@@ -538,7 +545,8 @@ func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practi
 			"combo_hit_3":    comboHit3,
 		},
 	}
-	if checkInJustNow || comboHit3 {
+	// 2 连命中卡同样需要连续打卡天数来显示「+N 天」。
+	if checkInJustNow || comboHit3 || session.Combo == 2 {
 		out["streak_day_count"] = streakDayCountForAnswerResponse(wallet, s.practiceDay())
 	}
 	if ledgers != nil {
@@ -568,4 +576,16 @@ func (s *Service) resultViewV2(account identity.AccountSnapshot, session *practi
 
 func itoa(v int) string {
 	return strconv.Itoa(v)
+}
+
+// comboMultiplied 按连对档位放大单题经验或金币：2 连 1.5 倍，3 连 2 倍，其余不变。
+// 经验、金币与账本均为整数，乘出小数时四舍五入（半数进位）。
+func comboMultiplied(base, combo int) int {
+	switch combo {
+	case 2:
+		return (base*3 + 1) / 2
+	case 3:
+		return base * 2
+	}
+	return base
 }

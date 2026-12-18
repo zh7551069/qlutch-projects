@@ -1510,10 +1510,13 @@ struct PracticeFlow: View {
                 if (answer.yellow_heart_count ?? 0) > prevYellow || rewards.yellowDropped { motion = .yellowHeart }
                 let yellowDropped = rewards.yellowDropped || (answer.yellow_heart_count ?? 0) > prevYellow
                 let comboHit3 = rewards.comboHit3 || answer.combo_hit_3
+                let comboHit2 = answer.combo == 2 && !comboHit3
+                let comboCard = comboHit3 || comboHit2
                 if let spec = PublicRewardCardFactory.fromPracticeSignals(
                     comboHit3: comboHit3,
-                    yellowDropped: yellowDropped && !comboHit3,
-                    checkIn: rewards.checkIn && !comboHit3 && !yellowDropped,
+                    comboHit2: comboHit2,
+                    yellowDropped: yellowDropped && !comboCard,
+                    checkIn: rewards.checkIn && !comboCard && !yellowDropped,
                     xpDelta: lastXpDelta,
                     coinsDelta: lastCoinsDelta,
                     streakDayCount: lastStreakDayCount

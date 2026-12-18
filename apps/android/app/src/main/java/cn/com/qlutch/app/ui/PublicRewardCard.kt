@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -66,6 +67,8 @@ internal data class PublicRewardCardSpec(
     val headerVisible: Boolean = false,
     val headerTitle: String = "",
     val headerTheme: PublicRewardHeaderTheme? = null,
+    /** 连对卡红色页头上的靶心倍率胶囊文案（如 1.5× / 2×）；空则不显示，页头沿用原样式。 */
+    val multiplierLabel: String = "",
 )
 
 /**
@@ -145,6 +148,84 @@ internal fun PublicRewardCardOverlay(
         // 页头高 56；白卡上移重叠约 12，露出约 44，标题在露出区水平+视觉垂直居中。
         val headerHeight = 56f
         val overlap = if (spec.headerVisible) 12f else 0f
+        val comboHeader = spec.headerVisible && theme == PublicRewardHeaderTheme.RED && spec.multiplierLabel.isNotEmpty()
+        if (comboHeader) {
+            // Bridge：红色页头 326×180 r24 rgb(255,92,92)，白字标题 22 bold（top 14），
+            // 靶心倍率胶囊 top 45，白卡 326 r20 自 top 69 起盖住页头下部，胶囊压在白卡上沿。
+            val cardTop = 69f
+            Box(
+                modifier = Modifier
+                    .offset(y = offsetY)
+                    .graphicsLayer { this.alpha = alpha }
+                    .width(d(326f)),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Box(
+                    Modifier
+                        .width(d(326f))
+                        .height(d(180f))
+                        .clip(RoundedCornerShape(d(24f)))
+                        .background(Color(0xFFFF5C5C)),
+                ) {
+                    Text(
+                        spec.headerTitle,
+                        color = Color.White,
+                        fontFamily = semi,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = spx(22f),
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = d(14f)),
+                    )
+                }
+                Column(
+                    Modifier.padding(top = d(cardTop)),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    PublicRewardCardBody(
+                        art = art,
+                        dayLabel = spec.dayLabel,
+                        xpDelta = spec.xpDelta,
+                        coinsDelta = spec.coinsDelta,
+                        showYellowChip = spec.showYellowChip,
+                        d = { d(it) },
+                        spx = { spx(it) },
+                        ink = ink,
+                        semi = semi,
+                        cardWidth = 326f,
+                        cornerRadius = 20f,
+                        bordered = true,
+                    )
+                }
+                val badgeArt = remember {
+                    runCatching {
+                        context.assets.open("practice/target-badge.png").use { stream ->
+                            BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                        }
+                    }.getOrNull()
+                }
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = d(45f))
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color.White)
+                        .padding(horizontal = d(10f), vertical = d(4f)),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(d(6f)),
+                ) {
+                    if (badgeArt != null) {
+                        Image(badgeArt, contentDescription = null, modifier = Modifier.size(d(16f)), contentScale = ContentScale.Fit)
+                    }
+                    Text(
+                        spec.multiplierLabel,
+                        color = Color(0xFFEF4444),
+                        fontFamily = semi,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = spx(13f),
+                    )
+                }
+            }
+            return@BoxWithConstraints
+        }
         Box(
             modifier = Modifier
                 .offset(y = offsetY)
@@ -211,9 +292,18 @@ private fun PublicRewardCardBody(
     spx: (Float) -> androidx.compose.ui.unit.TextUnit,
     ink: Color,
     semi: FontFamily,
+    cardWidth: Float = 318f,
+    cornerRadius: Float = 18f,
+    bordered: Boolean = false,
 ) {
+    val shape = RoundedCornerShape(d(cornerRadius))
     Column(
-        Modifier.width(d(318f)).clip(RoundedCornerShape(d(18f))).background(Color.White).padding(d(14f)),
+        Modifier
+            .width(d(cardWidth))
+            .then(if (bordered) Modifier.border(d(1f), Color(0xFFE0E5F2), shape) else Modifier)
+            .clip(shape)
+            .background(Color.White)
+            .padding(d(14f)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(d(8f)),
     ) {
@@ -294,6 +384,7 @@ private fun PublicRewardSpray(
 internal object PublicRewardCardFactory {
     fun fromPracticeSignals(
         comboHit3: Boolean,
+        comboHit2: Boolean = false,
         yellowDropped: Boolean,
         checkIn: Boolean,
         xpDelta: Int,
@@ -301,7 +392,8 @@ internal object PublicRewardCardFactory {
         streakDayCount: Int?,
     ): PublicRewardCardSpec? {
         val useWhale = !yellowDropped && (streakDayCount ?: 0) >= 2
-        val icon = if (useWhale) "practice/whale.png" else "practice/chick.png"
+        val streakIcon = if (useWhale) "practice/whale.png" else "practice/chick.png"
+        // 连对档位形象按辉 2026-12-18 反馈与 Bridge：2 连命中小蓝鲸，3 连命中小恐龙。
         val dayLabel = when {
             yellowDropped -> "+1 天"
             (streakDayCount ?: 0) >= 2 -> "+" + streakDayCount + " 天"
@@ -309,16 +401,27 @@ internal object PublicRewardCardFactory {
         }
         return when {
             comboHit3 -> PublicRewardCardSpec(
-                iconAsset = icon,
+                iconAsset = "practice/dino.png",
                 dayLabel = dayLabel,
                 xpDelta = xpDelta,
                 coinsDelta = coinsDelta,
                 headerVisible = true,
                 headerTitle = "3连命中",
                 headerTheme = PublicRewardHeaderTheme.RED,
+                multiplierLabel = "2×",
+            )
+            comboHit2 -> PublicRewardCardSpec(
+                iconAsset = "practice/whale.png",
+                dayLabel = dayLabel,
+                xpDelta = xpDelta,
+                coinsDelta = coinsDelta,
+                headerVisible = true,
+                headerTitle = "2连命中",
+                headerTheme = PublicRewardHeaderTheme.RED,
+                multiplierLabel = "1.5×",
             )
             yellowDropped -> PublicRewardCardSpec(
-                iconAsset = icon,
+                iconAsset = streakIcon,
                 dayLabel = dayLabel,
                 xpDelta = xpDelta,
                 coinsDelta = coinsDelta,
@@ -328,7 +431,7 @@ internal object PublicRewardCardFactory {
                 headerTheme = PublicRewardHeaderTheme.YELLOW,
             )
             checkIn -> PublicRewardCardSpec(
-                iconAsset = icon,
+                iconAsset = streakIcon,
                 dayLabel = dayLabel,
                 xpDelta = xpDelta,
                 coinsDelta = coinsDelta,
