@@ -258,18 +258,3 @@ func pageIDs[T any](items []T, limit int, cursor string, id func(T) string) ([]T
 	}
 	return out, next, false
 }
-
-func failHome(err *home.Error) Result {
-	if err == nil {
-		return Result{Err: codeErr("INTERNAL")}
-	}
-	mapped := &Error{Code: err.Code, Message: err.Message, Details: err.Details}
-	if mapped.Message == "" {
-		mapped.Message = messages[err.Code]
-	}
-	if mapped.Message == "" {
-		mapped.Code = "INTERNAL"
-		mapped.Message = messages["INTERNAL"]
-	}
-	return Result{Err: mapped}
-}
