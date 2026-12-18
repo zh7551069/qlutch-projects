@@ -261,7 +261,12 @@ internal fun NodeModeSheet(
     onDismiss: () -> Unit,
 ) {
     LearnFlowCard(onDismiss = onDismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            // 辉 2026-12-18 t651u：Learn 标题与图标须在弹框内水平居中；头部列撑满内容宽，否则按内容宽贴左。
+            Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Text(ShellCopy.learnTitle, color = ShellTone.ink, fontFamily = shellBold, fontSize = 36.sp)
             Box(contentAlignment = Alignment.Center) {
                 if (idle) {

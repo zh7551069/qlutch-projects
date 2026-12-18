@@ -310,7 +310,15 @@ internal fun PackPage(
                 DetailTabs(scale, tab) { tab = it }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (tab) {
-                        PackTab.PATH -> PublicKnowledgeMap(nodes = points, scale = scale, showAdd = true, onOpen = openNodeBegin, onAdd = { knowledge = true })
+                        PackTab.PATH -> Column(
+                            // 7990a15 把 PathList 换成 PublicKnowledgeMap 时丢了滚动；这里按原 PathList 恢复纵向滚动，底部留白同为 128（地图自带 24 + 104）。
+                            Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(bottom = d(104f, scale)),
+                        ) {
+                            PublicKnowledgeMap(nodes = points, scale = scale, showAdd = true, onOpen = openNodeBegin, onAdd = { knowledge = true })
+                        }
                         PackTab.MATERIALS -> MaterialsList(
                             scale, notes, imports, snap.cards, cardsExpanded,
                             onExpand = { cardsExpanded = true },
