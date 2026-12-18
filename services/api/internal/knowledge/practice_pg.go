@@ -243,8 +243,15 @@ func (p *postgresStore) SavePracticeSession(ctx context.Context, session practic
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := p.savePracticeSessionTx(ctx, tx, session, day, limit, delta, focusEnds, crystal, idem); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (p *postgresStore) savePracticeSessionTx(ctx context.Context, tx pgx.Tx, session practiceSession, day string, limit int, delta practiceQuota, focusEnds *time.Time, crystal string, idem *practiceIdem) error {
 	var status string
-	err = tx.QueryRow(ctx, `SELECT status FROM `+p.psessions+` WHERE session_id = $1 FOR UPDATE`, session.ID).Scan(&status)
+	err := tx.QueryRow(ctx, `SELECT status FROM `+p.psessions+` WHERE session_id = $1 FOR UPDATE`, session.ID).Scan(&status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return errNotFound
 	}
@@ -269,10 +276,7 @@ func (p *postgresStore) SavePracticeSession(ctx context.Context, session practic
 	if err := upsertPracticeSession(ctx, tx, p.psessions, session); err != nil {
 		return err
 	}
-	if err := insertPracticeIdem(ctx, tx, p.pidem, idem); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	return insertPracticeIdem(ctx, tx, p.pidem, idem)
 }
 
 func upsertPracticeSession(ctx context.Context, tx pgx.Tx, table string, session practiceSession) error {
@@ -387,13 +391,72 @@ func (p *postgresStore) GetEconomyWallet(ctx context.Context, userID string) (*e
 }
 
 func (p *postgresStore) SaveEconomyWallet(ctx context.Context, wallet economyWallet) error {
-	payload, err := json.Marshal(wallet)
-	if err != nil {
-		return err
-	}
-	_, err = p.pool.Exec(ctx, `INSERT INTO knowledge_economy_wallets (user_id, payload) VALUES ($1, $2::jsonb)
-		ON CONFLICT (user_id) DO UPDATE SET payload = EXCLUDED.payload`, wallet.UserID, string(payload))
+	_, err := p.CommitEconomy(ctx, wallet, nil, nil, "", 0, practiceQuota{}, nil, "", nil)
 	return err
+}
+
+func (p *postgresStore) CommitEconomy(ctx context.Context, wallet economyWallet, entries []ledgerEntry, session *practiceSession, day string, limit int, delta practiceQuota, focusEnds *time.Time, crystal string, idem *practiceIdem) (int, error) {
+	tx, err := p.pool.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var payload []byte
+	err = tx.QueryRow(ctx, `SELECT payload FROM knowledge_economy_wallets WHERE user_id = $1 FOR UPDATE`, wallet.UserID).Scan(&payload)
+	var stored *economyWallet
+	if err == nil {
+		var current economyWallet
+		if uerr := json.Unmarshal(payload, &current); uerr != nil {
+			return 0, uerr
+		}
+		stored = &current
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return 0, err
+	}
+	bumped, err := prepareWalletWrite(stored, wallet)
+	if err != nil {
+		return 0, err
+	}
+	for _, entry := range entries {
+		body, merr := json.Marshal(entry)
+		if merr != nil {
+			return 0, merr
+		}
+		tag, ierr := tx.Exec(ctx, `INSERT INTO knowledge_economy_ledger (entry_id, user_id, source, dedupe_key, payload) VALUES ($1,$2,$3,$4,$5::jsonb)
+			ON CONFLICT (user_id, source, dedupe_key) DO NOTHING`, entry.EntryID, entry.UserID, entry.Source, entry.DedupeKey, string(body))
+		if ierr != nil {
+			return 0, ierr
+		}
+		if tag.RowsAffected() != 1 {
+			return 0, errConflict
+		}
+	}
+	body, err := json.Marshal(bumped)
+	if err != nil {
+		return 0, err
+	}
+	if stored == nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO knowledge_economy_wallets (user_id, payload) VALUES ($1, $2::jsonb)`, bumped.UserID, string(body)); err != nil {
+			return 0, err
+		}
+	} else {
+		tag, err := tx.Exec(ctx, `UPDATE knowledge_economy_wallets SET payload = $2::jsonb WHERE user_id = $1`, bumped.UserID, string(body))
+		if err != nil {
+			return 0, err
+		}
+		if tag.RowsAffected() != 1 {
+			return 0, errConflict
+		}
+	}
+	if session != nil {
+		if err := p.savePracticeSessionTx(ctx, tx, *session, day, limit, delta, focusEnds, crystal, idem); err != nil {
+			return 0, err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return 0, err
+	}
+	return bumped.Version, nil
 }
 
 func (p *postgresStore) FindLedgerByDedupe(ctx context.Context, userID, source, dedupeKey string) (*ledgerEntry, error) {

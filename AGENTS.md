@@ -33,3 +33,5 @@ Qlutch 学习 App 的单仓，包含 Android、iOS、鸿蒙客户端，后管，
 - 导入受理后作业停在 `accepted`。只有作业进程经 `airuntime` 跑完挖掘并写入地图后，才会变成 `map_ready`。
 
 <!-- /bmad:context -->
+
+架构约束见 `_bmad-output/arch-spine-social-currency/arch-spine-social-currency.md`。

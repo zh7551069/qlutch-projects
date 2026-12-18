@@ -2,6 +2,28 @@ package knowledge
 
 import "testing"
 
+func TestStreakTierName(t *testing.T) {
+	if streakTierName(1) != "" || streakTierName(2) != "basic" || streakTierName(10) != "gold" || streakTierName(250) != "onyx" {
+		t.Fatalf("tiers = %q %q %q %q", streakTierName(1), streakTierName(2), streakTierName(10), streakTierName(250))
+	}
+}
+
+func TestNoteQuestionForStreakEarnsADayAtTwoCorrect(t *testing.T) {
+	wallet := &economyWallet{}
+	if noteQuestionForStreak(wallet, "2026-12-18") {
+		t.Fatal("first correct is not a streak day")
+	}
+	if !noteQuestionForStreak(wallet, "2026-12-18") || wallet.CheckInStreakCount != 1 || wallet.StreakTier != "basic" {
+		t.Fatalf("second correct = %+v", wallet)
+	}
+	if noteQuestionForStreak(wallet, "2026-12-18") {
+		t.Fatal("same day must not earn another streak day")
+	}
+	if wallet.StreakTier != "basic" || wallet.QuestionsToday != 3 {
+		t.Fatalf("count = %+v", wallet)
+	}
+}
+
 func TestNextCheckInStreakCount(t *testing.T) {
 	cases := []struct {
 		name    string

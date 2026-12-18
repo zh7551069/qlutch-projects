@@ -164,6 +164,16 @@ type economyWallet struct {
 	CheckInRewardDay   string    `json:"check_in_reward_day,omitempty"`
 	CheckInStreakCount int       `json:"check_in_streak_count,omitempty"`
 	SignupDay          string    `json:"signup_day,omitempty"`
+	// Version is compared on write so a stale snapshot cannot overwrite a newer wallet.
+	Version int `json:"version"`
+	// BlueRegenPaused is set when Super Hearts take over at focus 0. Natural regen waits until they are gone.
+	BlueRegenPaused bool `json:"blue_regen_paused,omitempty"`
+	// QuestionsToday counts correct answers on QuestionsDay. A streak day starts at the basic tier (2).
+	QuestionsDay   string `json:"questions_day,omitempty"`
+	QuestionsToday int    `json:"questions_today,omitempty"`
+	StreakTier     string `json:"streak_tier,omitempty"`
+	// Pending holds ledger rows until CommitEconomy writes them with the wallet.
+	Pending []ledgerEntry `json:"-"`
 }
 
 type ledgerEntry struct {

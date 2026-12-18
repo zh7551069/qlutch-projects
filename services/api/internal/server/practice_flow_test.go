@@ -110,7 +110,8 @@ func TestPracticeFlowChargesOnceAndFinishesThePoint(t *testing.T) {
 	if err := json.Unmarshal(lastAnswer, &judged); err != nil {
 		t.Fatal(err)
 	}
-	if !judged.Correct || judged.Combo != 3 || !judged.ComboHit || judged.Delta <= 0 || judged.Coins < 0 || judged.Status != "completed" || judged.Result == nil || judged.Result.Crystal != "mastered" {
+	// 第一题用了提示，连对从 0 重计，后两题无辅助，收尾 combo 为 2，还没到 3 连。
+	if !judged.Correct || judged.Combo != 2 || judged.ComboHit || judged.Delta <= 0 || judged.Coins < 0 || judged.Status != "completed" || judged.Result == nil || judged.Result.Crystal != "mastered" {
 		t.Fatalf("final = %+v body=%s", judged, lastAnswer)
 	}
 
@@ -483,8 +484,8 @@ func TestPracticeCheckInOnlyOnFirstCorrectNotComplete(t *testing.T) {
 	}
 	session := decodeSession(t, started.Body.Bytes())
 	first := judgeCorrect(t, h, access, session.ID, session.Cards[0])
-	if !strings.Contains(string(first), `"check_in":true`) {
-		t.Fatalf("first correct should flag check_in reward: %s", first)
+	if strings.Contains(string(first), `"check_in":true`) {
+		t.Fatalf("one correct answer is not a streak day yet: %s", first)
 	}
 	var last []byte
 	for i := 0; i < session.Total; i++ {
@@ -687,12 +688,12 @@ func TestPracticeCheckInStreakDayCount(t *testing.T) {
 			t.Fatalf("start = %d %s", started.StatusCode, started.Body)
 		}
 		session := decodeSession(t, started.Body.Bytes())
-		body := judgeCorrect(t, h, access, session.ID, session.Cards[0])
-		if !strings.Contains(string(body), `"check_in":true`) {
-			t.Fatalf("expected check_in: %s", body)
+		if session.Total < 3 {
+			t.Fatalf("need 3 cards: %s", started.Body)
 		}
-		if !strings.Contains(string(body), `"streak_day_count":2`) {
-			t.Fatalf("expected streak 2: %s", body)
+		body := judgeCorrect(t, h, access, session.ID, session.Cards[0])
+		if strings.Contains(string(body), `"check_in":true`) {
+			t.Fatalf("first correct is not yet a streak day: %s", body)
 		}
 		live := h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access)
 		cur := decodeSession(t, live.Body.Bytes())
@@ -706,8 +707,23 @@ func TestPracticeCheckInStreakDayCount(t *testing.T) {
 			}
 		}
 		body2 := judgeCorrect(t, h, access, session.ID, card2)
-		if strings.Contains(string(body2), `"check_in":true`) {
-			t.Fatalf("same-day should not re-flag check_in: %s", body2)
+		if !strings.Contains(string(body2), `"check_in":true`) || !strings.Contains(string(body2), `"streak_day_count":2`) {
+			t.Fatalf("second correct earns streak 2: %s", body2)
+		}
+		live3 := h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access)
+		cur3 := decodeSession(t, live3.Body.Bytes())
+		card3 := cardByID(cur3, cur3.Current)
+		if card3.ID == "" {
+			for _, c := range cur3.Cards {
+				if !c.Passed {
+					card3 = c
+					break
+				}
+			}
+		}
+		body3 := judgeCorrect(t, h, access, session.ID, card3)
+		if strings.Contains(string(body3), `"check_in":true`) {
+			t.Fatalf("same-day should not re-flag check_in: %s", body3)
 		}
 	})
 
@@ -724,7 +740,22 @@ func TestPracticeCheckInStreakDayCount(t *testing.T) {
 		}
 		started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+pack2+"/practice-sessions", `{"node_id":"pt-a"}`, "start-fresh", access2)
 		session := decodeSession(t, started.Body.Bytes())
-		body := judgeCorrect(t, h, access2, session.ID, session.Cards[0])
+		first := judgeCorrect(t, h, access2, session.ID, session.Cards[0])
+		if strings.Contains(string(first), `"streak_day_count"`) {
+			t.Fatalf("first correct does not open a streak day: %s", first)
+		}
+		live := h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access2)
+		cur := decodeSession(t, live.Body.Bytes())
+		card2 := cardByID(cur, cur.Current)
+		if card2.ID == "" {
+			for _, c := range cur.Cards {
+				if !c.Passed {
+					card2 = c
+					break
+				}
+			}
+		}
+		body := judgeCorrect(t, h, access2, session.ID, card2)
 		if !strings.Contains(string(body), `"streak_day_count":1`) {
 			t.Fatalf("expected streak 1: %s", body)
 		}
@@ -916,8 +947,8 @@ func TestPracticeComboMultiplierAwardsXPAndCoins(t *testing.T) {
 	if session.Total < 3 {
 		t.Fatalf("need at least 3 cards: %s", started.Body)
 	}
-	// 基础首答 10 经验 + 1 金币。2 连 ×1.5 → 15 经验、2 金币（1.5 四舍五入）；3 连 ×2 → 20 经验、2 金币。
-	want := map[int][2]int{1: {10, 1}, 2: {15, 2}, 3: {20, 2}}
+	// 基础首答 10 经验 + 1 金币。2 连不放大；3 连经验 ×1.5 → 15，金币仍为 1。
+	want := map[int][2]int{1: {10, 1}, 2: {10, 1}, 3: {15, 1}}
 	for i := 0; i < 3; i++ {
 		live := h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access)
 		cur := decodeSession(t, live.Body.Bytes())

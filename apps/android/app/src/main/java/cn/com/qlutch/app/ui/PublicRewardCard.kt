@@ -394,9 +394,26 @@ private fun PublicRewardSpray(
 
 /** 刷题场景把服务端奖励信号组装成公共卡配置。 */
 internal object PublicRewardCardFactory {
+    /** 调研阶梯的命中点。2 连没有倍率，不弹连对卡。 */
+    fun comboBreakpoint(combo: Int): Boolean = when (combo) {
+        3, 5, 10, 15, 20, 25, 30, 35 -> true
+        else -> false
+    }
+
+    fun comboMultiplierLabel(combo: Int): String? = when {
+        combo >= 35 -> "×5"
+        combo >= 30 -> "×4.5"
+        combo >= 25 -> "×4"
+        combo >= 20 -> "×3.5"
+        combo >= 15 -> "×3"
+        combo >= 10 -> "×2.5"
+        combo >= 5 -> "×2"
+        combo >= 3 -> "×1.5"
+        else -> null
+    }
+
     fun fromPracticeSignals(
-        comboHit3: Boolean,
-        comboHit2: Boolean = false,
+        combo: Int,
         yellowDropped: Boolean,
         checkIn: Boolean,
         xpDelta: Int,
@@ -405,33 +422,25 @@ internal object PublicRewardCardFactory {
     ): PublicRewardCardSpec? {
         val useWhale = !yellowDropped && (streakDayCount ?: 0) >= 2
         val streakIcon = if (useWhale) "practice/whale.png" else "practice/chick.png"
-        // 连对档位形象按辉 2026-12-18 反馈与 Bridge：2 连命中小蓝鲸，3 连命中小恐龙。
         val dayLabel = when {
             yellowDropped -> "+1 天"
             (streakDayCount ?: 0) >= 2 -> "+" + streakDayCount + " 天"
             else -> "+1 天"
         }
-        return when {
-            comboHit3 -> PublicRewardCardSpec(
+        val multiplier = if (comboBreakpoint(combo)) comboMultiplierLabel(combo) else null
+        if (multiplier != null) {
+            return PublicRewardCardSpec(
                 iconAsset = "practice/dino.png",
                 dayLabel = dayLabel,
                 xpDelta = xpDelta,
                 coinsDelta = coinsDelta,
                 headerVisible = true,
-                headerTitle = "3连命中",
+                headerTitle = combo.toString() + "连命中",
                 headerTheme = PublicRewardHeaderTheme.RED,
-                multiplierLabel = "×2",
+                multiplierLabel = multiplier,
             )
-            comboHit2 -> PublicRewardCardSpec(
-                iconAsset = "practice/whale.png",
-                dayLabel = dayLabel,
-                xpDelta = xpDelta,
-                coinsDelta = coinsDelta,
-                headerVisible = true,
-                headerTitle = "2连命中",
-                headerTheme = PublicRewardHeaderTheme.RED,
-                multiplierLabel = "×1.5",
-            )
+        }
+        return when {
             yellowDropped -> PublicRewardCardSpec(
                 iconAsset = streakIcon,
                 dayLabel = dayLabel,

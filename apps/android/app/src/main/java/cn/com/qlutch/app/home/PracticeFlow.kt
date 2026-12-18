@@ -443,14 +443,12 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                         PracticeSound.vibrateWrong(context)
                                     }
                                 }
-                                if (answer.correct && answer.combo >= 2L) PracticeSound.play(context, "combo")
+                                val combo = if (answer.correct) answer.combo.toInt() else 0
+                                if (PublicRewardCardFactory.comboBreakpoint(combo)) PracticeSound.play(context, "combo")
                                 val yellowDropped = rewards.yellowDropped || (answer.yellow_heart_count ?: 0L).toInt() > prevYellow
-                                val comboHit3 = rewards.comboHit3 || answer.combo_hit_3
-                                val comboHit2 = answer.correct && answer.combo == 2L && !comboHit3
-                                val comboCard = comboHit3 || comboHit2
+                                val comboCard = PublicRewardCardFactory.comboBreakpoint(combo)
                                 val spec = PublicRewardCardFactory.fromPracticeSignals(
-                                    comboHit3 = comboHit3,
-                                    comboHit2 = comboHit2,
+                                    combo = combo,
                                     yellowDropped = yellowDropped && !comboCard,
                                     checkIn = rewards.checkIn && !comboCard && !yellowDropped,
                                     xpDelta = lastXpDelta,

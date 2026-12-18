@@ -303,6 +303,23 @@ func TestEngageCatalogPackWritesAndChat(t *testing.T) {
 	if err != nil || short.StatusCode != http.StatusConflict || !strings.Contains(string(short.Raw), "WALLET_INSUFFICIENT_COINS") {
 		t.Fatalf("short = %v %d %s", err, short.StatusCode, short.Raw)
 	}
+	if err := h.know.TestingSetEconomyCoins(context.Background(), userID, 10); err != nil {
+		t.Fatal(err)
+	}
+	paid, err := h.client.CreateChatGift(context.Background(), conversationID, "gift-paid", qlutchapi.ChatGiftCreateRequest{
+		Kind: qlutchapi.ChatGiftKindSuperHeart, Quantity: 2,
+	}, meta)
+	if err != nil || paid.StatusCode != http.StatusCreated || paid.Body.Coins_spent != 2 {
+		t.Fatalf("paid = %v %d %+v", err, paid.StatusCode, paid.Body)
+	}
+	wallet := h.raw(t, http.MethodGet, "/v1/economy/wallet", "", "", access)
+	if wallet.StatusCode != http.StatusOK || !strings.Contains(wallet.Body.String(), `"coins":8`) {
+		t.Fatalf("economy wallet = %d %s", wallet.StatusCode, wallet.Body)
+	}
+	homeAfter, err := h.client.GetHome(context.Background(), meta)
+	if err != nil || homeAfter.Body.Wallet.Coins != 0 {
+		t.Fatalf("home aggregate stays separate: %v %+v", err, homeAfter.Body.Wallet)
+	}
 }
 
 func engageDirectory(id, subject string) engage.DirectorySeed {
