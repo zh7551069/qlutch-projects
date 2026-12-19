@@ -210,6 +210,10 @@ internal fun PracticeFlow(
     var coinsChip by remember { mutableIntStateOf(0) }
     // 连对数：开局取会话值，之后每次答题/看答案/翻题回包的 combo 写回这里（session 本身不会更新）。
     var comboNow by remember { mutableIntStateOf(opened.combo.toInt()) }
+    // 本轮最高连对数：只增不减，答题页倍数「永远显示最高倍数」。
+    var maxComboShown by remember { mutableIntStateOf(maxOf(opened.max_combo, opened.combo).toInt()) }
+    // Hide options initially：本轮设置，默认关（保持新题直接显示选项的既有行为）。
+    var hideOptionsInitially by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<PracticeSessionResult?>(null) }
     var solutionText by remember { mutableStateOf("") }
     var solutionCard by remember { mutableStateOf("") }
@@ -271,6 +275,7 @@ internal fun PracticeFlow(
             xpTotalChip = xp.toInt()
             answer.wallet?.let { coinsChip = it.coins.toInt() }
             comboNow = answer.combo.toInt()
+            maxComboShown = maxOf(maxComboShown, answer.max_combo.toInt(), answer.combo.toInt())
         }
     }
 
@@ -305,7 +310,8 @@ internal fun PracticeFlow(
 
     fun applyCardGate(card: PracticeSessionCard) {
         val needs = card.needs_recall == true || card.card_id in rememberedWrong
-        showOptions = !needs
+        // 后续题目：Hide options initially 打开时初始隐藏选项；关闭时沿用 needs_recall 规则。
+        showOptions = if (hideOptionsInitially) false else !needs
         selected = emptySet()
         judged = null
     }
@@ -374,7 +380,7 @@ internal fun PracticeFlow(
                         yellowHearts = yellowHearts,
                         blueHearts = blueHearts,
                         coins = coinsChip, xpTotal = xpTotalChip,
-                        combo = comboNow,
+                        combo = maxComboShown,
                         elapsed = elapsed,
                         icons = icons,
                         showOptions = showOptions || browsing,
@@ -891,10 +897,15 @@ internal fun PracticeFlow(
                 reduceMotion = reduceMotion,
                 allCards = packCardCount,
                 dueCards = 0,
-                hideOptionsInitially = !showOptions,
+                hideOptionsInitially = hideOptionsInitially,
                 onHideOptionsInitially = { hide ->
-                    // 打开时隐藏选项；关掉则立刻显示选项。
-                    if (!hide) showOptions = true
+                    hideOptionsInitially = hide
+                    // 打开：当前未作答的题立刻进入先隐藏选项；关掉：立刻显示选项。
+                    if (hide) {
+                        if (judged == null) showOptions = false
+                    } else {
+                        showOptions = true
+                    }
                 },
                 onShare = {
                     settingsOpen = false
@@ -1536,8 +1547,10 @@ val typeLabel = when {
                             horizontalArrangement = if (trueFalseCenter) Arrangement.Center else Arrangement.spacedBy(d(12f)),
                         ) {
                             if (isTrueFalse) {
-                                // 左：选项自带勾/叉语义图标 + 文案
+                                // 左：选项自带勾/叉语义图标 + 文案；附件 6/7 为灰紫色，不随对错变色。
                                 val leadingOk = label == "正确" || option.text.contains("正确")
+                                val leadingInk = Color(0xFF6D72A0)
+                                val trueFalseInk = Color(0xFF5B5F7A)
                                 Canvas(Modifier.size(d(18f))) {
                                     if (leadingOk) {
                                         val w = size.width; val h = size.height
@@ -1546,13 +1559,13 @@ val typeLabel = when {
                                             lineTo(w * 0.40f, h * 0.78f)
                                             lineTo(w * 0.88f, h * 0.22f)
                                         }
-                                        drawPath(path, labelColor, style = Stroke(width = size.width * 0.12f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                                        drawPath(path, leadingInk, style = Stroke(width = size.width * 0.12f, cap = StrokeCap.Round, join = StrokeJoin.Round))
                                     } else {
-                                        drawLine(labelColor, Offset(size.width * 0.18f, size.height * 0.18f), Offset(size.width * 0.82f, size.height * 0.82f), strokeWidth = size.width * 0.12f, cap = StrokeCap.Round)
-                                        drawLine(labelColor, Offset(size.width * 0.82f, size.height * 0.18f), Offset(size.width * 0.18f, size.height * 0.82f), strokeWidth = size.width * 0.12f, cap = StrokeCap.Round)
+                                        drawLine(leadingInk, Offset(size.width * 0.18f, size.height * 0.18f), Offset(size.width * 0.82f, size.height * 0.82f), strokeWidth = size.width * 0.12f, cap = StrokeCap.Round)
+                                        drawLine(leadingInk, Offset(size.width * 0.82f, size.height * 0.18f), Offset(size.width * 0.18f, size.height * 0.82f), strokeWidth = size.width * 0.12f, cap = StrokeCap.Round)
                                     }
                                 }
-                                Text(label, color = labelColor, fontFamily = semi, fontSize = spx(16f))
+                                Text(label, color = trueFalseInk, fontFamily = semi, fontSize = spx(16f))
                                 if (!trueFalseCenter) {
                                     Spacer(Modifier.weight(1f))
                                     if (!eliminatedOpt) {
@@ -2590,14 +2603,13 @@ private fun rememberTargetBadge(context: android.content.Context): androidx.comp
     }
 }
 
-/** Figma 勾叉：浅绿/浅红圆底，内图标略小。 */
+/** 结果标（附件 6/7）：白色圆底，内勾/叉约为圆径的 0.36，笔画细。 */
 @Composable
 private fun OptionVerdictMark(correct: Boolean, size: androidx.compose.ui.unit.Dp) {
-    val bg = if (correct) Color(0xFFD1FAE5) else Color(0xFFFEE2E2)
-    val fg = if (correct) Color(0xFF059669) else Color(0xFFEF4444)
-    Box(Modifier.size(size).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(size * 0.42f)) {
-            val strokeW = size.toPx() * 0.08f
+    val fg = if (correct) Color(0xFF10B981) else Color(0xFFEF4444)
+    Box(Modifier.size(size).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size * 0.375f)) {
+            val strokeW = size.toPx() * 0.06f
             if (correct) {
                 val w = this.size.width
                 val h = this.size.height

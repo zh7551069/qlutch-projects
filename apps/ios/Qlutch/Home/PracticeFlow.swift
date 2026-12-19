@@ -481,6 +481,7 @@ struct PracticeFlow: View {
         _phase = State(initialValue: .question)
         _session = State(initialValue: opened)
         _comboNow = State(initialValue: opened.combo)
+        _maxComboShown = State(initialValue: max(opened.max_combo, opened.combo))
         _sessionXpEarned = State(initialValue: opened.experience)
         _cardIndex = State(initialValue: idx)
         _answerCursor = State(initialValue: idx)
@@ -515,6 +516,8 @@ struct PracticeFlow: View {
     @State private var coinsTotal = 0
     /// 连对数：开局取会话值，之后每次答题/看答案/翻题回包的 combo 写回这里（session 本身不会更新）。
     @State private var comboNow: Int
+    /// 本轮最高连对数：只增不减，答题页倍数「永远显示最高倍数」。
+    @State private var maxComboShown: Int
     @State private var result: PracticeSessionResult?
     @State private var solutionText = ""
     @State private var solutionCard = ""
@@ -523,8 +526,10 @@ struct PracticeFlow: View {
     @State private var hiddenTurns = -1
     @State private var focusOpen = false
     @State private var settingsOpen = false
+    @State private var cardMenuOpen = false
     @State private var quizStyle = 1
-    @State private var hideOptionsInitially = true
+    /// Hide options initially：本轮设置，默认关（保持新题直接显示选项的既有行为）。
+    @State private var hideOptionsInitially = false
     @State private var lightningRounds = false
     @State private var spellingAllowed = true
     /// 知识包主题色：详情接口不带 color，取已有目录接口 catalog 里该包的 color；取不到用服务端默认 #6C5CE7。
@@ -670,12 +675,14 @@ struct PracticeFlow: View {
             xpTotal = answer.xp_total ?? answer.experience
             if let wallet = answer.wallet { coinsTotal = wallet.coins }
             comboNow = answer.combo
+            maxComboShown = max(maxComboShown, answer.max_combo, answer.combo)
         }
     }
 
     private func applyGate(_ card: PracticeSessionCard) {
         let needs = card.needs_recall == true || rememberedWrong.contains(card.card_id)
-        showOptions = !needs
+        // 后续题目：Hide options initially 打开时初始隐藏选项；关闭时沿用 needs_recall 规则。
+        showOptions = hideOptionsInitially ? false : !needs
         selected = []
         judged = nil
     }
@@ -764,14 +771,8 @@ struct PracticeFlow: View {
                     Text(badge).foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
                 }
                 Spacer()
-                Menu {
-                    Button("Star card", systemImage: "star") {}
-                    Button("Edit card", systemImage: "pencil") {}
-                    Button("Delete card", systemImage: "trash") {}
-                } label: {
-                    PackMoreDots(tint: Color(red: 32/255, green: 36/255, blue: 74/255), dot: 3.8 * scale, pitch: 5.9 * scale)
-                        .frame(width: 28 * scale, height: 28 * scale)
-                }
+                PackMoreDots(tint: Color(red: 32/255, green: 36/255, blue: 74/255), dot: 3.8 * scale, pitch: 5.9 * scale)
+                    .frame(width: 28 * scale, height: 28 * scale)
             }
             Text(PracticeRules.displayStem(card.stem, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
             if let hint, !hint.isEmpty { Text(hint).foregroundStyle(.secondary) }
@@ -791,27 +792,26 @@ struct PracticeFlow: View {
                 .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * scale))
                 .overlay(RoundedRectangle(cornerRadius: 24 * scale).stroke(Color(red: 228/255, green: 232/255, blue: 245/255), lineWidth: 1 * scale))
             } else {
-                ForEach(Array(card.options.enumerated()), id: \.element.option_id) { index, option in
-                    let verdict = shownVerdicts.first(where: { $0.option_id == option.option_id })
-                    let elim = eliminated.contains(option.option_id)
-                    let letterCorrect = verdict?.is_correct == true && (verdict?.selected == true || judged?.action == PracticeAnswerActionReveal)
-                    let letterWrong = verdict?.selected == true && verdict?.is_correct == false
-                    HStack(alignment: .center, spacing: 12 * scale) {
-                        Text(String(UnicodeScalar(65 + index)!))
-                            .font(qlutchFont("NotoSansSC-SemiBold", 15 * scale))
-                            .foregroundStyle(letterCorrect ? Color(red: 16/255, green: 185/255, blue: 129/255) : letterWrong ? Color(red: 239/255, green: 68/255, blue: 68/255) : Color(red: 32/255, green: 36/255, blue: 74/255))
-                        Text(PracticeRules.displayOption(option.text, pointTitle: nodeTitle))
-                            .font(qlutchFont("NotoSansSC-Regular", 14 * scale))
-                            .foregroundStyle(letterCorrect ? Color(red: 16/255, green: 185/255, blue: 129/255) : letterWrong ? Color(red: 239/255, green: 68/255, blue: 68/255) : Color(red: 32/255, green: 36/255, blue: 74/255))
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                    let revealMode = judged?.action == PracticeAnswerActionReveal
+                    let isTrueFalse = card.type == PracticeCardTypeTrueFalse
+                    let userChose = judged?.action == PracticeAnswerActionJudge && shownVerdicts.contains(where: { $0.selected })
+                    let trueFalseCenter = isTrueFalse && (revealMode || !userChose)
+                    ForEach(Array(card.options.enumerated()), id: \.element.option_id) { index, option in
+                        let verdict = shownVerdicts.first(where: { $0.option_id == option.option_id })
+                        let elim = eliminated.contains(option.option_id)
+                        PracticeOptionRow(
+                            index: index,
+                            label: PracticeRules.displayOption(option.text, pointTitle: nodeTitle),
+                            rawText: option.text,
+                            isTrueFalse: isTrueFalse,
+                            trueFalseCenter: trueFalseCenter,
+                            verdict: verdict,
+                            revealMode: revealMode,
+                            eliminated: elim,
+                            background: optionColor(option.option_id, verdict, elim, isTrueFalse: isTrueFalse, revealMode: revealMode),
+                            scale: scale
+                        )
                     }
-                    .padding(.horizontal, 16 * scale)
-                    .padding(.vertical, 14 * scale)
-                    .frame(maxWidth: .infinity, minHeight: 64 * scale, alignment: .leading)
-                    .background(optionColor(option.option_id, verdict, elim), in: RoundedRectangle(cornerRadius: 16 * scale))
-                    .opacity(elim ? 0.45 : 1)
-                }
             }
         }
         .padding(16 * scale)
@@ -886,7 +886,7 @@ struct PracticeFlow: View {
                     if blueHearts > 0 { topStat(icons.blueHeart, "\(blueHearts)", scale) }
                     if yellowHearts > 0 { topStat(icons.yellowHeart, "\(yellowHearts)", scale) }
                     Spacer()
-                    if let mul = PublicRewardCardFactory.comboMultiplierLabel(comboNow) {
+                    if let mul = PublicRewardCardFactory.comboMultiplierLabel(maxComboShown) {
                         HStack(spacing: 4 * scale) {
                             if let target = UIImage(named: "PracticeRun/target-badge") ?? UIImage(contentsOfFile: Bundle.main.path(forResource: "target-badge", ofType: "png", inDirectory: "PracticeRun") ?? "") {
                                 Image(uiImage: target).resizable().scaledToFit().frame(width: 22 * scale, height: 22 * scale)
@@ -895,10 +895,6 @@ struct PracticeFlow: View {
                                 .font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
                                 .foregroundStyle(Color(red: 1, green: 107/255, blue: 53/255))
                         }
-                        .padding(.horizontal, 8 * scale)
-                        .padding(.vertical, 4 * scale)
-                        .background(Color(red: 1, green: 241/255, blue: 232/255))
-                        .clipShape(Capsule())
                     }
                     topStat(icons.coin, "\(coinsTotal)", scale)
                     topStat(icons.xp, "\(xpTotal)", scale)
@@ -927,13 +923,16 @@ struct PracticeFlow: View {
                                 Text(badgeText(card)).foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
                             }
                             Spacer()
-                            Menu {
-                                Button("Star card", systemImage: "star") {}
-                                Button("Edit card", systemImage: "pencil") {}
-                                Button("Delete card", systemImage: "trash") {}
-                            } label: {
+                            Button { cardMenuOpen = true } label: {
                                 PackMoreDots(tint: Color(red: 32/255, green: 36/255, blue: 74/255), dot: 3.8 * scale, pitch: 5.9 * scale)
                                     .frame(width: 28 * scale, height: 28 * scale)
+                            }
+                            .buttonStyle(.plain)
+                            // 题卡三点弹框：参考知识包卡片三点后的弹框（popover + 白卡 210 / r16 / 行高 44 / 分隔线 / 右侧 24 Phosphor 线性图标）。
+                            .popover(isPresented: $cardMenuOpen, attachmentAnchor: .point(.bottom), arrowEdge: .top) {
+                                QuizCardActionMenu(scale: scale) { cardMenuOpen = false }
+                                    .presentationCompactAdaptation(.popover)
+                                    .presentationBackground(.clear)
                             }
                         }
                         Text(PracticeRules.displayStem(card.stem, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
@@ -955,38 +954,35 @@ struct PracticeFlow: View {
                             .overlay(RoundedRectangle(cornerRadius: 24 * scale).stroke(Color(red: 228/255, green: 232/255, blue: 245/255), lineWidth: 1 * scale))
                         } else {
                             let shownVerdicts = judged?.card_id == card.card_id ? (judged?.option_verdicts ?? []) : (card.option_verdicts ?? [])
-                            ForEach(Array(card.options.enumerated()), id: \.element.option_id) { index, option in
-                                let verdict = shownVerdicts.first(where: { $0.option_id == option.option_id })
-                                let elim = eliminated[card.card_id]?.contains(option.option_id) == true
-                                let picked = verdict?.selected == true
-                                let multi = card.type == PracticeCardTypeMultipleChoice
-                                Button {
-                                    Task { await toggle(option.option_id, card) }
-                                } label: {
-                                    let letterCorrect = verdict?.is_correct == true && (verdict?.selected == true || judged?.action == PracticeAnswerActionReveal)
-                                    let letterWrong = verdict?.selected == true && verdict?.is_correct == false
-                                    HStack(alignment: .center, spacing: 12 * scale) {
-                                        Text(String(UnicodeScalar(65 + index)!))
-                                            .font(qlutchFont("NotoSansSC-SemiBold", 15 * scale))
-                                            .foregroundStyle(letterCorrect ? Color(red: 16/255, green: 185/255, blue: 129/255) : letterWrong ? Color(red: 239/255, green: 68/255, blue: 68/255) : Color(red: 32/255, green: 36/255, blue: 74/255))
-                                        Text(PracticeRules.displayOption(option.text, pointTitle: nodeTitle))
-                                            .font(qlutchFont("NotoSansSC-Regular", 14 * scale))
-                                            .foregroundStyle(letterCorrect ? Color(red: 16/255, green: 185/255, blue: 129/255) : letterWrong ? Color(red: 239/255, green: 68/255, blue: 68/255) : Color(red: 32/255, green: 36/255, blue: 74/255))
-                                            .fixedSize(horizontal: false, vertical: true)
-                                            .frame(maxWidth: .infinity, alignment: .leading)
-                                        if !elim {
-                                            if letterCorrect { OptionVerdictMark(correct: true, scale: scale) }
-                                            if letterWrong { OptionVerdictMark(correct: false, scale: scale) }
-                                        }
+                                let revealMode = judged?.action == PracticeAnswerActionReveal
+                                let isTrueFalse = card.type == PracticeCardTypeTrueFalse
+                                let userChose = !selected.isEmpty || (judged?.action == PracticeAnswerActionJudge && shownVerdicts.contains(where: { $0.selected }))
+                                // 判断题：展示答案/未作答 → 语义勾叉+文案居中；用户选择后 → 左对齐 + 右侧结果标。
+                                let trueFalseCenter = isTrueFalse && (revealMode || !userChose)
+                                ForEach(Array(card.options.enumerated()), id: \.element.option_id) { index, option in
+                                    let verdict = shownVerdicts.first(where: { $0.option_id == option.option_id })
+                                    let elim = eliminated[card.card_id]?.contains(option.option_id) == true
+                                    let picked = verdict?.selected == true
+                                    let multi = card.type == PracticeCardTypeMultipleChoice
+                                    Button {
+                                        Task { await toggle(option.option_id, card) }
+                                    } label: {
+                                        PracticeOptionRow(
+                                            index: index,
+                                            label: PracticeRules.displayOption(option.text, pointTitle: nodeTitle),
+                                            rawText: option.text,
+                                            isTrueFalse: isTrueFalse,
+                                            trueFalseCenter: trueFalseCenter,
+                                            verdict: verdict,
+                                            revealMode: revealMode,
+                                            eliminated: elim,
+                                            background: optionColor(option.option_id, verdict, elim, isTrueFalse: isTrueFalse, revealMode: revealMode),
+                                            scale: scale
+                                        )
                                     }
-                                    .padding(.horizontal, 16 * scale)
-                                    .padding(.vertical, 14 * scale)
-                                    .frame(maxWidth: .infinity, minHeight: 64 * scale, alignment: .leading)
-                                    .background(optionColor(option.option_id, verdict, elim), in: RoundedRectangle(cornerRadius: 16 * scale))
-                                    .opacity(elim ? 0.45 : 1)
+                                    .buttonStyle(.plain)
+                                    .disabled(browsing || elim || picked || busy || (stay && !multi))
                                 }
-                                .disabled(browsing || elim || picked || busy || (stay && !multi))
-                            }
                         }
                     if showOptions || browsing {
                         VStack(spacing: (hinted ? 6 : 10) * scale) {
@@ -1463,8 +1459,8 @@ struct PracticeFlow: View {
             PublicSheet(
                 onDismiss: { settingsOpen = false },
                 onClose: { settingsOpen = false },
-                heightCap: cap,
-                title: AnyView(Text("Quiz Settings").font(qlutchFont("NotoSansSC-SemiBold", 18)))
+                title: AnyView(Text("Quiz Settings").font(qlutchFont("NotoSansSC-SemiBold", 18))),
+                heightCap: cap
             ) {
             VStack(spacing: 0) {
                 groupLabel("Preferred question style")
@@ -1515,7 +1511,12 @@ struct PracticeFlow: View {
         }
         }
         .onChange(of: hideOptionsInitially) { _, hide in
-            if !hide { showOptions = true }
+            // 打开：当前未作答的题立刻进入先隐藏选项；关掉：立刻显示选项。
+            if hide {
+                if judged == nil { showOptions = false }
+            } else {
+                showOptions = true
+            }
         }
     }
 
@@ -1661,9 +1662,10 @@ struct PracticeFlow: View {
             .background(Color(red: 108/255, green: 92/255, blue: 231/255), in: Capsule())
     }
 
-    private func optionColor(_ id: String, _ verdict: PracticeOptionVerdict?, _ elim: Bool) -> Color {
+    private func optionColor(_ id: String, _ verdict: PracticeOptionVerdict?, _ elim: Bool, isTrueFalse: Bool = false, revealMode: Bool = false) -> Color {
         if elim { return Color(red: 232/255, green: 234/255, blue: 242/255) }
-        if verdict?.is_correct == true { return Color(red: 217/255, green: 247/255, blue: 239/255) }
+        // 判断题：未被选中的正确项只在展示答案时变绿（与 Android 一致）。
+        if verdict?.is_correct == true && (!isTrueFalse || verdict?.selected == true || revealMode) { return Color(red: 217/255, green: 247/255, blue: 239/255) }
         if verdict?.selected == true && verdict?.is_correct == false { return Color(red: 255/255, green: 232/255, blue: 232/255) }
         if selected.contains(id) { return Color(red: 228/255, green: 222/255, blue: 1) }
         return Color(red: 243/255, green: 241/255, blue: 250/255)
@@ -2245,6 +2247,157 @@ private func drawSkipMark(_ context: GraphicsContext, previous: Bool, color: Col
     }
 }
 
+/// 选项卡（验收第 7 条，附件 5/6/7）：
+/// 单选/多选：字母 + 文案一直左对齐，右侧结果标。
+/// 判断题：左侧语义勾/叉 + 「正确/错误」，未作答或展示答案时整体居中；用户选择后左对齐，右侧结果标右对齐。
+/// 判断题的语义图标与文案按附件 6/7 保持灰紫色，不随对错变色。
+/// 共用最小高 64、左右 16、上下 14、圆角 16。
+private struct PracticeOptionRow: View {
+    let index: Int
+    let label: String
+    let rawText: String
+    let isTrueFalse: Bool
+    let trueFalseCenter: Bool
+    let verdict: PracticeOptionVerdict?
+    let revealMode: Bool
+    let eliminated: Bool
+    let background: Color
+    let scale: CGFloat
+
+    private var letterCorrect: Bool {
+        verdict?.is_correct == true && (verdict?.selected == true || revealMode)
+    }
+    private var letterWrong: Bool {
+        verdict?.selected == true && verdict?.is_correct == false
+    }
+    private var labelColor: Color {
+        if letterCorrect { return Color(red: 16/255, green: 185/255, blue: 129/255) }
+        if letterWrong { return Color(red: 239/255, green: 68/255, blue: 68/255) }
+        return Color(red: 32/255, green: 36/255, blue: 74/255)
+    }
+    private var leadingIsTrue: Bool {
+        label == "正确" || rawText.contains("正确")
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12 * scale) {
+            if isTrueFalse {
+                if trueFalseCenter { Spacer(minLength: 0) }
+                TrueFalseLeadingGlyph(isTrue: leadingIsTrue, scale: scale)
+                Text(label)
+                    .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
+                    .foregroundStyle(Color(red: 91/255, green: 95/255, blue: 122/255))
+                    .fixedSize(horizontal: false, vertical: true)
+                if trueFalseCenter {
+                    Spacer(minLength: 0)
+                } else {
+                    Spacer(minLength: 0)
+                    if !eliminated {
+                        if letterCorrect { OptionVerdictMark(correct: true, scale: scale) }
+                        else if letterWrong { OptionVerdictMark(correct: false, scale: scale) }
+                    }
+                }
+            } else {
+                Text(String(UnicodeScalar(65 + index)!))
+                    .font(qlutchFont("NotoSansSC-SemiBold", 15 * scale))
+                    .foregroundStyle(labelColor)
+                Text(label)
+                    .font(qlutchFont("NotoSansSC-Regular", 14 * scale))
+                    .foregroundStyle(labelColor)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !eliminated {
+                    if letterCorrect { OptionVerdictMark(correct: true, scale: scale) }
+                    else if letterWrong { OptionVerdictMark(correct: false, scale: scale) }
+                }
+            }
+        }
+        .padding(.horizontal, 16 * scale)
+        .padding(.vertical, 14 * scale)
+        .frame(maxWidth: .infinity, minHeight: 64 * scale, alignment: .leading)
+        .background(background, in: RoundedRectangle(cornerRadius: 16 * scale))
+        .opacity(eliminated ? 0.45 : 1)
+    }
+}
+
+/// 判断题选项左侧语义图标：正确 = 勾，错误 = 叉；灰紫 #6D72A0（附件 6/7）。
+private struct TrueFalseLeadingGlyph: View {
+    let isTrue: Bool
+    let scale: CGFloat
+    var body: some View {
+        let color = Color(red: 109/255, green: 114/255, blue: 160/255)
+        Canvas { context, size in
+            let w = size.width
+            let h = size.height
+            let style = StrokeStyle(lineWidth: w * 0.12, lineCap: .round, lineJoin: .round)
+            if isTrue {
+                var p = Path()
+                p.move(to: CGPoint(x: w * 0.12, y: h * 0.52))
+                p.addLine(to: CGPoint(x: w * 0.40, y: h * 0.78))
+                p.addLine(to: CGPoint(x: w * 0.88, y: h * 0.22))
+                context.stroke(p, with: .color(color), style: style)
+            } else {
+                var a = Path()
+                a.move(to: CGPoint(x: w * 0.18, y: h * 0.18))
+                a.addLine(to: CGPoint(x: w * 0.82, y: h * 0.82))
+                var b = Path()
+                b.move(to: CGPoint(x: w * 0.82, y: h * 0.18))
+                b.addLine(to: CGPoint(x: w * 0.18, y: h * 0.82))
+                context.stroke(a, with: .color(color), style: style)
+                context.stroke(b, with: .color(color), style: style)
+            }
+        }
+        .frame(width: 18 * scale, height: 18 * scale)
+    }
+}
+
+/// 题卡三点弹框（参考知识包卡片 ⋮ 弹框 PublicPackActionMenu 的样式，不改公共组件菜单项）：
+/// 白卡 210 宽 r16 + 阴影，行高 44，行间 1pt 分隔线（#EDEEF2）；左侧 16 regular 英文原文，右侧 24 盒 Phosphor regular 线性图标。
+private struct QuizCardActionMenu: View {
+    var scale: CGFloat = 1
+    let onPick: () -> Void
+
+    private let rows: [(String, PhosphorIcon)] = [
+        ("Star card", .star),
+        ("Edit card", .pencilSimple),
+        ("Delete card", .trash),
+    ]
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 16 * scale)
+        VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                if index > 0 {
+                    Color(red: 237 / 255, green: 238 / 255, blue: 242 / 255)
+                        .frame(height: 1 * scale)
+                }
+                Button { onPick() } label: {
+                    HStack(spacing: 0) {
+                        Text(row.0)
+                            .font(qlutchFont("NotoSansSC-Regular", 16 * scale))
+                            .foregroundStyle(PublicTone.ink)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Canvas { context, size in
+                            phosphorFill(context, row.1, PublicTone.ink, size)
+                        }
+                        .frame(width: 24 * scale, height: 24 * scale)
+                    }
+                    .padding(.horizontal, 16 * scale)
+                    .frame(height: 44 * scale)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(width: 210 * scale)
+        .background(Color.white)
+        .clipShape(shape)
+        .shadow(color: Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.16), radius: 18 * scale, x: 0, y: 6 * scale)
+    }
+}
+
+/// 结果标（附件 6/7）：白色圆底 Ø24，内勾/叉约为圆径的 0.36，笔画细。
 private struct OptionVerdictMark: View {
     let correct: Bool
     let scale: CGFloat
@@ -2252,31 +2405,29 @@ private struct OptionVerdictMark: View {
         ZStack {
             Circle().fill(.white)
             Canvas { context, size in
+                let w = size.width
+                let h = size.height
                 if correct {
-                    let sx = size.width / 10
-                    let sy = size.height / 7
                     var path = Path()
-                    path.move(to: CGPoint(x: 0.583496 * sx, y: 3.79171 * sy))
-                    path.addLine(to: CGPoint(x: 3.2085 * sx, y: 6.41671 * sy))
-                    path.addLine(to: CGPoint(x: 8.4585 * sx, y: 0.583374 * sy))
-                    context.stroke(path, with: .color(Color(red: 16/255, green: 185/255, blue: 129/255)), style: StrokeStyle(lineWidth: 1.16667 * sx, lineCap: .round, lineJoin: .round))
+                    path.move(to: CGPoint(x: 0.06 * w, y: 0.55 * h))
+                    path.addLine(to: CGPoint(x: 0.36 * w, y: 0.86 * h))
+                    path.addLine(to: CGPoint(x: 0.94 * w, y: 0.14 * h))
+                    context.stroke(path, with: .color(Color(red: 16/255, green: 185/255, blue: 129/255)), style: StrokeStyle(lineWidth: 0.16 * w, lineCap: .round, lineJoin: .round))
                 } else {
-                    let sx = size.width / 6
-                    let sy = size.height / 6
                     var a = Path()
-                    a.move(to: CGPoint(x: 0.5 * sx, y: 0.5 * sy))
-                    a.addLine(to: CGPoint(x: 5.5 * sx, y: 5.5 * sy))
+                    a.move(to: CGPoint(x: 0.1 * w, y: 0.1 * h))
+                    a.addLine(to: CGPoint(x: 0.9 * w, y: 0.9 * h))
                     var b = Path()
-                    b.move(to: CGPoint(x: 5.5 * sx, y: 0.5 * sy))
-                    b.addLine(to: CGPoint(x: 0.5 * sx, y: 5.5 * sy))
-                    let style = StrokeStyle(lineWidth: 1 * sx, lineCap: .round, lineJoin: .round)
+                    b.move(to: CGPoint(x: 0.9 * w, y: 0.1 * h))
+                    b.addLine(to: CGPoint(x: 0.1 * w, y: 0.9 * h))
+                    let style = StrokeStyle(lineWidth: 0.16 * w, lineCap: .round, lineJoin: .round)
                     context.stroke(a, with: .color(Color(red: 239/255, green: 68/255, blue: 68/255)), style: style)
                     context.stroke(b, with: .color(Color(red: 239/255, green: 68/255, blue: 68/255)), style: style)
                 }
             }
-            .frame(width: (correct ? 14 : 12) * scale, height: (correct ? 14 : 12) * scale)
+            .frame(width: 9 * scale, height: 9 * scale)
         }
-        .frame(width: 28 * scale, height: 28 * scale)
+        .frame(width: 24 * scale, height: 24 * scale)
     }
 }
 
