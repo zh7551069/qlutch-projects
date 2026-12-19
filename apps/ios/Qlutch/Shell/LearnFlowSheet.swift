@@ -231,8 +231,7 @@ struct NodeModeSheet: View {
                 ZStack {
                     if !idle {
                         MapRippleHalo(scale: 1)
-                            .frame(width: 110, height: 52)
-                            .offset(y: 18)
+                            .offset(y: mapRippleDrop)
                     }
                     FacetedProgressRing(
                         size: mapRingBox,

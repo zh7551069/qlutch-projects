@@ -824,35 +824,33 @@ private fun BoxScope.LearnBar(
             },
         verticalArrangement = Arrangement.spacedBy(d(12f, scale)),
     ) {
-        if (showCurrentStep) {
-            Row(
-                Modifier
-                    .align(Alignment.Start)
-                    .shadow(d(6f, scale), RoundedCornerShape(999.dp))
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color.White)
-                    .clickable(onClick = onCurrentStep)
-                    .padding(horizontal = d(14f, scale), vertical = d(10f, scale)),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(d(8f, scale)),
-            ) {
-                Canvas(Modifier.size(d(16f, scale))) {
-                    drawPhosphor(PhosphorIcon.ArrowUp, Color(0xFF0F172A))
-                }
-                Text(
-                    PackPageLogic.CURRENT_STEP,
-                    color = titleInk,
-                    fontFamily = semi,
-                    fontSize = (13f * scale).sp,
-                )
-            }
-        }
+        // 附件 3：当前进度（左）与「+」（右）同一行；当前进度隐藏时「+」仍在开始学习上方右侧。
+        // 当前进度用公共 ActionButton（Secondary 白底胶囊 + 左侧 Phosphor ArrowUp）。
         Box(
             Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.CenterEnd,
+            contentAlignment = Alignment.Center,
         ) {
+            if (showCurrentStep) {
+                ActionButton(
+                    type = ActionButtonType.Secondary,
+                    label = PackPageLogic.CURRENT_STEP,
+                    onClick = onCurrentStep,
+                    modifier = Modifier.shadow(d(6f, scale), RoundedCornerShape(999.dp)),
+                    scale = scale,
+                    showEdge = true,
+                    iconSize = 18f,
+                    heightPx = 44f,
+                    hugWidth = true,
+                    icon = {
+                        Canvas(Modifier.size(d(18f, scale))) {
+                            drawPhosphor(PhosphorIcon.ArrowUp, titleInk)
+                        }
+                    },
+                )
+            }
             Box(
                 Modifier
+                    .align(Alignment.CenterEnd)
                     .size(d(63.76f, scale))
                     .shadow(d(8f, scale), CircleShape)
                     .clip(CircleShape)

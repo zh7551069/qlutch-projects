@@ -164,6 +164,7 @@ private struct PackSnapshot {
 }
 
 struct PackPage: View {
+    static let currentNodeScrollId = "pack-detail-current-node"
     let accessToken: String
     let packId: String
     let onLeave: () -> Void
@@ -180,6 +181,7 @@ struct PackPage: View {
     @State private var currentNodeTop: CGFloat = .greatestFiniteMagnitude
     @State private var currentNodeBottom: CGFloat = .greatestFiniteMagnitude
     @State private var learnBarTop: CGFloat = .greatestFiniteMagnitude
+    @State private var scrollToCurrentTick = 0
     @State private var nodeProgress: Int? = nil
     @State private var importing = false
     @State private var knowledge = false
@@ -345,6 +347,7 @@ struct PackPage: View {
         let selfRow = snap.board.first { $0.is_self }
         let pageColor = Color(red: 249/255, green: 250/255, blue: 252/255)
         return ZStack(alignment: .bottom) {
+            ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(spacing: 0) {
                     Color.clear.frame(height: px(48, scale))
@@ -370,6 +373,13 @@ struct PackPage: View {
             .coordinateSpace(name: "packDetail")
             .onPreferenceChange(PackTitleBottomKey.self) { stickyTitleVisible = $0 < px(48, scale) + 1 }
             .onPreferenceChange(PackTabsBottomKey.self) { stickyTabsVisible = $0 < px(48, scale) + 1 }
+            .onChange(of: scrollToCurrentTick) { _, _ in
+                withAnimation(.easeInOut(duration: 0.35)) {
+                    // 与 Android 一致：把进行中节点放到粘性页头下方。
+                    scrollProxy.scrollTo(Self.currentNodeScrollId, anchor: UnitPoint(x: 0.5, y: 0.24))
+                }
+            }
+            }
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     nav(scale, stickyTitle: stickyTitleVisible ? snap.title : nil)
@@ -378,7 +388,7 @@ struct PackPage: View {
                 .background(LinearGradient(colors: [pageColor, pageColor.opacity(0)], startPoint: .top, endPoint: .bottom))
                 Spacer(minLength: 0)
             }
-            learnBar(scale)
+            learnBar(scale) { scrollToCurrentTick += 1 }
         }
     }
 
@@ -511,7 +521,8 @@ struct PackPage: View {
             onCurrentNodeBounds: { top, bottom in
                 currentNodeTop = top
                 currentNodeBottom = bottom
-            }
+            },
+            currentNodeScrollId: Self.currentNodeScrollId
         )
     }
 
@@ -568,39 +579,38 @@ struct PackPage: View {
         .padding(.leading, px(CGFloat(indent), scale))
     }
 
-    private func learnBar(_ scale: CGFloat) -> some View {
+    private func learnBar(_ scale: CGFloat, onCurrentStep: @escaping () -> Void) -> some View {
         let covered = currentNodeBottom < (px(48, scale) + 56) || currentNodeTop > learnBarTop - 1
         let showCurrent = covered && snap.nodes.contains(where: { $0.kind == "point" && $0.isCurrent })
         return VStack(spacing: px(12, scale)) {
-            if showCurrent {
-                Button {
-                    // 滚回进行中节点：通过重置 scroll 偏好近似；详情用 ScrollViewReader 时跳转。
-                    NotificationCenter.default.post(name: Notification.Name("packDetailScrollToCurrent"), object: nil)
-                } label: {
-                    HStack(spacing: 8 * scale) {
+            // 附件 3：当前进度与「+」同一行，当前进度居中、「+」靠右；隐藏时「+」仍在开始学习上方右侧。
+            // 当前进度用公共 ActionButton（Secondary 白底胶囊 + 左侧 Phosphor ArrowUp）。
+            ZStack {
+                if showCurrent {
+                    ActionButton(
+                        type: .Secondary,
+                        label: PackPageLogic.currentStep,
+                        scale: scale,
+                        showEdge: true,
+                        iconSize: 18,
+                        heightPx: 44,
+                        hugWidth: true,
+                        action: onCurrentStep
+                    ) {
                         PhosphorIconView(icon: .arrowUp, tint: titleInk)
-                            .frame(width: 16 * scale, height: 16 * scale)
-                        Text(PackPageLogic.currentStep)
-                            .font(qlutchFont("NotoSansSC-Medium", 13 * scale))
-                            .foregroundStyle(titleInk)
                     }
-                    .padding(.horizontal, 14 * scale)
-                    .padding(.vertical, 10 * scale)
-                    .background(Color.white, in: Capsule())
-                    .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
+                    .shadow(color: .black.opacity(0.08), radius: 6 * scale, y: 2 * scale)
                 }
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            HStack {
-                Spacer(minLength: 0)
-                Button { knowledge = true } label: {
-                    glyph(.plus, .white)
-                        .frame(width: px(23.83, scale), height: px(23.83, scale))
-                        .frame(width: px(63.76, scale), height: px(63.76, scale))
-                        .background(titleInk, in: Circle())
+                HStack {
+                    Spacer(minLength: 0)
+                    Button { knowledge = true } label: {
+                        glyph(.plus, .white)
+                            .frame(width: px(23.83, scale), height: px(23.83, scale))
+                            .frame(width: px(63.76, scale), height: px(63.76, scale))
+                            .background(titleInk, in: Circle())
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
             Button { startPointPick() } label: {
                 HStack(spacing: px(8, scale)) {

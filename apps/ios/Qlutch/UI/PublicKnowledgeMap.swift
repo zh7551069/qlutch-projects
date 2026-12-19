@@ -12,6 +12,8 @@ struct PublicKnowledgeMap: View {
     var onOpen: (PackNodeView) -> Void = { _ in }
     var onAdd: () -> Void = {}
     var onCurrentNodeBounds: ((CGFloat, CGFloat) -> Void)? = nil
+    /// 进行中节点的滚动锚点 id，供详情页「当前进度」滚回该节点。
+    var currentNodeScrollId: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: px(26, scale)) {
@@ -46,6 +48,7 @@ struct PublicKnowledgeMap: View {
         }
         .buttonStyle(.plain)
         .padding(.leading, px(CGFloat(indent), scale))
+        .id(node.isCurrent ? (currentNodeScrollId ?? node.id) : node.id)
         .background(
             GeometryReader { geo in
                 Color.clear.preference(
@@ -106,8 +109,7 @@ struct MapNodeArt: View {
             case .sprout, .sproutMuted, .progress:
                 if rippling {
                     MapRippleHalo(scale: scale)
-                        .frame(width: 110 * scale, height: 52 * scale)
-                        .offset(y: 18 * scale)
+                        .offset(y: mapRippleDrop * scale)
                 }
                 FacetedProgressRing(size: ringSide, progress: percent ?? 0, showsLabel: true)
             }
@@ -136,38 +138,56 @@ private enum PublicKnowledgeMapArt {
     }
 }
 
-/// 进行中节点：环下方浅绿六边波纹由内向外荡漾（粗细对齐验收附件 1）。
+/// 进行中节点：环下方浅绿波纹由内向外荡漾。
+/// 形态按验收附件 1：尖顶 / 左右尖角 / 下半两个折角 / 尖底的扁六边带（非椭圆），
+/// 带宽约环径 7%，最大外带宽约为环径 1.3 倍，相邻带间距约一个带宽。
+let mapRippleWidth: CGFloat = 110
+let mapRippleHeight: CGFloat = 64
+/// 画布中心相对节点盒中心向下的偏移，使左右尖角落在环底附近。
+let mapRippleDrop: CGFloat = 38
+
+func rippleBandPath(cx: CGFloat, cy: CGFloat, rx: CGFloat, ry: CGFloat) -> Path {
+    var path = Path()
+    path.move(to: CGPoint(x: cx, y: cy - ry))
+    path.addLine(to: CGPoint(x: cx + rx, y: cy))
+    path.addLine(to: CGPoint(x: cx + 0.72 * rx, y: cy + 0.70 * ry))
+    path.addLine(to: CGPoint(x: cx, y: cy + ry))
+    path.addLine(to: CGPoint(x: cx - 0.72 * rx, y: cy + 0.70 * ry))
+    path.addLine(to: CGPoint(x: cx - rx, y: cy))
+    path.closeSubpath()
+    return path
+}
+
 struct MapRippleHalo: View {
     var scale: CGFloat
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: false)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
-            let p = CGFloat(t.truncatingRemainder(dividingBy: 1.4) / 1.4)
+            let p = CGFloat(t.truncatingRemainder(dividingBy: 1.6) / 1.6)
             Canvas { ctx, size in
                 let w = size.width
                 let h = size.height
                 let cx = w / 2
-                let cy = h / 2 + h * 0.06
-                let base = Color(red: 139/255, green: 224/255, blue: 168/255)
-                let stroke = max(3, 4.2 * scale)
-                for i in 0..<3 {
-                    let local = (p + CGFloat(i) / 3).truncatingRemainder(dividingBy: 1)
-                    let alpha = (1 - local) * 0.55
-                    let rx = w * (0.22 + 0.36 * local)
-                    let ry = h * (0.28 + 0.36 * local)
-                    var path = Path()
-                    for j in 0..<6 {
-                        let angle = Angle.degrees(-90 + Double(j) * 60).radians
-                        let x = cx + rx * CGFloat(cos(angle))
-                        let y = cy + ry * CGFloat(sin(angle))
-                        if j == 0 { path.move(to: CGPoint(x: x, y: y)) } else { path.addLine(to: CGPoint(x: x, y: y)) }
-                    }
-                    path.closeSubpath()
-                    ctx.stroke(path, with: .color(base.opacity(Double(alpha))), lineWidth: stroke * (1 - 0.18 * local))
+                let cy = h * 0.42
+                let unit = w / mapRippleWidth
+                let stroke = 4.8 * unit
+                let bands = 2
+                for i in 0..<bands {
+                    let local = (p + CGFloat(i) / CGFloat(bands)).truncatingRemainder(dividingBy: 1)
+                    let rx = (4 + 40 * local) * unit
+                    let ry = (1.5 + 17.5 * local) * unit
+                    let alpha = 0.95 - 0.5 * local
+                    let path = rippleBandPath(cx: cx, cy: cy, rx: rx, ry: ry)
+                    ctx.stroke(
+                        path,
+                        with: .color(Color(red: 139/255, green: 224/255, blue: 168/255).opacity(Double(alpha))),
+                        style: StrokeStyle(lineWidth: stroke, lineJoin: .round)
+                    )
                 }
             }
         }
+        .frame(width: mapRippleWidth * scale, height: mapRippleHeight * scale)
     }
 }
 

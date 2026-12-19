@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -45,8 +48,6 @@ import cn.com.qlutch.app.home.PackNodeView
 import cn.com.qlutch.app.home.PackPageLogic
 import cn.com.qlutch.app.home.PathFace
 import cn.com.qlutch.app.home.decodePackBitmap
-import kotlin.math.cos
-import kotlin.math.sin
 
 private val titleInk = Color(0xFF0F172A)
 private val tabMuted = Color(0xFF64748B)
@@ -149,7 +150,12 @@ internal fun MapNodeArt(scale: Float, face: PathFace, percent: Int?, rippling: B
             PathFace.DONE -> MapDetailImage("check", Modifier.size(imageSide))
             PathFace.SPROUT, PathFace.SPROUT_MUTED, PathFace.PROGRESS -> {
                 if (rippling) {
-                    MapRippleHalo(scale, Modifier.align(Alignment.BottomCenter))
+                    MapRippleHalo(
+                        scale,
+                        Modifier
+                            .align(Alignment.Center)
+                            .offset(y = d(MAP_RIPPLE_DROP, scale)),
+                    )
                 }
                 FacetedProgressRing(
                     size = ringSide,
@@ -162,8 +168,10 @@ internal fun MapNodeArt(scale: Float, face: PathFace, percent: Int?, rippling: B
 }
 
 /**
- * 进行中节点：环下方浅绿六边波纹由内向外荡漾。
- * 粗细 / 间距对齐验收附件 1（厚带宽、带间分明的淡薄荷绿六边形）。
+ * 进行中节点：环下方浅绿波纹由内向外荡漾。
+ * 形态按验收附件 1：尖顶 / 左右尖角 / 下半两个折角 / 尖底的扁六边带（非椭圆），
+ * 带宽约环径 7%，最大外带宽约为环径 1.3 倍，相邻带间距约一个带宽。
+ * 画布比节点盒大，向下偏 [MAP_RIPPLE_DROP]，让波纹落在环下方。
  */
 @Composable
 internal fun MapRippleHalo(scale: Float, modifier: Modifier = Modifier) {
@@ -172,45 +180,59 @@ internal fun MapRippleHalo(scale: Float, modifier: Modifier = Modifier) {
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400, easing = LinearEasing),
+            animation = tween(durationMillis = 1600, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
         ),
         label = "map-ripple-phase",
     )
-    val width = d(110f, scale)
-    val height = d(52f, scale)
-    Canvas(modifier.width(width).height(height)) {
+    val width = d(MAP_RIPPLE_W, scale)
+    val height = d(MAP_RIPPLE_H, scale)
+    Canvas(
+        modifier
+            .wrapContentSize(align = Alignment.Center, unbounded = true)
+            .width(width)
+            .height(height),
+    ) {
         val w = size.width
         val h = size.height
         val cx = w / 2f
-        val cy = h / 2f + h * 0.06f
-        val baseColor = Color(0xFF8BE0A8)
-        val stroke = (4.2f * scale).coerceAtLeast(3f)
-        for (i in 0..2) {
-            val local = (phase.value + i / 3f) % 1f
-            val alpha = (1f - local) * 0.55f
-            val rx = w * (0.22f + 0.36f * local)
-            val ry = h * (0.28f + 0.36f * local)
-            val path = roundedHexPath(cx, cy, rx, ry)
+        val cy = h * MAP_RIPPLE_CENTER_Y
+        val unit = w / MAP_RIPPLE_W
+        val stroke = 4.8f * unit
+        val bands = 2
+        for (i in 0 until bands) {
+            val local = (phase.value + i.toFloat() / bands) % 1f
+            val rx = (4f + 40f * local) * unit
+            val ry = (1.5f + 17.5f * local) * unit
+            val alpha = 0.95f - 0.5f * local
             drawPath(
-                path = path,
-                color = baseColor.copy(alpha = alpha),
-                style = Stroke(width = stroke * (1f - 0.18f * local)),
+                path = rippleBandPath(cx, cy, rx, ry),
+                color = Color(0xFF8BE0A8).copy(alpha = alpha),
+                style = Stroke(width = stroke, join = StrokeJoin.Round),
             )
         }
     }
 }
 
-/** 扁六边形路径（对齐立体环外轮廓的分面感）。 */
-private fun roundedHexPath(cx: Float, cy: Float, rx: Float, ry: Float): Path {
+internal const val MAP_RIPPLE_W = 110f
+internal const val MAP_RIPPLE_H = 64f
+/** 波纹带左右尖角所在的画布纵向比例。 */
+private const val MAP_RIPPLE_CENTER_Y = 0.42f
+/** 画布中心相对节点盒中心向下的偏移，使左右尖角落在环底附近。 */
+internal const val MAP_RIPPLE_DROP = 38f
+
+/**
+ * 附件 1 波纹带轮廓：顶点在上、左右尖角、下半两侧折角、底尖。
+ * 折角位于左右尖角与底尖之间，横向约 0.72·rx，纵向约 0.70·ry。
+ */
+private fun rippleBandPath(cx: Float, cy: Float, rx: Float, ry: Float): Path {
     val path = Path()
-    val n = 6
-    for (i in 0 until n) {
-        val angle = Math.toRadians((-90.0 + i * 60.0))
-        val x = cx + rx * cos(angle).toFloat()
-        val y = cy + ry * sin(angle).toFloat()
-        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-    }
+    path.moveTo(cx, cy - ry)
+    path.lineTo(cx + rx, cy)
+    path.lineTo(cx + 0.72f * rx, cy + 0.70f * ry)
+    path.lineTo(cx, cy + ry)
+    path.lineTo(cx - 0.72f * rx, cy + 0.70f * ry)
+    path.lineTo(cx - rx, cy)
     path.close()
     return path
 }

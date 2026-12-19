@@ -272,7 +272,12 @@ internal fun NodeModeSheet(
             // 与知识地图节点图标一致：进行中 = 立体环 + 荡漾波纹；待开始 = 0% 立体环。
             Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
                 if (!idle) {
-                    cn.com.qlutch.app.ui.MapRippleHalo(scale = 1f, modifier = Modifier.align(Alignment.BottomCenter))
+                    cn.com.qlutch.app.ui.MapRippleHalo(
+                        scale = 1f,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .offset(y = cn.com.qlutch.app.ui.MAP_RIPPLE_DROP.dp),
+                    )
                 }
                 cn.com.qlutch.app.ui.FacetedProgressRing(
                     size = cn.com.qlutch.app.ui.MAP_RING_BOX.dp,
