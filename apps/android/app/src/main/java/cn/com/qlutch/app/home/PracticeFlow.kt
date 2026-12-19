@@ -48,6 +48,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -210,7 +211,10 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     val nodeTitle = nodes.firstOrNull { it.kind == "point" && it.isCurrent }?.title
         ?: nodes.firstOrNull { it.id == nodeId }?.title.orEmpty()
     var glyph by remember { mutableIntStateOf(0) }
-    val icons = remember { loadPracticeIcons(context) }
+    var icons by remember { mutableStateOf(PracticeIcons()) }
+    LaunchedEffect(Unit) {
+        icons = withContext(Dispatchers.IO) { loadPracticeIcons(context) }
+    }
 
     fun syncTopBar(live: PracticeSession, answer: PracticeAnswerResponse? = null) {
         hintLeft = (answer?.hint_remaining_today ?: live.hint_remaining_today).toInt()
@@ -1194,12 +1198,7 @@ private fun QuestionPage(
                 return@LaunchedEffect
             }
             flipProgress = 0f
-            val steps = 18
-            for (step in 1..steps) {
-                delay(280L / steps)
-                flipProgress = step / steps.toFloat()
-            }
-            flipProgress = 1f
+            animateByClock(280L) { flipProgress = it }
             onCoverSettled()
         }
         val enterAngle = if (flipDir < 0) 135f else 45f
@@ -1839,12 +1838,11 @@ private fun ResultAccuracyRing(
     // 全对时旋转到 180° 后，用紫底打勾图标接替立体进度环继续转完后半圈（同一角度、同一透明度）。
     var showCheck by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val checkIcon = remember {
-        runCatching {
-            context.assets.open("practice/icons/purple-check.png").use { stream ->
-                BitmapFactory.decodeStream(stream)?.asImageBitmap()
-            }
-        }.getOrNull()
+    var checkIcon by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(Unit) {
+        checkIcon = withContext(Dispatchers.IO) {
+            decodePracticeBitmap(context, "practice/icons/purple-check.png", 640)
+        }
     }
 
     LaunchedEffect(target, passed, reduceMotion) {
@@ -1856,21 +1854,13 @@ private fun ResultAccuracyRing(
             shownProgress = target
         } else {
             shownProgress = 0
-            val steps = 30
-            for (step in 1..steps) {
-                delay(1000L / steps)
-                shownProgress = (target * step) / steps
-            }
+            animateByClock(1000L) { shownProgress = (target * it).toInt() }
             shownProgress = target
         }
         if (!passed) return@LaunchedEffect
         // 环：正面(0°) 透明度1 → 侧面(90°) 透明度0；随后紫勾：侧面(-90°) 透明度0 → 正面(0°) 透明度1。
         // 辉 2026-12-18：旋转速度加快一倍（每段 1000ms → 500ms）；彩纸在环透明度到 0 时开播。
-        val steps = 30
-        val rotateStepMs = 250L / steps
-        for (step in 1..steps) {
-            delay(rotateStepMs)
-            val t = step / steps.toFloat()
+        animateByClock(250L) { t ->
             rotationY = 90f * t
             ringAlpha = (1f - t).coerceIn(0f, 1f)
         }
@@ -1880,13 +1870,16 @@ private fun ResultAccuracyRing(
             celebrationStarted = true
             onStartSuccessCelebration()
         }
+        if (checkIcon == null) {
+            checkIcon = withContext(Dispatchers.IO) {
+                decodePracticeBitmap(context, "practice/icons/purple-check.png", 640)
+            }
+        }
         showCheck = checkIcon != null
         if (showCheck) {
             rotationY = -90f
             ringAlpha = 0f
-            for (step in 1..steps) {
-                delay(rotateStepMs)
-                val t = step / steps.toFloat()
+            animateByClock(250L) { t ->
                 rotationY = -90f + 90f * t
                 ringAlpha = t.coerceIn(0f, 1f)
             }
@@ -1900,9 +1893,10 @@ private fun ResultAccuracyRing(
         this.alpha = ringAlpha
         cameraDistance = 12f * density.density
     }
-    if (showCheck && checkIcon != null) {
+    val checkBitmap = checkIcon
+    if (showCheck && checkBitmap != null) {
         Image(
-            bitmap = checkIcon,
+            bitmap = checkBitmap,
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier.size(size).then(spin),
@@ -2022,22 +2016,48 @@ private fun FilledNav(label: String, enabled: Boolean, scale: Float, modifier: M
 }
 
 private data class PracticeIcons(
-    val key: androidx.compose.ui.graphics.ImageBitmap?,
-    val redHeart: androidx.compose.ui.graphics.ImageBitmap?,
-    val blueHeart: androidx.compose.ui.graphics.ImageBitmap?,
-    val yellowHeart: androidx.compose.ui.graphics.ImageBitmap?,
-    val answer: androidx.compose.ui.graphics.ImageBitmap?,
-    val explain: androidx.compose.ui.graphics.ImageBitmap?,
-    val askFriend: androidx.compose.ui.graphics.ImageBitmap?,
-    val fox: androidx.compose.ui.graphics.ImageBitmap?,
-    val coin: androidx.compose.ui.graphics.ImageBitmap?,
-    val xp: androidx.compose.ui.graphics.ImageBitmap?,
+    val key: androidx.compose.ui.graphics.ImageBitmap? = null,
+    val redHeart: androidx.compose.ui.graphics.ImageBitmap? = null,
+    val blueHeart: androidx.compose.ui.graphics.ImageBitmap? = null,
+    val yellowHeart: androidx.compose.ui.graphics.ImageBitmap? = null,
+    val answer: androidx.compose.ui.graphics.ImageBitmap? = null,
+    val explain: androidx.compose.ui.graphics.ImageBitmap? = null,
+    val askFriend: androidx.compose.ui.graphics.ImageBitmap? = null,
+    val fox: androidx.compose.ui.graphics.ImageBitmap? = null,
+    val coin: androidx.compose.ui.graphics.ImageBitmap? = null,
+    val xp: androidx.compose.ui.graphics.ImageBitmap? = null,
 )
 
+/** 按经过时间推进，掉帧时跳到当前进度，不把每一步的等待叠加上去。 */
+private suspend fun animateByClock(durationMs: Long, onFrame: (Float) -> Unit) {
+    val start = withFrameNanos { it }
+    while (true) {
+        val now = withFrameNanos { it }
+        val t = ((now - start) / 1_000_000.0 / durationMs.toDouble()).toFloat()
+        if (t >= 1f) {
+            onFrame(1f)
+            return
+        }
+        onFrame(t.coerceAtLeast(0f))
+    }
+}
+
+private fun decodePracticeBitmap(
+    context: android.content.Context,
+    path: String,
+    maxSide: Int,
+): androidx.compose.ui.graphics.ImageBitmap? = runCatching {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.assets.open(path).use { BitmapFactory.decodeStream(it, null, bounds) }
+    var sample = 1
+    val side = maxOf(bounds.outWidth, bounds.outHeight)
+    while (side / (sample * 2) >= maxSide) sample *= 2
+    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+    context.assets.open(path).use { BitmapFactory.decodeStream(it, null, opts)?.asImageBitmap() }
+}.getOrNull()
+
 private fun loadPracticeIcons(context: android.content.Context): PracticeIcons {
-    fun one(name: String) = runCatching {
-        context.assets.open("practice/icons/$name").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
-    }.getOrNull()
+    fun one(name: String) = decodePracticeBitmap(context, "practice/icons/$name", 160)
     return PracticeIcons(
         one("key.png"),
         one("red-heart.png"),

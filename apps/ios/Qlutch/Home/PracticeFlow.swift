@@ -565,7 +565,7 @@ struct PracticeFlow: View {
         }
         .task {
             PracticeSound.ensure()
-            icons = PracticeIconBag.load()
+            icons = await Task.detached(priority: .userInitiated) { PracticeIconBag.load() }.value
             await boot()
             await loadWallet()
         }
@@ -1757,6 +1757,21 @@ struct PracticeFlow: View {
                 }
         }
 
+
+        private func animateByClock(duration: Double, update: (Double) -> Void) async {
+            let start = Date()
+            while true {
+                if Task.isCancelled { return }
+                let t = Date().timeIntervalSince(start) / duration
+                if t >= 1 {
+                    update(1)
+                    return
+                }
+                update(max(0, t))
+                try? await Task.sleep(nanoseconds: 16_000_000)
+            }
+        }
+
         private func runAnimation() async {
             celebrationStarted = false
             showCheck = false
@@ -1767,22 +1782,14 @@ struct PracticeFlow: View {
                 shownProgress = target
             } else {
                 shownProgress = 0
-                let steps = 30
-                for step in 1...steps {
-                    try? await Task.sleep(nanoseconds: 1_000_000_000 / UInt64(steps))
-                    if Task.isCancelled { return }
-                    shownProgress = (target * step) / steps
+                await animateByClock(duration: 1.0) { t in
+                    shownProgress = Int(Double(target) * t)
                 }
                 shownProgress = target
             }
             guard passed else { return }
             // 辉 2026-12-18：旋转速度加快一倍（每段 500ms → 250ms）；彩纸在环透明度到 0 时开播。
-            let steps = 30
-            let rotateStepNs: UInt64 = 250_000_000 / UInt64(steps)
-            for step in 1...steps {
-                try? await Task.sleep(nanoseconds: rotateStepNs)
-                if Task.isCancelled { return }
-                let t = Double(step) / Double(steps)
+            await animateByClock(duration: 0.25) { t in
                 rotationDegrees = 90 * t
                 ringOpacity = max(0, 1 - t)
             }
@@ -1796,10 +1803,7 @@ struct PracticeFlow: View {
             if showCheck {
                 rotationDegrees = -90
                 ringOpacity = 0
-                for step in 1...steps {
-                    try? await Task.sleep(nanoseconds: rotateStepNs)
-                    if Task.isCancelled { return }
-                    let t = Double(step) / Double(steps)
+                await animateByClock(duration: 0.25) { t in
                     rotationDegrees = -90 + 90 * t
                     ringOpacity = min(1, t)
                 }
@@ -1843,7 +1847,8 @@ private struct PracticeIconBag {
     static func load() -> PracticeIconBag {
         func one(_ name: String) -> UIImage? {
             guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "PracticeRun/icons") else { return nil }
-            return UIImage(contentsOfFile: url.path)
+            guard let image = UIImage(contentsOfFile: url.path) else { return nil }
+            return image.preparingThumbnail(of: CGSize(width: 160, height: 160)) ?? image
         }
         return PracticeIconBag(
             key: one("key"), redHeart: one("red-heart"), blueHeart: one("blue-heart"), yellowHeart: one("yellow-heart"),

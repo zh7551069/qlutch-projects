@@ -141,9 +141,11 @@ private enum PublicKnowledgeMapArt {
 /// 进行中节点：环下方浅绿波纹由内向外荡漾。
 /// 形态按验收附件 1：尖顶 / 左右尖角 / 下半两个折角 / 尖底的扁六边带（非椭圆），
 /// 带宽约 6.2（环径 68.4 的约 9%），最大外带宽约为环径 1.3 倍，左右尖角处相邻带净间距约 13.8（约两个带宽）。
-/// 视频：2 段半拍，新生间隔 ~35/30s → 周期 2.33s。
-let mapRipplePeriod: TimeInterval = 2.33
-let mapRippleBands = 2
+/// 视频：新生间隔约 1.19s，单段寿命约 2.67s。通常 2 段，交接时短暂 3 段。
+/// 3 个相位槽，槽周期 3.57s；每段只在寿命占比内可见。扩散匀速，透明度先升后保持再渐隐。
+let mapRipplePeriod: TimeInterval = 3.57
+let mapRippleBands = 3
+let mapRippleVisible: CGFloat = 0.748
 let mapRippleWidth: CGFloat = 110
 let mapRippleHeight: CGFloat = 64
 /// 画布中心相对节点盒中心向下的偏移，使左右尖角落在环底附近。
@@ -159,6 +161,25 @@ func rippleBandPath(cx: CGFloat, cy: CGFloat, rx: CGFloat, ry: CGFloat) -> Path 
     path.addLine(to: CGPoint(x: cx - rx, y: cy))
     path.closeSubpath()
     return path
+}
+
+
+private func rippleAlpha(_ age: CGFloat) -> CGFloat {
+    let rel: CGFloat
+    if age <= 0 {
+        rel = 0
+    } else if age < 0.14 {
+        rel = age / 0.14
+    } else if age < 0.48 {
+        rel = 1
+    } else if age < 0.93 {
+        rel = 1 - (age - 0.48) / (0.93 - 0.48) * (1 - 0.26)
+    } else if age < 1 {
+        rel = 0.26 * (1 - (age - 0.93) / 0.07)
+    } else {
+        rel = 0
+    }
+    return min(0.92, max(0, 0.92 * rel))
 }
 
 struct MapRippleHalo: View {
@@ -178,11 +199,12 @@ struct MapRippleHalo: View {
                 let bands = mapRippleBands
                 for i in 0..<bands {
                     let raw = (p + CGFloat(i) / CGFloat(bands)).truncatingRemainder(dividingBy: 1)
-                    // 视频扩散前快后慢
-                    let local = 1 - (1 - raw) * (1 - raw)
+                    if raw >= mapRippleVisible { continue }
+                    let age = min(1, max(0, raw / mapRippleVisible))
+                    let local = age
                     let rx = (4 + 40 * local) * unit
                     let ry = (1.5 + 17.5 * local) * unit
-                    let alpha = max(0, 0.92 * (1 - raw))
+                    let alpha = rippleAlpha(age)
                     if alpha < 0.02 { continue }
                     let path = rippleBandPath(cx: cx, cy: cy, rx: rx, ry: ry)
                     ctx.stroke(

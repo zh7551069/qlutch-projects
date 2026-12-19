@@ -18,13 +18,11 @@ struct PracticeMotionOverlay: View {
     var holdLastFrame: Bool = false
     var startAtEnd: Bool = false
     let onFinished: () -> Void
-    @State private var index = 0
-    @State private var frames: [UIImage] = []
+    @State private var frame: UIImage?
 
     var body: some View {
         Group {
-            if !frames.isEmpty {
-                let frame = frames[min(index, frames.count - 1)]
+            if let frame {
                 if fullBleed {
                     GeometryReader { geo in
                         Image(uiImage: frame)
@@ -53,33 +51,50 @@ struct PracticeMotionOverlay: View {
     private func play() async {
         guard let kind else { return }
         let last = kind == .success ? 50 : 25
-        let loaded = (1...last).compactMap { i -> UIImage? in
-            let name = String(format: "f-%02d", i)
-            guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: kind.folder) else { return nil }
-            return UIImage(contentsOfFile: url.path)
-        }
-        frames = loaded
-        guard !loaded.isEmpty else {
-            onFinished()
-            return
-        }
+        let names = (1...last).map { String(format: "f-%02d", $0) }
         if startAtEnd {
-            index = loaded.count - 1
+            frame = await decode(kind: kind, name: names[names.count - 1])
             onFinished()
             return
         }
-        index = 0
-        while index < loaded.count - 1 {
-            try? await Task.sleep(nanoseconds: 40_000_000)
+        let start = Date()
+        var shown = -1
+        let lastIndex = names.count - 1
+        while true {
             if Task.isCancelled { return }
-            index += 1
+            let elapsed = Date().timeIntervalSince(start)
+            let index = min(lastIndex, max(0, Int(elapsed / 0.04)))
+            if index != shown {
+                if let decoded = await decode(kind: kind, name: names[index]) {
+                    frame = decoded
+                }
+                shown = index
+            }
+            if index >= lastIndex { break }
+            try? await Task.sleep(nanoseconds: 16_000_000)
+        }
+        if frame == nil {
+            onFinished()
+            return
         }
         if holdLastFrame {
             onFinished()
             return
         }
-        try? await Task.sleep(nanoseconds: 40_000_000)
+        let remain = Double(names.count) * 0.04 - Date().timeIntervalSince(start)
+        if remain > 0 {
+            try? await Task.sleep(nanoseconds: UInt64(remain * 1_000_000_000))
+        }
         if Task.isCancelled { return }
         onFinished()
+    }
+
+    private func decode(kind: PracticeMotionKind, name: String) async -> UIImage? {
+        let folder = kind.folder
+        return await Task.detached(priority: .userInitiated) {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: folder) else { return nil }
+            guard let image = UIImage(contentsOfFile: url.path) else { return nil }
+            return image.preparingForDisplay() ?? image
+        }.value
     }
 }
