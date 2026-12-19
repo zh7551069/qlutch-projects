@@ -677,10 +677,14 @@ internal fun ActionButton(
         else -> PublicTone.ink
     }
     var plate = modifier.height(height)
-    plate = when {
-        hugWidth -> plate.padding(horizontal = d(28f))
-        widthPx == null -> plate.padding(horizontal = d(12f))
-        else -> plate.width(d(widthPx))
+    // 横向内边距放在底色之后，落在按钮底色内部（此前在底色之前，hugWidth 时内边距跑到底色外面，按钮左右没有留白）。
+    val innerPad: Float? = when {
+        hugWidth -> 28f
+        widthPx == null -> 12f
+        else -> null
+    }
+    if (innerPad == null && widthPx != null) {
+        plate = plate.width(d(widthPx))
     }
     plate = when (type) {
         ActionButtonType.Primary -> {
@@ -708,13 +712,15 @@ internal fun ActionButton(
         ActionButtonType.Text -> plate
     }
     Row(
-        plate.clickable(
+        plate
+            .clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
             enabled = enabled && !loading,
             role = Role.Button,
             onClick = onClick,
-        ),
+        )
+            .then(if (innerPad != null) Modifier.padding(horizontal = d(innerPad)) else Modifier),
         horizontalArrangement = Arrangement.spacedBy(d(8f), Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {

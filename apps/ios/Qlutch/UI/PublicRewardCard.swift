@@ -14,28 +14,29 @@ struct PublicRewardCardSpec: Equatable {
     var headerVisible: Bool = false
     var headerTitle: String = ""
     var headerTheme: PublicRewardHeaderTheme? = nil
-    /// 连对卡红色页头上的靶心倍率胶囊文案（如 ×1.5 / ×2）；空则不显示，页头沿用原样式。
+    /// 连对卡红色页头上的靶心倍率胶囊文案（如 1.5x / 2x）；空则不显示，页头沿用原样式。
     var multiplierLabel: String = ""
 }
 
 enum PublicRewardCardFactory {
-    /// 调研阶梯的命中点。2 连没有倍率，不弹连对卡。
+    /// 验收口径：2 连起显示倍率并弹连对卡；更高档沿用旧阶梯数值。
     static func comboBreakpoint(_ combo: Int) -> Bool {
         switch combo {
-        case 3, 5, 10, 15, 20, 25, 30, 35: return true
+        case 2, 3, 5, 10, 15, 20, 25, 30, 35: return true
         default: return false
         }
     }
 
     static func comboMultiplierLabel(_ combo: Int) -> String? {
-        if combo >= 35 { return "×5" }
-        if combo >= 30 { return "×4.5" }
-        if combo >= 25 { return "×4" }
-        if combo >= 20 { return "×3.5" }
-        if combo >= 15 { return "×3" }
-        if combo >= 10 { return "×2.5" }
-        if combo >= 5 { return "×2" }
-        if combo >= 3 { return "×1.5" }
+        if combo >= 35 { return "5x" }
+        if combo >= 30 { return "4.5x" }
+        if combo >= 25 { return "4x" }
+        if combo >= 20 { return "3.5x" }
+        if combo >= 15 { return "3x" }
+        if combo >= 10 { return "2.5x" }
+        if combo >= 5 { return "2x" }
+        if combo >= 3 { return "2x" }
+        if combo >= 2 { return "1.5x" }
         return nil
     }
 
@@ -56,7 +57,7 @@ enum PublicRewardCardFactory {
         }()
         if comboBreakpoint(combo), let multiplier = comboMultiplierLabel(combo) {
             return PublicRewardCardSpec(
-                iconAsset: "practice/dino.png",
+                iconAsset: combo <= 2 ? "practice/whale.png" : "practice/dino.png",
                 dayLabel: dayLabel,
                 xpDelta: xpDelta,
                 coinsDelta: coinsDelta,

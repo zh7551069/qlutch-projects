@@ -67,7 +67,7 @@ internal data class PublicRewardCardSpec(
     val headerVisible: Boolean = false,
     val headerTitle: String = "",
     val headerTheme: PublicRewardHeaderTheme? = null,
-    /** 连对卡红色页头上的靶心倍率胶囊文案（如 ×1.5 / ×2）；空则不显示，页头沿用原样式。 */
+    /** 连对卡红色页头上的靶心倍率胶囊文案（如 1.5x / 2x）；空则不显示，页头沿用原样式。 */
     val multiplierLabel: String = "",
 )
 
@@ -394,21 +394,22 @@ private fun PublicRewardSpray(
 
 /** 刷题场景把服务端奖励信号组装成公共卡配置。 */
 internal object PublicRewardCardFactory {
-    /** 调研阶梯的命中点。2 连没有倍率，不弹连对卡。 */
+    /** 验收口径：2 连起显示倍率并弹连对卡；更高档沿用旧阶梯。 */
     fun comboBreakpoint(combo: Int): Boolean = when (combo) {
-        3, 5, 10, 15, 20, 25, 30, 35 -> true
+        2, 3, 5, 10, 15, 20, 25, 30, 35 -> true
         else -> false
     }
 
     fun comboMultiplierLabel(combo: Int): String? = when {
-        combo >= 35 -> "×5"
-        combo >= 30 -> "×4.5"
-        combo >= 25 -> "×4"
-        combo >= 20 -> "×3.5"
-        combo >= 15 -> "×3"
-        combo >= 10 -> "×2.5"
-        combo >= 5 -> "×2"
-        combo >= 3 -> "×1.5"
+        combo >= 35 -> "5x"
+        combo >= 30 -> "4.5x"
+        combo >= 25 -> "4x"
+        combo >= 20 -> "3.5x"
+        combo >= 15 -> "3x"
+        combo >= 10 -> "2.5x"
+        combo >= 5 -> "2x"
+        combo >= 3 -> "2x"
+        combo >= 2 -> "1.5x"
         else -> null
     }
 
@@ -430,7 +431,7 @@ internal object PublicRewardCardFactory {
         val multiplier = if (comboBreakpoint(combo)) comboMultiplierLabel(combo) else null
         if (multiplier != null) {
             return PublicRewardCardSpec(
-                iconAsset = "practice/dino.png",
+                iconAsset = if (combo <= 2) "practice/whale.png" else "practice/dino.png",
                 dayLabel = dayLabel,
                 xpDelta = xpDelta,
                 coinsDelta = coinsDelta,

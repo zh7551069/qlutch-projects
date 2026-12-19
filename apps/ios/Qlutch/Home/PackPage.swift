@@ -580,11 +580,11 @@ struct PackPage: View {
     }
 
     private func learnBar(_ scale: CGFloat, onCurrentStep: @escaping () -> Void) -> some View {
-        let covered = currentNodeBottom < (px(48, scale) + 56) || currentNodeTop > learnBarTop - 1
+        let currentBelow = currentNodeTop > learnBarTop - 1
+        let covered = currentNodeBottom < (px(48, scale) + 56) || currentBelow
         let showCurrent = covered && snap.nodes.contains(where: { $0.kind == "point" && $0.isCurrent })
         return VStack(spacing: px(12, scale)) {
-            // 附件 3：当前进度与「+」同一行，当前进度居中、「+」靠右；隐藏时「+」仍在开始学习上方右侧。
-            // 当前进度用公共 ActionButton（Secondary 白底胶囊 + 左侧 Phosphor ArrowUp）。
+            // 当前进度用公共 ActionButton；箭头永远指向进行中节点。
             ZStack {
                 if showCurrent {
                     ActionButton(
@@ -598,6 +598,7 @@ struct PackPage: View {
                         action: onCurrentStep
                     ) {
                         PhosphorIconView(icon: .arrowUp, tint: titleInk)
+                            .rotationEffect(.degrees(currentBelow ? 180 : 0))
                     }
                     .shadow(color: .black.opacity(0.08), radius: 6 * scale, y: 2 * scale)
                 }
