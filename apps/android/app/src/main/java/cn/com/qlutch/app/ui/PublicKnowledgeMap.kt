@@ -173,6 +173,14 @@ internal fun MapNodeArt(scale: Float, face: PathFace, percent: Int?, rippling: B
  * 带宽约 6.2（环径 68.4 的约 9%），最大外带宽约为环径 1.3 倍，左右尖角处相邻带净间距约 13.8（约两个带宽）。
  * 画布比节点盒大，向下偏 [MAP_RIPPLE_DROP]，让波纹落在环下方。
  */
+/**
+ * 波纹节奏按 2026-12-18 验收视频逐帧（30fps）：
+ * 新生带间隔约 35.7 帧（1.19s）；一段从出现到消失约 80 帧（2.67s）。
+ * 同时通常 2 段，旧带未消失时新生一段，交接处短暂 3 段。
+ * 用 3 个相位槽、槽周期 3×1.19s=3.57s，每段只在自身寿命 2.67s 内可见。
+ * 扩散在寿命内近似匀速。透明度先在约前 14% 升到满，保持到约一半寿命，再渐隐，末端仍有余量后收尽。
+ * 形态/线宽 6.2 保持附件对齐。
+ */
 @Composable
 internal fun MapRippleHalo(scale: Float, modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "map-ripple")
@@ -180,7 +188,7 @@ internal fun MapRippleHalo(scale: Float, modifier: Modifier = Modifier) {
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600, easing = LinearEasing),
+            animation = tween(durationMillis = MAP_RIPPLE_PERIOD_MS, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
         ),
         label = "map-ripple-phase",
@@ -199,12 +207,17 @@ internal fun MapRippleHalo(scale: Float, modifier: Modifier = Modifier) {
         val cy = h * MAP_RIPPLE_CENTER_Y
         val unit = w / MAP_RIPPLE_W
         val stroke = 6.2f * unit
-        val bands = 2
+        val bands = MAP_RIPPLE_BANDS
         for (i in 0 until bands) {
-            val local = (phase.value + i.toFloat() / bands) % 1f
+            val raw = (phase.value + i.toFloat() / bands) % 1f
+            if (raw >= MAP_RIPPLE_VISIBLE) continue
+            val age = (raw / MAP_RIPPLE_VISIBLE).coerceIn(0f, 1f)
+            // 视频里左尖角随时间近似匀速外移。
+            val local = age
             val rx = (4f + 40f * local) * unit
             val ry = (1.5f + 17.5f * local) * unit
-            val alpha = 0.95f - 0.5f * local
+            val alpha = rippleAlpha(age)
+            if (alpha < 0.02f) continue
             drawPath(
                 path = rippleBandPath(cx, cy, rx, ry),
                 color = Color(0xFF8BE0A8).copy(alpha = alpha),
@@ -214,6 +227,23 @@ internal fun MapRippleHalo(scale: Float, modifier: Modifier = Modifier) {
     }
 }
 
+/** 3 个相位槽 × 新生间隔 1.19s。 */
+internal const val MAP_RIPPLE_PERIOD_MS = 3570
+internal const val MAP_RIPPLE_BANDS = 3
+/** 单段寿命 2.67s / 槽周期 3.57s。 */
+internal const val MAP_RIPPLE_VISIBLE = 0.748f
+
+private fun rippleAlpha(age: Float): Float {
+    val rel = when {
+        age <= 0f -> 0f
+        age < 0.14f -> age / 0.14f
+        age < 0.48f -> 1f
+        age < 0.93f -> 1f - (age - 0.48f) / (0.93f - 0.48f) * (1f - 0.26f)
+        age < 1f -> 0.26f * (1f - (age - 0.93f) / 0.07f)
+        else -> 0f
+    }
+    return (0.92f * rel).coerceIn(0f, 0.92f)
+}
 internal const val MAP_RIPPLE_W = 110f
 internal const val MAP_RIPPLE_H = 64f
 /** 波纹带左右尖角所在的画布纵向比例。 */
