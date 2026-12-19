@@ -31,6 +31,7 @@ internal object PackPageLogic {
     const val TAB_MATERIALS = "学习材料"
     const val TAB_BOARD = "排行榜"
     const val START = "开始学习"
+    const val CURRENT_STEP = "当前进度"
     const val ADD_POINT = "添加知识点"
     const val OWNED = "自己"
     const val EARN_TITLE = "分享知识包，赚金币"

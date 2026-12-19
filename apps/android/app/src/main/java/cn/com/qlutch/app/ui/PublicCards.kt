@@ -98,9 +98,9 @@ private const val PACK_RING_DESIGN = 26f
 private const val PACK_RING_ART = 31f
 
 /** ListRow+Mine ⋮：3 点 Ø3.8 / 点距 5.9（附件实测；原 Phosphor 细点 Ø2.4 / 间距 6.9）。 */
-private const val PACK_DOTS_BOX = 28f
-private const val PACK_DOTS_DOT = 3.8f
-private const val PACK_DOTS_PITCH = 5.9f
+internal const val PACK_DOTS_BOX = 28f
+internal const val PACK_DOTS_DOT = 3.8f
+internal const val PACK_DOTS_PITCH = 5.9f
 
 /** ListRowRing frame. Matches continue-learn NextPointCard left ring (64). */
 private const val PACK_RING_LARGE = 64f
@@ -1410,7 +1410,7 @@ private fun MomentShield(level: String, scale: Float) {
 
 /** ListRow+Mine 的 ⋮：竖排 3 点（Ø [dot]、点距 [pitch]，附件实测 3.8 / 5.9），居中绘制。 */
 @Composable
-private fun PackMoreDots(
+internal fun PackMoreDots(
     tint: Color,
     dot: Dp,
     pitch: Dp,

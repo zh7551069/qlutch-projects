@@ -1,5 +1,20 @@
 package cn.com.qlutch.app.home
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.semantics.Role
+import cn.com.qlutch.app.ui.drawPhosphor
+import cn.com.qlutch.app.ui.PhosphorIcon
+import cn.com.qlutch.app.ui.PACK_DOTS_PITCH
+import cn.com.qlutch.app.ui.PACK_DOTS_DOT
+import cn.com.qlutch.app.ui.PACK_DOTS_BOX
+import cn.com.qlutch.app.ui.PackMoreDots
+import cn.com.qlutch.app.ui.PackMenuPositionProvider
+import cn.com.qlutch.app.ui.PackMenuAction
+import cn.com.qlutch.app.ui.PackActionMenu
+import cn.com.qlutch.app.ui.PublicCapsuleTabs
+import cn.com.qlutch.app.ui.PublicCapsuleTab
 import cn.com.qlutch.app.ui.PublicKnowledgeMap
 
 import cn.com.qlutch.app.chat.AiChatActivity
@@ -166,12 +181,17 @@ internal fun PackPage(
     val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(PackTab.PATH) }
     var importing by remember { mutableStateOf(false) }
+    var moreMenuOpen by remember { mutableStateOf(false) }
+    var currentNodeTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    var currentNodeBottom by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    var learnBarTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     var knowledge by remember { mutableStateOf(false) }
     var sheetPacks by remember { mutableStateOf<List<KnownPack>>(emptyList()) }
     var practice by remember { mutableStateOf(false) }
     var beginExpanded by remember { mutableStateOf(false) }
     var learnMode by remember { mutableStateOf(LearnMode.Memory) }
     var nodeBegin by remember { mutableStateOf(false) }
+    var nodeProgress by remember { mutableStateOf<Int?>(null) }
     var nodeIdle by remember { mutableStateOf(true) }
     var nodeTitle by remember { mutableStateOf("") }
     var pointPick by remember { mutableStateOf(false) }
@@ -268,12 +288,14 @@ internal fun PackPage(
         when (LearnFlowLogic.nodeEntry(crystal = node.crystal, isCurrent = node.isCurrent)) {
             LearnFlowNodeEntry.START -> {
                 nodeIdle = true
+                nodeProgress = node.progress
                 nodeTitle = node.title
                 learnFlowHaptics(haptics)
                 nodeBegin = true
             }
             LearnFlowNodeEntry.RESUME -> {
                 nodeIdle = false
+                nodeProgress = node.progress
                 nodeTitle = node.title
                 learnFlowHaptics(haptics)
                 nodeBegin = true
@@ -319,7 +341,7 @@ internal fun PackPage(
                     Modifier
                         .fillMaxSize()
                         .verticalScroll(scroll)
-                        .padding(bottom = d(104f, scale)),
+                        .padding(bottom = d(128f, scale)),
                 ) {
                     Spacer(Modifier.height(d(48f, scale)))
                     DetailTitle(
@@ -338,7 +360,17 @@ internal fun PackPage(
                         },
                     ) { tab = it }
                     when (tab) {
-                        PackTab.PATH -> PublicKnowledgeMap(nodes = points, scale = scale, showAdd = true, onOpen = openNodeBegin, onAdd = { knowledge = true })
+                        PackTab.PATH -> PublicKnowledgeMap(
+                            nodes = points,
+                            scale = scale,
+                            showAdd = true,
+                            onOpen = openNodeBegin,
+                            onAdd = { knowledge = true },
+                            onCurrentNodeBounds = { top, bottom ->
+                                currentNodeTop = top
+                                currentNodeBottom = bottom
+                            },
+                        )
                         PackTab.MATERIALS -> MaterialsList(
                             scale, notes, imports, snap.cards, cardsExpanded,
                             nestedScroll = true,
@@ -359,8 +391,47 @@ internal fun PackPage(
                         .background(Brush.verticalGradient(listOf(pageBg, pageBg.copy(alpha = 0f)))),
                 ) {
                     DetailNav(
-                        scale, tab, onLeave, ping,
+                        scale = scale,
+                        tab = tab,
+                        onBack = onLeave,
+                        onShare = {
+                            cn.com.qlutch.app.shell.ShareFlowCenter.openPackShare(
+                                cn.com.qlutch.app.shell.SharePackRequest(
+                                    title = snap.title,
+                                    sheets = PackPageLogic.counted(PackPageLogic.CARDS, snap.cards.size),
+                                    packId = packId,
+                                ),
+                            )
+                        },
+                        onMore = { moreMenuOpen = true },
+                        onSearch = ping,
                         stickyTitle = if (stickyTitle) snap.title else null,
+                        moreMenu = {
+                            if (moreMenuOpen) {
+                                val density = LocalDensity.current
+                                val gapX = with(density) { d(3.5f, scale).roundToPx() }
+                                val gapY = with(density) { d(6f, scale).roundToPx() }
+                                Popup(
+                                    popupPositionProvider = remember(gapX, gapY) { PackMenuPositionProvider(gapX, gapY) },
+                                    onDismissRequest = { moreMenuOpen = false },
+                                    properties = PopupProperties(focusable = true),
+                                ) {
+                                    PackActionMenu(scale = scale) { action ->
+                                        moreMenuOpen = false
+                                        when (action) {
+                                            PackMenuAction.Share -> cn.com.qlutch.app.shell.ShareFlowCenter.openPackShare(
+                                                cn.com.qlutch.app.shell.SharePackRequest(
+                                                    title = snap.title,
+                                                    sheets = PackPageLogic.counted(PackPageLogic.CARDS, snap.cards.size),
+                                                    packId = packId,
+                                                ),
+                                            )
+                                            else -> ping()
+                                        }
+                                    }
+                                }
+                            }
+                        },
                         modifier = Modifier.onGloballyPositioned { coords ->
                             navBottomInRoot = coords.positionInRoot().y + coords.size.height
                         },
@@ -369,7 +440,19 @@ internal fun PackPage(
                         StickyCapsuleTabs(scale, tab) { tab = it }
                     }
                 }
-                LearnBar(scale, onStart = startPointPick, onAdd = { knowledge = true })
+                val currentCovered = currentNodeBottom < navBottomInRoot + 1f || currentNodeTop > learnBarTop - 1f
+                LearnBar(
+                    scale = scale,
+                    onStart = startPointPick,
+                    onAdd = { knowledge = true },
+                    showCurrentStep = currentCovered && points.any { it.isCurrent },
+                    onCurrentStep = {
+                        // 滚到进行中节点：把节点顶对齐到粘性页头下方。
+                        val target = (scroll.value + (currentNodeTop - navBottomInRoot - 12f * scale)).toInt().coerceAtLeast(0)
+                        scope.launch { scroll.animateScrollTo(target) }
+                    },
+                    onBarTopInRoot = { learnBarTop = it },
+                )
             }
         }
         if (knowledge) {
@@ -394,6 +477,7 @@ internal fun PackPage(
             NodeModeSheet(
                 nodeTitle = nodeTitle,
                 idle = nodeIdle,
+                progressPercent = nodeProgress,
                 mode = learnMode,
                 expanded = beginExpanded,
                 onMode = { learnMode = it },
@@ -469,7 +553,17 @@ internal fun PackPage(
 }
 
 @Composable
-private fun DetailNav(scale: Float, tab: PackTab, onBack: () -> Unit, onClosed: () -> Unit, stickyTitle: String? = null, modifier: Modifier = Modifier) {
+private fun DetailNav(
+    scale: Float,
+    tab: PackTab,
+    onBack: () -> Unit,
+    onShare: () -> Unit,
+    onMore: () -> Unit,
+    onSearch: () -> Unit = {},
+    stickyTitle: String? = null,
+    moreMenu: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier.fillMaxWidth().padding(horizontal = d(15.17f, scale), vertical = d(4f, scale)),
         verticalAlignment = Alignment.CenterVertically,
@@ -488,10 +582,28 @@ private fun DetailNav(scale: Float, tab: PackTab, onBack: () -> Unit, onClosed: 
         } else {
             Spacer(Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(d(6.2f, scale))) {
-            NavCircle(scale, Glyph.Share, onClosed)
-            if (tab == PackTab.MATERIALS) NavCircle(scale, Glyph.Search, onClosed)
-            NavCircle(scale, Glyph.More, onClosed)
+        Row(horizontalArrangement = Arrangement.spacedBy(d(6.2f, scale)), verticalAlignment = Alignment.CenterVertically) {
+            NavCircle(scale, Glyph.Share, onShare)
+            if (tab == PackTab.MATERIALS) NavCircle(scale, Glyph.Search, onSearch)
+            Box {
+                // 复用知识包首页卡片右上角三点：圆点颗粒，而非细线 Phosphor ⋮。
+                Box(
+                    Modifier
+                        .size(d(40f, scale))
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .clickable(onClick = onMore),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PackMoreDots(
+                        tint = titleInk,
+                        dot = d(PACK_DOTS_DOT, scale),
+                        pitch = d(PACK_DOTS_PITCH, scale),
+                        modifier = Modifier.size(d(PACK_DOTS_BOX, scale)),
+                    )
+                }
+                moreMenu?.invoke()
+            }
         }
     }
 }
@@ -586,34 +698,19 @@ private fun DetailTabs(scale: Float, selected: PackTab, modifier: Modifier = Mod
 
 @Composable
 private fun StickyCapsuleTabs(scale: Float, selected: PackTab, onSelect: (PackTab) -> Unit) {
-    val tabs = listOf(
-        PackTab.PATH to PackPageLogic.TAB_PATH,
-        PackTab.MATERIALS to PackPageLogic.TAB_MATERIALS,
-        PackTab.BOARD to PackPageLogic.TAB_BOARD,
+    PublicCapsuleTabs(
+        tabs = listOf(
+            PublicCapsuleTab(PackTab.PATH.name, PackPageLogic.TAB_PATH),
+            PublicCapsuleTab(PackTab.MATERIALS.name, PackPageLogic.TAB_MATERIALS),
+            PublicCapsuleTab(PackTab.BOARD.name, PackPageLogic.TAB_BOARD),
+        ),
+        selectedId = selected.name,
+        scale = scale,
+        onSelect = { id ->
+            PackTab.entries.firstOrNull { it.name == id }?.let(onSelect)
+        },
+        modifier = Modifier.fillMaxWidth(),
     )
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = d(16f, scale), vertical = d(8f, scale)),
-        horizontalArrangement = Arrangement.spacedBy(d(8f, scale)),
-    ) {
-        tabs.forEach { (kind, label) ->
-            val on = kind == selected
-            Text(
-                label,
-                color = if (on) Color.White else titleInk,
-                fontFamily = semi,
-                fontSize = (13f * scale).sp,
-                maxLines = 1,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(if (on) Color(0xFF1C1F33) else Color.White)
-                    .border(d(1f, scale), if (on) Color(0xFF1C1F33) else titleInk, RoundedCornerShape(999.dp))
-                    .clickable { onSelect(kind) }
-                    .padding(horizontal = d(14f, scale), vertical = d(8f, scale)),
-            )
-        }
-    }
 }
 
 @Composable
@@ -700,14 +797,56 @@ private fun AddPointNode(scale: Float, indent: Int, onAdd: () -> Unit) {
 }
 
 @Composable
-private fun BoxScope.LearnBar(scale: Float, onStart: () -> Unit, onAdd: () -> Unit) {
+private fun BoxScope.LearnBar(
+    scale: Float,
+    onStart: () -> Unit,
+    onAdd: () -> Unit,
+    showCurrentStep: Boolean = false,
+    onCurrentStep: () -> Unit = {},
+    onBarTopInRoot: (Float) -> Unit = {},
+) {
     Column(
         Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
-            .padding(start = d(16f, scale), end = d(16f, scale), bottom = d(16f, scale)),
+            .background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0f to Color.White.copy(alpha = 0f),
+                        0.35f to Color.White.copy(alpha = 0.92f),
+                        1f to Color.White,
+                    ),
+                ),
+            )
+            .padding(start = d(16f, scale), end = d(16f, scale), top = d(20f, scale), bottom = d(28f, scale))
+            .onGloballyPositioned { coords ->
+                onBarTopInRoot(coords.positionInRoot().y)
+            },
         verticalArrangement = Arrangement.spacedBy(d(12f, scale)),
     ) {
+        if (showCurrentStep) {
+            Row(
+                Modifier
+                    .align(Alignment.Start)
+                    .shadow(d(6f, scale), RoundedCornerShape(999.dp))
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color.White)
+                    .clickable(onClick = onCurrentStep)
+                    .padding(horizontal = d(14f, scale), vertical = d(10f, scale)),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(d(8f, scale)),
+            ) {
+                Canvas(Modifier.size(d(16f, scale))) {
+                    drawPhosphor(PhosphorIcon.ArrowUp, Color(0xFF0F172A))
+                }
+                Text(
+                    PackPageLogic.CURRENT_STEP,
+                    color = titleInk,
+                    fontFamily = semi,
+                    fontSize = (13f * scale).sp,
+                )
+            }
+        }
         Box(
             Modifier.fillMaxWidth(),
             contentAlignment = Alignment.CenterEnd,

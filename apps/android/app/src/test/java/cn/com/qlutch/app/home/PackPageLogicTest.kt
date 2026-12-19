@@ -243,24 +243,26 @@ class PackPageLogicTest {
         assertTrue(ios.contains("NodeModeSheet"))
         assertTrue(page.contains("PointPickSheet"))
         assertTrue(ios.contains("PointPickSheet"))
-        val node = page.substringAfter("private fun NodeArt").substringBefore("private fun AddPointNode")
-        assertTrue(node.contains("FacetedProgressRing("))
-        assertFalse(node.contains("progressRingAsset"))
-        assertFalse(node.contains("progress-ring"))
-        val iosNode = ios.substringAfter("func nodeArt").substringBefore("func addPointNode")
-        assertTrue(iosNode.contains("FacetedProgressRing("))
-        assertFalse(iosNode.contains("progressRingAsset"))
-        assertFalse(iosNode.contains("progress-ring"))
+        val mapAndroid = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/ui/PublicKnowledgeMap.kt").readText()
+        assertTrue(mapAndroid.contains("FacetedProgressRing("))
+        assertTrue(mapAndroid.contains("MAP_RING_BOX"))
+        assertTrue(mapAndroid.contains("MapRippleHalo"))
+        assertFalse(mapAndroid.contains("progressRingAsset"))
+        val mapIos = repoFile("apps/ios/Qlutch/UI/PublicKnowledgeMap.swift").readText()
+        assertTrue(mapIos.contains("FacetedProgressRing("))
+        assertTrue(mapIos.contains("mapRingBox"))
+        assertTrue(mapIos.contains("MapRippleHalo"))
+        assertFalse(mapIos.contains("progressRingAsset"))
         assertFalse(page.contains("drawArc"))
         assertFalse(ios.contains("Circle().stroke(ringTrack"))
         val fresh = repoFile("design/bridge-export/pack-detail-v1-map-20261206")
         val freshIndex = File(fresh, "index.html").readBytes()
         val freshStyles = File(fresh, "styles.css").readBytes()
-        assertEquals(63425, freshIndex.size)
+        assertEquals(63401, freshIndex.size)
         assertEquals(11656, freshStyles.size)
-        assertEquals("ac08918857fd4016bd1ac5c218c170cf", md5(freshIndex))
+        assertEquals("2bab2ba494a1402fdb79c070e23be1ff", md5(freshIndex))
         assertEquals("75154cb7656e0779cd9f2290625b9344", md5(freshStyles))
-        assertEquals(22, File(fresh, "images").listFiles { file -> file.isFile }!!.size)
+        assertEquals(24, File(fresh, "images").listFiles { file -> file.isFile }!!.size)
         assertEquals(18, File(fresh, "svgs").listFiles { file -> file.isFile }!!.size)
         val freshHtml = freshIndex.toString(Charsets.UTF_8)
         val freshCss = freshStyles.toString(Charsets.UTF_8)
@@ -271,9 +273,9 @@ class PackPageLogicTest {
         assertFalse(freshCss.contains("left: 169px"))
         assertFalse(freshCss.contains("left: 114.52px"))
         assertTrue(freshHtml.contains("afb2763c62bf392a85af279197d1d5565fa85f06.png"))
-        assertTrue(freshHtml.contains("acb4cb77e96f1853a9d9ad37e7bf413bf13ccb77.png"))
+        assertTrue(freshHtml.contains("47957333561af0e94fa3ef6c74f521ed.png"))
         assertTrue(freshHtml.contains("e5990d3414b1179ad07f64519d5533ed7ae3d697.png"))
-        assertTrue(freshHtml.contains("e74fd03ef0442d44c8d406d5c322a57067060ff3.png"))
+        assertTrue(freshHtml.contains("67c1100cdb4c03a2b749d557a290928a.png"))
         assertTrue(freshHtml.contains("c1628e610c7082dff37e7b0cefaaded3988abe12.png"))
         assertTrue(freshHtml.contains("4ad34a2f1fda9cbe5c7f85a158a1c563117a4011.png"))
         assertFalse(freshHtml.contains("aa35fb311e0316ee326e040ea303200e1269447a.png"))
@@ -282,9 +284,9 @@ class PackPageLogicTest {
         assertFalse(freshHtml.contains("6ebcd0251b0ba3e503e5db6b48c9850519f4601b.png"))
         val roles = listOf(
             "progress-ring.png" to "afb2763c62bf392a85af279197d1d5565fa85f06.png",
-            "check.png" to "acb4cb77e96f1853a9d9ad37e7bf413bf13ccb77.png",
+            "check.png" to "47957333561af0e94fa3ef6c74f521ed.png",
             "sprout-muted.png" to "e5990d3414b1179ad07f64519d5533ed7ae3d697.png",
-            "plus-node.png" to "e74fd03ef0442d44c8d406d5c322a57067060ff3.png",
+            "plus-node.png" to "67c1100cdb4c03a2b749d557a290928a.png",
             "sprout.png" to "c1628e610c7082dff37e7b0cefaaded3988abe12.png",
             "ripple.png" to "4ad34a2f1fda9cbe5c7f85a158a1c563117a4011.png",
         )

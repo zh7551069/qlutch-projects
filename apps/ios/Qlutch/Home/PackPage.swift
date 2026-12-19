@@ -31,6 +31,7 @@ struct PackNodeView: Identifiable {
 enum PackPageLogic {
     static let toastClosed = "功能尚未开放"
     static let start = "开始学习"
+    static let currentStep = "当前进度"
     static let addPoint = "添加知识点"
     static let owned = "自己"
     static let earnTitle = "分享知识包，赚金币"
@@ -175,6 +176,11 @@ struct PackPage: View {
     @State private var tab = PackTab.path
     @State private var stickyTitleVisible = false
     @State private var stickyTabsVisible = false
+    @State private var moreMenuOpen = false
+    @State private var currentNodeTop: CGFloat = .greatestFiniteMagnitude
+    @State private var currentNodeBottom: CGFloat = .greatestFiniteMagnitude
+    @State private var learnBarTop: CGFloat = .greatestFiniteMagnitude
+    @State private var nodeProgress: Int? = nil
     @State private var importing = false
     @State private var knowledge = false
     @State private var sheetPacks: [KnownPack] = []
@@ -227,6 +233,7 @@ struct PackPage: View {
                 }
                 if nodeBegin {
                     NodeModeSheet(
+                        progressPercent: nodeProgress,
                         nodeTitle: nodeTitle,
                         idle: nodeIdle,
                         mode: learnMode,
@@ -388,33 +395,52 @@ struct PackPage: View {
             } else {
                 Spacer()
             }
-            navCircle(scale, .share) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) }
+            navCircle(scale, .share) {
+                ShareFlowCenter.shared.openPackShare(
+                    SharePackRequest(
+                        title: snap.title,
+                        sheets: PackPageLogic.counted(PackPageLogic.cards, snap.cards.count),
+                        packId: packId
+                    )
+                )
+            }
             if tab == .materials { navCircle(scale, .search) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) } }
-            navCircle(scale, .more) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) }
+            Button { moreMenuOpen = true } label: {
+                PackMoreDots(tint: titleInk, dot: 3.8 * scale, pitch: 5.9 * scale)
+                    .frame(width: 28 * scale, height: 28 * scale)
+                    .frame(width: 40 * scale, height: 40 * scale)
+                    .background(Color.white, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .popover(isPresented: $moreMenuOpen, attachmentAnchor: .point(.bottom)) {
+                PublicPackActionMenu(scale: scale) { action in
+                    moreMenuOpen = false
+                    if action == .share {
+                        ShareFlowCenter.shared.openPackShare(
+                            SharePackRequest(
+                                title: snap.title,
+                                sheets: PackPageLogic.counted(PackPageLogic.cards, snap.cards.count),
+                                packId: packId
+                            )
+                        )
+                    } else {
+                        TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed)
+                    }
+                }
+                .presentationCompactAdaptation(.popover)
+            }
         }
         .padding(.horizontal, px(15.17, scale))
         .padding(.vertical, px(4, scale))
     }
 
     private func stickyCapsuleTabs(_ scale: CGFloat) -> some View {
-        HStack(spacing: px(8, scale)) {
-            ForEach(PackTab.allCases, id: \.self) { item in
-                let on = item == tab
-                Button { tab = item } label: {
-                    Text(item.rawValue)
-                        .font(qlutchFont("NotoSansSC-SemiBold", px(13, scale)))
-                        .foregroundStyle(on ? Color.white : titleInk)
-                        .padding(.horizontal, px(14, scale))
-                        .padding(.vertical, px(8, scale))
-                        .background(on ? Color(red: 28/255, green: 31/255, blue: 51/255) : Color.white, in: Capsule())
-                        .overlay(Capsule().stroke(on ? Color(red: 28/255, green: 31/255, blue: 51/255) : titleInk, lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, px(16, scale))
-        .padding(.vertical, px(8, scale))
+        PublicCapsuleTabs(
+            tabs: PackTab.allCases.map { PublicCapsuleTabItem(id: $0.rawValue, label: $0.rawValue) },
+            selectedId: tab.rawValue,
+            scale: scale,
+            onSelect: { id in if let next = PackTab(rawValue: id) { tab = next } }
+        )
     }
 
     private func navCircle(_ scale: CGFloat, _ kind: Glyph, _ action: @escaping () -> Void) -> some View {
@@ -481,7 +507,11 @@ struct PackPage: View {
             scale: scale,
             showAdd: true,
             onOpen: { openNodeBegin($0) },
-            onAdd: { knowledge = true }
+            onAdd: { knowledge = true },
+            onCurrentNodeBounds: { top, bottom in
+                currentNodeTop = top
+                currentNodeBottom = bottom
+            }
         )
     }
 
@@ -539,14 +569,39 @@ struct PackPage: View {
     }
 
     private func learnBar(_ scale: CGFloat) -> some View {
-        VStack(alignment: .trailing, spacing: px(12, scale)) {
-            Button { knowledge = true } label: {
-                glyph(.plus, .white)
-                    .frame(width: px(23.83, scale), height: px(23.83, scale))
-                    .frame(width: px(63.76, scale), height: px(63.76, scale))
-                    .background(titleInk, in: Circle())
+        let covered = currentNodeBottom < (px(48, scale) + 56) || currentNodeTop > learnBarTop - 1
+        let showCurrent = covered && snap.nodes.contains(where: { $0.kind == "point" && $0.isCurrent })
+        return VStack(spacing: px(12, scale)) {
+            if showCurrent {
+                Button {
+                    // 滚回进行中节点：通过重置 scroll 偏好近似；详情用 ScrollViewReader 时跳转。
+                    NotificationCenter.default.post(name: .packDetailScrollToCurrent, object: nil)
+                } label: {
+                    HStack(spacing: 8 * scale) {
+                        PhosphorIconView(icon: .arrowUp, tint: titleInk)
+                            .frame(width: 16 * scale, height: 16 * scale)
+                        Text(PackPageLogic.currentStep)
+                            .font(qlutchFont("NotoSansSC-Medium", 13 * scale))
+                            .foregroundStyle(titleInk)
+                    }
+                    .padding(.horizontal, 14 * scale)
+                    .padding(.vertical, 10 * scale)
+                    .background(Color.white, in: Capsule())
+                    .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.plain)
+            HStack {
+                Spacer(minLength: 0)
+                Button { knowledge = true } label: {
+                    glyph(.plus, .white)
+                        .frame(width: px(23.83, scale), height: px(23.83, scale))
+                        .frame(width: px(63.76, scale), height: px(63.76, scale))
+                        .background(titleInk, in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
             Button { startPointPick() } label: {
                 HStack(spacing: px(8, scale)) {
                     detailImage("deck").frame(width: px(25.38, scale), height: px(16.71, scale))
@@ -560,9 +615,20 @@ struct PackPage: View {
             .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, px(16, scale))
-        .padding(.bottom, px(16, scale))
+        .padding(.top, px(20, scale))
+        .padding(.bottom, px(28, scale))
         .frame(maxWidth: .infinity)
+        .background(
+            LinearGradient(colors: [Color.white.opacity(0), Color.white.opacity(0.92), Color.white], startPoint: .top, endPoint: .bottom)
+        )
+        .background(
+            GeometryReader { geo in
+                Color.clear.onAppear { learnBarTop = geo.frame(in: .global).minY }
+                    .onChange(of: geo.frame(in: .global).minY) { _, y in learnBarTop = y }
+            }
+        )
     }
+
 
     private func startPointPick() {
         learnFlowHaptic()
@@ -575,11 +641,13 @@ struct PackPage: View {
         switch LearnFlowLogic.nodeEntry(crystal: node.crystal, isCurrent: node.isCurrent) {
         case .start:
             nodeIdle = true
+            nodeProgress = node.progress
             nodeTitle = node.title
             learnFlowHaptic()
             learnFlowAnimate { nodeBegin = true }
         case .resume:
             nodeIdle = false
+            nodeProgress = node.progress
             nodeTitle = node.title
             learnFlowHaptic()
             learnFlowAnimate { nodeBegin = true }

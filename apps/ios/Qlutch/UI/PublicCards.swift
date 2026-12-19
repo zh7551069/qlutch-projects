@@ -1043,7 +1043,7 @@ struct MomentShield: View {
 
 
 /// ListRow+Mine 的 ⋮：竖排 3 点（Ø dot、点距 pitch），居中绘制。
-private struct PackMoreDots: View {
+struct PackMoreDots: View {
     let tint: Color
     let dot: CGFloat
     let pitch: CGFloat
