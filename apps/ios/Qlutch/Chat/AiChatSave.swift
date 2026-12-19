@@ -92,6 +92,15 @@ enum AiChatSave {
         }
     }
 
+    /// 复用「跳过首包」接口：只把账号首包步骤记为完成（has_first_pack=true），不建包、不建作业；幂等。
+    static func markFirstPackDone() async -> Bool {
+        let bearer = await AuthSession.shared.validBearer("")
+        guard !bearer.isEmpty else { return false }
+        let outcome = await IdentityClient().skipFirstPack(key: UUID().uuidString, bearer: bearer)
+        if case .ok = outcome { return true }
+        return false
+    }
+
     static func retryImport(packId: String, materialId: String) async -> String? {
         let bearer = await AuthSession.shared.validBearer("")
         guard !bearer.isEmpty else { return nil }

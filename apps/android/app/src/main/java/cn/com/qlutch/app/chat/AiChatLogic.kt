@@ -248,4 +248,21 @@ internal object AiChatLogic {
         state.landingPinned || state.phase == Phase.Landing || state.phase == Phase.SaveSheet
 
     fun landingInteractive(state: State): Boolean = state.phase == Phase.Landing
+
+    /**
+     * 变更条 v0.1.0（2026-12-18）：注册拍照进入的 AI 聊天页，保存成功即完成首包引导。
+     * 只在注册路径（fromFlow）且保存成功时标记；首页照片导入不改首包引导。
+     */
+    fun shouldMarkFirstPackDone(fromFlow: Boolean, savedSuccessfully: Boolean): Boolean =
+        fromFlow && savedSuccessfully
+
+    /** 顶栏返回：注册路径且已保存成功 → 首页；否则回到上一处（注册拍照 / 首页）。 */
+    fun backGoesHome(fromFlow: Boolean, savedSuccessfully: Boolean): Boolean =
+        fromFlow && savedSuccessfully
+
+    /**
+     * 删除聊天确认后返回首页（已确认口径）。注册路径由此进入首页；首页路径保持原行为。
+     * 删除本身不标记首包引导完成。
+     */
+    fun deleteGoesHome(fromFlow: Boolean): Boolean = fromFlow
 }

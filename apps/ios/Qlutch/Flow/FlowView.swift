@@ -161,6 +161,11 @@ struct FlowView: View {
                     if let url = URL(string: "qlutch://pack/\(packId)") {
                         UIApplication.shared.open(url)
                     }
+                },
+                onGoHome: {
+                    // 注册路径：保存成功后的返回，或确认删除聊天 → 进入首页。
+                    showAiChat = false
+                    onHome(bearer)
                 }
             )
         }

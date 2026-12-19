@@ -133,4 +133,58 @@ class AiChatLogicTest {
         assertFalse(state.retryCards[0].enabled)
         assertTrue(state.retryCards[1].enabled)
     }
+
+    // 变更条 v0.1.0（2026-12-18）：注册拍照保存成功后完成首包引导。
+
+    @Test
+    fun registrationSaveSuccessMarksFirstPackDone() {
+        // C1：注册路径保存成功 → 标记完成
+        assertTrue(AiChatLogic.shouldMarkFirstPackDone(fromFlow = true, savedSuccessfully = true))
+        // 保存成功后仍进入生成题卡，不离开聊天页
+        var state = AiChatLogic.afterFirstThought(AiChatLogic.State(), "线性代数")
+        state = AiChatLogic.onStartMemory(state)
+        state = AiChatLogic.onSaved(state, "job_1", "pack_1")
+        assertEquals(AiChatLogic.Phase.GeneratingCards, state.phase)
+    }
+
+    @Test
+    fun registrationBackBeforeSaveReturnsToPhotoStep() {
+        // C2：保存成功前顶栏返回 → 回注册拍照，不标记
+        assertFalse(AiChatLogic.shouldMarkFirstPackDone(fromFlow = true, savedSuccessfully = false))
+        assertFalse(AiChatLogic.backGoesHome(fromFlow = true, savedSuccessfully = false))
+    }
+
+    @Test
+    fun registrationBackAfterSaveGoesHome() {
+        // C3：保存成功后顶栏返回 → 首页
+        assertTrue(AiChatLogic.backGoesHome(fromFlow = true, savedSuccessfully = true))
+    }
+
+    @Test
+    fun closingSaveSheetWithoutSaveKeepsLandingAndNotDone() {
+        // C4：关闭保存面板未保存 → 落地态，保留「开始记忆」，未完成
+        var state = AiChatLogic.afterFirstThought(AiChatLogic.State(), "线性代数")
+        state = AiChatLogic.onStartMemory(state)
+        assertEquals(AiChatLogic.Phase.SaveSheet, state.phase)
+        state = AiChatLogic.onCancelSave(state)
+        assertEquals(AiChatLogic.Phase.Landing, state.phase)
+        assertEquals("开始记忆", AiChatLogic.primaryLabel(state.mode))
+        assertFalse(AiChatLogic.shouldMarkFirstPackDone(fromFlow = true, savedSuccessfully = false))
+    }
+
+    @Test
+    fun deleteBeforeSaveGoesHomeWithoutMarkingDone() {
+        // C5：确认删除 → 首页；保存前删除不标记完成（标记只看保存成功）
+        assertTrue(AiChatLogic.deleteGoesHome(fromFlow = true))
+        assertFalse(AiChatLogic.shouldMarkFirstPackDone(fromFlow = true, savedSuccessfully = false))
+    }
+
+    @Test
+    fun homePhotoImportDoesNotChangeFirstPackGuide() {
+        // C6：首页照片导入不标记首包引导，返回保持原行为
+        assertFalse(AiChatLogic.shouldMarkFirstPackDone(fromFlow = false, savedSuccessfully = true))
+        assertFalse(AiChatLogic.shouldMarkFirstPackDone(fromFlow = false, savedSuccessfully = false))
+        assertFalse(AiChatLogic.backGoesHome(fromFlow = false, savedSuccessfully = true))
+        assertFalse(AiChatLogic.deleteGoesHome(fromFlow = false))
+    }
 }
