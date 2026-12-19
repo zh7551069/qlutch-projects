@@ -170,7 +170,7 @@ internal fun MapNodeArt(scale: Float, face: PathFace, percent: Int?, rippling: B
 /**
  * 进行中节点：环下方浅绿波纹由内向外荡漾。
  * 形态按验收附件 1：尖顶 / 左右尖角 / 下半两个折角 / 尖底的扁六边带（非椭圆），
- * 带宽约环径 7%，最大外带宽约为环径 1.3 倍，相邻带间距约一个带宽。
+ * 带宽约 6.2（环径 68.4 的约 9%），最大外带宽约为环径 1.3 倍，左右尖角处相邻带净间距约 13.8（约两个带宽）。
  * 画布比节点盒大，向下偏 [MAP_RIPPLE_DROP]，让波纹落在环下方。
  */
 @Composable
@@ -198,7 +198,7 @@ internal fun MapRippleHalo(scale: Float, modifier: Modifier = Modifier) {
         val cx = w / 2f
         val cy = h * MAP_RIPPLE_CENTER_Y
         val unit = w / MAP_RIPPLE_W
-        val stroke = 4.8f * unit
+        val stroke = 6.2f * unit
         val bands = 2
         for (i in 0 until bands) {
             val local = (phase.value + i.toFloat() / bands) % 1f

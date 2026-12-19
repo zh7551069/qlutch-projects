@@ -31,6 +31,8 @@ context: []
 
 - 2026-12-19 11:05 Asia/Shanghai：补缺口。第 3 条波纹：逐像素核对附件 1，波纹是尖顶 / 左右尖角 / 下半两个折角 / 尖底的扁六边带，不是椭圆；保留六边形态，改为左右尖角朝向，带宽约 4.8、两条带、间距约一个带宽，并下移到环下方；Learn 弹框复用同一 MapRippleHalo。第 8 条：当前进度改用公共 ActionButton（Secondary 白底胶囊，左侧 Phosphor ArrowUp），未新增或修改公共组件；当前进度与「+」同一行（当前进度居中、「+」靠右），隐藏时「+」仍在开始学习上方右侧。iOS 当前进度点击改为 ScrollViewReader 滚回进行中节点。第 4 条：mastered 节点点击走 PARKED（开发中提示），不打开选择学习方式弹框。Android 编译通过，单测 285 个中 11 个失败，与上一轮记录的基线一致；iOS Swift 编译链接通过，xcodebuild 停在 Copy environments.json 脚本（plutil 不接受 JSON，仓内既有问题）。未推送、未合 main、未打包部署。
 
+- 2026-12-19 11:15 Asia/Shanghai：再补两处缺口。第 3 条波纹：保留附件 1 的扁六边带形态，Android 与 iOS 的 MapRippleHalo 带宽由 4.8 加粗到 6.2（设计 px，落在附件折算的 5.7–6.6 区间内）；两条带尺寸不变，左右尖角处相邻带净间距 = 20 − 6.2 ≈ 13.8，约为带宽的 2.2 倍，与附件约 2–2.5 倍一致；Learn 弹框继续复用同一 MapRippleHalo。第 9 条：iOS 知识包详情整页滚动底部留白由 104 增至 128，与 Android 外层滚动底部 128 对齐。Android 编译通过；单测 285 个中 11 个失败，与上一轮基线一致；iOS Swift 编译链接通过，xcodebuild 仍停在仓内既有的 Copy environments.json 脚本。未推送、未合 main、未打包部署。
+
 Oneshot：九条同属知识包详情一页验收抛光，跨层但单一交付目标。基线 origin/main `c95c32e47d9ac45ad179f6c49cb2e987453072a7`。
 
 ## Plan Change Log

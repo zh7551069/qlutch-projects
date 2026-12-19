@@ -367,7 +367,7 @@ struct PackPage: View {
                         case .board: boardList(scale, friends, selfRow)
                         }
                     }
-                    Color.clear.frame(height: px(104, scale))
+                    Color.clear.frame(height: px(128, scale))
                 }
             }
             .coordinateSpace(name: "packDetail")

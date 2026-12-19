@@ -140,7 +140,7 @@ private enum PublicKnowledgeMapArt {
 
 /// 进行中节点：环下方浅绿波纹由内向外荡漾。
 /// 形态按验收附件 1：尖顶 / 左右尖角 / 下半两个折角 / 尖底的扁六边带（非椭圆），
-/// 带宽约环径 7%，最大外带宽约为环径 1.3 倍，相邻带间距约一个带宽。
+/// 带宽约 6.2（环径 68.4 的约 9%），最大外带宽约为环径 1.3 倍，左右尖角处相邻带净间距约 13.8（约两个带宽）。
 let mapRippleWidth: CGFloat = 110
 let mapRippleHeight: CGFloat = 64
 /// 画布中心相对节点盒中心向下的偏移，使左右尖角落在环底附近。
@@ -171,7 +171,7 @@ struct MapRippleHalo: View {
                 let cx = w / 2
                 let cy = h * 0.42
                 let unit = w / mapRippleWidth
-                let stroke = 4.8 * unit
+                let stroke = 6.2 * unit
                 let bands = 2
                 for i in 0..<bands {
                     let local = (p + CGFloat(i) / CGFloat(bands)).truncatingRemainder(dividingBy: 1)
