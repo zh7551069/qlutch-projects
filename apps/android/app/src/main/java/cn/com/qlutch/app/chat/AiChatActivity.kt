@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -348,12 +349,17 @@ internal fun AiChatScreen(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // User-sent photos sit on the right as a user message.
+                // User-sent photos sit on the right. The horizontalScroll viewport fills the
+                // width, so the scrolling Row is at least viewport-wide and arranges items to the end.
                 if (photoPaths.isNotEmpty()) {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val viewportWidth = maxWidth
                         Row(
-                            Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .widthIn(min = viewportWidth),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                         ) {
                             photoPaths.take(5).forEach { path ->
                                 val bmp = remember(path) {
@@ -393,156 +399,165 @@ internal fun AiChatScreen(
                         state.bubbles.any { it.thinking },
                 )
 
-                if (AiChatLogic.showLandingBlock(state)) {
-                    val interactive = AiChatLogic.landingInteractive(state)
-                    ModeCard(
-                        title = "记忆模式",
-                        subtitle = "生成题卡",
-                        iconRes = R.drawable.ai_chat_mode_memory,
-                        selected = state.mode == AiChatLogic.LearningMode.Memory,
-                        scale = scale,
-                        enabled = interactive,
-                    ) {
-                        state = state.copy(mode = AiChatLogic.LearningMode.Memory)
-                    }
-                    ModeCard(
-                        title = "笔记",
-                        subtitle = "生成笔记",
-                        iconRes = R.drawable.ai_chat_mode_notes,
-                        selected = state.mode == AiChatLogic.LearningMode.Notes,
-                        scale = scale,
-                        enabled = interactive,
-                    ) {
-                        state = state.copy(mode = AiChatLogic.LearningMode.Notes)
-                        showCapsule(AiChatLogic.TOAST_CLOSED)
-                    }
-                    ModeCard(
-                        title = "逐步讲解",
-                        subtitle = state.packName.ifBlank { null },
-                        iconRes = R.drawable.ai_chat_mode_step,
-                        selected = state.mode == AiChatLogic.LearningMode.StepByStep,
-                        scale = scale,
-                        enabled = interactive,
-                    ) {
-                        state = state.copy(mode = AiChatLogic.LearningMode.StepByStep)
-                        showCapsule(AiChatLogic.TOAST_CLOSED)
-                    }
-                    if (interactive) {
-                        AiChatLogic.primaryLabel(state.mode)?.let { label ->
+                // Rows follow the order they appeared (state.timeline): history stays in place,
+                // a retry card is appended at the end, and content after a retry goes below it.
+                state.timeline.forEach { entry ->
+                    when (entry.kind) {
+                        AiChatLogic.TimelineKind.Landing -> if (AiChatLogic.showLandingBlock(state)) {
+                            val interactive = AiChatLogic.landingInteractive(state)
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ModeCard(
+                            title = "记忆模式",
+                            subtitle = "生成题卡",
+                            iconRes = R.drawable.ai_chat_mode_memory,
+                            selected = state.mode == AiChatLogic.LearningMode.Memory,
+                            scale = scale,
+                            enabled = interactive,
+                        ) {
+                            state = state.copy(mode = AiChatLogic.LearningMode.Memory)
+                        }
+                        ModeCard(
+                            title = "笔记",
+                            subtitle = "生成笔记",
+                            iconRes = R.drawable.ai_chat_mode_notes,
+                            selected = state.mode == AiChatLogic.LearningMode.Notes,
+                            scale = scale,
+                            enabled = interactive,
+                        ) {
+                            state = state.copy(mode = AiChatLogic.LearningMode.Notes)
+                            showCapsule(AiChatLogic.TOAST_CLOSED)
+                        }
+                        ModeCard(
+                            title = "逐步讲解",
+                            subtitle = state.packName.ifBlank { null },
+                            iconRes = R.drawable.ai_chat_mode_step,
+                            selected = state.mode == AiChatLogic.LearningMode.StepByStep,
+                            scale = scale,
+                            enabled = interactive,
+                        ) {
+                            state = state.copy(mode = AiChatLogic.LearningMode.StepByStep)
+                            showCapsule(AiChatLogic.TOAST_CLOSED)
+                        }
+                        if (interactive) {
+                            AiChatLogic.primaryLabel(state.mode)?.let { label ->
+                                ActionButton(
+                                    type = ActionButtonType.Primary,
+                                    label = label,
+                                    onClick = {
+                                        if (AiChatLogic.notesOrStepToast(state.mode)) {
+                                            showCapsule(AiChatLogic.TOAST_CLOSED)
+                                        } else {
+                                            state = AiChatLogic.onStartMemory(state)
+                                        }
+                                    },
+                                    scale = scale,
+                                    widthPx = null,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                        if (state.packName.isNotBlank()) {
+                            ShareNoteRow(state.packName, scale)
+                        }
+                            }
+                        }
+
+                        AiChatLogic.TimelineKind.Generation -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (state.phase == AiChatLogic.Phase.GeneratingCards) {
+                        AiChatAvatarHeader(thinking = false)
+                        Text(
+                            "我们来学习 " + state.packName + "！",
+                            color = Ink,
+                            fontSize = (16f * scale).sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            LoadingSpinner(color = Ink, size = 18.dp)
+                            Text("正在生成题卡", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0xFFF2F4FA))
+                                .padding(horizontal = 14.dp, vertical = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text("已生成 " + state.generatedCount + " 张题卡", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            if (state.latestCardTitle.isNotBlank()) {
+                                Text(state.latestCardTitle, color = Muted, fontSize = 13.sp)
+                            }
+                        }
+                            }
+                            if (state.phase == AiChatLogic.Phase.MapReady) {
+                        Text(
+                            "我们来学习 " + state.packName + "！",
+                            color = Ink,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        PublicKnowledgeMap(nodes = mapNodes, scale = scale, showAdd = false, onOpen = {})
+                        ActionButton(
+                            type = ActionButtonType.Primary,
+                            label = "查看知识包",
+                            onClick = { onOpenPack(state.packId) },
+                            scale = scale,
+                            widthPx = null,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                            }
+                        }
+
+                        AiChatLogic.TimelineKind.Retry -> state.retryCards.firstOrNull { it.id == entry.id }?.let { card ->
+                        val enabled = card.enabled && !retrying
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (card.enabled) Color.White else Color(0xFFF3F4F6))
+                                .border(1.dp, CardLine, RoundedCornerShape(14.dp))
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                AiChatLogic.FAIL_GENERATE,
+                                color = if (card.enabled) Ink else Muted,
+                                fontSize = 15.sp,
+                            )
                             ActionButton(
                                 type = ActionButtonType.Primary,
-                                label = label,
-                                onClick = {
-                                    if (AiChatLogic.notesOrStepToast(state.mode)) {
-                                        showCapsule(AiChatLogic.TOAST_CLOSED)
-                                    } else {
-                                        state = AiChatLogic.onStartMemory(state)
-                                    }
-                                },
+                                label = if (card.enabled && retrying) "重试中…" else "重试",
+                                onClick = { if (card.enabled) runRetryImport() },
+                                enabled = enabled,
+                                loading = card.enabled && retrying,
                                 scale = scale,
                                 widthPx = null,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                    }
-                    if (state.packName.isNotBlank()) {
-                        ShareNoteRow(state.packName, scale)
-                    }
-                }
-
-                if (state.phase == AiChatLogic.Phase.GeneratingCards) {
-                    AiChatAvatarHeader(thinking = false)
-                    Text(
-                        "我们来学习 " + state.packName + "！",
-                        color = Ink,
-                        fontSize = (16f * scale).sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        LoadingSpinner(color = Ink, size = 18.dp)
-                        Text("正在生成题卡", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFFF2F4FA))
-                            .padding(horizontal = 14.dp, vertical = 18.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text("已生成 " + state.generatedCount + " 张题卡", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        if (state.latestCardTitle.isNotBlank()) {
-                            Text(state.latestCardTitle, color = Muted, fontSize = 13.sp)
                         }
-                    }
-                }
 
-                if (state.phase == AiChatLogic.Phase.MapReady) {
-                    Text(
-                        "我们来学习 " + state.packName + "！",
-                        color = Ink,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    PublicKnowledgeMap(nodes = mapNodes, scale = scale, showAdd = false, onOpen = {})
-                    ActionButton(
-                        type = ActionButtonType.Primary,
-                        label = "查看知识包",
-                        onClick = { onOpenPack(state.packId) },
-                        scale = scale,
-                        widthPx = null,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                state.retryCards.forEach { card ->
-                    val enabled = card.enabled && !retrying
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(if (card.enabled) Color.White else Color(0xFFF3F4F6))
-                            .border(1.dp, CardLine, RoundedCornerShape(14.dp))
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            AiChatLogic.FAIL_GENERATE,
-                            color = if (card.enabled) Ink else Muted,
-                            fontSize = 15.sp,
-                        )
-                        ActionButton(
-                            type = ActionButtonType.Primary,
-                            label = if (card.enabled && retrying) "重试中…" else "重试",
-                            onClick = { if (card.enabled) runRetryImport() },
-                            enabled = enabled,
-                            loading = card.enabled && retrying,
-                            scale = scale,
-                            widthPx = null,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-
-                state.bubbles.forEach { bubble ->
-                    val align = if (bubble.fromUser) Alignment.End else Alignment.Start
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = align) {
-                        if (bubble.thinking) {
-                            LoadingSpinner(color = Ink, size = 20.dp)
-                        } else {
-                            Text(
-                                bubble.text,
-                                modifier = Modifier
-                                    .background(
-                                        if (bubble.fromUser) Ink else Color.White,
-                                        RoundedCornerShape(12.dp),
-                                    )
-                                    .padding(12.dp),
-                                color = if (bubble.fromUser) Color.White else Ink,
-                            )
+                        AiChatLogic.TimelineKind.Bubble -> state.bubbles.firstOrNull { it.id == entry.id }?.let { bubble ->
+                        val align = if (bubble.fromUser) Alignment.End else Alignment.Start
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = align) {
+                            if (bubble.thinking) {
+                                LoadingSpinner(color = Ink, size = 20.dp)
+                            } else {
+                                Text(
+                                    bubble.text,
+                                    modifier = Modifier
+                                        .background(
+                                            if (bubble.fromUser) Ink else Color.White,
+                                            RoundedCornerShape(12.dp),
+                                        )
+                                        .padding(12.dp),
+                                    color = if (bubble.fromUser) Color.White else Ink,
+                                )
+                            }
+                        }
                         }
                     }
                 }
@@ -578,24 +593,24 @@ internal fun AiChatScreen(
                             if (text.isEmpty() || composerThinking) return@ActionButton
                             draft = ""
                             val thinkingId = UUID.randomUUID().toString()
-                            state = state.copy(
-                                bubbles = state.bubbles +
-                                    AiChatLogic.ChatBubble(UUID.randomUUID().toString(), true, text) +
-                                    AiChatLogic.ChatBubble(thinkingId, false, "", thinking = true),
+                            state = AiChatLogic.appendBubbles(
+                                state,
+                                AiChatLogic.ChatBubble(UUID.randomUUID().toString(), true, text),
+                                AiChatLogic.ChatBubble(thinkingId, false, "", thinking = true),
                             )
                             composerThinking = true
                             thread {
                                 val reply = requestAiReply(text, state.packId)
                                 Handler(Looper.getMainLooper()).post {
                                     composerThinking = false
-                                    state = state.copy(
-                                        bubbles = state.bubbles
-                                            .filterNot { it.id == thinkingId } +
-                                            AiChatLogic.ChatBubble(
-                                                UUID.randomUUID().toString(),
-                                                false,
-                                                reply ?: AiChatLogic.FAIL_GENERATE,
-                                            ),
+                                    state = AiChatLogic.replaceBubble(
+                                        state,
+                                        thinkingId,
+                                        AiChatLogic.ChatBubble(
+                                            UUID.randomUUID().toString(),
+                                            false,
+                                            reply ?: AiChatLogic.FAIL_GENERATE,
+                                        ),
                                     )
                                 }
                             }

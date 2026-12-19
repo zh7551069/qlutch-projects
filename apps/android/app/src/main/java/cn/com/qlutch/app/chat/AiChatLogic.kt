@@ -30,6 +30,14 @@ internal object AiChatLogic {
         val enabled: Boolean,
     )
 
+    /** Message-list rows below the photo row and the avatar, in the order they first appeared. */
+    enum class TimelineKind { Landing, Generation, Retry, Bubble }
+
+    data class TimelineEntry(
+        val kind: TimelineKind,
+        val id: String,
+    )
+
     data class GearSettings(
         val targetCardsOn: Boolean = false,
         val targetCards: String = "",
@@ -54,7 +62,55 @@ internal object AiChatLogic {
         val landingPinned: Boolean = false,
         /** Retry cards stay in the list; only the latest enabled card is tappable. */
         val retryCards: List<RetryCard> = emptyList(),
+        /**
+         * Ordered rows: landing block, each generation attempt (progress, then its map),
+         * retry cards and text bubbles. Items already shown keep their position; new items
+         * are appended at the end, so content after a retry appears below the old retry card.
+         */
+        val timeline: List<TimelineEntry> = emptyList(),
     )
+
+    private fun appendEntry(timeline: List<TimelineEntry>, kind: TimelineKind, id: String): List<TimelineEntry> =
+        if (timeline.any { it.kind == kind && it.id == id }) timeline else timeline + TimelineEntry(kind, id)
+
+    private fun withLandingEntry(state: State): State =
+        if (showLandingBlock(state)) {
+            state.copy(timeline = appendEntry(state.timeline, TimelineKind.Landing, "landing"))
+        } else {
+            state
+        }
+
+    /** Start a new generation attempt row at the end of the list (after any old retry card). */
+    private fun withGenerationEntry(state: State): State {
+        if (state.timeline.any { it.kind == TimelineKind.Generation }) return state
+        val n = state.timeline.count { it.kind == TimelineKind.Retry } + 1
+        return state.copy(timeline = state.timeline + TimelineEntry(TimelineKind.Generation, "gen_" + n))
+    }
+
+    /** Append text bubbles (user or AI) at the end of the list, where they were sent. */
+    fun appendBubbles(state: State, vararg bubbles: ChatBubble): State {
+        var timeline = state.timeline
+        bubbles.forEach { timeline = appendEntry(timeline, TimelineKind.Bubble, it.id) }
+        return state.copy(bubbles = state.bubbles + bubbles.toList(), timeline = timeline)
+    }
+
+    /** Replace a bubble (e.g. the thinking placeholder) in place, keeping its position. */
+    fun replaceBubble(state: State, oldId: String, replacement: ChatBubble): State {
+        val bubbles = state.bubbles.filterNot { it.id == oldId } + replacement
+        var found = false
+        val timeline = state.timeline.map {
+            if (it.kind == TimelineKind.Bubble && it.id == oldId) {
+                found = true
+                TimelineEntry(TimelineKind.Bubble, replacement.id)
+            } else {
+                it
+            }
+        }
+        return state.copy(
+            bubbles = bubbles,
+            timeline = if (found) timeline else appendEntry(timeline, TimelineKind.Bubble, replacement.id),
+        )
+    }
 
     fun primaryLabel(mode: LearningMode): String? = when (mode) {
         LearningMode.Memory -> "开始记忆"
@@ -83,12 +139,14 @@ internal object AiChatLogic {
         packId: String = state.packId,
         firstMaterialId: String = state.firstMaterialId,
     ): State =
-        state.copy(
-            phase = Phase.Landing,
-            landingPinned = true,
-            packName = packName.ifBlank { state.packName },
-            packId = packId.ifBlank { state.packId },
-            firstMaterialId = firstMaterialId.ifBlank { state.firstMaterialId },
+        withLandingEntry(
+            state.copy(
+                phase = Phase.Landing,
+                landingPinned = true,
+                packName = packName.ifBlank { state.packName },
+                packId = packId.ifBlank { state.packId },
+                firstMaterialId = firstMaterialId.ifBlank { state.firstMaterialId },
+            ),
         )
 
     fun onStartMemory(state: State): State {
@@ -99,14 +157,18 @@ internal object AiChatLogic {
     fun onCancelSave(state: State): State = state.copy(phase = Phase.Landing)
 
     fun onSaved(state: State, jobId: String, packId: String, firstMaterialId: String = state.firstMaterialId): State =
-        state.copy(
-            phase = Phase.GeneratingCards,
-            landingPinned = true,
-            jobId = jobId,
-            packId = packId,
-            firstMaterialId = firstMaterialId.ifBlank { state.firstMaterialId },
-            generatedCount = 0,
-            latestCardTitle = "",
+        withGenerationEntry(
+            withLandingEntry(
+                state.copy(
+                    phase = Phase.GeneratingCards,
+                    landingPinned = true,
+                    jobId = jobId,
+                    packId = packId,
+                    firstMaterialId = firstMaterialId.ifBlank { state.firstMaterialId },
+                    generatedCount = 0,
+                    latestCardTitle = "",
+                ),
+            ),
         )
 
     fun onProgress(state: State, message: String?): State {
@@ -116,16 +178,26 @@ internal object AiChatLogic {
 
     fun isCardsComplete(message: String?): Boolean = parseProgress(message).third
 
-    fun onMapReady(state: State): State = state.copy(phase = Phase.MapReady, landingPinned = true)
+    /** The map replaces this attempt's progress row in place. */
+    fun onMapReady(state: State): State =
+        withGenerationEntry(withLandingEntry(state.copy(phase = Phase.MapReady, landingPinned = true)))
 
+    /**
+     * Failure: the failed attempt's progress row leaves the list (as before), and a new
+     * retry card is appended at the last row of whatever is currently shown.
+     */
     fun onFailed(state: State): State {
         val disabled = state.retryCards.map { it.copy(enabled = false) }
         val nextId = "retry_" + (state.retryCards.size + 1)
-        return state.copy(
-            phase = Phase.Failed,
-            landingPinned = true,
-            retryCards = disabled + RetryCard(id = nextId, enabled = true),
+        val base = withLandingEntry(
+            state.copy(
+                phase = Phase.Failed,
+                landingPinned = true,
+                retryCards = disabled + RetryCard(id = nextId, enabled = true),
+                timeline = state.timeline.filterNot { it.kind == TimelineKind.Generation },
+            ),
         )
+        return base.copy(timeline = base.timeline + TimelineEntry(TimelineKind.Retry, nextId))
     }
 
     /** True when a pack/job already exists so retry should re-run import, not createPack. */
@@ -141,13 +213,16 @@ internal object AiChatLogic {
     fun onRetry(state: State): State {
         val disabled = state.retryCards.map { it.copy(enabled = false) }
         return if (canRetryExistingJob(state)) {
-            state.copy(
-                phase = Phase.GeneratingCards,
-                jobId = "",
-                generatedCount = 0,
-                latestCardTitle = "",
-                landingPinned = true,
-                retryCards = disabled,
+            // New progress row goes to the end, below the greyed retry card.
+            withGenerationEntry(
+                state.copy(
+                    phase = Phase.GeneratingCards,
+                    jobId = "",
+                    generatedCount = 0,
+                    latestCardTitle = "",
+                    landingPinned = true,
+                    retryCards = disabled,
+                ),
             )
         } else {
             state.copy(

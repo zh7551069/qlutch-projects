@@ -91,4 +91,46 @@ class AiChatLogicTest {
         assertFalse(state.retryCards[0].enabled)
         assertTrue(state.retryCards[1].enabled)
     }
+
+
+    private fun kinds(state: AiChatLogic.State): List<String> =
+        state.timeline.map { it.kind.name + ":" + it.id }
+
+    @Test
+    fun retryThenGeneratingPutsOldRetryBeforeNewProgress() {
+        var state = AiChatLogic.afterFirstThought(AiChatLogic.State(), "材料A", packId = "p", firstMaterialId = "m")
+        state = AiChatLogic.onSaved(state, "job_1", "p", firstMaterialId = "m")
+        assertEquals(listOf("Landing:landing", "Generation:gen_1"), kinds(state))
+        state = AiChatLogic.onFailed(state)
+        assertEquals(listOf("Landing:landing", "Retry:retry_1"), kinds(state))
+        state = AiChatLogic.onRetry(state)
+        assertEquals(AiChatLogic.Phase.GeneratingCards, state.phase)
+        assertEquals(listOf("Landing:landing", "Retry:retry_1", "Generation:gen_2"), kinds(state))
+        assertFalse(state.retryCards.single().enabled)
+        state = AiChatLogic.onMapReady(state)
+        assertEquals(listOf("Landing:landing", "Retry:retry_1", "Generation:gen_2"), kinds(state))
+    }
+
+    @Test
+    fun secondFailureAppendsNewRetryAtEndAndBubblesKeepSendOrder() {
+        var state = AiChatLogic.afterFirstThought(AiChatLogic.State(), "材料A", packId = "p", firstMaterialId = "m")
+        state = AiChatLogic.onSaved(state, "job_1", "p", firstMaterialId = "m")
+        state = AiChatLogic.appendBubbles(state, AiChatLogic.ChatBubble("u1", true, "早一点的消息"))
+        state = AiChatLogic.onFailed(state)
+        assertEquals(listOf("Landing:landing", "Bubble:u1", "Retry:retry_1"), kinds(state))
+        state = AiChatLogic.onRetry(state)
+        state = AiChatLogic.appendBubbles(
+            state,
+            AiChatLogic.ChatBubble("u2", true, "重试后的消息"),
+            AiChatLogic.ChatBubble("t2", false, "", thinking = true),
+        )
+        state = AiChatLogic.replaceBubble(state, "t2", AiChatLogic.ChatBubble("a2", false, "回复"))
+        state = AiChatLogic.onFailed(state)
+        assertEquals(
+            listOf("Landing:landing", "Bubble:u1", "Retry:retry_1", "Bubble:u2", "Bubble:a2", "Retry:retry_2"),
+            kinds(state),
+        )
+        assertFalse(state.retryCards[0].enabled)
+        assertTrue(state.retryCards[1].enabled)
+    }
 }

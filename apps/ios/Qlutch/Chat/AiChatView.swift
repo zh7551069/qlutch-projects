@@ -38,21 +38,10 @@ struct AiChatView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             if !photoURLs.isEmpty { userPhotoMessage }
                             avatarHeader
-                            phaseBody(scale: scale)
-                            ForEach(state.bubbles) { bubble in
-                                HStack {
-                                    if bubble.fromUser { Spacer(minLength: 40) }
-                                    if bubble.thinking {
-                                        LoadingSpinner(color: ink, size: 20)
-                                    } else {
-                                        Text(bubble.text)
-                                            .padding(12)
-                                            .background(bubble.fromUser ? ink : Color.white)
-                                            .foregroundStyle(bubble.fromUser ? Color.white : ink)
-                                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                                    }
-                                    if !bubble.fromUser { Spacer(minLength: 40) }
-                                }
+                            // Rows follow the order they appeared (state.timeline): history stays in place,
+                            // a retry card is appended at the end, and content after a retry goes below it.
+                            ForEach(Array(state.timeline.enumerated()), id: \.offset) { _, entry in
+                                timelineRow(entry, scale: scale)
                             }
                         }
                     }
@@ -219,8 +208,42 @@ struct AiChatView: View {
         }
     }
 
-    @ViewBuilder private func phaseBody(scale: CGFloat) -> some View {
-        if AiChatLogic.showLandingBlock(state) {
+    @ViewBuilder private func timelineRow(_ entry: AiChatTimelineEntry, scale: CGFloat) -> some View {
+        switch entry.kind {
+        case .landing:
+            if AiChatLogic.showLandingBlock(state) {
+                landingBlock(scale: scale)
+            }
+        case .generation:
+            generationBlock(scale: scale)
+        case .retry:
+            if let card = state.retryCards.first(where: { $0.id == entry.id }) {
+                retryCardView(card, scale: scale)
+            }
+        case .bubble:
+            if let bubble = state.bubbles.first(where: { $0.id == entry.id }) {
+                bubbleView(bubble)
+            }
+        }
+    }
+
+    private func bubbleView(_ bubble: AiChatBubble) -> some View {
+        HStack {
+            if bubble.fromUser { Spacer(minLength: 40) }
+            if bubble.thinking {
+                LoadingSpinner(color: ink, size: 20)
+            } else {
+                Text(bubble.text)
+                    .padding(12)
+                    .background(bubble.fromUser ? ink : Color.white)
+                    .foregroundStyle(bubble.fromUser ? Color.white : ink)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+            if !bubble.fromUser { Spacer(minLength: 40) }
+        }
+    }
+
+    @ViewBuilder private func landingBlock(scale: CGFloat) -> some View {
             let interactive = AiChatLogic.landingInteractive(state)
             modeButton("记忆模式", "生成题卡", .memory, icon: "ai_chat_mode_memory", scale: scale, enabled: interactive)
             modeButton("笔记", "生成笔记", .notes, icon: "ai_chat_mode_notes", scale: scale, enabled: interactive)
@@ -238,8 +261,9 @@ struct AiChatView: View {
             if !state.packName.isEmpty {
                 shareNoteRow(state.packName, scale: scale)
             }
-        }
+    }
 
+    @ViewBuilder private func generationBlock(scale: CGFloat) -> some View {
         if state.phase == .generatingCards {
             avatarHeader
             Text("我们来学习 \(state.packName)！").font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
@@ -266,8 +290,9 @@ struct AiChatView: View {
             ActionButton(type: .Primary, label: "查看知识包", scale: scale, widthPx: nil, action: { onOpenPack(state.packId) })
                 .frame(maxWidth: .infinity)
         }
+    }
 
-        ForEach(state.retryCards) { card in
+    @ViewBuilder private func retryCardView(_ card: AiChatRetryCard, scale: CGFloat) -> some View {
             let enabled = card.enabled && !retrying
             VStack(alignment: .leading, spacing: 12) {
                 Text(AiChatLogic.failGenerate)
@@ -287,7 +312,6 @@ struct AiChatView: View {
             .background(card.enabled ? Color.white : Color(red: 243/255, green: 244/255, blue: 246/255))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(cardLine, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 14))
-        }
     }
 
     private func modeButton(_ title: String, _ subtitle: String?, _ mode: AiChatMode, icon: String, scale: CGFloat, enabled: Bool = true) -> some View {
@@ -515,13 +539,18 @@ struct AiChatView: View {
         guard !text.isEmpty else { return }
         draft = ""
         let thinkingId = UUID().uuidString
-        state.bubbles.append(AiChatBubble(id: UUID().uuidString, fromUser: true, text: text))
-        state.bubbles.append(AiChatBubble(id: thinkingId, fromUser: false, text: "", thinking: true))
+        state = AiChatLogic.appendBubbles(state, [
+            AiChatBubble(id: UUID().uuidString, fromUser: true, text: text),
+            AiChatBubble(id: thinkingId, fromUser: false, text: "", thinking: true),
+        ])
         state.composerThinking = true
         let reply = await AiChatSave.aiReply(message: text, packId: state.packId)
         state.composerThinking = false
-        state.bubbles.removeAll { $0.id == thinkingId }
-        state.bubbles.append(AiChatBubble(id: UUID().uuidString, fromUser: false, text: reply ?? AiChatLogic.failGenerate))
+        state = AiChatLogic.replaceBubble(
+            state,
+            oldId: thinkingId,
+            with: AiChatBubble(id: UUID().uuidString, fromUser: false, text: reply ?? AiChatLogic.failGenerate)
+        )
     }
 }
 
