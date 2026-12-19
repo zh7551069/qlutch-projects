@@ -1126,14 +1126,15 @@ private fun PracticeQuestionCoverFace(
         verticalArrangement = Arrangement.spacedBy(if (hinted) d(4f) else d(12f)),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-            // 学习状态标志（附件3 五状态）的图标、中文名和颜色尚未定稿，等辉确认；此处先恢复改前的文字状态展示。
+            // 题卡状态标签组件：新题→New、重做→Retry；翻看、阅题是答题过程阶段，没有对应学习状态，保持原文字。
             val badge = when {
                 snap.browsing -> "翻看"
                 !snap.showOptions -> "阅题"
                 snap.judged?.card_id == card.card_id && snap.judged.correct == false -> "重做"
                 else -> "新题"
             }
-            Text(badge, color = greenNew, fontFamily = semi, fontSize = spx(13f))
+            val badgeStatus = cardStatusForExistingBadge(badge)
+            if (badgeStatus != null) CardStatusLabel(badgeStatus, scale) else Text(badge, color = greenNew, fontFamily = semi, fontSize = spx(13f))
             Spacer(Modifier.weight(1f))
             Canvas(Modifier.size(d(18f)).graphicsLayer { rotationZ = 90f }) { drawPhosphor(PhosphorIcon.DotsThreeVertical, ink) }
         }
@@ -1408,7 +1409,7 @@ val typeLabel = when {
                     verticalArrangement = Arrangement.spacedBy(if (hinted) d(4f) else d(12f)),
                 ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-                    // 学习状态标志（附件3 五状态）的图标、中文名和颜色尚未定稿，等辉确认；此处先恢复改前的文字状态展示。
+                    // 题卡状态标签组件：新题→New、重做→Retry；翻看、阅题是答题过程阶段，没有对应学习状态，保持原文字。
                     val badge = when {
                         browsing -> "翻看"
                         !showOptions -> "阅题"
@@ -1416,7 +1417,8 @@ val typeLabel = when {
                         else -> "新题"
                     }
                     var cardMenuOpen by remember(card.card_id) { mutableStateOf(false) }
-                    Text(badge, color = greenNew, fontFamily = semi, fontSize = spx(13f))
+                    val badgeStatus = cardStatusForExistingBadge(badge)
+                    if (badgeStatus != null) CardStatusLabel(badgeStatus, scale) else Text(badge, color = greenNew, fontFamily = semi, fontSize = spx(13f))
                     Spacer(Modifier.weight(1f))
                     Box {
                         Box(

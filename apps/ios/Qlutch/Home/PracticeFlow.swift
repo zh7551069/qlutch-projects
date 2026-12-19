@@ -757,8 +757,12 @@ struct PracticeFlow: View {
         }()
         VStack(alignment: .leading, spacing: (hinted ? 4 : 12) * scale) {
             HStack(spacing: 6 * scale) {
-                // 学习状态标志（附件3 五状态）的图标、中文名和颜色尚未定稿，等辉确认；此处先恢复改前的文字状态展示。
-                Text(badge).foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
+                // 题卡状态标签组件：新题→New、重做→Retry；翻看、阅题是答题过程阶段，没有对应学习状态，保持原文字。
+                if let badgeStatus = CardStatus.forExistingBadge(badge) {
+                    CardStatusLabel(status: badgeStatus, scale: scale)
+                } else {
+                    Text(badge).foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
+                }
                 Spacer()
                 Menu {
                     Button("Star card", systemImage: "star") {}
@@ -917,8 +921,12 @@ struct PracticeFlow: View {
                     }
                     VStack(alignment: .leading, spacing: (hinted ? 4 : 12) * scale) {
                                                 HStack(spacing: 6 * scale) {
-                            // 学习状态标志（附件3 五状态）的图标、中文名和颜色尚未定稿，等辉确认；此处先恢复改前的文字状态展示。
-                            Text(badgeText(card)).foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
+                            // 题卡状态标签组件：新题→New、重做→Retry；翻看、阅题是答题过程阶段，没有对应学习状态，保持原文字。
+                            if let badgeStatus = CardStatus.forExistingBadge(badgeText(card)) {
+                                CardStatusLabel(status: badgeStatus, scale: scale)
+                            } else {
+                                Text(badgeText(card)).foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
+                            }
                             Spacer()
                             Menu {
                                 Button("Star card", systemImage: "star") {}
