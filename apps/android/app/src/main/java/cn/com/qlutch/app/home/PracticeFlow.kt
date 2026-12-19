@@ -381,7 +381,6 @@ internal fun PracticeFlow(
                         blueHearts = blueHearts,
                         coins = coinsChip, xpTotal = xpTotalChip,
                         combo = maxComboShown,
-                        elapsed = elapsed,
                         icons = icons,
                         showOptions = showOptions || browsing,
                         browsing = browsing,
@@ -1267,7 +1266,6 @@ private fun QuestionPage(
     coins: Int,
     xpTotal: Int,
     combo: Int,
-    elapsed: Long,
     icons: PracticeIcons,
     showOptions: Boolean,
     browsing: Boolean,
@@ -1296,25 +1294,27 @@ private fun QuestionPage(
         fun d(v: Float) = (v * scale).dp
         fun spx(v: Float) = (v * scale).sp
                 var flipProgress by remember(flipTick) { mutableFloatStateOf(0f) }
+        // 封面显隐只看翻卡是否结束，不在组合期读 flipProgress，避免翻卡每帧重组整张题卡。
+        var flipSettled by remember(flipTick) { mutableStateOf(flipTick == 0 || reduceMotion) }
         LaunchedEffect(flipTick, reduceMotion) {
             if (flipTick == 0) {
                 flipProgress = 1f
+                flipSettled = true
                 onCoverSettled()
                 return@LaunchedEffect
             }
             if (reduceMotion) {
                 flipProgress = 1f
+                flipSettled = true
                 onCoverSettled()
                 return@LaunchedEffect
             }
+            flipSettled = false
             flipProgress = 0f
             animateByClock(280L) { flipProgress = it }
+            flipSettled = true
             onCoverSettled()
         }
-        val enterAngle = if (flipDir < 0) 135f else 45f
-        val flipRotation = enterAngle + (90f - enterAngle) * flipProgress
-        val cardRotationY = (90f - flipRotation)
-        val cardOffsetX = (1f - flipProgress) * (if (flipDir < 0) -64f else 64f)
 
 val typeLabel = when {
             card.type == "multiple_choice" -> "多选题"
@@ -1411,7 +1411,7 @@ val typeLabel = when {
             ) {
                 val cardShape = RoundedCornerShape(d(24f))
                 val under = coverUnder
-                val showCover = under != null && flipProgress < 1f && flipTick > 0 && !reduceMotion
+                val showCover = under != null && !flipSettled && flipTick > 0 && !reduceMotion
                 Box(Modifier.fillMaxWidth()) {
                 if (showCover && under != null) {
                     PracticeQuestionCoverFace(
@@ -1426,8 +1426,12 @@ val typeLabel = when {
                     Modifier
                         .fillMaxWidth()
                         .graphicsLayer {
-                            rotationY = cardRotationY
-                            translationX = cardOffsetX * density
+                            // 在图层阶段读 flipProgress，翻卡逐帧只重绘图层，不重组题卡内容。
+                            val progress = flipProgress
+                            val enterAngle = if (flipDir < 0) 135f else 45f
+                            val flipRotation = enterAngle + (90f - enterAngle) * progress
+                            rotationY = 90f - flipRotation
+                            translationX = (1f - progress) * (if (flipDir < 0) -64f else 64f) * density
                             cameraDistance = 16f * density
                         }
                         .dropShadow(
@@ -1671,16 +1675,8 @@ private fun ResultPage(
                     Row(Modifier.padding(top = d(12f)), horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.CenterVertically) {
                         val mul = PublicRewardCardFactory.comboMultiplierLabel(maxCombo)
                         if (mul != null) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(d(4f)),
-                            ) {
-                                val targetBmp = rememberTargetBadge(LocalContext.current)
-                                if (targetBmp != null) {
-                                    Image(targetBmp, contentDescription = null, modifier = Modifier.size(d(18f)), contentScale = ContentScale.Fit)
-                                }
-                                Text(mul, color = Color(0xFFFF6B35), fontFamily = semi, fontSize = spx(12f))
-                            }
+                            // 完成页倍数：与同排经验、金币胶囊同形状、同内边距；底色取倍数橙色的浅色调。
+                            ResultRewardChip(rememberTargetBadge(LocalContext.current), mul, Color(0xFFFFEDE4), Color(0xFFFF6B35), d(10f), spx(12f), d(18f))
                         }
                         ResultRewardChip(icons.xp, "+$sessionXpEarned XP", Color(0xFFDCFCE7), Color(0xFF18A34A), d(10f), spx(12f), d(18f))
                         ResultRewardChip(icons.coin, "+${result?.coins_earned ?: 0}", Color(0xFFFFF6DB), ink, d(10f), spx(12f), d(18f))

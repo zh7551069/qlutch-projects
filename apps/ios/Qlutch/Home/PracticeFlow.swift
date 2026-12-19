@@ -256,6 +256,13 @@ private struct PracticeFailure: Decodable {
     let error: Body
 }
 
+
+/// 答题累计用时容器：引用类型且不发布变更，更新不会让 SwiftUI 视图失效。
+private final class PracticeElapsedClock {
+    var ms: Int
+    init(_ ms: Int = 0) { self.ms = ms }
+}
+
 struct PracticeRemoteFailure: Error {
     let message: String
     let code: String
@@ -494,7 +501,7 @@ struct PracticeFlow: View {
         _yellowHearts = State(initialValue: opened.yellow_heart_count ?? 0)
         _blueHearts = State(initialValue: opened.blue_heart_inventory ?? 0)
         _solutionLeft = State(initialValue: opened.solution_remaining_today)
-        _elapsed = State(initialValue: PracticeRules.activeElapsedBase(opened.elapsed_ms))
+        _elapsedClock = State(initialValue: PracticeElapsedClock(PracticeRules.activeElapsedBase(opened.elapsed_ms)))
     }
 
     @State private var phase = PracticePhase.loading
@@ -570,7 +577,12 @@ struct PracticeFlow: View {
     @State private var motion: PracticeMotionKind? = nil
     @State private var successHeld = false
     @State private var pending = ""
-    @State private var elapsed = 0
+    // 答题用时只在提交时读取、不在界面展示；放在非观察对象里，避免每秒 +1000 触发整页 body 重算。
+    @State private var elapsedClock = PracticeElapsedClock()
+    private var elapsed: Int {
+        get { elapsedClock.ms }
+        nonmutating set { elapsedClock.ms = newValue }
+    }
     @State private var ticking = true
     @Environment(\.scenePhase) private var scenePhase
     @State private var glyph = 0
@@ -1101,12 +1113,14 @@ struct PracticeFlow: View {
                     HStack(spacing: 8 * scale) {
                         let maxCombo = Int(result?.max_combo ?? session?.max_combo ?? 0)
                         if let mul = PublicRewardCardFactory.comboMultiplierLabel(maxCombo) {
-                            HStack(spacing: 4 * scale) {
-                                if let target = UIImage(contentsOfFile: Bundle.main.path(forResource: "target-badge", ofType: "png", inDirectory: "PracticeRun") ?? "") {
-                                    Image(uiImage: target).resizable().scaledToFit().frame(width: 18 * scale, height: 18 * scale)
-                                }
-                                Text(mul).font(qlutchFont("NotoSansSC-SemiBold", 12 * scale)).foregroundStyle(Color(red: 1, green: 107/255, blue: 53/255))
-                            }
+                            // 完成页倍数：与同排经验、金币胶囊同形状、同内边距；底色取倍数橙色的浅色调。
+                            resultRewardChip(
+                                UIImage(contentsOfFile: Bundle.main.path(forResource: "target-badge", ofType: "png", inDirectory: "PracticeRun") ?? ""),
+                                mul,
+                                Color(red: 1, green: 237/255, blue: 228/255),
+                                Color(red: 1, green: 107/255, blue: 53/255),
+                                scale
+                            )
                         }
                         resultRewardChip(icons.xp, "+\(sessionXpEarned) XP", Color(red: 220/255, green: 252/255, blue: 231/255), Color(red: 24/255, green: 163/255, blue: 74/255), scale)
                         resultRewardChip(icons.coin, "+\(result?.coins_earned ?? 0)", Color(red: 1, green: 246/255, blue: 217/255), titleInk, scale)

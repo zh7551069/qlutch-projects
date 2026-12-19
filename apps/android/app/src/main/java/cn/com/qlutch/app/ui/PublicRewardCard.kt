@@ -43,7 +43,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.com.qlutch.app.R
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.min
 
 /** 奖励卡页头主题：决定页头底色与抛洒动效。 */
@@ -129,12 +131,16 @@ internal fun PublicRewardCardOverlay(
         val scale = min(maxWidth.value, 430f) / 390f
         fun d(v: Float) = (v * scale).dp
         fun spx(v: Float) = (v * scale).sp
-        val art = remember(spec.iconAsset) {
-            runCatching {
-                context.assets.open(spec.iconAsset).use { stream ->
-                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                }
-            }.getOrNull()
+        // 插画（dino 1024×1024）在 IO 线程解码，避免奖励卡出现时卡住主线程。
+        var art by remember(spec.iconAsset) { mutableStateOf<ImageBitmap?>(null) }
+        LaunchedEffect(spec.iconAsset) {
+            art = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.assets.open(spec.iconAsset).use { stream ->
+                        BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                    }
+                }.getOrNull()
+            }
         }
         if (playSpray && theme != null) {
             PublicRewardSpray(
@@ -200,12 +206,15 @@ internal fun PublicRewardCardOverlay(
                         bordered = true,
                     )
                 }
-                val badgeArt = remember {
-                    runCatching {
-                        context.assets.open("practice/target-badge.png").use { stream ->
-                            BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                        }
-                    }.getOrNull()
+                var badgeArt by remember { mutableStateOf<ImageBitmap?>(null) }
+                LaunchedEffect(Unit) {
+                    badgeArt = withContext(Dispatchers.IO) {
+                        runCatching {
+                            context.assets.open("practice/target-badge.png").use { stream ->
+                                BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                            }
+                        }.getOrNull()
+                    }
                 }
                 Row(
                     modifier = Modifier
@@ -217,8 +226,9 @@ internal fun PublicRewardCardOverlay(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(d(6f)),
                 ) {
-                    if (badgeArt != null) {
-                        Image(badgeArt, contentDescription = null, modifier = Modifier.size(d(16f)), contentScale = ContentScale.Fit)
+                    val badgeBitmap = badgeArt
+                    if (badgeBitmap != null) {
+                        Image(badgeBitmap, contentDescription = null, modifier = Modifier.size(d(16f)), contentScale = ContentScale.Fit)
                     }
                     Text(
                         spec.multiplierLabel,
@@ -358,28 +368,32 @@ private fun PublicRewardSpray(
         PublicRewardHeaderTheme.YELLOW -> "practice/motions/yellow-heart"
         PublicRewardHeaderTheme.RED -> "practice/motions/bullseye"
     }
-    val frames = remember(theme) {
-        (1..25).mapNotNull { index ->
-            val name = "f-%02d.png".format(index)
-            runCatching {
-                context.assets.open("$folder/$name").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
-            }.getOrNull()
+    // 25 帧 390×844 全屏序列在 IO 线程解码；原先在组合期主线程同步解码，连对奖励出现时会明显卡顿。
+    var frames by remember(theme) { mutableStateOf<List<ImageBitmap>?>(null) }
+    LaunchedEffect(theme) {
+        val decoded = withContext(Dispatchers.IO) {
+            (1..25).mapNotNull { index ->
+                val name = "f-%02d.png".format(index)
+                runCatching {
+                    context.assets.open("$folder/$name").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                }.getOrNull()
+            }
         }
+        if (decoded.isEmpty()) onFinished()
+        frames = decoded
     }
-    if (frames.isEmpty()) {
-        LaunchedEffect(theme) { onFinished() }
-        return
-    }
+    val loaded = frames
+    if (loaded.isNullOrEmpty()) return
     var index by remember(theme) { mutableIntStateOf(0) }
-    LaunchedEffect(theme, frames) {
-        while (index < frames.lastIndex) {
+    LaunchedEffect(theme, loaded) {
+        while (index < loaded.lastIndex) {
             delay(40)
             index += 1
         }
         delay(40)
         onFinished()
     }
-    val frame = frames[index.coerceIn(0, frames.lastIndex)]
+    val frame = loaded[index.coerceIn(0, loaded.lastIndex)]
     // 靶心/黄心抛洒帧为 390×844 全屏序列；收进 220 方框会被卡片挡住且几乎看不见。
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Image(

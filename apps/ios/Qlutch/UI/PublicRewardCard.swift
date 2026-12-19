@@ -267,10 +267,13 @@ private struct PublicRewardSpray: View {
     let theme: PublicRewardHeaderTheme
     let onFinished: () -> Void
     @State private var index = 0
+    // 25 帧 390×844 全屏序列只在后台加载解码一次；原先在 body 内每次求值都在主线程读盘解码，
+    // index 每 40ms 变化就重来一遍，连对奖励出现时会明显卡顿。
+    @State private var frames: [UIImage] = []
+    @State private var framesLoaded = false
 
     var body: some View {
         let folder = theme == .yellow ? "practice/motions/yellow-heart" : "practice/motions/bullseye"
-        let frames = (1...25).compactMap { loadAssetImage(String(format: "%@/f-%02d.png", folder, $0)) }
         // 靶心/黄心抛洒帧为 390×844 全屏序列；收进 220 方框会被卡片挡住且几乎看不见。
         Group {
             if frames.indices.contains(index) {
@@ -283,6 +286,16 @@ private struct PublicRewardSpray: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task {
+            if !framesLoaded {
+                let loaded = await Task.detached(priority: .userInitiated) {
+                    (1...25).compactMap { i -> UIImage? in
+                        guard let image = loadAssetImage(String(format: "%@/f-%02d.png", folder, i)) else { return nil }
+                        return image.preparingForDisplay() ?? image
+                    }
+                }.value
+                frames = loaded
+                framesLoaded = true
+            }
             guard !frames.isEmpty else { onFinished(); return }
             while index < frames.count - 1 {
                 try? await Task.sleep(nanoseconds: 40_000_000)
