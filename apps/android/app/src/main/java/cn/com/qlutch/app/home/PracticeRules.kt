@@ -128,25 +128,15 @@ internal object PracticeRules {
     /** 已存题干把同一个知识点名写了两遍。clause 与 title 相同时只留一次，句子仍通顺。两者不同则原样留下。 */
     
     
-    data class CardLearningUi(val key: String, val label: String, val iconName: String, val colorArgb: Long)
-
     /**
-     * 答题卡学习状态（附件3 预览，待辉确认中文与颜色）。
-     * 当前会话契约只有 needs_recall，完整 New/Learning/Mastered/Forgotten 服务端字段尚未下发。
-     * 能确定：needs_recall/判错 -> Retry；其余默认 New。颜色暂用附件1/2 可见样例（绿/红），Mastered/Forgotten 未接到数据。
+     * 提示成功后客户端兜底：旧后端不返回 eliminated_option_ids 时，用题卡正确答案挑一个错误选项置灰。
+     * 已有排除项、没有正确答案、或没有可选的错误选项时不再新增。
      */
-    fun cardLearningState(
-        browsing: Boolean,
-        showOptions: Boolean,
-        needsRecall: Boolean,
-        judgedWrong: Boolean,
-    ): CardLearningUi {
-        return when {
-            browsing -> CardLearningUi("learning", "学习中", "GraduationCap", 0xFF0F9F6E)
-            needsRecall || judgedWrong -> CardLearningUi("retry", "重做", "ArrowsCounterClockwise", 0xFFE11D48)
-            !showOptions -> CardLearningUi("new", "新题", "Plant", 0xFF0F9F6E)
-            else -> CardLearningUi("new", "新题", "Plant", 0xFF0F9F6E)
-        }
+    fun hintFallbackElimination(optionIds: List<String>, correctIds: List<String>, already: Set<String>): Set<String> {
+        if (already.isNotEmpty() || correctIds.isEmpty()) return emptySet()
+        val correct = correctIds.toSet()
+        val wrong = optionIds.firstOrNull { it !in correct } ?: return emptySet()
+        return setOf(wrong)
     }
 
     fun stripTypePrefix(stem: String): String {

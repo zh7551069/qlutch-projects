@@ -199,6 +199,8 @@ internal fun PracticeFlow(
     var focusLeft by remember { mutableIntStateOf(opened.focus_remaining.toInt()) }
     var xpTotalChip by remember { mutableIntStateOf(0) }
     var coinsChip by remember { mutableIntStateOf(0) }
+    // 连对数：开局取会话值，之后每次答题/看答案/翻题回包的 combo 写回这里（session 本身不会更新）。
+    var comboNow by remember { mutableIntStateOf(opened.combo.toInt()) }
     var result by remember { mutableStateOf<PracticeSessionResult?>(null) }
     var solutionText by remember { mutableStateOf("") }
     var solutionCard by remember { mutableStateOf("") }
@@ -259,6 +261,7 @@ internal fun PracticeFlow(
             val xp = answer.xp_total ?: answer.experience
             xpTotalChip = xp.toInt()
             answer.wallet?.let { coinsChip = it.coins.toInt() }
+            comboNow = answer.combo.toInt()
         }
     }
 
@@ -362,7 +365,7 @@ internal fun PracticeFlow(
                         yellowHearts = yellowHearts,
                         blueHearts = blueHearts,
                         coins = coinsChip, xpTotal = xpTotalChip,
-                        combo = live.combo.toInt(),
+                        combo = comboNow,
                         elapsed = elapsed,
                         icons = icons,
                         showOptions = showOptions || browsing,
@@ -725,9 +728,18 @@ internal fun PracticeFlow(
                                         hints = hints + (card.card_id to response.value.hint_text)
                                         hintLeft = response.value.hint_remaining_today.toInt()
                                         response.value.hint_inventory?.let { hintInventory = it.toInt() }
-                                        response.value.eliminated_option_ids?.let {
-                                            eliminated = eliminated + (card.card_id to it.toSet())
+                                        // 服务端有排除结果就用服务端；旧后端（未部署）不返回时，客户端用题卡正确答案自行置灰一个错误选项。
+                                        val serverElim = response.value.eliminated_option_ids.orEmpty()
+                                        val elimIds = if (serverElim.isNotEmpty()) {
+                                            serverElim.toSet()
+                                        } else {
+                                            eliminated[card.card_id].orEmpty() + PracticeRules.hintFallbackElimination(
+                                                optionIds = card.options.map { it.option_id },
+                                                correctIds = card.correct_option_ids.orEmpty(),
+                                                already = eliminated[card.card_id].orEmpty(),
+                                            )
                                         }
+                                        if (elimIds.isNotEmpty()) eliminated = eliminated + (card.card_id to elimIds)
                                     }
                                 }
                             }
@@ -1092,7 +1104,7 @@ private fun PracticeQuestionCoverFace(
         card.type == "multiple_choice" -> "多选题"
         !card.type_label.isNullOrBlank() -> card.type_label
         card.type == "true_false" -> "判断题"
-        else -> "单选"
+        else -> "单选题"
     }
     val hinted = !snap.hint.isNullOrBlank()
     val shownVerdicts = if (snap.judged?.card_id == card.card_id) snap.judged.option_verdicts else card.option_verdicts.orEmpty()
@@ -1114,26 +1126,16 @@ private fun PracticeQuestionCoverFace(
         verticalArrangement = Arrangement.spacedBy(if (hinted) d(4f) else d(12f)),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-            val learning = PracticeRules.cardLearningState(
-                browsing = snap.browsing,
-                showOptions = snap.showOptions,
-                needsRecall = card.needs_recall == true,
-                judgedWrong = snap.judged?.card_id == card.card_id && snap.judged.correct == false,
-            )
-            val learningIcon = when (learning.iconName) {
-                "GraduationCap" -> PhosphorIcon.GraduationCap
-                "ArrowsCounterClockwise" -> PhosphorIcon.ArrowsCounterClockwise
-                "Trophy" -> PhosphorIcon.Trophy
-                "ClockCounterClockwise" -> PhosphorIcon.ClockCounterClockwise
-                else -> PhosphorIcon.Plant
+            // 学习状态标志（附件3 五状态）的图标、中文名和颜色尚未定稿，等辉确认；此处先恢复改前的文字状态展示。
+            val badge = when {
+                snap.browsing -> "翻看"
+                !snap.showOptions -> "阅题"
+                snap.judged?.card_id == card.card_id && snap.judged.correct == false -> "重做"
+                else -> "新题"
             }
-            val learningColor = Color(learning.colorArgb)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(6f))) {
-                Canvas(Modifier.size(d(16f))) { drawPhosphor(learningIcon, learningColor) }
-                Text(learning.label, color = learningColor, fontFamily = semi, fontSize = spx(13f))
-            }
+            Text(badge, color = greenNew, fontFamily = semi, fontSize = spx(13f))
             Spacer(Modifier.weight(1f))
-            Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.DotsThreeVertical, ink) }
+            Canvas(Modifier.size(d(18f)).graphicsLayer { rotationZ = 90f }) { drawPhosphor(PhosphorIcon.DotsThreeVertical, ink) }
         }
         Text(PracticeRules.displayStem(card.stem, snap.pointTitle), color = ink, fontFamily = semi, fontSize = spx(20f))
         if (!snap.hint.isNullOrBlank()) Text(snap.hint, color = muted, fontFamily = regular, fontSize = spx(14f))
@@ -1278,7 +1280,7 @@ val typeLabel = when {
             card.type == "multiple_choice" -> "多选题"
             !card.type_label.isNullOrBlank() -> card.type_label
             card.type == "true_false" -> "判断题"
-            else -> "单选"
+            else -> "单选题"
         }
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().height(d(48f)), contentAlignment = Alignment.Center) {
@@ -1406,25 +1408,15 @@ val typeLabel = when {
                     verticalArrangement = Arrangement.spacedBy(if (hinted) d(4f) else d(12f)),
                 ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-                    val learning = PracticeRules.cardLearningState(
-                        browsing = browsing,
-                        showOptions = showOptions,
-                        needsRecall = card.needs_recall == true,
-                        judgedWrong = card.card_id.let { id -> judged?.card_id == id && judged?.correct == false },
-                    )
-                    val learningIcon = when (learning.iconName) {
-                        "GraduationCap" -> PhosphorIcon.GraduationCap
-                        "ArrowsCounterClockwise" -> PhosphorIcon.ArrowsCounterClockwise
-                        "Trophy" -> PhosphorIcon.Trophy
-                        "ClockCounterClockwise" -> PhosphorIcon.ClockCounterClockwise
-                        else -> PhosphorIcon.Plant
+                    // 学习状态标志（附件3 五状态）的图标、中文名和颜色尚未定稿，等辉确认；此处先恢复改前的文字状态展示。
+                    val badge = when {
+                        browsing -> "翻看"
+                        !showOptions -> "阅题"
+                        card.card_id.let { id -> judged?.card_id == id && judged?.correct == false } -> "重做"
+                        else -> "新题"
                     }
-                    val learningColor = Color(learning.colorArgb)
                     var cardMenuOpen by remember(card.card_id) { mutableStateOf(false) }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(6f))) {
-                        Canvas(Modifier.size(d(16f))) { drawPhosphor(learningIcon, learningColor) }
-                        Text(learning.label, color = learningColor, fontFamily = semi, fontSize = spx(13f))
-                    }
+                    Text(badge, color = greenNew, fontFamily = semi, fontSize = spx(13f))
                     Spacer(Modifier.weight(1f))
                     Box {
                         Box(
@@ -1434,7 +1426,7 @@ val typeLabel = when {
                                 .clickable { cardMenuOpen = true },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.DotsThreeVertical, ink) }
+                            Canvas(Modifier.size(d(18f)).graphicsLayer { rotationZ = 90f }) { drawPhosphor(PhosphorIcon.DotsThreeVertical, ink) }
                         }
                         DropdownMenu(
                             expanded = cardMenuOpen,
@@ -2229,15 +2221,15 @@ private fun SoftNav(label: String, enabled: Boolean, scale: Float, modifier: Mod
         contentAlignment = Alignment.Center,
     ) {
         val tint = if (enabled) ink else muted.copy(alpha = 0.45f)
-        Canvas(Modifier.size((18f * scale).dp)) {
-            drawPhosphor(if (leading) PhosphorIcon.CaretLeft else PhosphorIcon.CaretRight, tint)
+        Canvas(Modifier.size((20f * scale).dp)) {
+            drawSkipMark(previous = leading, color = tint)
         }
     }
 }
 
 @Composable
 private fun OutlineNav(label: String, enabled: Boolean, scale: Float, modifier: Modifier, trailing: Boolean = false, onClick: () -> Unit) {
-    // 附件1：右侧切换用 Play 三角图标。
+    // 附件1：右侧为向右三角 + 竖杠，与左侧竖杠 + 向左三角成对。
     Box(
         modifier
             .height((44f * scale).dp)
@@ -2248,8 +2240,8 @@ private fun OutlineNav(label: String, enabled: Boolean, scale: Float, modifier: 
         contentAlignment = Alignment.Center,
     ) {
         val tint = if (enabled) ink else muted.copy(alpha = 0.45f)
-        Canvas(Modifier.size((18f * scale).dp)) {
-            drawPhosphor(if (trailing) PhosphorIcon.Play else PhosphorIcon.CaretRight, tint)
+        Canvas(Modifier.size((20f * scale).dp)) {
+            drawSkipMark(previous = !trailing, color = tint)
         }
     }
 }
@@ -2449,35 +2441,65 @@ private fun RecallThinkMark(size: androidx.compose.ui.unit.Dp) {
     }
 }
 
+/** 附件1 底部左右切换：上一题为竖杠 + 向左三角，下一题为向右三角 + 竖杠。 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSkipMark(previous: Boolean, color: Color) {
+    val w = size.width
+    val h = size.height
+    fun tri(points: List<Pair<Float, Float>>) {
+        val p = Path().apply {
+            moveTo(points[0].first * w, points[0].second * h)
+            points.drop(1).forEach { lineTo(it.first * w, it.second * h) }
+            close()
+        }
+        drawPath(p, color)
+    }
+    if (previous) {
+        drawRoundRect(
+            color,
+            topLeft = Offset(0.08f * w, 0.18f * h),
+            size = androidx.compose.ui.geometry.Size(0.12f * w, 0.64f * h),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(0.04f * w),
+        )
+        tri(listOf(0.28f to 0.5f, 0.90f to 0.16f, 0.90f to 0.84f))
+    } else {
+        tri(listOf(0.10f to 0.16f, 0.10f to 0.84f, 0.72f to 0.5f))
+        drawRoundRect(
+            color,
+            topLeft = Offset(0.80f * w, 0.18f * h),
+            size = androidx.compose.ui.geometry.Size(0.12f * w, 0.64f * h),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(0.04f * w),
+        )
+    }
+}
+
 @Composable
 private fun OptionVerdictMark(correct: Boolean, size: androidx.compose.ui.unit.Dp) {
-    // 对稿：单选·仅答对绿 = 绿底白勾；单选·仅答错红 = 白底红叉。
-    val bg = if (correct) Color(0xFF10B981) else Color.White
-    val fg = if (correct) Color.White else Color(0xFFEF4444)
-    Box(
-        Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(bg)
-            .then(if (!correct) Modifier.border((1.5f).dp, Color(0xFFEF4444), CircleShape) else Modifier),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(size * (if (correct) 0.45f else 0.42f))) {
-            val strokeW = size.toPx() * 0.08f
+    Box(Modifier.size(size).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size * (if (correct) 14f / 28f else 12f / 28f))) {
+            val strokeW = if (correct) 1.16667f else 1f
             if (correct) {
-                val w = this.size.width
-                val h = this.size.height
+                val sx = this.size.width / 10f
+                val sy = this.size.height / 7f
                 val path = Path().apply {
-                    moveTo(0.05f * w, 0.55f * h)
-                    lineTo(0.38f * w, 0.88f * h)
-                    lineTo(0.95f * w, 0.12f * h)
+                    moveTo(0.583496f * sx, 3.79171f * sy)
+                    lineTo(3.2085f * sx, 6.41671f * sy)
+                    lineTo(8.4585f * sx, 0.583374f * sy)
                 }
-                drawPath(path, fg, style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(path, Color(0xFF10B981), style = Stroke(width = strokeW * sx, cap = StrokeCap.Round, join = StrokeJoin.Round))
             } else {
-                val w = this.size.width
-                val h = this.size.height
-                drawLine(fg, Offset(0.15f * w, 0.15f * h), Offset(0.85f * w, 0.85f * h), strokeWidth = strokeW, cap = StrokeCap.Round)
-                drawLine(fg, Offset(0.85f * w, 0.15f * h), Offset(0.15f * w, 0.85f * h), strokeWidth = strokeW, cap = StrokeCap.Round)
+                val sx = this.size.width / 6f
+                val sy = this.size.height / 6f
+                val a = Path().apply {
+                    moveTo(0.5f * sx, 0.5f * sy)
+                    lineTo(5.5f * sx, 5.5f * sy)
+                }
+                val b = Path().apply {
+                    moveTo(5.5f * sx, 0.5f * sy)
+                    lineTo(0.5f * sx, 5.5f * sy)
+                }
+                val stroke = Stroke(width = strokeW * sx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                drawPath(a, Color(0xFFEF4444), style = stroke)
+                drawPath(b, Color(0xFFEF4444), style = stroke)
             }
         }
     }
