@@ -34,25 +34,14 @@ struct AiChatView: View {
                 pageBg.ignoresSafeArea()
                 VStack(alignment: .leading, spacing: 12) {
                     topBar(scale: scale)
-                    if !photoURLs.isEmpty { photoStrip }
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12) {
+                            if !photoURLs.isEmpty { userPhotoMessage }
                             avatarHeader
-                            phaseBody(scale: scale)
-                            ForEach(state.bubbles) { bubble in
-                                HStack {
-                                    if bubble.fromUser { Spacer(minLength: 40) }
-                                    if bubble.thinking {
-                                        LoadingSpinner(color: ink, size: 20)
-                                    } else {
-                                        Text(bubble.text)
-                                            .padding(12)
-                                            .background(bubble.fromUser ? ink : Color.white)
-                                            .foregroundStyle(bubble.fromUser ? Color.white : ink)
-                                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                                    }
-                                    if !bubble.fromUser { Spacer(minLength: 40) }
-                                }
+                            // Rows follow the order they appeared (state.timeline): history stays in place,
+                            // a retry card is appended at the end, and content after a retry goes below it.
+                            ForEach(Array(state.timeline.enumerated()), id: \.offset) { _, entry in
+                                timelineRow(entry, scale: scale)
                             }
                         }
                     }
@@ -127,13 +116,11 @@ struct AiChatView: View {
             Button("取消", role: .cancel) {}
         }
         .task(id: state.jobId + String(describing: state.phase)) { await pollIfNeeded() }
-        .sheet(item: Binding(
+        .fullScreenCover(item: Binding(
             get: { previewURL.map { IdentifiedURL(url: $0) } },
             set: { previewURL = $0?.url }
         )) { item in
-            if let data = try? Data(contentsOf: item.url), let ui = UIImage(data: data) {
-                Image(uiImage: ui).resizable().scaledToFit().padding()
-            }
+            AiChatImagePreview(url: item.url, onClose: { previewURL = nil })
         }
     }
 
@@ -165,29 +152,46 @@ struct AiChatView: View {
             }
             Text(state.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
             Spacer()
-            CircleIconButton(scale: scale, action: { showMore = true }) {
-                PublicIconMark(icon: .More, tint: PublicTone.ink).frame(width: 20 * scale, height: 20 * scale)
+            // Match PackPage: 40 white circle, no edge, PackMoreDots.
+            Button(action: { showMore = true }) {
+                ZStack {
+                    Circle().fill(Color.white).frame(width: 40 * scale, height: 40 * scale)
+                    PackMoreDots(tint: ink, dot: 3.8 * scale, pitch: 5.9 * scale)
+                        .frame(width: 28 * scale, height: 28 * scale)
+                }
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("更多")
         }
     }
 
-    private var photoStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(Array(photoURLs.prefix(5).enumerated()), id: \.offset) { _, url in
-                    if let data = try? Data(contentsOf: url), let ui = UIImage(data: data) {
-                        ZStack(alignment: .bottomTrailing) {
-                            Image(uiImage: ui).resizable().scaledToFill()
-                                .frame(width: 64, height: 64)
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
-                            Circle().fill(Color.white.opacity(0.92)).frame(width: 18, height: 18)
-                                .overlay(PublicIconMark(icon: .Search, tint: PublicTone.ink).frame(width: 12, height: 12))
-                                .padding(4)
+    private var userPhotoMessage: some View {
+        HStack {
+            Spacer(minLength: 40)
+            // User-sent photos sit on the right, like Android. The horizontal ScrollView fills the
+            // width, so the inner row is at least viewport-wide and aligns its photos to the trailing edge;
+            // when the photos are wider than the viewport, it still scrolls horizontally.
+            GeometryReader { geo in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Array(photoURLs.prefix(5).enumerated()), id: \.offset) { _, url in
+                        if let data = try? Data(contentsOf: url), let ui = UIImage(data: data) {
+                            ZStack(alignment: .bottomTrailing) {
+                                Image(uiImage: ui).resizable().scaledToFill()
+                                    .frame(width: 64, height: 64)
+                                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                                Circle().fill(Color.white.opacity(0.92)).frame(width: 18, height: 18)
+                                    .overlay(PublicIconMark(icon: .Search, tint: PublicTone.ink).frame(width: 12, height: 12))
+                                    .padding(4)
+                            }
+                            .onTapGesture { previewURL = url }
                         }
-                        .onTapGesture { previewURL = url }
                     }
                 }
+                .frame(minWidth: geo.size.width, alignment: .trailing)
             }
+            }
+            .frame(height: 64)
         }
     }
 
@@ -211,15 +215,47 @@ struct AiChatView: View {
         }
     }
 
-    @ViewBuilder private func phaseBody(scale: CGFloat) -> some View {
-        switch state.phase {
-        case .thinkingFirst:
-            EmptyView()
+    @ViewBuilder private func timelineRow(_ entry: AiChatTimelineEntry, scale: CGFloat) -> some View {
+        switch entry.kind {
         case .landing:
-            modeButton("记忆模式", "生成题卡", .memory, icon: "ai_chat_mode_memory", scale: scale)
-            modeButton("笔记", "生成笔记", .notes, icon: "ai_chat_mode_notes", scale: scale)
-            modeButton("逐步讲解", state.packName.isEmpty ? nil : state.packName, .stepByStep, icon: "ai_chat_mode_step", scale: scale)
-            if let label = AiChatLogic.primaryLabel(state.mode) {
+            if AiChatLogic.showLandingBlock(state) {
+                landingBlock(scale: scale)
+            }
+        case .generation:
+            generationBlock(scale: scale)
+        case .retry:
+            if let card = state.retryCards.first(where: { $0.id == entry.id }) {
+                retryCardView(card, scale: scale)
+            }
+        case .bubble:
+            if let bubble = state.bubbles.first(where: { $0.id == entry.id }) {
+                bubbleView(bubble)
+            }
+        }
+    }
+
+    private func bubbleView(_ bubble: AiChatBubble) -> some View {
+        HStack {
+            if bubble.fromUser { Spacer(minLength: 40) }
+            if bubble.thinking {
+                LoadingSpinner(color: ink, size: 20)
+            } else {
+                Text(bubble.text)
+                    .padding(12)
+                    .background(bubble.fromUser ? ink : Color.white)
+                    .foregroundStyle(bubble.fromUser ? Color.white : ink)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+            if !bubble.fromUser { Spacer(minLength: 40) }
+        }
+    }
+
+    @ViewBuilder private func landingBlock(scale: CGFloat) -> some View {
+            let interactive = AiChatLogic.landingInteractive(state)
+            modeButton("记忆模式", "生成题卡", .memory, icon: "ai_chat_mode_memory", scale: scale, enabled: interactive)
+            modeButton("笔记", "生成笔记", .notes, icon: "ai_chat_mode_notes", scale: scale, enabled: interactive)
+            modeButton("逐步讲解", state.packName.isEmpty ? nil : state.packName, .stepByStep, icon: "ai_chat_mode_step", scale: scale, enabled: interactive)
+            if interactive, let label = AiChatLogic.primaryLabel(state.mode) {
                 ActionButton(type: .Primary, label: label, scale: scale, widthPx: nil, action: {
                     if AiChatLogic.notesOrStepToast(state.mode) {
                         TopToastCenter.shared.showCapsule(AiChatLogic.toastClosed)
@@ -232,17 +268,11 @@ struct AiChatView: View {
             if !state.packName.isEmpty {
                 shareNoteRow(state.packName, scale: scale)
             }
-        case .saveSheet:
-            EmptyView()
-        case .generatingCards:
-            modeButton("记忆模式", "生成题卡", .memory, icon: "ai_chat_mode_memory", scale: scale, enabled: false)
-            modeButton("笔记", "生成笔记", .notes, icon: "ai_chat_mode_notes", scale: scale, enabled: false)
-            modeButton("逐步讲解", state.packName.isEmpty ? nil : state.packName, .stepByStep, icon: "ai_chat_mode_step", scale: scale, enabled: false)
-            if !state.packName.isEmpty {
-                shareNoteRow(state.packName, scale: scale)
-            }
-            avatarHeader
+    }
 
+    @ViewBuilder private func generationBlock(scale: CGFloat) -> some View {
+        if state.phase == .generatingCards {
+            avatarHeader
             Text("我们来学习 \(state.packName)！").font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
             HStack(spacing: 8) {
                 LoadingSpinner(color: ink, size: 18)
@@ -259,22 +289,36 @@ struct AiChatView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(red: 242 / 255, green: 244 / 255, blue: 250 / 255))
             .clipShape(RoundedRectangle(cornerRadius: 14))
-        case .mapReady:
+        }
+
+        if state.phase == .mapReady {
             Text("我们来学习 \(state.packName)！").font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
             PublicKnowledgeMap(nodes: mapNodes, scale: scale, showAdd: false, onOpen: { _ in })
             ActionButton(type: .Primary, label: "查看知识包", scale: scale, widthPx: nil, action: { onOpenPack(state.packId) })
                 .frame(maxWidth: .infinity)
-        case .failed:
+        }
+    }
+
+    @ViewBuilder private func retryCardView(_ card: AiChatRetryCard, scale: CGFloat) -> some View {
+            let enabled = card.enabled && !retrying
             VStack(alignment: .leading, spacing: 12) {
-                Text(AiChatLogic.failGenerate).foregroundStyle(ink)
-                ActionButton(type: .Primary, label: retrying ? "重试中…" : "重试", enabled: !retrying, loading: retrying, scale: scale, widthPx: nil, action: { Task { await retry() } })
-                    .frame(maxWidth: .infinity)
+                Text(AiChatLogic.failGenerate)
+                    .foregroundStyle(card.enabled ? ink : muted)
+                ActionButton(
+                    type: .Primary,
+                    label: (card.enabled && retrying) ? "重试中…" : "重试",
+                    enabled: enabled,
+                    loading: card.enabled && retrying,
+                    scale: scale,
+                    widthPx: nil,
+                    action: { if card.enabled { Task { await retry() } } }
+                )
+                .frame(maxWidth: .infinity)
             }
             .padding(16)
-            .background(Color.white)
+            .background(card.enabled ? Color.white : Color(red: 243/255, green: 244/255, blue: 246/255))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(cardLine, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 14))
-        }
     }
 
     private func modeButton(_ title: String, _ subtitle: String?, _ mode: AiChatMode, icon: String, scale: CGFloat, enabled: Bool = true) -> some View {
@@ -374,15 +418,9 @@ struct AiChatView: View {
             .font(.system(size: 15))
             .foregroundStyle(ink)
             if !state.packName.isEmpty {
-                Button { state.packName = "" } label: {
-                    Image("ai_chat_clear_x")
-                        .resizable()
-                        .frame(width: 12.8, height: 12.8)
-                        .frame(width: 24, height: 24)
-                        .overlay(Circle().strokeBorder(ink, lineWidth: 1.5))
-                        .contentShape(Circle())
+                CircleIconButton(diameter: 24, scale: 1, iconSize: 12, action: { state.packName = "" }) {
+                    CircleIconMark(kind: .Close)
                 }
-                .buttonStyle(.plain)
                 .accessibilityLabel("清空")
             }
         }
@@ -395,8 +433,8 @@ struct AiChatView: View {
 
     private func saveSheetHeader(scale: CGFloat, onClose: @escaping () -> Void, onSettings: @escaping () -> Void) -> some View {
         HStack {
-            CircleIconButton(scale: scale, showEdge: false, action: onClose) {
-                Image("ai_chat_sheet_close").resizable().frame(width: 20, height: 20)
+            CircleIconButton(scale: scale, action: onClose) {
+                CircleIconMark(kind: .Close)
             }
             .accessibilityLabel("关闭")
             Spacer()
@@ -408,8 +446,8 @@ struct AiChatView: View {
                 Text("保存题卡到").font(.system(size: 17, weight: .bold)).foregroundStyle(ink)
             }
             Spacer()
-            CircleIconButton(scale: scale, showEdge: false, action: onSettings) {
-                PublicIconMark(icon: .Settings, tint: PublicTone.ink).frame(width: 20 * scale, height: 20 * scale)
+            CircleIconButton(scale: scale, action: onSettings) {
+                CircleIconMark(kind: .Settings)
             }
             .accessibilityLabel("设置")
         }
@@ -508,17 +546,78 @@ struct AiChatView: View {
         guard !text.isEmpty else { return }
         draft = ""
         let thinkingId = UUID().uuidString
-        state.bubbles.append(AiChatBubble(id: UUID().uuidString, fromUser: true, text: text))
-        state.bubbles.append(AiChatBubble(id: thinkingId, fromUser: false, text: "", thinking: true))
+        state = AiChatLogic.appendBubbles(state, [
+            AiChatBubble(id: UUID().uuidString, fromUser: true, text: text),
+            AiChatBubble(id: thinkingId, fromUser: false, text: "", thinking: true),
+        ])
         state.composerThinking = true
         let reply = await AiChatSave.aiReply(message: text, packId: state.packId)
         state.composerThinking = false
-        state.bubbles.removeAll { $0.id == thinkingId }
-        state.bubbles.append(AiChatBubble(id: UUID().uuidString, fromUser: false, text: reply ?? AiChatLogic.failGenerate))
+        state = AiChatLogic.replaceBubble(
+            state,
+            oldId: thinkingId,
+            with: AiChatBubble(id: UUID().uuidString, fromUser: false, text: reply ?? AiChatLogic.failGenerate)
+        )
     }
 }
 
-private struct IdentifiedURL: Identifiable {
+private struct AiChatImagePreview: View {
+    let url: URL
+    var onClose: () -> Void
+
+    @State private var scale: CGFloat = 1
+    @State private var baseScale: CGFloat = 1
+    @State private var offset: CGSize = .zero
+    @State private var baseOffset: CGSize = .zero
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            Color.black.ignoresSafeArea()
+            if let data = try? Data(contentsOf: url), let ui = UIImage(data: data) {
+                Image(uiImage: ui)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity)
+                    .scaleEffect(scale)
+                    .offset(offset)
+                    .gesture(
+                        SimultaneousGesture(
+                            MagnificationGesture()
+                                .onChanged { value in
+                                    scale = max(1, min(5, baseScale * value))
+                                }
+                                .onEnded { _ in
+                                    baseScale = scale
+                                    if scale <= 1 {
+                                        offset = .zero
+                                        baseOffset = .zero
+                                    }
+                                },
+                            DragGesture()
+                                .onChanged { value in
+                                    if scale > 1 {
+                                        offset = CGSize(
+                                            width: baseOffset.width + value.translation.width,
+                                            height: baseOffset.height + value.translation.height
+                                        )
+                                    }
+                                }
+                                .onEnded { _ in
+                                    baseOffset = offset
+                                }
+                        )
+                    )
+            }
+            CircleIconButton(scale: 1, action: onClose) {
+                CircleIconMark(kind: .Close)
+            }
+            .padding(.top, 16)
+            .padding(.trailing, 16)
+        }
+    }
+}
+
+struct IdentifiedURL: Identifiable {
     let url: URL
     var id: String { url.absoluteString }
 }

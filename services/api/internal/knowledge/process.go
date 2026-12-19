@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/zh7551069/qlutch-projects/services/airuntime"
 	"strconv"
@@ -116,7 +117,7 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 		}
 		return s.store.FailJob(ctx, item.ID, statusFailedRetryable, msgRetryable)
 	}
-	nodes := flattenMap(out.Map, item)
+	nodes := pruneMapNodes(flattenMap(out.Map, item))
 	if !enterableNodes(nodes) {
 		return s.store.FailJob(ctx, item.ID, statusFailedRetryable, msgRetryable)
 	}
@@ -286,30 +287,76 @@ func flattenMap(tree airuntime.MapTree, item *job) []mapNode {
 	return nodes
 }
 
+func badNodeTitle(title string) bool {
+	title = strings.TrimSpace(title)
+	if title == "" || strings.ContainsAny(title, "\r\n") {
+		return true
+	}
+	return utf8.RuneCountInString(title) > 80
+}
+
+func pruneMapNodes(nodes []mapNode) []mapNode {
+	children := map[string][]mapNode{}
+	for _, node := range nodes {
+		switch node.Kind {
+		case "catalog", "chapter", "point":
+			children[node.ParentID] = append(children[node.ParentID], node)
+		}
+	}
+	keep := map[string]bool{}
+	for _, node := range nodes {
+		if node.Kind != "catalog" || badNodeTitle(node.Title) {
+			continue
+		}
+		for _, chapter := range children[node.ID] {
+			if chapter.Kind != "chapter" || badNodeTitle(chapter.Title) {
+				continue
+			}
+			for _, point := range children[chapter.ID] {
+				if point.Kind != "point" || badNodeTitle(point.Title) {
+					continue
+				}
+				keep[node.ID] = true
+				keep[chapter.ID] = true
+				keep[point.ID] = true
+			}
+		}
+	}
+	out := make([]mapNode, 0, len(keep))
+	for _, node := range nodes {
+		if keep[node.ID] {
+			out = append(out, node)
+		}
+	}
+	return out
+}
+
+// enterableNodes reports whether nodes contain at least one complete
+// catalog → chapter → point path with valid titles. Bad sibling titles are
+// skipped (aligned with airuntime.mapEnterable), not an immediate false.
 func enterableNodes(nodes []mapNode) bool {
 	children := map[string][]mapNode{}
 	var catalogs []mapNode
 	for _, node := range nodes {
-		title := strings.TrimSpace(node.Title)
-		if title == "" || strings.ContainsAny(title, "\r\n") || len([]rune(title)) > 80 {
-			return false
+		if badNodeTitle(node.Title) {
+			continue
 		}
 		switch node.Kind {
 		case "catalog":
 			catalogs = append(catalogs, node)
 		case "chapter", "point":
 		default:
-			return false
+			continue
 		}
 		children[node.ParentID] = append(children[node.ParentID], node)
 	}
 	for _, catalog := range catalogs {
 		for _, chapter := range children[catalog.ID] {
-			if chapter.Kind != "chapter" {
+			if chapter.Kind != "chapter" || badNodeTitle(chapter.Title) {
 				continue
 			}
 			for _, point := range children[chapter.ID] {
-				if point.Kind == "point" {
+				if point.Kind == "point" && !badNodeTitle(point.Title) {
 					return true
 				}
 			}
@@ -318,8 +365,6 @@ func enterableNodes(nodes []mapNode) bool {
 	return false
 }
 
-// selectPoints keeps the current point and the next one.
-// A5-O2 is open: this is not a locked batch size, and it is not a full map.
 func selectPoints(nodes []mapNode) []airuntime.NodeRef {
 	var points []mapNode
 	for _, node := range nodes {

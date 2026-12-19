@@ -10,6 +10,19 @@ struct AiChatBubble: Identifiable {
     var thinking: Bool = false
 }
 
+struct AiChatRetryCard: Identifiable, Equatable {
+    let id: String
+    var enabled: Bool
+}
+
+/// Message-list rows below the photo row and the avatar, in the order they first appeared.
+enum AiChatTimelineKind: Equatable { case landing, generation, retry, bubble }
+
+struct AiChatTimelineEntry: Equatable {
+    let kind: AiChatTimelineKind
+    let id: String
+}
+
 struct AiChatGearSettings {
     var targetCardsOn: Bool = false
     var targetCards: String = ""
@@ -31,6 +44,12 @@ struct AiChatState {
     var bubbles: [AiChatBubble] = []
     var composerThinking: Bool = false
     var gear: AiChatGearSettings = AiChatGearSettings()
+    var landingPinned: Bool = false
+    var retryCards: [AiChatRetryCard] = []
+    /// Ordered rows: landing block, each generation attempt (progress, then its map),
+    /// retry cards and text bubbles. Items already shown keep their position; new items
+    /// are appended at the end, so content after a retry appears below the old retry card.
+    var timeline: [AiChatTimelineEntry] = []
 }
 
 enum AiChatLogic {
@@ -39,6 +58,51 @@ enum AiChatLogic {
     static let failGenerate = "生成失败，请重试"
     static let deleteConfirm = "删除这段聊天？删除后无法恢复。"
     static let recognizeFail = "识别失败，请重试"
+
+    private static func appendEntry(_ timeline: [AiChatTimelineEntry], _ kind: AiChatTimelineKind, _ id: String) -> [AiChatTimelineEntry] {
+        if timeline.contains(where: { $0.kind == kind && $0.id == id }) { return timeline }
+        return timeline + [AiChatTimelineEntry(kind: kind, id: id)]
+    }
+
+    private static func withLandingEntry(_ state: AiChatState) -> AiChatState {
+        var next = state
+        if showLandingBlock(next) {
+            next.timeline = appendEntry(next.timeline, .landing, "landing")
+        }
+        return next
+    }
+
+    /// Start a new generation attempt row at the end of the list (after any old retry card).
+    private static func withGenerationEntry(_ state: AiChatState) -> AiChatState {
+        var next = state
+        if next.timeline.contains(where: { $0.kind == .generation }) { return next }
+        let n = next.timeline.filter { $0.kind == .retry }.count + 1
+        next.timeline.append(AiChatTimelineEntry(kind: .generation, id: "gen_\(n)"))
+        return next
+    }
+
+    /// Append text bubbles (user or AI) at the end of the list, where they were sent.
+    static func appendBubbles(_ state: AiChatState, _ bubbles: [AiChatBubble]) -> AiChatState {
+        var next = state
+        for bubble in bubbles {
+            next.timeline = appendEntry(next.timeline, .bubble, bubble.id)
+            next.bubbles.append(bubble)
+        }
+        return next
+    }
+
+    /// Replace a bubble (e.g. the thinking placeholder) in place, keeping its position.
+    static func replaceBubble(_ state: AiChatState, oldId: String, with replacement: AiChatBubble) -> AiChatState {
+        var next = state
+        next.bubbles.removeAll { $0.id == oldId }
+        next.bubbles.append(replacement)
+        if let idx = next.timeline.firstIndex(where: { $0.kind == .bubble && $0.id == oldId }) {
+            next.timeline[idx] = AiChatTimelineEntry(kind: .bubble, id: replacement.id)
+        } else {
+            next.timeline = appendEntry(next.timeline, .bubble, replacement.id)
+        }
+        return next
+    }
 
     static func primaryLabel(_ mode: AiChatMode) -> String? {
         switch mode {
@@ -69,10 +133,11 @@ enum AiChatLogic {
     static func afterFirstThought(_ state: AiChatState, packName: String, packId: String = "", firstMaterialId: String = "") -> AiChatState {
         var next = state
         next.phase = .landing
+        next.landingPinned = true
         if !packName.isEmpty { next.packName = packName }
         if !packId.isEmpty { next.packId = packId }
         if !firstMaterialId.isEmpty { next.firstMaterialId = firstMaterialId }
-        return next
+        return withLandingEntry(next)
     }
 
     static func onStartMemory(_ state: AiChatState) -> AiChatState {
@@ -91,12 +156,13 @@ enum AiChatLogic {
     static func onSaved(_ state: AiChatState, jobId: String, packId: String, firstMaterialId: String = "") -> AiChatState {
         var next = state
         next.phase = .generatingCards
+        next.landingPinned = true
         next.jobId = jobId
         next.packId = packId
         if !firstMaterialId.isEmpty { next.firstMaterialId = firstMaterialId }
         next.generatedCount = 0
         next.latestCardTitle = ""
-        return next
+        return withGenerationEntry(withLandingEntry(next))
     }
 
     static func onProgress(_ state: AiChatState, message: String?) -> AiChatState {
@@ -109,15 +175,26 @@ enum AiChatLogic {
 
     static func isCardsComplete(_ message: String?) -> Bool { parseProgress(message).2 }
 
+    /// The map replaces this attempt's progress row in place.
     static func onMapReady(_ state: AiChatState) -> AiChatState {
         var next = state
         next.phase = .mapReady
-        return next
+        next.landingPinned = true
+        return withGenerationEntry(withLandingEntry(next))
     }
 
+    /// Failure: the failed attempt's progress row leaves the list (as before), and a new
+    /// retry card is appended at the last row of whatever is currently shown.
     static func onFailed(_ state: AiChatState) -> AiChatState {
         var next = state
         next.phase = .failed
+        next.landingPinned = true
+        next.retryCards = next.retryCards.map { AiChatRetryCard(id: $0.id, enabled: false) }
+        let nextId = "retry_\(next.retryCards.count + 1)"
+        next.retryCards.append(AiChatRetryCard(id: nextId, enabled: true))
+        next.timeline.removeAll { $0.kind == .generation }
+        next = withLandingEntry(next)
+        next.timeline.append(AiChatTimelineEntry(kind: .retry, id: nextId))
         return next
     }
 
@@ -127,24 +204,27 @@ enum AiChatLogic {
 
     static func onRetry(_ state: AiChatState) -> AiChatState {
         var next = state
-        if canRetryExistingJob(state) {
+        next.retryCards = next.retryCards.map { AiChatRetryCard(id: $0.id, enabled: false) }
+        next.landingPinned = true
+        next.jobId = ""
+        next.generatedCount = 0
+        next.latestCardTitle = ""
+        if canRetryExistingJob(next) {
             next.phase = .generatingCards
-            next.jobId = ""
-            next.generatedCount = 0
-            next.latestCardTitle = ""
+            // New progress row goes to the end, below the greyed retry card.
+            next = withGenerationEntry(next)
         } else {
             next.phase = .thinkingFirst
-            next.jobId = ""
-            next.generatedCount = 0
-            next.latestCardTitle = ""
         }
         return next
     }
 
-    static func shareNote(_ packName: String) -> String {
-        let name = packName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let label = name.isEmpty ? "这份材料" : name
-        return "看起来你分享了关于 \(label) 的幻灯片！"
+    static func showLandingBlock(_ state: AiChatState) -> Bool {
+        state.landingPinned || state.phase == .landing || state.phase == .saveSheet
+    }
+
+    static func landingInteractive(_ state: AiChatState) -> Bool {
+        state.phase == .landing
     }
 
     static func notesOrStepToast(_ mode: AiChatMode) -> Bool {

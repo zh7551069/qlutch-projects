@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,6 +71,19 @@ import cn.com.qlutch.app.home.PackNodeView
 import cn.com.qlutch.app.ui.ActionButton
 import cn.com.qlutch.app.ui.ActionButtonType
 import cn.com.qlutch.app.ui.CircleIconButton
+import cn.com.qlutch.app.ui.designDp
+import cn.com.qlutch.app.ui.PackMoreDots
+import cn.com.qlutch.app.ui.PACK_DOTS_PITCH
+import cn.com.qlutch.app.ui.PACK_DOTS_DOT
+import cn.com.qlutch.app.ui.PACK_DOTS_BOX
+import cn.com.qlutch.app.ui.CircleIconMark
+import cn.com.qlutch.app.ui.CircleIconKind
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.foundation.gestures.detectTransformGestures
 import cn.com.qlutch.app.ui.LoadingSpinner
 import cn.com.qlutch.app.ui.PackMenuPositionProvider
 import cn.com.qlutch.app.ui.PublicIcon
@@ -296,8 +310,21 @@ internal fun AiChatScreen(
                     maxLines = 1,
                 )
                 Box {
-                    CircleIconButton(onClick = { showMore = true }, scale = scale) {
-                        PublicIconMark(PublicIcon.More, Modifier.fillMaxSize(), PublicTone.ink)
+                    // Match PackPage: 40 white circle, no edge, PackMoreDots (solid dots).
+                    Box(
+                        Modifier
+                            .size(designDp(40f, scale))
+                            .clip(CircleShape)
+                            .background(Color.White)
+                            .clickable(onClick = { showMore = true }),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        PackMoreDots(
+                            tint = Ink,
+                            dot = designDp(PACK_DOTS_DOT, scale),
+                            pitch = designDp(PACK_DOTS_PITCH, scale),
+                            modifier = Modifier.size(designDp(PACK_DOTS_BOX, scale)),
+                        )
                     }
                     if (showMore) {
                         val density = LocalDensity.current
@@ -317,46 +344,54 @@ internal fun AiChatScreen(
                 }
             }
 
-            if (photoPaths.isNotEmpty()) {
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    photoPaths.take(5).forEach { path ->
-                        val bmp = remember(path) {
-                            runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
-                        }
-                        Box(
-                            Modifier
-                                .size(64.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White)
-                                .clickable { previewPath = path },
-                        ) {
-                            if (bmp != null) {
-                                Image(bmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                            }
-                            Box(
-                                Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(4.dp)
-                                    .size(18.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.92f)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                PublicIconMark(PublicIcon.Search, Modifier.size(12.dp), PublicTone.ink)
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-            }
 
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                // User-sent photos sit on the right. The horizontalScroll viewport fills the
+                // width, so the scrolling Row is at least viewport-wide and arranges items to the end.
+                if (photoPaths.isNotEmpty()) {
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val viewportWidth = maxWidth
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .widthIn(min = viewportWidth),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        ) {
+                            photoPaths.take(5).forEach { path ->
+                                val bmp = remember(path) {
+                                    runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
+                                }
+                                Box(
+                                    Modifier
+                                        .size(64.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color.White)
+                                        .clickable { previewPath = path },
+                                ) {
+                                    if (bmp != null) {
+                                        Image(bmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                    }
+                                    Box(
+                                        Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .padding(4.dp)
+                                            .size(18.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.White.copy(alpha = 0.92f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        PublicIconMark(PublicIcon.Search, Modifier.size(12.dp), PublicTone.ink)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 AiChatAvatarHeader(
                     thinking = state.phase == AiChatLogic.Phase.ThinkingFirst ||
                         recognizing ||
@@ -364,15 +399,20 @@ internal fun AiChatScreen(
                         state.bubbles.any { it.thinking },
                 )
 
-                when (state.phase) {
-                    AiChatLogic.Phase.ThinkingFirst -> Unit
-                    AiChatLogic.Phase.Landing -> {
+                // Rows follow the order they appeared (state.timeline): history stays in place,
+                // a retry card is appended at the end, and content after a retry goes below it.
+                state.timeline.forEach { entry ->
+                    when (entry.kind) {
+                        AiChatLogic.TimelineKind.Landing -> if (AiChatLogic.showLandingBlock(state)) {
+                            val interactive = AiChatLogic.landingInteractive(state)
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         ModeCard(
                             title = "记忆模式",
                             subtitle = "生成题卡",
                             iconRes = R.drawable.ai_chat_mode_memory,
                             selected = state.mode == AiChatLogic.LearningMode.Memory,
                             scale = scale,
+                            enabled = interactive,
                         ) {
                             state = state.copy(mode = AiChatLogic.LearningMode.Memory)
                         }
@@ -382,6 +422,7 @@ internal fun AiChatScreen(
                             iconRes = R.drawable.ai_chat_mode_notes,
                             selected = state.mode == AiChatLogic.LearningMode.Notes,
                             scale = scale,
+                            enabled = interactive,
                         ) {
                             state = state.copy(mode = AiChatLogic.LearningMode.Notes)
                             showCapsule(AiChatLogic.TOAST_CLOSED)
@@ -392,59 +433,37 @@ internal fun AiChatScreen(
                             iconRes = R.drawable.ai_chat_mode_step,
                             selected = state.mode == AiChatLogic.LearningMode.StepByStep,
                             scale = scale,
+                            enabled = interactive,
                         ) {
                             state = state.copy(mode = AiChatLogic.LearningMode.StepByStep)
                             showCapsule(AiChatLogic.TOAST_CLOSED)
                         }
-                        AiChatLogic.primaryLabel(state.mode)?.let { label ->
-                            ActionButton(
-                                type = ActionButtonType.Primary,
-                                label = label,
-                                onClick = {
-                                    if (AiChatLogic.notesOrStepToast(state.mode)) {
-                                        showCapsule(AiChatLogic.TOAST_CLOSED)
-                                    } else {
-                                        state = AiChatLogic.onStartMemory(state)
-                                    }
-                                },
-                                scale = scale,
-                                widthPx = null,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                        if (interactive) {
+                            AiChatLogic.primaryLabel(state.mode)?.let { label ->
+                                ActionButton(
+                                    type = ActionButtonType.Primary,
+                                    label = label,
+                                    onClick = {
+                                        if (AiChatLogic.notesOrStepToast(state.mode)) {
+                                            showCapsule(AiChatLogic.TOAST_CLOSED)
+                                        } else {
+                                            state = AiChatLogic.onStartMemory(state)
+                                        }
+                                    },
+                                    scale = scale,
+                                    widthPx = null,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                         }
                         if (state.packName.isNotBlank()) {
                             ShareNoteRow(state.packName, scale)
                         }
-                    }
-                    AiChatLogic.Phase.SaveSheet -> Unit
-                    AiChatLogic.Phase.GeneratingCards -> {
-                        ModeCard(
-                            title = "记忆模式",
-                            subtitle = "生成题卡",
-                            iconRes = R.drawable.ai_chat_mode_memory,
-                            selected = true,
-                            scale = scale,
-                            enabled = false,
-                        ) {}
-                        ModeCard(
-                            title = "笔记",
-                            subtitle = "生成笔记",
-                            iconRes = R.drawable.ai_chat_mode_notes,
-                            selected = false,
-                            scale = scale,
-                            enabled = false,
-                        ) {}
-                        ModeCard(
-                            title = "逐步讲解",
-                            subtitle = state.packName.ifBlank { null },
-                            iconRes = R.drawable.ai_chat_mode_step,
-                            selected = false,
-                            scale = scale,
-                            enabled = false,
-                        ) {}
-                        if (state.packName.isNotBlank()) {
-                            ShareNoteRow(state.packName, scale)
+                            }
                         }
+
+                        AiChatLogic.TimelineKind.Generation -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (state.phase == AiChatLogic.Phase.GeneratingCards) {
                         AiChatAvatarHeader(thinking = false)
                         Text(
                             "我们来学习 " + state.packName + "！",
@@ -472,8 +491,8 @@ internal fun AiChatScreen(
                                 Text(state.latestCardTitle, color = Muted, fontSize = 13.sp)
                             }
                         }
-                    }
-                    AiChatLogic.Phase.MapReady -> {
+                            }
+                            if (state.phase == AiChatLogic.Phase.MapReady) {
                         Text(
                             "我们来学习 " + state.packName + "！",
                             color = Ink,
@@ -489,48 +508,56 @@ internal fun AiChatScreen(
                             widthPx = null,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                    }
-                    AiChatLogic.Phase.Failed -> {
+                            }
+                        }
+
+                        AiChatLogic.TimelineKind.Retry -> state.retryCards.firstOrNull { it.id == entry.id }?.let { card ->
+                        val enabled = card.enabled && !retrying
                         Column(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(Color.White)
+                                .background(if (card.enabled) Color.White else Color(0xFFF3F4F6))
                                 .border(1.dp, CardLine, RoundedCornerShape(14.dp))
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Text(AiChatLogic.FAIL_GENERATE, color = Ink, fontSize = 15.sp)
+                            Text(
+                                AiChatLogic.FAIL_GENERATE,
+                                color = if (card.enabled) Ink else Muted,
+                                fontSize = 15.sp,
+                            )
                             ActionButton(
                                 type = ActionButtonType.Primary,
-                                label = if (retrying) "重试中…" else "重试",
-                                onClick = { runRetryImport() },
-                                enabled = !retrying,
-                                loading = retrying,
+                                label = if (card.enabled && retrying) "重试中…" else "重试",
+                                onClick = { if (card.enabled) runRetryImport() },
+                                enabled = enabled,
+                                loading = card.enabled && retrying,
                                 scale = scale,
                                 widthPx = null,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                    }
-                }
+                        }
 
-                state.bubbles.forEach { bubble ->
-                    val align = if (bubble.fromUser) Alignment.End else Alignment.Start
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = align) {
-                        if (bubble.thinking) {
-                            LoadingSpinner(color = Ink, size = 20.dp)
-                        } else {
-                            Text(
-                                bubble.text,
-                                modifier = Modifier
-                                    .background(
-                                        if (bubble.fromUser) Ink else Color.White,
-                                        RoundedCornerShape(12.dp),
-                                    )
-                                    .padding(12.dp),
-                                color = if (bubble.fromUser) Color.White else Ink,
-                            )
+                        AiChatLogic.TimelineKind.Bubble -> state.bubbles.firstOrNull { it.id == entry.id }?.let { bubble ->
+                        val align = if (bubble.fromUser) Alignment.End else Alignment.Start
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = align) {
+                            if (bubble.thinking) {
+                                LoadingSpinner(color = Ink, size = 20.dp)
+                            } else {
+                                Text(
+                                    bubble.text,
+                                    modifier = Modifier
+                                        .background(
+                                            if (bubble.fromUser) Ink else Color.White,
+                                            RoundedCornerShape(12.dp),
+                                        )
+                                        .padding(12.dp),
+                                    color = if (bubble.fromUser) Color.White else Ink,
+                                )
+                            }
+                        }
                         }
                     }
                 }
@@ -566,24 +593,24 @@ internal fun AiChatScreen(
                             if (text.isEmpty() || composerThinking) return@ActionButton
                             draft = ""
                             val thinkingId = UUID.randomUUID().toString()
-                            state = state.copy(
-                                bubbles = state.bubbles +
-                                    AiChatLogic.ChatBubble(UUID.randomUUID().toString(), true, text) +
-                                    AiChatLogic.ChatBubble(thinkingId, false, "", thinking = true),
+                            state = AiChatLogic.appendBubbles(
+                                state,
+                                AiChatLogic.ChatBubble(UUID.randomUUID().toString(), true, text),
+                                AiChatLogic.ChatBubble(thinkingId, false, "", thinking = true),
                             )
                             composerThinking = true
                             thread {
                                 val reply = requestAiReply(text, state.packId)
                                 Handler(Looper.getMainLooper()).post {
                                     composerThinking = false
-                                    state = state.copy(
-                                        bubbles = state.bubbles
-                                            .filterNot { it.id == thinkingId } +
-                                            AiChatLogic.ChatBubble(
-                                                UUID.randomUUID().toString(),
-                                                false,
-                                                reply ?: AiChatLogic.FAIL_GENERATE,
-                                            ),
+                                    state = AiChatLogic.replaceBubble(
+                                        state,
+                                        thinkingId,
+                                        AiChatLogic.ChatBubble(
+                                            UUID.randomUUID().toString(),
+                                            false,
+                                            reply ?: AiChatLogic.FAIL_GENERATE,
+                                        ),
                                     )
                                 }
                             }
@@ -750,20 +777,57 @@ internal fun AiChatScreen(
             }
         }
 
+
         previewPath?.let { path ->
-            Dialog(onDismissRequest = { previewPath = null }) {
-                val bmp = remember(path) {
-                    runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
-                }
+            val bmp = remember(path) {
+                runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
+            }
+            var zoom by remember(path) { mutableFloatStateOf(1f) }
+            var offset by remember(path) { mutableStateOf(Offset.Zero) }
+            Dialog(
+                onDismissRequest = { previewPath = null },
+                properties = DialogProperties(usePlatformDefaultWidth = false),
+            ) {
                 Box(
                     Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
+                        .fillMaxSize()
                         .background(Color.Black)
-                        .clickable { previewPath = null },
                 ) {
                     if (bmp != null) {
-                        Image(bmp, null, Modifier.fillMaxWidth(), contentScale = ContentScale.Fit)
+                        Image(
+                            bitmap = bmp,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .align(Alignment.Center)
+                                .graphicsLayer(
+                                    scaleX = zoom,
+                                    scaleY = zoom,
+                                    translationX = offset.x,
+                                    translationY = offset.y,
+                                )
+                                .pointerInput(path) {
+                                    detectTransformGestures { _, pan, gestureZoom, _ ->
+                                        zoom = (zoom * gestureZoom).coerceIn(1f, 5f)
+                                        if (zoom > 1f) {
+                                            offset += pan
+                                        } else {
+                                            offset = Offset.Zero
+                                        }
+                                    }
+                                },
+                            contentScale = ContentScale.FillWidth,
+                        )
+                    }
+                    CircleIconButton(
+                        onClick = { previewPath = null },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .statusBarsPadding()
+                            .padding(16.dp),
+                        scale = scale,
+                    ) {
+                        CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize())
                     }
                 }
             }
@@ -873,19 +937,13 @@ private fun SaveNameField(
             },
         )
         if (value.isNotEmpty()) {
-            Box(
-                Modifier
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .border(1.5.dp, Ink, CircleShape)
-                    .clickable(onClick = onClear),
-                contentAlignment = Alignment.Center,
+            CircleIconButton(
+                onClick = onClear,
+                scale = 1f,
+                diameter = 24f,
+                iconSize = 12f,
             ) {
-                Image(
-                    painter = painterResource(R.drawable.ai_chat_clear_x),
-                    contentDescription = "清空",
-                    modifier = Modifier.size(12.8.dp),
-                )
+                CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize())
             }
         }
     }
@@ -902,12 +960,8 @@ private fun SaveSheetHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        CircleIconButton(onClick = onClose, scale = scale, showEdge = false) {
-            Image(
-                painter = painterResource(R.drawable.ai_chat_sheet_close),
-                contentDescription = "关闭",
-                modifier = Modifier.size(20.dp),
-            )
+        CircleIconButton(onClick = onClose, scale = scale) {
+            CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize())
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -922,8 +976,8 @@ private fun SaveSheetHeader(
             }
             Text("保存题卡到", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
-        CircleIconButton(onClick = onSettings, scale = scale, showEdge = false) {
-            PublicIconMark(PublicIcon.Settings, Modifier.fillMaxSize(), PublicTone.ink)
+        CircleIconButton(onClick = onSettings, scale = scale) {
+            CircleIconMark(CircleIconKind.Settings, Modifier.fillMaxSize())
         }
     }
 }
