@@ -168,6 +168,10 @@ struct AiChatView: View {
     private var userPhotoMessage: some View {
         HStack {
             Spacer(minLength: 40)
+            // User-sent photos sit on the right, like Android. The horizontal ScrollView fills the
+            // width, so the inner row is at least viewport-wide and aligns its photos to the trailing edge;
+            // when the photos are wider than the viewport, it still scrolls horizontally.
+            GeometryReader { geo in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(Array(photoURLs.prefix(5).enumerated()), id: \.offset) { _, url in
@@ -184,7 +188,10 @@ struct AiChatView: View {
                         }
                     }
                 }
+                .frame(minWidth: geo.size.width, alignment: .trailing)
             }
+            }
+            .frame(height: 64)
         }
     }
 
