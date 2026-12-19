@@ -321,8 +321,12 @@ func writeJSON(w http.ResponseWriter, status int, body []byte) {
 }
 
 func readBody(r *http.Request) ([]byte, error) {
+	return readBodyWithLimit(r, maxBodyBytes)
+}
+
+func readBodyWithLimit(r *http.Request, limit int) ([]byte, error) {
 	defer func() { _ = r.Body.Close() }()
-	return io.ReadAll(io.LimitReader(r.Body, maxBodyBytes+1))
+	return io.ReadAll(io.LimitReader(r.Body, int64(limit)+1))
 }
 
 func bearerToken(r *http.Request) string {
@@ -398,7 +402,7 @@ func (h *Handler) setPackTitle(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) recognizeTitle(w http.ResponseWriter, r *http.Request) {
-	raw, err := readBody(r)
+	raw, err := readBodyWithLimit(r, maxRecognizeTitleBodyBytes)
 	if err != nil {
 		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
 		return

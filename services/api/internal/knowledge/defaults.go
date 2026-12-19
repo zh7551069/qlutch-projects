@@ -12,8 +12,9 @@ const (
 
 const (
 	maxIdempotencyKey = 200
-	maxBodyBytes      = 1 << 16
-	maxFilenameRunes  = 255
+	maxBodyBytes                 = 1 << 16
+	maxRecognizeTitleBodyBytes = 12 << 20 // multi-image base64 for chat import
+	maxFilenameRunes           = 255
 )
 
 const (

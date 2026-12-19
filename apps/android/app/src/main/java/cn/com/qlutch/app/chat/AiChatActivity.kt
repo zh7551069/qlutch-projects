@@ -81,12 +81,19 @@ import cn.com.qlutch.app.wireRequest
 import dev.qlutch.contract.parseKnowledgePackMap
 import java.io.File
 import java.util.UUID
+import androidx.compose.ui.res.painterResource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import cn.com.qlutch.app.R
 import kotlin.concurrent.thread
 
 private val PageBg = Color(0xFFF6F8FF)
 private val Ink = Color(0xFF0F172A)
 private val Muted = Color(0xFF64748B)
-private val CardLine = Color(0xFFE2E3E7)
+private val CardLine = Color(0xFFE4E8F5)
+private val SelectedFill = Color(0xFFE4FAF5)
+private val SelectedStroke = Color(0xFF00BFA6)
+private val NoteMuted = Color(0xFF5B6185)
 
 class AiChatActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -175,10 +182,32 @@ internal fun AiChatScreen(
         }
     }
 
+    fun runRecognize(fromRetry: Boolean = false) {
+        if (fromRetry) {
+            if (retrying) return
+            retrying = true
+        }
+        recognizing = true
+        state = if (fromRetry) AiChatLogic.onRetry(state) else state
+        thread {
+            val prepared = preparePackAndRecognize(photoPaths)
+            Handler(Looper.getMainLooper()).post {
+                recognizing = false
+                if (fromRetry) retrying = false
+                if (prepared == null) {
+                    showCapsule(AiChatLogic.RECOGNIZE_FAIL)
+                    state = AiChatLogic.onFailed(state)
+                } else {
+                    state = AiChatLogic.afterFirstThought(state, packName = prepared.title)
+                }
+            }
+        }
+    }
+
     fun runRetryImport() {
         if (retrying) return
         if (!AiChatLogic.canRetryExistingJob(state)) {
-            state = AiChatLogic.onRetry(state)
+            runRecognize(fromRetry = true)
             return
         }
         retrying = true
@@ -199,36 +228,31 @@ internal fun AiChatScreen(
     }
 
     LaunchedEffect(Unit) {
-        recognizing = true
-        thread {
-            val prepared = preparePackAndRecognize(photoPaths)
-            Handler(Looper.getMainLooper()).post {
-                recognizing = false
-                if (prepared == null) {
-                    showCapsule(AiChatLogic.RECOGNIZE_FAIL)
-                    state = AiChatLogic.onFailed(state)
-                } else {
-                    state = AiChatLogic.afterFirstThought(state, packName = prepared.title)
-                }
-            }
-        }
+        runRecognize(fromRetry = false)
     }
 
     LaunchedEffect(state.phase, state.jobId) {
         if (state.phase != AiChatLogic.Phase.GeneratingCards || state.jobId.isBlank()) return@LaunchedEffect
+        val jobId = state.jobId
         while (true) {
             kotlinx.coroutines.delay(1200)
-            val bearer = AuthSession.currentAccess()
-            if (bearer.isBlank()) {
+            val polled = withContext(Dispatchers.IO) {
+                val bearer = AuthSession.currentAccess()
+                if (bearer.isBlank()) null to null
+                else bearer to HttpIdentityApi().getJob(bearer, jobId)
+            }
+            val bearer = polled.first
+            val job = polled.second
+            if (bearer.isNullOrBlank() || job == null) {
                 state = AiChatLogic.onFailed(state)
                 return@LaunchedEffect
             }
-            when (val job = HttpIdentityApi().getJob(bearer, state.jobId)) {
+            when (job) {
                 is ApiOutcome.Ok -> {
                     state = AiChatLogic.onProgress(state, job.value.progress_message)
                     when {
                         AiChatLogic.isCardsComplete(job.value.progress_message) -> {
-                            mapNodes = loadMapNodes(bearer, job.value.pack_id)
+                            mapNodes = withContext(Dispatchers.IO) { loadMapNodes(bearer, job.value.pack_id) }
                             state = AiChatLogic.onMapReady(state)
                             return@LaunchedEffect
                         }
@@ -238,7 +262,8 @@ internal fun AiChatScreen(
                         }
                     }
                 }
-                else -> Unit
+                else -> {
+                }
             }
         }
     }
@@ -339,15 +364,32 @@ internal fun AiChatScreen(
                 when (state.phase) {
                     AiChatLogic.Phase.ThinkingFirst -> Unit
                     AiChatLogic.Phase.Landing -> {
-                        Text("学习方式", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        ModeCard("记忆模式", "生成题卡", state.mode == AiChatLogic.LearningMode.Memory) {
+                        ModeCard(
+                            title = "记忆模式",
+                            subtitle = "生成题卡",
+                            iconRes = R.drawable.ai_chat_mode_memory,
+                            selected = state.mode == AiChatLogic.LearningMode.Memory,
+                            scale = scale,
+                        ) {
                             state = state.copy(mode = AiChatLogic.LearningMode.Memory)
                         }
-                        ModeCard("笔记", "生成笔记", state.mode == AiChatLogic.LearningMode.Notes) {
+                        ModeCard(
+                            title = "笔记",
+                            subtitle = "生成笔记",
+                            iconRes = R.drawable.ai_chat_mode_notes,
+                            selected = state.mode == AiChatLogic.LearningMode.Notes,
+                            scale = scale,
+                        ) {
                             state = state.copy(mode = AiChatLogic.LearningMode.Notes)
                             showCapsule(AiChatLogic.TOAST_CLOSED)
                         }
-                        ModeCard("逐步讲解", null, state.mode == AiChatLogic.LearningMode.StepByStep) {
+                        ModeCard(
+                            title = "逐步讲解",
+                            subtitle = state.packName.ifBlank { null },
+                            iconRes = R.drawable.ai_chat_mode_step,
+                            selected = state.mode == AiChatLogic.LearningMode.StepByStep,
+                            scale = scale,
+                        ) {
                             state = state.copy(mode = AiChatLogic.LearningMode.StepByStep)
                             showCapsule(AiChatLogic.TOAST_CLOSED)
                         }
@@ -369,20 +411,52 @@ internal fun AiChatScreen(
                         }
                         if (state.packName.isNotBlank()) {
                             Text(
-                                state.packName,
-                                color = Muted,
-                                fontSize = 13.sp,
-                                textAlign = TextAlign.Center,
+                                AiChatLogic.shareNote(state.packName),
+                                color = NoteMuted,
+                                fontSize = (13f * scale).sp,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
                     AiChatLogic.Phase.SaveSheet -> Unit
                     AiChatLogic.Phase.GeneratingCards -> {
+                        ModeCard(
+                            title = "记忆模式",
+                            subtitle = "生成题卡",
+                            iconRes = R.drawable.ai_chat_mode_memory,
+                            selected = true,
+                            scale = scale,
+                            enabled = false,
+                        ) {}
+                        ModeCard(
+                            title = "笔记",
+                            subtitle = "生成笔记",
+                            iconRes = R.drawable.ai_chat_mode_notes,
+                            selected = false,
+                            scale = scale,
+                            enabled = false,
+                        ) {}
+                        ModeCard(
+                            title = "逐步讲解",
+                            subtitle = state.packName.ifBlank { null },
+                            iconRes = R.drawable.ai_chat_mode_step,
+                            selected = false,
+                            scale = scale,
+                            enabled = false,
+                        ) {}
+                        if (state.packName.isNotBlank()) {
+                            Text(
+                                AiChatLogic.shareNote(state.packName),
+                                color = NoteMuted,
+                                fontSize = (13f * scale).sp,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        AiChatAvatarHeader(thinking = false)
                         Text(
                             "我们来学习 " + state.packName + "！",
                             color = Ink,
-                            fontSize = 16.sp,
+                            fontSize = (16f * scale).sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Row(
@@ -703,12 +777,12 @@ internal fun AiChatScreen(
 private fun AiChatAvatarHeader(thinking: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(
-                Modifier.size(36.dp).clip(CircleShape).background(Ink),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("Q", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            }
+            Image(
+                painter = painterResource(R.drawable.ai_chat_avatar),
+                contentDescription = null,
+                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)),
+                contentScale = ContentScale.Fit,
+            )
             Text("Qlutch AI", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
         if (thinking) {
@@ -797,19 +871,43 @@ private fun GearSwitchRow(label: String, on: Boolean, onChange: (Boolean) -> Uni
 }
 
 @Composable
-private fun ModeCard(title: String, subtitle: String?, selected: Boolean, onClick: () -> Unit) {
-    Column(
+private fun ModeCard(
+    title: String,
+    subtitle: String?,
+    iconRes: Int,
+    selected: Boolean,
+    scale: Float,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape((22f * scale).dp)
+    Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (selected) Ink else Color.White)
-            .border(1.dp, if (selected) Ink else CardLine, RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(16.dp),
+            .height((76f * scale).dp)
+            .clip(shape)
+            .background(if (selected) SelectedFill else Color.White)
+            .border(
+                width = if (selected) (2f * scale).dp else (1.5f * scale).dp,
+                color = if (selected) SelectedStroke else CardLine,
+                shape = shape,
+            )
+            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = (14f * scale).dp, vertical = (12f * scale).dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy((14f * scale).dp),
     ) {
-        Text(title, color = if (selected) Color.White else Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        if (!subtitle.isNullOrBlank()) {
-            Text(subtitle, color = if (selected) Color.White.copy(alpha = 0.8f) else Muted, fontSize = 13.sp)
+        Image(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            modifier = Modifier.size((48f * scale).dp),
+            contentScale = ContentScale.Fit,
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy((2f * scale).dp)) {
+            Text(title, color = Ink, fontSize = (16f * scale).sp, fontWeight = FontWeight.SemiBold)
+            if (!subtitle.isNullOrBlank()) {
+                Text(subtitle, color = Muted, fontSize = (13f * scale).sp)
+            }
         }
     }
 }

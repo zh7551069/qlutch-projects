@@ -116,14 +116,19 @@ internal object AiChatLogic {
     /**
      * Retry after generation/map failure.
      * Existing pack+material → GeneratingCards (caller re-imports).
-     * Otherwise → SaveSheet so the user can save again without inventing a pack.
+     * Otherwise → ThinkingFirst so the host re-runs title recognition.
      */
     fun onRetry(state: State): State =
         if (canRetryExistingJob(state)) {
             state.copy(phase = Phase.GeneratingCards, jobId = "", generatedCount = 0, latestCardTitle = "")
         } else {
-            state.copy(phase = Phase.SaveSheet)
+            state.copy(phase = Phase.ThinkingFirst, jobId = "", generatedCount = 0, latestCardTitle = "")
         }
+
+    fun shareNote(packName: String): String {
+        val name = packName.trim().ifBlank { "这份材料" }
+        return "看起来你分享了关于 " + name + " 的幻灯片！"
+    }
 
     fun notesOrStepToast(mode: LearningMode): Boolean =
         mode == LearningMode.Notes || mode == LearningMode.StepByStep

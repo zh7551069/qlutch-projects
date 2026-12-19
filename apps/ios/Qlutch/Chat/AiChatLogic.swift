@@ -133,9 +133,18 @@ enum AiChatLogic {
             next.generatedCount = 0
             next.latestCardTitle = ""
         } else {
-            next.phase = .saveSheet
+            next.phase = .thinkingFirst
+            next.jobId = ""
+            next.generatedCount = 0
+            next.latestCardTitle = ""
         }
         return next
+    }
+
+    static func shareNote(_ packName: String) -> String {
+        let name = packName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let label = name.isEmpty ? "这份材料" : name
+        return "看起来你分享了关于 \(label) 的幻灯片！"
     }
 
     static func notesOrStepToast(_ mode: AiChatMode) -> Bool {

@@ -430,3 +430,29 @@ func callPaths(calls []capturedCall) []string {
 func bytesRepeat(n int) []byte {
 	return []byte(strings.Repeat("a", n))
 }
+
+func TestMapInstructionAppendsCatalogsShape(t *testing.T) {
+	old := globalPromptLookup
+	t.Cleanup(func() { globalPromptLookup = old })
+	globalPromptLookup = func(scene string) (string, bool) {
+		if scene != SceneS01 {
+			return "", false
+		}
+		return "模板 S01。只根据这一次给出的单个片段输出 JSON，不要输出其它文字。标题保持简短。", true
+	}
+	got := mapInstruction("s01-map.v1")
+	if !strings.Contains(got, "catalogs") {
+		t.Fatalf("expected catalogs shape, got %q", got)
+	}
+	globalPromptLookup = func(scene string) (string, bool) {
+		if scene != SceneS01 {
+			return "", false
+		}
+		return "already has catalogs in body", true
+	}
+	got2 := mapInstruction("s01-map.v1")
+	if got2 != "already has catalogs in body" {
+		t.Fatalf("expected passthrough when catalogs present, got %q", got2)
+	}
+}
+

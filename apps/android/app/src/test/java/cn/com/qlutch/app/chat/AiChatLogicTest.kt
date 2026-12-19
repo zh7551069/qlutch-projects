@@ -65,11 +65,11 @@ class AiChatLogicTest {
     }
 
     @Test
-    fun retryWithoutPackReturnsToSaveSheet() {
+    fun retryWithoutPackReturnsToThinkingFirst() {
         var state = AiChatLogic.State()
         state = AiChatLogic.onFailed(state)
         assertFalse(AiChatLogic.canRetryExistingJob(state))
         state = AiChatLogic.onRetry(state)
-        assertEquals(AiChatLogic.Phase.SaveSheet, state.phase)
+        assertEquals(AiChatLogic.Phase.ThinkingFirst, state.phase)
     }
 }
