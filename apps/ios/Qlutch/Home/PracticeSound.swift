@@ -6,7 +6,7 @@ enum PracticeSound {
 
     static func ensure() {
         if !players.isEmpty { return }
-        for name in ["correct", "combo", "wrong", "success"] {
+        for name in ["correct", "combo", "wrong", "success", "multi_partial"] {
             guard let url = Bundle.main.url(forResource: name, withExtension: "wav", subdirectory: "PracticeRun/audios") else { continue }
             players[name] = try? AVAudioPlayer(contentsOf: url)
             players[name]?.prepareToPlay()

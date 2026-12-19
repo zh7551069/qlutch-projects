@@ -36,6 +36,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -96,6 +98,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import cn.com.qlutch.app.ui.PublicIcon
 import cn.com.qlutch.app.ui.PublicIconMark
 import cn.com.qlutch.app.ui.PublicSheet
+import cn.com.qlutch.app.ui.CircleIconButton
+import cn.com.qlutch.app.ui.CircleIconMark
+import cn.com.qlutch.app.ui.CircleIconKind
+import cn.com.qlutch.app.ui.PhosphorIcon
+import cn.com.qlutch.app.ui.drawPhosphor
+import androidx.compose.ui.text.style.TextOverflow
 import cn.com.qlutch.app.ui.TopToastCenter
 import cn.com.qlutch.app.ui.TopToastKind
 import dev.qlutch.contract.PracticeAnswerResponse
@@ -140,13 +148,36 @@ private enum class PracticePhase { Loading, Failed, Question, Result, Solution }
 
 @Composable
 // t599u：开局请求在知识包页完成，成功后把已拿到的 session 传进来，这里不再 POST 开局，直接进答题。
-internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackNodeView>, opened: PracticeSession, onLeave: () -> Unit) {
+internal fun PracticeFlow(
+    accessToken: String,
+    packId: String,
+    nodes: List<PackNodeView>,
+    opened: PracticeSession,
+    onLeave: () -> Unit,
+    packTitle: String = "",
+    packCardCount: Int = 0,
+) {
     KeepPracticeWindowStill()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val reduceMotion = remember { ReduceMotion.isEnabled(context) }
     val current = PracticeRules.trail(nodes, nodes.firstOrNull { it.kind == "point" && it.isCurrent }?.id.orEmpty())
     val nodeId = nodes.firstOrNull { it.kind == "point" && it.isCurrent }?.id
+    // 知识包主题色：详情接口不带 color，取已有目录接口 catalog/mine 里该包的 color；取不到用服务端默认 #6C5CE7。
+    var packThemeHex by remember(packId) { mutableStateOf("") }
+    LaunchedEffect(packId, accessToken) {
+        val hex = withContext(Dispatchers.IO) {
+            val remote = cn.com.qlutch.app.shell.ShellRemote()
+            listOf(
+                runCatching { remote.mine(accessToken) }.getOrNull(),
+                runCatching { remote.official(accessToken) }.getOrNull(),
+                runCatching { remote.public(accessToken, "", "", "") }.getOrNull(),
+            ).firstNotNullOfOrNull { loaded -> loaded?.value?.firstOrNull { it.pack_id == packId }?.color }
+        }
+        if (!hex.isNullOrBlank()) packThemeHex = hex
+    }
+    val packTheme = cn.com.qlutch.app.shell.ShellRules.barColor(packThemeHex.ifBlank { "#6C5CE7" })
+    var settingsOpen by remember { mutableStateOf(false) }
     var phase by remember { mutableStateOf(PracticePhase.Question) }
     var failure by remember { mutableStateOf("") }
     var session by remember { mutableStateOf<PracticeSession?>(opened) }
@@ -168,6 +199,8 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     var focusLeft by remember { mutableIntStateOf(opened.focus_remaining.toInt()) }
     var xpTotalChip by remember { mutableIntStateOf(0) }
     var coinsChip by remember { mutableIntStateOf(0) }
+    // 连对数：开局取会话值，之后每次答题/看答案/翻题回包的 combo 写回这里（session 本身不会更新）。
+    var comboNow by remember { mutableIntStateOf(opened.combo.toInt()) }
     var result by remember { mutableStateOf<PracticeSessionResult?>(null) }
     var solutionText by remember { mutableStateOf("") }
     var solutionCard by remember { mutableStateOf("") }
@@ -228,6 +261,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
             val xp = answer.xp_total ?: answer.experience
             xpTotalChip = xp.toInt()
             answer.wallet?.let { coinsChip = it.coins.toInt() }
+            comboNow = answer.combo.toInt()
         }
     }
 
@@ -317,6 +351,9 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                     QuestionPage(
                         trail = current.ifBlank { PracticeRules.trail(nodes, live.node_id) },
                         pointTitle = nodeTitle,
+                        packTitle = packTitle,
+                        themeColor = packTheme,
+                        onSettings = { settingsOpen = true },
                         session = live,
                         card = card,
                         selected = selected,
@@ -328,6 +365,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                         yellowHearts = yellowHearts,
                         blueHearts = blueHearts,
                         coins = coinsChip, xpTotal = xpTotalChip,
+                        combo = comboNow,
                         elapsed = elapsed,
                         icons = icons,
                         showOptions = showOptions || browsing,
@@ -410,7 +448,11 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                     next_step = live.next_step,
                                 )
                                 if (local.optionCorrect) {
-                                    PracticeSound.play(context, "correct")
+                                    if (card.type == "multiple_choice" && !local.cardComplete) {
+                                        PracticeSound.play(context, "multi_partial")
+                                    } else {
+                                        PracticeSound.play(context, "correct")
+                                    }
                                 } else {
                                     PracticeSound.play(context, "wrong")
                                     PracticeSound.vibrateWrong(context)
@@ -454,7 +496,11 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                 if (local == null) {
                                     val optionOk = answer.option_verdicts.firstOrNull { it.option_id == id }?.is_correct == true
                                     if (optionOk || answer.correct) {
-                                        PracticeSound.play(context, "correct")
+                                        if (card.type == "multiple_choice" && optionOk && !answer.correct) {
+                                            PracticeSound.play(context, "multi_partial")
+                                        } else {
+                                            PracticeSound.play(context, "correct")
+                                        }
                                     } else {
                                         PracticeSound.play(context, "wrong")
                                         PracticeSound.vibrateWrong(context)
@@ -682,9 +728,18 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                         hints = hints + (card.card_id to response.value.hint_text)
                                         hintLeft = response.value.hint_remaining_today.toInt()
                                         response.value.hint_inventory?.let { hintInventory = it.toInt() }
-                                        response.value.eliminated_option_ids?.let {
-                                            eliminated = eliminated + (card.card_id to it.toSet())
+                                        // 服务端有排除结果就用服务端；旧后端（未部署）不返回时，客户端用题卡正确答案自行置灰一个错误选项。
+                                        val serverElim = response.value.eliminated_option_ids.orEmpty()
+                                        val elimIds = if (serverElim.isNotEmpty()) {
+                                            serverElim.toSet()
+                                        } else {
+                                            eliminated[card.card_id].orEmpty() + PracticeRules.hintFallbackElimination(
+                                                optionIds = card.options.map { it.option_id },
+                                                correctIds = card.correct_option_ids.orEmpty(),
+                                                already = eliminated[card.card_id].orEmpty(),
+                                            )
                                         }
+                                        if (elimIds.isNotEmpty()) eliminated = eliminated + (card.card_id to elimIds)
                                     }
                                 }
                             }
@@ -713,8 +768,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                                     nodeTitle,
                                 )
                                 syncTopBar(live, answer)
-                                PracticeSound.play(context, "wrong")
-                            }
+                                                            }
                         },
                         onSolution = {
                             if (browsing) return@QuestionPage
@@ -812,6 +866,24 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
                     phase = if (solutionFromResult) PracticePhase.Result else PracticePhase.Question
                     solutionFromResult = false
                 },
+            )
+        }
+        if (settingsOpen) {
+            QuizSettingsSheet(
+                reduceMotion = reduceMotion,
+                allCards = packCardCount,
+                dueCards = 0,
+                onShare = {
+                    settingsOpen = false
+                    cn.com.qlutch.app.shell.ShareFlowCenter.openPackShare(
+                        cn.com.qlutch.app.shell.SharePackRequest(
+                            title = packTitle,
+                            sheets = PackPageLogic.counted(PackPageLogic.CARDS, packCardCount),
+                            packId = packId,
+                        ),
+                    )
+                },
+                onClose = { settingsOpen = false },
             )
         }
         if (focusOpen) {
@@ -912,16 +984,20 @@ private fun LoadingPage(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
         val scale = min(maxWidth.value, 430f) / 390f
-        // 尺寸沿用原奔跑加载：高度约屏高 24%，宽度按看书 GIF 540:960。
-        val screenH = LocalConfiguration.current.screenHeightDp.toFloat()
-        val squirrelH = screenH * 0.24f
-        val squirrelW = squirrelH * (540f / 960f)
+        // 看书 GIF 宽占屏宽 1/2，高按 540:960 自适应；动画与下方「加载中」作为一组在屏幕居中。
+        val screenW = LocalConfiguration.current.screenWidthDp.toFloat()
+        val squirrelW = screenW * 0.5f
+        val squirrelH = squirrelW * (960f / 540f)
         CircleButton(onLeave)
         Column(
             Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
+            ReadingLoadingGif(
+                modifier = Modifier.width(squirrelW.dp).height(squirrelH.dp),
+            )
+            Spacer(Modifier.height((28f * scale).dp))
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
                 PracticeRules.LOADING.forEachIndexed { index, char ->
                     val active = index == glyph
@@ -937,10 +1013,6 @@ private fun LoadingPage(
                     )
                 }
             }
-            Spacer(Modifier.height((28f * scale).dp))
-            ReadingLoadingGif(
-                modifier = Modifier.width(squirrelW.dp).height(squirrelH.dp),
-            )
         }
     }
 }
@@ -1032,7 +1104,7 @@ private fun PracticeQuestionCoverFace(
         card.type == "multiple_choice" -> "多选题"
         !card.type_label.isNullOrBlank() -> card.type_label
         card.type == "true_false" -> "判断题"
-        else -> "单选"
+        else -> "单选题"
     }
     val hinted = !snap.hint.isNullOrBlank()
     val shownVerdicts = if (snap.judged?.card_id == card.card_id) snap.judged.option_verdicts else card.option_verdicts.orEmpty()
@@ -1054,23 +1126,18 @@ private fun PracticeQuestionCoverFace(
         verticalArrangement = Arrangement.spacedBy(if (hinted) d(4f) else d(12f)),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+            // 题卡状态标签组件：新题→New、重做→Retry；翻看、阅题是答题过程阶段，没有对应学习状态，保持原文字。
             val badge = when {
                 snap.browsing -> "翻看"
                 !snap.showOptions -> "阅题"
                 snap.judged?.card_id == card.card_id && snap.judged.correct == false -> "重做"
                 else -> "新题"
             }
-            Text(badge, color = greenNew, fontFamily = semi, fontSize = spx(13f))
+            val badgeStatus = cardStatusForExistingBadge(badge)
+            if (badgeStatus != null) CardStatusLabel(badgeStatus, scale) else Text(badge, color = greenNew, fontFamily = semi, fontSize = spx(13f))
             Spacer(Modifier.weight(1f))
-            Text(
-                typeLabel.orEmpty(),
-                color = brand,
-                fontFamily = semi,
-                fontSize = spx(12f),
-                modifier = Modifier.clip(RoundedCornerShape(d(10f))).background(brandSoft).padding(horizontal = d(8f), vertical = d(4f)),
-            )
+            Canvas(Modifier.size(d(18f)).graphicsLayer { rotationZ = 90f }) { drawPhosphor(PhosphorIcon.DotsThreeVertical, ink) }
         }
-        Text(snap.trail, color = muted, fontFamily = regular, fontSize = spx(13f))
         Text(PracticeRules.displayStem(card.stem, snap.pointTitle), color = ink, fontFamily = semi, fontSize = spx(20f))
         if (!snap.hint.isNullOrBlank()) Text(snap.hint, color = muted, fontFamily = regular, fontSize = spx(14f))
         if (!snap.showOptions && !snap.browsing) {
@@ -1145,6 +1212,9 @@ private fun PracticeQuestionCoverFace(
 private fun QuestionPage(
     trail: String,
     pointTitle: String,
+    packTitle: String,
+    themeColor: Color,
+    onSettings: () -> Unit,
     session: PracticeSession,
     card: PracticeSessionCard,
     selected: Set<String>,
@@ -1157,6 +1227,7 @@ private fun QuestionPage(
     blueHearts: Int,
     coins: Int,
     xpTotal: Int,
+    combo: Int,
     elapsed: Long,
     icons: PracticeIcons,
     showOptions: Boolean,
@@ -1210,12 +1281,45 @@ val typeLabel = when {
             card.type == "multiple_choice" -> "多选题"
             !card.type_label.isNullOrBlank() -> card.type_label
             card.type == "true_false" -> "判断题"
-            else -> "单选"
+            else -> "单选题"
         }
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().height(d(48f)), contentAlignment = Alignment.Center) {
                 CircleButton(onClose, close = true, size = d(36f), modifier = Modifier.align(Alignment.CenterStart).padding(start = d(16f)))
-                Text(PracticeRules.DISPLAY, color = ink, fontFamily = semi, fontSize = spx(16f))
+                // 页头中间：题型徽章（卡包主题色）+ 知识包主标题 + 下拉箭头（附件1）。箭头暂无交互口径，只展示。
+                Row(
+                    Modifier.align(Alignment.Center).padding(horizontal = d(64f)),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(d(6f)),
+                ) {
+                    Text(
+                        typeLabel,
+                        color = Color.White,
+                        fontFamily = semi,
+                        fontSize = spx(11f),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(d(6f)))
+                            .background(themeColor)
+                            .padding(horizontal = d(8f), vertical = d(3f)),
+                    )
+                    Text(
+                        packTitle.ifBlank { PracticeRules.DISPLAY },
+                        color = ink,
+                        fontFamily = semi,
+                        fontSize = spx(15f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Canvas(Modifier.size(d(14f))) { drawPhosphor(PhosphorIcon.CaretDown, ink) }
+                }
+                CircleIconButton(
+                    onClick = onSettings,
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = d(16f)),
+                    diameter = 36f,
+                    scale = scale,
+                    icon = { CircleIconMark(CircleIconKind.Settings, Modifier.fillMaxSize()) },
+                )
             }
             val answered = answeredCount
             val total = session.total_count.toInt()
@@ -1226,7 +1330,7 @@ val typeLabel = when {
             ) {
                 val fraction = PracticeRules.progressFraction(answered, total)
                 Box(Modifier.weight(1f).height(d(6f)).clip(RoundedCornerShape(99.dp)).background(Color(0xFFE4E8F5))) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(brand))
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(themeColor))
                 }
                 Text(PracticeRules.progress(answered, total), color = muted, fontFamily = semi, fontSize = spx(12f))
             }
@@ -1240,11 +1344,31 @@ val typeLabel = when {
                 if (blueHearts > 0) TopStat(icons.blueHeart, blueHearts.toString(), d(22f), spx(16f))
                 if (yellowHearts > 0) TopStat(icons.yellowHeart, yellowHearts.toString(), d(22f), spx(16f))
                 Spacer(Modifier.weight(1f))
+                val mul = PublicRewardCardFactory.comboMultiplierLabel(combo)
+                if (mul != null) {
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xFFFFF1E8))
+                            .padding(horizontal = d(8f), vertical = d(4f)),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(d(4f)),
+                    ) {
+                        Canvas(Modifier.size(d(14f))) { drawPhosphor(PhosphorIcon.Target, Color(0xFFFF6B35)) }
+                        Text(mul, color = Color(0xFFFF6B35), fontFamily = semi, fontSize = spx(13f))
+                    }
+                }
                 TopStat(icons.coin, coins.toString(), d(22f), spx(16f))
                 TopStat(icons.xp, xpTotal.toString(), d(22f), spx(16f))
             }
             val hinted = !hint.isNullOrBlank()
-            Column(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+            // 题卡后方背景：知识包主题色，顶部圆角（附件1）。
+            Column(
+                Modifier.weight(1f).fillMaxWidth().padding(top = d(10f))
+                    .clip(RoundedCornerShape(topStart = d(28f), topEnd = d(28f)))
+                    .background(themeColor)
+                    .clipToBounds(),
+            ) {
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(horizontal = d(20f), vertical = if (hinted) d(4f) else d(14f)),
             ) {
@@ -1285,23 +1409,49 @@ val typeLabel = when {
                     verticalArrangement = Arrangement.spacedBy(if (hinted) d(4f) else d(12f)),
                 ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+                    // 题卡状态标签组件：新题→New、重做→Retry；翻看、阅题是答题过程阶段，没有对应学习状态，保持原文字。
                     val badge = when {
                         browsing -> "翻看"
                         !showOptions -> "阅题"
                         card.card_id.let { id -> judged?.card_id == id && judged?.correct == false } -> "重做"
                         else -> "新题"
                     }
-                    Text(badge, color = greenNew, fontFamily = semi, fontSize = spx(13f))
+                    var cardMenuOpen by remember(card.card_id) { mutableStateOf(false) }
+                    val badgeStatus = cardStatusForExistingBadge(badge)
+                    if (badgeStatus != null) CardStatusLabel(badgeStatus, scale) else Text(badge, color = greenNew, fontFamily = semi, fontSize = spx(13f))
                     Spacer(Modifier.weight(1f))
-                    Text(
-                        typeLabel,
-                        color = brand,
-                        fontFamily = semi,
-                        fontSize = spx(12f),
-                        modifier = Modifier.clip(RoundedCornerShape(d(10f))).background(brandSoft).padding(horizontal = d(8f), vertical = d(4f)),
-                    )
+                    Box {
+                        Box(
+                            Modifier
+                                .size(d(28f))
+                                .clip(CircleShape)
+                                .clickable { cardMenuOpen = true },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Canvas(Modifier.size(d(18f)).graphicsLayer { rotationZ = 90f }) { drawPhosphor(PhosphorIcon.DotsThreeVertical, ink) }
+                        }
+                        DropdownMenu(
+                            expanded = cardMenuOpen,
+                            onDismissRequest = { cardMenuOpen = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Star card") },
+                                onClick = { cardMenuOpen = false },
+                                trailingIcon = { Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.Star, ink) } },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Edit card") },
+                                onClick = { cardMenuOpen = false },
+                                trailingIcon = { Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.PencilSimple, ink) } },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Delete card") },
+                                onClick = { cardMenuOpen = false },
+                                trailingIcon = { Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.Trash, ink) } },
+                            )
+                        }
+                    }
                 }
-                Text(trail, color = muted, fontFamily = regular, fontSize = spx(13f))
                 Text(PracticeRules.displayStem(card.stem, pointTitle), color = ink, fontFamily = semi, fontSize = spx(20f))
                 if (!hint.isNullOrBlank()) Text(hint, color = muted, fontFamily = regular, fontSize = spx(14f))
                 if (!showOptions && !browsing) {
@@ -1491,8 +1641,8 @@ private fun ResultPage(
                         if (result?.check_in_feedback == true) {
                             Text("今日打卡奖励已发放", color = greenNew, fontFamily = semi, fontSize = spx(13f))
                         }
-                        ActionButton(type = ActionButtonType.Secondary, label = "来一轮艰难模式", onClick = onPendingMode, scale = scale, widthPx = 322f, heightPx = 48f, modifier = Modifier.fillMaxWidth())
-                        ActionButton(type = ActionButtonType.Secondary, label = "来一轮竞速模式", onClick = onPendingMode, scale = scale, widthPx = 322f, heightPx = 48f, modifier = Modifier.fillMaxWidth())
+                        ActionButton(type = ActionButtonType.Secondary, label = "来一轮艰难模式", onClick = onPendingMode, scale = scale, widthPx = 322f, heightPx = 48f, iconSize = 28f, icon = icons.modeHard?.let { bmp -> { Image(bmp, contentDescription = null, modifier = Modifier.size(d(28f)), contentScale = ContentScale.Fit) } }, modifier = Modifier.fillMaxWidth())
+                        ActionButton(type = ActionButtonType.Secondary, label = "来一轮竞速模式", onClick = onPendingMode, scale = scale, widthPx = 322f, heightPx = 48f, iconSize = 28f, icon = icons.modeSpeed?.let { bmp -> { Image(bmp, contentDescription = null, modifier = Modifier.size(d(28f)), contentScale = ContentScale.Fit) } }, modifier = Modifier.fillMaxWidth())
                     }
                     if (answeredRows.isNotEmpty()) {
                         Spacer(Modifier.height(d(16f)))
@@ -1529,7 +1679,7 @@ private fun ResultPage(
                     verticalArrangement = Arrangement.spacedBy(d(10f)),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    ActionButton(type = ActionButtonType.Secondary, label = "用这套卡组挑战好友", onClick = onPendingMode, scale = scale, widthPx = 358f, heightPx = 50f, modifier = Modifier.fillMaxWidth())
+                    ActionButton(type = ActionButtonType.Secondary, label = "用这套卡组挑战好友", onClick = onPendingMode, scale = scale, widthPx = 358f, heightPx = 50f, iconSize = 22f, icon = icons.modeChallenge?.let { bmp -> { Image(bmp, contentDescription = null, modifier = Modifier.size(d(22f)), contentScale = ContentScale.Fit) } }, modifier = Modifier.fillMaxWidth())
                     ActionButton(type = ActionButtonType.Primary, label = PracticeRules.CONTINUE, onClick = onLeave, scale = scale, widthPx = 358f, heightPx = 50f, modifier = Modifier.fillMaxWidth())
                 }
             }
@@ -1768,6 +1918,106 @@ private fun SolutionPage(
     }
 }
 
+/** 答题页设置半屏（附件2、附件3）。外壳用公共 PublicSheet；选项与开关目前只在本次打开期间保存，未接后端设置。 */
+@Composable
+private fun QuizSettingsSheet(
+    reduceMotion: Boolean,
+    allCards: Int,
+    dueCards: Int,
+    onShare: () -> Unit,
+    onClose: () -> Unit,
+) {
+    var style by remember { mutableIntStateOf(1) }
+    var hideOptions by remember { mutableStateOf(true) }
+    var lightning by remember { mutableStateOf(false) }
+    var spelling by remember { mutableStateOf(true) }
+    val styles = listOf("Mixed", "Multiple choice only", "Typing preferred", "Flashcards only")
+    val groupInk = Color(0xFF3F4A5A)
+    val rowInk = Color(0xFF1F2937)
+    val line = Color(0xFFE5E7EB)
+    @Composable
+    fun groupLabel(text: String) {
+        Text(text, color = groupInk, fontFamily = semi, fontSize = 15.sp, modifier = Modifier.padding(top = 20.dp, bottom = 10.dp))
+    }
+    @Composable
+    fun radio(selected: Boolean, enabled: Boolean) {
+        Box(
+            Modifier.size(22.dp).clip(CircleShape).border(1.5.dp, if (selected) ink else if (enabled) Color(0xFF9CA3AF) else Color(0xFFE5E7EB), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) Box(Modifier.size(12.dp).clip(CircleShape).background(ink))
+        }
+    }
+    @Composable
+    fun choiceRow(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, color = if (enabled) rowInk else Color(0xFFB6BCC6), fontFamily = regular, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            radio(selected, enabled)
+        }
+    }
+    @Composable
+    fun toggleRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, color = rowInk, fontFamily = regular, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            cn.com.qlutch.app.shell.ShellToggle(on = on, onChange = onChange)
+        }
+    }
+    @Composable
+    fun divider() {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(line))
+    }
+    val shape = RoundedCornerShape(16.dp)
+    PublicSheet(
+        onDismiss = onClose,
+        reduceMotion = reduceMotion,
+        onClose = onClose,
+        title = {
+            Text("Quiz Settings", color = Color(0xFF1F2A44), fontFamily = semi, fontSize = 18.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        },
+    ) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+            groupLabel("Preferred question style")
+            Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, line, shape)) {
+                styles.forEachIndexed { index, label ->
+                    if (index > 0) divider()
+                    choiceRow(label, selected = style == index) { style = index }
+                }
+            }
+            groupLabel("Spaced repetition")
+            Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, line, shape)) {
+                choiceRow("All cards ($allCards)", selected = true) {}
+                divider()
+                choiceRow("Due cards ($dueCards)", selected = false, enabled = dueCards > 0) {}
+            }
+            groupLabel("Settings")
+            Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, line, shape)) {
+                toggleRow("Hide options initially", hideOptions) { hideOptions = it }
+                divider()
+                toggleRow("Lightning rounds", lightning) { lightning = it }
+                divider()
+                toggleRow("Spelling mistakes allowed", spelling) { spelling = it }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 16.dp).height(52.dp).clip(RoundedCornerShape(999.dp))
+                    .border(1.dp, line, RoundedCornerShape(999.dp)).clickable(onClick = onShare),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            ) {
+                Canvas(Modifier.size(20.dp)) { drawPhosphor(PhosphorIcon.UploadSimple, ink) }
+                Text("Share quiz", color = rowInk, fontFamily = semi, fontSize = 16.sp)
+            }
+        }
+    }
+}
+
 @Composable
 private fun FocusSheet(reduceMotion: Boolean, onClose: () -> Unit, onSkip: () -> Unit, onVip: () -> Unit) {
     PublicSheet(onDismiss = onClose, reduceMotion = reduceMotion, onClose = onClose, title = {
@@ -1962,41 +2212,38 @@ private fun PendingRow(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun SoftNav(label: String, enabled: Boolean, scale: Float, modifier: Modifier, leading: Boolean = false, onClick: () -> Unit) {
-    Row(
+    // 附件1：白底浅描边胶囊，仅左右切换图标，无中文。
+    Box(
         modifier
-            .height((52f * scale).dp)
+            .height((44f * scale).dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(if (enabled) Color(0xFFEFEBFF) else Color(0xFFEFEBFF).copy(alpha = 0.5f))
+            .background(Color.White)
+            .border((1f * scale).dp, Color(0xFFE6E8F0), RoundedCornerShape(999.dp))
             .clickable(enabled = enabled, onClick = onClick),
-        horizontalArrangement = Arrangement.spacedBy((6f * scale).dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        if (leading) {
-            PublicIconMark(PublicIcon.Back, Modifier.size((16f * scale).dp), if (enabled) brand else muted)
+        val tint = if (enabled) ink else muted.copy(alpha = 0.45f)
+        Canvas(Modifier.size((20f * scale).dp)) {
+            drawSkipMark(previous = leading, color = tint)
         }
-        Text(label, color = if (enabled) brand else muted, fontFamily = semi, fontSize = (16f * scale).sp)
     }
 }
 
 @Composable
 private fun OutlineNav(label: String, enabled: Boolean, scale: Float, modifier: Modifier, trailing: Boolean = false, onClick: () -> Unit) {
-    Row(
+    // 附件1：右侧为向右三角 + 竖杠，与左侧竖杠 + 向左三角成对。
+    Box(
         modifier
-            .height((52f * scale).dp)
+            .height((44f * scale).dp)
             .clip(RoundedCornerShape(999.dp))
-            .border((1.5f * scale).dp, if (enabled) brand else muted.copy(alpha = 0.4f), RoundedCornerShape(999.dp))
             .background(Color.White)
+            .border((1f * scale).dp, Color(0xFFE6E8F0), RoundedCornerShape(999.dp))
             .clickable(enabled = enabled, onClick = onClick),
-        horizontalArrangement = Arrangement.spacedBy((6f * scale).dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (enabled) brand else muted, fontFamily = semi, fontSize = (16f * scale).sp)
-        if (trailing) {
-            PublicIconMark(
-                PublicIcon.Back,
-                Modifier.size((16f * scale).dp).graphicsLayer { rotationZ = 180f },
-                if (enabled) brand else muted,
-            )
+        val tint = if (enabled) ink else muted.copy(alpha = 0.45f)
+        Canvas(Modifier.size((20f * scale).dp)) {
+            drawSkipMark(previous = !trailing, color = tint)
         }
     }
 }
@@ -2026,6 +2273,9 @@ private data class PracticeIcons(
     val fox: androidx.compose.ui.graphics.ImageBitmap? = null,
     val coin: androidx.compose.ui.graphics.ImageBitmap? = null,
     val xp: androidx.compose.ui.graphics.ImageBitmap? = null,
+    val modeHard: androidx.compose.ui.graphics.ImageBitmap? = null,
+    val modeSpeed: androidx.compose.ui.graphics.ImageBitmap? = null,
+    val modeChallenge: androidx.compose.ui.graphics.ImageBitmap? = null,
 )
 
 /** 按经过时间推进，掉帧时跳到当前进度，不把每一步的等待叠加上去。 */
@@ -2069,6 +2319,9 @@ private fun loadPracticeIcons(context: android.content.Context): PracticeIcons {
         one("fox.png"),
         one("coin.png"),
         one("xp-badge.png"),
+        one("mode-hard.png"),
+        one("mode-speed.png"),
+        one("mode-challenge.png"),
     )
 }
 
@@ -2187,6 +2440,37 @@ private fun RecallThinkMark(size: androidx.compose.ui.unit.Dp) {
             }
             drawPath(tassel, purple, style = stroke)
         }
+    }
+}
+
+/** 附件1 底部左右切换：上一题为竖杠 + 向左三角，下一题为向右三角 + 竖杠。 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSkipMark(previous: Boolean, color: Color) {
+    val w = size.width
+    val h = size.height
+    fun tri(points: List<Pair<Float, Float>>) {
+        val p = Path().apply {
+            moveTo(points[0].first * w, points[0].second * h)
+            points.drop(1).forEach { lineTo(it.first * w, it.second * h) }
+            close()
+        }
+        drawPath(p, color)
+    }
+    if (previous) {
+        drawRoundRect(
+            color,
+            topLeft = Offset(0.08f * w, 0.18f * h),
+            size = androidx.compose.ui.geometry.Size(0.12f * w, 0.64f * h),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(0.04f * w),
+        )
+        tri(listOf(0.28f to 0.5f, 0.90f to 0.16f, 0.90f to 0.84f))
+    } else {
+        tri(listOf(0.10f to 0.16f, 0.10f to 0.84f, 0.72f to 0.5f))
+        drawRoundRect(
+            color,
+            topLeft = Offset(0.80f * w, 0.18f * h),
+            size = androidx.compose.ui.geometry.Size(0.12f * w, 0.64f * h),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(0.04f * w),
+        )
     }
 }
 

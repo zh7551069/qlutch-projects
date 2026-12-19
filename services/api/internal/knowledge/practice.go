@@ -427,7 +427,7 @@ func (s *Service) CreatePracticeHint(ctx context.Context, accessToken, idemKey, 
 			session.Hints = map[string]string{}
 		}
 		session.Hints[card.ID] = text
-		if card.Type == "true_false" && len(rt.Eliminated) == 0 {
+		if len(rt.Eliminated) == 0 {
 			for _, opt := range card.Options {
 				if !optionIsCorrect(card, opt.ID) {
 					rt.Eliminated = []string{opt.ID}

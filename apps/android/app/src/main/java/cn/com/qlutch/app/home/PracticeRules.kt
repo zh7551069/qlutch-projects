@@ -126,18 +126,43 @@ internal object PracticeRules {
     }
 
     /** 已存题干把同一个知识点名写了两遍。clause 与 title 相同时只留一次，句子仍通顺。两者不同则原样留下。 */
-    fun displayStem(stem: String, pointTitle: String): String {
+    
+    
+    /**
+     * 提示成功后客户端兜底：旧后端不返回 eliminated_option_ids 时，用题卡正确答案挑一个错误选项置灰。
+     * 已有排除项、没有正确答案、或没有可选的错误选项时不再新增。
+     */
+    fun hintFallbackElimination(optionIds: List<String>, correctIds: List<String>, already: Set<String>): Set<String> {
+        if (already.isNotEmpty() || correctIds.isEmpty()) return emptySet()
+        val correct = correctIds.toSet()
+        val wrong = optionIds.firstOrNull { it !in correct } ?: return emptySet()
+        return setOf(wrong)
+    }
+
+    fun stripTypePrefix(stem: String): String {
+        var next = stem.trim()
+        listOf("单选题：", "多选题：", "判断题：", "单选：", "多选：", "判断：").forEach { prefix ->
+            if (next.startsWith(prefix)) next = next.removePrefix(prefix).trim()
+        }
+        return next
+    }
+
+        fun displayStem(stem: String, pointTitle: String): String {
         val raw = stem.trim()
         val title = pointTitle.trim()
-        if (title.isEmpty()) return raw
-        val quoted = "「$title」"
-        return when (raw) {
-            "多选题：关于${quoted}的${quoted}，哪些说法站得住？" -> "多选题：关于${quoted}，哪些说法站得住？"
-            "关于${quoted}，哪一项是在考查${quoted}？" -> "关于${quoted}，哪一项是在考查这个知识点？"
-            "${quoted}是${quoted}里需要掌握的内容。" -> "${quoted}是需要掌握的内容。"
-            "${quoted}和${quoted}毫无关系。" -> "${quoted}和本知识点毫无关系。"
-            else -> raw
+        val deduped = if (title.isEmpty()) {
+            raw
+        } else {
+            val quoted = "「$title」"
+            when (raw) {
+                "多选题：关于${quoted}的${quoted}，哪些说法站得住？" -> "多选题：关于${quoted}，哪些说法站得住？"
+                "关于${quoted}，哪一项是在考查${quoted}？" -> "关于${quoted}，哪一项是在考查这个知识点？"
+                "${quoted}是${quoted}里需要掌握的内容。" -> "${quoted}是需要掌握的内容。"
+                "${quoted}和${quoted}毫无关系。" -> "${quoted}和本知识点毫无关系。"
+                else -> raw
+            }
         }
+        return stripTypePrefix(deduped)
     }
 
     fun elapsedLabel(ms: Long): String {
