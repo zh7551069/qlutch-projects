@@ -141,6 +141,9 @@ private enum PublicKnowledgeMapArt {
 /// 进行中节点：环下方浅绿波纹由内向外荡漾。
 /// 形态按验收附件 1：尖顶 / 左右尖角 / 下半两个折角 / 尖底的扁六边带（非椭圆），
 /// 带宽约 6.2（环径 68.4 的约 9%），最大外带宽约为环径 1.3 倍，左右尖角处相邻带净间距约 13.8（约两个带宽）。
+/// 视频：2 段半拍，新生间隔 ~35/30s → 周期 2.33s。
+let mapRipplePeriod: TimeInterval = 2.33
+let mapRippleBands = 2
 let mapRippleWidth: CGFloat = 110
 let mapRippleHeight: CGFloat = 64
 /// 画布中心相对节点盒中心向下的偏移，使左右尖角落在环底附近。
@@ -164,7 +167,7 @@ struct MapRippleHalo: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: false)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
-            let p = CGFloat(t.truncatingRemainder(dividingBy: 1.6) / 1.6)
+            let p = CGFloat(t.truncatingRemainder(dividingBy: mapRipplePeriod) / mapRipplePeriod)
             Canvas { ctx, size in
                 let w = size.width
                 let h = size.height
@@ -172,12 +175,15 @@ struct MapRippleHalo: View {
                 let cy = h * 0.42
                 let unit = w / mapRippleWidth
                 let stroke = 6.2 * unit
-                let bands = 2
+                let bands = mapRippleBands
                 for i in 0..<bands {
-                    let local = (p + CGFloat(i) / CGFloat(bands)).truncatingRemainder(dividingBy: 1)
+                    let raw = (p + CGFloat(i) / CGFloat(bands)).truncatingRemainder(dividingBy: 1)
+                    // 视频扩散前快后慢
+                    let local = 1 - (1 - raw) * (1 - raw)
                     let rx = (4 + 40 * local) * unit
                     let ry = (1.5 + 17.5 * local) * unit
-                    let alpha = 0.95 - 0.5 * local
+                    let alpha = max(0, 0.92 * (1 - raw))
+                    if alpha < 0.02 { continue }
                     let path = rippleBandPath(cx: cx, cy: cy, rx: rx, ry: ry)
                     ctx.stroke(
                         path,

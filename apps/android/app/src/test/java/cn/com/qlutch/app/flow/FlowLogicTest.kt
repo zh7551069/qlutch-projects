@@ -298,10 +298,13 @@ class FlowLogicTest {
         val gif = repoFile("apps/android/app/src/main/res/raw/reading_2s.gif")
         val bytes = gif.readBytes()
         assertEquals("GIF89a", bytes.copyOfRange(0, 6).toString(Charsets.US_ASCII))
-        assertEquals(3390848, bytes.size)
-        assertEquals("71525c5f1e068c4c5ca262af359ea3e1", md5(bytes))
-        val source = repoFile("design/bridge-export/onboarding-20261125/images/f97e58e5a17c396b905d0cc0c45a0fc5f0e2e72c.png")
-        assertEquals(md5(bytes), md5(source.readBytes()))
+        // 2026-12-19 设计师晶石柔光晕版（看书2s-晶石柔光晕-t829.gif）
+        assertEquals(2848407, bytes.size)
+        assertEquals("681cab961700fa5138eb5485a97baba3", md5(bytes))
+        val ios = repoFile("apps/ios/Qlutch/Resources/reading_2s.gif")
+        val harmony = repoFile("apps/harmony/entry/src/main/resources/rawfile/reading_2s.gif")
+        assertEquals(md5(bytes), md5(ios.readBytes()))
+        assertEquals(md5(bytes), md5(harmony.readBytes()))
     }
 
     @Test

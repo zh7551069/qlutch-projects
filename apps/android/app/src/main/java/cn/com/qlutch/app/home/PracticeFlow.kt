@@ -107,6 +107,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.min
+import android.graphics.ImageDecoder
+import android.graphics.drawable.Animatable
+import android.graphics.drawable.AnimatedImageDrawable
+import android.widget.ImageView
+import androidx.compose.ui.viewinterop.AndroidView
 
 private const val PracticeFocusCooldownCode = "PRACTICE_FOCUS_COOLDOWN"
 private val paper = Color(0xFFF6F8FF)
@@ -204,8 +209,6 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     var solutionFromResult by remember { mutableStateOf(false) }
     val nodeTitle = nodes.firstOrNull { it.kind == "point" && it.isCurrent }?.title
         ?: nodes.firstOrNull { it.id == nodeId }?.title.orEmpty()
-    val frames = remember { loadRunFrames(context) }
-    var frame by remember { mutableIntStateOf(0) }
     var glyph by remember { mutableIntStateOf(0) }
     val icons = remember { loadPracticeIcons(context) }
 
@@ -268,13 +271,6 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
             xpTotalChip = loaded.value.xpTotal.toInt()
         }
     }
-    LaunchedEffect(phase, frames) {
-        if (phase != PracticePhase.Loading || frames.isEmpty()) return@LaunchedEffect
-        while (true) {
-            delay(40)
-            frame = (frame + 1) % frames.size
-        }
-    }
     LaunchedEffect(phase) {
         if (phase != PracticePhase.Loading) return@LaunchedEffect
         while (true) {
@@ -305,7 +301,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
     val browsing = browseIndex != null && browseIndex != answerCursor
     Box(Modifier.fillMaxSize().background(if (phase == PracticePhase.Loading) loadBg else paper)) {
         when (phase) {
-            PracticePhase.Loading -> LoadingPage(frames, frame, glyph, onLeave)
+            PracticePhase.Loading -> LoadingPage(glyph = glyph, onLeave = onLeave)
             PracticePhase.Failed -> FailedPage(failure, onLeave)
             PracticePhase.Question -> {
                 val live = session
@@ -893,17 +889,7 @@ internal fun PracticeFlow(accessToken: String, packId: String, nodes: List<PackN
 
 @Composable
 internal fun PracticeLoadingCover(onLeave: () -> Unit) {
-    val context = LocalContext.current
-    val frames = remember { loadRunFrames(context) }
-    var frame by remember { mutableIntStateOf(0) }
     var glyph by remember { mutableIntStateOf(0) }
-    LaunchedEffect(frames) {
-        if (frames.isEmpty()) return@LaunchedEffect
-        while (true) {
-            delay(40)
-            frame = (frame + 1) % frames.size
-        }
-    }
     LaunchedEffect(Unit) {
         while (true) {
             delay(420)
@@ -911,20 +897,21 @@ internal fun PracticeLoadingCover(onLeave: () -> Unit) {
         }
     }
     Box(Modifier.fillMaxSize().background(loadBg)) {
-        LoadingPage(frames, frame, glyph, onLeave)
+        LoadingPage(glyph = glyph, onLeave = onLeave)
     }
 }
 
 @Composable
 private fun LoadingPage(
-    frames: List<androidx.compose.ui.graphics.ImageBitmap>,
-    frame: Int,
     glyph: Int,
     onLeave: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
         val scale = min(maxWidth.value, 430f) / 390f
-        val squirrel = runSquirrelSize(LocalConfiguration.current.screenHeightDp.toFloat(), frames.getOrNull(frame))
+        // 尺寸沿用原奔跑加载：高度约屏高 24%，宽度按看书 GIF 540:960。
+        val screenH = LocalConfiguration.current.screenHeightDp.toFloat()
+        val squirrelH = screenH * 0.24f
+        val squirrelW = squirrelH * (540f / 960f)
         CircleButton(onLeave)
         Column(
             Modifier.fillMaxSize(),
@@ -947,18 +934,37 @@ private fun LoadingPage(
                 }
             }
             Spacer(Modifier.height((28f * scale).dp))
-            if (frames.isEmpty()) {
-                Text(PracticeRules.ALPHA_FAILED, color = muted, fontFamily = regular, fontSize = 14.sp)
-            } else {
-                Image(
-                    frames[frame],
-                    contentDescription = "小松鼠奔跑",
-                    modifier = Modifier.width(squirrel.first.dp).height(squirrel.second.dp),
-                    contentScale = ContentScale.Fit,
-                )
-            }
+            ReadingLoadingGif(
+                modifier = Modifier.width(squirrelW.dp).height(squirrelH.dp),
+            )
         }
     }
+}
+
+/** 进入答题加载：播放看书 GIF（与 P04 同源 raw/reading_2s），离开组合即停。 */
+@Composable
+private fun ReadingLoadingGif(modifier: Modifier) {
+    val context = LocalContext.current
+    AndroidView(
+        modifier = modifier,
+        factory = { ctx ->
+            ImageView(ctx).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                adjustViewBounds = true
+                contentDescription = "小松鼠看书"
+                val source = ImageDecoder.createSource(context.resources, R.raw.reading_2s)
+                val drawable = ImageDecoder.decodeDrawable(source)
+                if (drawable is AnimatedImageDrawable) {
+                    drawable.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
+                }
+                setImageDrawable(drawable)
+                (drawable as? Animatable)?.start()
+            }
+        },
+        onRelease = { view ->
+            (view.drawable as? Animatable)?.stop()
+        },
+    )
 }
 
 @Composable
@@ -2046,6 +2052,7 @@ private fun loadPracticeIcons(context: android.content.Context): PracticeIcons {
     )
 }
 
+/** 旧奔跑序列仍留在 assets 供回归校验；进入答题加载已改为 reading_2s.gif，勿在 UI 路径同步解码。 */
 private fun loadRunFrames(context: android.content.Context): List<androidx.compose.ui.graphics.ImageBitmap> {
     val options = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }
     val frames = (1..50).mapNotNull { index ->

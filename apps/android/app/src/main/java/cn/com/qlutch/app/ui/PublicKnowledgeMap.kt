@@ -173,6 +173,11 @@ internal fun MapNodeArt(scale: Float, face: PathFace, percent: Int?, rippling: B
  * 带宽约 6.2（环径 68.4 的约 9%），最大外带宽约为环径 1.3 倍，左右尖角处相邻带净间距约 13.8（约两个带宽）。
  * 画布比节点盒大，向下偏 [MAP_RIPPLE_DROP]，让波纹落在环下方。
  */
+/**
+ * 波纹节奏按 2026-12-18 验收视频逐帧：30fps，新生带间隔约 35 帧（1.167s），
+ * 同时常见 2 段半拍错开 → 单段 local 0→1 周期约 2330ms；扩散前快后慢（EaseOut），
+ * 透明度随扩散收到近 0，避免旧带残影导致循环不流畅。形态/线宽 6.2 保持附件对齐。
+ */
 @Composable
 internal fun MapRippleHalo(scale: Float, modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "map-ripple")
@@ -180,7 +185,7 @@ internal fun MapRippleHalo(scale: Float, modifier: Modifier = Modifier) {
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600, easing = LinearEasing),
+            animation = tween(durationMillis = MAP_RIPPLE_PERIOD_MS, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
         ),
         label = "map-ripple-phase",
@@ -199,12 +204,16 @@ internal fun MapRippleHalo(scale: Float, modifier: Modifier = Modifier) {
         val cy = h * MAP_RIPPLE_CENTER_Y
         val unit = w / MAP_RIPPLE_W
         val stroke = 6.2f * unit
-        val bands = 2
+        val bands = MAP_RIPPLE_BANDS
         for (i in 0 until bands) {
-            val local = (phase.value + i.toFloat() / bands) % 1f
+            val raw = (phase.value + i.toFloat() / bands) % 1f
+            // 视频里半径前段冲得快、后段变慢：对 local 再做一层 ease-out。
+            val local = 1f - (1f - raw) * (1f - raw)
             val rx = (4f + 40f * local) * unit
             val ry = (1.5f + 17.5f * local) * unit
-            val alpha = 0.95f - 0.5f * local
+            // 透明度随扩散收到 0（视频外圈淡出），不用线性停在 0.45。
+            val alpha = (0.92f * (1f - raw)).coerceIn(0f, 0.92f)
+            if (alpha < 0.02f) continue
             drawPath(
                 path = rippleBandPath(cx, cy, rx, ry),
                 color = Color(0xFF8BE0A8).copy(alpha = alpha),
@@ -214,6 +223,9 @@ internal fun MapRippleHalo(scale: Float, modifier: Modifier = Modifier) {
     }
 }
 
+/** 视频：2 段半拍，新生间隔 ~35/30s → 周期 2330ms。 */
+internal const val MAP_RIPPLE_PERIOD_MS = 2330
+internal const val MAP_RIPPLE_BANDS = 2
 internal const val MAP_RIPPLE_W = 110f
 internal const val MAP_RIPPLE_H = 64f
 /** 波纹带左右尖角所在的画布纵向比例。 */

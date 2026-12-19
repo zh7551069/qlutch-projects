@@ -1,4 +1,5 @@
 import SwiftUI
+import ImageIO
 import UIKit
 
 enum PracticeRules {
@@ -516,9 +517,7 @@ struct PracticeFlow: View {
     @State private var elapsed = 0
     @State private var ticking = true
     @Environment(\.scenePhase) private var scenePhase
-    @State private var frame = 0
     @State private var glyph = 0
-    @State private var frames: [UIImage] = []
     @State private var rememberedWrong: Set<String> = []
     @State private var showOptions = true
     @State private var answeredRows: [AnsweredPracticeRow] = []
@@ -587,7 +586,7 @@ struct PracticeFlow: View {
     }
 
     private func boot() async {
-        frames = PracticeFrames.load()
+        // 进入答题加载改为看书 GIF，不再预载 50 帧奔跑 webp。
     }
 
     private func loadWallet() async {
@@ -630,9 +629,8 @@ struct PracticeFlow: View {
     private func animate() async {
         guard phase == .loading else { return }
         while !Task.isCancelled && phase == .loading {
-            try? await Task.sleep(nanoseconds: 40_000_000)
-            if !frames.isEmpty { frame = (frame + 1) % frames.count }
-            if frame % 10 == 0 { glyph = (glyph + 1) % 3 }
+            try? await Task.sleep(nanoseconds: 420_000_000)
+            glyph = (glyph + 1) % 3
         }
     }
 
@@ -645,19 +643,12 @@ struct PracticeFlow: View {
                     Text(String(char)).font(qlutchFont("NotoSansSC-SemiBold", index == glyph ? 28 * scale * 1.28 : 28 * scale))
                 }
             }
-            if frames.isEmpty {
-                Text(PracticeRules.alphaFailed).padding(.top, 24)
-            } else {
-                Image(uiImage: frames[frame])
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: frames[frame].size.width / frames[frame].size.height * screenHeight * 0.24, height: screenHeight * 0.24)
-                    .padding(.top, 28 * scale)
-            }
+            ReadingLoadingGifView()
+                .frame(width: (540.0 / 960.0) * screenHeight * 0.24, height: screenHeight * 0.24)
+                .padding(.top, 28 * scale)
             Spacer()
         }.padding(16)
     }
-
     private var failedPage: some View {
         VStack(alignment: .leading) {
             back
@@ -1863,6 +1854,41 @@ private struct PracticeIconBag {
 }
 
 
+/// 进入答题加载用的看书 GIF（与 P04 ReadingStage 同源 reading_2s.gif）。
+private struct ReadingLoadingGifView: View {
+    @State private var image = UIImage()
+    @State private var source: CGImageSource?
+    @State private var count = 1
+    @State private var started = Date()
+    @State private var running = false
+
+    var body: some View {
+        Image(uiImage: image)
+            .resizable()
+            .scaledToFit()
+            .onAppear {
+                guard let url = Bundle.main.url(forResource: "reading_2s", withExtension: "gif"),
+                      let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return }
+                source = src
+                count = max(1, CGImageSourceGetCount(src))
+                started = Date()
+                running = true
+                tick()
+            }
+            .onDisappear { running = false }
+    }
+
+    private func tick() {
+        guard running, let source else { return }
+        let elapsed = Date().timeIntervalSince(started)
+        let index = Int(elapsed / 0.04) % count
+        if let cg = CGImageSourceCreateImageAtIndex(source, index, nil) {
+            image = UIImage(cgImage: cg)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) { tick() }
+    }
+}
+
 private enum PracticeFrames {
     static func load() -> [UIImage] {
         let images = (1...50).compactMap { index -> UIImage? in
@@ -1969,13 +1995,12 @@ private struct OptionVerdictMark: View {
 
 struct PracticeLoadingCover: View {
     let onLeave: () -> Void
-    @State private var frames: [UIImage] = []
-    @State private var frame = 0
     @State private var glyph = 0
 
     var body: some View {
         GeometryReader { geo in
             let scale = min(geo.size.width, 430) / 390
+            let screenHeight = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
             ZStack {
                 Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255).ignoresSafeArea()
                 VStack {
@@ -1992,26 +2017,18 @@ struct PracticeLoadingCover: View {
                             Text(String(char)).font(qlutchFont("NotoSansSC-SemiBold", index == glyph ? 28 * scale * 1.28 : 28 * scale))
                         }
                     }
-                    if frames.isEmpty {
-                        Text(PracticeRules.alphaFailed).padding(.top, 24)
-                    } else {
-                        Image(uiImage: frames[frame])
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: frames[frame].size.width / frames[frame].size.height * (geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom) * 0.24, height: (geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom) * 0.24)
-                            .padding(.top, 28 * scale)
-                    }
+                    ReadingLoadingGifView()
+                        .frame(width: (540.0 / 960.0) * screenHeight * 0.24, height: screenHeight * 0.24)
+                        .padding(.top, 28 * scale)
                     Spacer()
                 }
                 .padding(16)
             }
         }
         .task {
-            frames = PracticeFrames.load()
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 40_000_000)
-                if !frames.isEmpty { frame = (frame + 1) % frames.count }
-                if frame % 10 == 0 { glyph = (glyph + 1) % 3 }
+                try? await Task.sleep(nanoseconds: 420_000_000)
+                glyph = (glyph + 1) % 3
             }
         }
     }
