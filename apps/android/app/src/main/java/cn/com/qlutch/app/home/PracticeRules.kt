@@ -126,18 +126,53 @@ internal object PracticeRules {
     }
 
     /** 已存题干把同一个知识点名写了两遍。clause 与 title 相同时只留一次，句子仍通顺。两者不同则原样留下。 */
-    fun displayStem(stem: String, pointTitle: String): String {
+    
+    
+    data class CardLearningUi(val key: String, val label: String, val iconName: String, val colorArgb: Long)
+
+    /**
+     * 答题卡学习状态（附件3 预览，待辉确认中文与颜色）。
+     * 当前会话契约只有 needs_recall，完整 New/Learning/Mastered/Forgotten 服务端字段尚未下发。
+     * 能确定：needs_recall/判错 -> Retry；其余默认 New。颜色暂用附件1/2 可见样例（绿/红），Mastered/Forgotten 未接到数据。
+     */
+    fun cardLearningState(
+        browsing: Boolean,
+        showOptions: Boolean,
+        needsRecall: Boolean,
+        judgedWrong: Boolean,
+    ): CardLearningUi {
+        return when {
+            browsing -> CardLearningUi("learning", "学习中", "GraduationCap", 0xFF0F9F6E)
+            needsRecall || judgedWrong -> CardLearningUi("retry", "重做", "ArrowsCounterClockwise", 0xFFE11D48)
+            !showOptions -> CardLearningUi("new", "新题", "Plant", 0xFF0F9F6E)
+            else -> CardLearningUi("new", "新题", "Plant", 0xFF0F9F6E)
+        }
+    }
+
+    fun stripTypePrefix(stem: String): String {
+        var next = stem.trim()
+        listOf("单选题：", "多选题：", "判断题：", "单选：", "多选：", "判断：").forEach { prefix ->
+            if (next.startsWith(prefix)) next = next.removePrefix(prefix).trim()
+        }
+        return next
+    }
+
+        fun displayStem(stem: String, pointTitle: String): String {
         val raw = stem.trim()
         val title = pointTitle.trim()
-        if (title.isEmpty()) return raw
-        val quoted = "「$title」"
-        return when (raw) {
-            "多选题：关于${quoted}的${quoted}，哪些说法站得住？" -> "多选题：关于${quoted}，哪些说法站得住？"
-            "关于${quoted}，哪一项是在考查${quoted}？" -> "关于${quoted}，哪一项是在考查这个知识点？"
-            "${quoted}是${quoted}里需要掌握的内容。" -> "${quoted}是需要掌握的内容。"
-            "${quoted}和${quoted}毫无关系。" -> "${quoted}和本知识点毫无关系。"
-            else -> raw
+        val deduped = if (title.isEmpty()) {
+            raw
+        } else {
+            val quoted = "「$title」"
+            when (raw) {
+                "多选题：关于${quoted}的${quoted}，哪些说法站得住？" -> "多选题：关于${quoted}，哪些说法站得住？"
+                "关于${quoted}，哪一项是在考查${quoted}？" -> "关于${quoted}，哪一项是在考查这个知识点？"
+                "${quoted}是${quoted}里需要掌握的内容。" -> "${quoted}是需要掌握的内容。"
+                "${quoted}和${quoted}毫无关系。" -> "${quoted}和本知识点毫无关系。"
+                else -> raw
+            }
         }
+        return stripTypePrefix(deduped)
     }
 
     fun elapsedLabel(ms: Long): String {

@@ -61,12 +61,12 @@ class PracticeRulesTest {
         assertEquals("要掌握里的「波粒二象性」", PracticeRules.displayOption("要掌握「波粒二象性、光电效应」里的「波粒二象性」", "波粒二象性、光电效应"))
         assertEquals("和「波粒二象性」无关", PracticeRules.displayOption("「波粒二象性、光电效应」和「波粒二象性」无关", "波粒二象性、光电效应"))
         val same = "1.1.1 数据库系统概述"
-        assertEquals("多选题：关于「$same」，哪些说法站得住？", PracticeRules.displayStem("多选题：关于「$same」的「$same」，哪些说法站得住？", same))
+        assertEquals("关于「$same」，哪些说法站得住？", PracticeRules.displayStem("多选题：关于「$same」的「$same」，哪些说法站得住？", same))
         assertEquals("关于「$same」，哪一项是在考查这个知识点？", PracticeRules.displayStem("关于「$same」，哪一项是在考查「$same」？", same))
         assertEquals("「$same」是需要掌握的内容。", PracticeRules.displayStem("「$same」是「$same」里需要掌握的内容。", same))
         assertEquals("「$same」和本知识点毫无关系。", PracticeRules.displayStem("「$same」和「$same」毫无关系。", same))
         val split = "波粒二象性、光电效应"
-        assertEquals("多选题：关于「$split」的「波粒二象性」，哪些说法站得住？", PracticeRules.displayStem("多选题：关于「$split」的「波粒二象性」，哪些说法站得住？", split))
+        assertEquals("关于「$split」的「波粒二象性」，哪些说法站得住？", PracticeRules.displayStem("多选题：关于「$split」的「波粒二象性」，哪些说法站得住？", split))
         assertEquals("关于「$split」，哪一项是在考查「波粒二象性」？", PracticeRules.displayStem("关于「$split」，哪一项是在考查「波粒二象性」？", split))
         assertEquals("「波粒二象性」是「$split」里需要掌握的内容。", PracticeRules.displayStem("「波粒二象性」是「$split」里需要掌握的内容。", split))
         assertEquals("正确", PracticeRules.displayOption("正确", title))

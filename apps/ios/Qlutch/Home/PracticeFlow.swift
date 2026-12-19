@@ -201,22 +201,51 @@ enum PracticeRules {
     }
 
     /// 已存题干把同一个知识点名写了两遍。clause 与 title 相同时只留一次，句子仍通顺。两者不同则原样留下。
+
+    struct CardLearningUi {
+        let key: String
+        let label: String
+        let icon: PhosphorIcon
+        let color: Color
+    }
+
+    /// 附件3 预览状态；完整字段与定稿颜色待产品。当前仅 needs_recall/判错可区分 Retry，其余默认 New。
+    static func cardLearningState(browsing: Bool, showOptions: Bool, needsRecall: Bool, judgedWrong: Bool) -> CardLearningUi {
+        if browsing {
+            return CardLearningUi(key: "learning", label: "学习中", icon: .graduationCap, color: Color(red: 15/255, green: 159/255, blue: 110/255))
+        }
+        if needsRecall || judgedWrong {
+            return CardLearningUi(key: "retry", label: "重做", icon: .arrowsCounterClockwise, color: Color(red: 225/255, green: 29/255, blue: 72/255))
+        }
+        return CardLearningUi(key: "new", label: "新题", icon: .plant, color: Color(red: 15/255, green: 159/255, blue: 110/255))
+    }
+
+    static func stripTypePrefix(_ stem: String) -> String {
+        var next = stem.trimmingCharacters(in: .whitespacesAndNewlines)
+        for prefix in ["单选题：", "多选题：", "判断题：", "单选：", "多选：", "判断："] {
+            if next.hasPrefix(prefix) {
+                next = String(next.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        }
+        return next
+    }
+
     static func displayStem(_ stem: String, pointTitle: String) -> String {
-        let raw = stem.trimmingCharacters(in: .whitespacesAndNewlines)
+        let raw = stem.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: .whitespacesAndNewlines)
         let title = pointTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        if title.isEmpty { return raw }
+        if title.isEmpty { return stripTypePrefix(raw })
         let quoted = "「\(title)」"
         switch raw {
         case "多选题：关于\(quoted)的\(quoted)，哪些说法站得住？":
-            return "多选题：关于\(quoted)，哪些说法站得住？"
+            return stripTypePrefix("多选题：关于\(quoted)，哪些说法站得住？")
         case "关于\(quoted)，哪一项是在考查\(quoted)？":
-            return "关于\(quoted)，哪一项是在考查这个知识点？"
+            return stripTypePrefix("关于\(quoted)，哪一项是在考查这个知识点？")
         case "\(quoted)是\(quoted)里需要掌握的内容。":
-            return "\(quoted)是需要掌握的内容。"
+            return stripTypePrefix("\(quoted)是需要掌握的内容。")
         case "\(quoted)和\(quoted)毫无关系。":
-            return "\(quoted)和本知识点毫无关系。"
+            return stripTypePrefix("\(quoted)和本知识点毫无关系。")
         default:
-            return raw
+            return stripTypePrefix(raw)
         }
     }
 
@@ -732,13 +761,27 @@ struct PracticeFlow: View {
             return "新题"
         }()
         VStack(alignment: .leading, spacing: (hinted ? 4 : 12) * scale) {
-            HStack {
-                Text(badge).foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
+            HStack(spacing: 6 * scale) {
+                let learning = PracticeRules.cardLearningState(
+                    browsing: false,
+                    showOptions: true,
+                    needsRecall: card.needs_recall == true,
+                    judgedWrong: judged?.card_id == card.card_id && judged?.correct == false
+                )
+                Canvas { context, size in phosphorFill(context, learning.icon, learning.color, size) }
+                    .frame(width: 16 * scale, height: 16 * scale)
+                Text(learning.label).font(qlutchFont("NotoSansSC-SemiBold", 13 * scale)).foregroundStyle(learning.color)
                 Spacer()
-                Text(typeLabel).font(qlutchFont("NotoSansSC-SemiBold", 12 * scale)).padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(Color(red: 228/255, green: 222/255, blue: 1), in: Capsule())
+                Menu {
+                    Button("Star card", systemImage: "star") {}
+                    Button("Edit card", systemImage: "pencil") {}
+                    Button("Delete card", systemImage: "trash") {}
+                } label: {
+                    Canvas { context, size in phosphorFill(context, .dotsThreeVertical, Color(red: 32/255, green: 36/255, blue: 74/255), size) }
+                        .frame(width: 18 * scale, height: 18 * scale)
+                        .frame(width: 28 * scale, height: 28 * scale)
+                }
             }
-            Text(PracticeRules.trail(nodes, nodeId: card.node_id)).foregroundStyle(Color(red: 146/255, green: 152/255, blue: 188/255))
             Text(PracticeRules.displayStem(card.stem, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
             if let hint, !hint.isEmpty { Text(hint).foregroundStyle(.secondary) }
             if !showOptions && !browsing {
@@ -812,9 +855,15 @@ struct PracticeFlow: View {
                         }
                         .accessibilityLabel("设置")
                     }
-                    // 页头中间：知识包主题色卡 + 知识包主标题 + 下拉箭头（附件1）。箭头暂无交互口径，只展示。
+                    // 页头中间：题型徽章（卡包主题色）+ 知识包主标题 + 下拉箭头。箭头暂无交互口径，只展示。
                     HStack(spacing: 6 * scale) {
-                        RoundedRectangle(cornerRadius: 4 * scale).fill(packTheme).frame(width: 16 * scale, height: 16 * scale)
+                        Text(typeLabel)
+                            .font(qlutchFont("NotoSansSC-SemiBold", 11 * scale))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 8 * scale)
+                            .padding(.vertical, 3 * scale)
+                            .background(packTheme)
+                            .clipShape(RoundedRectangle(cornerRadius: 6 * scale))
                         Text(packTitle.isEmpty ? PracticeRules.display : packTitle)
                             .font(qlutchFont("NotoSansSC-SemiBold", 15 * scale))
                             .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
@@ -846,6 +895,19 @@ struct PracticeFlow: View {
                     if blueHearts > 0 { topStat(icons.blueHeart, "\(blueHearts)", scale) }
                     if yellowHearts > 0 { topStat(icons.yellowHeart, "\(yellowHearts)", scale) }
                     Spacer()
+                    if let mul = PublicRewardCardFactory.comboMultiplierLabel(session.combo) {
+                        HStack(spacing: 4 * scale) {
+                            Canvas { context, size in phosphorFill(context, .target, Color(red: 1, green: 107/255, blue: 53/255), size) }
+                                .frame(width: 14 * scale, height: 14 * scale)
+                            Text(mul)
+                                .font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
+                                .foregroundStyle(Color(red: 1, green: 107/255, blue: 53/255))
+                        }
+                        .padding(.horizontal, 8 * scale)
+                        .padding(.vertical, 4 * scale)
+                        .background(Color(red: 1, green: 241/255, blue: 232/255))
+                        .clipShape(Capsule())
+                    }
                     topStat(icons.coin, "\(coinsTotal)", scale)
                     topStat(icons.xp, "\(xpTotal)", scale)
                 }
@@ -865,13 +927,27 @@ struct PracticeFlow: View {
                         )
                     }
                     VStack(alignment: .leading, spacing: (hinted ? 4 : 12) * scale) {
-                        HStack {
-                            Text(badgeText(card)).foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
+                                                HStack(spacing: 6 * scale) {
+                            let learning = PracticeRules.cardLearningState(
+                                browsing: browsing,
+                                showOptions: showOptions,
+                                needsRecall: card.needs_recall == true,
+                                judgedWrong: judged?.card_id == card.card_id && judged?.correct == false
+                            )
+                            Canvas { context, size in phosphorFill(context, learning.icon, learning.color, size) }
+                                .frame(width: 16 * scale, height: 16 * scale)
+                            Text(learning.label).font(qlutchFont("NotoSansSC-SemiBold", 13 * scale)).foregroundStyle(learning.color)
                             Spacer()
-                            Text(typeLabel).font(qlutchFont("NotoSansSC-SemiBold", 12 * scale)).padding(.horizontal, 8).padding(.vertical, 4)
-                                .background(Color(red: 228/255, green: 222/255, blue: 1), in: Capsule())
+                            Menu {
+                                Button("Star card", systemImage: "star") {}
+                                Button("Edit card", systemImage: "pencil") {}
+                                Button("Delete card", systemImage: "trash") {}
+                            } label: {
+                                Canvas { context, size in phosphorFill(context, .dotsThreeVertical, Color(red: 32/255, green: 36/255, blue: 74/255), size) }
+                                    .frame(width: 18 * scale, height: 18 * scale)
+                                    .frame(width: 28 * scale, height: 28 * scale)
+                            }
                         }
-                        Text(PracticeRules.trail(nodes, nodeId: session.node_id)).foregroundStyle(Color(red: 146/255, green: 152/255, blue: 188/255))
                         Text(PracticeRules.displayStem(card.stem, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
                         if let hint = hints[card.card_id] { Text(hint).foregroundStyle(.secondary) }
                         if !showOptions && !browsing {
@@ -1544,18 +1620,15 @@ struct PracticeFlow: View {
 
     private func softNav(_ title: String, enabled: Bool, scale: CGFloat, leading: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 6 * scale) {
-                if leading {
-                    PublicIconMark(icon: .Back, tint: enabled ? Color(red: 108/255, green: 92/255, blue: 231/255) : .secondary)
-                        .frame(width: 16 * scale, height: 16 * scale)
-                }
-                Text(title).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
+            Canvas { context, size in
+                phosphorFill(context, leading ? .caretLeft : .caretRight, enabled ? Color(red: 32/255, green: 36/255, blue: 74/255) : Color.secondary.opacity(0.45), size)
             }
-            .foregroundStyle(enabled ? Color(red: 108/255, green: 92/255, blue: 231/255) : .secondary)
-            .frame(maxWidth: .infinity).frame(height: 52 * scale)
+            .frame(width: 18 * scale, height: 18 * scale)
+            .frame(maxWidth: .infinity).frame(height: 44 * scale)
         }
         .disabled(!enabled)
-        .background(Color(red: 239/255, green: 235/255, blue: 1), in: Capsule())
+        .background(Color.white, in: Capsule())
+        .overlay(Capsule().stroke(Color(red: 230/255, green: 232/255, blue: 240/255), lineWidth: 1 * scale))
     }
 
     private func pendingRow(_ title: String, scale: CGFloat) -> some View {
@@ -1566,20 +1639,15 @@ struct PracticeFlow: View {
 
     private func outlineNav(_ title: String, enabled: Bool, scale: CGFloat, trailing: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 6 * scale) {
-                Text(title).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
-                if trailing {
-                    PublicIconMark(icon: .Back, tint: enabled ? Color(red: 108/255, green: 92/255, blue: 231/255) : .secondary)
-                        .frame(width: 16 * scale, height: 16 * scale)
-                        .rotationEffect(.degrees(180))
-                }
+            Canvas { context, size in
+                phosphorFill(context, trailing ? .play : .caretRight, enabled ? Color(red: 32/255, green: 36/255, blue: 74/255) : Color.secondary.opacity(0.45), size)
             }
-            .foregroundStyle(enabled ? Color(red: 108/255, green: 92/255, blue: 231/255) : .secondary)
-            .frame(maxWidth: .infinity).frame(height: 52 * scale)
+            .frame(width: 18 * scale, height: 18 * scale)
+            .frame(maxWidth: .infinity).frame(height: 44 * scale)
         }
         .disabled(!enabled)
-        .background(.white, in: Capsule())
-        .overlay(Capsule().stroke(enabled ? Color(red: 108/255, green: 92/255, blue: 231/255) : Color.secondary.opacity(0.4), lineWidth: 1.5 * scale))
+        .background(Color.white, in: Capsule())
+        .overlay(Capsule().stroke(Color(red: 230/255, green: 232/255, blue: 240/255), lineWidth: 1 * scale))
     }
 
     private func filledNav(_ title: String, enabled: Bool, scale: CGFloat, action: @escaping () -> Void) -> some View {
@@ -1660,7 +1728,11 @@ struct PracticeFlow: View {
                 next_step: session.next_step
             )
             if local.optionCorrect {
-                PracticeSound.play("correct")
+                if card.type == PracticeCardTypeMultipleChoice && !local.cardComplete {
+                    PracticeSound.play("multi_partial")
+                } else {
+                    PracticeSound.play("correct")
+                }
             } else {
                 PracticeSound.play("wrong")
                 await PracticeSound.vibrateWrong()
@@ -1692,7 +1764,11 @@ struct PracticeFlow: View {
             if local == nil {
                 let optionOk = answer.option_verdicts.first(where: { $0.option_id == optionId })?.is_correct == true
                 if optionOk || answer.correct {
-                    PracticeSound.play("correct")
+                    if card.type == PracticeCardTypeMultipleChoice && optionOk && !answer.correct {
+                        PracticeSound.play("multi_partial")
+                    } else {
+                        PracticeSound.play("correct")
+                    }
                 } else {
                     PracticeSound.play("wrong")
                     await PracticeSound.vibrateWrong()
@@ -1817,8 +1893,7 @@ struct PracticeFlow: View {
             selected = Set(answer.selected_option_ids ?? [])
             upsertAnswered(card, selectedIds: answer.selected_option_ids ?? [], correctIds: answer.correct_option_ids)
             syncTop(session, answer: answer)
-            PracticeSound.play("wrong")
-        }
+                    }
         busy = false
     }
 
@@ -2126,36 +2201,38 @@ private struct OptionVerdictMark: View {
     let correct: Bool
     let scale: CGFloat
     var body: some View {
+        let side = 28 * scale
         ZStack {
-            Circle().fill(.white)
+            Circle().fill(correct ? Color(red: 16/255, green: 185/255, blue: 129/255) : Color.white)
+            if !correct {
+                Circle().stroke(Color(red: 239/255, green: 68/255, blue: 68/255), lineWidth: 1.5 * scale)
+            }
             Canvas { context, size in
+                let fg = correct ? Color.white : Color(red: 239/255, green: 68/255, blue: 68/255)
+                let stroke = StrokeStyle(lineWidth: side * 0.08, lineCap: .round, lineJoin: .round)
                 if correct {
-                    let sx = size.width / 10
-                    let sy = size.height / 7
                     var path = Path()
-                    path.move(to: CGPoint(x: 0.583496 * sx, y: 3.79171 * sy))
-                    path.addLine(to: CGPoint(x: 3.2085 * sx, y: 6.41671 * sy))
-                    path.addLine(to: CGPoint(x: 8.4585 * sx, y: 0.583374 * sy))
-                    context.stroke(path, with: .color(Color(red: 16/255, green: 185/255, blue: 129/255)), style: StrokeStyle(lineWidth: 1.16667 * sx, lineCap: .round, lineJoin: .round))
+                    path.move(to: CGPoint(x: size.width * 0.05, y: size.height * 0.55))
+                    path.addLine(to: CGPoint(x: size.width * 0.38, y: size.height * 0.88))
+                    path.addLine(to: CGPoint(x: size.width * 0.95, y: size.height * 0.12))
+                    context.stroke(path, with: .color(fg), style: stroke)
                 } else {
-                    let sx = size.width / 6
-                    let sy = size.height / 6
                     var a = Path()
-                    a.move(to: CGPoint(x: 0.5 * sx, y: 0.5 * sy))
-                    a.addLine(to: CGPoint(x: 5.5 * sx, y: 5.5 * sy))
+                    a.move(to: CGPoint(x: size.width * 0.15, y: size.height * 0.15))
+                    a.addLine(to: CGPoint(x: size.width * 0.85, y: size.height * 0.85))
                     var b = Path()
-                    b.move(to: CGPoint(x: 5.5 * sx, y: 0.5 * sy))
-                    b.addLine(to: CGPoint(x: 0.5 * sx, y: 5.5 * sy))
-                    let style = StrokeStyle(lineWidth: 1 * sx, lineCap: .round, lineJoin: .round)
-                    context.stroke(a, with: .color(Color(red: 239/255, green: 68/255, blue: 68/255)), style: style)
-                    context.stroke(b, with: .color(Color(red: 239/255, green: 68/255, blue: 68/255)), style: style)
+                    b.move(to: CGPoint(x: size.width * 0.85, y: size.height * 0.15))
+                    b.addLine(to: CGPoint(x: size.width * 0.15, y: size.height * 0.85))
+                    context.stroke(a, with: .color(fg), style: stroke)
+                    context.stroke(b, with: .color(fg), style: stroke)
                 }
             }
-            .frame(width: (correct ? 14 : 12) * scale, height: (correct ? 14 : 12) * scale)
+            .frame(width: side * (correct ? 0.45 : 0.42), height: side * (correct ? 0.45 : 0.42))
         }
-        .frame(width: 28 * scale, height: 28 * scale)
+        .frame(width: side, height: side)
     }
 }
+
 
 struct PracticeLoadingCover: View {
     let onLeave: () -> Void

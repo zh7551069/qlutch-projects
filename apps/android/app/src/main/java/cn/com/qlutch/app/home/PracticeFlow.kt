@@ -36,6 +36,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -360,6 +362,7 @@ internal fun PracticeFlow(
                         yellowHearts = yellowHearts,
                         blueHearts = blueHearts,
                         coins = coinsChip, xpTotal = xpTotalChip,
+                        combo = live.combo.toInt(),
                         elapsed = elapsed,
                         icons = icons,
                         showOptions = showOptions || browsing,
@@ -442,7 +445,11 @@ internal fun PracticeFlow(
                                     next_step = live.next_step,
                                 )
                                 if (local.optionCorrect) {
-                                    PracticeSound.play(context, "correct")
+                                    if (card.type == "multiple_choice" && !local.cardComplete) {
+                                        PracticeSound.play(context, "multi_partial")
+                                    } else {
+                                        PracticeSound.play(context, "correct")
+                                    }
                                 } else {
                                     PracticeSound.play(context, "wrong")
                                     PracticeSound.vibrateWrong(context)
@@ -486,7 +493,11 @@ internal fun PracticeFlow(
                                 if (local == null) {
                                     val optionOk = answer.option_verdicts.firstOrNull { it.option_id == id }?.is_correct == true
                                     if (optionOk || answer.correct) {
-                                        PracticeSound.play(context, "correct")
+                                        if (card.type == "multiple_choice" && optionOk && !answer.correct) {
+                                            PracticeSound.play(context, "multi_partial")
+                                        } else {
+                                            PracticeSound.play(context, "correct")
+                                        }
                                     } else {
                                         PracticeSound.play(context, "wrong")
                                         PracticeSound.vibrateWrong(context)
@@ -745,8 +756,7 @@ internal fun PracticeFlow(
                                     nodeTitle,
                                 )
                                 syncTopBar(live, answer)
-                                PracticeSound.play(context, "wrong")
-                            }
+                                                            }
                         },
                         onSolution = {
                             if (browsing) return@QuestionPage
@@ -1104,23 +1114,27 @@ private fun PracticeQuestionCoverFace(
         verticalArrangement = Arrangement.spacedBy(if (hinted) d(4f) else d(12f)),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-            val badge = when {
-                snap.browsing -> "翻看"
-                !snap.showOptions -> "阅题"
-                snap.judged?.card_id == card.card_id && snap.judged.correct == false -> "重做"
-                else -> "新题"
-            }
-            Text(badge, color = greenNew, fontFamily = semi, fontSize = spx(13f))
-            Spacer(Modifier.weight(1f))
-            Text(
-                typeLabel.orEmpty(),
-                color = brand,
-                fontFamily = semi,
-                fontSize = spx(12f),
-                modifier = Modifier.clip(RoundedCornerShape(d(10f))).background(brandSoft).padding(horizontal = d(8f), vertical = d(4f)),
+            val learning = PracticeRules.cardLearningState(
+                browsing = snap.browsing,
+                showOptions = snap.showOptions,
+                needsRecall = card.needs_recall == true,
+                judgedWrong = snap.judged?.card_id == card.card_id && snap.judged.correct == false,
             )
+            val learningIcon = when (learning.iconName) {
+                "GraduationCap" -> PhosphorIcon.GraduationCap
+                "ArrowsCounterClockwise" -> PhosphorIcon.ArrowsCounterClockwise
+                "Trophy" -> PhosphorIcon.Trophy
+                "ClockCounterClockwise" -> PhosphorIcon.ClockCounterClockwise
+                else -> PhosphorIcon.Plant
+            }
+            val learningColor = Color(learning.colorArgb)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(6f))) {
+                Canvas(Modifier.size(d(16f))) { drawPhosphor(learningIcon, learningColor) }
+                Text(learning.label, color = learningColor, fontFamily = semi, fontSize = spx(13f))
+            }
+            Spacer(Modifier.weight(1f))
+            Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.DotsThreeVertical, ink) }
         }
-        Text(snap.trail, color = muted, fontFamily = regular, fontSize = spx(13f))
         Text(PracticeRules.displayStem(card.stem, snap.pointTitle), color = ink, fontFamily = semi, fontSize = spx(20f))
         if (!snap.hint.isNullOrBlank()) Text(snap.hint, color = muted, fontFamily = regular, fontSize = spx(14f))
         if (!snap.showOptions && !snap.browsing) {
@@ -1210,6 +1224,7 @@ private fun QuestionPage(
     blueHearts: Int,
     coins: Int,
     xpTotal: Int,
+    combo: Int,
     elapsed: Long,
     icons: PracticeIcons,
     showOptions: Boolean,
@@ -1268,13 +1283,22 @@ val typeLabel = when {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().height(d(48f)), contentAlignment = Alignment.Center) {
                 CircleButton(onClose, close = true, size = d(36f), modifier = Modifier.align(Alignment.CenterStart).padding(start = d(16f)))
-                // 页头中间：知识包主题色卡 + 知识包主标题 + 下拉箭头（附件1）。箭头暂无交互口径，只展示。
+                // 页头中间：题型徽章（卡包主题色）+ 知识包主标题 + 下拉箭头（附件1）。箭头暂无交互口径，只展示。
                 Row(
                     Modifier.align(Alignment.Center).padding(horizontal = d(64f)),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(d(6f)),
                 ) {
-                    Box(Modifier.size(d(16f)).clip(RoundedCornerShape(d(4f))).background(themeColor))
+                    Text(
+                        typeLabel,
+                        color = Color.White,
+                        fontFamily = semi,
+                        fontSize = spx(11f),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(d(6f)))
+                            .background(themeColor)
+                            .padding(horizontal = d(8f), vertical = d(3f)),
+                    )
                     Text(
                         packTitle.ifBlank { PracticeRules.DISPLAY },
                         color = ink,
@@ -1317,6 +1341,20 @@ val typeLabel = when {
                 if (blueHearts > 0) TopStat(icons.blueHeart, blueHearts.toString(), d(22f), spx(16f))
                 if (yellowHearts > 0) TopStat(icons.yellowHeart, yellowHearts.toString(), d(22f), spx(16f))
                 Spacer(Modifier.weight(1f))
+                val mul = PublicRewardCardFactory.comboMultiplierLabel(combo)
+                if (mul != null) {
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xFFFFF1E8))
+                            .padding(horizontal = d(8f), vertical = d(4f)),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(d(4f)),
+                    ) {
+                        Canvas(Modifier.size(d(14f))) { drawPhosphor(PhosphorIcon.Target, Color(0xFFFF6B35)) }
+                        Text(mul, color = Color(0xFFFF6B35), fontFamily = semi, fontSize = spx(13f))
+                    }
+                }
                 TopStat(icons.coin, coins.toString(), d(22f), spx(16f))
                 TopStat(icons.xp, xpTotal.toString(), d(22f), spx(16f))
             }
@@ -1368,23 +1406,58 @@ val typeLabel = when {
                     verticalArrangement = Arrangement.spacedBy(if (hinted) d(4f) else d(12f)),
                 ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-                    val badge = when {
-                        browsing -> "翻看"
-                        !showOptions -> "阅题"
-                        card.card_id.let { id -> judged?.card_id == id && judged?.correct == false } -> "重做"
-                        else -> "新题"
-                    }
-                    Text(badge, color = greenNew, fontFamily = semi, fontSize = spx(13f))
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        typeLabel,
-                        color = brand,
-                        fontFamily = semi,
-                        fontSize = spx(12f),
-                        modifier = Modifier.clip(RoundedCornerShape(d(10f))).background(brandSoft).padding(horizontal = d(8f), vertical = d(4f)),
+                    val learning = PracticeRules.cardLearningState(
+                        browsing = browsing,
+                        showOptions = showOptions,
+                        needsRecall = card.needs_recall == true,
+                        judgedWrong = card.card_id.let { id -> judged?.card_id == id && judged?.correct == false },
                     )
+                    val learningIcon = when (learning.iconName) {
+                        "GraduationCap" -> PhosphorIcon.GraduationCap
+                        "ArrowsCounterClockwise" -> PhosphorIcon.ArrowsCounterClockwise
+                        "Trophy" -> PhosphorIcon.Trophy
+                        "ClockCounterClockwise" -> PhosphorIcon.ClockCounterClockwise
+                        else -> PhosphorIcon.Plant
+                    }
+                    val learningColor = Color(learning.colorArgb)
+                    var cardMenuOpen by remember(card.card_id) { mutableStateOf(false) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(6f))) {
+                        Canvas(Modifier.size(d(16f))) { drawPhosphor(learningIcon, learningColor) }
+                        Text(learning.label, color = learningColor, fontFamily = semi, fontSize = spx(13f))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Box {
+                        Box(
+                            Modifier
+                                .size(d(28f))
+                                .clip(CircleShape)
+                                .clickable { cardMenuOpen = true },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.DotsThreeVertical, ink) }
+                        }
+                        DropdownMenu(
+                            expanded = cardMenuOpen,
+                            onDismissRequest = { cardMenuOpen = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Star card") },
+                                onClick = { cardMenuOpen = false },
+                                trailingIcon = { Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.Star, ink) } },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Edit card") },
+                                onClick = { cardMenuOpen = false },
+                                trailingIcon = { Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.PencilSimple, ink) } },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Delete card") },
+                                onClick = { cardMenuOpen = false },
+                                trailingIcon = { Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.Trash, ink) } },
+                            )
+                        }
+                    }
                 }
-                Text(trail, color = muted, fontFamily = regular, fontSize = spx(13f))
                 Text(PracticeRules.displayStem(card.stem, pointTitle), color = ink, fontFamily = semi, fontSize = spx(20f))
                 if (!hint.isNullOrBlank()) Text(hint, color = muted, fontFamily = regular, fontSize = spx(14f))
                 if (!showOptions && !browsing) {
@@ -2145,41 +2218,38 @@ private fun PendingRow(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun SoftNav(label: String, enabled: Boolean, scale: Float, modifier: Modifier, leading: Boolean = false, onClick: () -> Unit) {
-    Row(
+    // 附件1：白底浅描边胶囊，仅左右切换图标，无中文。
+    Box(
         modifier
-            .height((52f * scale).dp)
+            .height((44f * scale).dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(if (enabled) Color(0xFFEFEBFF) else Color(0xFFEFEBFF).copy(alpha = 0.5f))
+            .background(Color.White)
+            .border((1f * scale).dp, Color(0xFFE6E8F0), RoundedCornerShape(999.dp))
             .clickable(enabled = enabled, onClick = onClick),
-        horizontalArrangement = Arrangement.spacedBy((6f * scale).dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        if (leading) {
-            PublicIconMark(PublicIcon.Back, Modifier.size((16f * scale).dp), if (enabled) brand else muted)
+        val tint = if (enabled) ink else muted.copy(alpha = 0.45f)
+        Canvas(Modifier.size((18f * scale).dp)) {
+            drawPhosphor(if (leading) PhosphorIcon.CaretLeft else PhosphorIcon.CaretRight, tint)
         }
-        Text(label, color = if (enabled) brand else muted, fontFamily = semi, fontSize = (16f * scale).sp)
     }
 }
 
 @Composable
 private fun OutlineNav(label: String, enabled: Boolean, scale: Float, modifier: Modifier, trailing: Boolean = false, onClick: () -> Unit) {
-    Row(
+    // 附件1：右侧切换用 Play 三角图标。
+    Box(
         modifier
-            .height((52f * scale).dp)
+            .height((44f * scale).dp)
             .clip(RoundedCornerShape(999.dp))
-            .border((1.5f * scale).dp, if (enabled) brand else muted.copy(alpha = 0.4f), RoundedCornerShape(999.dp))
             .background(Color.White)
+            .border((1f * scale).dp, Color(0xFFE6E8F0), RoundedCornerShape(999.dp))
             .clickable(enabled = enabled, onClick = onClick),
-        horizontalArrangement = Arrangement.spacedBy((6f * scale).dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (enabled) brand else muted, fontFamily = semi, fontSize = (16f * scale).sp)
-        if (trailing) {
-            PublicIconMark(
-                PublicIcon.Back,
-                Modifier.size((16f * scale).dp).graphicsLayer { rotationZ = 180f },
-                if (enabled) brand else muted,
-            )
+        val tint = if (enabled) ink else muted.copy(alpha = 0.45f)
+        Canvas(Modifier.size((18f * scale).dp)) {
+            drawPhosphor(if (trailing) PhosphorIcon.Play else PhosphorIcon.CaretRight, tint)
         }
     }
 }
@@ -2381,32 +2451,33 @@ private fun RecallThinkMark(size: androidx.compose.ui.unit.Dp) {
 
 @Composable
 private fun OptionVerdictMark(correct: Boolean, size: androidx.compose.ui.unit.Dp) {
-    Box(Modifier.size(size).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(size * (if (correct) 14f / 28f else 12f / 28f))) {
-            val strokeW = if (correct) 1.16667f else 1f
+    // 对稿：单选·仅答对绿 = 绿底白勾；单选·仅答错红 = 白底红叉。
+    val bg = if (correct) Color(0xFF10B981) else Color.White
+    val fg = if (correct) Color.White else Color(0xFFEF4444)
+    Box(
+        Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(bg)
+            .then(if (!correct) Modifier.border((1.5f).dp, Color(0xFFEF4444), CircleShape) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(size * (if (correct) 0.45f else 0.42f))) {
+            val strokeW = size.toPx() * 0.08f
             if (correct) {
-                val sx = this.size.width / 10f
-                val sy = this.size.height / 7f
+                val w = this.size.width
+                val h = this.size.height
                 val path = Path().apply {
-                    moveTo(0.583496f * sx, 3.79171f * sy)
-                    lineTo(3.2085f * sx, 6.41671f * sy)
-                    lineTo(8.4585f * sx, 0.583374f * sy)
+                    moveTo(0.05f * w, 0.55f * h)
+                    lineTo(0.38f * w, 0.88f * h)
+                    lineTo(0.95f * w, 0.12f * h)
                 }
-                drawPath(path, Color(0xFF10B981), style = Stroke(width = strokeW * sx, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(path, fg, style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round))
             } else {
-                val sx = this.size.width / 6f
-                val sy = this.size.height / 6f
-                val a = Path().apply {
-                    moveTo(0.5f * sx, 0.5f * sy)
-                    lineTo(5.5f * sx, 5.5f * sy)
-                }
-                val b = Path().apply {
-                    moveTo(5.5f * sx, 0.5f * sy)
-                    lineTo(0.5f * sx, 5.5f * sy)
-                }
-                val stroke = Stroke(width = strokeW * sx, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                drawPath(a, Color(0xFFEF4444), style = stroke)
-                drawPath(b, Color(0xFFEF4444), style = stroke)
+                val w = this.size.width
+                val h = this.size.height
+                drawLine(fg, Offset(0.15f * w, 0.15f * h), Offset(0.85f * w, 0.85f * h), strokeWidth = strokeW, cap = StrokeCap.Round)
+                drawLine(fg, Offset(0.85f * w, 0.15f * h), Offset(0.15f * w, 0.85f * h), strokeWidth = strokeW, cap = StrokeCap.Round)
             }
         }
     }
