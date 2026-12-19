@@ -72,4 +72,23 @@ class AiChatLogicTest {
         state = AiChatLogic.onRetry(state)
         assertEquals(AiChatLogic.Phase.ThinkingFirst, state.phase)
     }
+
+
+    @Test
+    fun failedKeepsLandingAndAppendsRetryCard() {
+        var state = AiChatLogic.afterFirstThought(AiChatLogic.State(), "材料A", packId = "p", firstMaterialId = "m")
+        assertTrue(state.landingPinned)
+        state = AiChatLogic.onFailed(state)
+        assertTrue(AiChatLogic.showLandingBlock(state))
+        assertEquals(1, state.retryCards.size)
+        assertTrue(state.retryCards.single().enabled)
+        state = AiChatLogic.onRetry(state)
+        assertEquals(1, state.retryCards.size)
+        assertFalse(state.retryCards.single().enabled)
+        assertEquals(AiChatLogic.Phase.GeneratingCards, state.phase)
+        state = AiChatLogic.onFailed(state)
+        assertEquals(2, state.retryCards.size)
+        assertFalse(state.retryCards[0].enabled)
+        assertTrue(state.retryCards[1].enabled)
+    }
 }

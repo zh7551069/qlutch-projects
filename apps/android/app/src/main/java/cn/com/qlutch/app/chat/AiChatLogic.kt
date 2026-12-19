@@ -25,6 +25,11 @@ internal object AiChatLogic {
         val thinking: Boolean = false,
     )
 
+    data class RetryCard(
+        val id: String,
+        val enabled: Boolean,
+    )
+
     data class GearSettings(
         val targetCardsOn: Boolean = false,
         val targetCards: String = "",
@@ -45,6 +50,10 @@ internal object AiChatLogic {
         val latestCardTitle: String = "",
         val bubbles: List<ChatBubble> = emptyList(),
         val gear: GearSettings = GearSettings(),
+        /** Once landing content appears, keep it in the message list across later phases. */
+        val landingPinned: Boolean = false,
+        /** Retry cards stay in the list; only the latest enabled card is tappable. */
+        val retryCards: List<RetryCard> = emptyList(),
     )
 
     fun primaryLabel(mode: LearningMode): String? = when (mode) {
@@ -76,6 +85,7 @@ internal object AiChatLogic {
     ): State =
         state.copy(
             phase = Phase.Landing,
+            landingPinned = true,
             packName = packName.ifBlank { state.packName },
             packId = packId.ifBlank { state.packId },
             firstMaterialId = firstMaterialId.ifBlank { state.firstMaterialId },
@@ -91,6 +101,7 @@ internal object AiChatLogic {
     fun onSaved(state: State, jobId: String, packId: String, firstMaterialId: String = state.firstMaterialId): State =
         state.copy(
             phase = Phase.GeneratingCards,
+            landingPinned = true,
             jobId = jobId,
             packId = packId,
             firstMaterialId = firstMaterialId.ifBlank { state.firstMaterialId },
@@ -105,9 +116,17 @@ internal object AiChatLogic {
 
     fun isCardsComplete(message: String?): Boolean = parseProgress(message).third
 
-    fun onMapReady(state: State): State = state.copy(phase = Phase.MapReady)
+    fun onMapReady(state: State): State = state.copy(phase = Phase.MapReady, landingPinned = true)
 
-    fun onFailed(state: State): State = state.copy(phase = Phase.Failed)
+    fun onFailed(state: State): State {
+        val disabled = state.retryCards.map { it.copy(enabled = false) }
+        val nextId = "retry_" + (state.retryCards.size + 1)
+        return state.copy(
+            phase = Phase.Failed,
+            landingPinned = true,
+            retryCards = disabled + RetryCard(id = nextId, enabled = true),
+        )
+    }
 
     /** True when a pack/job already exists so retry should re-run import, not createPack. */
     fun canRetryExistingJob(state: State): Boolean =
@@ -117,13 +136,30 @@ internal object AiChatLogic {
      * Retry after generation/map failure.
      * Existing pack+material → GeneratingCards (caller re-imports).
      * Otherwise → ThinkingFirst so the host re-runs title recognition.
+     * Previous retry cards stay in the list but all become disabled/grey.
      */
-    fun onRetry(state: State): State =
-        if (canRetryExistingJob(state)) {
-            state.copy(phase = Phase.GeneratingCards, jobId = "", generatedCount = 0, latestCardTitle = "")
+    fun onRetry(state: State): State {
+        val disabled = state.retryCards.map { it.copy(enabled = false) }
+        return if (canRetryExistingJob(state)) {
+            state.copy(
+                phase = Phase.GeneratingCards,
+                jobId = "",
+                generatedCount = 0,
+                latestCardTitle = "",
+                landingPinned = true,
+                retryCards = disabled,
+            )
         } else {
-            state.copy(phase = Phase.ThinkingFirst, jobId = "", generatedCount = 0, latestCardTitle = "")
+            state.copy(
+                phase = Phase.ThinkingFirst,
+                jobId = "",
+                generatedCount = 0,
+                latestCardTitle = "",
+                landingPinned = true,
+                retryCards = disabled,
+            )
         }
+    }
 
     fun shareNote(packName: String): String {
         val name = packName.trim().ifBlank { "这份材料" }
@@ -132,4 +168,9 @@ internal object AiChatLogic {
 
     fun notesOrStepToast(mode: LearningMode): Boolean =
         mode == LearningMode.Notes || mode == LearningMode.StepByStep
+
+    fun showLandingBlock(state: State): Boolean =
+        state.landingPinned || state.phase == Phase.Landing || state.phase == Phase.SaveSheet
+
+    fun landingInteractive(state: State): Boolean = state.phase == Phase.Landing
 }

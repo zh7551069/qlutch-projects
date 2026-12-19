@@ -10,6 +10,11 @@ struct AiChatBubble: Identifiable {
     var thinking: Bool = false
 }
 
+struct AiChatRetryCard: Identifiable, Equatable {
+    let id: String
+    var enabled: Bool
+}
+
 struct AiChatGearSettings {
     var targetCardsOn: Bool = false
     var targetCards: String = ""
@@ -31,6 +36,8 @@ struct AiChatState {
     var bubbles: [AiChatBubble] = []
     var composerThinking: Bool = false
     var gear: AiChatGearSettings = AiChatGearSettings()
+    var landingPinned: Bool = false
+    var retryCards: [AiChatRetryCard] = []
 }
 
 enum AiChatLogic {
@@ -69,6 +76,7 @@ enum AiChatLogic {
     static func afterFirstThought(_ state: AiChatState, packName: String, packId: String = "", firstMaterialId: String = "") -> AiChatState {
         var next = state
         next.phase = .landing
+        next.landingPinned = true
         if !packName.isEmpty { next.packName = packName }
         if !packId.isEmpty { next.packId = packId }
         if !firstMaterialId.isEmpty { next.firstMaterialId = firstMaterialId }
@@ -91,6 +99,7 @@ enum AiChatLogic {
     static func onSaved(_ state: AiChatState, jobId: String, packId: String, firstMaterialId: String = "") -> AiChatState {
         var next = state
         next.phase = .generatingCards
+        next.landingPinned = true
         next.jobId = jobId
         next.packId = packId
         if !firstMaterialId.isEmpty { next.firstMaterialId = firstMaterialId }
@@ -112,12 +121,17 @@ enum AiChatLogic {
     static func onMapReady(_ state: AiChatState) -> AiChatState {
         var next = state
         next.phase = .mapReady
+        next.landingPinned = true
         return next
     }
 
     static func onFailed(_ state: AiChatState) -> AiChatState {
         var next = state
         next.phase = .failed
+        next.landingPinned = true
+        next.retryCards = next.retryCards.map { AiChatRetryCard(id: $0.id, enabled: false) }
+        let nextId = "retry_\(next.retryCards.count + 1)"
+        next.retryCards.append(AiChatRetryCard(id: nextId, enabled: true))
         return next
     }
 
@@ -127,24 +141,25 @@ enum AiChatLogic {
 
     static func onRetry(_ state: AiChatState) -> AiChatState {
         var next = state
-        if canRetryExistingJob(state) {
+        next.retryCards = next.retryCards.map { AiChatRetryCard(id: $0.id, enabled: false) }
+        next.landingPinned = true
+        next.jobId = ""
+        next.generatedCount = 0
+        next.latestCardTitle = ""
+        if canRetryExistingJob(next) {
             next.phase = .generatingCards
-            next.jobId = ""
-            next.generatedCount = 0
-            next.latestCardTitle = ""
         } else {
             next.phase = .thinkingFirst
-            next.jobId = ""
-            next.generatedCount = 0
-            next.latestCardTitle = ""
         }
         return next
     }
 
-    static func shareNote(_ packName: String) -> String {
-        let name = packName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let label = name.isEmpty ? "这份材料" : name
-        return "看起来你分享了关于 \(label) 的幻灯片！"
+    static func showLandingBlock(_ state: AiChatState) -> Bool {
+        state.landingPinned || state.phase == .landing || state.phase == .saveSheet
+    }
+
+    static func landingInteractive(_ state: AiChatState) -> Bool {
+        state.phase == .landing
     }
 
     static func notesOrStepToast(_ mode: AiChatMode) -> Bool {
