@@ -252,10 +252,14 @@ func questionMessages(version string, limit int, user string) []chatMessage {
 }
 
 func mapInstruction(version string) string {
+	shape := "对象形状：{\"catalogs\":[{\"title\":\"\",\"chapters\":[{\"title\":\"\",\"points\":[{\"title\":\"\"}]}]}]}。"
 	if body, ok := lookupScenePrompt(SceneS01); ok {
-		return body
+		if strings.Contains(body, "catalogs") {
+			return body
+		}
+		return strings.TrimSpace(body) + " " + shape + "标题保持简短。"
 	}
-	return "模板 " + version + "。只根据这一次给出的单个片段输出 JSON，不要输出其它文字。对象形状：{\"catalogs\":[{\"title\":\"\",\"chapters\":[{\"title\":\"\",\"points\":[{\"title\":\"\"}]}]}]}。标题保持简短。"
+	return "模板 " + version + "。只根据这一次给出的单个片段输出 JSON，不要输出其它文字。" + shape + "标题保持简短。"
 }
 
 func questionInstruction(version string, limit int) string {

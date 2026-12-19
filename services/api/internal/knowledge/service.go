@@ -604,7 +604,7 @@ func (s *Service) RecognizeTitle(ctx context.Context, accessToken string, raw []
 		return Result{Err: fromIdentity(authErr)}
 	}
 	var body recognizeTitleBody
-	if err := decodeObject(raw, &body); err != nil {
+	if err := decodeObjectWithLimit(raw, &body, maxRecognizeTitleBodyBytes); err != nil {
 		return Result{Err: err}
 	}
 	if s.runtime == nil {

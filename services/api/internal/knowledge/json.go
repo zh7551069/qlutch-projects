@@ -10,7 +10,11 @@ import (
 )
 
 func decodeObject(raw []byte, dest any) *Error {
-	if len(raw) > maxBodyBytes {
+	return decodeObjectWithLimit(raw, dest, maxBodyBytes)
+}
+
+func decodeObjectWithLimit(raw []byte, dest any, limit int) *Error {
+	if len(raw) > limit {
 		return codeErr("VALIDATION_MISSING_FIELD")
 	}
 	dec := json.NewDecoder(strings.NewReader(string(raw)))
