@@ -529,7 +529,7 @@ internal fun PackPage(
         }
         val opened = openedSession
         if (practice && opened != null) {
-            PracticeFlow(accessToken, packId, snap.nodes, opened, onLeave = {
+            PracticeFlow(accessToken, packId, snap.nodes, opened, packTitle = snap.title, packCardCount = snap.cards.size, onLeave = {
                 practice = false
                 openedSession = null
                 scope.launch {

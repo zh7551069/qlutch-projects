@@ -425,11 +425,17 @@ struct PracticeFlow: View {
     let onLeave: () -> Void
 
     // t599u：开局请求在知识包页完成，成功后把已拿到的 session 传进来；这里不再 POST 开局，直接进答题。
-    init(accessToken: String, packId: String, nodes: [PackNodeView], opened: PracticeSession, onLeave: @escaping () -> Void) {
+    let packTitle: String
+    let packCardCount: Int
+
+    // t599u：开局请求在知识包页完成，成功后把已拿到的 session 传进来；这里不再 POST 开局，直接进答题。
+    init(accessToken: String, packId: String, nodes: [PackNodeView], opened: PracticeSession, packTitle: String = "", packCardCount: Int = 0, onLeave: @escaping () -> Void) {
         self.accessToken = accessToken
         self.packId = packId
         self.nodes = nodes
         self.onLeave = onLeave
+        self.packTitle = packTitle
+        self.packCardCount = packCardCount
         self._progressAnswered = State(initialValue: opened.answered_count)
         let idx = max(0, opened.cards.firstIndex { $0.card_id == opened.current_card_id } ?? 0)
         var wrong: Set<String> = []
@@ -493,6 +499,28 @@ struct PracticeFlow: View {
     @State private var askingFollow = false
     @State private var hiddenTurns = -1
     @State private var focusOpen = false
+    @State private var settingsOpen = false
+    @State private var quizStyle = 1
+    @State private var hideOptionsInitially = true
+    @State private var lightningRounds = false
+    @State private var spellingAllowed = true
+    /// 知识包主题色：详情接口不带 color，取已有目录接口 catalog 里该包的 color；取不到用服务端默认 #6C5CE7。
+    @State private var packThemeHex = ""
+    private var packTheme: Color { ShellRules.barColor(packThemeHex.isEmpty ? "#6C5CE7" : packThemeHex) }
+
+    private func loadPackTheme() async {
+        let lists = [
+            await ShellRemote.mine(bearer: accessToken).value,
+            await ShellRemote.official(bearer: accessToken).value,
+            await ShellRemote.publicCatalog(bearer: accessToken, levelId: "", subjectId: "", schoolId: "").value,
+        ]
+        for list in lists {
+            if let hit = list?.first(where: { $0.pack_id == packId }), !hit.color.isEmpty {
+                packThemeHex = hit.color
+                return
+            }
+        }
+    }
     @State private var hintShopOpen = false
     @State private var rewardOpen = false
     @State private var rewardSpec: PublicRewardCardSpec? = nil
@@ -540,13 +568,14 @@ struct PracticeFlow: View {
             ZStack(alignment: .top) {
                 (phase == .loading ? Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255) : Color(red: 246 / 255, green: 248 / 255, blue: 1)).ignoresSafeArea()
                 switch phase {
-                case .loading: loadingPage(scale: scale, screenHeight: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
+                case .loading: loadingPage(scale: scale, screenWidth: geo.size.width)
                 case .failed: failedPage
                 case .question: questionPage(scale: scale)
                 case .result: resultPage(scale: scale)
                 case .solution: solutionPage(scale: scale)
                 }
                 if focusOpen { focusSheet }
+                if settingsOpen { quizSettingsSheet }
                 if hintShopOpen { hintShopSheet }
                 if motion == .success && phase == .result {
                     PracticeMotionOverlay(kind: .success, fullBleed: true, holdLastFrame: true, startAtEnd: successHeld) {
@@ -568,6 +597,7 @@ struct PracticeFlow: View {
             icons = await Task.detached(priority: .userInitiated) { PracticeIconBag.load() }.value
             await boot()
             await loadWallet()
+            await loadPackTheme()
         }
         .task(id: phase) { await animate() }
         .task(id: "\(phase)-\(ticking)") { await tickElapsed() }
@@ -634,18 +664,19 @@ struct PracticeFlow: View {
         }
     }
 
-    private func loadingPage(scale: CGFloat, screenHeight: CGFloat) -> some View {
+    private func loadingPage(scale: CGFloat, screenWidth: CGFloat) -> some View {
         VStack {
             HStack { back; Spacer() }
             Spacer()
+            // 看书 GIF 宽占屏宽 1/2，高按 540:960 自适应；动画与下方「加载中」作为一组居中。
+            ReadingLoadingGifView()
+                .frame(width: screenWidth * 0.5, height: screenWidth * 0.5 * (960.0 / 540.0))
             HStack(spacing: 4) {
                 ForEach(Array(PracticeRules.loading.enumerated()), id: \.offset) { index, char in
                     Text(String(char)).font(qlutchFont("NotoSansSC-SemiBold", index == glyph ? 28 * scale * 1.28 : 28 * scale))
                 }
             }
-            ReadingLoadingGifView()
-                .frame(width: (540.0 / 960.0) * screenHeight * 0.24, height: screenHeight * 0.24)
-                .padding(.top, 28 * scale)
+            .padding(.top, 28 * scale)
             Spacer()
         }.padding(16)
     }
@@ -773,16 +804,33 @@ struct PracticeFlow: View {
             let cardOffsetX = (1 - flipProgress) * (cardFlipDir < 0 ? -64 : 64)
             VStack(spacing: (hinted ? 6 : 10) * scale) {
                 ZStack {
-                    HStack { back; Spacer() }
-                    Text(PracticeRules.display).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                    HStack {
+                        back
+                        Spacer()
+                        CircleIconButton(diameter: 36, scale: scale, action: { settingsOpen = true }) {
+                            CircleIconMark(kind: .Settings)
+                        }
+                        .accessibilityLabel("设置")
+                    }
+                    // 页头中间：知识包主题色卡 + 知识包主标题 + 下拉箭头（附件1）。箭头暂无交互口径，只展示。
+                    HStack(spacing: 6 * scale) {
+                        RoundedRectangle(cornerRadius: 4 * scale).fill(packTheme).frame(width: 16 * scale, height: 16 * scale)
+                        Text(packTitle.isEmpty ? PracticeRules.display : packTitle)
+                            .font(qlutchFont("NotoSansSC-SemiBold", 15 * scale))
+                            .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                            .lineLimit(1)
+                        Canvas { context, size in phosphorFill(context, .caretDown, Color(red: 32/255, green: 36/255, blue: 74/255), size) }
+                            .frame(width: 14 * scale, height: 14 * scale)
+                    }
+                    .padding(.horizontal, 64 * scale)
                 }
                 .frame(height: 48 * scale)
-                .padding(.horizontal, 24 * scale)
+                .padding(.horizontal, 16 * scale)
                 HStack(spacing: 10 * scale) {
                     GeometryReader { bar in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color(red: 228/255, green: 232/255, blue: 245/255))
-                            Capsule().fill(Color(red: 108/255, green: 92/255, blue: 231/255))
+                            Capsule().fill(packTheme)
                                 .frame(width: bar.size.width * PracticeRules.progressFraction(answered: progressAnswered, total: session.total_count))
                         }
                     }
@@ -802,6 +850,7 @@ struct PracticeFlow: View {
                     topStat(icons.xp, "\(xpTotal)", scale)
                 }
                 .padding(.horizontal, 24 * scale)
+                // 题卡后方背景：知识包主题色，顶部圆角（附件1）。
                 ScrollView {
                     ZStack(alignment: .top) {
                     if let under = coverUnderCard, flipProgress < 1, !reduceMotion {
@@ -915,6 +964,11 @@ struct PracticeFlow: View {
                     }
                     } // ZStack cover
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(
+                    UnevenRoundedRectangle(topLeadingRadius: 28 * scale, topTrailingRadius: 28 * scale).fill(packTheme)
+                )
+                .padding(.top, 10 * scale)
                 HStack(spacing: 12 * scale) {
                     softNav("上一题", enabled: displayIndex > 0, scale: scale, leading: true) {
                         let idx = displayIndex - 1
@@ -1003,8 +1057,12 @@ struct PracticeFlow: View {
                         if result?.check_in_feedback == true {
                             Text("今日打卡奖励已发放").foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
                         }
-                        ActionButton(type: .Secondary, label: "来一轮艰难模式", scale: scale, heightPx: 48, action: { TopToastCenter.shared.showCapsule("即将开放") })
-                        ActionButton(type: .Secondary, label: "来一轮竞速模式", scale: scale, heightPx: 48, action: { TopToastCenter.shared.showCapsule("即将开放") })
+                        ActionButton(type: .Secondary, label: "来一轮艰难模式", scale: scale, iconSize: 28, heightPx: 48, action: { TopToastCenter.shared.showCapsule("即将开放") }) {
+                            if let img = icons.modeHard { Image(uiImage: img).resizable().scaledToFit() }
+                        }
+                        ActionButton(type: .Secondary, label: "来一轮竞速模式", scale: scale, iconSize: 28, heightPx: 48, action: { TopToastCenter.shared.showCapsule("即将开放") }) {
+                            if let img = icons.modeSpeed { Image(uiImage: img).resizable().scaledToFit() }
+                        }
                     }
                     .padding(18 * scale)
                     .frame(maxWidth: .infinity)
@@ -1034,7 +1092,9 @@ struct PracticeFlow: View {
                 .padding(.horizontal, 24 * scale)
             }
             VStack(spacing: 10 * scale) {
-                ActionButton(type: .Secondary, label: "用这套卡组挑战好友", scale: scale, heightPx: 50, action: { TopToastCenter.shared.showCapsule("即将开放") })
+                ActionButton(type: .Secondary, label: "用这套卡组挑战好友", scale: scale, iconSize: 22, heightPx: 50, action: { TopToastCenter.shared.showCapsule("即将开放") }) {
+                    if let img = icons.modeChallenge { Image(uiImage: img).resizable().scaledToFit() }
+                }
                 ActionButton(type: .Primary, label: PracticeRules.continueTitle, scale: scale, heightPx: 50, action: onLeave)
             }
             .padding(.horizontal, 24 * scale)
@@ -1282,6 +1342,101 @@ struct PracticeFlow: View {
         }
         .background(selected ? Color(red: 236/255, green: 233/255, blue: 255/255) : .white, in: RoundedRectangle(cornerRadius: 16 * scale))
         .overlay(RoundedRectangle(cornerRadius: 16 * scale).stroke(selected ? Color(red: 108/255, green: 92/255, blue: 231/255) : Color(red: 224/255, green: 229/255, blue: 242/255), lineWidth: (selected ? 1.5 : 1) * scale))
+    }
+
+    /// 答题页设置半屏（附件2、附件3）。外壳用公共 PublicSheet；选项与开关目前只在本次打开期间保存，未接后端设置。
+    private var quizSettingsSheet: some View {
+        let groupInk = Color(red: 63/255, green: 74/255, blue: 90/255)
+        let rowInk = Color(red: 31/255, green: 41/255, blue: 55/255)
+        let line = Color(red: 229/255, green: 231/255, blue: 235/255)
+        let ink = Color(red: 32/255, green: 36/255, blue: 74/255)
+        let styles = ["Mixed", "Multiple choice only", "Typing preferred", "Flashcards only"]
+        func radio(_ selected: Bool, _ enabled: Bool) -> some View {
+            ZStack {
+                Circle().strokeBorder(selected ? ink : (enabled ? Color(red: 156/255, green: 163/255, blue: 175/255) : line), lineWidth: 1.5)
+                if selected { Circle().fill(ink).frame(width: 12, height: 12) }
+            }
+            .frame(width: 22, height: 22)
+        }
+        func choiceRow(_ label: String, selected: Bool, enabled: Bool = true, action: @escaping () -> Void) -> some View {
+            Button(action: { if enabled { action() } }) {
+                HStack {
+                    Text(label).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(enabled ? rowInk : Color(red: 182/255, green: 188/255, blue: 198/255))
+                    Spacer()
+                    radio(selected, enabled)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 56)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!enabled)
+        }
+        func toggleRow(_ label: String, on: Binding<Bool>) -> some View {
+            HStack {
+                Text(label).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(rowInk)
+                Spacer()
+                ShellToggle(on: on)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 56)
+        }
+        func groupLabel(_ text: String) -> some View {
+            Text(text).font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(groupInk)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 20).padding(.bottom, 10)
+        }
+        let divider = Rectangle().fill(line).frame(height: 1).padding(.horizontal, 16)
+        return PublicSheet(
+            onDismiss: { settingsOpen = false },
+            onClose: { settingsOpen = false },
+            title: AnyView(Text("Quiz Settings").font(qlutchFont("NotoSansSC-SemiBold", 18)))
+        ) {
+            VStack(spacing: 0) {
+                groupLabel("Preferred question style")
+                VStack(spacing: 0) {
+                    ForEach(Array(styles.enumerated()), id: \.offset) { index, label in
+                        if index > 0 { divider }
+                        choiceRow(label, selected: quizStyle == index) { quizStyle = index }
+                    }
+                }
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(line, lineWidth: 1))
+                groupLabel("Spaced repetition")
+                VStack(spacing: 0) {
+                    choiceRow("All cards (\(packCardCount))", selected: true) {}
+                    divider
+                    choiceRow("Due cards (0)", selected: false, enabled: false) {}
+                }
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(line, lineWidth: 1))
+                groupLabel("Settings")
+                VStack(spacing: 0) {
+                    toggleRow("Hide options initially", on: $hideOptionsInitially)
+                    divider
+                    toggleRow("Lightning rounds", on: $lightningRounds)
+                    divider
+                    toggleRow("Spelling mistakes allowed", on: $spellingAllowed)
+                }
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(line, lineWidth: 1))
+                Button {
+                    settingsOpen = false
+                    ShareFlowCenter.shared.openPackShare(
+                        SharePackRequest(
+                            title: packTitle,
+                            sheets: PackPageLogic.counted(PackPageLogic.cards, packCardCount),
+                            packId: packId
+                        )
+                    )
+                } label: {
+                    HStack(spacing: 8) {
+                        Canvas { context, size in phosphorFill(context, .uploadSimple, ink, size) }.frame(width: 20, height: 20)
+                        Text("Share quiz").font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(rowInk)
+                    }
+                    .frame(maxWidth: .infinity).frame(height: 52)
+                    .overlay(Capsule().stroke(line, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 16)
+            }
+            .padding(.bottom, 8)
+        }
     }
 
     private var focusSheet: some View {
@@ -1843,6 +1998,9 @@ private struct PracticeIconBag {
     var fox: UIImage?
     var coin: UIImage?
     var xp: UIImage?
+    var modeHard: UIImage?
+    var modeSpeed: UIImage?
+    var modeChallenge: UIImage?
 
     static func load() -> PracticeIconBag {
         func one(_ name: String) -> UIImage? {
@@ -1853,7 +2011,8 @@ private struct PracticeIconBag {
         return PracticeIconBag(
             key: one("key"), redHeart: one("red-heart"), blueHeart: one("blue-heart"), yellowHeart: one("yellow-heart"),
             answer: one("answer"), explain: one("explain"), askFriend: one("ask-friend"), fox: one("fox"),
-            coin: one("coin-clean"), xp: one("xp-badge")
+            coin: one("coin-clean"), xp: one("xp-badge"),
+            modeHard: one("mode-hard"), modeSpeed: one("mode-speed"), modeChallenge: one("mode-challenge")
         )
     }
 }
@@ -2005,7 +2164,6 @@ struct PracticeLoadingCover: View {
     var body: some View {
         GeometryReader { geo in
             let scale = min(geo.size.width, 430) / 390
-            let screenHeight = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
             ZStack {
                 Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255).ignoresSafeArea()
                 VStack {
@@ -2017,14 +2175,15 @@ struct PracticeLoadingCover: View {
                         Spacer()
                     }
                     Spacer()
+                    // 看书 GIF 宽占屏宽 1/2，高按 540:960 自适应；动画与下方「加载中」作为一组居中。
+                    ReadingLoadingGifView()
+                        .frame(width: geo.size.width * 0.5, height: geo.size.width * 0.5 * (960.0 / 540.0))
                     HStack(spacing: 4) {
                         ForEach(Array(PracticeRules.loading.enumerated()), id: \.offset) { index, char in
                             Text(String(char)).font(qlutchFont("NotoSansSC-SemiBold", index == glyph ? 28 * scale * 1.28 : 28 * scale))
                         }
                     }
-                    ReadingLoadingGifView()
-                        .frame(width: (540.0 / 960.0) * screenHeight * 0.24, height: screenHeight * 0.24)
-                        .padding(.top, 28 * scale)
+                    .padding(.top, 28 * scale)
                     Spacer()
                 }
                 .padding(16)

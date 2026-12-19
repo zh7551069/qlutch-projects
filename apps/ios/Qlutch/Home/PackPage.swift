@@ -285,7 +285,7 @@ struct PackPage: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 if practice, let opened = openedSession {
-                    PracticeFlow(accessToken: accessToken, packId: packId, nodes: snap.nodes, opened: opened, onLeave: {
+                    PracticeFlow(accessToken: accessToken, packId: packId, nodes: snap.nodes, opened: opened, packTitle: snap.title, packCardCount: snap.cards.count, onLeave: {
                         practice = false
                         openedSession = nil
                         Task {
