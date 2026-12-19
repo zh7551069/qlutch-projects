@@ -52,6 +52,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -410,12 +413,7 @@ internal fun AiChatScreen(
                             )
                         }
                         if (state.packName.isNotBlank()) {
-                            Text(
-                                AiChatLogic.shareNote(state.packName),
-                                color = NoteMuted,
-                                fontSize = (13f * scale).sp,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                            ShareNoteRow(state.packName, scale)
                         }
                     }
                     AiChatLogic.Phase.SaveSheet -> Unit
@@ -445,12 +443,7 @@ internal fun AiChatScreen(
                             enabled = false,
                         ) {}
                         if (state.packName.isNotBlank()) {
-                            Text(
-                                AiChatLogic.shareNote(state.packName),
-                                color = NoteMuted,
-                                fontSize = (13f * scale).sp,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                            ShareNoteRow(state.packName, scale)
                         }
                         AiChatAvatarHeader(thinking = false)
                         Text(
@@ -474,7 +467,7 @@ internal fun AiChatScreen(
                                 .padding(horizontal = 14.dp, vertical = 18.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text("已生成 " + state.generatedCount + " 张题卡", color = Ink, fontSize = 15.sp)
+                            Text("已生成 " + state.generatedCount + " 张题卡", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             if (state.latestCardTitle.isNotBlank()) {
                                 Text(state.latestCardTitle, color = Muted, fontSize = 13.sp)
                             }
@@ -605,41 +598,46 @@ internal fun AiChatScreen(
         }
 
         if (state.phase == AiChatLogic.Phase.SaveSheet) {
+            // Bridge「保存题卡到知识包」：头部一行，左 40 关闭、中间魔杖 + 标题、右 40 设置；底部只留通栏「保存」。
+            // 不传 title / onClose，公共 PublicSheet 不画默认头（默认关闭在右侧），头部在内容里自己画。
             PublicSheet(
                 onDismiss = { state = AiChatLogic.onCancelSave(state) },
-                onClose = { state = AiChatLogic.onCancelSave(state) },
-                title = {
-                    Text("保存题卡到", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                },
                 footer = {
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        ActionButton(
-                            type = ActionButtonType.Primary,
-                            label = if (saving) "保存中…" else "保存",
-                            onClick = { runSave() },
-                            enabled = !saving,
-                            loading = saving,
-                            scale = scale,
-                            widthPx = null,
-                            modifier = Modifier.weight(1f),
-                        )
-                        CircleIconButton(onClick = { showGear = true }, scale = scale) {
-                            PublicIconMark(PublicIcon.Settings, Modifier.fillMaxSize(), PublicTone.ink)
-                        }
-                    }
+                    ActionButton(
+                        type = ActionButtonType.Primary,
+                        label = if (saving) "保存中…" else "保存",
+                        onClick = { runSave() },
+                        enabled = !saving,
+                        loading = saving,
+                        scale = scale,
+                        widthPx = null,
+                        modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                    )
                 },
             ) {
-                Text("新知识包名称", color = Muted, fontSize = 13.sp)
-                Spacer(Modifier.height(8.dp))
-                SaveNameField(
-                    value = state.packName,
-                    onValueChange = { state = state.copy(packName = it) },
-                    onClear = { state = state.copy(packName = "") },
+                SaveSheetHeader(
+                    scale = scale,
+                    onClose = { state = AiChatLogic.onCancelSave(state) },
+                    onSettings = { showGear = true },
                 )
+                Spacer(Modifier.height(14.dp))
+                Column(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        "新知识包名称",
+                        color = Color(0xFF324150),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    SaveNameField(
+                        value = state.packName,
+                        onValueChange = { state = state.copy(packName = it) },
+                        onClear = { state = state.copy(packName = "") },
+                    )
+                }
+                Spacer(Modifier.height(48.dp))
             }
         }
 
@@ -820,20 +818,47 @@ private fun AiChatMoreMenu(scale: Float, onDelete: () -> Unit) {
 }
 
 @Composable
+private fun ShareNoteRow(packName: String, scale: Float) {
+    // Bridge recognition-note：16 文件图标（svgs/1in8idd + k20kr7 + cmmim5）+ 间距 6；文字 15 rgb(15,23,42)，材料名 semibold。
+    val name = packName.trim().ifBlank { "这份材料" }
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy((6f * scale).dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ai_chat_file),
+            contentDescription = null,
+            modifier = Modifier.padding(top = (2f * scale).dp).size((16f * scale).dp),
+        )
+        Text(
+            buildAnnotatedString {
+                append("看起来你分享了关于 ")
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(name) }
+                append(" 的幻灯片！")
+            },
+            color = Ink,
+            fontSize = (15f * scale).sp,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
 private fun SaveNameField(
     value: String,
     onValueChange: (String) -> Unit,
     onClear: () -> Unit,
     placeholder: String = "新知识包名称",
 ) {
+    // Bridge：高 48、圆角 24、底 rgb(250,250,250)、无描边；左 16 右 8；清空钮 24 圆、描边 rgb(15,23,42) 1.5。
     Row(
         Modifier
             .fillMaxWidth()
             .height(48.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color.White)
-            .border(1.dp, CardLine, RoundedCornerShape(12.dp))
-            .padding(horizontal = 12.dp),
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color(0xFFFAFAFA))
+            .padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicTextField(
@@ -849,11 +874,56 @@ private fun SaveNameField(
         )
         if (value.isNotEmpty()) {
             Box(
-                Modifier.size(24.dp).clip(CircleShape).clickable(onClick = onClear),
+                Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .border(1.5.dp, Ink, CircleShape)
+                    .clickable(onClick = onClear),
                 contentAlignment = Alignment.Center,
             ) {
-                PublicIconMark(PublicIcon.Close, Modifier.size(14.dp), Muted)
+                Image(
+                    painter = painterResource(R.drawable.ai_chat_clear_x),
+                    contentDescription = "清空",
+                    modifier = Modifier.size(12.8.dp),
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun SaveSheetHeader(
+    scale: Float,
+    onClose: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().height(40.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        CircleIconButton(onClick = onClose, scale = scale, showEdge = false) {
+            Image(
+                painter = painterResource(R.drawable.ai_chat_sheet_close),
+                contentDescription = "关闭",
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                Image(
+                    painter = painterResource(R.drawable.ai_chat_wand),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Text("保存题卡到", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        }
+        CircleIconButton(onClick = onSettings, scale = scale, showEdge = false) {
+            PublicIconMark(PublicIcon.Settings, Modifier.fillMaxSize(), PublicTone.ink)
         }
     }
 }
@@ -904,9 +974,15 @@ private fun ModeCard(
             contentScale = ContentScale.Fit,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy((2f * scale).dp)) {
-            Text(title, color = Ink, fontSize = (16f * scale).sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                title,
+                color = Color(0xFF20244A),
+                fontSize = (17f * scale).sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = (24f * scale).sp,
+            )
             if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, color = Muted, fontSize = (13f * scale).sp)
+                Text(subtitle, color = NoteMuted, fontSize = (13f * scale).sp)
             }
         }
     }

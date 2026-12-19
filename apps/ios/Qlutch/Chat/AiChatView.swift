@@ -25,6 +25,7 @@ struct AiChatView: View {
     private let selectedFill = Color(red: 228 / 255, green: 250 / 255, blue: 245 / 255)
     private let selectedStroke = Color(red: 0 / 255, green: 191 / 255, blue: 166 / 255)
     private let noteMuted = Color(red: 91 / 255, green: 97 / 255, blue: 133 / 255)
+    private let modeTitle = Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255)
 
     var body: some View {
         GeometryReader { proxy in
@@ -61,23 +62,32 @@ struct AiChatView: View {
                 .padding(.vertical, 8)
 
                 if state.phase == .saveSheet {
+                    // Bridge「保存题卡到知识包」：头部一行，左 40 关闭、中间魔杖 + 标题、右 40 设置；底部只留通栏「保存」。
+                    // 不传 title / onClose，公共 PublicSheet 不画默认头（默认关闭在右侧），头部在内容里自己画。
                     PublicSheet(
                         onDismiss: { state = AiChatLogic.onCancelSave(state) },
-                        onClose: { state = AiChatLogic.onCancelSave(state) },
-                        title: AnyView(Text("保存题卡到").font(.system(size: 17, weight: .semibold)).foregroundStyle(ink)),
                         footer: AnyView(
-                            HStack(spacing: 12) {
-                                ActionButton(type: .Primary, label: saving ? "保存中…" : "保存", enabled: !saving, loading: saving, scale: scale, widthPx: nil, action: { Task { await save() } })
-                                    .frame(maxWidth: .infinity)
-                                CircleIconButton(scale: scale, action: { showGear = true }) {
-                                    PublicIconMark(icon: .Settings, tint: PublicTone.ink).frame(width: 20 * scale, height: 20 * scale)
-                                }
-                            }
-                            .padding(.top, 12)
+                            ActionButton(type: .Primary, label: saving ? "保存中…" : "保存", enabled: !saving, loading: saving, scale: scale, widthPx: nil, action: { Task { await save() } })
+                                .frame(maxWidth: .infinity)
+                                .padding(.top, 14)
                         )
                     ) {
-                        Text("新知识包名称").font(.system(size: 13)).foregroundStyle(muted)
-                        saveNameField(scale: scale)
+                        VStack(spacing: 14) {
+                            saveSheetHeader(
+                                scale: scale,
+                                onClose: { state = AiChatLogic.onCancelSave(state) },
+                                onSettings: { showGear = true }
+                            )
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text("新知识包名称")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(Color(red: 50 / 255, green: 65 / 255, blue: 80 / 255))
+                                saveNameField(scale: scale)
+                            }
+                            .padding(14)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            Color.clear.frame(height: 48)
+                        }
                     }
                 }
 
@@ -182,14 +192,22 @@ struct AiChatView: View {
     }
 
     private var avatarHeader: some View {
-        HStack(spacing: 8) {
-            Image("ai_chat_avatar")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 36, height: 36)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-            Text("Qlutch AI").font(.system(size: 14, weight: .semibold)).foregroundStyle(ink)
-            Spacer()
+        // 与 Android AiChatAvatarHeader 一致：识别 / 思考中时，加载圈在头像行下方。
+        let thinking = state.phase == .thinkingFirst || recognizing || state.composerThinking || state.bubbles.contains(where: { $0.thinking })
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image("ai_chat_avatar")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 36, height: 36)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                Text("Qlutch AI").font(.system(size: 14, weight: .semibold)).foregroundStyle(ink)
+                Spacer()
+            }
+            if thinking {
+                LoadingSpinner(color: ink, size: 22)
+                    .padding(.leading, 7)
+            }
         }
     }
 
@@ -212,10 +230,7 @@ struct AiChatView: View {
                 .frame(maxWidth: .infinity)
             }
             if !state.packName.isEmpty {
-                Text(AiChatLogic.shareNote(state.packName))
-                    .font(.system(size: 13 * scale))
-                    .foregroundStyle(noteMuted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                shareNoteRow(state.packName, scale: scale)
             }
         case .saveSheet:
             EmptyView()
@@ -224,10 +239,7 @@ struct AiChatView: View {
             modeButton("笔记", "生成笔记", .notes, icon: "ai_chat_mode_notes", scale: scale, enabled: false)
             modeButton("逐步讲解", state.packName.isEmpty ? nil : state.packName, .stepByStep, icon: "ai_chat_mode_step", scale: scale, enabled: false)
             if !state.packName.isEmpty {
-                Text(AiChatLogic.shareNote(state.packName))
-                    .font(.system(size: 13 * scale))
-                    .foregroundStyle(noteMuted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                shareNoteRow(state.packName, scale: scale)
             }
             avatarHeader
 
@@ -237,7 +249,7 @@ struct AiChatView: View {
                 Text("正在生成题卡").font(.system(size: 15, weight: .bold)).foregroundStyle(ink)
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text("已生成 \(state.generatedCount) 张题卡").foregroundStyle(ink)
+                Text("已生成 \(state.generatedCount) 张题卡").font(.system(size: 14, weight: .bold)).foregroundStyle(ink)
                 if !state.latestCardTitle.isEmpty {
                     Text(state.latestCardTitle).font(.footnote).foregroundStyle(muted)
                 }
@@ -280,9 +292,9 @@ struct AiChatView: View {
                     .scaledToFit()
                     .frame(width: 48 * scale, height: 48 * scale)
                 VStack(alignment: .leading, spacing: 2 * scale) {
-                    Text(title).font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
+                    Text(title).font(.system(size: 17 * scale, weight: .bold)).foregroundStyle(modeTitle).lineSpacing(max(0, 24 * scale - 17 * scale * 1.2))
                     if let subtitle, !subtitle.isEmpty {
-                        Text(subtitle).font(.system(size: 13 * scale)).foregroundStyle(muted)
+                        Text(subtitle).font(.system(size: 13 * scale)).foregroundStyle(noteMuted)
                     }
                 }
                 Spacer(minLength: 0)
@@ -353,23 +365,75 @@ struct AiChatView: View {
     }
 
     private func saveNameField(scale: CGFloat) -> some View {
+        // Bridge：高 48、圆角 24、底 rgb(250,250,250)、无描边；左 16 右 8；清空钮 24 圆、描边 rgb(15,23,42) 1.5。
         HStack {
             TextField("新知识包名称", text: Binding(
                 get: { state.packName },
                 set: { state.packName = $0 }
             ))
+            .font(.system(size: 15))
+            .foregroundStyle(ink)
             if !state.packName.isEmpty {
                 Button { state.packName = "" } label: {
-                    PublicIconMark(icon: .Close, tint: muted).frame(width: 14, height: 14)
+                    Image("ai_chat_clear_x")
+                        .resizable()
+                        .frame(width: 12.8, height: 12.8)
+                        .frame(width: 24, height: 24)
+                        .overlay(Circle().strokeBorder(ink, lineWidth: 1.5))
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("清空")
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.leading, 16)
+        .padding(.trailing, 8)
         .frame(height: 48)
-        .background(Color.white)
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(cardLine, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .background(Color(red: 250 / 255, green: 250 / 255, blue: 250 / 255))
+        .clipShape(RoundedRectangle(cornerRadius: 24))
+    }
+
+    private func saveSheetHeader(scale: CGFloat, onClose: @escaping () -> Void, onSettings: @escaping () -> Void) -> some View {
+        HStack {
+            CircleIconButton(scale: scale, showEdge: false, action: onClose) {
+                Image("ai_chat_sheet_close").resizable().frame(width: 20, height: 20)
+            }
+            .accessibilityLabel("关闭")
+            Spacer()
+            HStack(spacing: 6) {
+                Image("ai_chat_wand")
+                    .resizable()
+                    .frame(width: 24, height: 24)
+                    .frame(width: 20, height: 20)
+                Text("保存题卡到").font(.system(size: 17, weight: .bold)).foregroundStyle(ink)
+            }
+            Spacer()
+            CircleIconButton(scale: scale, showEdge: false, action: onSettings) {
+                PublicIconMark(icon: .Settings, tint: PublicTone.ink).frame(width: 20 * scale, height: 20 * scale)
+            }
+            .accessibilityLabel("设置")
+        }
+        .frame(height: 40)
+    }
+
+    private func shareNoteRow(_ packName: String, scale: CGFloat) -> some View {
+        // Bridge recognition-note：16 文件图标（svgs/1in8idd + k20kr7 + cmmim5）+ 间距 6；文字 15 rgb(15,23,42)，材料名 semibold。
+        let trimmed = packName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = trimmed.isEmpty ? "这份材料" : trimmed
+        return HStack(alignment: .top, spacing: 6 * scale) {
+            Image("ai_chat_file")
+                .resizable()
+                .frame(width: 16 * scale, height: 16 * scale)
+                .padding(.top, 2 * scale)
+            (
+                Text("看起来你分享了关于 ")
+                    + Text(name).fontWeight(.semibold)
+                    + Text(" 的幻灯片！")
+            )
+            .font(.system(size: 15 * scale))
+            .foregroundStyle(ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private func recognizeOnEnter() async {
