@@ -60,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -440,12 +441,14 @@ internal fun PackPage(
                         StickyCapsuleTabs(scale, tab) { tab = it }
                     }
                 }
-                val currentCovered = currentNodeBottom < navBottomInRoot + 1f || currentNodeTop > learnBarTop - 1f
+                val currentBelow = currentNodeTop > learnBarTop - 1f
+                val currentCovered = currentNodeBottom < navBottomInRoot + 1f || currentBelow
                 LearnBar(
                     scale = scale,
                     onStart = startPointPick,
                     onAdd = { knowledge = true },
                     showCurrentStep = currentCovered && points.any { it.isCurrent },
+                    currentStepPointsDown = currentBelow,
                     onCurrentStep = {
                         // 滚到进行中节点：把节点顶对齐到粘性页头下方。
                         val target = (scroll.value + (currentNodeTop - navBottomInRoot - 12f * scale)).toInt().coerceAtLeast(0)
@@ -802,6 +805,7 @@ private fun BoxScope.LearnBar(
     onStart: () -> Unit,
     onAdd: () -> Unit,
     showCurrentStep: Boolean = false,
+    currentStepPointsDown: Boolean = false,
     onCurrentStep: () -> Unit = {},
     onBarTopInRoot: (Float) -> Unit = {},
 ) {
@@ -824,8 +828,7 @@ private fun BoxScope.LearnBar(
             },
         verticalArrangement = Arrangement.spacedBy(d(12f, scale)),
     ) {
-        // 附件 3：当前进度（左）与「+」（右）同一行；当前进度隐藏时「+」仍在开始学习上方右侧。
-        // 当前进度用公共 ActionButton（Secondary 白底胶囊 + 左侧 Phosphor ArrowUp）。
+        // 当前进度用公共 ActionButton；箭头永远指向进行中节点（下方→ArrowDown，上方→ArrowUp）。
         Box(
             Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center,
@@ -842,7 +845,11 @@ private fun BoxScope.LearnBar(
                     heightPx = 44f,
                     hugWidth = true,
                     icon = {
-                        Canvas(Modifier.size(d(18f, scale))) {
+                        Canvas(
+                            Modifier
+                                .size(d(18f, scale))
+                                .graphicsLayer { if (currentStepPointsDown) rotationZ = 180f },
+                        ) {
                             drawPhosphor(PhosphorIcon.ArrowUp, titleInk)
                         }
                     },

@@ -20,7 +20,7 @@ internal object PracticeSound {
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
         val created = SoundPool.Builder().setMaxStreams(4).setAudioAttributes(attrs).build()
-        listOf("correct", "combo", "wrong", "success", "multi_partial").forEach { name ->
+        listOf("correct", "combo", "wrong", "success", "multi_partial", "hint_reveal").forEach { name ->
             runCatching {
                 context.assets.openFd("practice/audios/$name.wav").use { fd ->
                     ids[name] = created.load(fd, 1)

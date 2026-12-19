@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** 变更条 v0.1.2：连对卡从 3 连 1.5 倍起，2 连不再显示倍率。 */
+/** FUL-121：2 连 1.5x 小蓝鲸；3 连 2x 小恐龙；文案数字在前。 */
 class PublicRewardCardComboTest {
     private fun spec(combo: Int, yellow: Boolean = false, checkIn: Boolean = false, streak: Int? = 2) =
         PublicRewardCardFactory.fromPracticeSignals(
@@ -20,19 +20,23 @@ class PublicRewardCardComboTest {
         )
 
     @Test
-    fun twoComboDoesNotShowAMultiplierCard() {
-        assertFalse(PublicRewardCardFactory.comboBreakpoint(2))
-        assertNull(PublicRewardCardFactory.comboMultiplierLabel(2))
-        assertNull(spec(2))
+    fun twoComboShowsWhaleCardAtOneAndAHalf() {
+        assertTrue(PublicRewardCardFactory.comboBreakpoint(2))
+        assertEquals("1.5x", PublicRewardCardFactory.comboMultiplierLabel(2))
+        val s = spec(2)!!
+        assertEquals("practice/whale.png", s.iconAsset)
+        assertEquals("2连命中", s.headerTitle)
+        assertEquals("1.5x", s.multiplierLabel)
+        assertEquals(PublicRewardHeaderTheme.RED, s.headerTheme)
     }
 
     @Test
-    fun threeComboShowsDinoCardAtOneAndAHalf() {
+    fun threeComboShowsDinoCardAtTwoX() {
         for (streak in listOf(1, 2, 5)) {
             val s = spec(3, streak = streak)!!
             assertEquals("practice/dino.png", s.iconAsset)
             assertEquals("3连命中", s.headerTitle)
-            assertEquals("×1.5", s.multiplierLabel)
+            assertEquals("2x", s.multiplierLabel)
             assertEquals(PublicRewardHeaderTheme.RED, s.headerTheme)
         }
         assertEquals("+1 天", spec(3, streak = 1)!!.dayLabel)
@@ -40,9 +44,9 @@ class PublicRewardCardComboTest {
 
     @Test
     fun fiveComboShowsTwoXAndThirtyFiveShowsFiveX() {
-        assertEquals("×2", spec(5)!!.multiplierLabel)
+        assertEquals("2x", spec(5)!!.multiplierLabel)
         assertEquals("5连命中", spec(5)!!.headerTitle)
-        assertEquals("×5", spec(35)!!.multiplierLabel)
+        assertEquals("5x", spec(35)!!.multiplierLabel)
         assertNull(spec(36))
     }
 
@@ -83,12 +87,12 @@ class PublicRewardCardComboTest {
         assertTrue(repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/PracticeFlow.kt").readText().contains("comboBreakpoint"))
         assertTrue(repoFile("apps/ios/Qlutch/Home/PracticeFlow.swift").readText().contains("comboBreakpoint"))
         val ios = repoFile("apps/ios/Qlutch/UI/PublicRewardCard.swift").readText()
-        assertTrue(ios.contains("\"×1.5\""))
-        assertTrue(ios.contains("\"×5\""))
-        assertFalse(ios.contains("2连命中"))
+        assertTrue(ios.contains("\"1.5x\""))
+        assertTrue(ios.contains("\"5x\""))
+        assertTrue(ios.contains("连命中"))
         assertTrue(ios.contains("PracticeRun/"))
         val androidCard = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/ui/PublicRewardCard.kt").readText()
-        assertFalse(androidCard.contains("2连命中"))
+        assertTrue(androidCard.contains("combo <= 2"))
         assertTrue(androidCard.contains("val cardTop = badgeTop + badgeHeight + gapTitleToEdge"))
         assertTrue(androidCard.contains("ContentScale.FillWidth"))
         assertTrue(ios.contains(".padding(.top, 83 * scale)"))

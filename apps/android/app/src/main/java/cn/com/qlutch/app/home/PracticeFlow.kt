@@ -11,6 +11,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -52,6 +53,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -98,6 +101,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import cn.com.qlutch.app.ui.PublicIcon
 import cn.com.qlutch.app.ui.PublicIconMark
 import cn.com.qlutch.app.ui.PublicSheet
+import cn.com.qlutch.app.ui.PackMoreDots
+import cn.com.qlutch.app.ui.PACK_DOTS_BOX
+import cn.com.qlutch.app.ui.PACK_DOTS_DOT
+import cn.com.qlutch.app.ui.PACK_DOTS_PITCH
+import cn.com.qlutch.app.ui.PackMenuPositionProvider
+import cn.com.qlutch.app.ui.publicSheetScreenCapHeight
 import cn.com.qlutch.app.ui.CircleIconButton
 import cn.com.qlutch.app.ui.CircleIconMark
 import cn.com.qlutch.app.ui.CircleIconKind
@@ -392,11 +401,14 @@ internal fun PracticeFlow(
                             if (stayNow && !multi) return@QuestionPage
                             if (judged?.card_id == card.card_id && judged?.auto_advance == true) return@QuestionPage
                             val correctIds = card.correct_option_ids
+                            val wrongSettledNow = (currentJudged?.card_id == card.card_id && currentJudged.correct == false) ||
+                                card.card_id in rememberedWrong ||
+                                (currentJudged?.card_id == card.card_id && currentJudged.option_verdicts.any { it.selected && it.is_correct == false })
                             val local = PracticeRules.evaluateOptionClick(
                                 cardType = card.type,
                                 correctIds = correctIds,
                                 previouslySelected = selected,
-                                previouslyWrongSettled = stayNow || card.card_id in rememberedWrong,
+                                previouslyWrongSettled = wrongSettledNow,
                                 clickedId = id,
                             )
                             busy = true
@@ -448,7 +460,8 @@ internal fun PracticeFlow(
                                     next_step = live.next_step,
                                 )
                                 if (local.optionCorrect) {
-                                    if (card.type == "multiple_choice" && !local.cardComplete) {
+                                    val allCorrectPicked = local.selectedIds.count { it in local.correctIds.toSet() } >= local.correctIds.size
+                                    if (card.type == "multiple_choice" && !allCorrectPicked) {
                                         PracticeSound.play(context, "multi_partial")
                                     } else {
                                         PracticeSound.play(context, "correct")
@@ -496,7 +509,10 @@ internal fun PracticeFlow(
                                 if (local == null) {
                                     val optionOk = answer.option_verdicts.firstOrNull { it.option_id == id }?.is_correct == true
                                     if (optionOk || answer.correct) {
-                                        if (card.type == "multiple_choice" && optionOk && !answer.correct) {
+                                        val correctSet = answer.correct_option_ids.orEmpty().toSet()
+                                        val selectedCorrectCount = answer.selected_option_ids.orEmpty().count { it in correctSet }
+                                        val allCorrectPicked = correctSet.isNotEmpty() && selectedCorrectCount >= correctSet.size
+                                        if (card.type == "multiple_choice" && optionOk && !allCorrectPicked) {
                                             PracticeSound.play(context, "multi_partial")
                                         } else {
                                             PracticeSound.play(context, "correct")
@@ -725,6 +741,7 @@ internal fun PracticeFlow(
                                         }
                                     }
                                     is PracticeResult.Ready -> {
+                                        PracticeSound.play(context, "hint_reveal")
                                         hints = hints + (card.card_id to response.value.hint_text)
                                         hintLeft = response.value.hint_remaining_today.toInt()
                                         response.value.hint_inventory?.let { hintInventory = it.toInt() }
@@ -794,6 +811,7 @@ internal fun PracticeFlow(
             PracticePhase.Result -> ResultPage(
                 result = result,
                 sessionXpEarned = sessionXpEarned,
+                maxCombo = (result?.max_combo ?: session?.max_combo ?: 0L).toInt(),
                 nodeTitle = nodeTitle,
                 answeredRows = answeredRows,
                 accessToken = accessToken,
@@ -873,6 +891,11 @@ internal fun PracticeFlow(
                 reduceMotion = reduceMotion,
                 allCards = packCardCount,
                 dueCards = 0,
+                hideOptionsInitially = !showOptions,
+                onHideOptionsInitially = { hide ->
+                    // 打开时隐藏选项；关掉则立刻显示选项。
+                    if (!hide) showOptions = true
+                },
                 onShare = {
                     settingsOpen = false
                     cn.com.qlutch.app.shell.ShareFlowCenter.openPackShare(
@@ -1136,7 +1159,12 @@ private fun PracticeQuestionCoverFace(
             val badgeStatus = cardStatusForExistingBadge(badge)
             if (badgeStatus != null) CardStatusLabel(badgeStatus, scale) else Text(badge, color = greenNew, fontFamily = semi, fontSize = spx(13f))
             Spacer(Modifier.weight(1f))
-            Canvas(Modifier.size(d(18f)).graphicsLayer { rotationZ = 90f }) { drawPhosphor(PhosphorIcon.DotsThreeVertical, ink) }
+            PackMoreDots(
+                tint = ink,
+                dot = d(PACK_DOTS_DOT),
+                pitch = d(PACK_DOTS_PITCH),
+                modifier = Modifier.size(d(PACK_DOTS_BOX)),
+            )
         }
         Text(PracticeRules.displayStem(card.stem, snap.pointTitle), color = ink, fontFamily = semi, fontSize = spx(20f))
         if (!snap.hint.isNullOrBlank()) Text(snap.hint, color = muted, fontFamily = regular, fontSize = spx(14f))
@@ -1347,14 +1375,13 @@ val typeLabel = when {
                 val mul = PublicRewardCardFactory.comboMultiplierLabel(combo)
                 if (mul != null) {
                     Row(
-                        Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(Color(0xFFFFF1E8))
-                            .padding(horizontal = d(8f), vertical = d(4f)),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(d(4f)),
                     ) {
-                        Canvas(Modifier.size(d(14f))) { drawPhosphor(PhosphorIcon.Target, Color(0xFFFF6B35)) }
+                        val targetBmp = rememberTargetBadge(LocalContext.current)
+                        if (targetBmp != null) {
+                            Image(targetBmp, contentDescription = null, modifier = Modifier.size(d(22f)), contentScale = ContentScale.Fit)
+                        }
                         Text(mul, color = Color(0xFFFF6B35), fontFamily = semi, fontSize = spx(13f))
                     }
                 }
@@ -1362,10 +1389,9 @@ val typeLabel = when {
                 TopStat(icons.xp, xpTotal.toString(), d(22f), spx(16f))
             }
             val hinted = !hint.isNullOrBlank()
-            // 题卡后方背景：知识包主题色，顶部圆角（附件1）。
+            // 题卡后方背景：知识包主题色，直角（验收：不要圆角）。
             Column(
                 Modifier.weight(1f).fillMaxWidth().padding(top = d(10f))
-                    .clip(RoundedCornerShape(topStart = d(28f), topEnd = d(28f)))
                     .background(themeColor)
                     .clipToBounds(),
             ) {
@@ -1428,27 +1454,21 @@ val typeLabel = when {
                                 .clickable { cardMenuOpen = true },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Canvas(Modifier.size(d(18f)).graphicsLayer { rotationZ = 90f }) { drawPhosphor(PhosphorIcon.DotsThreeVertical, ink) }
+                            PackMoreDots(
+                                tint = ink,
+                                dot = d(PACK_DOTS_DOT),
+                                pitch = d(PACK_DOTS_PITCH),
+                                modifier = Modifier.size(d(PACK_DOTS_BOX)),
+                            )
                         }
-                        DropdownMenu(
-                            expanded = cardMenuOpen,
-                            onDismissRequest = { cardMenuOpen = false },
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Star card") },
-                                onClick = { cardMenuOpen = false },
-                                trailingIcon = { Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.Star, ink) } },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Edit card") },
-                                onClick = { cardMenuOpen = false },
-                                trailingIcon = { Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.PencilSimple, ink) } },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Delete card") },
-                                onClick = { cardMenuOpen = false },
-                                trailingIcon = { Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.Trash, ink) } },
-                            )
+                        if (cardMenuOpen) {
+                            Popup(
+                                popupPositionProvider = remember { PackMenuPositionProvider(gapX = 0, gapY = 8) },
+                                onDismissRequest = { cardMenuOpen = false },
+                                properties = PopupProperties(focusable = true),
+                            ) {
+                                QuizCardActionMenu(scale = scale) { cardMenuOpen = false }
+                            }
                         }
                     }
                 }
@@ -1477,59 +1497,75 @@ val typeLabel = when {
                     }
                 } else {
                     val shownVerdicts = if (judged?.card_id == card.card_id) judged.option_verdicts else card.option_verdicts.orEmpty()
+                    val isTrueFalse = card.type == "true_false"
+                    val revealMode = judged?.action == "reveal"
+                    val userChose = selected.isNotEmpty() || (judged?.action == "judge" && shownVerdicts.any { it.selected })
+                    // 判断题：展示答案/未作选 → 居中；用户选择后 → 左齐 + 右结果标。
+                    val trueFalseCenter = isTrueFalse && (revealMode || !userChose)
                     card.options.forEachIndexed { index, option ->
                         val verdict = shownVerdicts.firstOrNull { it.option_id == option.option_id }
                         val eliminatedOpt = option.option_id in eliminatedIds
                         val bg = when {
                             eliminatedOpt -> Color(0xFFE8EAF2)
-                            verdict?.is_correct == true && (verdict.selected || judged?.action == "reveal" || card.type != "true_false" || !eliminatedOpt) -> correctBg
+                            verdict?.is_correct == true && (verdict.selected || revealMode || !isTrueFalse) -> correctBg
                             verdict?.selected == true && verdict.is_correct == false -> wrongBg
                             option.option_id in selected -> brandSoft
                             else -> optionBg
                         }
                         val picked = verdict?.selected == true
                         val stayLocked = card.type != "multiple_choice" && judged?.card_id == card.card_id && judged.stay_on_card == true
-                        val clickable = !browsing && !eliminatedOpt && !picked && !stayLocked
+                        val clickableOpt = !browsing && !eliminatedOpt && !picked && !stayLocked
+                        val letterCorrect = verdict?.is_correct == true && (verdict.selected || revealMode)
+                        val letterWrong = verdict?.selected == true && verdict.is_correct == false
+                        val labelColor = when {
+                            letterCorrect -> Color(0xFF10B981)
+                            letterWrong -> Color(0xFFEF4444)
+                            else -> ink
+                        }
+                        val label = PracticeRules.displayOption(option.text, pointTitle)
                         Row(
                             Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = d(64f))
                                 .clip(RoundedCornerShape(d(16f)))
                                 .background(bg)
-                                .then(if (clickable) Modifier.clickable { onToggle(option.option_id) } else Modifier)
+                                .then(if (clickableOpt) Modifier.clickable { onToggle(option.option_id) } else Modifier)
                                 .alpha(if (eliminatedOpt) 0.45f else 1f)
                                 .padding(horizontal = d(16f), vertical = d(14f)),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(d(12f)),
+                            horizontalArrangement = if (trueFalseCenter) Arrangement.Center else Arrangement.spacedBy(d(12f)),
                         ) {
-                            val letterCorrect = verdict?.is_correct == true && (verdict.selected || judged?.action == "reveal")
-                            val letterWrong = verdict?.selected == true && verdict.is_correct == false
-                            Text(
-                                ('A' + index).toString(),
-                                color = when {
-                                    letterCorrect -> Color(0xFF10B981)
-                                    letterWrong -> Color(0xFFEF4444)
-                                    else -> ink
-                                },
-                                fontFamily = semi,
-                                fontSize = spx(15f),
-                            )
-                            Text(
-                                PracticeRules.displayOption(option.text, pointTitle),
-                                color = when {
-                                    letterCorrect -> Color(0xFF10B981)
-                                    letterWrong -> Color(0xFFEF4444)
-                                    else -> ink
-                                },
-                                fontFamily = regular,
-                                fontSize = spx(14f),
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (!eliminatedOpt) {
-                                if (letterCorrect) {
-                                    OptionVerdictMark(correct = true, size = d(28f))
-                                } else if (letterWrong) {
-                                    OptionVerdictMark(correct = false, size = d(28f))
+                            if (isTrueFalse) {
+                                // 左：选项自带勾/叉语义图标 + 文案
+                                val leadingOk = label == "正确" || option.text.contains("正确")
+                                Canvas(Modifier.size(d(18f))) {
+                                    if (leadingOk) {
+                                        val w = size.width; val h = size.height
+                                        val path = Path().apply {
+                                            moveTo(w * 0.12f, h * 0.52f)
+                                            lineTo(w * 0.40f, h * 0.78f)
+                                            lineTo(w * 0.88f, h * 0.22f)
+                                        }
+                                        drawPath(path, labelColor, style = Stroke(width = size.width * 0.12f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                                    } else {
+                                        drawLine(labelColor, Offset(size.width * 0.18f, size.height * 0.18f), Offset(size.width * 0.82f, size.height * 0.82f), strokeWidth = size.width * 0.12f, cap = StrokeCap.Round)
+                                        drawLine(labelColor, Offset(size.width * 0.82f, size.height * 0.18f), Offset(size.width * 0.18f, size.height * 0.82f), strokeWidth = size.width * 0.12f, cap = StrokeCap.Round)
+                                    }
+                                }
+                                Text(label, color = labelColor, fontFamily = semi, fontSize = spx(16f))
+                                if (!trueFalseCenter) {
+                                    Spacer(Modifier.weight(1f))
+                                    if (!eliminatedOpt) {
+                                        if (letterCorrect) OptionVerdictMark(correct = true, size = d(24f))
+                                        else if (letterWrong) OptionVerdictMark(correct = false, size = d(24f))
+                                    }
+                                }
+                            } else {
+                                Text(('A' + index).toString(), color = labelColor, fontFamily = semi, fontSize = spx(15f))
+                                Text(label, color = labelColor, fontFamily = regular, fontSize = spx(14f), modifier = Modifier.weight(1f))
+                                if (!eliminatedOpt) {
+                                    if (letterCorrect) OptionVerdictMark(correct = true, size = d(24f))
+                                    else if (letterWrong) OptionVerdictMark(correct = false, size = d(24f))
                                 }
                             }
                         }
@@ -1585,6 +1621,7 @@ private fun upsertAnswered(rows: List<AnsweredPracticeRow>, card: PracticeSessio
 private fun ResultPage(
     result: PracticeSessionResult?,
     sessionXpEarned: Int,
+    maxCombo: Int,
     nodeTitle: String,
     answeredRows: List<AnsweredPracticeRow>,
     accessToken: String,
@@ -1619,6 +1656,19 @@ private fun ResultPage(
                         Text("完成", color = titleInk, fontFamily = extrabold, fontSize = spx(34f), modifier = Modifier.padding(top = d(2f)))
                     }
                     Row(Modifier.padding(top = d(12f)), horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.CenterVertically) {
+                        val mul = PublicRewardCardFactory.comboMultiplierLabel(maxCombo)
+                        if (mul != null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(d(4f)),
+                            ) {
+                                val targetBmp = rememberTargetBadge(LocalContext.current)
+                                if (targetBmp != null) {
+                                    Image(targetBmp, contentDescription = null, modifier = Modifier.size(d(18f)), contentScale = ContentScale.Fit)
+                                }
+                                Text(mul, color = Color(0xFFFF6B35), fontFamily = semi, fontSize = spx(12f))
+                            }
+                        }
                         ResultRewardChip(icons.xp, "+$sessionXpEarned XP", Color(0xFFDCFCE7), Color(0xFF18A34A), d(10f), spx(12f), d(18f))
                         ResultRewardChip(icons.coin, "+${result?.coins_earned ?: 0}", Color(0xFFFFF6DB), ink, d(10f), spx(12f), d(18f))
                     }
@@ -1918,17 +1968,19 @@ private fun SolutionPage(
     }
 }
 
-/** 答题页设置半屏（附件2、附件3）。外壳用公共 PublicSheet；选项与开关目前只在本次打开期间保存，未接后端设置。 */
+/** 答题页设置半屏。外壳用公共 PublicSheet，最高 90% 屏高可滚动；英文原文。Hide options 接到本会话 showOptions。 */
 @Composable
 private fun QuizSettingsSheet(
     reduceMotion: Boolean,
     allCards: Int,
     dueCards: Int,
+    hideOptionsInitially: Boolean,
+    onHideOptionsInitially: (Boolean) -> Unit,
     onShare: () -> Unit,
     onClose: () -> Unit,
 ) {
     var style by remember { mutableIntStateOf(1) }
-    var hideOptions by remember { mutableStateOf(true) }
+    var hideOptions by remember(hideOptionsInitially) { mutableStateOf(hideOptionsInitially) }
     var lightning by remember { mutableStateOf(false) }
     var spelling by remember { mutableStateOf(true) }
     val styles = listOf("Mixed", "Multiple choice only", "Typing preferred", "Flashcards only")
@@ -1975,15 +2027,18 @@ private fun QuizSettingsSheet(
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(line))
     }
     val shape = RoundedCornerShape(16.dp)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val cap = publicSheetScreenCapHeight(maxHeight.value, 0.9f).dp
     PublicSheet(
         onDismiss = onClose,
         reduceMotion = reduceMotion,
         onClose = onClose,
+        heightCap = cap,
         title = {
             Text("Quiz Settings", color = Color(0xFF1F2A44), fontFamily = semi, fontSize = 18.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         },
     ) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
             groupLabel("Preferred question style")
             Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, line, shape)) {
                 styles.forEachIndexed { index, label ->
@@ -1999,7 +2054,10 @@ private fun QuizSettingsSheet(
             }
             groupLabel("Settings")
             Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, line, shape)) {
-                toggleRow("Hide options initially", hideOptions) { hideOptions = it }
+                toggleRow("Hide options initially", hideOptions) {
+                    hideOptions = it
+                    onHideOptionsInitially(it)
+                }
                 divider()
                 toggleRow("Lightning rounds", lightning) { lightning = it }
                 divider()
@@ -2015,6 +2073,7 @@ private fun QuizSettingsSheet(
                 Text("Share quiz", color = rowInk, fontFamily = semi, fontSize = 16.sp)
             }
         }
+    }
     }
 }
 
@@ -2475,33 +2534,85 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSkipMark(previo
 }
 
 @Composable
+private fun QuizCardActionMenu(scale: Float, onPick: () -> Unit) {
+    val d = { px: Float -> (px * scale).dp }
+    val shape = RoundedCornerShape(d(16f))
+    val rows = listOf(
+        "Star card" to PhosphorIcon.Star,
+        "Edit card" to PhosphorIcon.PencilSimple,
+        "Delete card" to PhosphorIcon.Trash,
+    )
+    Column(
+        Modifier
+            .width(d(210f))
+            .dropShadow(
+                shape,
+                Shadow(
+                    radius = d(18f),
+                    spread = 0.dp,
+                    offset = DpOffset(0.dp, d(6f)),
+                    color = Color(0xFF0F172A),
+                    alpha = 0.16f,
+                ),
+            )
+            .clip(shape)
+            .background(Color.White),
+    ) {
+        rows.forEachIndexed { index, (label, icon) ->
+            if (index > 0) Box(Modifier.fillMaxWidth().height(d(1f)).background(Color(0xFFEDEEF2)))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(d(44f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onPick,
+                    )
+                    .padding(horizontal = d(16f)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(label, color = ink, fontFamily = regular, fontSize = (16f * scale).sp, modifier = Modifier.weight(1f))
+                Canvas(Modifier.size(d(24f))) { drawPhosphor(icon, ink) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberTargetBadge(context: android.content.Context): androidx.compose.ui.graphics.ImageBitmap? {
+    return remember {
+        runCatching {
+            context.assets.open("practice/target-badge.png").use { stream ->
+                android.graphics.BitmapFactory.decodeStream(stream)?.asImageBitmap()
+            }
+        }.getOrNull()
+    }
+}
+
+/** Figma 勾叉：浅绿/浅红圆底，内图标略小。 */
+@Composable
 private fun OptionVerdictMark(correct: Boolean, size: androidx.compose.ui.unit.Dp) {
-    Box(Modifier.size(size).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(size * (if (correct) 14f / 28f else 12f / 28f))) {
-            val strokeW = if (correct) 1.16667f else 1f
+    val bg = if (correct) Color(0xFFD1FAE5) else Color(0xFFFEE2E2)
+    val fg = if (correct) Color(0xFF059669) else Color(0xFFEF4444)
+    Box(Modifier.size(size).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size * 0.42f)) {
+            val strokeW = size.toPx() * 0.08f
             if (correct) {
-                val sx = this.size.width / 10f
-                val sy = this.size.height / 7f
+                val w = this.size.width
+                val h = this.size.height
                 val path = Path().apply {
-                    moveTo(0.583496f * sx, 3.79171f * sy)
-                    lineTo(3.2085f * sx, 6.41671f * sy)
-                    lineTo(8.4585f * sx, 0.583374f * sy)
+                    moveTo(w * 0.12f, h * 0.52f)
+                    lineTo(w * 0.40f, h * 0.78f)
+                    lineTo(w * 0.88f, h * 0.22f)
                 }
-                drawPath(path, Color(0xFF10B981), style = Stroke(width = strokeW * sx, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(path, fg, style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round))
             } else {
-                val sx = this.size.width / 6f
-                val sy = this.size.height / 6f
-                val a = Path().apply {
-                    moveTo(0.5f * sx, 0.5f * sy)
-                    lineTo(5.5f * sx, 5.5f * sy)
-                }
-                val b = Path().apply {
-                    moveTo(5.5f * sx, 0.5f * sy)
-                    lineTo(0.5f * sx, 5.5f * sy)
-                }
-                val stroke = Stroke(width = strokeW * sx, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                drawPath(a, Color(0xFFEF4444), style = stroke)
-                drawPath(b, Color(0xFFEF4444), style = stroke)
+                val w = this.size.width
+                val h = this.size.height
+                val stroke = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                drawLine(fg, Offset(w * 0.18f, h * 0.18f), Offset(w * 0.82f, h * 0.82f), strokeWidth = stroke.width, cap = StrokeCap.Round)
+                drawLine(fg, Offset(w * 0.82f, h * 0.18f), Offset(w * 0.18f, h * 0.82f), strokeWidth = stroke.width, cap = StrokeCap.Round)
             }
         }
     }

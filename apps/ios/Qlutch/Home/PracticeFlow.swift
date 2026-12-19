@@ -769,9 +769,7 @@ struct PracticeFlow: View {
                     Button("Edit card", systemImage: "pencil") {}
                     Button("Delete card", systemImage: "trash") {}
                 } label: {
-                    Canvas { context, size in phosphorFill(context, .dotsThreeVertical, Color(red: 32/255, green: 36/255, blue: 74/255), size) }
-                        .frame(width: 18 * scale, height: 18 * scale)
-                        .rotationEffect(.degrees(90))
+                    PackMoreDots(tint: Color(red: 32/255, green: 36/255, blue: 74/255), dot: 3.8 * scale, pitch: 5.9 * scale)
                         .frame(width: 28 * scale, height: 28 * scale)
                 }
             }
@@ -890,8 +888,9 @@ struct PracticeFlow: View {
                     Spacer()
                     if let mul = PublicRewardCardFactory.comboMultiplierLabel(comboNow) {
                         HStack(spacing: 4 * scale) {
-                            Canvas { context, size in phosphorFill(context, .target, Color(red: 1, green: 107/255, blue: 53/255), size) }
-                                .frame(width: 14 * scale, height: 14 * scale)
+                            if let target = UIImage(named: "PracticeRun/target-badge") ?? UIImage(contentsOfFile: Bundle.main.path(forResource: "target-badge", ofType: "png", inDirectory: "PracticeRun") ?? "") {
+                                Image(uiImage: target).resizable().scaledToFit().frame(width: 22 * scale, height: 22 * scale)
+                            }
                             Text(mul)
                                 .font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
                                 .foregroundStyle(Color(red: 1, green: 107/255, blue: 53/255))
@@ -905,7 +904,7 @@ struct PracticeFlow: View {
                     topStat(icons.xp, "\(xpTotal)", scale)
                 }
                 .padding(.horizontal, 24 * scale)
-                // 题卡后方背景：知识包主题色，顶部圆角（附件1）。
+                // 题卡后方背景：知识包主题色，直角（验收：不要圆角）。
                 ScrollView {
                     ZStack(alignment: .top) {
                     if let under = coverUnderCard, flipProgress < 1, !reduceMotion {
@@ -933,9 +932,7 @@ struct PracticeFlow: View {
                                 Button("Edit card", systemImage: "pencil") {}
                                 Button("Delete card", systemImage: "trash") {}
                             } label: {
-                                Canvas { context, size in phosphorFill(context, .dotsThreeVertical, Color(red: 32/255, green: 36/255, blue: 74/255), size) }
-                                    .frame(width: 18 * scale, height: 18 * scale)
-                                    .rotationEffect(.degrees(90))
+                                PackMoreDots(tint: Color(red: 32/255, green: 36/255, blue: 74/255), dot: 3.8 * scale, pitch: 5.9 * scale)
                                     .frame(width: 28 * scale, height: 28 * scale)
                             }
                         }
@@ -1033,7 +1030,7 @@ struct PracticeFlow: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(
-                    UnevenRoundedRectangle(topLeadingRadius: 28 * scale, topTrailingRadius: 28 * scale).fill(packTheme)
+                    Rectangle().fill(packTheme)
                 )
                 .padding(.top, 10 * scale)
                 HStack(spacing: 12 * scale) {
@@ -1106,6 +1103,15 @@ struct PracticeFlow: View {
                         Text("完成").font(qlutchFont("NotoSansSC-Bold", 34 * scale)).foregroundStyle(titleInk)
                     }
                     HStack(spacing: 8 * scale) {
+                        let maxCombo = Int(result?.max_combo ?? session?.max_combo ?? 0)
+                        if let mul = PublicRewardCardFactory.comboMultiplierLabel(maxCombo) {
+                            HStack(spacing: 4 * scale) {
+                                if let target = UIImage(contentsOfFile: Bundle.main.path(forResource: "target-badge", ofType: "png", inDirectory: "PracticeRun") ?? "") {
+                                    Image(uiImage: target).resizable().scaledToFit().frame(width: 18 * scale, height: 18 * scale)
+                                }
+                                Text(mul).font(qlutchFont("NotoSansSC-SemiBold", 12 * scale)).foregroundStyle(Color(red: 1, green: 107/255, blue: 53/255))
+                            }
+                        }
                         resultRewardChip(icons.xp, "+\(sessionXpEarned) XP", Color(red: 220/255, green: 252/255, blue: 231/255), Color(red: 24/255, green: 163/255, blue: 74/255), scale)
                         resultRewardChip(icons.coin, "+\(result?.coins_earned ?? 0)", Color(red: 1, green: 246/255, blue: 217/255), titleInk, scale)
                     }
@@ -1452,11 +1458,14 @@ struct PracticeFlow: View {
                 .padding(.top, 20).padding(.bottom, 10)
         }
         let divider = Rectangle().fill(line).frame(height: 1).padding(.horizontal, 16)
-        return PublicSheet(
-            onDismiss: { settingsOpen = false },
-            onClose: { settingsOpen = false },
-            title: AnyView(Text("Quiz Settings").font(qlutchFont("NotoSansSC-SemiBold", 18)))
-        ) {
+        return GeometryReader { proxy in
+            let cap = publicSheetScreenCapHeight(viewportHeight: proxy.size.height, fraction: 0.9)
+            PublicSheet(
+                onDismiss: { settingsOpen = false },
+                onClose: { settingsOpen = false },
+                heightCap: cap,
+                title: AnyView(Text("Quiz Settings").font(qlutchFont("NotoSansSC-SemiBold", 18)))
+            ) {
             VStack(spacing: 0) {
                 groupLabel("Preferred question style")
                 VStack(spacing: 0) {
@@ -1503,6 +1512,10 @@ struct PracticeFlow: View {
                 .padding(.top, 16)
             }
             .padding(.bottom, 8)
+        }
+        }
+        .onChange(of: hideOptionsInitially) { _, hide in
+            if !hide { showOptions = true }
         }
     }
 
@@ -1668,11 +1681,14 @@ struct PracticeFlow: View {
         busy = true
         let prevYellow = yellowHearts
         let stayNow = judged?.card_id == card.card_id && judged?.stay_on_card == true
+        let wrongSettledNow = (judged?.card_id == card.card_id && judged?.correct == false)
+            || rememberedWrong.contains(card.card_id)
+            || (judged?.card_id == card.card_id && (judged?.option_verdicts.contains(where: { $0.selected && $0.is_correct == false }) ?? false))
         let local = PracticeRules.evaluateOptionClick(
             cardType: card.type,
             correctIds: card.correct_option_ids,
             previouslySelected: Array(selected),
-            previouslyWrongSettled: stayNow || rememberedWrong.contains(card.card_id),
+            previouslyWrongSettled: wrongSettledNow,
             clickedId: optionId
         )
         if let local {
@@ -1719,7 +1735,9 @@ struct PracticeFlow: View {
                 next_step: session.next_step
             )
             if local.optionCorrect {
-                if card.type == PracticeCardTypeMultipleChoice && !local.cardComplete {
+                let correctSet = Set(local.correctIds)
+                let allCorrectPicked = local.selectedIds.filter { correctSet.contains($0) }.count >= local.correctIds.count
+                if card.type == PracticeCardTypeMultipleChoice && !allCorrectPicked {
                     PracticeSound.play("multi_partial")
                 } else {
                     PracticeSound.play("correct")
@@ -1755,7 +1773,10 @@ struct PracticeFlow: View {
             if local == nil {
                 let optionOk = answer.option_verdicts.first(where: { $0.option_id == optionId })?.is_correct == true
                 if optionOk || answer.correct {
-                    if card.type == PracticeCardTypeMultipleChoice && optionOk && !answer.correct {
+                    let correctSet = Set(answer.correct_option_ids ?? [])
+                    let selectedCorrectCount = (answer.selected_option_ids ?? []).filter { correctSet.contains($0) }.count
+                    let allCorrectPicked = !correctSet.isEmpty && selectedCorrectCount >= correctSet.count
+                    if card.type == PracticeCardTypeMultipleChoice && optionOk && !allCorrectPicked {
                         PracticeSound.play("multi_partial")
                     } else {
                         PracticeSound.play("correct")
@@ -1866,6 +1887,7 @@ struct PracticeFlow: View {
                 pending = message
             }
         case .success(let value):
+            PracticeSound.play("hint_reveal")
             hints[card.card_id] = value.hint_text
             hintLeft = value.hint_remaining_today
             // 服务端有排除结果就用服务端；旧后端（未部署）不返回时，客户端用题卡正确答案自行置灰一个错误选项。
