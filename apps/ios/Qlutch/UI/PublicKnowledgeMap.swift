@@ -177,7 +177,7 @@ private struct CurrentNodeBounds: Equatable {
 }
 
 private struct CurrentNodeBoundsKey: PreferenceKey {
-    static var defaultValue: CurrentNodeBounds? = nil
+    static let defaultValue: CurrentNodeBounds? = nil
     static func reduce(value: inout CurrentNodeBounds?, nextValue: () -> CurrentNodeBounds?) {
         value = nextValue() ?? value
     }

@@ -233,7 +233,6 @@ struct PackPage: View {
                 }
                 if nodeBegin {
                     NodeModeSheet(
-                        progressPercent: nodeProgress,
                         nodeTitle: nodeTitle,
                         idle: nodeIdle,
                         mode: learnMode,
@@ -253,7 +252,8 @@ struct PackPage: View {
                         },
                         onLiveRow: { showDevNotice() },
                         onParked: { showDevNotice() },
-                        onDismiss: { learnFlowAnimate { nodeBegin = false } }
+                        onDismiss: { learnFlowAnimate { nodeBegin = false } },
+                        progressPercent: nodeProgress
                     )
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
@@ -575,7 +575,7 @@ struct PackPage: View {
             if showCurrent {
                 Button {
                     // 滚回进行中节点：通过重置 scroll 偏好近似；详情用 ScrollViewReader 时跳转。
-                    NotificationCenter.default.post(name: .packDetailScrollToCurrent, object: nil)
+                    NotificationCenter.default.post(name: Notification.Name("packDetailScrollToCurrent"), object: nil)
                 } label: {
                     HStack(spacing: 8 * scale) {
                         PhosphorIconView(icon: .arrowUp, tint: titleInk)
