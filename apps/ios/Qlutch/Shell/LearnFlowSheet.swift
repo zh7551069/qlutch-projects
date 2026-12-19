@@ -219,6 +219,7 @@ struct NodeModeSheet: View {
     var onLiveRow: () -> Void
     var onParked: () -> Void
     var onDismiss: () -> Void
+    var progressPercent: Int? = nil
 
     var body: some View {
         LearnFlowCard(onDismiss: onDismiss) {
@@ -227,19 +228,18 @@ struct NodeModeSheet: View {
                     .font(qlutchFont("NotoSansSC-SemiBold", 36))
                     .foregroundStyle(ShellTone.ink)
                     .padding(.bottom, 8)
-                Group {
-                    if idle {
-                        ShellAsset(name: ShellArt.sproutIdle).frame(width: 88, height: 114)
-                    } else {
-                        ZStack {
-                            ShellAsset(name: ShellArt.halo)
-                                .frame(width: 132, height: 60)
-                                .offset(y: 32)
-                            ShellAsset(name: ShellArt.sproutActive).frame(width: 88, height: 114)
-                        }
-                        .frame(height: 110)
+                ZStack {
+                    if !idle {
+                        MapRippleHalo(scale: 1)
+                            .offset(y: mapRippleDrop)
                     }
+                    FacetedProgressRing(
+                        size: mapRingBox,
+                        progress: idle ? 0 : (progressPercent ?? 0),
+                        showsLabel: true
+                    )
                 }
+                .frame(width: mapRingBox, height: mapRingBox)
                 .padding(.bottom, 10)
                 Text(nodeTitle)
                     .font(qlutchFont("NotoSansSC-Bold", 18))

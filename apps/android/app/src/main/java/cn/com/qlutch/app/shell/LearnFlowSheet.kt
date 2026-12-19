@@ -259,6 +259,7 @@ internal fun NodeModeSheet(
     onLiveRow: () -> Unit,
     onParked: () -> Unit,
     onDismiss: () -> Unit,
+    progressPercent: Int? = null,
 ) {
     LearnFlowCard(onDismiss = onDismiss) {
         Column(
@@ -268,13 +269,21 @@ internal fun NodeModeSheet(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(ShellCopy.learnTitle, color = ShellTone.ink, fontFamily = shellBold, fontSize = 36.sp)
-            Box(contentAlignment = Alignment.Center) {
-                if (idle) {
-                    ShellImage(ShellArt.sproutIdle, Modifier.size(width = 88.dp, height = 114.dp))
-                } else {
-                    ShellImage(ShellArt.halo, Modifier.size(width = 132.dp, height = 60.dp))
-                    ShellImage(ShellArt.sproutActive, Modifier.size(width = 88.dp, height = 114.dp))
+            // 与知识地图节点图标一致：进行中 = 立体环 + 荡漾波纹；待开始 = 0% 立体环。
+            Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+                if (!idle) {
+                    cn.com.qlutch.app.ui.MapRippleHalo(
+                        scale = 1f,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .offset(y = cn.com.qlutch.app.ui.MAP_RIPPLE_DROP.dp),
+                    )
                 }
+                cn.com.qlutch.app.ui.FacetedProgressRing(
+                    size = cn.com.qlutch.app.ui.MAP_RING_BOX.dp,
+                    progress = if (idle) 0 else (progressPercent ?: 0),
+                    showsLabel = true,
+                )
             }
             Text(nodeTitle, color = ShellTone.ink, fontFamily = shellBold, fontSize = 18.sp, textAlign = TextAlign.Center, maxLines = 2)
         }

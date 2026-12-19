@@ -1,11 +1,19 @@
 import SwiftUI
 
+/// 知识地图节点素材画布边长（check / plus-node 铺满）。
+let mapNodeSide: CGFloat = 68.4
+/// 立体进度环盒：渲染外径 ≈ 盒 × 60.3/70；与 mapNodeSide 视觉等大 → 68.4×70/60.3 ≈ 79.4。
+let mapRingBox: CGFloat = 79.4
+
 struct PublicKnowledgeMap: View {
     let nodes: [PackNodeView]
     var scale: CGFloat = 1
     var showAdd: Bool = true
     var onOpen: (PackNodeView) -> Void = { _ in }
     var onAdd: () -> Void = {}
+    var onCurrentNodeBounds: ((CGFloat, CGFloat) -> Void)? = nil
+    /// 进行中节点的滚动锚点 id，供详情页「当前进度」滚回该节点。
+    var currentNodeScrollId: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: px(26, scale)) {
@@ -25,7 +33,7 @@ struct PublicKnowledgeMap: View {
     private func pathNode(_ scale: CGFloat, _ node: PackNodeView, _ indent: Int, _ titleGap: CGFloat) -> some View {
         Button { onOpen(node) } label: {
             HStack(alignment: .center, spacing: px(titleGap, scale)) {
-                nodeArt(scale, PackPageLogic.pathFace(node.crystal, current: node.isCurrent), node.progress, rippling: node.isCurrent)
+                MapNodeArt(scale: scale, face: PackPageLogic.pathFace(node.crystal, current: node.isCurrent), percent: node.progress, rippling: node.isCurrent)
                 VStack(alignment: .leading, spacing: px(4, scale)) {
                     Text(node.title)
                         .font(qlutchFont("NotoSansSC-Medium", px(14, scale)))
@@ -40,31 +48,26 @@ struct PublicKnowledgeMap: View {
         }
         .buttonStyle(.plain)
         .padding(.leading, px(CGFloat(indent), scale))
-    }
-
-    @ViewBuilder
-    private func nodeArt(_ scale: CGFloat, _ face: PathFace, _ percent: Int?, rippling: Bool = false) -> some View {
-        let side = px(68.4, scale)
-        ZStack {
-            switch face {
-            case .done:
-                detailImage("check").frame(width: side, height: side)
-            case .sprout, .sproutMuted, .progress:
-                if rippling {
-                    MapRippleHalo(scale: scale)
-                        .frame(width: px(95, scale), height: px(40, scale))
-                        .offset(y: px(16, scale))
-                }
-                FacetedProgressRing(size: side, progress: percent ?? 0, showsLabel: true)
+        .id(node.isCurrent ? (currentNodeScrollId ?? node.id) : node.id)
+        .background(
+            GeometryReader { geo in
+                Color.clear.preference(
+                    key: CurrentNodeBoundsKey.self,
+                    value: node.isCurrent ? CurrentNodeBounds(top: geo.frame(in: .global).minY, bottom: geo.frame(in: .global).maxY) : nil
+                )
+            }
+        )
+        .onPreferenceChange(CurrentNodeBoundsKey.self) { bounds in
+            if let bounds {
+                onCurrentNodeBounds?(bounds.top, bounds.bottom)
             }
         }
-        .frame(width: side, height: side)
     }
 
     private func addPointNode(_ scale: CGFloat, _ indent: Int) -> some View {
         Button(action: onAdd) {
             HStack(alignment: .top, spacing: px(PackPageLogic.addPointTitleGap(), scale)) {
-                detailImage("plus-node").frame(width: px(68.4, scale), height: px(68.4, scale))
+                detailImage("plus-node").frame(width: px(mapNodeSide, scale), height: px(mapNodeSide, scale))
                 Text(PackPageLogic.addPoint)
                     .font(qlutchFont("NotoSansSC-Medium", px(14, scale)))
                     .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
@@ -89,6 +92,42 @@ struct PublicKnowledgeMap: View {
     private func px(_ design: CGFloat, _ scale: CGFloat) -> CGFloat { design * scale }
 }
 
+struct MapNodeArt: View {
+    var scale: CGFloat
+    var face: PathFace
+    var percent: Int?
+    var rippling: Bool = false
+
+    var body: some View {
+        let imageSide = mapNodeSide * scale
+        let ringSide = mapRingBox * scale
+        let boxSide = face == .done ? imageSide : ringSide
+        ZStack {
+            switch face {
+            case .done:
+                detailImage("check").frame(width: imageSide, height: imageSide)
+            case .sprout, .sproutMuted, .progress:
+                if rippling {
+                    MapRippleHalo(scale: scale)
+                        .offset(y: mapRippleDrop * scale)
+                }
+                FacetedProgressRing(size: ringSide, progress: percent ?? 0, showsLabel: true)
+            }
+        }
+        .frame(width: boxSide, height: boxSide)
+    }
+
+    private func detailImage(_ name: String) -> some View {
+        Group {
+            if let image = PublicKnowledgeMapArt.image(name) {
+                Image(uiImage: image).resizable().scaledToFit()
+            } else {
+                Color(red: 241/255, green: 244/255, blue: 249/255)
+            }
+        }
+    }
+}
+
 private enum PublicKnowledgeMapArt {
     static func image(_ name: String) -> UIImage? {
         if let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "pack-detail-v1"),
@@ -99,33 +138,67 @@ private enum PublicKnowledgeMapArt {
     }
 }
 
-/// 进行中节点：环下方浅绿椭圆由内向外荡漾。
-private struct MapRippleHalo: View {
+/// 进行中节点：环下方浅绿波纹由内向外荡漾。
+/// 形态按验收附件 1：尖顶 / 左右尖角 / 下半两个折角 / 尖底的扁六边带（非椭圆），
+/// 带宽约 6.2（环径 68.4 的约 9%），最大外带宽约为环径 1.3 倍，左右尖角处相邻带净间距约 13.8（约两个带宽）。
+let mapRippleWidth: CGFloat = 110
+let mapRippleHeight: CGFloat = 64
+/// 画布中心相对节点盒中心向下的偏移，使左右尖角落在环底附近。
+let mapRippleDrop: CGFloat = 38
+
+func rippleBandPath(cx: CGFloat, cy: CGFloat, rx: CGFloat, ry: CGFloat) -> Path {
+    var path = Path()
+    path.move(to: CGPoint(x: cx, y: cy - ry))
+    path.addLine(to: CGPoint(x: cx + rx, y: cy))
+    path.addLine(to: CGPoint(x: cx + 0.72 * rx, y: cy + 0.70 * ry))
+    path.addLine(to: CGPoint(x: cx, y: cy + ry))
+    path.addLine(to: CGPoint(x: cx - 0.72 * rx, y: cy + 0.70 * ry))
+    path.addLine(to: CGPoint(x: cx - rx, y: cy))
+    path.closeSubpath()
+    return path
+}
+
+struct MapRippleHalo: View {
     var scale: CGFloat
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: false)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
-            let p = CGFloat(t.truncatingRemainder(dividingBy: 1.2) / 1.2)
+            let p = CGFloat(t.truncatingRemainder(dividingBy: 1.6) / 1.6)
             Canvas { ctx, size in
                 let w = size.width
                 let h = size.height
-                let base = Color(red: 139/255, green: 224/255, blue: 168/255)
-                for i in 0..<3 {
-                    let local = (p + CGFloat(i) / 3).truncatingRemainder(dividingBy: 1)
-                    let alpha = (1 - local) * 0.45
-                    let rx = w * (0.18 + 0.42 * local)
-                    let ry = h * (0.18 + 0.42 * local)
-                    let rect = CGRect(
-                        x: (w - rx * 2) / 2,
-                        y: (h - ry * 2) / 2 + h * 0.08,
-                        width: rx * 2,
-                        height: ry * 2
+                let cx = w / 2
+                let cy = h * 0.42
+                let unit = w / mapRippleWidth
+                let stroke = 6.2 * unit
+                let bands = 2
+                for i in 0..<bands {
+                    let local = (p + CGFloat(i) / CGFloat(bands)).truncatingRemainder(dividingBy: 1)
+                    let rx = (4 + 40 * local) * unit
+                    let ry = (1.5 + 17.5 * local) * unit
+                    let alpha = 0.95 - 0.5 * local
+                    let path = rippleBandPath(cx: cx, cy: cy, rx: rx, ry: ry)
+                    ctx.stroke(
+                        path,
+                        with: .color(Color(red: 139/255, green: 224/255, blue: 168/255).opacity(Double(alpha))),
+                        style: StrokeStyle(lineWidth: stroke, lineJoin: .round)
                     )
-                    let path = Path(ellipseIn: rect)
-                    ctx.stroke(path, with: .color(base.opacity(Double(alpha))), lineWidth: max(1, 1.6 * scale))
                 }
             }
         }
+        .frame(width: mapRippleWidth * scale, height: mapRippleHeight * scale)
+    }
+}
+
+private struct CurrentNodeBounds: Equatable {
+    var top: CGFloat
+    var bottom: CGFloat
+}
+
+private struct CurrentNodeBoundsKey: PreferenceKey {
+    static let defaultValue: CurrentNodeBounds? = nil
+    static func reduce(value: inout CurrentNodeBounds?, nextValue: () -> CurrentNodeBounds?) {
+        value = nextValue() ?? value
     }
 }
