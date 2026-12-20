@@ -89,7 +89,7 @@ class TabCacheTest {
         val me = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/shell/MeHomePage.kt").readText()
         assertTrue(me.contains("val applied = ShellCache.storeAccount(accessToken, next)"))
         val pack = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/shell/PackHomePage.kt").readText()
-        assertTrue(pack.contains("if (levelId.isEmpty() && subjectId.isEmpty() && schoolId.isEmpty()) {\n                ShellCache.storePacks(accessToken, PackCache(mine, publicRows, officialRows, filters))\n            }"))
+        assertTrue(pack.contains("if (loaded.first.ok && levelId.isEmpty() && subjectId.isEmpty() && schoolId.isEmpty()) {\n                ShellCache.storePacks(accessToken, PackCache(mine, publicRows, officialRows, filters))\n            }"))
 
         val iosHomeCache = repoFile("apps/ios/Qlutch/Home/HomeV1Cache.swift").readText()
         assertTrue(iosHomeCache.contains("final class HomeV1Cache: @unchecked Sendable"))
@@ -117,6 +117,7 @@ class TabCacheTest {
         assertTrue(iosMe.contains("let applied = ShellCache.shared.storeAccount(accessToken, next)"))
         val iosPack = repoFile("apps/ios/Qlutch/Shell/PackHomePage.swift").readText()
         assertTrue(iosPack.contains("_initialLoading = State(initialValue: cached == nil)"))
+        assertTrue(iosPack.contains("if mine.ok && levelId.isEmpty && subjectId.isEmpty && schoolId.isEmpty {"))
         assertTrue(iosPack.contains("ShellCache.shared.storePacks(accessToken, PackCache(mine: loadedMine, publicRows: publicRows, officialRows: officialRows, filters: filters))"))
     }
 

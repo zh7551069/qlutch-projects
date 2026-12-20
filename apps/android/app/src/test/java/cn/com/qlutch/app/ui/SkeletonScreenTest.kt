@@ -68,7 +68,7 @@ class SkeletonScreenTest {
         assertTrue(live.contains("if (!loaded) {\n            LiveHomeSkeleton(bottomInset)\n        }"))
         val pack = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/shell/PackHomePage.kt").readText()
         assertTrue(pack.contains("val cachedPacks = remember(accessToken) { ShellCache.packsFor(accessToken) }"))
-        assertTrue(pack.contains("var initialLoading by remember { mutableStateOf(cachedPacks == null) }"))
+        assertTrue(pack.contains("var initialLoading by remember(accessToken) { mutableStateOf(cachedPacks == null) }"))
         assertTrue(pack.contains("if (initialLoading) {\n                PackHomeSkeleton(mineTab = tab == PackTab.Mine)\n            } else if (tab == PackTab.Mine) {"))
         assertTrue(pack.contains("initialLoading = false"))
         val skeletons = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/shell/ShellSkeletons.kt").readText()
