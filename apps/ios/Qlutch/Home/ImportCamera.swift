@@ -98,6 +98,7 @@ final class ImportCameraView: UIView {
             connection.videoRotationAngle = 90
         }
         let sink = ImportPhotoSink { data in
+            // Hop back so the Swift 6 MainActor capture handler is not entered on the photo queue.
             DispatchQueue.main.async { done(data) }
         }
         self.sink = sink

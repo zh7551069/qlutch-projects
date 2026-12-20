@@ -1,9 +1,14 @@
 import Foundation
+import ImageIO
 import UIKit
 
 enum PhotoQualityCompressor {
     static let maxBytes = 1_048_576
     static let maxShots = 5
+    /// Quality-check decode long-side cap, matching Android `PhotoQualityCompressor.decode`.
+    static let decodeMaxPixelSize = 2048
+    /// Preview / thumbnail long-side cap, matching Android `decodePreview`.
+    static let displayMaxPixelSize = 1400
     nonisolated(unsafe) static var blurVarianceThreshold: Double = 40.0
 
     enum Reason { case blurry, empty, decodeFailed, compressFailed }
@@ -12,29 +17,77 @@ enum PhotoQualityCompressor {
         let ok: Bool
         let bytes: Data
         let reason: Reason?
+        let display: UIImage?
     }
 
     static func compressOrReject(_ original: Data) -> Result {
-        if original.isEmpty { return Result(ok: false, bytes: Data(), reason: .empty) }
-        guard let image = UIImage(data: original) else {
-            return Result(ok: false, bytes: Data(), reason: .decodeFailed)
+        if original.isEmpty { return Result(ok: false, bytes: Data(), reason: .empty, display: nil) }
+        guard let image = decodeThumbnail(original, maxPixelSize: decodeMaxPixelSize) else {
+            return Result(ok: false, bytes: Data(), reason: .decodeFailed, display: nil)
         }
         let variance = laplacianVariance(image)
         if variance < blurVarianceThreshold {
-            return Result(ok: false, bytes: Data(), reason: .blurry)
+            return Result(ok: false, bytes: Data(), reason: .blurry, display: nil)
         }
         guard var compressed = compressPreserving(image, original: original) else {
-            return Result(ok: false, bytes: Data(), reason: .compressFailed)
+            return Result(ok: false, bytes: Data(), reason: .compressFailed, display: nil)
         }
-        compressed = retryIfUnclear(originalImage: image, compressed: compressed)
-        return Result(ok: true, bytes: compressed, reason: nil)
+        compressed = retryIfUnclear(workingImage: image, compressed: compressed)
+        let display = displayImage(from: compressed) ?? scale(image, longSide: CGFloat(displayMaxPixelSize))
+        return Result(ok: true, bytes: compressed, reason: nil, display: display)
     }
 
     static func canAddShot(currentCount: Int) -> Bool { currentCount < maxShots }
 
+    /// Magic-byte sniff. ImageIO also opens PDF, which must stay on the file channel.
+    static func isImageData(_ data: Data) -> Bool {
+        guard data.count >= 4 else { return false }
+        let bytes = [UInt8](data.prefix(12))
+        if bytes[0] == 0xFF && bytes[1] == 0xD8 { return true }
+        if bytes[0] == 0x89 && bytes[1] == 0x50 { return true }
+        func ascii(_ at: Int, _ text: String) -> Bool {
+            let chars = Array(text.utf8)
+            guard bytes.count >= at + chars.count else { return false }
+            return chars.indices.allSatisfy { bytes[at + $0] == chars[$0] }
+        }
+        if ascii(0, "GIF8") { return true }
+        if ascii(0, "RIFF") && ascii(8, "WEBP") { return true }
+        if bytes[0] == 0x42 && bytes[1] == 0x4D { return true }
+        if ascii(4, "ftyp") {
+            return ["heic", "heix", "hevc", "mif1", "msf1"].contains { ascii(8, $0) }
+        }
+        return false
+    }
+
+    static func displayImage(from data: Data) -> UIImage? {
+        decodeThumbnail(data, maxPixelSize: displayMaxPixelSize)
+    }
+
     static func laplacianVariance(_ image: UIImage) -> Double {
         guard let cg = image.cgImage else { return 0 }
         return fallbackVariance(cg)
+    }
+
+    /// ImageIO thumbnail decode with orientation applied. Never expands the full original bitmap.
+    static func decodeThumbnail(_ data: Data, maxPixelSize: Int) -> UIImage? {
+        let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions) else { return nil }
+        guard CGImageSourceGetCount(source) > 0 else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return UIImage(cgImage: cg, scale: 1, orientation: .up)
+    }
+
+    private static func pixelLongSide(_ image: UIImage) -> CGFloat {
+        if let cg = image.cgImage {
+            return CGFloat(max(cg.width, cg.height))
+        }
+        return max(image.size.width, image.size.height) * image.scale
     }
 
     private static func fallbackVariance(_ cg: CGImage) -> Double {
@@ -83,11 +136,11 @@ enum PhotoQualityCompressor {
     }
 
     private static func compressPreserving(_ image: UIImage, original: Data) -> Data? {
-        if original.count <= maxBytes, max(image.size.width, image.size.height) <= 1600 {
+        if original.count <= maxBytes, pixelLongSide(image) <= 1600 {
             return original
         }
         var quality: CGFloat = 0.92
-        var longSide = min(1600, max(image.size.width, image.size.height))
+        var longSide = min(1600, pixelLongSide(image))
         for _ in 0..<8 {
             let scaled = scale(image, longSide: longSide)
             if let data = scaled.jpegData(compressionQuality: quality), data.count <= maxBytes {
@@ -99,15 +152,15 @@ enum PhotoQualityCompressor {
         return scaled.jpegData(compressionQuality: 0.45)
     }
 
-    private static func retryIfUnclear(originalImage: UIImage, compressed: Data) -> Data {
-        guard let compact = UIImage(data: compressed) else { return compressed }
-        let before = laplacianVariance(originalImage)
+    private static func retryIfUnclear(workingImage: UIImage, compressed: Data) -> Data {
+        guard let compact = decodeThumbnail(compressed, maxPixelSize: decodeMaxPixelSize) else { return compressed }
+        let before = laplacianVariance(workingImage)
         let after = laplacianVariance(compact)
         if before <= 0 || after >= before * 0.45 { return compressed }
         var quality: CGFloat = 0.95
-        var longSide = min(1920, max(originalImage.size.width, originalImage.size.height))
+        var longSide = min(1920, pixelLongSide(workingImage))
         for _ in 0..<6 {
-            let scaled = scale(originalImage, longSide: longSide)
+            let scaled = scale(workingImage, longSide: longSide)
             if let data = scaled.jpegData(compressionQuality: quality), data.count <= maxBytes {
                 return data
             }
@@ -117,11 +170,24 @@ enum PhotoQualityCompressor {
     }
 
     private static func scale(_ image: UIImage, longSide: CGFloat) -> UIImage {
-        let current = max(image.size.width, image.size.height)
+        let current = pixelLongSide(image)
         if current <= longSide { return image }
-        let scale = longSide / current
-        let size = CGSize(width: max(1, image.size.width * scale), height: max(1, image.size.height * scale))
-        let renderer = UIGraphicsImageRenderer(size: size)
-        return renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+        guard let cg = image.cgImage else { return image }
+        let factor = longSide / current
+        let width = max(1, Int((CGFloat(cg.width) * factor).rounded()))
+        let height = max(1, Int((CGFloat(cg.height) * factor).rounded()))
+        guard let ctx = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return image }
+        ctx.interpolationQuality = .high
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let scaled = ctx.makeImage() else { return image }
+        return UIImage(cgImage: scaled, scale: 1, orientation: .up)
     }
 }
