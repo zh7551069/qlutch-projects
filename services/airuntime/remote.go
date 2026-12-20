@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -159,7 +160,7 @@ func (p *httpProvider) completeS02(ctx context.Context, req ProviderRequest) (Pr
 		}
 		questions, ok := parseQuestions(text)
 		if !ok {
-			return ProviderResponse{}, errParse
+			return ProviderResponse{}, withProviderDetail(errParse, "questions unusable: "+clipDetail(text))
 		}
 		return ProviderResponse{Tokens: asrTokens + tokens, Questions: questions}, nil
 	}
@@ -169,7 +170,7 @@ func (p *httpProvider) completeS02(ctx context.Context, req ProviderRequest) (Pr
 	}
 	questions, ok := parseQuestions(text)
 	if !ok {
-		return ProviderResponse{}, errParse
+		return ProviderResponse{}, withProviderDetail(errParse, "questions unusable: "+clipDetail(text))
 	}
 	return ProviderResponse{Tokens: tokens, Questions: questions}, nil
 }
@@ -214,7 +215,7 @@ func (p *httpProvider) completeChat(ctx context.Context, models modelPair, messa
 		return "", 0, err
 	}
 	if status < 200 || status >= 300 {
-		return "", 0, errCall
+		return "", 0, withProviderDetail(errCall, providerStatusDetail(status, raw))
 	}
 	return parseChat(raw)
 }
@@ -234,7 +235,7 @@ func (p *httpProvider) completeMultimodal(ctx context.Context, models modelPair,
 		return "", 0, err
 	}
 	if status < 200 || status >= 300 {
-		return "", 0, errCall
+		return "", 0, withProviderDetail(errCall, providerStatusDetail(status, raw))
 	}
 	return parseMultimodal(raw)
 }
@@ -253,15 +254,15 @@ func (p *httpProvider) postModels(ctx context.Context, path string, models model
 func (p *httpProvider) post(ctx context.Context, path string, payload any) (int, []byte, error) {
 	body, err := json.Marshal(payload)
 	if err != nil {
-		return 0, nil, errCall
+		return 0, nil, withProviderDetail(errCall, "marshal request: "+err.Error())
 	}
 	endpoint, err := p.endpoint(path)
 	if err != nil {
-		return 0, nil, errCall
+		return 0, nil, withProviderDetail(errCall, "endpoint: "+err.Error())
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
-		return 0, nil, errCall
+		return 0, nil, withProviderDetail(errCall, "build request: "+err.Error())
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -275,12 +276,12 @@ func (p *httpProvider) post(ctx context.Context, path string, payload any) (int,
 		if ctx.Err() != nil {
 			return 0, nil, ctx.Err()
 		}
-		return 0, nil, errCall
+		return 0, nil, withProviderDetail(errCall, "request failed: "+err.Error())
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
 	if err != nil {
-		return 0, nil, errCall
+		return 0, nil, withProviderDetail(errCall, "read response: "+err.Error())
 	}
 	return resp.StatusCode, raw, nil
 }
@@ -497,4 +498,69 @@ func (p *httpProvider) completeChatPlain(ctx context.Context, req ProviderReques
 		return ProviderResponse{}, errParse
 	}
 	return ProviderResponse{Tokens: tokens, Text: text}, nil
+}
+
+type detailedError struct {
+	sentinel error
+	detail   string
+}
+
+func (e detailedError) Error() string {
+	if e.detail == "" {
+		return e.sentinel.Error()
+	}
+	return e.sentinel.Error() + ": " + e.detail
+}
+
+func (e detailedError) Unwrap() error { return e.sentinel }
+
+func withProviderDetail(sentinel error, detail string) error {
+	detail = strings.TrimSpace(detail)
+	if detail == "" {
+		return sentinel
+	}
+	return detailedError{sentinel: sentinel, detail: clipDetail(detail)}
+}
+
+func clipDetail(text string) string {
+	text = strings.Join(strings.Fields(text), " ")
+	runes := []rune(text)
+	if len(runes) > 300 {
+		return string(runes[:300]) + "…"
+	}
+	return text
+}
+
+func providerStatusDetail(status int, raw []byte) string {
+	detail := fmt.Sprintf("status %d", status)
+	if extra := providerBodyDetail(raw); extra != "" {
+		detail += " " + extra
+	}
+	return detail
+}
+
+func providerBodyDetail(raw []byte) string {
+	var body struct {
+		Code  string `json:"code"`
+		Error *struct {
+			Code string `json:"code"`
+			Type string `json:"type"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(raw, &body); err != nil {
+		return ""
+	}
+	parts := []string{}
+	if body.Error != nil {
+		if body.Error.Code != "" {
+			parts = append(parts, "code "+body.Error.Code)
+		}
+		if body.Error.Type != "" && body.Error.Type != body.Error.Code {
+			parts = append(parts, "type "+body.Error.Type)
+		}
+	}
+	if body.Code != "" {
+		parts = append(parts, "code "+body.Code)
+	}
+	return strings.Join(parts, " ")
 }

@@ -473,3 +473,20 @@ func TestMapInstructionAppendsCatalogsShape(t *testing.T) {
 		t.Fatalf("expected catalogs body plus S01 constraints, got %q", got2)
 	}
 }
+
+func TestProviderFailureKeepsStatusAndCodeWithoutSecrets(t *testing.T) {
+	err := withProviderDetail(errCall, providerStatusDetail(http.StatusBadGateway, []byte(`{"error":{"code":"Throttling","message":"test-key vendor-secret"}}`)))
+	if !errors.Is(err, errCall) {
+		t.Fatalf("sentinel lost: %v", err)
+	}
+	if !strings.Contains(err.Error(), "status 502") || !strings.Contains(err.Error(), "Throttling") {
+		t.Fatalf("detail missing: %v", err)
+	}
+	if strings.Contains(err.Error(), "test-key") || strings.Contains(err.Error(), "vendor-secret") {
+		t.Fatalf("secret leaked: %v", err)
+	}
+	parsed := withProviderDetail(errParse, "questions unusable: not json")
+	if !errors.Is(parsed, errParse) || !strings.Contains(parsed.Error(), "questions unusable") {
+		t.Fatalf("parse detail: %v", parsed)
+	}
+}
