@@ -260,8 +260,9 @@ const (
 )
 
 type ImportRequest struct {
-	Pack_id     string `json:"pack_id"`
-	Material_id string `json:"material_id"`
+	Pack_id       string  `json:"pack_id"`
+	Material_id   string  `json:"material_id"`
+	Learning_mode *string `json:"learning_mode,omitempty"`
 }
 
 type KnowledgeJob struct {

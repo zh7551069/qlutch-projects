@@ -270,6 +270,7 @@ export class MaterialUploadUrlResponse {
 export class ImportRequest {
   pack_id: string = ''
   material_id: string = ''
+  learning_mode: string = ''
 }
 
 export class KnowledgeJob {
@@ -3587,6 +3588,12 @@ function readImportRequest(parsed: Record<string, Object>): ImportRequest {
     body.material_id = ''
   } else if (material_idValue !== undefined) {
     body.material_id = material_idValue as string
+  }
+  const learning_modeValue = parsed['learning_mode']
+  if (learning_modeValue === null) {
+    body.learning_mode = ''
+  } else if (learning_modeValue !== undefined) {
+    body.learning_mode = learning_modeValue as string
   }
   return body
 }

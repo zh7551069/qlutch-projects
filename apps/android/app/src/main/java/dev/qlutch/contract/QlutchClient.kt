@@ -736,12 +736,14 @@ fun parseMaterialUploadUrlResponseObject(root: JSONObject): MaterialUploadUrlRes
 
 class ImportRequest(
     val pack_id: String,
-    val material_id: String
+    val material_id: String,
+    val learning_mode: String?
 ) {
     fun toJSON(): JSONObject {
         val out = JSONObject()
         out.put("pack_id", pack_id)
     out.put("material_id", material_id)
+    if (learning_mode != null) out.put("learning_mode", learning_mode)
         return out
     }
 }
@@ -753,7 +755,8 @@ fun parseImportRequest(text: String): ImportRequest {
 fun parseImportRequestObject(root: JSONObject): ImportRequest {
     return ImportRequest(
         root.getString("pack_id"),
-        root.getString("material_id")
+        root.getString("material_id"),
+        if (root.has("learning_mode") && !root.isNull("learning_mode")) root.getString("learning_mode") else null
     )
 }
 

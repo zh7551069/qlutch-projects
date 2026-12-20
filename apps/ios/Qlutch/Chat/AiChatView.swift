@@ -579,6 +579,7 @@ struct AiChatView: View {
         var practiceJobId = state.practiceJobId
         if practiceJobId.isEmpty {
             guard let started = await AiChatSave.startPracticeGeneration(packId: state.packId) else {
+                if Task.isCancelled { return }
                 state = AiChatLogic.onFailed(state)
                 return
             }

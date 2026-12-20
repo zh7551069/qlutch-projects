@@ -1135,11 +1135,22 @@ func TestPracticeGenerationProgressComesFromSavedCards(t *testing.T) {
 	if strings.Contains(mid.Body.String(), "complete=1") {
 		t.Fatalf("practice progress used import complete flag: %s", mid.Body)
 	}
+	conflict := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{}`, "gen-progress-other", access)
+	if conflict.StatusCode != http.StatusConflict || !strings.Contains(conflict.Body.String(), accepted.JobID) {
+		t.Fatalf("conflict = %d %s", conflict.StatusCode, conflict.Body)
+	}
 	close(gate.release)
 	waitPracticeGeneration(t, h, access, gen)
 	done := h.raw(t, http.MethodGet, "/v1/knowledge/practice-card-generation-jobs/"+accepted.JobID, "", "", access)
 	if !strings.Contains(done.Body.String(), `"status":"succeeded"`) || !strings.Contains(done.Body.String(), "cards=6|latest=") {
 		t.Fatalf("done = %s", done.Body)
+	}
+	replay := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{}`, "gen-progress", access)
+	if replay.StatusCode != http.StatusOK && replay.StatusCode != http.StatusAccepted {
+		t.Fatalf("replay = %d %s", replay.StatusCode, replay.Body)
+	}
+	if !strings.Contains(replay.Body.String(), `"status":"succeeded"`) {
+		t.Fatalf("replay stayed stale: %s", replay.Body)
 	}
 }
 

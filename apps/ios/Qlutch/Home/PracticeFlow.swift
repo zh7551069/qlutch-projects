@@ -273,11 +273,16 @@ private let practiceFocusCooldownCode = ErrorBodyErrorCodePRACTICEFOCUSCOOLDOWN
 enum PracticeRemote {
     static func generate(accessToken: String, packId: String) async -> Bool {
         let body = try? JSONEncoder().encode(PracticeCardGenerationRequest(node_id: nil))
-        for _ in 0..<60 {
-            guard let call = await send("POST", "/v1/knowledge/packs/\(encoded(packId))/practice-card-generations", body, accessToken, "gen-\(packId)") else { return false }
-            if call.status == 409 {
+        while !Task.isCancelled {
+            guard let call = await send("POST", "/v1/knowledge/packs/\(encoded(packId))/practice-card-generations", body, accessToken, "gen-\(packId)") else {
                 try? await Task.sleep(nanoseconds: 500_000_000)
                 continue
+            }
+            if call.status == 409 {
+                if let activeId = conflictPracticeJobId(call.data) {
+                    return await waitPracticeGeneration(accessToken: accessToken, jobId: activeId)
+                }
+                return false
             }
             guard call.status == 200 || call.status == 202,
                   let job = try? JSONDecoder().decode(PracticeCardGenerationJob.self, from: call.data) else { return false }
@@ -286,6 +291,15 @@ enum PracticeRemote {
             return await waitPracticeGeneration(accessToken: accessToken, jobId: job.job_id)
         }
         return false
+    }
+
+    private static func conflictPracticeJobId(_ data: Data) -> String? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let error = root["error"] as? [String: Any],
+              let details = error["details"] as? [String: Any],
+              let jobId = details["job_id"] as? String,
+              !jobId.isEmpty else { return nil }
+        return jobId
     }
 
     private static func waitPracticeGeneration(accessToken: String, jobId: String) async -> Bool {

@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"time"
@@ -115,7 +116,8 @@ type focusSkipBody struct {
 }
 
 func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, idemKey, packID string, raw []byte) Result {
-	account, authErr := s.identity.AccountFromAccess(ctx, accessToken)
+	storeCtx := context.Background()
+	account, authErr := s.identity.AccountFromAccess(storeCtx, accessToken)
 	if authErr != nil {
 		return Result{Err: fromIdentity(authErr)}
 	}
@@ -134,11 +136,11 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 	}
 	hash := bodyHash(canon)
-	storeCtx := context.Background()
 	s.mu.Lock()
 	if replay, ok := s.replayPractice(storeCtx, account.UserID, opPracticeGen, idemKey, hash); ok {
+		live := s.livePracticeReplay(storeCtx, account, replay)
 		s.mu.Unlock()
-		return replay
+		return live
 	}
 	if _, err := s.ownedPack(storeCtx, account, packID); err != nil {
 		s.mu.Unlock()
@@ -164,8 +166,14 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 		return Result{Err: codeErr("INTERNAL")}
 	}
 	if active != nil {
+		copied := *active
 		s.mu.Unlock()
-		return Result{Err: &Error{Code: "CONFLICT", Message: "已有进行中的题卡生成"}}
+		s.resumePracticeGeneration(copied)
+		return Result{Err: &Error{
+			Code:    "CONFLICT",
+			Message: "已有进行中的题卡生成",
+			Details: map[string]any{"job_id": copied.ID},
+		}}
 	}
 	needGen := false
 	saved := 0
@@ -248,8 +256,66 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 		return Result{Err: codeErr("INTERNAL")}
 	}
 	s.mu.Unlock()
-	go s.runPracticeGeneration(job, append([]mapNode(nil), targets...), mode)
+	s.startPracticeGeneration(job, append([]mapNode(nil), targets...), mode)
 	return result
+}
+
+func (s *Service) livePracticeReplay(ctx context.Context, account identity.AccountSnapshot, replay Result) Result {
+	if replay.Err != nil || len(replay.Body) == 0 {
+		return replay
+	}
+	var body struct {
+		JobID string `json:"job_id"`
+	}
+	if err := json.Unmarshal(replay.Body, &body); err != nil || body.JobID == "" {
+		return replay
+	}
+	job, err := s.store.FindPracticeGen(ctx, body.JobID)
+	if err != nil || job == nil {
+		return replay
+	}
+	if job.Status == "running" || job.Status == "accepted" {
+		copied := *job
+		go s.resumePracticeGeneration(copied)
+	}
+	status := replay.Status
+	if job.Status == "succeeded" {
+		status = http.StatusOK
+	}
+	return s.marshal(status, generationView(*job, account))
+}
+
+func (s *Service) startPracticeGeneration(job practiceGenJob, targets []mapNode, mode string) {
+	if _, loaded := s.practiceRuns.LoadOrStore(job.ID, struct{}{}); loaded {
+		return
+	}
+	go s.runPracticeGeneration(job, targets, mode)
+}
+
+func (s *Service) resumePracticeGeneration(job practiceGenJob) {
+	if job.Status != "running" && job.Status != "accepted" {
+		return
+	}
+	if _, loaded := s.practiceRuns.LoadOrStore(job.ID, struct{}{}); loaded {
+		return
+	}
+	nodes, err := s.store.MapNodes(context.Background(), job.PackID)
+	if err != nil {
+		s.practiceRuns.Delete(job.ID)
+		return
+	}
+	var filter *string
+	if job.NodeFilter != "" {
+		filter = &job.NodeFilter
+	}
+	targets, targetErr := practiceTargets(nodes, filter)
+	if targetErr != nil {
+		s.practiceRuns.Delete(job.ID)
+		s.failPracticeGeneration(job)
+		return
+	}
+	mode := s.packLearningMode(context.Background(), job.PackID)
+	go s.runPracticeGeneration(job, targets, mode)
 }
 
 func practiceProgressMessage(count int, latest string) string {
@@ -257,6 +323,7 @@ func practiceProgressMessage(count int, latest string) string {
 }
 
 func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, mode string) {
+	defer s.practiceRuns.Delete(job.ID)
 	defer func() {
 		if recover() != nil {
 			s.failPracticeGeneration(job)
@@ -313,11 +380,14 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 	job.FailureCode = ""
 	job.FailureMessage = ""
 	job.ProgressMessage = practiceProgressMessage(saved, latest)
-	s.mu.Lock()
-	err := s.store.UpdatePracticeGen(ctx, job)
-	s.mu.Unlock()
-	if err != nil {
-		s.failPracticeGeneration(job)
+	var err error
+	for attempt := 0; attempt < 3; attempt++ {
+		s.mu.Lock()
+		err = s.store.UpdatePracticeGen(ctx, job)
+		s.mu.Unlock()
+		if err == nil {
+			return
+		}
 	}
 }
 
@@ -348,6 +418,10 @@ func (s *Service) PracticeGeneration(ctx context.Context, accessToken, jobID str
 	}
 	if job == nil || job.UserID != account.UserID {
 		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	if job.Status == "running" || job.Status == "accepted" {
+		copied := *job
+		go s.resumePracticeGeneration(copied)
 	}
 	return s.marshal(http.StatusOK, generationView(*job, account))
 }

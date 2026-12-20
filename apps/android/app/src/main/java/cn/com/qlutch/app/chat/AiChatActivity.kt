@@ -1260,7 +1260,7 @@ private fun requestAiReply(message: String, packId: String): String? {
 }
 
 private fun startPracticeGeneration(bearer: String, packId: String): PracticeCardGenerationJob? {
-    repeat(60) {
+    while (true) {
         val raw = wireRequest(
             ApiConfig.BASE_URL,
             "POST",
@@ -1268,15 +1268,28 @@ private fun startPracticeGeneration(bearer: String, packId: String): PracticeCar
             bearer,
             "{}",
             UUID.randomUUID().toString(),
-        ) ?: return@repeat
-        if (raw.status == 409) {
+        )
+        if (raw == null) {
             Thread.sleep(500)
-            return@repeat
+            continue
+        }
+        if (raw.status == 409) {
+            val activeId = conflictPracticeJobId(raw.text)
+            if (activeId.isNotBlank()) {
+                getPracticeGenerationJob(bearer, activeId)?.let { return it }
+                Thread.sleep(500)
+                continue
+            }
+            return null
         }
         if (raw.status != 200 && raw.status != 202) return null
         return runCatching { parsePracticeCardGenerationJob(raw.text) }.getOrNull()
     }
-    return null
+}
+
+private fun conflictPracticeJobId(text: String): String {
+    val root = runCatching { org.json.JSONObject(text) }.getOrNull() ?: return ""
+    return root.optJSONObject("error")?.optJSONObject("details")?.optString("job_id").orEmpty()
 }
 
 private fun getPracticeGenerationJob(bearer: String, jobId: String): PracticeCardGenerationJob? {

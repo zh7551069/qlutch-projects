@@ -2501,6 +2501,9 @@ components:
         material_id:
           type: string
           minLength: 1
+        learning_mode:
+          type: string
+          description: 可选。AI 聊天导入使用 memory。
     KnowledgeJob:
       type: object
       additionalProperties: false

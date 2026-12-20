@@ -176,6 +176,7 @@ export interface MaterialUploadUrlResponse {
 export interface ImportRequest {
   pack_id: string
   material_id: string
+  learning_mode?: string
 }
 
 export interface KnowledgeJob {

@@ -148,17 +148,35 @@ enum AiChatSave {
         let bearer = await AuthSession.shared.validBearer("")
         guard !bearer.isEmpty else { return nil }
         let encoded = packId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? packId
-        for _ in 0..<60 {
-            guard let call = await practiceCall("POST", "/v1/knowledge/packs/\(encoded)/practice-card-generations", Data("{}".utf8), bearer, UUID().uuidString) else { return nil }
-            if call.status == 409 {
+        while !Task.isCancelled {
+            guard let call = await practiceCall("POST", "/v1/knowledge/packs/\(encoded)/practice-card-generations", Data("{}".utf8), bearer, UUID().uuidString) else {
                 try? await Task.sleep(nanoseconds: 500_000_000)
                 continue
+            }
+            if call.status == 409 {
+                if let activeId = conflictPracticeJobId(call.data) {
+                    if let job = await pollPracticeGeneration(jobId: activeId) {
+                        return job
+                    }
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                    continue
+                }
+                return nil
             }
             guard call.status == 200 || call.status == 202,
                   let job = try? JSONDecoder().decode(PracticeCardGenerationJob.self, from: call.data) else { return nil }
             return PracticeJobSnapshot(jobId: job.job_id, packId: job.pack_id, status: job.status, progressMessage: job.progress_message)
         }
         return nil
+    }
+
+    private static func conflictPracticeJobId(_ data: Data) -> String? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let error = root["error"] as? [String: Any],
+              let details = error["details"] as? [String: Any],
+              let jobId = details["job_id"] as? String,
+              !jobId.isEmpty else { return nil }
+        return jobId
     }
 
     static func pollPracticeGeneration(jobId: String) async -> PracticeJobSnapshot? {

@@ -322,6 +322,7 @@ public struct MaterialUploadUrlResponse: Codable, Sendable {
 public struct ImportRequest: Codable, Sendable {
     public let pack_id: String
     public let material_id: String
+    public let learning_mode: String?
 }
 
 public struct KnowledgeJob: Codable, Sendable {

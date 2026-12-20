@@ -27,7 +27,7 @@ internal class PracticeHttp(val status: Int, val text: String)
 
 internal object PracticeRemote {
     fun generate(accessToken: String, packId: String): Boolean {
-        repeat(60) {
+        while (true) {
             val call = request(
                 "POST",
                 "/v1/knowledge/packs/${encode(packId)}/practice-card-generations",
@@ -36,8 +36,13 @@ internal object PracticeRemote {
                 "gen-$packId",
             )
             if (call.status == 409) {
+                val activeId = conflictPracticeJobId(call.text)
+                if (activeId.isNotBlank()) return waitPracticeGeneration(accessToken, activeId)
+                return false
+            }
+            if (call.status == 0) {
                 Thread.sleep(500)
-                return@repeat
+                continue
             }
             if (call.status != 200 && call.status != 202) return false
             val job = runCatching { parsePracticeCardGenerationJob(call.text) }.getOrNull() ?: return false
@@ -45,7 +50,11 @@ internal object PracticeRemote {
             if (job.status.contains("failed")) return false
             return waitPracticeGeneration(accessToken, job.job_id)
         }
-        return false
+    }
+
+    private fun conflictPracticeJobId(text: String): String {
+        val root = runCatching { JSONObject(text) }.getOrNull() ?: return ""
+        return root.optJSONObject("error")?.optJSONObject("details")?.optString("job_id").orEmpty()
     }
 
     private fun waitPracticeGeneration(accessToken: String, jobId: String): Boolean {

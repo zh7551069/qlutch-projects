@@ -2,14 +2,14 @@ package knowledge
 
 import (
 	"context"
-	"encoding/base64"
-	"strings"
 	"crypto/hmac"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -47,7 +47,8 @@ type Service struct {
 	holdRecording     atomic.Bool
 	recordingDecide   func([]byte) (status, code, message string, ok bool)
 	onPackCreated     func(ctx context.Context, userID, packID string) error
-	learningModes sync.Map
+	learningModes     sync.Map
+	practiceRuns      sync.Map
 }
 
 // New builds a knowledge service. Identity is required.
@@ -497,7 +498,6 @@ type Result struct {
 	Err    *Error
 }
 
-
 func (s *Service) SetJobLearningMode(jobID, mode string) {
 	if s == nil || jobID == "" || mode == "" {
 		return
@@ -539,7 +539,6 @@ func normalizeLearningMode(raw string) string {
 		return ""
 	}
 }
-
 
 func (s *Service) ListPromptTemplates(ctx context.Context) ([]promptTemplate, error) {
 	if s == nil || s.store == nil {
