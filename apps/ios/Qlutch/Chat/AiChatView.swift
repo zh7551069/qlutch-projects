@@ -18,6 +18,11 @@ struct AiChatView: View {
     @State private var retrying = false
     @State private var recognizing = true
     @State private var mapNodes: [PackNodeView] = []
+    // 题卡生成的开始时间（服务端 created_at）与用户是否点了停止。
+    @State private var practiceStartedAt: Date?
+    @State private var generationShownAt: Date?
+    @State private var stopRequested = false
+    @State private var stopping = false
     @State private var previewURL: URL?
     /// 保存面板「保存」成功后为 true。
     @State private var savedSuccessfully = false
@@ -291,6 +296,29 @@ struct AiChatView: View {
             HStack(spacing: 8) {
                 LoadingSpinner(color: ink, size: 18)
                 Text("正在生成题卡").font(.system(size: 15, weight: .bold)).foregroundStyle(ink)
+                Spacer(minLength: 8)
+                if let startedAt = practiceStartedAt ?? generationShownAt {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text(AiChatLogic.elapsedLabel(Int(context.date.timeIntervalSince(startedAt))))
+                            .font(.system(size: 13))
+                            .foregroundStyle(muted)
+                            .lineLimit(1)
+                    }
+                }
+                Button {
+                    stopRequested = true
+                    stopping = true
+                } label: {
+                    Text(stopping ? "停止中…" : "停止")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(stopping ? muted : ink)
+                        .lineLimit(1)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(cardLine, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .disabled(stopping)
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(AiChatLogic.progressLabel(cards: state.generatedCount, failed: state.failedCount)).font(.system(size: 14, weight: .bold)).foregroundStyle(ink)
@@ -561,6 +589,11 @@ struct AiChatView: View {
 
     private func pollIfNeeded() async {
         guard state.phase == .generatingCards, !state.jobId.isEmpty else { return }
+        // New generation attempt: restart the elapsed clock and clear an earlier stop.
+        practiceStartedAt = nil
+        generationShownAt = Date()
+        stopRequested = false
+        stopping = false
         if !state.importMapReady {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 1_200_000_000)
@@ -587,6 +620,7 @@ struct AiChatView: View {
                 state = AiChatLogic.onFailed(state)
                 return
             }
+            practiceStartedAt = started.createdAt
             if AiChatLogic.isPracticeFailed(started.status) {
                 state = AiChatLogic.onFailed(state)
                 return
@@ -599,11 +633,31 @@ struct AiChatView: View {
             practiceJobId = started.jobId
             state.practiceJobId = practiceJobId
             state = AiChatLogic.onProgress(state, message: started.progressMessage)
+            if stopRequested {
+                stopRequested = false
+                if let stopped = await AiChatSave.cancelPracticeGeneration(jobId: practiceJobId) {
+                    if AiChatLogic.shouldShowMap(stopped.status) {
+                        mapNodes = await AiChatSave.loadMapNodes(packId: state.packId)
+                        state = AiChatLogic.onMapReady(state)
+                    } else {
+                        state = AiChatLogic.onFailed(state)
+                    }
+                    return
+                }
+                stopRequested = true
+            }
         }
         while !Task.isCancelled {
             try? await Task.sleep(nanoseconds: 1_200_000_000)
-            guard let job = await AiChatSave.pollPracticeGeneration(jobId: practiceJobId) else { continue }
+            guard let polled = await AiChatSave.pollPracticeGeneration(jobId: practiceJobId) else { continue }
+            if let created = polled.createdAt { practiceStartedAt = created }
+            var job = polled
             state = AiChatLogic.onProgress(state, message: job.progressMessage)
+            if stopRequested, !AiChatLogic.shouldShowMap(job.status), !AiChatLogic.isPracticeFailed(job.status) {
+                guard let stopped = await AiChatSave.cancelPracticeGeneration(jobId: practiceJobId) else { continue }
+                stopRequested = false
+                job = stopped
+            }
             if AiChatLogic.shouldShowMap(job.status) {
                 mapNodes = await AiChatSave.loadMapNodes(packId: job.packId)
                 state = AiChatLogic.onMapReady(state)

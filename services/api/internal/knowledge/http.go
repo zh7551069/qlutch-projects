@@ -41,6 +41,7 @@ func Mount(mux *http.ServeMux, svc *Service) {
 	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/leaderboard", h.packLeaderboard)
 	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/practice-card-generations", h.createPracticeGeneration)
 	mux.HandleFunc("GET /v1/knowledge/practice-card-generation-jobs/{job_id}", h.practiceGeneration)
+	mux.HandleFunc("POST /v1/knowledge/practice-card-generation-jobs/{job_id}/cancel", h.cancelPracticeGeneration)
 	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/practice-sessions", h.createPracticeSession)
 	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/practice-sessions/active", h.activePracticeSession)
 	mux.HandleFunc("GET /v1/knowledge/practice-sessions/{session_id}", h.practiceSession)
@@ -155,6 +156,10 @@ func (h *Handler) createPracticeGeneration(w http.ResponseWriter, r *http.Reques
 
 func (h *Handler) practiceGeneration(w http.ResponseWriter, r *http.Request) {
 	h.finish(w, r, h.svc.PracticeGeneration(r.Context(), bearerToken(r), r.PathValue("job_id")))
+}
+
+func (h *Handler) cancelPracticeGeneration(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.CancelPracticeGeneration(r.Context(), bearerToken(r), r.PathValue("job_id")))
 }
 
 func (h *Handler) createPracticeSession(w http.ResponseWriter, r *http.Request) {

@@ -207,6 +207,22 @@ enum AiChatLogic {
 
     static func isPracticeFailed(_ status: String?) -> Bool { status?.contains("failed") == true }
 
+    /// 已运行时间：不满 60 秒“已运行xxx秒”，满 60 秒“已运行xx分xx秒”。
+    static func elapsedLabel(_ elapsedSeconds: Int) -> String {
+        let seconds = max(0, elapsedSeconds)
+        if seconds < 60 { return "已运行\(seconds)秒" }
+        return "已运行\(seconds / 60)分\(seconds % 60)秒"
+    }
+
+    /// 解析服务端 created_at（RFC3339，可带小数秒）。
+    static func parseCreatedAt(_ createdAt: String?) -> Date? {
+        guard let createdAt, !createdAt.isEmpty else { return nil }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = fractional.date(from: createdAt) { return date }
+        return ISO8601DateFormatter().date(from: createdAt)
+    }
+
     /// Chat shows the map only after the practice-card job succeeds. Import complete=1 is not enough.
     static func shouldShowMap(_ practiceStatus: String?) -> Bool { isPracticeSucceeded(practiceStatus) }
 
