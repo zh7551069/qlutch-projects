@@ -46,17 +46,17 @@ func parseChat(raw []byte) (string, int, error) {
 		} `json:"error"`
 	}
 	if err := json.Unmarshal(raw, &body); err != nil {
-		return "", 0, errParse
+		return "", 0, withProviderDetail(errParse, "chat json: "+err.Error())
 	}
 	if body.Error != nil && body.Error.Code != "" && len(body.Choices) == 0 {
-		return "", 0, errCall
+		return "", 0, withProviderDetail(errCall, "provider error "+body.Error.Code)
 	}
 	if len(body.Choices) == 0 {
-		return "", 0, errParse
+		return "", 0, withProviderDetail(errParse, "no choices")
 	}
 	text := contentText(body.Choices[0].Message.Content)
 	if strings.TrimSpace(text) == "" {
-		return "", 0, errParse
+		return "", 0, withProviderDetail(errParse, "empty content")
 	}
 	tokens := pickUsage(body.Usage.TotalTokens, body.Usage.PromptTokens, body.Usage.CompletionTokens, body.Usage.InputTokens, body.Usage.OutputTokens)
 	return text, tokens, nil
@@ -80,7 +80,7 @@ func parseMultimodal(raw []byte) (string, int, error) {
 		} `json:"usage"`
 	}
 	if err := json.Unmarshal(raw, &body); err != nil {
-		return "", 0, errParse
+		return "", 0, withProviderDetail(errParse, "multimodal json: "+err.Error())
 	}
 	var text string
 	if len(body.Output.Choices) > 0 {
@@ -90,10 +90,10 @@ func parseMultimodal(raw []byte) (string, int, error) {
 		text = body.Output.Text
 	}
 	if body.Code != "" && strings.TrimSpace(text) == "" {
-		return "", 0, errCall
+		return "", 0, withProviderDetail(errCall, "provider error "+body.Code)
 	}
 	if strings.TrimSpace(text) == "" {
-		return "", 0, errParse
+		return "", 0, withProviderDetail(errParse, "empty multimodal content")
 	}
 	tokens := pickUsage(body.Usage.TotalTokens, 0, 0, body.Usage.InputTokens, body.Usage.OutputTokens)
 	return text, tokens, nil

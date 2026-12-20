@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"unicode/utf8"
 
@@ -16,14 +17,14 @@ func (s *Service) generatePracticeCards(ctx context.Context, packID string, node
 	}
 	materials, err := s.practiceMaterials(ctx, packID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("load materials: %w", err)
 	}
 	if len(materials) == 0 {
 		return nil, errNotFound
 	}
 	batches := practiceMaterialBatches(materials)
 	cards := make([]practiceCard, 0, practiceQuestionLimit)
-	for _, batch := range batches {
+	for batchIndex, batch := range batches {
 		if len(cards) >= practiceQuestionLimit {
 			break
 		}
@@ -37,7 +38,7 @@ func (s *Service) generatePracticeCards(ctx context.Context, packID string, node
 			QuestionLimit: practiceQuestionLimit - len(cards),
 		})
 		if runErr != nil {
-			return nil, runErr
+			return nil, fmt.Errorf("batch %d %s: %w", batchIndex, batch.ContentType, runErr)
 		}
 		for _, question := range out.Questions {
 			card, ok := practiceCardFromQuestion(packID, node.ID, len(cards), question)

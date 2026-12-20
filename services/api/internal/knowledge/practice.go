@@ -3,6 +3,8 @@ package knowledge
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
@@ -311,6 +313,7 @@ func (s *Service) resumePracticeGeneration(job practiceGenJob) {
 	targets, targetErr := practiceTargets(nodes, filter)
 	if targetErr != nil {
 		s.practiceRuns.Delete(job.ID)
+		logPracticeGenerationFailure(job, nil, "resume targets", targetErr)
 		s.failPracticeGeneration(job)
 		return
 	}
@@ -324,8 +327,10 @@ func practiceProgressMessage(count int, latest string) string {
 
 func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, mode string) {
 	defer s.practiceRuns.Delete(job.ID)
+	var current *mapNode
 	defer func() {
-		if recover() != nil {
+		if recovered := recover(); recovered != nil {
+			logPracticeGenerationFailure(job, current, "panic", fmt.Errorf("%v", recovered))
 			s.failPracticeGeneration(job)
 		}
 	}()
@@ -334,8 +339,10 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 	saved := 0
 	latest := ""
 	for _, node := range targets {
+		current = &node
 		existing, err := s.store.ListPracticeCards(ctx, job.PackID, node.ID)
 		if err != nil {
+			logPracticeGenerationFailure(job, &node, "list cards", err)
 			s.failPracticeGeneration(job)
 			return
 		}
@@ -343,6 +350,7 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 		if len(existing) == 0 {
 			cards, genErr := s.generatePracticeCards(ctx, job.PackID, node, job.ID, mode)
 			if genErr != nil {
+				logPracticeGenerationFailure(job, &node, "generate", genErr)
 				s.failPracticeGeneration(job)
 				return
 			}
@@ -358,6 +366,7 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 				persistErr := s.store.AppendPracticeCards(ctx, job, built)
 				s.mu.Unlock()
 				if persistErr != nil {
+					logPracticeGenerationFailure(job, &node, "save cards", persistErr)
 					s.failPracticeGeneration(job)
 					return
 				}
@@ -389,6 +398,17 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 			return
 		}
 	}
+}
+
+func logPracticeGenerationFailure(job practiceGenJob, node *mapNode, stage string, cause error) {
+	attrs := []any{"job_id", job.ID, "pack_id", job.PackID, "stage", stage}
+	if node != nil {
+		attrs = append(attrs, "node_id", node.ID, "node_title", node.Title, "node_position", node.Position)
+	}
+	if cause != nil {
+		attrs = append(attrs, "error", cause.Error())
+	}
+	slog.Error("practice card generation failed", attrs...)
 }
 
 func (s *Service) failPracticeGeneration(job practiceGenJob) {
