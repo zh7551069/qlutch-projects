@@ -293,7 +293,7 @@ struct AiChatView: View {
                 Text("正在生成题卡").font(.system(size: 15, weight: .bold)).foregroundStyle(ink)
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text("已生成 \(state.generatedCount) 张题卡").font(.system(size: 14, weight: .bold)).foregroundStyle(ink)
+                Text(AiChatLogic.progressLabel(cards: state.generatedCount, failed: state.failedCount)).font(.system(size: 14, weight: .bold)).foregroundStyle(ink)
                 if !state.latestCardTitle.isEmpty {
                     Text(state.latestCardTitle).font(.footnote).foregroundStyle(muted)
                 }

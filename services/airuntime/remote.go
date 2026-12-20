@@ -26,6 +26,13 @@ var (
 	errShortAudio = errors.New("short audio limit")
 )
 
+// IsUnusableResponse reports whether the provider returned text that could not
+// be turned into usable questions or a map. Practice generation retries or
+// skips these without failing the whole job.
+func IsUnusableResponse(err error) bool {
+	return errors.Is(err, errParse)
+}
+
 type modelPair struct {
 	primary  string
 	fallback string
@@ -131,6 +138,9 @@ func (p *httpProvider) completeASR(ctx context.Context, req ProviderRequest) (Pr
 }
 
 func (p *httpProvider) completeS02(ctx context.Context, req ProviderRequest) (ProviderResponse, error) {
+	if len(req.Materials) > 0 {
+		return p.completeS02Materials(ctx, req)
+	}
 	user := s02UserText(req)
 	messages := questionMessages(req.TemplateVersion, req.QuestionLimit, req.LearningMode, user)
 	models := p.text
@@ -158,9 +168,9 @@ func (p *httpProvider) completeS02(ctx context.Context, req ProviderRequest) (Pr
 		if err != nil {
 			return ProviderResponse{}, err
 		}
-		questions, ok := parseQuestions(text)
-		if !ok {
-			return ProviderResponse{}, withProviderDetail(errParse, "questions unusable: "+clipDetail(text))
+		questions, qErr := parseQuestionsDetailed(text)
+		if qErr != nil {
+			return ProviderResponse{}, withProviderDetail(errParse, "questions unusable: "+qErr.Error()+"; "+clipDetailEnds(text))
 		}
 		return ProviderResponse{Tokens: asrTokens + tokens, Questions: questions}, nil
 	}
@@ -168,11 +178,89 @@ func (p *httpProvider) completeS02(ctx context.Context, req ProviderRequest) (Pr
 	if err != nil {
 		return ProviderResponse{}, err
 	}
-	questions, ok := parseQuestions(text)
-	if !ok {
-		return ProviderResponse{}, withProviderDetail(errParse, "questions unusable: "+clipDetail(text))
+	questions, qErr := parseQuestionsDetailed(text)
+	if qErr != nil {
+		return ProviderResponse{}, withProviderDetail(errParse, "questions unusable: "+qErr.Error()+"; "+clipDetailEnds(text))
 	}
 	return ProviderResponse{Tokens: tokens, Questions: questions}, nil
+}
+
+func (p *httpProvider) completeS02Materials(ctx context.Context, req ProviderRequest) (ProviderResponse, error) {
+	var textParts []string
+	var imageParts []any
+	tokens := 0
+	for _, material := range req.Materials {
+		kind := mediaKind(material.ContentType)
+		switch kind {
+		case mediaImage:
+			if len(material.Body) == 0 {
+				continue
+			}
+			dataURL := "data:" + imageMIME(material.Body) + ";base64," + base64.StdEncoding.EncodeToString(material.Body)
+			imageParts = append(imageParts, imagePart{Type: "image_url", ImageURL: imageURL{URL: dataURL}})
+		case mediaAudio:
+			if len(material.Body) == 0 {
+				continue
+			}
+			if exceedsShortAudioLimit(material.Body) {
+				return ProviderResponse{}, errShortAudio
+			}
+			transcript, asrTokens, err := p.completeMultimodal(ctx, p.asr, material.Body)
+			if err != nil {
+				return ProviderResponse{}, err
+			}
+			tokens += asrTokens
+			if strings.TrimSpace(transcript) != "" {
+				textParts = append(textParts, transcript)
+			}
+		default:
+			if len(material.Body) > 0 {
+				textParts = append(textParts, string(material.Body))
+			}
+		}
+	}
+	combined := strings.Join(textParts, "\n")
+	userReq := ProviderRequest{
+		NodeTitle:     req.NodeTitle,
+		QuestionLimit: req.QuestionLimit,
+		LearningMode:  req.LearningMode,
+		Media:         "text/plain",
+		Fragment:      []byte(combined),
+	}
+	if len(imageParts) > 0 {
+		userReq.Media = "image/jpeg"
+		userReq.Fragment = []byte("x")
+	}
+	user := s02UserText(userReq)
+	if len(imageParts) > 0 && combined != "" {
+		user += "\n补充文字材料：\n" + combined
+	}
+	if len(imageParts) > 0 {
+		content := []any{map[string]string{"type": "text", "text": user}}
+		content = append(content, imageParts...)
+		messages := []chatMessage{
+			{Role: "system", Content: questionInstruction(req.TemplateVersion, req.QuestionLimit, req.LearningMode)},
+			{Role: "user", Content: content},
+		}
+		text, chatTokens, err := p.completeChat(ctx, p.ocr, messages)
+		if err != nil {
+			return ProviderResponse{}, err
+		}
+		questions, qErr := parseQuestionsDetailed(text)
+		if qErr != nil {
+			return ProviderResponse{}, withProviderDetail(errParse, "questions unusable: "+qErr.Error()+"; "+clipDetailEnds(text))
+		}
+		return ProviderResponse{Tokens: tokens + chatTokens, Questions: questions}, nil
+	}
+	text, chatTokens, err := p.completeChat(ctx, p.text, questionMessages(req.TemplateVersion, req.QuestionLimit, req.LearningMode, user))
+	if err != nil {
+		return ProviderResponse{}, err
+	}
+	questions, qErr := parseQuestionsDetailed(text)
+	if qErr != nil {
+		return ProviderResponse{}, withProviderDetail(errParse, "questions unusable: "+qErr.Error()+"; "+clipDetailEnds(text))
+	}
+	return ProviderResponse{Tokens: tokens + chatTokens, Questions: questions}, nil
 }
 
 func s02UserText(req ProviderRequest) string {
@@ -529,7 +617,8 @@ func withProviderDetail(sentinel error, detail string) error {
 	if detail == "" {
 		return sentinel
 	}
-	return detailedError{sentinel: sentinel, detail: clipDetail(detail)}
+	// Prefer ends-preserving clip so parse failures keep the response tail.
+	return detailedError{sentinel: sentinel, detail: clipDetailEnds(detail)}
 }
 
 func clipDetail(text string) string {
@@ -539,6 +628,19 @@ func clipDetail(text string) string {
 		return string(runes[:300]) + "…"
 	}
 	return text
+}
+
+// clipDetailEnds keeps a short head and the response tail so truncated or
+// trailing JSON damage is visible without logging secrets or huge payloads.
+func clipDetailEnds(text string) string {
+	text = strings.Join(strings.Fields(text), " ")
+	runes := []rune(text)
+	if len(runes) <= 480 {
+		return text
+	}
+	head := string(runes[:180])
+	tail := string(runes[len(runes)-180:])
+	return head + " … " + tail
 }
 
 func providerStatusDetail(status int, raw []byte) string {

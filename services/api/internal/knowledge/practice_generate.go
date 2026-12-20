@@ -16,57 +16,95 @@ import (
 // the pack-wide ceiling and is never split into a per-point quota. The per-point
 // cut here only stops one point from exceeding the whole pack budget; the pack
 // total is trimmed afterwards by trimPracticePackToCap.
-func (s *Service) generatePracticeCards(ctx context.Context, packID string, node mapNode, jobID, learningMode string, packBudget int) ([]practiceCard, error) {
+func (s *Service) generatePracticeCards(ctx context.Context, packID string, node mapNode, jobID, learningMode string, packBudget int) ([]practiceCard, int, error) {
 	if s.runtime == nil {
-		return nil, airuntime.ErrProviderNotConfigured
+		return nil, 0, airuntime.ErrProviderNotConfigured
 	}
 	materials, err := s.practiceMaterials(ctx, packID)
 	if err != nil {
-		return nil, fmt.Errorf("load materials: %w", err)
+		return nil, 0, fmt.Errorf("load materials: %w", err)
 	}
 	if len(materials) == 0 {
-		return nil, errNotFound
+		return nil, 0, errNotFound
 	}
 	questionLimit := packBudget
 	if questionLimit < 0 {
 		questionLimit = 0
 	}
-	batches := practiceMaterialBatches(materials)
-	var cards []practiceCard
-	for batchIndex, batch := range batches {
-		if questionLimit > 0 && len(cards) >= questionLimit {
-			break
-		}
-		limit := questionLimit
-		if limit > 0 {
-			limit = questionLimit - len(cards)
-		}
-		out, runErr := s.runtime.RunS02(ctx, airuntime.S02Input{
+	// One call per knowledge point with every relevant material together.
+	materials = compactPracticeMaterials(materials)
+	var out airuntime.S02Output
+	var runErr error
+	for attempt := 0; attempt < 2; attempt++ {
+		out, runErr = s.runtime.RunS02(ctx, airuntime.S02Input{
 			Nodes:         []airuntime.NodeRef{{ID: node.ID, Title: node.Title}},
 			PackID:        packID,
 			JobID:         jobID,
 			LearningMode:  learningMode,
-			Materials:     []airuntime.S02Material{batch},
+			Materials:     materials,
 			Practice:      true,
-			QuestionLimit: limit,
+			QuestionLimit: questionLimit,
 		})
-		if runErr != nil {
-			return nil, fmt.Errorf("batch %d %s: %w", batchIndex, batch.ContentType, runErr)
+		if runErr == nil {
+			break
 		}
-		for _, question := range out.Questions {
-			card, ok := practiceCardFromQuestion(packID, node.ID, len(cards), question)
-			if !ok {
-				continue
-			}
-			cards = append(cards, card)
-			if questionLimit > 0 && len(cards) >= questionLimit {
-				break
-			}
+		if !airuntime.IsUnusableResponse(runErr) {
+			return nil, 0, runErr
+		}
+		// Parse/unusable response: retry the same point once, then skip.
+	}
+	if runErr != nil {
+		if airuntime.IsUnusableResponse(runErr) {
+			return nil, 1, nil
+		}
+		return nil, 0, runErr
+	}
+	var cards []practiceCard
+	seenStem := map[string]bool{}
+	for _, question := range out.Questions {
+		card, ok := practiceCardFromQuestion(packID, node.ID, len(cards), question)
+		if !ok {
+			continue
+		}
+		stemKey := normalizePracticeStem(card.Stem)
+		if stemKey == "" || seenStem[stemKey] {
+			continue
+		}
+		seenStem[stemKey] = true
+		cards = append(cards, card)
+		if questionLimit > 0 && len(cards) >= questionLimit {
+			break
 		}
 	}
-	return cards, nil
+	return cards, 0, nil
 }
 
+func compactPracticeMaterials(materials []airuntime.S02Material) []airuntime.S02Material {
+	var text []byte
+	var media []airuntime.S02Material
+	for _, item := range materials {
+		if item.ContentType == "text/plain" || item.ContentType == "" {
+			if len(text) > 0 {
+				text = append(text, '\n')
+			}
+			text = append(text, item.Body...)
+			continue
+		}
+		if len(item.Body) == 0 {
+			continue
+		}
+		media = append(media, item)
+	}
+	var out []airuntime.S02Material
+	if len(text) > 0 {
+		out = append(out, airuntime.S02Material{ContentType: "text/plain", Body: text})
+	}
+	return append(out, media...)
+}
+
+func normalizePracticeStem(stem string) string {
+	return strings.ToLower(strings.Join(strings.Fields(strings.TrimSpace(stem)), " "))
+}
 func practiceMaterialBatches(materials []airuntime.S02Material) []airuntime.S02Material {
 	var text []byte
 	var media []airuntime.S02Material

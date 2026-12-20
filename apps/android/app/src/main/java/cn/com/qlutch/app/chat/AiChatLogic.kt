@@ -57,6 +57,7 @@ internal object AiChatLogic {
         val importMapReady: Boolean = false,
         val firstMaterialId: String = "",
         val generatedCount: Int = 0,
+        val failedCount: Int = 0,
         val latestCardTitle: String = "",
         val bubbles: List<ChatBubble> = emptyList(),
         val gear: GearSettings = GearSettings(),
@@ -120,19 +121,31 @@ internal object AiChatLogic {
         LearningMode.StepByStep -> null
     }
 
-    fun parseProgress(message: String?): Triple<Int, String, Boolean> {
-        if (message.isNullOrBlank()) return Triple(0, "", false)
+    data class Progress(val cards: Int, val failed: Int, val latest: String, val complete: Boolean)
+
+    fun parseProgress(message: String?): Progress {
+        if (message.isNullOrBlank()) return Progress(0, 0, "", false)
         var count = 0
+        var failed = 0
         var latest = ""
         var complete = false
         message.split("|").forEach { part ->
             when {
                 part.startsWith("cards=") -> count = part.removePrefix("cards=").toIntOrNull() ?: 0
+                part.startsWith("failed=") -> failed = part.removePrefix("failed=").toIntOrNull() ?: 0
                 part.startsWith("latest=") -> latest = part.removePrefix("latest=")
                 part == "complete=1" -> complete = true
             }
         }
-        return Triple(count, latest, complete)
+        return Progress(count, failed, latest, complete)
+    }
+
+    fun progressLabel(cards: Int, failed: Int): String {
+        return if (failed > 0) {
+            "已生成" + cards + "张卡，失败" + failed + "张"
+        } else {
+            "已生成 " + cards + " 张题卡"
+        }
     }
 
     fun afterFirstThought(
@@ -170,17 +183,18 @@ internal object AiChatLogic {
                     packId = packId,
                     firstMaterialId = firstMaterialId.ifBlank { state.firstMaterialId },
                     generatedCount = 0,
+                    failedCount = 0,
                     latestCardTitle = "",
                 ),
             ),
         )
 
     fun onProgress(state: State, message: String?): State {
-        val (count, latest, _) = parseProgress(message)
-        return state.copy(generatedCount = count, latestCardTitle = latest)
+        val progress = parseProgress(message)
+        return state.copy(generatedCount = progress.cards, failedCount = progress.failed, latestCardTitle = progress.latest)
     }
 
-    fun isCardsComplete(message: String?): Boolean = parseProgress(message).third
+    fun isCardsComplete(message: String?): Boolean = parseProgress(message).complete
 
     fun isImportMapReady(mapReady: Boolean, status: String?): Boolean =
         mapReady || status == "map_ready"
@@ -234,6 +248,7 @@ internal object AiChatLogic {
                     jobId = if (state.importMapReady) state.jobId else "",
                     practiceJobId = "",
                     generatedCount = 0,
+                    failedCount = 0,
                     latestCardTitle = "",
                     landingPinned = true,
                     retryCards = disabled,
@@ -246,6 +261,7 @@ internal object AiChatLogic {
                 practiceJobId = "",
                 importMapReady = false,
                 generatedCount = 0,
+                failedCount = 0,
                 latestCardTitle = "",
                 landingPinned = true,
                 retryCards = disabled,

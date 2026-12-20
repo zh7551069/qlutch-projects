@@ -221,7 +221,7 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 			Status:          "succeeded",
 			NodeFilter:      filter,
 			Counts:          counts,
-			ProgressMessage: practiceProgressMessage(saved, latestStem),
+			ProgressMessage: practiceProgressMessage(saved, 0, latestStem),
 			CreatedAt:       s.now(),
 		}
 		result := s.marshal(http.StatusOK, generationView(job, account))
@@ -249,7 +249,7 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 		Status:          "running",
 		NodeFilter:      filter,
 		Counts:          counts,
-		ProgressMessage: practiceProgressMessage(saved, latestStem),
+		ProgressMessage: practiceProgressMessage(saved, 0, latestStem),
 		TargetCards:     targetCards,
 		CreatedAt:       s.now(),
 	}
@@ -327,8 +327,15 @@ func (s *Service) resumePracticeGeneration(job practiceGenJob) {
 	go s.runPracticeGeneration(job, targets, mode)
 }
 
-func practiceProgressMessage(count int, latest string) string {
-	return "cards=" + strconv.Itoa(count) + "|latest=" + latest
+func practiceProgressMessage(count, failed int, latest string) string {
+	msg := "cards=" + strconv.Itoa(count)
+	if failed > 0 {
+		msg += "|failed=" + strconv.Itoa(failed)
+	}
+	if latest != "" {
+		msg += "|latest=" + latest
+	}
+	return msg
 }
 
 func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, mode string) {
@@ -367,6 +374,8 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 		}
 	}
 	fresh := map[string]bool{}
+	failedBatches := 0
+	seenStem := map[string]bool{}
 	for _, node := range targets {
 		current = &node
 		existing, err := s.store.ListPracticeCards(ctx, job.PackID, node.ID)
@@ -375,15 +384,34 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 			s.failPracticeGeneration(job)
 			return
 		}
+		for _, card := range existing {
+			if key := normalizePracticeStem(card.Stem); key != "" {
+				seenStem[key] = true
+			}
+		}
 		built := existing
 		if len(existing) == 0 && !(job.TargetCards > 0 && packBudget == 0) {
-			cards, genErr := s.generatePracticeCards(ctx, job.PackID, node, job.ID, mode, packBudget)
+			cards, batchFails, genErr := s.generatePracticeCards(ctx, job.PackID, node, job.ID, mode, packBudget)
 			if genErr != nil {
 				logPracticeGenerationFailure(job, &node, "generate", genErr)
 				s.failPracticeGeneration(job)
 				return
 			}
-			built = cards
+			if batchFails > 0 {
+				failedBatches += batchFails
+				slog.Warn("practice card batch skipped after unusable provider response",
+					"job_id", job.ID, "pack_id", job.PackID, "node_id", node.ID, "node_title", node.Title, "failed_batches", batchFails)
+			}
+			deduped := make([]practiceCard, 0, len(cards))
+			for _, card := range cards {
+				key := normalizePracticeStem(card.Stem)
+				if key == "" || seenStem[key] {
+					continue
+				}
+				seenStem[key] = true
+				deduped = append(deduped, card)
+			}
+			built = deduped
 			if len(built) > 0 {
 				for _, card := range built {
 					fresh[card.ID] = true
@@ -393,7 +421,7 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 				counts = append(counts, practiceNodeCount{NodeID: node.ID, ExamPointCount: len(built), PracticeCardCount: len(built)})
 				job.Counts = append([]practiceNodeCount(nil), counts...)
 				job.Status = "running"
-				job.ProgressMessage = practiceProgressMessage(saved, latest)
+				job.ProgressMessage = practiceProgressMessage(saved, failedBatches, latest)
 				s.mu.Lock()
 				persistErr := s.store.AppendPracticeCards(ctx, job, built)
 				s.mu.Unlock()
@@ -410,7 +438,7 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 		counts = append(counts, practiceNodeCount{NodeID: node.ID, ExamPointCount: len(built), PracticeCardCount: len(built)})
 		job.Counts = append([]practiceNodeCount(nil), counts...)
 		job.Status = "running"
-		job.ProgressMessage = practiceProgressMessage(saved, latest)
+		job.ProgressMessage = practiceProgressMessage(saved, failedBatches, latest)
 		s.mu.Lock()
 		_ = s.store.UpdatePracticeGen(ctx, job)
 		s.mu.Unlock()
@@ -433,7 +461,7 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 	job.Status = "succeeded"
 	job.FailureCode = ""
 	job.FailureMessage = ""
-	job.ProgressMessage = practiceProgressMessage(saved, latest)
+	job.ProgressMessage = practiceProgressMessage(saved, failedBatches, latest)
 	var err error
 	for attempt := 0; attempt < 3; attempt++ {
 		s.mu.Lock()
