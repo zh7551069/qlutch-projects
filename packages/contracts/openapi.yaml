@@ -3683,6 +3683,10 @@ components:
           type: string
           minLength: 1
           description: 省略则处理该包全部 point 节点。
+        target_cards:
+          type: integer
+          minimum: 1
+          description: 人手设置的整包出题数量上限；省略则由模型按材料尽量挖全。
     PracticeCardGenerationStatus:
       type: string
       enum: [accepted, running, succeeded, failed_retryable, failed_terminal]

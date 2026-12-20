@@ -166,12 +166,16 @@ func (r *Runtime) RunS02(ctx context.Context, in S02Input) (S02Output, error) {
 	}
 	limit := prefetchPerNode
 	nodeCap := prefetchNodes
+	modelDecides := false
 	if in.Practice {
-		limit = in.QuestionLimit
-		if limit <= 0 {
-			limit = practicePerNode
-		}
 		nodeCap = practiceNodes
+		if in.QuestionLimit > 0 {
+			limit = in.QuestionLimit
+		} else {
+			// 0 => model decides how many cards this knowledge point needs.
+			limit = 0
+			modelDecides = true
+		}
 	}
 	if len(in.Nodes) > nodeCap || base.TemplateVersion == "" || r.isStopped(SceneS02) {
 		base.MetricValue = len(in.Nodes)
@@ -203,7 +207,7 @@ func (r *Runtime) RunS02(ctx context.Context, in S02Input) (S02Output, error) {
 		tokens += res.Tokens
 		kept := 0
 		for _, question := range res.Questions {
-			if kept >= limit {
+			if !modelDecides && kept >= limit {
 				break
 			}
 			stem := trimStem(question.Stem)

@@ -737,6 +737,7 @@ export class ChatGift {
 
 export class PracticeCardGenerationRequest {
   node_id: string = ''
+  target_cards: number = 0
 }
 
 export class PracticeNodeCardCount {
@@ -5334,6 +5335,12 @@ function readPracticeCardGenerationRequest(parsed: Record<string, Object>): Prac
     body.node_id = ''
   } else if (node_idValue !== undefined) {
     body.node_id = node_idValue as string
+  }
+  const target_cardsValue = parsed['target_cards']
+  if (target_cardsValue === null) {
+    body.target_cards = 0
+  } else if (target_cardsValue !== undefined) {
+    body.target_cards = target_cardsValue as number
   }
   return body
 }

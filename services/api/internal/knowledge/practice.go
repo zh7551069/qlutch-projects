@@ -97,7 +97,8 @@ func (s *Service) TestingSetEconomyCoins(ctx context.Context, userID string, coi
 }
 
 type genBody struct {
-	NodeID *string `json:"node_id"`
+	NodeID      *string `json:"node_id"`
+	TargetCards *int    `json:"target_cards"`
 }
 
 type sessionBody struct {
@@ -237,6 +238,10 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 		return result
 	}
 	mode := s.packLearningMode(storeCtx, packID)
+	targetCards := 0
+	if body.TargetCards != nil && *body.TargetCards > 0 {
+		targetCards = *body.TargetCards
+	}
 	job := practiceGenJob{
 		ID:              jobID,
 		PackID:          packID,
@@ -245,6 +250,7 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 		NodeFilter:      filter,
 		Counts:          counts,
 		ProgressMessage: practiceProgressMessage(saved, latestStem),
+		TargetCards:     targetCards,
 		CreatedAt:       s.now(),
 	}
 	result := s.marshal(http.StatusAccepted, generationView(job, account))
@@ -338,6 +344,29 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 	counts := make([]practiceNodeCount, 0, len(targets))
 	saved := 0
 	latest := ""
+	// job.TargetCards is the manual pack-wide cap; 0 => no cap, the model decides.
+	// Every pending point is generated first. With a cap, the model is told how many
+	// cards the whole pack may still hold (never a per-point quota), and only after
+	// all points are generated does the server trim the pack total if it exceeds the cap.
+	packBudget := 0
+	existingTotal := 0
+	pointCount := len(targets)
+	if job.TargetCards > 0 {
+		for _, node := range targets {
+			existing, err := s.store.ListPracticeCards(ctx, job.PackID, node.ID)
+			if err != nil {
+				logPracticeGenerationFailure(job, &node, "list cards", err)
+				s.failPracticeGeneration(job)
+				return
+			}
+			existingTotal += len(existing)
+		}
+		packBudget = job.TargetCards - existingTotal
+		if packBudget < 0 {
+			packBudget = 0
+		}
+	}
+	fresh := map[string]bool{}
 	for _, node := range targets {
 		current = &node
 		existing, err := s.store.ListPracticeCards(ctx, job.PackID, node.ID)
@@ -347,8 +376,8 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 			return
 		}
 		built := existing
-		if len(existing) == 0 {
-			cards, genErr := s.generatePracticeCards(ctx, job.PackID, node, job.ID, mode)
+		if len(existing) == 0 && !(job.TargetCards > 0 && packBudget == 0) {
+			cards, genErr := s.generatePracticeCards(ctx, job.PackID, node, job.ID, mode, packBudget)
 			if genErr != nil {
 				logPracticeGenerationFailure(job, &node, "generate", genErr)
 				s.failPracticeGeneration(job)
@@ -356,6 +385,9 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 			}
 			built = cards
 			if len(built) > 0 {
+				for _, card := range built {
+					fresh[card.ID] = true
+				}
 				saved += len(built)
 				latest = built[len(built)-1].Stem
 				counts = append(counts, practiceNodeCount{NodeID: node.ID, ExamPointCount: len(built), PracticeCardCount: len(built)})
@@ -372,8 +404,7 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 				}
 				continue
 			}
-		} else {
-			saved += len(existing)
+		} else if len(existing) > 0 {
 			latest = existing[len(existing)-1].Stem
 		}
 		counts = append(counts, practiceNodeCount{NodeID: node.ID, ExamPointCount: len(built), PracticeCardCount: len(built)})
@@ -383,6 +414,20 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 		s.mu.Lock()
 		_ = s.store.UpdatePracticeGen(ctx, job)
 		s.mu.Unlock()
+	}
+	if job.TargetCards > 0 {
+		trimmedCounts, trimmedSaved, trimErr := s.trimPracticePackToCap(ctx, job, targets, fresh)
+		if trimErr != nil {
+			logPracticeGenerationFailure(job, nil, "trim to target_cards", trimErr)
+			s.failPracticeGeneration(job)
+			return
+		}
+		counts = trimmedCounts
+		saved = trimmedSaved
+		if job.TargetCards < pointCount {
+			slog.Warn("practice card cap is below knowledge point count; not every point can keep a card",
+				"job_id", job.ID, "pack_id", job.PackID, "target_cards", job.TargetCards, "points", pointCount)
+		}
 	}
 	job.Counts = counts
 	job.Status = "succeeded"

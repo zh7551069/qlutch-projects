@@ -119,6 +119,7 @@ type Store interface {
 	SavePracticeGen(ctx context.Context, job practiceGenJob, cards []practiceCard, idem *practiceIdem) error
 	UpdatePracticeGen(ctx context.Context, job practiceGenJob) error
 	AppendPracticeCards(ctx context.Context, job practiceGenJob, cards []practiceCard) error
+	DeletePracticeCards(ctx context.Context, packID string, cardIDs []string) error
 	ActivePracticeSession(ctx context.Context, userID string) (*practiceSession, error)
 	ListPracticeSessionsForPack(ctx context.Context, userID, packID string) ([]practiceSession, error)
 	FindPracticeSession(ctx context.Context, sessionID string) (*practiceSession, error)

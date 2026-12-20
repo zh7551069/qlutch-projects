@@ -344,7 +344,12 @@ internal fun AiChatScreen(
         if (practiceJobId.isBlank()) {
             val started = withContext(Dispatchers.IO) {
                 val bearer = AuthSession.currentAccess()
-                if (bearer.isBlank()) null else startPracticeGeneration(bearer, packId)
+                val targetCards = if (state.gear.targetCardsOn) {
+                    state.gear.targetCards.toIntOrNull()?.takeIf { n -> n > 0 }
+                } else {
+                    null
+                }
+                if (bearer.isBlank()) null else startPracticeGeneration(bearer, packId, targetCards)
             }
             if (started == null) {
                 state = AiChatLogic.onFailed(state)
@@ -1259,14 +1264,19 @@ private fun requestAiReply(message: String, packId: String): String? {
     }
 }
 
-private fun startPracticeGeneration(bearer: String, packId: String): PracticeCardGenerationJob? {
+private fun startPracticeGeneration(bearer: String, packId: String, targetCards: Int? = null): PracticeCardGenerationJob? {
+    val body = if (targetCards != null && targetCards > 0) {
+        JSONObject().put("target_cards", targetCards).toString()
+    } else {
+        "{}"
+    }
     while (true) {
         val raw = wireRequest(
             ApiConfig.BASE_URL,
             "POST",
             "/v1/knowledge/packs/$packId/practice-card-generations",
             bearer,
-            "{}",
+            body,
             UUID.randomUUID().toString(),
         )
         if (raw == null) {

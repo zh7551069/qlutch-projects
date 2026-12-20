@@ -71,6 +71,7 @@ type practiceGenJob struct {
 	FailureCode     string              `json:"failure_code"`
 	FailureMessage  string              `json:"failure_message"`
 	ProgressMessage string              `json:"progress_message"`
+	TargetCards     int                 `json:"-"`
 	CreatedAt       time.Time           `json:"created_at"`
 }
 

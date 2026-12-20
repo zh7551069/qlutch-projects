@@ -8,14 +8,29 @@ import (
 func TestEffectivePromptsKeepConfirmedDraft(t *testing.T) {
 	s02 := EffectiveS02Prompt("模板 S02。只根据节点标题输出 JSON，题干数量有限。不要输出材料正文。")
 	if s02 != DefaultS02Prompt || !strings.Contains(s02, "card_type") || !strings.Contains(s02, "题干不标注题型") {
-		t.Fatal("legacy S02 seed was not replaced by v0.1.1")
+		t.Fatal("legacy S02 seed was not replaced by current default")
+	}
+	if !strings.Contains(s02, "option_id") || strings.Contains(s02, `"options":[{"id":`) {
+		t.Fatal("S02 output schema must use option_id, not id")
+	}
+	if !strings.Contains(s02, "输出前自检") {
+		t.Fatal("S02 self-check section missing")
 	}
 	custom := "自定义出题提示，输出 card_type。"
 	if EffectiveS02Prompt(custom) != custom {
 		t.Fatal("custom S02 prompt was overwritten")
 	}
-	s01 := EffectiveS01Prompt("模板 S01。只根据这一次给出的单个片段输出 JSON，不要输出其它文字。标题保持简短。")
-	if !strings.Contains(s01, "不要把文件名") || !strings.Contains(s01, "标题保持简短") {
-		t.Fatalf("S01 constraints missing: %q", s01)
+	legacyS01 := "模板 S01。只根据这一次给出的单个片段输出 JSON，不要输出其它文字。标题保持简短。"
+	s01 := EffectiveS01Prompt(legacyS01)
+	if s01 != DefaultS01Prompt {
+		t.Fatalf("legacy S01 seed was not replaced: %q", s01[:80])
+	}
+	if !strings.Contains(s01, "不遗漏") || !strings.Contains(s01, "不乱加") || !strings.Contains(s01, "PDF") {
+		t.Fatalf("S01 coverage constraints missing: %q", s01)
+	}
+	customS01 := "自定义地图提示"
+	got := EffectiveS01Prompt(customS01)
+	if !strings.Contains(got, customS01) || !strings.Contains(got, "不要把文件名") {
+		t.Fatalf("custom S01 should keep body and append constraints: %q", got)
 	}
 }

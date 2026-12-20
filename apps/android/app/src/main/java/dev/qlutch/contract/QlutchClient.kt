@@ -2687,11 +2687,13 @@ fun parseChatGiftObject(root: JSONObject): ChatGift {
 }
 
 class PracticeCardGenerationRequest(
-    val node_id: String?
+    val node_id: String?,
+    val target_cards: Long?
 ) {
     fun toJSON(): JSONObject {
         val out = JSONObject()
         if (node_id != null) out.put("node_id", node_id)
+    if (target_cards != null) out.put("target_cards", target_cards)
         return out
     }
 }
@@ -2702,7 +2704,8 @@ fun parsePracticeCardGenerationRequest(text: String): PracticeCardGenerationRequ
 
 fun parsePracticeCardGenerationRequestObject(root: JSONObject): PracticeCardGenerationRequest {
     return PracticeCardGenerationRequest(
-        if (root.has("node_id") && !root.isNull("node_id")) root.getString("node_id") else null
+        if (root.has("node_id") && !root.isNull("node_id")) root.getString("node_id") else null,
+        if (root.has("target_cards") && !root.isNull("target_cards")) root.getLong("target_cards") else null
     )
 }
 

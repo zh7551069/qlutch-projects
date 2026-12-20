@@ -562,3 +562,11 @@ func (p *postgresStore) SaveLedgerEntry(ctx context.Context, entry ledgerEntry) 
 		ON CONFLICT (user_id, source, dedupe_key) DO NOTHING`, entry.EntryID, entry.UserID, entry.Source, entry.DedupeKey, string(payload))
 	return err
 }
+
+func (p *postgresStore) DeletePracticeCards(ctx context.Context, packID string, cardIDs []string) error {
+	if len(cardIDs) == 0 {
+		return nil
+	}
+	_, err := p.pool.Exec(ctx, `DELETE FROM `+p.pcards+` WHERE pack_id = $1 AND card_id = ANY($2)`, packID, cardIDs)
+	return err
+}

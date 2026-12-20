@@ -272,7 +272,7 @@ private let practiceFocusCooldownCode = ErrorBodyErrorCodePRACTICEFOCUSCOOLDOWN
 
 enum PracticeRemote {
     static func generate(accessToken: String, packId: String) async -> Bool {
-        let body = try? JSONEncoder().encode(PracticeCardGenerationRequest(node_id: nil))
+        let body = try? JSONEncoder().encode(PracticeCardGenerationRequest(node_id: nil, target_cards: nil))
         while !Task.isCancelled {
             guard let call = await send("POST", "/v1/knowledge/packs/\(encoded(packId))/practice-card-generations", body, accessToken, "gen-\(packId)") else {
                 try? await Task.sleep(nanoseconds: 500_000_000)
