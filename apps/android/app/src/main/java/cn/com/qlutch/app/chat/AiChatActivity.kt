@@ -1317,7 +1317,8 @@ private fun loadMapNodes(bearer: String, packId: String): List<PackNodeView> {
     val raw = wireRequest(ApiConfig.BASE_URL, "GET", "/v1/knowledge/packs/$packId/map", bearer) ?: return emptyList()
     if (raw.status != 200) return emptyList()
     val map = runCatching { parseKnowledgePackMap(raw.text) }.getOrNull() ?: return emptyList()
-    return map.nodes.map {
+    // 与知识包详情一致：知识地图只显示知识点，目录和章节不显示（否则会显示成「0% 0 题」）。
+    return map.nodes.filter { it.kind == "point" }.map {
         PackNodeView(
             id = it.node_id,
             kind = it.kind,
