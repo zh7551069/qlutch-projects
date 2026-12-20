@@ -643,6 +643,7 @@ export interface ChatGift {
 
 export interface PracticeCardGenerationRequest {
   node_id?: string
+  target_cards?: number
 }
 
 export interface PracticeNodeCardCount {

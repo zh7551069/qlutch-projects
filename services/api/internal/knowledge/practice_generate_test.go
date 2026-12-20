@@ -55,7 +55,7 @@ func TestPracticeGenerationUsesModelMaterialAndStoresExplanation(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	cards, err := know.generatePracticeCards(ctx, packID, mapNode{ID: "pt", Title: "光电效应"}, "pgn_test", "")
+	cards, err := know.generatePracticeCards(ctx, packID, mapNode{ID: "pt", Title: "光电效应"}, "pgn_test", "", practiceQuestionLimit)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,5 +84,17 @@ func TestSolutionPrefersStoredExplanation(t *testing.T) {
 	got := practiceSolutionText(practiceCard{Explanation: "依据材料中的定义。", Options: []practiceOption{{ID: "a", Text: "定义"}}, CorrectIDs: []string{"a"}})
 	if got != "依据材料中的定义。" {
 		t.Fatalf("solution = %q", got)
+	}
+}
+
+func TestPracticeNodeQuestionLimitRespectsBudget(t *testing.T) {
+	if practiceNodeQuestionLimit(0) != practiceQuestionLimit {
+		t.Fatalf("unlimited remaining should use per-node default")
+	}
+	if practiceNodeQuestionLimit(10) != practiceQuestionLimit {
+		t.Fatalf("large budget should still cap per node at %d", practiceQuestionLimit)
+	}
+	if practiceNodeQuestionLimit(2) != 2 {
+		t.Fatalf("small budget should shrink per-node limit")
 	}
 }

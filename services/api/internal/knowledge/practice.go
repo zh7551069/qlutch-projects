@@ -97,7 +97,8 @@ func (s *Service) TestingSetEconomyCoins(ctx context.Context, userID string, coi
 }
 
 type genBody struct {
-	NodeID *string `json:"node_id"`
+	NodeID      *string `json:"node_id"`
+	TargetCards *int    `json:"target_cards"`
 }
 
 type sessionBody struct {
@@ -237,6 +238,10 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 		return result
 	}
 	mode := s.packLearningMode(storeCtx, packID)
+	targetCards := 0
+	if body.TargetCards != nil && *body.TargetCards > 0 {
+		targetCards = *body.TargetCards
+	}
 	job := practiceGenJob{
 		ID:              jobID,
 		PackID:          packID,
@@ -245,6 +250,7 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 		NodeFilter:      filter,
 		Counts:          counts,
 		ProgressMessage: practiceProgressMessage(saved, latestStem),
+		TargetCards:     targetCards,
 		CreatedAt:       s.now(),
 	}
 	result := s.marshal(http.StatusAccepted, generationView(job, account))
@@ -338,8 +344,13 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 	counts := make([]practiceNodeCount, 0, len(targets))
 	saved := 0
 	latest := ""
+	remaining := job.TargetCards
 	for _, node := range targets {
 		current = &node
+		if remaining == 0 && job.TargetCards > 0 {
+			counts = append(counts, practiceNodeCount{NodeID: node.ID})
+			continue
+		}
 		existing, err := s.store.ListPracticeCards(ctx, job.PackID, node.ID)
 		if err != nil {
 			logPracticeGenerationFailure(job, &node, "list cards", err)
@@ -348,7 +359,8 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 		}
 		built := existing
 		if len(existing) == 0 {
-			cards, genErr := s.generatePracticeCards(ctx, job.PackID, node, job.ID, mode)
+			limit := practiceNodeQuestionLimit(remaining)
+			cards, genErr := s.generatePracticeCards(ctx, job.PackID, node, job.ID, mode, limit)
 			if genErr != nil {
 				logPracticeGenerationFailure(job, &node, "generate", genErr)
 				s.failPracticeGeneration(job)
@@ -357,6 +369,12 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 			built = cards
 			if len(built) > 0 {
 				saved += len(built)
+				if remaining > 0 {
+					remaining -= len(built)
+					if remaining < 0 {
+						remaining = 0
+					}
+				}
 				latest = built[len(built)-1].Stem
 				counts = append(counts, practiceNodeCount{NodeID: node.ID, ExamPointCount: len(built), PracticeCardCount: len(built)})
 				job.Counts = append([]practiceNodeCount(nil), counts...)
@@ -374,6 +392,12 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 			}
 		} else {
 			saved += len(existing)
+			if remaining > 0 {
+				remaining -= len(existing)
+				if remaining < 0 {
+					remaining = 0
+				}
+			}
 			latest = existing[len(existing)-1].Stem
 		}
 		counts = append(counts, practiceNodeCount{NodeID: node.ID, ExamPointCount: len(built), PracticeCardCount: len(built)})

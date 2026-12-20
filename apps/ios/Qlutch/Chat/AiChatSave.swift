@@ -144,12 +144,19 @@ enum AiChatSave {
         }
     }
 
-    static func startPracticeGeneration(packId: String) async -> PracticeJobSnapshot? {
+    static func startPracticeGeneration(packId: String, targetCards: Int? = nil) async -> PracticeJobSnapshot? {
         let bearer = await AuthSession.shared.validBearer("")
         guard !bearer.isEmpty else { return nil }
         let encoded = packId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? packId
+        let bodyData: Data
+        if let targetCards, targetCards > 0,
+           let encodedBody = try? JSONSerialization.data(withJSONObject: ["target_cards": targetCards]) {
+            bodyData = encodedBody
+        } else {
+            bodyData = Data("{}".utf8)
+        }
         while !Task.isCancelled {
-            guard let call = await practiceCall("POST", "/v1/knowledge/packs/\(encoded)/practice-card-generations", Data("{}".utf8), bearer, UUID().uuidString) else {
+            guard let call = await practiceCall("POST", "/v1/knowledge/packs/\(encoded)/practice-card-generations", bodyData, bearer, UUID().uuidString) else {
                 try? await Task.sleep(nanoseconds: 500_000_000)
                 continue
             }

@@ -1586,3 +1586,4 @@ func doJSON[T any](ctx context.Context, client *Client, method, path string, bod
 type errString string
 
 func (e errString) Error() string { return string(e) }
+	TargetCards *int64 `json:"target_cards,omitempty"`
