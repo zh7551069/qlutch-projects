@@ -238,7 +238,8 @@ enum AiChatSave {
         do {
             let map = try await client.getKnowledgePackMap(pack_id: packId, bearer: bearer)
             guard (200..<300).contains(map.statusCode) else { return [] }
-            return map.body.nodes.map {
+            // 与知识包详情一致：知识地图只显示知识点，目录和章节不显示（否则会显示成「0% 0 题」）。
+            return map.body.nodes.filter { $0.kind == "point" }.map {
                 PackNodeView(
                     id: $0.node_id,
                     kind: $0.kind,
