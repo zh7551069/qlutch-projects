@@ -445,11 +445,12 @@ struct ImportSheetHost: View {
                 Task { @MainActor in dispatch(.pickCancelled) }
                 return
             }
+            let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+            let name = url.lastPathComponent
+            // Read while the picker still grants the security-scoped URL; decode stays off the main actor.
             let scoped = url.startAccessingSecurityScopedResource()
             let data = try? Data(contentsOf: url)
             if scoped { url.stopAccessingSecurityScopedResource() }
-            let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
-            let name = url.lastPathComponent
             let bytes = data ?? Data()
             Task { @MainActor in
                 dispatch(.dismissMenu)
@@ -457,7 +458,7 @@ struct ImportSheetHost: View {
                     dispatch(.pickCancelled)
                     return
                 }
-                accept(bytes, type: type, source: ImportSheetLogic.sourceFile, name: name)
+                await processIncoming(bytes, type: type, source: ImportSheetLogic.sourceFile, name: name)
             }
         }
         .onChange(of: photoItem) { _, item in
@@ -465,14 +466,12 @@ struct ImportSheetHost: View {
             dispatch(.dismissMenu)
             Task {
                 let loaded = try? await item.loadTransferable(type: PickedImage.self)
-                await MainActor.run {
-                    if let loaded, !loaded.data.isEmpty {
-                        accept(loaded.data, type: "image/jpeg", source: ImportSheetLogic.sourceCamera, name: nil)
-                    } else {
-                        dispatch(.pickCancelled)
-                    }
-                    photoItem = nil
+                if let loaded, !loaded.data.isEmpty {
+                    await processIncoming(loaded.data, type: "image/jpeg", source: ImportSheetLogic.sourceCamera, name: nil)
+                } else {
+                    await MainActor.run { dispatch(.pickCancelled) }
                 }
+                await MainActor.run { photoItem = nil }
             }
         }
         .onChange(of: showAlbum) { _, shown in
@@ -955,31 +954,41 @@ struct ImportSheetHost: View {
         }
     }
 
-    private func accept(_ data: Data, type: String, source: String, name: String?) {
+    private func processIncoming(_ data: Data, type: String, source: String, name: String?) async {
         guard !data.isEmpty else { return }
-        var bytes = data
-        var contentType = type
-        let photo = source == ImportSheetLogic.sourceCamera || type.hasPrefix("image/") || UIImage(data: data) != nil
-        if photo {
-            guard PhotoQualityCompressor.canAddShot(currentCount: shots.count) else { return }
-            let gate = PhotoQualityCompressor.compressOrReject(data)
-            guard gate.ok else {
-                if gate.reason == .blurry {
-                    TopToastCenter.shared.showCapsule(AiChatLogic.blurToast)
-                }
-                return
-            }
-            bytes = gate.bytes
-            contentType = "image/jpeg"
+        let currentCount = await MainActor.run { shots.count }
+        let outcome = await Task.detached(priority: .userInitiated) {
+            prepareIncoming(data, type: type, source: source, currentCount: currentCount)
+        }.value
+        await MainActor.run {
+            applyIncoming(outcome, source: source, name: name)
         }
+    }
+
+    private func applyIncoming(_ outcome: IncomingPhoto, source: String, name: String?) {
+        switch outcome {
+        case .ignore, .reject:
+            return
+        case .blurry:
+            TopToastCenter.shared.showCapsule(AiChatLogic.blurToast)
+        case .file(let bytes, let type):
+            accept(bytes: bytes, type: type, source: source, name: name, display: nil, photo: false)
+        case .photo(let bytes, let display):
+            guard let display, PhotoQualityCompressor.canAddShot(currentCount: shots.count) else { return }
+            accept(bytes: bytes, type: "image/jpeg", source: source, name: name, display: display, photo: true)
+        }
+    }
+
+    /// `accept` only receives already-compressed bytes and a display image. Decode and compress stay off the main actor.
+    private func accept(bytes: Data, type: String, source: String, name: String?, display: UIImage?, photo: Bool) {
+        guard !bytes.isEmpty else { return }
         payload = bytes
-        payloadType = contentType
+        payloadType = type
         payloadName = name
-        let image = UIImage(data: bytes)
-        preview = image
-        if photo, let image {
+        preview = display
+        if photo, let display {
             shotSerial += 1
-            shots.append(ImportShot(id: shotSerial, data: bytes, type: contentType, name: name, source: source, image: image))
+            shots.append(ImportShot(id: shotSerial, data: bytes, type: type, name: name, source: source, image: display))
         } else {
             shots = []
         }
@@ -1012,9 +1021,12 @@ struct ImportSheetHost: View {
             capturing = true
             cameraHandle.capture { data in
                 Task { @MainActor in
+                    guard !data.isEmpty else {
+                        capturing = false
+                        return
+                    }
+                    await processIncoming(data, type: "image/jpeg", source: ImportSheetLogic.sourceCamera, name: nil)
                     capturing = false
-                    guard !data.isEmpty else { return }
-                    accept(data, type: "image/jpeg", source: ImportSheetLogic.sourceCamera, name: nil)
                 }
             }
         case .notDetermined:
@@ -1052,6 +1064,30 @@ struct ImportSheetHost: View {
         guard case .ok = await api.createImport(key: FlowLogic.newIdempotencyKey(), bearer: accessToken, packId: ticket.pack_id, materialId: ticket.material_id) else { return false }
         return true
     }
+}
+
+private enum IncomingPhoto: @unchecked Sendable {
+    case ignore
+    case reject
+    case blurry
+    case file(Data, String)
+    case photo(Data, UIImage?)
+}
+
+/// Heavy image work: sniff, downsample-decode, blur gate, compress, 1400 display image.
+private func prepareIncoming(_ data: Data, type: String, source: String, currentCount: Int) -> IncomingPhoto {
+    if data.isEmpty { return .ignore }
+    let photo = source == ImportSheetLogic.sourceCamera || type.hasPrefix("image/") || PhotoQualityCompressor.isImageData(data)
+    if !photo {
+        return .file(data, type)
+    }
+    guard PhotoQualityCompressor.canAddShot(currentCount: currentCount) else { return .ignore }
+    let gate = PhotoQualityCompressor.compressOrReject(data)
+    guard gate.ok else {
+        return gate.reason == .blurry ? .blurry : .reject
+    }
+    let display = gate.display ?? PhotoQualityCompressor.displayImage(from: gate.bytes)
+    return .photo(gate.bytes, display)
 }
 
 private struct ImportShot: Identifiable {
