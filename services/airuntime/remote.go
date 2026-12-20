@@ -23,7 +23,6 @@ var (
 	errCall       = errors.New("provider call failed")
 	errParse      = errors.New("provider response unusable")
 	errShortAudio = errors.New("short audio limit")
-	errMaterial   = errors.New("material bytes are not sent")
 )
 
 type modelPair struct {
@@ -131,11 +130,40 @@ func (p *httpProvider) completeASR(ctx context.Context, req ProviderRequest) (Pr
 }
 
 func (p *httpProvider) completeS02(ctx context.Context, req ProviderRequest) (ProviderResponse, error) {
-	if len(req.Fragment) != 0 {
-		return ProviderResponse{}, errMaterial
+	user := s02UserText(req)
+	messages := questionMessages(req.TemplateVersion, req.QuestionLimit, req.LearningMode, user)
+	models := p.text
+	if mediaKind(req.Media) == mediaImage && len(req.Fragment) > 0 {
+		dataURL := "data:" + imageMIME(req.Fragment) + ";base64," + base64.StdEncoding.EncodeToString(req.Fragment)
+		messages = []chatMessage{
+			{Role: "system", Content: questionInstruction(req.TemplateVersion, req.QuestionLimit, req.LearningMode)},
+			{Role: "user", Content: []any{
+				map[string]string{"type": "text", "text": user},
+				imagePart{Type: "image_url", ImageURL: imageURL{URL: dataURL}},
+			}},
+		}
+		models = p.ocr
 	}
-	user := "节点标题：" + req.NodeTitle + "\n题量：" + strconv.Itoa(req.QuestionLimit)
-	text, tokens, err := p.completeChat(ctx, p.text, questionMessages(req.TemplateVersion, req.QuestionLimit, user))
+	if mediaKind(req.Media) == mediaAudio && len(req.Fragment) > 0 {
+		if exceedsShortAudioLimit(req.Fragment) {
+			return ProviderResponse{}, errShortAudio
+		}
+		transcript, asrTokens, err := p.completeMultimodal(ctx, p.asr, req.Fragment)
+		if err != nil {
+			return ProviderResponse{}, err
+		}
+		user = s02UserText(ProviderRequest{NodeTitle: req.NodeTitle, QuestionLimit: req.QuestionLimit, Fragment: []byte(transcript), Media: "text/plain"})
+		text, tokens, err := p.completeChat(ctx, p.text, questionMessages(req.TemplateVersion, req.QuestionLimit, req.LearningMode, user))
+		if err != nil {
+			return ProviderResponse{}, err
+		}
+		questions, ok := parseQuestions(text)
+		if !ok {
+			return ProviderResponse{}, errParse
+		}
+		return ProviderResponse{Tokens: asrTokens + tokens, Questions: questions}, nil
+	}
+	text, tokens, err := p.completeChat(ctx, models, messages)
 	if err != nil {
 		return ProviderResponse{}, err
 	}
@@ -144,6 +172,38 @@ func (p *httpProvider) completeS02(ctx context.Context, req ProviderRequest) (Pr
 		return ProviderResponse{}, errParse
 	}
 	return ProviderResponse{Tokens: tokens, Questions: questions}, nil
+}
+
+func s02UserText(req ProviderRequest) string {
+	var b strings.Builder
+	b.WriteString("知识点：")
+	b.WriteString(req.NodeTitle)
+	b.WriteString("\n题量：")
+	b.WriteString(strconv.Itoa(req.QuestionLimit))
+	if len(req.Fragment) == 0 {
+		return b.String()
+	}
+	if mediaKind(req.Media) == mediaImage {
+		b.WriteString("\n材料内容：见附图。请根据图片中与该知识点对应的内容出题。")
+		return b.String()
+	}
+	b.WriteString("\n材料内容：\n")
+	b.Write(req.Fragment)
+	return b.String()
+}
+
+func mediaKind(contentType string) string {
+	_, _, media, ok := route(contentType)
+	if !ok {
+		if strings.HasPrefix(contentType, "image/") {
+			return mediaImage
+		}
+		if strings.HasPrefix(contentType, "audio/") {
+			return mediaAudio
+		}
+		return mediaText
+	}
+	return media
 }
 
 func (p *httpProvider) completeChat(ctx context.Context, models modelPair, messages []chatMessage) (string, int, error) {
@@ -244,9 +304,9 @@ func mapMessages(version, user string) []chatMessage {
 	}
 }
 
-func questionMessages(version string, limit int, user string) []chatMessage {
+func questionMessages(version string, limit int, learningMode, user string) []chatMessage {
 	return []chatMessage{
-		{Role: "system", Content: questionInstruction(version, limit)},
+		{Role: "system", Content: questionInstruction(version, limit, learningMode)},
 		{Role: "user", Content: user},
 	}
 }
@@ -254,19 +314,26 @@ func questionMessages(version string, limit int, user string) []chatMessage {
 func mapInstruction(version string) string {
 	shape := "对象形状：{\"catalogs\":[{\"title\":\"\",\"chapters\":[{\"title\":\"\",\"points\":[{\"title\":\"\"}]}]}]}。"
 	if body, ok := lookupScenePrompt(SceneS01); ok {
-		if strings.Contains(body, "catalogs") {
-			return body
+		effective := EffectiveS01Prompt(body)
+		if strings.Contains(effective, "catalogs") {
+			return effective
 		}
-		return strings.TrimSpace(body) + " " + shape + "标题保持简短。"
+		return strings.TrimSpace(effective) + " " + shape + "标题保持简短。"
 	}
-	return "模板 " + version + "。只根据这一次给出的单个片段输出 JSON，不要输出其它文字。" + shape + "标题保持简短。"
+	return DefaultS01Prompt + "\n模板版本 " + version
 }
 
-func questionInstruction(version string, limit int) string {
-	if body, ok := lookupScenePrompt(SceneS02); ok {
-		return body + " 题干数量不超过 " + strconv.Itoa(limit) + "。"
+func questionInstruction(version string, limit int, learningMode string) string {
+	body := DefaultS02Prompt
+	if stored, ok := lookupScenePrompt(SceneS02); ok {
+		body = EffectiveS02Prompt(stored)
 	}
-	return "模板 " + version + "。只根据节点标题输出 JSON {\"questions\":[{\"stem\":\"\"}]}。题干数量不超过 " + strconv.Itoa(limit) + "。不要输出材料正文。"
+	_ = version
+	out := body + "\n题量：本次最多生成 " + strconv.Itoa(limit) + " 张题卡。"
+	if extra, ok := lookupLearningPrompt(learningMode); ok {
+		out += "\n\n学习方式要求：\n" + extra
+	}
+	return out
 }
 
 type chatPayload struct {
@@ -345,7 +412,6 @@ func modelUnavailable(code, message string) bool {
 	}
 	return strings.Contains(message, "模型不存在") || strings.Contains(message, "模型未开通") || strings.Contains(message, "模型不可用")
 }
-
 
 var globalPromptLookup func(scene string) (string, bool)
 var currentLearningLookup func(mode string) (string, bool)
@@ -432,4 +498,3 @@ func (p *httpProvider) completeChatPlain(ctx context.Context, req ProviderReques
 	}
 	return ProviderResponse{Tokens: tokens, Text: text}, nil
 }
-

@@ -293,18 +293,36 @@ func TestFallbackDoesNotChangeTierOrRetryTransientFailure(t *testing.T) {
 	}
 }
 
-func TestAdapterDoesNotAcceptMaterialOnS02(t *testing.T) {
-	fake := &fakeVendor{handler: func(string, []byte, string) (int, any) {
-		return http.StatusOK, chatResult(`{"questions":[{"stem":"不该出现"}]}`, 1, 0, 0)
+func TestAdapterSendsMaterialOnS02(t *testing.T) {
+	fake := &fakeVendor{handler: func(_ string, body []byte, _ string) (int, any) {
+		if !strings.Contains(string(body), "材料内容") || !strings.Contains(string(body), "教材字节") || !strings.Contains(string(body), "考点") {
+			return http.StatusBadRequest, map[string]any{}
+		}
+		return http.StatusOK, chatResult(`{"questions":[{"card_type":"single_choice","stem":"材料里的规则是什么？","options":[{"option_id":"a","text":"规则甲"},{"option_id":"b","text":"规则乙"},{"option_id":"c","text":"规则丙"},{"option_id":"d","text":"规则丁"}],"correct_option_ids":["b"],"explanation":"依据材料中的规则乙。"}]}`, 1, 0, 0)
 	}}
 	srv := fake.server(t)
 	rt, _ := installedRuntime(t, srv.URL, "test-key", "")
-	_, err := rt.currentProvider().Complete(context.Background(), ProviderRequest{
-		SceneCode: SceneS02, Subclass: SubclassPrefetch, Fragment: []byte("教材字节"),
+	res, err := rt.currentProvider().Complete(context.Background(), ProviderRequest{
+		SceneCode: SceneS02, Subclass: SubclassPrefetch, Fragment: []byte("教材字节"), Media: "text/plain",
 		NodeTitle: "考点", QuestionLimit: 2, TemplateVersion: templateS02,
 	})
-	if !errors.Is(err, errMaterial) || len(fake.snapshot()) != 0 {
-		t.Fatalf("err %v calls %d", err, len(fake.snapshot()))
+	if err != nil || len(fake.snapshot()) != 1 || len(res.Questions) != 1 || res.Questions[0].CardType != "single_choice" || len(res.Questions[0].CorrectIDs) != 1 {
+		t.Fatalf("err %v calls %d questions %+v", err, len(fake.snapshot()), res.Questions)
+	}
+}
+
+func TestLegacyS02SeedUsesConfirmedPrompt(t *testing.T) {
+	old := globalPromptLookup
+	t.Cleanup(func() { globalPromptLookup = old })
+	globalPromptLookup = func(scene string) (string, bool) {
+		if scene != SceneS02 {
+			return "", false
+		}
+		return "模板 S02。只根据节点标题输出 JSON，题干数量有限。不要输出材料正文。", true
+	}
+	got := questionInstruction("s02-prefetch.v1", 3, "")
+	if !strings.Contains(got, "材料内容") || strings.Contains(got, "只根据节点标题") {
+		t.Fatalf("legacy seed was still used: %q", got)
 	}
 }
 
@@ -451,8 +469,7 @@ func TestMapInstructionAppendsCatalogsShape(t *testing.T) {
 		return "already has catalogs in body", true
 	}
 	got2 := mapInstruction("s01-map.v1")
-	if got2 != "already has catalogs in body" {
-		t.Fatalf("expected passthrough when catalogs present, got %q", got2)
+	if !strings.Contains(got2, "already has catalogs in body") || !strings.Contains(got2, "不要把文件名") {
+		t.Fatalf("expected catalogs body plus S01 constraints, got %q", got2)
 	}
 }
-

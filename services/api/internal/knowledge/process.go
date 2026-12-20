@@ -183,15 +183,18 @@ func (s *Service) runPrefetch(ctx context.Context, item *job, nodes []mapNode) e
 	total := 0
 	var latest string
 	mode := s.learningModeOf(item)
+	materials, _ := s.practiceMaterials(ctx, item.PackID)
 	for _, node := range selected {
 		out, err := s.runtime.RunS02(ctx, airuntime.S02Input{
 			Nodes:        []airuntime.NodeRef{{ID: node.ID, Title: node.Title}},
 			PackID:       item.PackID,
 			JobID:        item.ID,
 			LearningMode: mode,
+			Materials:    materials,
 		})
 		if err != nil {
-			return s.store.FailJob(ctx, item.ID, statusFailedRetryable, msgRetryable)
+			// Prefetch does not gate map_ready. A failed S02 leaves the map enterable.
+			return s.markCardsComplete(ctx, item.ID, total, latest)
 		}
 		rows := make([]prefetchRow, 0, len(out.Questions))
 		for i, question := range out.Questions {
@@ -227,7 +230,6 @@ func (s *Service) markCardsComplete(ctx context.Context, jobID string, total int
 	msg := "cards=" + strconv.Itoa(total) + "|latest=" + latest + "|complete=1"
 	return s.store.UpdateJobProgress(ctx, jobID, msg)
 }
-
 
 func (s *Service) TestingMapEnterable(ctx context.Context, packID string) (bool, error) {
 	nodes, err := s.store.MapNodes(ctx, packID)
@@ -486,4 +488,3 @@ func mergeLearningMaps(a, b airuntime.MapTree) airuntime.MapTree {
 	out.Catalogs = append(append([]airuntime.Catalog{}, a.Catalogs...), b.Catalogs...)
 	return out
 }
-

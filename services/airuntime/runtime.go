@@ -34,6 +34,9 @@ const (
 	maxTitleRunes   = 80
 	prefetchNodes   = 2
 	prefetchPerNode = 2
+	practiceNodes   = 1
+	practicePerNode = 3
+	maxPracticeStem = 60
 )
 
 // ErrProviderNotConfigured is returned until a provider adapter is configured.
@@ -66,8 +69,8 @@ var ErrSceneStopped = errors.New("场景不可用")
 var ErrUsage = errors.New("用量场景不正确")
 
 // LedgerEntry is one model call. SceneCode is required.
-// Fragments holds exactly one piece for S01. S02 leaves it empty.
-// The entry is not a place to store a prompt or a textbook.
+// Fragments holds exactly one piece for S01. S02 may carry one material excerpt
+// for the named node. The entry is not a place to store a prompt or a textbook.
 type LedgerEntry struct {
 	SceneCode       string
 	Subclass        string
@@ -109,13 +112,25 @@ type Point struct {
 	Title string
 }
 
-// Question is one prefetched stem. It does not carry source text.
+// Question is one generated card. Prefetch stores Stem. Practice generation
+// also keeps type, options, answers, and explanation. Source text is not stored.
 type Question struct {
-	NodeID string
-	Stem   string
+	NodeID      string
+	Stem        string
+	CardType    string
+	Options     []QuestionOption
+	CorrectIDs  []string
+	Explanation string
 }
 
-// ProviderRequest is one provider call. It carries one fragment or one node title.
+// QuestionOption is one choice on a generated card.
+type QuestionOption struct {
+	ID   string
+	Text string
+}
+
+// ProviderRequest is one provider call. It carries one fragment, and S02 also
+// carries the node title for that call.
 type ProviderRequest struct {
 	SceneCode       string
 	Subclass        string
@@ -144,7 +159,7 @@ type Provider interface {
 
 // Runtime is the unified model entry used by the API and worker processes.
 type Runtime struct {
-	prompts PromptSource
+	prompts     PromptSource
 	mu          sync.Mutex
 	provider    Provider
 	recorder    Recorder
@@ -211,7 +226,7 @@ func (r *Runtime) Status() string {
 }
 
 // Call is the only model entry. S01 sends exactly one fragment.
-// S02 sends a node title and no material bytes. No cache or price is applied here.
+// S02 sends a node title and at most one material excerpt. No cache or price is applied here.
 func (r *Runtime) Call(ctx context.Context, entry LedgerEntry) (CallResult, error) {
 	if err := ctx.Err(); err != nil {
 		return CallResult{}, err
@@ -237,8 +252,11 @@ func (r *Runtime) Call(ctx context.Context, entry LedgerEntry) (CallResult, erro
 		LearningMode:    entry.LearningMode,
 	}
 	if entry.SceneCode == SceneS02 {
-		if entry.NodeTitle == "" || len(entry.Fragments) != 0 {
+		if entry.NodeTitle == "" || len(entry.Fragments) > 1 {
 			return CallResult{}, ErrFragmentBoundary
+		}
+		if len(entry.Fragments) == 1 {
+			req.Fragment = append([]byte(nil), entry.Fragments[0]...)
 		}
 		res, err := provider.Complete(ctx, req)
 		if err != nil {

@@ -28,8 +28,8 @@ func (p *flowProvider) Complete(_ context.Context, req airuntime.ProviderRequest
 	if req.SceneCode == airuntime.SceneS02 {
 		p.s02++
 		p.limit = req.QuestionLimit
-		if len(req.Fragment) != 0 {
-			return airuntime.ProviderResponse{}, errors.New("s02 received material")
+		if req.NodeTitle == "" {
+			return airuntime.ProviderResponse{}, errors.New("s02 missing node title")
 		}
 		if p.onS02 != nil {
 			p.onS02()

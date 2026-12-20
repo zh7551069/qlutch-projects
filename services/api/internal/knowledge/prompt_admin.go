@@ -51,8 +51,8 @@ func SeedDefaultPromptTemplates(ctx context.Context, store promptStore) error {
 	}
 	now := time.Now().UTC()
 	defaults := []promptTemplate{
-		{ID: "scene-S01", Kind: "scene", Key: "S01", Title: "S01 场景模板", Body: "模板 S01。只根据这一次给出的单个片段输出 JSON，不要输出其它文字。对象形状：{\"catalogs\":[{\"title\":\"\",\"chapters\":[{\"title\":\"\",\"points\":[{\"title\":\"\"}]}]}]}。标题保持简短。", UpdatedAt: now},
-		{ID: "scene-S02", Kind: "scene", Key: "S02", Title: "S02 场景模板", Body: "模板 S02。只根据节点标题输出 JSON，题干数量有限。不要输出材料正文。", UpdatedAt: now},
+		{ID: "scene-S01", Kind: "scene", Key: "S01", Title: "S01 场景模板", Body: airuntime.DefaultS01Prompt, UpdatedAt: now},
+		{ID: "scene-S02", Kind: "scene", Key: "S02", Title: "S02 场景模板", Body: airuntime.DefaultS02Prompt, UpdatedAt: now},
 		{ID: "scene-S03", Kind: "scene", Key: "S03", Title: "S03 场景模板", Body: "模板 S03。按场景需要填写提示词。", UpdatedAt: now},
 		{ID: "scene-S04", Kind: "scene", Key: "S04", Title: "S04 场景模板", Body: "模板 S04。按场景需要填写提示词。", UpdatedAt: now},
 		{ID: "scene-S05", Kind: "scene", Key: "S05", Title: "S05 场景模板", Body: "模板 S05。按场景需要填写提示词。", UpdatedAt: now},

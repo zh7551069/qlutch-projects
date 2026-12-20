@@ -10,7 +10,7 @@ import (
 )
 
 func (p *postgresStore) ListPracticeCards(ctx context.Context, packID, nodeID string) ([]practiceCard, error) {
-	query := `SELECT card_id, pack_id, node_id, position, card_type, type_label, stem, options, correct_option_ids FROM ` + p.pcards + ` WHERE pack_id = $1`
+	query := `SELECT card_id, pack_id, node_id, position, card_type, type_label, stem, options, correct_option_ids, explanation FROM ` + p.pcards + ` WHERE pack_id = $1`
 	args := []any{packID}
 	if nodeID != "" {
 		query += ` AND node_id = $2`
@@ -40,7 +40,7 @@ type practiceCardScanner interface {
 func scanPracticeCard(row practiceCardScanner) (practiceCard, error) {
 	var card practiceCard
 	var options, correct []byte
-	if err := row.Scan(&card.ID, &card.PackID, &card.NodeID, &card.Position, &card.Type, &card.TypeLabel, &card.Stem, &options, &correct); err != nil {
+	if err := row.Scan(&card.ID, &card.PackID, &card.NodeID, &card.Position, &card.Type, &card.TypeLabel, &card.Stem, &options, &correct, &card.Explanation); err != nil {
 		return practiceCard{}, err
 	}
 	if err := json.Unmarshal(options, &card.Options); err != nil {
@@ -122,8 +122,8 @@ func (p *postgresStore) SavePracticeGen(ctx context.Context, job practiceGenJob,
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO `+p.pcards+` (card_id, pack_id, node_id, position, card_type, type_label, stem, options, correct_option_ids) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb)`,
-			card.ID, card.PackID, card.NodeID, card.Position, card.Type, card.TypeLabel, card.Stem, string(options), string(correct)); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO `+p.pcards+` (card_id, pack_id, node_id, position, card_type, type_label, stem, options, correct_option_ids, explanation) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10)`,
+			card.ID, card.PackID, card.NodeID, card.Position, card.Type, card.TypeLabel, card.Stem, string(options), string(correct), card.Explanation); err != nil {
 			return mapWriteErr(err)
 		}
 	}
