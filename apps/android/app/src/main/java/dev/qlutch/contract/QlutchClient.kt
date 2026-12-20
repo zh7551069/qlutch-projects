@@ -736,12 +736,14 @@ fun parseMaterialUploadUrlResponseObject(root: JSONObject): MaterialUploadUrlRes
 
 class ImportRequest(
     val pack_id: String,
-    val material_id: String
+    val material_id: String,
+    val learning_mode: String?
 ) {
     fun toJSON(): JSONObject {
         val out = JSONObject()
         out.put("pack_id", pack_id)
     out.put("material_id", material_id)
+    if (learning_mode != null) out.put("learning_mode", learning_mode)
         return out
     }
 }
@@ -753,7 +755,8 @@ fun parseImportRequest(text: String): ImportRequest {
 fun parseImportRequestObject(root: JSONObject): ImportRequest {
     return ImportRequest(
         root.getString("pack_id"),
-        root.getString("material_id")
+        root.getString("material_id"),
+        if (root.has("learning_mode") && !root.isNull("learning_mode")) root.getString("learning_mode") else null
     )
 }
 
@@ -2736,6 +2739,7 @@ class PracticeCardGenerationJob(
     val node_counts: List<PracticeNodeCardCount>,
     val failure_code: String?,
     val failure_message: String?,
+    val progress_message: String?,
     val account: AccountSummary,
     val next_step: String
 ) {
@@ -2747,6 +2751,7 @@ class PracticeCardGenerationJob(
     out.put("node_counts", node_counts)
     if (failure_code != null) out.put("failure_code", failure_code)
     if (failure_message != null) out.put("failure_message", failure_message)
+    if (progress_message != null) out.put("progress_message", progress_message)
     out.put("account", account.toJSON())
     out.put("next_step", next_step)
         return out
@@ -2765,6 +2770,7 @@ fun parsePracticeCardGenerationJobObject(root: JSONObject): PracticeCardGenerati
         readPracticeNodeCardCountArray(root, "node_counts"),
         if (root.has("failure_code") && !root.isNull("failure_code")) root.getString("failure_code") else null,
         if (root.has("failure_message") && !root.isNull("failure_message")) root.getString("failure_message") else null,
+        if (root.has("progress_message") && !root.isNull("progress_message")) root.getString("progress_message") else null,
         parseAccountSummaryObject(root.getJSONObject("account")),
         root.getString("next_step")
     )

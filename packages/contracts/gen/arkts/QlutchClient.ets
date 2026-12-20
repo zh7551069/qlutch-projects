@@ -270,6 +270,7 @@ export class MaterialUploadUrlResponse {
 export class ImportRequest {
   pack_id: string = ''
   material_id: string = ''
+  learning_mode: string = ''
 }
 
 export class KnowledgeJob {
@@ -751,6 +752,7 @@ export class PracticeCardGenerationJob {
   node_counts: Array<PracticeNodeCardCount> = []
   failure_code: string | null = null
   failure_message: string | null = null
+  progress_message: string = ''
   account: AccountSummary = new AccountSummary()
   next_step: string = ''
 }
@@ -3587,6 +3589,12 @@ function readImportRequest(parsed: Record<string, Object>): ImportRequest {
   } else if (material_idValue !== undefined) {
     body.material_id = material_idValue as string
   }
+  const learning_modeValue = parsed['learning_mode']
+  if (learning_modeValue === null) {
+    body.learning_mode = ''
+  } else if (learning_modeValue !== undefined) {
+    body.learning_mode = learning_modeValue as string
+  }
   return body
 }
 
@@ -5385,6 +5393,12 @@ function readPracticeCardGenerationJob(parsed: Record<string, Object>): Practice
     body.failure_message = null
   } else if (failure_messageValue !== undefined) {
     body.failure_message = failure_messageValue as string
+  }
+  const progress_messageValue = parsed['progress_message']
+  if (progress_messageValue === null) {
+    body.progress_message = ''
+  } else if (progress_messageValue !== undefined) {
+    body.progress_message = progress_messageValue as string
   }
   const accountValue = parsed['account']
   if (accountValue !== undefined && accountValue !== null) {

@@ -2,7 +2,9 @@ package knowledge
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/zh7551069/qlutch-projects/services/api/internal/identity"
@@ -114,7 +116,8 @@ type focusSkipBody struct {
 }
 
 func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, idemKey, packID string, raw []byte) Result {
-	account, authErr := s.identity.AccountFromAccess(ctx, accessToken)
+	storeCtx := context.Background()
+	account, authErr := s.identity.AccountFromAccess(storeCtx, accessToken)
 	if authErr != nil {
 		return Result{Err: fromIdentity(authErr)}
 	}
@@ -134,87 +137,272 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 	}
 	hash := bodyHash(canon)
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	if replay, ok := s.replayPractice(ctx, account.UserID, opPracticeGen, idemKey, hash); ok {
-		return replay
+	if replay, ok := s.replayPractice(storeCtx, account.UserID, opPracticeGen, idemKey, hash); ok {
+		live := s.livePracticeReplay(storeCtx, account, replay)
+		s.mu.Unlock()
+		return live
 	}
-	if _, err := s.ownedPack(ctx, account, packID); err != nil {
+	if _, err := s.ownedPack(storeCtx, account, packID); err != nil {
+		s.mu.Unlock()
 		return Result{Err: err}
 	}
-	nodes, err := s.store.MapNodes(ctx, packID)
+	nodes, err := s.store.MapNodes(storeCtx, packID)
 	if err != nil {
+		s.mu.Unlock()
 		return Result{Err: codeErr("INTERNAL")}
 	}
 	if !enterableNodes(nodes) {
+		s.mu.Unlock()
 		return Result{Err: codeErr("PRACTICE_MAP_NOT_READY")}
 	}
 	targets, targetErr := practiceTargets(nodes, body.NodeID)
 	if targetErr != nil {
+		s.mu.Unlock()
 		return Result{Err: targetErr}
 	}
-	active, err := s.store.ActivePracticeGen(ctx, packID)
+	active, err := s.store.ActivePracticeGen(storeCtx, packID)
 	if err != nil {
+		s.mu.Unlock()
 		return Result{Err: codeErr("INTERNAL")}
 	}
 	if active != nil {
-		return Result{Err: &Error{Code: "CONFLICT", Message: "已有进行中的题卡生成"}}
+		copied := *active
+		s.mu.Unlock()
+		s.resumePracticeGeneration(copied)
+		return Result{Err: &Error{
+			Code:    "CONFLICT",
+			Message: "已有进行中的题卡生成",
+			Details: map[string]any{"job_id": copied.ID},
+		}}
 	}
-	var fresh []practiceCard
+	needGen := false
+	saved := 0
+	latestStem := ""
 	counts := make([]practiceNodeCount, 0, len(targets))
-	jobID := newID("pgn_")
-	mode := s.packLearningMode(ctx, packID)
 	for _, node := range targets {
-		existing, err := s.store.ListPracticeCards(ctx, packID, node.ID)
-		if err != nil {
+		existing, listErr := s.store.ListPracticeCards(storeCtx, packID, node.ID)
+		if listErr != nil {
+			s.mu.Unlock()
 			return Result{Err: codeErr("INTERNAL")}
 		}
 		if len(existing) == 0 {
-			built, genErr := s.generatePracticeCards(ctx, packID, node, jobID, mode)
-			if genErr != nil {
-				return Result{Err: codeErr("INTERNAL")}
-			}
-			fresh = append(fresh, built...)
-			counts = append(counts, practiceNodeCount{NodeID: node.ID, ExamPointCount: len(built), PracticeCardCount: len(built)})
+			needGen = true
+			counts = append(counts, practiceNodeCount{NodeID: node.ID})
 			continue
 		}
+		saved += len(existing)
+		latestStem = existing[len(existing)-1].Stem
 		counts = append(counts, practiceNodeCount{NodeID: node.ID, ExamPointCount: len(existing), PracticeCardCount: len(existing)})
 	}
 	filter := ""
 	if body.NodeID != nil {
 		filter = *body.NodeID
 	}
-	if len(fresh) == 0 {
-		latest, err := s.store.LatestSucceededPracticeGen(ctx, packID)
-		if err != nil {
+	jobID := newID("pgn_")
+	if !needGen {
+		latest, latestErr := s.store.LatestSucceededPracticeGen(storeCtx, packID)
+		if latestErr != nil {
+			s.mu.Unlock()
 			return Result{Err: codeErr("INTERNAL")}
 		}
 		if latest != nil {
 			result := s.marshal(http.StatusOK, generationView(*latest, account))
-			return s.rememberPractice(ctx, account.UserID, opPracticeGen, idemKey, hash, result)
+			remembered := s.rememberPractice(storeCtx, account.UserID, opPracticeGen, idemKey, hash, result)
+			s.mu.Unlock()
+			return remembered
 		}
+		job := practiceGenJob{
+			ID:              jobID,
+			PackID:          packID,
+			UserID:          account.UserID,
+			Status:          "succeeded",
+			NodeFilter:      filter,
+			Counts:          counts,
+			ProgressMessage: practiceProgressMessage(saved, latestStem),
+			CreatedAt:       s.now(),
+		}
+		result := s.marshal(http.StatusOK, generationView(job, account))
+		if result.Err != nil {
+			s.mu.Unlock()
+			return result
+		}
+		idem := s.practiceIdem(account.UserID, opPracticeGen, idemKey, hash, result)
+		if err := s.store.SavePracticeGen(storeCtx, job, nil, idem); err != nil {
+			s.mu.Unlock()
+			return Result{Err: codeErr("INTERNAL")}
+		}
+		s.mu.Unlock()
+		return result
 	}
-	status := http.StatusAccepted
-	if len(fresh) == 0 {
-		status = http.StatusOK
-	}
+	mode := s.packLearningMode(storeCtx, packID)
 	job := practiceGenJob{
-		ID:         jobID,
-		PackID:     packID,
-		UserID:     account.UserID,
-		Status:     "succeeded",
-		NodeFilter: filter,
-		Counts:     counts,
-		CreatedAt:  s.now(),
+		ID:              jobID,
+		PackID:          packID,
+		UserID:          account.UserID,
+		Status:          "running",
+		NodeFilter:      filter,
+		Counts:          counts,
+		ProgressMessage: practiceProgressMessage(saved, latestStem),
+		CreatedAt:       s.now(),
 	}
-	result := s.marshal(status, generationView(job, account))
+	result := s.marshal(http.StatusAccepted, generationView(job, account))
 	if result.Err != nil {
+		s.mu.Unlock()
 		return result
 	}
 	idem := s.practiceIdem(account.UserID, opPracticeGen, idemKey, hash, result)
-	if err := s.store.SavePracticeGen(ctx, job, fresh, idem); err != nil {
+	if err := s.store.SavePracticeGen(storeCtx, job, nil, idem); err != nil {
+		s.mu.Unlock()
 		return Result{Err: codeErr("INTERNAL")}
 	}
+	s.mu.Unlock()
+	s.startPracticeGeneration(job, append([]mapNode(nil), targets...), mode)
 	return result
+}
+
+func (s *Service) livePracticeReplay(ctx context.Context, account identity.AccountSnapshot, replay Result) Result {
+	if replay.Err != nil || len(replay.Body) == 0 {
+		return replay
+	}
+	var body struct {
+		JobID string `json:"job_id"`
+	}
+	if err := json.Unmarshal(replay.Body, &body); err != nil || body.JobID == "" {
+		return replay
+	}
+	job, err := s.store.FindPracticeGen(ctx, body.JobID)
+	if err != nil || job == nil {
+		return replay
+	}
+	if job.Status == "running" || job.Status == "accepted" {
+		copied := *job
+		go s.resumePracticeGeneration(copied)
+	}
+	status := replay.Status
+	if job.Status == "succeeded" {
+		status = http.StatusOK
+	}
+	return s.marshal(status, generationView(*job, account))
+}
+
+func (s *Service) startPracticeGeneration(job practiceGenJob, targets []mapNode, mode string) {
+	if _, loaded := s.practiceRuns.LoadOrStore(job.ID, struct{}{}); loaded {
+		return
+	}
+	go s.runPracticeGeneration(job, targets, mode)
+}
+
+func (s *Service) resumePracticeGeneration(job practiceGenJob) {
+	if job.Status != "running" && job.Status != "accepted" {
+		return
+	}
+	if _, loaded := s.practiceRuns.LoadOrStore(job.ID, struct{}{}); loaded {
+		return
+	}
+	nodes, err := s.store.MapNodes(context.Background(), job.PackID)
+	if err != nil {
+		s.practiceRuns.Delete(job.ID)
+		return
+	}
+	var filter *string
+	if job.NodeFilter != "" {
+		filter = &job.NodeFilter
+	}
+	targets, targetErr := practiceTargets(nodes, filter)
+	if targetErr != nil {
+		s.practiceRuns.Delete(job.ID)
+		s.failPracticeGeneration(job)
+		return
+	}
+	mode := s.packLearningMode(context.Background(), job.PackID)
+	go s.runPracticeGeneration(job, targets, mode)
+}
+
+func practiceProgressMessage(count int, latest string) string {
+	return "cards=" + strconv.Itoa(count) + "|latest=" + latest
+}
+
+func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, mode string) {
+	defer s.practiceRuns.Delete(job.ID)
+	defer func() {
+		if recover() != nil {
+			s.failPracticeGeneration(job)
+		}
+	}()
+	ctx := context.Background()
+	counts := make([]practiceNodeCount, 0, len(targets))
+	saved := 0
+	latest := ""
+	for _, node := range targets {
+		existing, err := s.store.ListPracticeCards(ctx, job.PackID, node.ID)
+		if err != nil {
+			s.failPracticeGeneration(job)
+			return
+		}
+		built := existing
+		if len(existing) == 0 {
+			cards, genErr := s.generatePracticeCards(ctx, job.PackID, node, job.ID, mode)
+			if genErr != nil {
+				s.failPracticeGeneration(job)
+				return
+			}
+			built = cards
+			if len(built) > 0 {
+				saved += len(built)
+				latest = built[len(built)-1].Stem
+				counts = append(counts, practiceNodeCount{NodeID: node.ID, ExamPointCount: len(built), PracticeCardCount: len(built)})
+				job.Counts = append([]practiceNodeCount(nil), counts...)
+				job.Status = "running"
+				job.ProgressMessage = practiceProgressMessage(saved, latest)
+				s.mu.Lock()
+				persistErr := s.store.AppendPracticeCards(ctx, job, built)
+				s.mu.Unlock()
+				if persistErr != nil {
+					s.failPracticeGeneration(job)
+					return
+				}
+				continue
+			}
+		} else {
+			saved += len(existing)
+			latest = existing[len(existing)-1].Stem
+		}
+		counts = append(counts, practiceNodeCount{NodeID: node.ID, ExamPointCount: len(built), PracticeCardCount: len(built)})
+		job.Counts = append([]practiceNodeCount(nil), counts...)
+		job.Status = "running"
+		job.ProgressMessage = practiceProgressMessage(saved, latest)
+		s.mu.Lock()
+		_ = s.store.UpdatePracticeGen(ctx, job)
+		s.mu.Unlock()
+	}
+	job.Counts = counts
+	job.Status = "succeeded"
+	job.FailureCode = ""
+	job.FailureMessage = ""
+	job.ProgressMessage = practiceProgressMessage(saved, latest)
+	var err error
+	for attempt := 0; attempt < 3; attempt++ {
+		s.mu.Lock()
+		err = s.store.UpdatePracticeGen(ctx, job)
+		s.mu.Unlock()
+		if err == nil {
+			return
+		}
+	}
+}
+
+func (s *Service) failPracticeGeneration(job practiceGenJob) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	current, err := s.store.FindPracticeGen(context.Background(), job.ID)
+	if err != nil || current == nil {
+		copied := job
+		current = &copied
+	}
+	current.Status = "failed_retryable"
+	current.FailureCode = "INTERNAL"
+	current.FailureMessage = "生成失败"
+	_ = s.store.UpdatePracticeGen(context.Background(), *current)
 }
 
 func (s *Service) PracticeGeneration(ctx context.Context, accessToken, jobID string) Result {
@@ -230,6 +418,10 @@ func (s *Service) PracticeGeneration(ctx context.Context, accessToken, jobID str
 	}
 	if job == nil || job.UserID != account.UserID {
 		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	if job.Status == "running" || job.Status == "accepted" {
+		copied := *job
+		go s.resumePracticeGeneration(copied)
 	}
 	return s.marshal(http.StatusOK, generationView(*job, account))
 }
@@ -775,14 +967,15 @@ type countView struct {
 }
 
 type generationViewBody struct {
-	JobID          string      `json:"job_id"`
-	PackID         string      `json:"pack_id"`
-	Status         string      `json:"status"`
-	NodeCounts     []countView `json:"node_counts"`
-	FailureCode    *string     `json:"failure_code"`
-	FailureMessage *string     `json:"failure_message"`
-	Account        accountView `json:"account"`
-	NextStep       string      `json:"next_step"`
+	JobID           string      `json:"job_id"`
+	PackID          string      `json:"pack_id"`
+	Status          string      `json:"status"`
+	NodeCounts      []countView `json:"node_counts"`
+	FailureCode     *string     `json:"failure_code"`
+	FailureMessage  *string     `json:"failure_message"`
+	ProgressMessage *string     `json:"progress_message,omitempty"`
+	Account         accountView `json:"account"`
+	NextStep        string      `json:"next_step"`
 }
 
 func generationView(job practiceGenJob, account identity.AccountSnapshot) generationViewBody {
@@ -793,10 +986,15 @@ func generationView(job practiceGenJob, account identity.AccountSnapshot) genera
 	if counts == nil {
 		counts = []countView{}
 	}
-	return generationViewBody{
+	view := generationViewBody{
 		JobID: job.ID, PackID: job.PackID, Status: job.Status, NodeCounts: counts,
 		Account: accountOf(account), NextStep: account.NextStep,
 	}
+	if job.ProgressMessage != "" {
+		msg := job.ProgressMessage
+		view.ProgressMessage = &msg
+	}
+	return view
 }
 
 type optionView struct {

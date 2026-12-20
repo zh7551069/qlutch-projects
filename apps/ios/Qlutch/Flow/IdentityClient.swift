@@ -86,7 +86,7 @@ struct IdentityClient {
     }
 
     func createImport(key: String, bearer: String, packId: String, materialId: String) async -> CallResult<KnowledgeJob> {
-        let body = ImportRequest(pack_id: packId, material_id: materialId)
+        let body = ImportRequest(pack_id: packId, material_id: materialId, learning_mode: nil)
         return await post("/v1/knowledge/imports", body: body, key: key, bearer: bearer)
     }
 

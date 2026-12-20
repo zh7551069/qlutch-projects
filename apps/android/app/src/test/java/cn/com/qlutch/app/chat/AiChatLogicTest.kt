@@ -65,6 +65,44 @@ class AiChatLogicTest {
     }
 
     @Test
+    fun prefetchCompleteDoesNotRevealMap() {
+        assertTrue(AiChatLogic.isCardsComplete("cards=8|latest=题A|complete=1"))
+        assertFalse(AiChatLogic.shouldShowMap(null))
+        assertFalse(AiChatLogic.shouldShowMap("running"))
+        var state = AiChatLogic.onSaved(AiChatLogic.State(), "job_1", "pack_1", firstMaterialId = "mat_1")
+        state = AiChatLogic.onProgress(state, "cards=2|latest=预生成题干")
+        assertEquals(AiChatLogic.Phase.GeneratingCards, state.phase)
+        assertFalse(AiChatLogic.shouldShowMap("running"))
+    }
+
+    @Test
+    fun practiceSuccessRevealsMapAndFailureDoesNot() {
+        assertTrue(AiChatLogic.shouldShowMap("succeeded"))
+        assertFalse(AiChatLogic.shouldShowMap("failed_retryable"))
+        var state = AiChatLogic.onSaved(AiChatLogic.State(), "job_1", "pack_1", firstMaterialId = "mat_1")
+        state = AiChatLogic.onProgress(state, "cards=3|latest=真实题干")
+        assertEquals(3, state.generatedCount)
+        assertEquals("真实题干", state.latestCardTitle)
+        state = AiChatLogic.onMapReady(state)
+        assertEquals(AiChatLogic.Phase.MapReady, state.phase)
+        state = AiChatLogic.onFailed(state)
+        assertEquals(AiChatLogic.Phase.Failed, state.phase)
+        assertEquals(AiChatLogic.FAIL_GENERATE, "生成失败，请重试")
+    }
+
+    @Test
+    fun retryAfterPracticeFailureKeepsReadyImportJob() {
+        var state = AiChatLogic.onSaved(AiChatLogic.State(), "job_1", "pack_1", firstMaterialId = "mat_1")
+        state = state.copy(importMapReady = true, practiceJobId = "pgn_1")
+        state = AiChatLogic.onFailed(state)
+        state = AiChatLogic.onRetry(state)
+        assertEquals(AiChatLogic.Phase.GeneratingCards, state.phase)
+        assertEquals("job_1", state.jobId)
+        assertEquals("", state.practiceJobId)
+        assertTrue(state.importMapReady)
+    }
+
+    @Test
     fun retryWithoutPackReturnsToThinkingFirst() {
         var state = AiChatLogic.State()
         state = AiChatLogic.onFailed(state)

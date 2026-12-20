@@ -99,6 +99,56 @@ func (m *memoryStore) SavePracticeGen(_ context.Context, job practiceGenJob, car
 	return m.savePracticeIdemLocked(idem)
 }
 
+func (m *memoryStore) UpdatePracticeGen(_ context.Context, job practiceGenJob) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.pgens[job.ID] == nil {
+		return errNotFound
+	}
+	stored := job
+	if stored.Counts == nil {
+		stored.Counts = []practiceNodeCount{}
+	}
+	m.pgens[job.ID] = clonePracticeGen(&stored)
+	m.applyPracticeNodeCountsLocked(job)
+	return nil
+}
+
+func (m *memoryStore) AppendPracticeCards(_ context.Context, job practiceGenJob, cards []practiceCard) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.pgens[job.ID] == nil {
+		return errNotFound
+	}
+	for _, card := range cards {
+		for _, existing := range m.pcards {
+			if existing.ID == card.ID {
+				return errConflict
+			}
+		}
+	}
+	stored := job
+	if stored.Counts == nil {
+		stored.Counts = []practiceNodeCount{}
+	}
+	m.pgens[job.ID] = clonePracticeGen(&stored)
+	m.pcards = append(m.pcards, clonePracticeCards(cards)...)
+	m.applyPracticeNodeCountsLocked(job)
+	return nil
+}
+
+func (m *memoryStore) applyPracticeNodeCountsLocked(job practiceGenJob) {
+	nodes := m.maps[job.PackID]
+	for _, count := range job.Counts {
+		for i := range nodes {
+			if nodes[i].ID == count.NodeID {
+				nodes[i].PracticeCardCount = count.PracticeCardCount
+			}
+		}
+	}
+	m.maps[job.PackID] = nodes
+}
+
 func (m *memoryStore) ListPracticeSessionsForPack(_ context.Context, userID, packID string) ([]practiceSession, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

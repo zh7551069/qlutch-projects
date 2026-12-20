@@ -98,7 +98,9 @@ import cn.com.qlutch.app.ui.QlutchSurface
 import cn.com.qlutch.app.ui.publicContentScale
 import cn.com.qlutch.app.ui.showCapsule
 import cn.com.qlutch.app.wireRequest
+import dev.qlutch.contract.PracticeCardGenerationJob
 import dev.qlutch.contract.parseKnowledgePackMap
+import dev.qlutch.contract.parsePracticeCardGenerationJob
 import java.io.File
 import java.util.UUID
 import androidx.compose.ui.res.painterResource
@@ -278,7 +280,12 @@ internal fun AiChatScreen(
             return
         }
         retrying = true
+        val mapReady = state.importMapReady
         state = AiChatLogic.onRetry(state)
+        if (mapReady) {
+            retrying = false
+            return
+        }
         val packId = state.packId
         val materialId = state.firstMaterialId
         thread {
@@ -301,35 +308,86 @@ internal fun AiChatScreen(
     LaunchedEffect(state.phase, state.jobId) {
         if (state.phase != AiChatLogic.Phase.GeneratingCards || state.jobId.isBlank()) return@LaunchedEffect
         val jobId = state.jobId
+        val packId = state.packId
+        if (!state.importMapReady) {
+            while (true) {
+                kotlinx.coroutines.delay(1200)
+                val polled = withContext(Dispatchers.IO) {
+                    val bearer = AuthSession.currentAccess()
+                    if (bearer.isBlank()) null to null
+                    else bearer to HttpIdentityApi().getJob(bearer, jobId)
+                }
+                val bearer = polled.first
+                val job = polled.second
+                if (bearer.isNullOrBlank()) {
+                    state = AiChatLogic.onFailed(state)
+                    return@LaunchedEffect
+                }
+                if (job == null) continue
+                when (job) {
+                    is ApiOutcome.Ok -> {
+                        if (job.value.status.contains("failed")) {
+                            state = AiChatLogic.onFailed(state)
+                            return@LaunchedEffect
+                        }
+                        if (AiChatLogic.isImportMapReady(job.value.map_ready, job.value.status)) {
+                            state = state.copy(importMapReady = true)
+                            break
+                        }
+                    }
+                    else -> {
+                    }
+                }
+            }
+        }
+        var practiceJobId = state.practiceJobId
+        if (practiceJobId.isBlank()) {
+            val started = withContext(Dispatchers.IO) {
+                val bearer = AuthSession.currentAccess()
+                if (bearer.isBlank()) null else startPracticeGeneration(bearer, packId)
+            }
+            if (started == null) {
+                state = AiChatLogic.onFailed(state)
+                return@LaunchedEffect
+            }
+            if (AiChatLogic.isPracticeFailed(started.status)) {
+                state = AiChatLogic.onFailed(state)
+                return@LaunchedEffect
+            }
+            if (AiChatLogic.shouldShowMap(started.status)) {
+                val bearer = AuthSession.currentAccess()
+                mapNodes = withContext(Dispatchers.IO) { loadMapNodes(bearer, packId) }
+                state = AiChatLogic.onMapReady(state)
+                return@LaunchedEffect
+            }
+            practiceJobId = started.job_id
+            state = state.copy(practiceJobId = practiceJobId)
+            state = AiChatLogic.onProgress(state, started.progress_message)
+        }
         while (true) {
             kotlinx.coroutines.delay(1200)
             val polled = withContext(Dispatchers.IO) {
                 val bearer = AuthSession.currentAccess()
                 if (bearer.isBlank()) null to null
-                else bearer to HttpIdentityApi().getJob(bearer, jobId)
+                else bearer to getPracticeGenerationJob(bearer, practiceJobId)
             }
             val bearer = polled.first
             val job = polled.second
-            if (bearer.isNullOrBlank() || job == null) {
+            if (bearer.isNullOrBlank()) {
                 state = AiChatLogic.onFailed(state)
                 return@LaunchedEffect
             }
-            when (job) {
-                is ApiOutcome.Ok -> {
-                    state = AiChatLogic.onProgress(state, job.value.progress_message)
-                    when {
-                        AiChatLogic.isCardsComplete(job.value.progress_message) -> {
-                            mapNodes = withContext(Dispatchers.IO) { loadMapNodes(bearer, job.value.pack_id) }
-                            state = AiChatLogic.onMapReady(state)
-                            return@LaunchedEffect
-                        }
-                        job.value.status.contains("failed") -> {
-                            state = AiChatLogic.onFailed(state)
-                            return@LaunchedEffect
-                        }
-                    }
+            if (job == null) continue
+            state = AiChatLogic.onProgress(state, job.progress_message)
+            when {
+                AiChatLogic.shouldShowMap(job.status) -> {
+                    mapNodes = withContext(Dispatchers.IO) { loadMapNodes(bearer, job.pack_id) }
+                    state = AiChatLogic.onMapReady(state)
+                    return@LaunchedEffect
                 }
-                else -> {
+                AiChatLogic.isPracticeFailed(job.status) -> {
+                    state = AiChatLogic.onFailed(state)
+                    return@LaunchedEffect
                 }
             }
         }
@@ -1199,6 +1257,50 @@ private fun requestAiReply(message: String, packId: String): String? {
         is ApiOutcome.Ok -> outcome.value
         else -> null
     }
+}
+
+private fun startPracticeGeneration(bearer: String, packId: String): PracticeCardGenerationJob? {
+    while (true) {
+        val raw = wireRequest(
+            ApiConfig.BASE_URL,
+            "POST",
+            "/v1/knowledge/packs/$packId/practice-card-generations",
+            bearer,
+            "{}",
+            UUID.randomUUID().toString(),
+        )
+        if (raw == null) {
+            Thread.sleep(500)
+            continue
+        }
+        if (raw.status == 409) {
+            val activeId = conflictPracticeJobId(raw.text)
+            if (activeId.isNotBlank()) {
+                getPracticeGenerationJob(bearer, activeId)?.let { return it }
+                Thread.sleep(500)
+                continue
+            }
+            return null
+        }
+        if (raw.status != 200 && raw.status != 202) return null
+        return runCatching { parsePracticeCardGenerationJob(raw.text) }.getOrNull()
+    }
+}
+
+private fun conflictPracticeJobId(text: String): String {
+    val root = runCatching { org.json.JSONObject(text) }.getOrNull() ?: return ""
+    return root.optJSONObject("error")?.optJSONObject("details")?.optString("job_id").orEmpty()
+}
+
+private fun getPracticeGenerationJob(bearer: String, jobId: String): PracticeCardGenerationJob? {
+    val raw = wireRequest(
+        ApiConfig.BASE_URL,
+        "GET",
+        "/v1/knowledge/practice-card-generation-jobs/$jobId",
+        bearer,
+    ) ?: return null
+    if (raw.status != 200) return null
+    return runCatching { parsePracticeCardGenerationJob(raw.text) }.getOrNull()
 }
 
 private fun loadMapNodes(bearer: String, packId: String): List<PackNodeView> {

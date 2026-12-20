@@ -38,6 +38,8 @@ struct AiChatState {
     var packName: String = ""
     var packId: String = ""
     var jobId: String = ""
+    var practiceJobId: String = ""
+    var importMapReady: Bool = false
     var firstMaterialId: String = ""
     var generatedCount: Int = 0
     var latestCardTitle: String = ""
@@ -158,6 +160,8 @@ enum AiChatLogic {
         next.phase = .generatingCards
         next.landingPinned = true
         next.jobId = jobId
+        next.practiceJobId = ""
+        next.importMapReady = false
         next.packId = packId
         if !firstMaterialId.isEmpty { next.firstMaterialId = firstMaterialId }
         next.generatedCount = 0
@@ -174,6 +178,17 @@ enum AiChatLogic {
     }
 
     static func isCardsComplete(_ message: String?) -> Bool { parseProgress(message).2 }
+
+    static func isImportMapReady(mapReady: Bool, status: String?) -> Bool {
+        mapReady || status == "map_ready"
+    }
+
+    static func isPracticeSucceeded(_ status: String?) -> Bool { status == "succeeded" }
+
+    static func isPracticeFailed(_ status: String?) -> Bool { status?.contains("failed") == true }
+
+    /// Chat shows the map only after the practice-card job succeeds. Import complete=1 is not enough.
+    static func shouldShowMap(_ practiceStatus: String?) -> Bool { isPracticeSucceeded(practiceStatus) }
 
     /// The map replaces this attempt's progress row in place.
     static func onMapReady(_ state: AiChatState) -> AiChatState {
@@ -206,7 +221,8 @@ enum AiChatLogic {
         var next = state
         next.retryCards = next.retryCards.map { AiChatRetryCard(id: $0.id, enabled: false) }
         next.landingPinned = true
-        next.jobId = ""
+        if !next.importMapReady { next.jobId = "" }
+        next.practiceJobId = ""
         next.generatedCount = 0
         next.latestCardTitle = ""
         if canRetryExistingJob(next) {
@@ -215,6 +231,8 @@ enum AiChatLogic {
             next = withGenerationEntry(next)
         } else {
             next.phase = .thinkingFirst
+            next.jobId = ""
+            next.importMapReady = false
         }
         return next
     }

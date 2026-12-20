@@ -176,6 +176,7 @@ export interface MaterialUploadUrlResponse {
 export interface ImportRequest {
   pack_id: string
   material_id: string
+  learning_mode?: string
 }
 
 export interface KnowledgeJob {
@@ -657,6 +658,7 @@ export interface PracticeCardGenerationJob {
   node_counts: PracticeNodeCardCount[]
   failure_code?: string | null
   failure_message?: string | null
+  progress_message?: string
   account: AccountSummary
   next_step: NextStep
 }

@@ -52,13 +52,15 @@ func scanPracticeCard(row practiceCardScanner) (practiceCard, error) {
 	return card, nil
 }
 
+const practiceGenColumns = `job_id, pack_id, user_id, status, node_filter, node_counts, failure_code, failure_message, progress_message, created_at`
+
 func (p *postgresStore) FindPracticeGen(ctx context.Context, jobID string) (*practiceGenJob, error) {
-	row := p.pool.QueryRow(ctx, `SELECT job_id, pack_id, user_id, status, node_filter, node_counts, failure_code, failure_message, created_at FROM `+p.pgens+` WHERE job_id = $1`, jobID)
+	row := p.pool.QueryRow(ctx, `SELECT `+practiceGenColumns+` FROM `+p.pgens+` WHERE job_id = $1`, jobID)
 	return scanPracticeGen(row)
 }
 
 func (p *postgresStore) ActivePracticeGen(ctx context.Context, packID string) (*practiceGenJob, error) {
-	row := p.pool.QueryRow(ctx, `SELECT job_id, pack_id, user_id, status, node_filter, node_counts, failure_code, failure_message, created_at FROM `+p.pgens+` WHERE pack_id = $1 AND status IN ('accepted', 'running') ORDER BY created_at LIMIT 1`, packID)
+	row := p.pool.QueryRow(ctx, `SELECT `+practiceGenColumns+` FROM `+p.pgens+` WHERE pack_id = $1 AND status IN ('accepted', 'running') ORDER BY created_at LIMIT 1`, packID)
 	job, err := scanPracticeGen(row)
 	if err != nil {
 		return nil, err
@@ -67,15 +69,15 @@ func (p *postgresStore) ActivePracticeGen(ctx context.Context, packID string) (*
 }
 
 func (p *postgresStore) LatestSucceededPracticeGen(ctx context.Context, packID string) (*practiceGenJob, error) {
-	row := p.pool.QueryRow(ctx, `SELECT job_id, pack_id, user_id, status, node_filter, node_counts, failure_code, failure_message, created_at FROM `+p.pgens+` WHERE pack_id = $1 AND status = 'succeeded' ORDER BY created_at DESC, job_id DESC LIMIT 1`, packID)
+	row := p.pool.QueryRow(ctx, `SELECT `+practiceGenColumns+` FROM `+p.pgens+` WHERE pack_id = $1 AND status = 'succeeded' ORDER BY created_at DESC, job_id DESC LIMIT 1`, packID)
 	return scanPracticeGen(row)
 }
 
 func scanPracticeGen(row practiceCardScanner) (*practiceGenJob, error) {
 	var job practiceGenJob
 	var counts []byte
-	var failureCode, failureMessage *string
-	err := row.Scan(&job.ID, &job.PackID, &job.UserID, &job.Status, &job.NodeFilter, &counts, &failureCode, &failureMessage, &job.CreatedAt)
+	var failureCode, failureMessage, progress *string
+	err := row.Scan(&job.ID, &job.PackID, &job.UserID, &job.Status, &job.NodeFilter, &counts, &failureCode, &failureMessage, &progress, &job.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -93,6 +95,9 @@ func scanPracticeGen(row practiceCardScanner) (*practiceGenJob, error) {
 	if failureMessage != nil {
 		job.FailureMessage = *failureMessage
 	}
+	if progress != nil {
+		job.ProgressMessage = *progress
+	}
 	return &job, nil
 }
 
@@ -109,10 +114,72 @@ func (p *postgresStore) SavePracticeGen(ctx context.Context, job practiceGenJob,
 	if job.Counts == nil {
 		counts = []byte("[]")
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO `+p.pgens+` (job_id, pack_id, user_id, status, node_filter, node_counts, failure_code, failure_message, created_at) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9)`,
-		job.ID, job.PackID, job.UserID, job.Status, job.NodeFilter, string(counts), nullString(job.FailureCode), nullString(job.FailureMessage), job.CreatedAt); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO `+p.pgens+` (job_id, pack_id, user_id, status, node_filter, node_counts, failure_code, failure_message, progress_message, created_at) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10)`,
+		job.ID, job.PackID, job.UserID, job.Status, job.NodeFilter, string(counts), nullString(job.FailureCode), nullString(job.FailureMessage), nullString(job.ProgressMessage), job.CreatedAt); err != nil {
 		return mapWriteErr(err)
 	}
+	if err := insertPracticeCards(ctx, tx, p.pcards, cards); err != nil {
+		return err
+	}
+	if err := updatePracticeNodeCounts(ctx, tx, p.nodes, job); err != nil {
+		return err
+	}
+	if err := insertPracticeIdem(ctx, tx, p.pidem, idem); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (p *postgresStore) UpdatePracticeGen(ctx context.Context, job practiceGenJob) error {
+	counts, err := json.Marshal(job.Counts)
+	if err != nil {
+		return err
+	}
+	if job.Counts == nil {
+		counts = []byte("[]")
+	}
+	tag, err := p.pool.Exec(ctx, `UPDATE `+p.pgens+` SET status = $2, node_counts = $3::jsonb, failure_code = $4, failure_message = $5, progress_message = $6 WHERE job_id = $1`,
+		job.ID, job.Status, string(counts), nullString(job.FailureCode), nullString(job.FailureMessage), nullString(job.ProgressMessage))
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return errNotFound
+	}
+	return updatePracticeNodeCountsPool(ctx, p, job)
+}
+
+func (p *postgresStore) AppendPracticeCards(ctx context.Context, job practiceGenJob, cards []practiceCard) error {
+	tx, err := p.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := insertPracticeCards(ctx, tx, p.pcards, cards); err != nil {
+		return err
+	}
+	counts, err := json.Marshal(job.Counts)
+	if err != nil {
+		return err
+	}
+	if job.Counts == nil {
+		counts = []byte("[]")
+	}
+	tag, err := tx.Exec(ctx, `UPDATE `+p.pgens+` SET status = $2, node_counts = $3::jsonb, failure_code = $4, failure_message = $5, progress_message = $6 WHERE job_id = $1`,
+		job.ID, job.Status, string(counts), nullString(job.FailureCode), nullString(job.FailureMessage), nullString(job.ProgressMessage))
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return errNotFound
+	}
+	if err := updatePracticeNodeCounts(ctx, tx, p.nodes, job); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func insertPracticeCards(ctx context.Context, tx pgx.Tx, table string, cards []practiceCard) error {
 	for _, card := range cards {
 		options, err := json.Marshal(card.Options)
 		if err != nil {
@@ -122,20 +189,30 @@ func (p *postgresStore) SavePracticeGen(ctx context.Context, job practiceGenJob,
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO `+p.pcards+` (card_id, pack_id, node_id, position, card_type, type_label, stem, options, correct_option_ids, explanation) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10)`,
+		if _, err := tx.Exec(ctx, `INSERT INTO `+table+` (card_id, pack_id, node_id, position, card_type, type_label, stem, options, correct_option_ids, explanation) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10)`,
 			card.ID, card.PackID, card.NodeID, card.Position, card.Type, card.TypeLabel, card.Stem, string(options), string(correct), card.Explanation); err != nil {
 			return mapWriteErr(err)
 		}
 	}
+	return nil
+}
+
+func updatePracticeNodeCounts(ctx context.Context, tx pgx.Tx, table string, job practiceGenJob) error {
 	for _, count := range job.Counts {
-		if _, err := tx.Exec(ctx, `UPDATE `+p.nodes+` SET practice_card_count = $1 WHERE pack_id = $2 AND node_id = $3`, count.PracticeCardCount, job.PackID, count.NodeID); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE `+table+` SET practice_card_count = $1 WHERE pack_id = $2 AND node_id = $3`, count.PracticeCardCount, job.PackID, count.NodeID); err != nil {
 			return err
 		}
 	}
-	if err := insertPracticeIdem(ctx, tx, p.pidem, idem); err != nil {
-		return err
+	return nil
+}
+
+func updatePracticeNodeCountsPool(ctx context.Context, p *postgresStore, job practiceGenJob) error {
+	for _, count := range job.Counts {
+		if _, err := p.pool.Exec(ctx, `UPDATE `+p.nodes+` SET practice_card_count = $1 WHERE pack_id = $2 AND node_id = $3`, count.PracticeCardCount, job.PackID, count.NodeID); err != nil {
+			return err
+		}
 	}
-	return tx.Commit(ctx)
+	return nil
 }
 
 func (p *postgresStore) ListPracticeSessionsForPack(ctx context.Context, userID, packID string) ([]practiceSession, error) {

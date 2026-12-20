@@ -260,8 +260,9 @@ const (
 )
 
 type ImportRequest struct {
-	Pack_id     string `json:"pack_id"`
-	Material_id string `json:"material_id"`
+	Pack_id       string  `json:"pack_id"`
+	Material_id   string  `json:"material_id"`
+	Learning_mode *string `json:"learning_mode,omitempty"`
 }
 
 type KnowledgeJob struct {
@@ -830,14 +831,15 @@ type PracticeNodeCardCount struct {
 }
 
 type PracticeCardGenerationJob struct {
-	Job_id          string                       `json:"job_id"`
-	Pack_id         string                       `json:"pack_id"`
-	Status          PracticeCardGenerationStatus `json:"status"`
-	Node_counts     []PracticeNodeCardCount      `json:"node_counts"`
-	Failure_code    *string                      `json:"failure_code"`
-	Failure_message *string                      `json:"failure_message"`
-	Account         AccountSummary               `json:"account"`
-	Next_step       NextStep                     `json:"next_step"`
+	Job_id           string                       `json:"job_id"`
+	Pack_id          string                       `json:"pack_id"`
+	Status           PracticeCardGenerationStatus `json:"status"`
+	Node_counts      []PracticeNodeCardCount      `json:"node_counts"`
+	Failure_code     *string                      `json:"failure_code"`
+	Failure_message  *string                      `json:"failure_message"`
+	Progress_message *string                      `json:"progress_message,omitempty"`
+	Account          AccountSummary               `json:"account"`
+	Next_step        NextStep                     `json:"next_step"`
 }
 
 type PracticeWallet struct {

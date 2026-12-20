@@ -53,6 +53,8 @@ internal object AiChatLogic {
         val packName: String = "",
         val packId: String = "",
         val jobId: String = "",
+        val practiceJobId: String = "",
+        val importMapReady: Boolean = false,
         val firstMaterialId: String = "",
         val generatedCount: Int = 0,
         val latestCardTitle: String = "",
@@ -163,6 +165,8 @@ internal object AiChatLogic {
                     phase = Phase.GeneratingCards,
                     landingPinned = true,
                     jobId = jobId,
+                    practiceJobId = "",
+                    importMapReady = false,
                     packId = packId,
                     firstMaterialId = firstMaterialId.ifBlank { state.firstMaterialId },
                     generatedCount = 0,
@@ -177,6 +181,16 @@ internal object AiChatLogic {
     }
 
     fun isCardsComplete(message: String?): Boolean = parseProgress(message).third
+
+    fun isImportMapReady(mapReady: Boolean, status: String?): Boolean =
+        mapReady || status == "map_ready"
+
+    fun isPracticeSucceeded(status: String?): Boolean = status == "succeeded"
+
+    fun isPracticeFailed(status: String?): Boolean = status?.contains("failed") == true
+
+    /** Chat shows the map only after the practice-card job succeeds. Import complete=1 is not enough. */
+    fun shouldShowMap(practiceStatus: String?): Boolean = isPracticeSucceeded(practiceStatus)
 
     /** The map replaces this attempt's progress row in place. */
     fun onMapReady(state: State): State =
@@ -217,7 +231,8 @@ internal object AiChatLogic {
             withGenerationEntry(
                 state.copy(
                     phase = Phase.GeneratingCards,
-                    jobId = "",
+                    jobId = if (state.importMapReady) state.jobId else "",
+                    practiceJobId = "",
                     generatedCount = 0,
                     latestCardTitle = "",
                     landingPinned = true,
@@ -228,6 +243,8 @@ internal object AiChatLogic {
             state.copy(
                 phase = Phase.ThinkingFirst,
                 jobId = "",
+                practiceJobId = "",
+                importMapReady = false,
                 generatedCount = 0,
                 latestCardTitle = "",
                 landingPinned = true,

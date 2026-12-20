@@ -2501,6 +2501,9 @@ components:
         material_id:
           type: string
           minLength: 1
+        learning_mode:
+          type: string
+          description: 可选。AI 聊天导入使用 memory。
     KnowledgeJob:
       type: object
       additionalProperties: false
@@ -3720,6 +3723,9 @@ components:
         failure_message:
           type: string
           nullable: true
+        progress_message:
+          type: string
+          description: 已保存练习题卡进度，格式 cards=N|latest=STEM。
         account:
           $ref: "#/components/schemas/AccountSummary"
         next_step:

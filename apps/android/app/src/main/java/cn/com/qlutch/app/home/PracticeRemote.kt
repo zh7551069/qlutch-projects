@@ -27,15 +27,51 @@ internal class PracticeHttp(val status: Int, val text: String)
 
 internal object PracticeRemote {
     fun generate(accessToken: String, packId: String): Boolean {
-        val call = request(
-            "POST",
-            "/v1/knowledge/packs/${encode(packId)}/practice-card-generations",
-            PracticeCardGenerationRequest(null).toJSON().toString(),
-            accessToken,
-            "gen-$packId",
-        )
-        if (call.status != 200 && call.status != 202) return false
-        return runCatching { parsePracticeCardGenerationJob(call.text).status == "succeeded" }.getOrDefault(false)
+        while (true) {
+            val call = request(
+                "POST",
+                "/v1/knowledge/packs/${encode(packId)}/practice-card-generations",
+                PracticeCardGenerationRequest(null).toJSON().toString(),
+                accessToken,
+                "gen-$packId",
+            )
+            if (call.status == 409) {
+                val activeId = conflictPracticeJobId(call.text)
+                if (activeId.isNotBlank()) return waitPracticeGeneration(accessToken, activeId)
+                return false
+            }
+            if (call.status == 0) {
+                Thread.sleep(500)
+                continue
+            }
+            if (call.status != 200 && call.status != 202) return false
+            val job = runCatching { parsePracticeCardGenerationJob(call.text) }.getOrNull() ?: return false
+            if (job.status == "succeeded") return true
+            if (job.status.contains("failed")) return false
+            return waitPracticeGeneration(accessToken, job.job_id)
+        }
+    }
+
+    private fun conflictPracticeJobId(text: String): String {
+        val root = runCatching { JSONObject(text) }.getOrNull() ?: return ""
+        return root.optJSONObject("error")?.optJSONObject("details")?.optString("job_id").orEmpty()
+    }
+
+    private fun waitPracticeGeneration(accessToken: String, jobId: String): Boolean {
+        while (true) {
+            Thread.sleep(500)
+            val call = request(
+                "GET",
+                "/v1/knowledge/practice-card-generation-jobs/${encode(jobId)}",
+                null,
+                accessToken,
+                null,
+            )
+            if (call.status != 200) continue
+            val job = runCatching { parsePracticeCardGenerationJob(call.text) }.getOrNull() ?: continue
+            if (job.status == "succeeded") return true
+            if (job.status.contains("failed")) return false
+        }
     }
 
     fun start(accessToken: String, packId: String, nodeId: String): PracticeResult<PracticeSession> {
