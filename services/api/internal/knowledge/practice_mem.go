@@ -400,3 +400,21 @@ func (m *memoryStore) SaveLedgerEntry(_ context.Context, entry ledgerEntry) erro
 	m.ledgers[key] = &stored
 	return nil
 }
+
+func (m *memoryStore) DeletePracticeCards(_ context.Context, packID string, cardIDs []string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	drop := map[string]bool{}
+	for _, id := range cardIDs {
+		drop[id] = true
+	}
+	kept := m.pcards[:0]
+	for _, card := range m.pcards {
+		if card.PackID == packID && drop[card.ID] {
+			continue
+		}
+		kept = append(kept, card)
+	}
+	m.pcards = kept
+	return nil
+}

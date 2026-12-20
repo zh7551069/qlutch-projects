@@ -10,9 +10,13 @@ import (
 )
 
 // generatePracticeCards asks the model for cards on one knowledge point.
-// packRemaining 0 means no pack-wide cap; the model decides from material.
-// A positive packRemaining is the leftover target_cards ceiling for this call.
-func (s *Service) generatePracticeCards(ctx context.Context, packID string, node mapNode, jobID, learningMode string, packRemaining, pendingPoints int) ([]practiceCard, error) {
+// packBudget 0 means no manual cap; the model decides from material.
+// A positive packBudget is how many cards the whole pack may still hold
+// (target_cards minus cards that already existed). It is passed to the model as
+// the pack-wide ceiling and is never split into a per-point quota. The per-point
+// cut here only stops one point from exceeding the whole pack budget; the pack
+// total is trimmed afterwards by trimPracticePackToCap.
+func (s *Service) generatePracticeCards(ctx context.Context, packID string, node mapNode, jobID, learningMode string, packBudget int) ([]practiceCard, error) {
 	if s.runtime == nil {
 		return nil, airuntime.ErrProviderNotConfigured
 	}
@@ -23,18 +27,9 @@ func (s *Service) generatePracticeCards(ctx context.Context, packID string, node
 	if len(materials) == 0 {
 		return nil, errNotFound
 	}
-	questionLimit := 0
-	if packRemaining > 0 {
-		questionLimit = packRemaining
-		if pendingPoints > 1 {
-			fair := packRemaining / pendingPoints
-			if fair < 1 {
-				fair = 1
-			}
-			if fair < questionLimit {
-				questionLimit = fair
-			}
-		}
+	questionLimit := packBudget
+	if questionLimit < 0 {
+		questionLimit = 0
 	}
 	batches := practiceMaterialBatches(materials)
 	var cards []practiceCard

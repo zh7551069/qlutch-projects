@@ -180,8 +180,9 @@ func s02UserText(req ProviderRequest) string {
 	b.WriteString("知识点：")
 	b.WriteString(req.NodeTitle)
 	if req.QuestionLimit > 0 {
-		b.WriteString("\n题量：")
+		b.WriteString("\n整包剩余上限：")
 		b.WriteString(strconv.Itoa(req.QuestionLimit))
+		b.WriteString("（整个知识包的上限，不是本知识点的配额）")
 	} else {
 		b.WriteString("\n题量：由模型根据材料中该知识点的可考内容自行决定（不遗漏、不灌水、不超材料）。")
 	}
@@ -336,7 +337,7 @@ func questionInstruction(version string, limit int, learningMode string) string 
 	_ = version
 	var out string
 	if limit > 0 {
-		out = body + "\n题量：人手设置的出题数量上限为 " + strconv.Itoa(limit) + " 张。请按知识点复杂程度与材料密度出题，完整覆盖可考要点，但总数不要超过该上限；不要为凑满上限而灌水。"
+		out = body + "\n题量：人手设置的整包出题数量上限还剩 " + strconv.Itoa(limit) + " 张（这是整个知识包的上限，不是本知识点的配额）。本知识点按自身复杂程度与材料密度出题，覆盖该知识点的可考要点，同时给其他知识点留出题量；本知识点的题数不要超过这个整包上限；不要为凑满上限而灌水。"
 	} else {
 		out = body + "\n题量：由你根据该知识点在材料中的可考内容自行决定。覆盖材料里与该知识点相关的要点，不要遗漏，不要为凑数灌水，不要超出材料。"
 	}

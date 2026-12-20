@@ -55,7 +55,7 @@ func TestPracticeGenerationUsesModelMaterialAndStoresExplanation(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	cards, err := know.generatePracticeCards(ctx, packID, mapNode{ID: "pt", Title: "光电效应"}, "pgn_test", "", 0, 1)
+	cards, err := know.generatePracticeCards(ctx, packID, mapNode{ID: "pt", Title: "光电效应"}, "pgn_test", "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestPracticeGenerationHonorsPackRemainingFallback(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	cards, err := know.generatePracticeCards(ctx, packID, mapNode{ID: "pt", Title: "光电效应"}, "pgn_cap", "", 2, 1)
+	cards, err := know.generatePracticeCards(ctx, packID, mapNode{ID: "pt", Title: "光电效应"}, "pgn_cap", "", 2)
 	if err != nil {
 		t.Fatal(err)
 	}
