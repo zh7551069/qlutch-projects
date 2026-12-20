@@ -49,6 +49,7 @@ type Service struct {
 	onPackCreated     func(ctx context.Context, userID, packID string) error
 	learningModes     sync.Map
 	practiceRuns      sync.Map
+	practiceCancels   sync.Map
 }
 
 // New builds a knowledge service. Identity is required.
@@ -80,7 +81,7 @@ func New(opts Options) (*Service, error) {
 	if idemTTL <= 0 {
 		idemTTL = DefaultIdempotencyTTL
 	}
-	return &Service{
+	svc := &Service{
 		identity: opts.Identity,
 		store:    store,
 		blobs:    blobs,
@@ -89,7 +90,9 @@ func New(opts Options) (*Service, error) {
 		maxBytes: maxBytes,
 		idemTTL:  idemTTL,
 		runtime:  opts.Runtime,
-	}, nil
+	}
+	svc.startPracticeGenerationWatchdog()
+	return svc, nil
 }
 
 // SetOnPackCreated stores a color (or any other side effect) after an empty pack is inserted.

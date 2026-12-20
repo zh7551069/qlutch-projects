@@ -203,6 +203,24 @@ internal object AiChatLogic {
 
     fun isPracticeFailed(status: String?): Boolean = status?.contains("failed") == true
 
+    /** 已运行时间：不满 60 秒“已运行xxx秒”，满 60 秒“已运行xx分xx秒”。 */
+    fun elapsedLabel(elapsedSeconds: Long): String {
+        val seconds = if (elapsedSeconds < 0) 0 else elapsedSeconds
+        return if (seconds < 60) {
+            "已运行" + seconds + "秒"
+        } else {
+            "已运行" + (seconds / 60) + "分" + (seconds % 60) + "秒"
+        }
+    }
+
+    /** 解析服务端 created_at（RFC3339），失败返回 null。 */
+    fun parseCreatedAtMs(createdAt: String?): Long? {
+        if (createdAt.isNullOrBlank()) return null
+        return runCatching { java.time.Instant.parse(createdAt).toEpochMilli() }
+            .recoverCatching { java.time.OffsetDateTime.parse(createdAt).toInstant().toEpochMilli() }
+            .getOrNull()
+    }
+
     /** Chat shows the map only after the practice-card job succeeds. Import complete=1 is not enough. */
     fun shouldShowMap(practiceStatus: String?): Boolean = isPracticeSucceeded(practiceStatus)
 

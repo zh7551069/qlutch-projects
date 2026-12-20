@@ -214,6 +214,18 @@ internal fun AiChatScreen(
     var recognizing by remember { mutableStateOf(true) }
     var composerThinking by remember { mutableStateOf(false) }
     var retrying by remember { mutableStateOf(false) }
+    // 题卡生成的开始时间（服务端 created_at）与用户是否点了停止。
+    var practiceStartedAtMs by remember { mutableStateOf<Long?>(null) }
+    var generationShownAtMs by remember { mutableStateOf<Long?>(null) }
+    var stopRequested by remember { mutableStateOf(false) }
+    var stopping by remember { mutableStateOf(false) }
+    var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(state.phase) {
+        while (state.phase == AiChatLogic.Phase.GeneratingCards) {
+            nowMs = System.currentTimeMillis()
+            kotlinx.coroutines.delay(1000)
+        }
+    }
 
     fun runSave() {
         if (saving) return
@@ -307,6 +319,11 @@ internal fun AiChatScreen(
 
     LaunchedEffect(state.phase, state.jobId) {
         if (state.phase != AiChatLogic.Phase.GeneratingCards || state.jobId.isBlank()) return@LaunchedEffect
+        // New generation attempt: restart the elapsed clock and clear an earlier stop.
+        practiceStartedAtMs = null
+        generationShownAtMs = System.currentTimeMillis()
+        stopRequested = false
+        stopping = false
         val jobId = state.jobId
         val packId = state.packId
         if (!state.importMapReady) {
@@ -355,35 +372,59 @@ internal fun AiChatScreen(
                 state = AiChatLogic.onFailed(state)
                 return@LaunchedEffect
             }
-            if (AiChatLogic.isPracticeFailed(started.status)) {
+            practiceStartedAtMs = started.createdAtMs
+            if (AiChatLogic.isPracticeFailed(started.job.status)) {
                 state = AiChatLogic.onFailed(state)
                 return@LaunchedEffect
             }
-            if (AiChatLogic.shouldShowMap(started.status)) {
+            if (AiChatLogic.shouldShowMap(started.job.status)) {
                 val bearer = AuthSession.currentAccess()
                 mapNodes = withContext(Dispatchers.IO) { loadMapNodes(bearer, packId) }
                 state = AiChatLogic.onMapReady(state)
                 return@LaunchedEffect
             }
-            practiceJobId = started.job_id
+            practiceJobId = started.job.job_id
             state = state.copy(practiceJobId = practiceJobId)
-            state = AiChatLogic.onProgress(state, started.progress_message)
+            state = AiChatLogic.onProgress(state, started.job.progress_message)
+            if (stopRequested && !AiChatLogic.shouldShowMap(started.job.status)) {
+                val stopped = withContext(Dispatchers.IO) {
+                    val bearer = AuthSession.currentAccess()
+                    if (bearer.isBlank()) null else cancelPracticeGeneration(bearer, practiceJobId)
+                }
+                if (stopped != null) {
+                    if (AiChatLogic.shouldShowMap(stopped.status)) {
+                        mapNodes = withContext(Dispatchers.IO) { loadMapNodes(AuthSession.currentAccess(), packId) }
+                        state = AiChatLogic.onMapReady(state)
+                    } else {
+                        state = AiChatLogic.onFailed(state)
+                    }
+                    return@LaunchedEffect
+                }
+            }
         }
         while (true) {
             kotlinx.coroutines.delay(1200)
             val polled = withContext(Dispatchers.IO) {
                 val bearer = AuthSession.currentAccess()
                 if (bearer.isBlank()) null to null
-                else bearer to getPracticeGenerationJob(bearer, practiceJobId)
+                else bearer to getPracticeGenerationPoll(bearer, practiceJobId)
             }
             val bearer = polled.first
-            val job = polled.second
+            val poll = polled.second
             if (bearer.isNullOrBlank()) {
                 state = AiChatLogic.onFailed(state)
                 return@LaunchedEffect
             }
-            if (job == null) continue
+            if (poll == null) continue
+            if (poll.createdAtMs != null) practiceStartedAtMs = poll.createdAtMs
+            var job = poll.job
             state = AiChatLogic.onProgress(state, job.progress_message)
+            if (stopRequested && !AiChatLogic.shouldShowMap(job.status) && !AiChatLogic.isPracticeFailed(job.status)) {
+                val stopped = withContext(Dispatchers.IO) { cancelPracticeGeneration(bearer, practiceJobId) }
+                if (stopped == null) continue
+                job = stopped
+                stopRequested = false
+            }
             when {
                 AiChatLogic.shouldShowMap(job.status) -> {
                     mapNodes = withContext(Dispatchers.IO) { loadMapNodes(bearer, job.pack_id) }
@@ -588,11 +629,38 @@ internal fun AiChatScreen(
                             fontWeight = FontWeight.SemiBold,
                         )
                         Row(
+                            Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             LoadingSpinner(color = Ink, size = 18.dp)
                             Text("正在生成题卡", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.weight(1f))
+                            val startedAt = practiceStartedAtMs ?: generationShownAtMs
+                            if (startedAt != null) {
+                                val elapsed = ((nowMs - startedAt) / 1000L).coerceAtLeast(0L)
+                                Text(
+                                    AiChatLogic.elapsedLabel(elapsed),
+                                    color = Muted,
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                )
+                            }
+                            Text(
+                                if (stopping) "停止中…" else "停止",
+                                color = if (stopping) Muted else Ink,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .border(1.dp, CardLine, RoundedCornerShape(14.dp))
+                                    .clickable(enabled = !stopping) {
+                                        stopRequested = true
+                                        stopping = true
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                            )
                         }
                         Column(
                             Modifier
@@ -1264,7 +1332,7 @@ private fun requestAiReply(message: String, packId: String): String? {
     }
 }
 
-private fun startPracticeGeneration(bearer: String, packId: String, targetCards: Int? = null): PracticeCardGenerationJob? {
+private fun startPracticeGeneration(bearer: String, packId: String, targetCards: Int? = null): PracticeJobPoll? {
     val body = if (targetCards != null && targetCards > 0) {
         org.json.JSONObject().put("target_cards", targetCards).toString()
     } else {
@@ -1286,14 +1354,14 @@ private fun startPracticeGeneration(bearer: String, packId: String, targetCards:
         if (raw.status == 409) {
             val activeId = conflictPracticeJobId(raw.text)
             if (activeId.isNotBlank()) {
-                getPracticeGenerationJob(bearer, activeId)?.let { return it }
+                getPracticeGenerationPoll(bearer, activeId)?.let { return it }
                 Thread.sleep(500)
                 continue
             }
             return null
         }
         if (raw.status != 200 && raw.status != 202) return null
-        return runCatching { parsePracticeCardGenerationJob(raw.text) }.getOrNull()
+        return parsePracticeJobPoll(raw.text)
     }
 }
 
@@ -1302,12 +1370,33 @@ private fun conflictPracticeJobId(text: String): String {
     return root.optJSONObject("error")?.optJSONObject("details")?.optString("job_id").orEmpty()
 }
 
-private fun getPracticeGenerationJob(bearer: String, jobId: String): PracticeCardGenerationJob? {
+private fun getPracticeGenerationPoll(bearer: String, jobId: String): PracticeJobPoll? {
     val raw = wireRequest(
         ApiConfig.BASE_URL,
         "GET",
         "/v1/knowledge/practice-card-generation-jobs/$jobId",
         bearer,
+    ) ?: return null
+    if (raw.status != 200) return null
+    return parsePracticeJobPoll(raw.text)
+}
+
+private data class PracticeJobPoll(val job: PracticeCardGenerationJob, val createdAtMs: Long?)
+
+private fun parsePracticeJobPoll(text: String): PracticeJobPoll? {
+    val job = runCatching { parsePracticeCardGenerationJob(text) }.getOrNull() ?: return null
+    val created = runCatching { org.json.JSONObject(text).optString("created_at") }.getOrNull()
+    return PracticeJobPoll(job, AiChatLogic.parseCreatedAtMs(created))
+}
+
+/** 用户手动停止：服务端停掉生成，已保存的题卡保留。 */
+private fun cancelPracticeGeneration(bearer: String, jobId: String): PracticeCardGenerationJob? {
+    val raw = wireRequest(
+        ApiConfig.BASE_URL,
+        "POST",
+        "/v1/knowledge/practice-card-generation-jobs/$jobId/cancel",
+        bearer,
+        "{}",
     ) ?: return null
     if (raw.status != 200) return null
     return runCatching { parsePracticeCardGenerationJob(raw.text) }.getOrNull()

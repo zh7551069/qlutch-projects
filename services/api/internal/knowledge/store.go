@@ -119,6 +119,9 @@ type Store interface {
 	SavePracticeGen(ctx context.Context, job practiceGenJob, cards []practiceCard, idem *practiceIdem) error
 	UpdatePracticeGen(ctx context.Context, job practiceGenJob) error
 	AppendPracticeCards(ctx context.Context, job practiceGenJob, cards []practiceCard) error
+	// FinishPracticeGenIfActive writes a terminal status only while the job is accepted/running.
+	FinishPracticeGenIfActive(ctx context.Context, job practiceGenJob) (bool, error)
+	ListActivePracticeGens(ctx context.Context) ([]practiceGenJob, error)
 	DeletePracticeCards(ctx context.Context, packID string, cardIDs []string) error
 	ActivePracticeSession(ctx context.Context, userID string) (*practiceSession, error)
 	ListPracticeSessionsForPack(ctx context.Context, userID, packID string) ([]practiceSession, error)

@@ -235,4 +235,21 @@ class AiChatLogicTest {
         assertEquals("题干", progress.latest)
         assertEquals("已生成10张卡，失败2张", AiChatLogic.progressLabel(10, 2))
     }
+
+    @Test
+    fun elapsedLabel_switchesFormatAtOneMinute() {
+        assertEquals("已运行0秒", AiChatLogic.elapsedLabel(0))
+        assertEquals("已运行59秒", AiChatLogic.elapsedLabel(59))
+        assertEquals("已运行1分0秒", AiChatLogic.elapsedLabel(60))
+        assertEquals("已运行2分5秒", AiChatLogic.elapsedLabel(125))
+        assertEquals("已运行10分0秒", AiChatLogic.elapsedLabel(600))
+    }
+
+    @Test
+    fun parseCreatedAtMs_readsServerTimestamp() {
+        assertEquals(0L, AiChatLogic.parseCreatedAtMs("1970-01-01T00:00:00Z"))
+        assertEquals(1500L, AiChatLogic.parseCreatedAtMs("1970-01-01T00:00:01.5Z"))
+        assertNull(AiChatLogic.parseCreatedAtMs(null))
+        assertNull(AiChatLogic.parseCreatedAtMs("not-a-time"))
+    }
 }

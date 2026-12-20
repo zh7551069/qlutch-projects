@@ -18,7 +18,7 @@ func TestWorkerPathIsNotAnHTTPRoute(t *testing.T) {
 		t.Fatal("production import path uses the test fixture")
 	}
 	routes := strings.Count(httpSrc, "mux.HandleFunc(")
-	if routes != 32 {
+	if routes != 33 {
 		t.Fatalf("routes = %d", routes)
 	}
 }
