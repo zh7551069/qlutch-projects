@@ -1,13 +1,17 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/zh7551069/qlutch-projects/services/airuntime"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/knowledge"
 )
 
@@ -41,9 +45,10 @@ func TestPracticeFlowChargesOnceAndFinishesThePoint(t *testing.T) {
 	}
 
 	gen := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{}`, "gen-1", access)
-	if gen.StatusCode != http.StatusAccepted || !strings.Contains(gen.Body.String(), `"status":"succeeded"`) {
+	if gen.StatusCode != http.StatusAccepted {
 		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
 	}
+	waitPracticeGeneration(t, h, access, gen)
 
 	started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt-波粒二象性"}`, "start-1", access)
 	if started.StatusCode != http.StatusCreated {
@@ -150,6 +155,7 @@ func TestFreeStartAfterFiveSessionsKeepsSolutionDailyLimit(t *testing.T) {
 	if gen.StatusCode != http.StatusAccepted {
 		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
 	}
+	waitPracticeGeneration(t, h, access, gen)
 	first := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt-甲"}`, "start-sol-1", access)
 	if first.StatusCode != http.StatusCreated {
 		t.Fatalf("start 1 = %d %s", first.StatusCode, first.Body)
@@ -205,6 +211,7 @@ func TestPracticeFocusRegenAndWrongHeart(t *testing.T) {
 	if gen.StatusCode != http.StatusAccepted {
 		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
 	}
+	waitPracticeGeneration(t, h, access, gen)
 	now := time.Date(2026, 12, 12, 1, 0, 0, 0, time.UTC)
 	h.know.TestingSetClock(func() time.Time { return now })
 	started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt"}`, "start-long", access)
@@ -373,6 +380,7 @@ func TestPracticeBlueHeartContinuationTiming(t *testing.T) {
 	if gen.StatusCode != http.StatusAccepted {
 		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
 	}
+	waitPracticeGeneration(t, h, access, gen)
 	if err := h.know.TestingSeedEconomyWallet(context.Background(), userID, 1, 2); err != nil {
 		t.Fatal(err)
 	}
@@ -435,6 +443,7 @@ func TestPracticePostExhaustBlueHeartDoesNotRescue(t *testing.T) {
 	if gen.StatusCode != http.StatusAccepted {
 		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
 	}
+	waitPracticeGeneration(t, h, access, gen)
 	if err := h.know.TestingSeedEconomyWallet(context.Background(), userID, 1, 0); err != nil {
 		t.Fatal(err)
 	}
@@ -478,6 +487,7 @@ func TestPracticeCheckInOnlyOnFirstCorrectNotComplete(t *testing.T) {
 	if gen.StatusCode != http.StatusAccepted {
 		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
 	}
+	waitPracticeGeneration(t, h, access, gen)
 	started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt"}`, "start-checkin", access)
 	if started.StatusCode != http.StatusCreated {
 		t.Fatalf("start = %d %s", started.StatusCode, started.Body)
@@ -565,6 +575,7 @@ func TestPracticeBlueExhaustedThenWrongPersistsFocusExhausted(t *testing.T) {
 	if gen.StatusCode != http.StatusAccepted {
 		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
 	}
+	waitPracticeGeneration(t, h, access, gen)
 	if err := h.know.TestingSeedEconomyWallet(context.Background(), userID, 1, 1); err != nil {
 		t.Fatal(err)
 	}
@@ -674,6 +685,7 @@ func TestPracticeCheckInStreakDayCount(t *testing.T) {
 	if gen.StatusCode != http.StatusAccepted {
 		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
 	}
+	waitPracticeGeneration(t, h, access, gen)
 
 	// harness clock is fixed at 2026-11-26 UTC (see newKnowledgeWith).
 	day := "2026-11-26"
@@ -738,6 +750,7 @@ func TestPracticeCheckInStreakDayCount(t *testing.T) {
 		if gen2.StatusCode != http.StatusAccepted {
 			t.Fatalf("gen = %d %s", gen2.StatusCode, gen2.Body)
 		}
+		waitPracticeGeneration(t, h, access2, gen2)
 		started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+pack2+"/practice-sessions", `{"node_id":"pt-a"}`, "start-fresh", access2)
 		session := decodeSession(t, started.Body.Bytes())
 		first := judgeCorrect(t, h, access2, session.ID, session.Cards[0])
@@ -772,6 +785,7 @@ func TestPracticeCheckInStreakDayCount(t *testing.T) {
 		if gen3.StatusCode != http.StatusAccepted {
 			t.Fatalf("gen = %d %s", gen3.StatusCode, gen3.Body)
 		}
+		waitPracticeGeneration(t, h, access3, gen3)
 		if err := h.know.TestingSeedCheckInState(context.Background(), user3, day, 4); err != nil {
 			t.Fatal(err)
 		}
@@ -814,6 +828,7 @@ func TestPracticeCheckInStreakDayCount(t *testing.T) {
 		if gen4.StatusCode != http.StatusAccepted {
 			t.Fatalf("gen = %d %s", gen4.StatusCode, gen4.Body)
 		}
+		waitPracticeGeneration(t, h, access4, gen4)
 		if err := h.know.TestingSeedCheckInState(context.Background(), user4, day, 0); err != nil {
 			t.Fatal(err)
 		}
@@ -861,6 +876,7 @@ func TestPracticeElapsedDoesNotCountTimeAway(t *testing.T) {
 	if gen.StatusCode != http.StatusAccepted {
 		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
 	}
+	waitPracticeGeneration(t, h, access, gen)
 	started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt"}`, "start-elapsed", access)
 	if started.StatusCode != http.StatusCreated {
 		t.Fatalf("start = %d %s", started.StatusCode, started.Body)
@@ -892,6 +908,7 @@ func TestMultipleChoiceStayStillShowsTheNextOption(t *testing.T) {
 	if gen.StatusCode != http.StatusAccepted {
 		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
 	}
+	waitPracticeGeneration(t, h, access, gen)
 	started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt"}`, "start-multi", access)
 	if started.StatusCode != http.StatusCreated {
 		t.Fatalf("start = %d %s", started.StatusCode, started.Body)
@@ -939,6 +956,7 @@ func TestPracticeComboMultiplierAwardsXPAndCoins(t *testing.T) {
 	if gen.StatusCode != http.StatusAccepted {
 		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
 	}
+	waitPracticeGeneration(t, h, access, gen)
 	started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt-a"}`, "start-mult", access)
 	if started.StatusCode != http.StatusCreated {
 		t.Fatalf("start = %d %s", started.StatusCode, started.Body)
@@ -988,4 +1006,239 @@ func TestPracticeComboMultiplierAwardsXPAndCoins(t *testing.T) {
 			}
 		}
 	}
+}
+
+func waitPracticeGeneration(t *testing.T, h *knowledgeHarness, access string, gen rawResponse) {
+	t.Helper()
+	if gen.StatusCode != http.StatusOK && gen.StatusCode != http.StatusAccepted {
+		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
+	}
+	var body struct {
+		JobID  string `json:"job_id"`
+		Status string `json:"status"`
+	}
+	if err := json.Unmarshal(gen.Body.Bytes(), &body); err != nil || body.JobID == "" {
+		t.Fatalf("gen body = %s", gen.Body)
+	}
+	if body.Status == "succeeded" {
+		return
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		got := h.raw(t, http.MethodGet, "/v1/knowledge/practice-card-generation-jobs/"+body.JobID, "", "", access)
+		if got.StatusCode != http.StatusOK {
+			t.Fatalf("job = %d %s", got.StatusCode, got.Body)
+		}
+		var job struct {
+			Status string `json:"status"`
+		}
+		if err := json.Unmarshal(got.Body.Bytes(), &job); err != nil {
+			t.Fatal(err)
+		}
+		if job.Status == "succeeded" {
+			return
+		}
+		if strings.Contains(job.Status, "failed") {
+			t.Fatalf("generation failed: %s", got.Body)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatalf("generation %s did not succeed", body.JobID)
+}
+
+type gatedPracticeProvider struct {
+	mu      sync.Mutex
+	calls   int
+	started chan struct{}
+	release chan struct{}
+	holdAt  int
+}
+
+func (p *gatedPracticeProvider) Complete(ctx context.Context, req airuntime.ProviderRequest) (airuntime.ProviderResponse, error) {
+	if req.SceneCode != airuntime.SceneS02 {
+		return practiceCardProvider{}.Complete(ctx, req)
+	}
+	p.mu.Lock()
+	p.calls++
+	call := p.calls
+	p.mu.Unlock()
+	if p.holdAt == 0 || call == p.holdAt {
+		select {
+		case <-p.started:
+		default:
+			close(p.started)
+		}
+		select {
+		case <-p.release:
+		case <-ctx.Done():
+			return airuntime.ProviderResponse{}, ctx.Err()
+		}
+	}
+	return practiceCardProvider{}.Complete(ctx, req)
+}
+
+func installGatedRuntime(h *knowledgeHarness, holdAt int) *gatedPracticeProvider {
+	provider := &gatedPracticeProvider{
+		started: make(chan struct{}),
+		release: make(chan struct{}),
+		holdAt:  holdAt,
+	}
+	rt := airuntime.New()
+	rt.SetRecorder(airuntime.NewMemoryRecorder())
+	rt.SetProvider(provider)
+	h.know.SetRuntime(rt)
+	return provider
+}
+
+func TestPracticeGenerationProgressComesFromSavedCards(t *testing.T) {
+	h := newKnowledge(t)
+	access, _, _ := h.register(t, "13800093001")
+	h.onboard(t, access)
+	packID := h.createPack(t, access).Body.Pack_id
+	if err := h.know.TestingSeedMap(context.Background(), packID, []knowledge.SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "包", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "章", Position: 1},
+		{ID: "pt-a", ParentID: "ch", Kind: "point", Title: "甲", Position: 2, Crystal: "unlearned"},
+		{ID: "pt-b", ParentID: "ch", Kind: "point", Title: "乙", Position: 3, Crystal: "unlearned"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	gate := installGatedRuntime(h, 2)
+	gen := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{}`, "gen-progress", access)
+	if gen.StatusCode != http.StatusAccepted || !strings.Contains(gen.Body.String(), `"status":"running"`) {
+		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
+	}
+	var accepted struct {
+		JobID string `json:"job_id"`
+	}
+	if err := json.Unmarshal(gen.Body.Bytes(), &accepted); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	var mid rawResponse
+	for time.Now().Before(deadline) {
+		select {
+		case <-gate.started:
+		default:
+			time.Sleep(20 * time.Millisecond)
+			continue
+		}
+		mid = h.raw(t, http.MethodGet, "/v1/knowledge/practice-card-generation-jobs/"+accepted.JobID, "", "", access)
+		if strings.Contains(mid.Body.String(), `"cards=3|`) {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if mid.StatusCode != http.StatusOK || !strings.Contains(mid.Body.String(), `"status":"running"`) || !strings.Contains(mid.Body.String(), "cards=3|latest=") {
+		t.Fatalf("progress = %d %s", mid.StatusCode, mid.Body)
+	}
+	if strings.Contains(mid.Body.String(), "complete=1") {
+		t.Fatalf("practice progress used import complete flag: %s", mid.Body)
+	}
+	close(gate.release)
+	waitPracticeGeneration(t, h, access, gen)
+	done := h.raw(t, http.MethodGet, "/v1/knowledge/practice-card-generation-jobs/"+accepted.JobID, "", "", access)
+	if !strings.Contains(done.Body.String(), `"status":"succeeded"`) || !strings.Contains(done.Body.String(), "cards=6|latest=") {
+		t.Fatalf("done = %s", done.Body)
+	}
+}
+
+func TestPracticeGenerationContinuesAfterClientCancel(t *testing.T) {
+	h := newKnowledge(t)
+	access, _, _ := h.register(t, "13800093002")
+	h.onboard(t, access)
+	packID := h.createPack(t, access).Body.Pack_id
+	if err := h.know.TestingSeedMap(context.Background(), packID, []knowledge.SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "包", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "章", Position: 1},
+		{ID: "pt", ParentID: "ch", Kind: "point", Title: "断开", Position: 2, Crystal: "unlearned"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	gate := installGatedRuntime(h, 1)
+	ctx, cancel := context.WithCancel(context.Background())
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, h.base+"/v1/knowledge/packs/"+packID+"/practice-card-generations", strings.NewReader(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Idempotency-Key", "gen-cancel")
+	req.Header.Set("Authorization", "Bearer "+access)
+	done := make(chan rawResponse, 1)
+	go func() {
+		res, doErr := h.http.Do(req)
+		if doErr != nil {
+			done <- rawResponse{StatusCode: 0, Body: bytes.NewBufferString(doErr.Error())}
+			return
+		}
+		defer func() { _ = res.Body.Close() }()
+		payload, _ := io.ReadAll(res.Body)
+		done <- rawResponse{StatusCode: res.StatusCode, Header: res.Header, Body: bytes.NewBuffer(payload)}
+	}()
+	select {
+	case <-gate.started:
+	case <-time.After(3 * time.Second):
+		t.Fatal("generation did not start")
+	}
+	cancel()
+	close(gate.release)
+	var posted rawResponse
+	select {
+	case posted = <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("post did not finish")
+	}
+	if posted.StatusCode != http.StatusAccepted && posted.StatusCode != 0 {
+		t.Fatalf("post = %d %s", posted.StatusCode, posted.Body)
+	}
+	var jobID string
+	if posted.StatusCode == http.StatusAccepted {
+		var body struct {
+			JobID string `json:"job_id"`
+		}
+		if err := json.Unmarshal(posted.Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		jobID = body.JobID
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if jobID == "" {
+			active := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{}`, "gen-cancel-replay", access)
+			if active.StatusCode == http.StatusConflict {
+				time.Sleep(20 * time.Millisecond)
+				continue
+			}
+			if active.StatusCode == http.StatusOK || active.StatusCode == http.StatusAccepted {
+				var body struct {
+					JobID  string `json:"job_id"`
+					Status string `json:"status"`
+				}
+				_ = json.Unmarshal(active.Body.Bytes(), &body)
+				jobID = body.JobID
+				if body.Status == "succeeded" {
+					started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt"}`, "start-cancel", access)
+					if started.StatusCode != http.StatusCreated {
+						t.Fatalf("start after cancel = %d %s", started.StatusCode, started.Body)
+					}
+					return
+				}
+			}
+			time.Sleep(20 * time.Millisecond)
+			continue
+		}
+		got := h.raw(t, http.MethodGet, "/v1/knowledge/practice-card-generation-jobs/"+jobID, "", "", access)
+		if strings.Contains(got.Body.String(), `"status":"succeeded"`) {
+			started := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt"}`, "start-cancel", access)
+			if started.StatusCode != http.StatusCreated {
+				t.Fatalf("start after cancel = %d %s", started.StatusCode, started.Body)
+			}
+			return
+		}
+		if strings.Contains(got.Body.String(), "failed") {
+			t.Fatalf("generation failed after cancel: %s", got.Body)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatal("generation did not persist after client cancel")
 }

@@ -548,7 +548,9 @@ struct AiChatView: View {
         }
         retrying = true
         defer { retrying = false }
+        let mapReady = state.importMapReady
         state = AiChatLogic.onRetry(state)
+        if mapReady { return }
         guard let jobId = await AiChatSave.retryImport(packId: state.packId, materialId: state.firstMaterialId) else {
             state = AiChatLogic.onFailed(state)
             return
@@ -559,16 +561,50 @@ struct AiChatView: View {
 
     private func pollIfNeeded() async {
         guard state.phase == .generatingCards, !state.jobId.isEmpty else { return }
+        if !state.importMapReady {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_200_000_000)
+                guard let job = await AiChatSave.pollJob(jobId: state.jobId) else { continue }
+                if job.status.contains("failed") {
+                    state = AiChatLogic.onFailed(state)
+                    return
+                }
+                if AiChatLogic.isImportMapReady(mapReady: job.mapReady, status: job.status) {
+                    state.importMapReady = true
+                    break
+                }
+            }
+        }
+        if Task.isCancelled { return }
+        var practiceJobId = state.practiceJobId
+        if practiceJobId.isEmpty {
+            guard let started = await AiChatSave.startPracticeGeneration(packId: state.packId) else {
+                state = AiChatLogic.onFailed(state)
+                return
+            }
+            if AiChatLogic.isPracticeFailed(started.status) {
+                state = AiChatLogic.onFailed(state)
+                return
+            }
+            if AiChatLogic.shouldShowMap(started.status) {
+                mapNodes = await AiChatSave.loadMapNodes(packId: state.packId)
+                state = AiChatLogic.onMapReady(state)
+                return
+            }
+            practiceJobId = started.jobId
+            state.practiceJobId = practiceJobId
+            state = AiChatLogic.onProgress(state, message: started.progressMessage)
+        }
         while !Task.isCancelled {
             try? await Task.sleep(nanoseconds: 1_200_000_000)
-            guard let job = await AiChatSave.pollJob(jobId: state.jobId) else { continue }
+            guard let job = await AiChatSave.pollPracticeGeneration(jobId: practiceJobId) else { continue }
             state = AiChatLogic.onProgress(state, message: job.progressMessage)
-            if AiChatLogic.isCardsComplete(job.progressMessage) {
+            if AiChatLogic.shouldShowMap(job.status) {
                 mapNodes = await AiChatSave.loadMapNodes(packId: job.packId)
                 state = AiChatLogic.onMapReady(state)
                 return
             }
-            if job.status.contains("failed") {
+            if AiChatLogic.isPracticeFailed(job.status) {
                 state = AiChatLogic.onFailed(state)
                 return
             }

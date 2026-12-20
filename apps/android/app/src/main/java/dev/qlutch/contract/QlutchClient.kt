@@ -2736,6 +2736,7 @@ class PracticeCardGenerationJob(
     val node_counts: List<PracticeNodeCardCount>,
     val failure_code: String?,
     val failure_message: String?,
+    val progress_message: String?,
     val account: AccountSummary,
     val next_step: String
 ) {
@@ -2747,6 +2748,7 @@ class PracticeCardGenerationJob(
     out.put("node_counts", node_counts)
     if (failure_code != null) out.put("failure_code", failure_code)
     if (failure_message != null) out.put("failure_message", failure_message)
+    if (progress_message != null) out.put("progress_message", progress_message)
     out.put("account", account.toJSON())
     out.put("next_step", next_step)
         return out
@@ -2765,6 +2767,7 @@ fun parsePracticeCardGenerationJobObject(root: JSONObject): PracticeCardGenerati
         readPracticeNodeCardCountArray(root, "node_counts"),
         if (root.has("failure_code") && !root.isNull("failure_code")) root.getString("failure_code") else null,
         if (root.has("failure_message") && !root.isNull("failure_message")) root.getString("failure_message") else null,
+        if (root.has("progress_message") && !root.isNull("progress_message")) root.getString("progress_message") else null,
         parseAccountSummaryObject(root.getJSONObject("account")),
         root.getString("next_step")
     )

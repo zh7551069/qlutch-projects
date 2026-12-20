@@ -657,6 +657,7 @@ export interface PracticeCardGenerationJob {
   node_counts: PracticeNodeCardCount[]
   failure_code?: string | null
   failure_message?: string | null
+  progress_message?: string
   account: AccountSummary
   next_step: NextStep
 }

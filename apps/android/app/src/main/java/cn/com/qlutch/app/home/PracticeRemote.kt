@@ -27,15 +27,42 @@ internal class PracticeHttp(val status: Int, val text: String)
 
 internal object PracticeRemote {
     fun generate(accessToken: String, packId: String): Boolean {
-        val call = request(
-            "POST",
-            "/v1/knowledge/packs/${encode(packId)}/practice-card-generations",
-            PracticeCardGenerationRequest(null).toJSON().toString(),
-            accessToken,
-            "gen-$packId",
-        )
-        if (call.status != 200 && call.status != 202) return false
-        return runCatching { parsePracticeCardGenerationJob(call.text).status == "succeeded" }.getOrDefault(false)
+        repeat(60) {
+            val call = request(
+                "POST",
+                "/v1/knowledge/packs/${encode(packId)}/practice-card-generations",
+                PracticeCardGenerationRequest(null).toJSON().toString(),
+                accessToken,
+                "gen-$packId",
+            )
+            if (call.status == 409) {
+                Thread.sleep(500)
+                return@repeat
+            }
+            if (call.status != 200 && call.status != 202) return false
+            val job = runCatching { parsePracticeCardGenerationJob(call.text) }.getOrNull() ?: return false
+            if (job.status == "succeeded") return true
+            if (job.status.contains("failed")) return false
+            return waitPracticeGeneration(accessToken, job.job_id)
+        }
+        return false
+    }
+
+    private fun waitPracticeGeneration(accessToken: String, jobId: String): Boolean {
+        while (true) {
+            Thread.sleep(500)
+            val call = request(
+                "GET",
+                "/v1/knowledge/practice-card-generation-jobs/${encode(jobId)}",
+                null,
+                accessToken,
+                null,
+            )
+            if (call.status != 200) continue
+            val job = runCatching { parsePracticeCardGenerationJob(call.text) }.getOrNull() ?: continue
+            if (job.status == "succeeded") return true
+            if (job.status.contains("failed")) return false
+        }
     }
 
     fun start(accessToken: String, packId: String, nodeId: String): PracticeResult<PracticeSession> {

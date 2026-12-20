@@ -9,6 +9,13 @@ enum AiChatSave {
         let progressMessage: String?
     }
 
+    struct PracticeJobSnapshot {
+        let jobId: String
+        let packId: String
+        let status: String
+        let progressMessage: String?
+    }
+
     struct Prepared {
         let title: String
     }
@@ -135,6 +142,51 @@ enum AiChatSave {
         } catch {
             return nil
         }
+    }
+
+    static func startPracticeGeneration(packId: String) async -> PracticeJobSnapshot? {
+        let bearer = await AuthSession.shared.validBearer("")
+        guard !bearer.isEmpty else { return nil }
+        let encoded = packId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? packId
+        for _ in 0..<60 {
+            guard let call = await practiceCall("POST", "/v1/knowledge/packs/\(encoded)/practice-card-generations", Data("{}".utf8), bearer, UUID().uuidString) else { return nil }
+            if call.status == 409 {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                continue
+            }
+            guard call.status == 200 || call.status == 202,
+                  let job = try? JSONDecoder().decode(PracticeCardGenerationJob.self, from: call.data) else { return nil }
+            return PracticeJobSnapshot(jobId: job.job_id, packId: job.pack_id, status: job.status, progressMessage: job.progress_message)
+        }
+        return nil
+    }
+
+    static func pollPracticeGeneration(jobId: String) async -> PracticeJobSnapshot? {
+        let bearer = await AuthSession.shared.validBearer("")
+        guard !bearer.isEmpty else { return nil }
+        let encoded = jobId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? jobId
+        guard let call = await practiceCall("GET", "/v1/knowledge/practice-card-generation-jobs/\(encoded)", nil, bearer, nil),
+              call.status == 200,
+              let job = try? JSONDecoder().decode(PracticeCardGenerationJob.self, from: call.data) else { return nil }
+        return PracticeJobSnapshot(jobId: job.job_id, packId: job.pack_id, status: job.status, progressMessage: job.progress_message)
+    }
+
+    private static func practiceCall(_ method: String, _ path: String, _ body: Data?, _ bearer: String, _ idempotencyKey: String?) async -> (status: Int, data: Data)? {
+        let root = ApiConfig.baseURL.absoluteString.hasSuffix("/") ? String(ApiConfig.baseURL.absoluteString.dropLast()) : ApiConfig.baseURL.absoluteString
+        guard let url = URL(string: root + path) else { return nil }
+        var req = URLRequest(url: url)
+        req.httpMethod = method
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+        if let idempotencyKey, !idempotencyKey.isEmpty {
+            req.setValue(idempotencyKey, forHTTPHeaderField: "Idempotency-Key")
+        }
+        if let body {
+            req.httpBody = body
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        guard let (data, resp) = try? await URLSession.shared.data(for: req), let http = resp as? HTTPURLResponse else { return nil }
+        return (http.statusCode, data)
     }
 
     static func loadMapNodes(packId: String) async -> [PackNodeView] {

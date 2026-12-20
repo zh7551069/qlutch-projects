@@ -809,6 +809,7 @@ public struct PracticeCardGenerationJob: Codable, Sendable {
     public let node_counts: [PracticeNodeCardCount]
     public let failure_code: String?
     public let failure_message: String?
+    public let progress_message: String?
     public let account: AccountSummary
     public let next_step: NextStep
 }

@@ -62,15 +62,16 @@ type practiceNodeCount struct {
 }
 
 type practiceGenJob struct {
-	ID             string              `json:"job_id"`
-	PackID         string              `json:"pack_id"`
-	UserID         string              `json:"user_id"`
-	Status         string              `json:"status"`
-	NodeFilter     string              `json:"node_filter"`
-	Counts         []practiceNodeCount `json:"node_counts"`
-	FailureCode    string              `json:"failure_code"`
-	FailureMessage string              `json:"failure_message"`
-	CreatedAt      time.Time           `json:"created_at"`
+	ID              string              `json:"job_id"`
+	PackID          string              `json:"pack_id"`
+	UserID          string              `json:"user_id"`
+	Status          string              `json:"status"`
+	NodeFilter      string              `json:"node_filter"`
+	Counts          []practiceNodeCount `json:"node_counts"`
+	FailureCode     string              `json:"failure_code"`
+	FailureMessage  string              `json:"failure_message"`
+	ProgressMessage string              `json:"progress_message"`
+	CreatedAt       time.Time           `json:"created_at"`
 }
 
 type practiceVerdict struct {

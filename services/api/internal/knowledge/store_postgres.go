@@ -106,6 +106,9 @@ func (p *postgresStore) migrate(ctx context.Context, ident string) error {
 	if _, err := tx.Exec(ctx, "ALTER TABLE "+p.pcards+" ADD COLUMN IF NOT EXISTS explanation TEXT NOT NULL DEFAULT ''"); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, "ALTER TABLE "+p.pgens+" ADD COLUMN IF NOT EXISTS progress_message TEXT"); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
 }
 

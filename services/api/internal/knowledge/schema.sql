@@ -227,9 +227,12 @@ CREATE TABLE IF NOT EXISTS knowledge_practice_gen_jobs (
     node_counts JSONB NOT NULL,
     failure_code TEXT,
     failure_message TEXT,
+    progress_message TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CHECK (status IN ('accepted', 'running', 'succeeded', 'failed_retryable', 'failed_terminal'))
 );
+
+ALTER TABLE knowledge_practice_gen_jobs ADD COLUMN IF NOT EXISTS progress_message TEXT;
 
 CREATE UNIQUE INDEX IF NOT EXISTS knowledge_practice_gen_one_active
     ON knowledge_practice_gen_jobs (pack_id)

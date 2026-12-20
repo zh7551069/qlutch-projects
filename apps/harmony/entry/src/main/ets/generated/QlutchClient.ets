@@ -751,6 +751,7 @@ export class PracticeCardGenerationJob {
   node_counts: Array<PracticeNodeCardCount> = []
   failure_code: string | null = null
   failure_message: string | null = null
+  progress_message: string = ''
   account: AccountSummary = new AccountSummary()
   next_step: string = ''
 }
@@ -5385,6 +5386,12 @@ function readPracticeCardGenerationJob(parsed: Record<string, Object>): Practice
     body.failure_message = null
   } else if (failure_messageValue !== undefined) {
     body.failure_message = failure_messageValue as string
+  }
+  const progress_messageValue = parsed['progress_message']
+  if (progress_messageValue === null) {
+    body.progress_message = ''
+  } else if (progress_messageValue !== undefined) {
+    body.progress_message = progress_messageValue as string
   }
   const accountValue = parsed['account']
   if (accountValue !== undefined && accountValue !== null) {

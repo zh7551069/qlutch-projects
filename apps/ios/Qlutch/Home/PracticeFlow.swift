@@ -273,10 +273,31 @@ private let practiceFocusCooldownCode = ErrorBodyErrorCodePRACTICEFOCUSCOOLDOWN
 enum PracticeRemote {
     static func generate(accessToken: String, packId: String) async -> Bool {
         let body = try? JSONEncoder().encode(PracticeCardGenerationRequest(node_id: nil))
-        guard let call = await send("POST", "/v1/knowledge/packs/\(encoded(packId))/practice-card-generations", body, accessToken, "gen-\(packId)"),
-              call.status == 200 || call.status == 202,
-              let job = try? JSONDecoder().decode(PracticeCardGenerationJob.self, from: call.data) else { return false }
-        return job.status == "succeeded"
+        for _ in 0..<60 {
+            guard let call = await send("POST", "/v1/knowledge/packs/\(encoded(packId))/practice-card-generations", body, accessToken, "gen-\(packId)") else { return false }
+            if call.status == 409 {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                continue
+            }
+            guard call.status == 200 || call.status == 202,
+                  let job = try? JSONDecoder().decode(PracticeCardGenerationJob.self, from: call.data) else { return false }
+            if job.status == "succeeded" { return true }
+            if job.status.contains("failed") { return false }
+            return await waitPracticeGeneration(accessToken: accessToken, jobId: job.job_id)
+        }
+        return false
+    }
+
+    private static func waitPracticeGeneration(accessToken: String, jobId: String) async -> Bool {
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard let call = await send("GET", "/v1/knowledge/practice-card-generation-jobs/\(encoded(jobId))", nil, accessToken, nil),
+                  call.status == 200,
+                  let job = try? JSONDecoder().decode(PracticeCardGenerationJob.self, from: call.data) else { continue }
+            if job.status == "succeeded" { return true }
+            if job.status.contains("failed") { return false }
+        }
+        return false
     }
 
     static func start(accessToken: String, packId: String, nodeId: String) async -> Result<PracticeSession, String> {
