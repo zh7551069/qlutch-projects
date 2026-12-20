@@ -14,6 +14,12 @@ enum AiChatSave {
         let packId: String
         let status: String
         let progressMessage: String?
+        var createdAt: Date? = nil
+    }
+
+    private static func createdAt(from data: Data) -> Date? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return AiChatLogic.parseCreatedAt(root["created_at"] as? String)
     }
 
     struct Prepared {
@@ -172,7 +178,7 @@ enum AiChatSave {
             }
             guard call.status == 200 || call.status == 202,
                   let job = try? JSONDecoder().decode(PracticeCardGenerationJob.self, from: call.data) else { return nil }
-            return PracticeJobSnapshot(jobId: job.job_id, packId: job.pack_id, status: job.status, progressMessage: job.progress_message)
+            return PracticeJobSnapshot(jobId: job.job_id, packId: job.pack_id, status: job.status, progressMessage: job.progress_message, createdAt: createdAt(from: call.data))
         }
         return nil
     }
@@ -193,7 +199,18 @@ enum AiChatSave {
         guard let call = await practiceCall("GET", "/v1/knowledge/practice-card-generation-jobs/\(encoded)", nil, bearer, nil),
               call.status == 200,
               let job = try? JSONDecoder().decode(PracticeCardGenerationJob.self, from: call.data) else { return nil }
-        return PracticeJobSnapshot(jobId: job.job_id, packId: job.pack_id, status: job.status, progressMessage: job.progress_message)
+        return PracticeJobSnapshot(jobId: job.job_id, packId: job.pack_id, status: job.status, progressMessage: job.progress_message, createdAt: createdAt(from: call.data))
+    }
+
+    /// 用户手动停止：服务端停掉生成，已保存的题卡保留。
+    static func cancelPracticeGeneration(jobId: String) async -> PracticeJobSnapshot? {
+        let bearer = await AuthSession.shared.validBearer("")
+        guard !bearer.isEmpty else { return nil }
+        let encoded = jobId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? jobId
+        guard let call = await practiceCall("POST", "/v1/knowledge/practice-card-generation-jobs/\(encoded)/cancel", Data("{}".utf8), bearer, nil),
+              call.status == 200,
+              let job = try? JSONDecoder().decode(PracticeCardGenerationJob.self, from: call.data) else { return nil }
+        return PracticeJobSnapshot(jobId: job.job_id, packId: job.pack_id, status: job.status, progressMessage: job.progress_message, createdAt: createdAt(from: call.data))
     }
 
     private static func practiceCall(_ method: String, _ path: String, _ body: Data?, _ bearer: String, _ idempotencyKey: String?) async -> (status: Int, data: Data)? {

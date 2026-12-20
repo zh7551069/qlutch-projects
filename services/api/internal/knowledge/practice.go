@@ -3,6 +3,7 @@ package knowledge
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -304,6 +305,10 @@ func (s *Service) resumePracticeGeneration(job practiceGenJob) {
 	if job.Status != "running" && job.Status != "accepted" {
 		return
 	}
+	if s.practiceGenExpired(job) {
+		_, _ = s.stopPracticeGenJob(context.Background(), job, "timeout")
+		return
+	}
 	if _, loaded := s.practiceRuns.LoadOrStore(job.ID, struct{}{}); loaded {
 		return
 	}
@@ -340,6 +345,8 @@ func practiceProgressMessage(count, failed int, latest string) string {
 
 func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, mode string) {
 	defer s.practiceRuns.Delete(job.ID)
+	ctx, releaseRun := s.practiceRunContext(job)
+	defer releaseRun()
 	var current *mapNode
 	defer func() {
 		if recovered := recover(); recovered != nil {
@@ -347,7 +354,6 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 			s.failPracticeGeneration(job)
 		}
 	}()
-	ctx := context.Background()
 	counts := make([]practiceNodeCount, 0, len(targets))
 	saved := 0
 	latest := ""
@@ -378,6 +384,10 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 	seenStem := map[string]bool{}
 	for _, node := range targets {
 		current = &node
+		if ctx.Err() != nil {
+			s.runnerStopped(ctx, job)
+			return
+		}
 		existing, err := s.store.ListPracticeCards(ctx, job.PackID, node.ID)
 		if err != nil {
 			logPracticeGenerationFailure(job, &node, "list cards", err)
@@ -392,6 +402,10 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 		built := existing
 		if len(existing) == 0 && !(job.TargetCards > 0 && packBudget == 0) {
 			cards, batchFails, genErr := s.generatePracticeCards(ctx, job.PackID, node, job.ID, mode, packBudget)
+			if ctx.Err() != nil {
+				s.runnerStopped(ctx, job)
+				return
+			}
 			if genErr != nil {
 				logPracticeGenerationFailure(job, &node, "generate", genErr)
 				s.failPracticeGeneration(job)
@@ -425,6 +439,10 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 				s.mu.Lock()
 				persistErr := s.store.AppendPracticeCards(ctx, job, built)
 				s.mu.Unlock()
+				if errors.Is(persistErr, errPracticeGenClosed) {
+					s.runnerStopped(ctx, job)
+					return
+				}
 				if persistErr != nil {
 					logPracticeGenerationFailure(job, &node, "save cards", persistErr)
 					s.failPracticeGeneration(job)
@@ -442,6 +460,10 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 		s.mu.Lock()
 		_ = s.store.UpdatePracticeGen(ctx, job)
 		s.mu.Unlock()
+	}
+	if ctx.Err() != nil {
+		s.runnerStopped(ctx, job)
+		return
 	}
 	if job.TargetCards > 0 {
 		trimmedCounts, trimmedSaved, trimErr := s.trimPracticePackToCap(ctx, job, targets, fresh)
@@ -467,7 +489,7 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 		s.mu.Lock()
 		err = s.store.UpdatePracticeGen(ctx, job)
 		s.mu.Unlock()
-		if err == nil {
+		if err == nil || errors.Is(err, errPracticeGenClosed) {
 			return
 		}
 	}
@@ -492,6 +514,9 @@ func (s *Service) failPracticeGeneration(job practiceGenJob) {
 		copied := job
 		current = &copied
 	}
+	if !practiceGenActive(current.Status) {
+		return
+	}
 	current.Status = "failed_retryable"
 	current.FailureCode = "INTERNAL"
 	current.FailureMessage = "生成失败"
@@ -512,6 +537,7 @@ func (s *Service) PracticeGeneration(ctx context.Context, accessToken, jobID str
 	if job == nil || job.UserID != account.UserID {
 		return Result{Err: codeErr("NOT_FOUND")}
 	}
+	job = s.expirePracticeGenerationIfNeeded(job)
 	if job.Status == "running" || job.Status == "accepted" {
 		copied := *job
 		go s.resumePracticeGeneration(copied)
@@ -1067,6 +1093,7 @@ type generationViewBody struct {
 	FailureCode     *string     `json:"failure_code"`
 	FailureMessage  *string     `json:"failure_message"`
 	ProgressMessage *string     `json:"progress_message,omitempty"`
+	CreatedAt       string      `json:"created_at,omitempty"`
 	Account         accountView `json:"account"`
 	NextStep        string      `json:"next_step"`
 }
@@ -1086,6 +1113,9 @@ func generationView(job practiceGenJob, account identity.AccountSnapshot) genera
 	if job.ProgressMessage != "" {
 		msg := job.ProgressMessage
 		view.ProgressMessage = &msg
+	}
+	if !job.CreatedAt.IsZero() {
+		view.CreatedAt = job.CreatedAt.UTC().Format(time.RFC3339Nano)
 	}
 	return view
 }

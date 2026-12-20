@@ -105,6 +105,9 @@ func (m *memoryStore) UpdatePracticeGen(_ context.Context, job practiceGenJob) e
 	if m.pgens[job.ID] == nil {
 		return errNotFound
 	}
+	if !practiceGenActive(m.pgens[job.ID].Status) {
+		return errPracticeGenClosed
+	}
 	stored := job
 	if stored.Counts == nil {
 		stored.Counts = []practiceNodeCount{}
@@ -119,6 +122,9 @@ func (m *memoryStore) AppendPracticeCards(_ context.Context, job practiceGenJob,
 	defer m.mu.Unlock()
 	if m.pgens[job.ID] == nil {
 		return errNotFound
+	}
+	if !practiceGenActive(m.pgens[job.ID].Status) {
+		return errPracticeGenClosed
 	}
 	for _, card := range cards {
 		for _, existing := range m.pcards {
@@ -417,4 +423,32 @@ func (m *memoryStore) DeletePracticeCards(_ context.Context, packID string, card
 	}
 	m.pcards = kept
 	return nil
+}
+
+func (m *memoryStore) FinishPracticeGenIfActive(_ context.Context, job practiceGenJob) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	existing := m.pgens[job.ID]
+	if existing == nil || !practiceGenActive(existing.Status) {
+		return false, nil
+	}
+	stored := job
+	if stored.Counts == nil {
+		stored.Counts = []practiceNodeCount{}
+	}
+	stored.CreatedAt = existing.CreatedAt
+	m.pgens[job.ID] = clonePracticeGen(&stored)
+	return true, nil
+}
+
+func (m *memoryStore) ListActivePracticeGens(_ context.Context) ([]practiceGenJob, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]practiceGenJob, 0)
+	for _, job := range m.pgens {
+		if job != nil && practiceGenActive(job.Status) {
+			out = append(out, *clonePracticeGen(job))
+		}
+	}
+	return out, nil
 }

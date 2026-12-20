@@ -138,15 +138,55 @@ func (p *postgresStore) UpdatePracticeGen(ctx context.Context, job practiceGenJo
 	if job.Counts == nil {
 		counts = []byte("[]")
 	}
-	tag, err := p.pool.Exec(ctx, `UPDATE `+p.pgens+` SET status = $2, node_counts = $3::jsonb, failure_code = $4, failure_message = $5, progress_message = $6 WHERE job_id = $1`,
+	tag, err := p.pool.Exec(ctx, `UPDATE `+p.pgens+` SET status = $2, node_counts = $3::jsonb, failure_code = $4, failure_message = $5, progress_message = $6 WHERE job_id = $1 AND status IN ('accepted', 'running')`,
 		job.ID, job.Status, string(counts), nullString(job.FailureCode), nullString(job.FailureMessage), nullString(job.ProgressMessage))
 	if err != nil {
 		return err
 	}
 	if tag.RowsAffected() != 1 {
+		var exists bool
+		if qerr := p.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM `+p.pgens+` WHERE job_id = $1)`, job.ID).Scan(&exists); qerr == nil && exists {
+			return errPracticeGenClosed
+		}
 		return errNotFound
 	}
 	return updatePracticeNodeCountsPool(ctx, p, job)
+}
+
+// FinishPracticeGenIfActive writes a terminal status only while the job is still active.
+func (p *postgresStore) FinishPracticeGenIfActive(ctx context.Context, job practiceGenJob) (bool, error) {
+	counts, err := json.Marshal(job.Counts)
+	if err != nil {
+		return false, err
+	}
+	if job.Counts == nil {
+		counts = []byte("[]")
+	}
+	tag, err := p.pool.Exec(ctx, `UPDATE `+p.pgens+` SET status = $2, node_counts = $3::jsonb, failure_code = $4, failure_message = $5, progress_message = $6 WHERE job_id = $1 AND status IN ('accepted', 'running')`,
+		job.ID, job.Status, string(counts), nullString(job.FailureCode), nullString(job.FailureMessage), nullString(job.ProgressMessage))
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+func (p *postgresStore) ListActivePracticeGens(ctx context.Context) ([]practiceGenJob, error) {
+	rows, err := p.pool.Query(ctx, `SELECT `+practiceGenColumns+` FROM `+p.pgens+` WHERE status IN ('accepted', 'running') ORDER BY created_at`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]practiceGenJob, 0)
+	for rows.Next() {
+		job, err := scanPracticeGen(rows)
+		if err != nil {
+			return nil, err
+		}
+		if job != nil {
+			out = append(out, *job)
+		}
+	}
+	return out, rows.Err()
 }
 
 func (p *postgresStore) AppendPracticeCards(ctx context.Context, job practiceGenJob, cards []practiceCard) error {
@@ -164,6 +204,16 @@ func (p *postgresStore) AppendPracticeCards(ctx context.Context, job practiceGen
 	}
 	if job.Counts == nil {
 		counts = []byte("[]")
+	}
+	var currentStatus string
+	if err := tx.QueryRow(ctx, `SELECT status FROM `+p.pgens+` WHERE job_id = $1 FOR UPDATE`, job.ID).Scan(&currentStatus); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errNotFound
+		}
+		return err
+	}
+	if currentStatus != "accepted" && currentStatus != "running" {
+		return errPracticeGenClosed
 	}
 	tag, err := tx.Exec(ctx, `UPDATE `+p.pgens+` SET status = $2, node_counts = $3::jsonb, failure_code = $4, failure_message = $5, progress_message = $6 WHERE job_id = $1`,
 		job.ID, job.Status, string(counts), nullString(job.FailureCode), nullString(job.FailureMessage), nullString(job.ProgressMessage))

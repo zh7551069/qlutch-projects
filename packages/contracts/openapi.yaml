@@ -1722,6 +1722,42 @@ paths:
           $ref: "#/components/responses/Error404"
         "500":
           $ref: "#/components/responses/Error500"
+  /v1/knowledge/practice-card-generation-jobs/{job_id}/cancel:
+    post:
+      operationId: cancelPracticeCardGenerationJob
+      tags: [Knowledge]
+      summary: 手动停止题卡生成作业
+      description: |
+        停止仍在 accepted 或 running 的生成作业，已保存的题卡保留。
+        停止后该知识包已有题卡时作业记为 succeeded，一张题卡都没有时记为 failed_retryable。
+        作业已结束时原样返回当前状态。
+        生成作业从创建起超过 10 分钟仍未结束时，服务端自动按同样规则停止。
+      parameters:
+        - $ref: "#/components/parameters/XRequestId"
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "200":
+          description: 停止后的生成作业
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PracticeCardGenerationJob"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
   /v1/knowledge/packs/{pack_id}/practice-sessions:
     post:
       operationId: createPracticeSession
@@ -3730,6 +3766,10 @@ components:
         progress_message:
           type: string
           description: 已保存练习题卡进度，格式 cards=N|latest=STEM。
+        created_at:
+          type: string
+          format: date-time
+          description: 生成作业创建时间，客户端据此显示已运行时间。
         account:
           $ref: "#/components/schemas/AccountSummary"
         next_step:
