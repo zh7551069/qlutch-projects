@@ -161,13 +161,18 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 	}
 	var fresh []practiceCard
 	counts := make([]practiceNodeCount, 0, len(targets))
+	jobID := newID("pgn_")
+	mode := s.packLearningMode(ctx, packID)
 	for _, node := range targets {
 		existing, err := s.store.ListPracticeCards(ctx, packID, node.ID)
 		if err != nil {
 			return Result{Err: codeErr("INTERNAL")}
 		}
 		if len(existing) == 0 {
-			built := buildPracticeCards(packID, node.ID, node.Title)
+			built, genErr := s.generatePracticeCards(ctx, packID, node, jobID, mode)
+			if genErr != nil {
+				return Result{Err: codeErr("INTERNAL")}
+			}
 			fresh = append(fresh, built...)
 			counts = append(counts, practiceNodeCount{NodeID: node.ID, ExamPointCount: len(built), PracticeCardCount: len(built)})
 			continue
@@ -193,7 +198,7 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 		status = http.StatusOK
 	}
 	job := practiceGenJob{
-		ID:         newID("pgn_"),
+		ID:         jobID,
 		PackID:     packID,
 		UserID:     account.UserID,
 		Status:     "succeeded",

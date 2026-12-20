@@ -205,14 +205,30 @@ func parseQuestions(text string) ([]Question, bool) {
 		return nil, false
 	}
 	var questions []struct {
-		Stem string `json:"stem"`
+		Stem        string `json:"stem"`
+		CardType    string `json:"card_type"`
+		Explanation string `json:"explanation"`
+		Options     []struct {
+			ID   string `json:"option_id"`
+			Text string `json:"text"`
+		} `json:"options"`
+		CorrectIDs []string `json:"correct_option_ids"`
 	}
 	if err := json.Unmarshal(questionsRaw, &questions); err != nil {
 		return nil, false
 	}
 	out := make([]Question, 0, len(questions))
 	for _, question := range questions {
-		out = append(out, Question{Stem: question.Stem})
+		item := Question{
+			Stem:        question.Stem,
+			CardType:    question.CardType,
+			CorrectIDs:  append([]string(nil), question.CorrectIDs...),
+			Explanation: question.Explanation,
+		}
+		for _, option := range question.Options {
+			item.Options = append(item.Options, QuestionOption{ID: option.ID, Text: option.Text})
+		}
+		out = append(out, item)
 	}
 	return out, true
 }

@@ -42,16 +42,17 @@ type practiceOption struct {
 }
 
 type practiceCard struct {
-	ID         string           `json:"card_id"`
-	PackID     string           `json:"pack_id"`
-	NodeID     string           `json:"node_id"`
-	Position   int              `json:"position"`
-	Type       string           `json:"card_type"`
-	TypeLabel  string           `json:"type_label"`
-	Stem       string           `json:"stem"`
-	Options    []practiceOption `json:"options"`
-	CorrectIDs []string         `json:"correct_option_ids"`
-	Title      string           `json:"title,omitempty"`
+	ID          string           `json:"card_id"`
+	PackID      string           `json:"pack_id"`
+	NodeID      string           `json:"node_id"`
+	Position    int              `json:"position"`
+	Type        string           `json:"card_type"`
+	TypeLabel   string           `json:"type_label"`
+	Stem        string           `json:"stem"`
+	Options     []practiceOption `json:"options"`
+	CorrectIDs  []string         `json:"correct_option_ids"`
+	Explanation string           `json:"explanation,omitempty"`
+	Title       string           `json:"title,omitempty"`
 }
 
 type practiceNodeCount struct {
@@ -347,6 +348,9 @@ func practiceHintText(card practiceCard) string {
 }
 
 func practiceSolutionText(card practiceCard) string {
+	if text := strings.TrimSpace(card.Explanation); text != "" {
+		return text
+	}
 	correct := map[string]bool{}
 	for _, id := range card.CorrectIDs {
 		correct[id] = true

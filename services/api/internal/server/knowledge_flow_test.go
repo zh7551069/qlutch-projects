@@ -383,6 +383,7 @@ func newKnowledgeWith(t *testing.T, identStore identity.Store, knowStore knowled
 	if err != nil {
 		t.Fatal(err)
 	}
+	installPracticeRuntime(know)
 	srv := NewWithKnowledge(nil, ident, know)
 	httpSrv := httptest.NewServer(srv.Handler(nil))
 	t.Cleanup(httpSrv.Close)

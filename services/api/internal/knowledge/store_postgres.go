@@ -103,6 +103,9 @@ func (p *postgresStore) migrate(ctx context.Context, ident string) error {
 	if _, err := tx.Exec(ctx, "ALTER TABLE "+p.packs+" ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT ''"); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, "ALTER TABLE "+p.pcards+" ADD COLUMN IF NOT EXISTS explanation TEXT NOT NULL DEFAULT ''"); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
 }
 
@@ -115,7 +118,6 @@ func (p *postgresStore) UpdatePackTitle(ctx context.Context, packID, title strin
 	_, err := p.pool.Exec(ctx, `UPDATE `+p.packs+` SET title = $2 WHERE pack_id = $1`, packID, title)
 	return mapWriteErr(err)
 }
-
 
 func (p *postgresStore) ListPacks(ctx context.Context, userID string) ([]pack, error) {
 	rows, err := p.pool.Query(ctx, `SELECT pack_id, user_id, COALESCE(title, '') FROM `+p.packs+` WHERE user_id = $1 ORDER BY created_at, pack_id`, userID)
@@ -404,7 +406,6 @@ func redactStoreErr(err error) error {
 	}
 	return err
 }
-
 
 func (p *postgresStore) UpdateJobProgress(ctx context.Context, id, message string) error {
 	_, err := p.pool.Exec(ctx, `UPDATE `+p.jobs+` SET progress_message = $2, updated_at = now() WHERE job_id = $1`, id, message)

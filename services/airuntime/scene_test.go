@@ -242,7 +242,7 @@ func TestS02IsSeparateAndSmall(t *testing.T) {
 	if err != nil || len(out.Questions) != prefetchPerNode || len(provider.calls) != 1 {
 		t.Fatalf("out=%d calls=%d err=%v", len(out.Questions), len(provider.calls), err)
 	}
-	if provider.calls[0].SceneCode != SceneS02 || provider.calls[0].Subclass != SubclassPrefetch || provider.calls[0].QuestionLimit != prefetchPerNode || provider.calls[0].QuestionLimit >= 100 || len(provider.calls[0].Fragment) != 0 {
+	if provider.calls[0].SceneCode != SceneS02 || provider.calls[0].Subclass != SubclassPrefetch || provider.calls[0].QuestionLimit != prefetchPerNode || provider.calls[0].QuestionLimit >= 100 {
 		t.Fatalf("call = %+v", provider.calls[0])
 	}
 	rows, err := rec.List(context.Background(), Query{SceneCode: SceneS02, Subclass: SubclassPrefetch})

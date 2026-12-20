@@ -2,16 +2,17 @@ package airuntime
 
 import (
 	"context"
+	"strings"
 	"unicode/utf8"
 )
 
 // S01Input is one map attempt. Body is split inside the runtime and is not stored.
 type S01Input struct {
 	LearningMode string
-	ContentType string
-	Body        []byte
-	PackID      string
-	JobID       string
+	ContentType  string
+	Body         []byte
+	PackID       string
+	JobID        string
 }
 
 // S01Output is an enterable map. CacheHit means the provider was not called again.
@@ -26,12 +27,22 @@ type NodeRef struct {
 	Title string
 }
 
+// S02Material is one pack material excerpt or original bytes for a question call.
+type S02Material struct {
+	ContentType string
+	Body        []byte
+}
+
 // S02Input asks for a small batch on the current node and the next one.
+// Practice generation sets Practice and supplies the pack materials.
 type S02Input struct {
-	LearningMode string
-	Nodes  []NodeRef
-	PackID string
-	JobID  string
+	LearningMode  string
+	Nodes         []NodeRef
+	PackID        string
+	JobID         string
+	Materials     []S02Material
+	Practice      bool
+	QuestionLimit int
 }
 
 // S02Output is the truncated prefetch. It does not change the import job.
@@ -153,22 +164,37 @@ func (r *Runtime) RunS02(ctx context.Context, in S02Input) (S02Output, error) {
 		TemplateVersion: r.template(SceneS02),
 		MetricKind:      metricFragments,
 	}
-	if len(in.Nodes) > prefetchNodes || base.TemplateVersion == "" || r.isStopped(SceneS02) {
+	limit := prefetchPerNode
+	nodeCap := prefetchNodes
+	if in.Practice {
+		limit = in.QuestionLimit
+		if limit <= 0 {
+			limit = practicePerNode
+		}
+		nodeCap = practiceNodes
+	}
+	if len(in.Nodes) > nodeCap || base.TemplateVersion == "" || r.isStopped(SceneS02) {
 		base.MetricValue = len(in.Nodes)
 		return S02Output{}, r.failAttempt(ctx, base, ErrFragmentBoundary)
 	}
 	var tokens int
 	var questions []Question
 	for _, node := range in.Nodes {
-		res, callErr := r.Call(ctx, LedgerEntry{
+		material := pickMaterial(node.Title, in.Materials)
+		entry := LedgerEntry{
 			SceneCode:       SceneS02,
 			Subclass:        SubclassPrefetch,
 			Tier:            TierLight,
 			TemplateVersion: base.TemplateVersion,
 			NodeTitle:       node.Title,
-			QuestionLimit:   prefetchPerNode,
+			QuestionLimit:   limit,
 			LearningMode:    in.LearningMode,
-		})
+			Media:           material.ContentType,
+		}
+		if len(material.Body) > 0 {
+			entry.Fragments = [][]byte{material.Body}
+		}
+		res, callErr := r.Call(ctx, entry)
 		if callErr != nil {
 			base.Tokens = 0
 			base.MetricValue = len(in.Nodes)
@@ -177,14 +203,23 @@ func (r *Runtime) RunS02(ctx context.Context, in S02Input) (S02Output, error) {
 		tokens += res.Tokens
 		kept := 0
 		for _, question := range res.Questions {
-			if kept >= prefetchPerNode {
+			if kept >= limit {
 				break
 			}
 			stem := trimStem(question.Stem)
+			if in.Practice {
+				stem = trimPracticeStem(question.Stem)
+			}
 			if stem == "" {
 				continue
 			}
-			questions = append(questions, Question{NodeID: node.ID, Stem: stem})
+			item := question
+			item.NodeID = node.ID
+			item.Stem = stem
+			if !in.Practice {
+				item = Question{NodeID: node.ID, Stem: stem}
+			}
+			questions = append(questions, item)
 			kept++
 		}
 	}
@@ -265,6 +300,34 @@ func trimStem(stem string) string {
 	return stem
 }
 
+func trimPracticeStem(stem string) string {
+	stem = trimStem(stem)
+	if stem == "" || utf8.RuneCountInString(stem) > maxPracticeStem {
+		return ""
+	}
+	return stem
+}
+
+func pickMaterial(title string, materials []S02Material) S02Material {
+	if len(materials) == 0 {
+		return S02Material{}
+	}
+	title = strings.TrimSpace(title)
+	if title != "" {
+		for _, item := range materials {
+			if item.ContentType == "text/plain" && strings.Contains(string(item.Body), title) {
+				return item
+			}
+		}
+	}
+	for _, item := range materials {
+		if len(item.Body) > 0 {
+			return item
+		}
+	}
+	return S02Material{}
+}
+
 // SummarizePackTitle asks the provider for a short pack name from one material.
 // It does not commit a knowledge map or import job.
 func (r *Runtime) SummarizePackTitle(ctx context.Context, contentType string, body []byte) (string, error) {
@@ -308,4 +371,3 @@ func (r *Runtime) ChatReply(ctx context.Context, message string) (string, error)
 	}
 	return res.Text, nil
 }
-

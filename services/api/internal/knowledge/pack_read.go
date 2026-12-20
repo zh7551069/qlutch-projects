@@ -444,6 +444,41 @@ func (s *Service) TestingSeedMap(ctx context.Context, packID string, seeds []See
 	mem.mu.Lock()
 	mem.maps[packID] = nodes
 	mem.mu.Unlock()
+	_ = s.ensureSeedMaterial(ctx, packID, seeds)
+	return nil
+}
+
+func (s *Service) ensureSeedMaterial(ctx context.Context, packID string, seeds []SeedNode) error {
+	existing, err := s.store.ListMaterials(ctx, packID)
+	if err != nil || len(existing) > 0 {
+		return err
+	}
+	item, err := s.store.FindPack(ctx, packID)
+	if err != nil || item == nil {
+		return err
+	}
+	var b strings.Builder
+	for _, seed := range seeds {
+		if seed.Kind == "point" && strings.TrimSpace(seed.Title) != "" {
+			b.WriteString(seed.Title)
+			b.WriteString("：这是该知识点在材料中的对应说明。\n")
+		}
+	}
+	body := []byte(strings.TrimSpace(b.String()))
+	if len(body) == 0 {
+		body = []byte("种子材料")
+	}
+	mat := material{
+		ID: newID("mat_"), PackID: packID, UserID: item.UserID,
+		Source: "paste_note", ContentType: "text/plain", ByteSize: int64(len(body)),
+		Filename: "seed.txt", ObjectKey: "seed/" + packID,
+	}
+	if err := s.store.InsertMaterial(ctx, mat); err != nil {
+		return err
+	}
+	if putter, ok := s.blobs.(interface{ Put(string, []byte) }); ok {
+		putter.Put(mat.ObjectKey, body)
+	}
 	return nil
 }
 

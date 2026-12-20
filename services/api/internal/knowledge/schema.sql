@@ -209,6 +209,7 @@ CREATE TABLE IF NOT EXISTS knowledge_practice_cards (
     stem TEXT NOT NULL,
     options JSONB NOT NULL,
     correct_option_ids JSONB NOT NULL,
+    explanation TEXT NOT NULL DEFAULT '',
     CHECK (card_type IN ('single_choice', 'multiple_choice', 'true_false')),
     CHECK (position >= 0),
     CHECK (char_length(stem) > 0)

@@ -90,6 +90,12 @@ func run(log *slog.Logger) error {
 
 	rt := airuntime.New()
 	airuntime.InstallFromEnv(rt)
+	recorder, recErr := knowledge.NewUsageRecorder(pool, "")
+	if recErr != nil {
+		log.Error("ai runtime", "reason", "usage ledger unavailable")
+		return errors.New("usage ledger unavailable")
+	}
+	rt.SetRecorder(recorder)
 	log.Info("ai runtime", "status", rt.Status())
 	staging := identity.StagingEnv(cfg.EnvName)
 	reveal := identity.NewStagingReveal(cfg.EnvName, os.Getenv("QLUTCH_STAGING_OTP_TOKEN"))
