@@ -55,7 +55,13 @@ func TestPracticeGenerationUsesModelMaterialAndStoresExplanation(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	cards, skipped, err := know.generatePracticeCards(ctx, packID, mapNode{ID: "pt", Title: "光电效应"}, "pgn_test", "", 0)
+	nodes := []mapNode{
+		{ID: "cat", Kind: "catalog", Title: "量子", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "光电", Position: 1},
+		{ID: "pt", ParentID: "ch", Kind: "point", Title: "光电效应", Position: 2},
+	}
+	batch, err := know.generatePracticeCards(ctx, packID, mapNode{ID: "pt", Title: "光电效应", ParentID: "ch", Kind: "point"}, "pgn_test", "", 0, nodes)
+	cards, skipped := batch.Cards, batch.FailedBatches
 	if skipped != 0 {
 		t.Fatalf("skipped = %d", skipped)
 	}
@@ -67,6 +73,9 @@ func TestPracticeGenerationUsesModelMaterialAndStoresExplanation(t *testing.T) {
 	}
 	if provider.last.NodeTitle != "光电效应" {
 		t.Fatalf("call = %+v", provider.last)
+	}
+	if provider.last.ParentTitle != "光电" {
+		t.Fatalf("parent title missing: %+v", provider.last)
 	}
 	if len(provider.last.Materials) == 0 && len(provider.last.Fragment) == 0 {
 		t.Fatalf("expected materials or fragment, call = %+v", provider.last)
@@ -120,7 +129,13 @@ func TestPracticeGenerationHonorsPackRemainingFallback(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	cards, skipped, err := know.generatePracticeCards(ctx, packID, mapNode{ID: "pt", Title: "光电效应"}, "pgn_cap", "", 2)
+	nodes := []mapNode{
+		{ID: "cat", Kind: "catalog", Title: "量子", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "光电", Position: 1},
+		{ID: "pt", ParentID: "ch", Kind: "point", Title: "光电效应", Position: 2},
+	}
+	batch, err := know.generatePracticeCards(ctx, packID, mapNode{ID: "pt", Title: "光电效应", ParentID: "ch", Kind: "point"}, "pgn_cap", "", 2, nodes)
+	cards, skipped := batch.Cards, batch.FailedBatches
 	if skipped != 0 {
 		t.Fatalf("skipped = %d", skipped)
 	}

@@ -194,22 +194,27 @@ func parseMap(text string) (MapTree, bool) {
 }
 
 func parseQuestions(text string) ([]Question, bool) {
-	out, err := parseQuestionsDetailed(text)
+	out, _, err := parseQuestionsDetailed(text)
 	return out, err == nil
 }
 
-func parseQuestionsDetailed(text string) ([]Question, error) {
+func parseQuestionsDetailed(text string) ([]Question, string, error) {
 	raw := extractJSONObject(text)
 	if raw == "" {
-		return nil, errors.New("no json object")
+		return nil, "", errors.New("no json object")
 	}
 	var probe map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(raw), &probe); err != nil {
-		return nil, fmt.Errorf("object: %w", err)
+		return nil, "", fmt.Errorf("object: %w", err)
+	}
+	skipReason := ""
+	if skipRaw, ok := probe["skip_reason"]; ok {
+		_ = json.Unmarshal(skipRaw, &skipReason)
+		skipReason = strings.TrimSpace(skipReason)
 	}
 	questionsRaw, ok := probe["questions"]
 	if !ok {
-		return nil, errors.New("missing questions")
+		return nil, skipReason, errors.New("missing questions")
 	}
 	var questions []struct {
 		Stem        string `json:"stem"`
@@ -222,7 +227,7 @@ func parseQuestionsDetailed(text string) ([]Question, error) {
 		CorrectIDs []string `json:"correct_option_ids"`
 	}
 	if err := json.Unmarshal(questionsRaw, &questions); err != nil {
-		return nil, fmt.Errorf("questions array: %w", err)
+		return nil, skipReason, fmt.Errorf("questions array: %w", err)
 	}
 	out := make([]Question, 0, len(questions))
 	for _, question := range questions {
@@ -237,7 +242,7 @@ func parseQuestionsDetailed(text string) ([]Question, error) {
 		}
 		out = append(out, item)
 	}
-	return out, nil
+	return out, skipReason, nil
 }
 func extractJSONObject(text string) string {
 	text = strings.TrimSpace(text)

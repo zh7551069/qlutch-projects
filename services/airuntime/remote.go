@@ -168,21 +168,21 @@ func (p *httpProvider) completeS02(ctx context.Context, req ProviderRequest) (Pr
 		if err != nil {
 			return ProviderResponse{}, err
 		}
-		questions, qErr := parseQuestionsDetailed(text)
+		questions, skipReason, qErr := parseQuestionsDetailed(text)
 		if qErr != nil {
 			return ProviderResponse{}, withProviderDetail(errParse, "questions unusable: "+qErr.Error()+"; "+clipDetailEnds(text))
 		}
-		return ProviderResponse{Tokens: asrTokens + tokens, Questions: questions}, nil
+		return ProviderResponse{Tokens: asrTokens + tokens, Questions: questions, SkipReason: skipReason, RawText: clipDetailEnds(text)}, nil
 	}
 	text, tokens, err := p.completeChat(ctx, models, messages)
 	if err != nil {
 		return ProviderResponse{}, err
 	}
-	questions, qErr := parseQuestionsDetailed(text)
+	questions, skipReason, qErr := parseQuestionsDetailed(text)
 	if qErr != nil {
 		return ProviderResponse{}, withProviderDetail(errParse, "questions unusable: "+qErr.Error()+"; "+clipDetailEnds(text))
 	}
-	return ProviderResponse{Tokens: tokens, Questions: questions}, nil
+	return ProviderResponse{Tokens: tokens, Questions: questions, SkipReason: skipReason, RawText: clipDetailEnds(text)}, nil
 }
 
 func (p *httpProvider) completeS02Materials(ctx context.Context, req ProviderRequest) (ProviderResponse, error) {
@@ -246,27 +246,35 @@ func (p *httpProvider) completeS02Materials(ctx context.Context, req ProviderReq
 		if err != nil {
 			return ProviderResponse{}, err
 		}
-		questions, qErr := parseQuestionsDetailed(text)
+		questions, skipReason, qErr := parseQuestionsDetailed(text)
 		if qErr != nil {
 			return ProviderResponse{}, withProviderDetail(errParse, "questions unusable: "+qErr.Error()+"; "+clipDetailEnds(text))
 		}
-		return ProviderResponse{Tokens: tokens + chatTokens, Questions: questions}, nil
+		return ProviderResponse{Tokens: tokens + chatTokens, Questions: questions, SkipReason: skipReason, RawText: clipDetailEnds(text)}, nil
 	}
 	text, chatTokens, err := p.completeChat(ctx, p.text, questionMessages(req.TemplateVersion, req.QuestionLimit, req.LearningMode, user))
 	if err != nil {
 		return ProviderResponse{}, err
 	}
-	questions, qErr := parseQuestionsDetailed(text)
+	questions, skipReason, qErr := parseQuestionsDetailed(text)
 	if qErr != nil {
 		return ProviderResponse{}, withProviderDetail(errParse, "questions unusable: "+qErr.Error()+"; "+clipDetailEnds(text))
 	}
-	return ProviderResponse{Tokens: tokens + chatTokens, Questions: questions}, nil
+	return ProviderResponse{Tokens: tokens + chatTokens, Questions: questions, SkipReason: skipReason, RawText: clipDetailEnds(text)}, nil
 }
 
 func s02UserText(req ProviderRequest) string {
 	var b strings.Builder
 	b.WriteString("知识点：")
 	b.WriteString(req.NodeTitle)
+	if strings.TrimSpace(req.ParentTitle) != "" {
+		b.WriteString("\n上级节点：")
+		b.WriteString(strings.TrimSpace(req.ParentTitle))
+	}
+	if len(req.SiblingTitles) > 0 {
+		b.WriteString("\n兄弟节点：")
+		b.WriteString(strings.Join(req.SiblingTitles, "、"))
+	}
 	if req.QuestionLimit > 0 {
 		b.WriteString("\n整包剩余上限：")
 		b.WriteString(strconv.Itoa(req.QuestionLimit))

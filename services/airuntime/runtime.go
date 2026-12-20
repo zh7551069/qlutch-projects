@@ -81,15 +81,19 @@ type LedgerEntry struct {
 	FragmentMedia   []string
 	Media           string
 	NodeTitle       string
+	ParentTitle     string
+	SiblingTitles   []string
 	QuestionLimit   int
 	LearningMode    string
 }
 
 // CallResult is the provider result for one fragment or one node.
 type CallResult struct {
-	Tokens    int
-	Map       MapTree
-	Questions []Question
+	Tokens     int
+	Map        MapTree
+	Questions  []Question
+	SkipReason string
+	RawText    string
 }
 
 // MapTree is a catalog → chapter → point map. Titles only.
@@ -143,16 +147,20 @@ type ProviderRequest struct {
 	Fragment        []byte
 	Materials       []S02Material
 	NodeTitle       string
+	ParentTitle     string
+	SiblingTitles   []string
 	QuestionLimit   int
 	LearningMode    string
 }
 
 // ProviderResponse is the provider output for that one call.
 type ProviderResponse struct {
-	Tokens    int
-	Map       MapTree
-	Questions []Question
-	Text      string
+	Tokens     int
+	Map        MapTree
+	Questions  []Question
+	Text       string
+	SkipReason string
+	RawText    string
 }
 
 // Provider is the adapter slot. The production process does not install a
@@ -252,6 +260,8 @@ func (r *Runtime) Call(ctx context.Context, entry LedgerEntry) (CallResult, erro
 		TemplateVersion: entry.TemplateVersion,
 		Media:           entry.Media,
 		NodeTitle:       entry.NodeTitle,
+		ParentTitle:     entry.ParentTitle,
+		SiblingTitles:   append([]string(nil), entry.SiblingTitles...),
 		QuestionLimit:   entry.QuestionLimit,
 		LearningMode:    entry.LearningMode,
 	}
@@ -282,7 +292,7 @@ func (r *Runtime) Call(ctx context.Context, entry LedgerEntry) (CallResult, erro
 		if err != nil {
 			return CallResult{}, err
 		}
-		return CallResult{Tokens: res.Tokens, Questions: res.Questions}, nil
+		return CallResult{Tokens: res.Tokens, Questions: res.Questions, SkipReason: res.SkipReason, RawText: res.RawText}, nil
 	}
 	if len(entry.Fragments) != 1 {
 		return CallResult{}, ErrFragmentBoundary
