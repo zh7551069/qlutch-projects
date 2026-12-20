@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -139,7 +142,9 @@ internal fun PackHomePage(
     var officialRows by remember { mutableStateOf(cachedPacks?.officialRows ?: emptyList<DemoDeck>()) }
     var filters by remember { mutableStateOf(cachedPacks?.filters) }
     // 仅首次加载（无缓存）时页签下的内容区用骨架占位。
-    var initialLoading by remember { mutableStateOf(cachedPacks == null) }
+    var initialLoading by remember(accessToken) { mutableStateOf(cachedPacks == null) }
+    // 只有成功读到「我的知识包」目录（或进程内已有成功缓存）后，空列表才算空状态。
+    var mineReady by remember(accessToken) { mutableStateOf(cachedPacks != null) }
     var writeKey by rememberSaveable { mutableStateOf("") }
     val remote = remember { ShellRemote() }
     val scope = rememberCoroutineScope()
@@ -161,8 +166,10 @@ internal fun PackHomePage(
             val progressLoad = withContext(Dispatchers.IO) { remote.studyProgress(accessToken) }
             val progressByPack = if (progressLoad.ok) progressLoad.value.orEmpty() else emptyMap()
             val filterLoad = withContext(Dispatchers.IO) { remote.filters(accessToken) }
-            if (loaded.first.ok) mine = loaded.first.value.orEmpty().map { deckOf(it, progressByPack) }
-            else relayFailure(loaded.first.code, loaded.first.message, onAuthExpired) { flash(it)}
+            if (loaded.first.ok) {
+                mine = loaded.first.value.orEmpty().map { deckOf(it, progressByPack) }
+                mineReady = true
+            } else relayFailure(loaded.first.code, loaded.first.message, onAuthExpired) { flash(it)}
             if (loaded.second.ok) publicRows = loaded.second.value.orEmpty().map { deckOf(it, progressByPack) }
             else relayFailure(loaded.second.code, loaded.second.message, onAuthExpired) { flash(it)}
             if (loaded.third.ok) officialRows = loaded.third.value.orEmpty().map { deckOf(it, progressByPack) }
@@ -170,7 +177,7 @@ internal fun PackHomePage(
             if (filterLoad.ok) filters = filterLoad.value
             else if (filterLoad.code == "AUTH_EXPIRED") onAuthExpired(filterLoad.message.ifBlank { "登录已失效" })
             // 只缓存默认筛选（无筛选）下的列表：切 tab 回来筛选条件会重置为默认，避免先闪出筛选后的旧列表。
-            if (levelId.isEmpty() && subjectId.isEmpty() && schoolId.isEmpty()) {
+            if (loaded.first.ok && levelId.isEmpty() && subjectId.isEmpty() && schoolId.isEmpty()) {
                 ShellCache.storePacks(accessToken, PackCache(mine, publicRows, officialRows, filters))
             }
             initialLoading = false
@@ -238,7 +245,12 @@ internal fun PackHomePage(
             } else if (tab == PackTab.Mine) {
                 val scale = tabScale(LocalConfiguration.current.screenWidthDp.toFloat())
                 val shown = mine.filter { query.isBlank() || overlay != PackOverlay.Search || it.title.contains(query, ignoreCase = true) }
-                shown.forEach { deck ->
+                if (PackHomeEmptyRules.visible(initialLoading, mineReady, mine.size, tab == PackTab.Mine)) {
+                    val configuration = LocalConfiguration.current
+                    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                    val remain = (configuration.screenHeightDp.dp - statusTop - 56.dp - 44.dp - dock).coerceAtLeast(280.dp)
+                    PackMineEmptyState(scale = scale, minHeight = remain)
+                } else shown.forEach { deck ->
                     MyPackCard(
                         title = deck.title,
                         pointsLabel = deck.points,

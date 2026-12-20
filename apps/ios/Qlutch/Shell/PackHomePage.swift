@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 private enum ShellPackTab { case mine, publicTab }
 private enum PackOverlay { case none, search, menu, edit, share, move, copyPack, archive, plus, level, subject, school }
@@ -32,6 +33,7 @@ private let packPlusRows = [
 /// Knowledge pack home frames 01–12 and 14. Does not POST packs or read home knowledge_packs.
 struct PackHomePage: View {
     @Environment(\.tabContentWidth) private var tabContentWidth
+    @Environment(\.tabSafeBottom) private var tabSafeBottom
     var accessToken: String = ""
     var onLive: () -> Void
     var onOpenPack: (String) -> Void
@@ -47,6 +49,7 @@ struct PackHomePage: View {
         _officialRows = State(initialValue: cached?.officialRows ?? [])
         _filters = State(initialValue: cached?.filters)
         _initialLoading = State(initialValue: cached == nil)
+        _mineReady = State(initialValue: cached != nil)
     }
 
     @State private var tab = ShellPackTab.mine
@@ -70,6 +73,8 @@ struct PackHomePage: View {
     @State private var streak = 0
     // 仅首次加载（无缓存）时页签下的内容区用骨架占位。
     @State private var initialLoading = true
+    // 只有成功读到「我的知识包」目录（或进程内已有成功缓存）后，空列表才算空状态。
+    @State private var mineReady = false
     @State private var loadedMine: [DemoDeck] = []
     @State private var publicRows: [DemoDeck] = []
     @State private var officialRows: [DemoDeck] = []
@@ -92,7 +97,13 @@ struct PackHomePage: View {
                         PackHomeSkeleton(mineTab: tab == .mine)
                     } else if tab == .mine {
                         let shown = loadedMine.filter { query.isEmpty || overlay != .search || $0.title.localizedCaseInsensitiveContains(query) }
-                        ForEach(shown) { deck in minePackRow(deck) }
+                        if PackHomeEmptyRules.visible(initialLoading: initialLoading, mineReady: mineReady, mineCount: loadedMine.count, mineTab: tab == .mine) {
+                            let dock = TabBarMetrics.px(TabBarMetrics.frameHeight, tabContentWidth) + tabSafeBottom
+                            let remain = max(280, UIScreen.main.bounds.height - 56 - 44 - dock)
+                            PackMineEmptyState(scale: PublicScale.of(tabContentWidth), minHeight: remain)
+                        } else {
+                            ForEach(shown) { deck in minePackRow(deck) }
+                        }
                     } else {
                         publicBody
                     }
@@ -113,6 +124,15 @@ struct PackHomePage: View {
         }
         .task(id: "\(accessToken)|\(levelId)|\(subjectId)|\(schoolId)") { await reload() }
         .task(id: accessToken) { streak = SavedStreak.read(accessToken: accessToken) }
+        .onChange(of: accessToken) { _, token in
+            let cached = ShellCache.shared.packs(for: token)
+            mineReady = cached != nil
+            loadedMine = cached?.mine ?? []
+            publicRows = cached?.publicRows ?? []
+            officialRows = cached?.officialRows ?? []
+            filters = cached?.filters
+            initialLoading = cached == nil
+        }
     }
 
     private func pending() { raise(ShellCopy.notStarted)}
@@ -129,12 +149,15 @@ struct PackHomePage: View {
         let progressLoad = await ShellRemote.studyProgress(bearer: accessToken)
         let progressByPack = progressLoad.ok ? (progressLoad.value ?? [:]) : [:]
         let filterLoad = await ShellRemote.filters(bearer: accessToken)
-        if mine.ok { loadedMine = (mine.value ?? []).map { deckOf($0, progressByPack: progressByPack) } } else { raise(mine.message)}
+        if mine.ok {
+            loadedMine = (mine.value ?? []).map { deckOf($0, progressByPack: progressByPack) }
+            mineReady = true
+        } else { raise(mine.message)}
         if publicList.ok { publicRows = (publicList.value ?? []).map { deckOf($0, progressByPack: progressByPack) } } else { raise(publicList.message)}
         if official.ok { officialRows = (official.value ?? []).map { deckOf($0, progressByPack: progressByPack) } } else { raise(official.message)}
         if filterLoad.ok { filters = filterLoad.value }
         // 只缓存默认筛选（无筛选）下的列表：切 tab 回来筛选条件会重置为默认，避免先闪出筛选后的旧列表。
-        if levelId.isEmpty && subjectId.isEmpty && schoolId.isEmpty {
+        if mine.ok && levelId.isEmpty && subjectId.isEmpty && schoolId.isEmpty {
             ShellCache.shared.storePacks(accessToken, PackCache(mine: loadedMine, publicRows: publicRows, officialRows: officialRows, filters: filters))
         }
         initialLoading = false
