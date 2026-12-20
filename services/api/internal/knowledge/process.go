@@ -479,12 +479,184 @@ func readMaterialBody(ctx context.Context, blobs Blobs, m material) ([]byte, boo
 
 func mergeLearningMaps(a, b airuntime.MapTree) airuntime.MapTree {
 	if len(a.Catalogs) == 0 {
-		return b
+		return normalizeMergedMap(b)
 	}
 	if len(b.Catalogs) == 0 {
-		return a
+		return normalizeMergedMap(a)
 	}
 	out := a
 	out.Catalogs = append(append([]airuntime.Catalog{}, a.Catalogs...), b.Catalogs...)
+	return normalizeMergedMap(out)
+}
+
+// normalizeMergedMap merges same-titled catalogs/chapters, drops duplicate point
+// titles, and folds short diagram box labels into a parent point in the same
+// chapter so architecture-diagram tags do not become separate practice targets.
+// Folded labels are not stored as their own points; pack materials still reach
+// the surviving parent point during practice generation.
+func normalizeMergedMap(tree airuntime.MapTree) airuntime.MapTree {
+	type chapterAcc struct {
+		title  string
+		points []string
+	}
+	type catalogAcc struct {
+		title    string
+		chapters []chapterAcc
+	}
+	var catalogs []catalogAcc
+	catalogIndex := map[string]int{}
+	for _, catalog := range tree.Catalogs {
+		ct := strings.TrimSpace(catalog.Title)
+		if ct == "" {
+			continue
+		}
+		ci, ok := catalogIndex[ct]
+		if !ok {
+			ci = len(catalogs)
+			catalogIndex[ct] = ci
+			catalogs = append(catalogs, catalogAcc{title: ct})
+		}
+		chapterIndex := map[string]int{}
+		for i, ch := range catalogs[ci].chapters {
+			chapterIndex[ch.title] = i
+		}
+		for _, chapter := range catalog.Chapters {
+			ht := strings.TrimSpace(chapter.Title)
+			if ht == "" {
+				continue
+			}
+			hi, ok := chapterIndex[ht]
+			if !ok {
+				hi = len(catalogs[ci].chapters)
+				chapterIndex[ht] = hi
+				catalogs[ci].chapters = append(catalogs[ci].chapters, chapterAcc{title: ht})
+			}
+			seenPoint := map[string]bool{}
+			for _, p := range catalogs[ci].chapters[hi].points {
+				seenPoint[normalizePointTitle(p)] = true
+			}
+			for _, point := range chapter.Points {
+				pt := strings.TrimSpace(point.Title)
+				key := normalizePointTitle(pt)
+				if pt == "" || key == "" || seenPoint[key] {
+					continue
+				}
+				seenPoint[key] = true
+				catalogs[ci].chapters[hi].points = append(catalogs[ci].chapters[hi].points, pt)
+			}
+		}
+	}
+	seenGlobal := map[string]bool{}
+	out := airuntime.MapTree{}
+	for _, catalog := range catalogs {
+		c := airuntime.Catalog{Title: catalog.title}
+		for _, chapter := range catalog.chapters {
+			points := foldBoxLabelPoints(chapter.title, chapter.points)
+			kept := make([]airuntime.Point, 0, len(points))
+			for _, title := range points {
+				key := normalizePointTitle(title)
+				if key == "" || seenGlobal[key] {
+					continue
+				}
+				seenGlobal[key] = true
+				kept = append(kept, airuntime.Point{Title: title})
+			}
+			if len(kept) == 0 {
+				continue
+			}
+			c.Chapters = append(c.Chapters, airuntime.Chapter{Title: chapter.title, Points: kept})
+		}
+		if len(c.Chapters) > 0 {
+			out.Catalogs = append(out.Catalogs, c)
+		}
+	}
 	return out
+}
+
+func normalizePointTitle(title string) string {
+	return strings.ToLower(strings.Join(strings.Fields(strings.TrimSpace(title)), " "))
+}
+
+func foldBoxLabelPoints(chapterTitle string, points []string) []string {
+	if len(points) <= 1 {
+		return points
+	}
+	longest := 0
+	for _, title := range points {
+		n := utf8.RuneCountInString(title)
+		if n > longest {
+			longest = n
+		}
+	}
+	keep := make([]string, 0, len(points))
+	folded := false
+	for _, title := range points {
+		if shouldFoldBoxLabel(chapterTitle, title, points, longest) {
+			folded = true
+			continue
+		}
+		keep = append(keep, title)
+	}
+	if len(keep) > 0 {
+		return keep
+	}
+	if folded {
+		parent := strings.TrimSpace(chapterTitle)
+		if parent != "" {
+			return []string{parent}
+		}
+	}
+	return points
+}
+
+func shouldFoldBoxLabel(chapterTitle, title string, siblings []string, longestSibling int) bool {
+	title = strings.TrimSpace(title)
+	n := utf8.RuneCountInString(title)
+	if n == 0 || n > 12 {
+		return false
+	}
+	if strings.ContainsAny(title, "。；;！!？?，,") {
+		return false
+	}
+	// Only fold short labels when the chapter has a longer substantive point.
+	if longestSibling <= n {
+		return false
+	}
+	normChapter := normalizePointTitle(chapterTitle)
+	normTitle := normalizePointTitle(title)
+	if normTitle != "" && strings.Contains(normChapter, normTitle) && normChapter != normTitle {
+		return true
+	}
+	for _, sibling := range siblings {
+		sib := strings.TrimSpace(sibling)
+		if sib == "" || normalizePointTitle(sib) == normTitle {
+			continue
+		}
+		if utf8.RuneCountInString(sib) <= n {
+			continue
+		}
+		if strings.Contains(normalizePointTitle(sib), normTitle) {
+			return true
+		}
+	}
+	// Short mostly-ASCII diagram tags (LLM, DB, OSS, redis) beside a longer module point.
+	if n <= 8 && isMostlyASCIIWord(title) && longestSibling >= 10 {
+		return true
+	}
+	return false
+}
+
+func isMostlyASCIIWord(title string) bool {
+	letters := 0
+	for _, r := range title {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
+			letters++
+			continue
+		}
+		if r == ' ' {
+			continue
+		}
+		return false
+	}
+	return letters > 0
 }

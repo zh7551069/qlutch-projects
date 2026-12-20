@@ -70,13 +70,15 @@ var ErrUsage = errors.New("用量场景不正确")
 
 // LedgerEntry is one model call. SceneCode is required.
 // Fragments holds exactly one piece for S01. S02 may carry one material excerpt
-// for the named node. The entry is not a place to store a prompt or a textbook.
+// for the named node, or several practice materials when FragmentMedia aligns
+// with Fragments. The entry is not a place to store a prompt or a textbook.
 type LedgerEntry struct {
 	SceneCode       string
 	Subclass        string
 	Tier            string
 	TemplateVersion string
 	Fragments       [][]byte
+	FragmentMedia   []string
 	Media           string
 	NodeTitle       string
 	QuestionLimit   int
@@ -130,7 +132,8 @@ type QuestionOption struct {
 }
 
 // ProviderRequest is one provider call. It carries one fragment, and S02 also
-// carries the node title for that call.
+// carries the node title for that call. Practice generation may set Materials
+// so one knowledge point receives every relevant excerpt/image together.
 type ProviderRequest struct {
 	SceneCode       string
 	Subclass        string
@@ -138,6 +141,7 @@ type ProviderRequest struct {
 	TemplateVersion string
 	Media           string
 	Fragment        []byte
+	Materials       []S02Material
 	NodeTitle       string
 	QuestionLimit   int
 	LearningMode    string
@@ -226,7 +230,7 @@ func (r *Runtime) Status() string {
 }
 
 // Call is the only model entry. S01 sends exactly one fragment.
-// S02 sends a node title and at most one material excerpt. No cache or price is applied here.
+// S02 sends a node title with one material excerpt, or practice materials listed with FragmentMedia. No cache or price is applied here.
 func (r *Runtime) Call(ctx context.Context, entry LedgerEntry) (CallResult, error) {
 	if err := ctx.Err(); err != nil {
 		return CallResult{}, err
@@ -252,10 +256,26 @@ func (r *Runtime) Call(ctx context.Context, entry LedgerEntry) (CallResult, erro
 		LearningMode:    entry.LearningMode,
 	}
 	if entry.SceneCode == SceneS02 {
-		if entry.NodeTitle == "" || len(entry.Fragments) > 1 {
+		if entry.NodeTitle == "" {
 			return CallResult{}, ErrFragmentBoundary
 		}
-		if len(entry.Fragments) == 1 {
+		if len(entry.FragmentMedia) > 0 {
+			if len(entry.FragmentMedia) != len(entry.Fragments) || len(entry.Fragments) == 0 {
+				return CallResult{}, ErrFragmentBoundary
+			}
+			req.Materials = make([]S02Material, 0, len(entry.Fragments))
+			for i, body := range entry.Fragments {
+				req.Materials = append(req.Materials, S02Material{
+					ContentType: entry.FragmentMedia[i],
+					Body:        append([]byte(nil), body...),
+				})
+			}
+			if req.Media == "" {
+				req.Media = entry.FragmentMedia[0]
+			}
+		} else if len(entry.Fragments) > 1 {
+			return CallResult{}, ErrFragmentBoundary
+		} else if len(entry.Fragments) == 1 {
 			req.Fragment = append([]byte(nil), entry.Fragments[0]...)
 		}
 		res, err := provider.Complete(ctx, req)

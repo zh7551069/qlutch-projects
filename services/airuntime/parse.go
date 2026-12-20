@@ -3,6 +3,8 @@ package airuntime
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"strings"
 )
 
@@ -192,17 +194,22 @@ func parseMap(text string) (MapTree, bool) {
 }
 
 func parseQuestions(text string) ([]Question, bool) {
+	out, err := parseQuestionsDetailed(text)
+	return out, err == nil
+}
+
+func parseQuestionsDetailed(text string) ([]Question, error) {
 	raw := extractJSONObject(text)
 	if raw == "" {
-		return nil, false
+		return nil, errors.New("no json object")
 	}
 	var probe map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(raw), &probe); err != nil {
-		return nil, false
+		return nil, fmt.Errorf("object: %w", err)
 	}
 	questionsRaw, ok := probe["questions"]
 	if !ok {
-		return nil, false
+		return nil, errors.New("missing questions")
 	}
 	var questions []struct {
 		Stem        string `json:"stem"`
@@ -215,7 +222,7 @@ func parseQuestions(text string) ([]Question, bool) {
 		CorrectIDs []string `json:"correct_option_ids"`
 	}
 	if err := json.Unmarshal(questionsRaw, &questions); err != nil {
-		return nil, false
+		return nil, fmt.Errorf("questions array: %w", err)
 	}
 	out := make([]Question, 0, len(questions))
 	for _, question := range questions {
@@ -230,9 +237,8 @@ func parseQuestions(text string) ([]Question, bool) {
 		}
 		out = append(out, item)
 	}
-	return out, true
+	return out, nil
 }
-
 func extractJSONObject(text string) string {
 	text = strings.TrimSpace(text)
 	if strings.HasPrefix(text, "```") {

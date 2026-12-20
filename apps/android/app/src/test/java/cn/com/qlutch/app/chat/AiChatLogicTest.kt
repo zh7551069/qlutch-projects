@@ -16,10 +16,11 @@ class AiChatLogicTest {
 
     @Test
     fun parseProgress() {
-        val (count, latest, complete) = AiChatLogic.parseProgress("cards=8|latest=辅助编程的主要形态和主导者是什么？")
-        assertEquals(8, count)
-        assertEquals("辅助编程的主要形态和主导者是什么？", latest)
-        assertFalse(complete)
+        val progress = AiChatLogic.parseProgress("cards=8|latest=辅助编程的主要形态和主导者是什么？")
+        assertEquals(8, progress.cards)
+        assertEquals(0, progress.failed)
+        assertEquals("辅助编程的主要形态和主导者是什么？", progress.latest)
+        assertFalse(progress.complete)
         assertTrue(AiChatLogic.isCardsComplete("cards=8|latest=题A|complete=1"))
     }
 
@@ -224,5 +225,14 @@ class AiChatLogicTest {
         assertFalse(AiChatLogic.shouldMarkFirstPackDone(fromFlow = false, savedSuccessfully = false))
         assertFalse(AiChatLogic.backGoesHome(fromFlow = false, savedSuccessfully = true))
         assertFalse(AiChatLogic.deleteGoesHome(fromFlow = false))
+    }
+
+    @Test
+    fun parseProgress_readsFailedCount() {
+        val progress = AiChatLogic.parseProgress("cards=10|failed=2|latest=题干")
+        assertEquals(10, progress.cards)
+        assertEquals(2, progress.failed)
+        assertEquals("题干", progress.latest)
+        assertEquals("已生成10张卡，失败2张", AiChatLogic.progressLabel(10, 2))
     }
 }

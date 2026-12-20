@@ -42,6 +42,7 @@ struct AiChatState {
     var importMapReady: Bool = false
     var firstMaterialId: String = ""
     var generatedCount: Int = 0
+    var failedCount: Int = 0
     var latestCardTitle: String = ""
     var bubbles: [AiChatBubble] = []
     var composerThinking: Bool = false
@@ -114,22 +115,39 @@ enum AiChatLogic {
         }
     }
 
-    static func parseProgress(_ message: String?) -> (Int, String, Bool) {
-        guard let message, !message.isEmpty else { return (0, "", false) }
+    struct Progress {
+        let cards: Int
+        let failed: Int
+        let latest: String
+        let complete: Bool
+    }
+
+    static func parseProgress(_ message: String?) -> Progress {
+        guard let message, !message.isEmpty else { return Progress(cards: 0, failed: 0, latest: "", complete: false) }
         var count = 0
+        var failed = 0
         var latest = ""
         var complete = false
         for part in message.split(separator: "|") {
             let p = String(part)
             if p.hasPrefix("cards=") {
                 count = Int(p.replacingOccurrences(of: "cards=", with: "")) ?? 0
+            } else if p.hasPrefix("failed=") {
+                failed = Int(p.replacingOccurrences(of: "failed=", with: "")) ?? 0
             } else if p.hasPrefix("latest=") {
                 latest = p.replacingOccurrences(of: "latest=", with: "")
             } else if p == "complete=1" {
                 complete = true
             }
         }
-        return (count, latest, complete)
+        return Progress(cards: count, failed: failed, latest: latest, complete: complete)
+    }
+
+    static func progressLabel(cards: Int, failed: Int) -> String {
+        if failed > 0 {
+            return "已生成" + String(cards) + "张卡，失败" + String(failed) + "张"
+        }
+        return "已生成 " + String(cards) + " 张题卡"
     }
 
     static func afterFirstThought(_ state: AiChatState, packName: String, packId: String = "", firstMaterialId: String = "") -> AiChatState {
@@ -165,19 +183,21 @@ enum AiChatLogic {
         next.packId = packId
         if !firstMaterialId.isEmpty { next.firstMaterialId = firstMaterialId }
         next.generatedCount = 0
+        next.failedCount = 0
         next.latestCardTitle = ""
         return withGenerationEntry(withLandingEntry(next))
     }
 
     static func onProgress(_ state: AiChatState, message: String?) -> AiChatState {
-        let (count, latest, _) = parseProgress(message)
+        let progress = parseProgress(message)
         var next = state
-        next.generatedCount = count
-        next.latestCardTitle = latest
+        next.generatedCount = progress.cards
+        next.failedCount = progress.failed
+        next.latestCardTitle = progress.latest
         return next
     }
 
-    static func isCardsComplete(_ message: String?) -> Bool { parseProgress(message).2 }
+    static func isCardsComplete(_ message: String?) -> Bool { parseProgress(message).complete }
 
     static func isImportMapReady(mapReady: Bool, status: String?) -> Bool {
         mapReady || status == "map_ready"
@@ -224,6 +244,7 @@ enum AiChatLogic {
         if !next.importMapReady { next.jobId = "" }
         next.practiceJobId = ""
         next.generatedCount = 0
+        next.failedCount = 0
         next.latestCardTitle = ""
         if canRetryExistingJob(next) {
             next.phase = .generatingCards

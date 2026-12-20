@@ -602,7 +602,7 @@ internal fun AiChatScreen(
                                 .padding(horizontal = 14.dp, vertical = 18.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text("已生成 " + state.generatedCount + " 张题卡", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(AiChatLogic.progressLabel(state.generatedCount, state.failedCount), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             if (state.latestCardTitle.isNotBlank()) {
                                 Text(state.latestCardTitle, color = Muted, fontSize = 13.sp)
                             }
@@ -1266,7 +1266,7 @@ private fun requestAiReply(message: String, packId: String): String? {
 
 private fun startPracticeGeneration(bearer: String, packId: String, targetCards: Int? = null): PracticeCardGenerationJob? {
     val body = if (targetCards != null && targetCards > 0) {
-        JSONObject().put("target_cards", targetCards).toString()
+        org.json.JSONObject().put("target_cards", targetCards).toString()
     } else {
         "{}"
     }

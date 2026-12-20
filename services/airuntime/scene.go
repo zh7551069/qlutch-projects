@@ -184,7 +184,6 @@ func (r *Runtime) RunS02(ctx context.Context, in S02Input) (S02Output, error) {
 	var tokens int
 	var questions []Question
 	for _, node := range in.Nodes {
-		material := pickMaterial(node.Title, in.Materials)
 		entry := LedgerEntry{
 			SceneCode:       SceneS02,
 			Subclass:        SubclassPrefetch,
@@ -193,10 +192,28 @@ func (r *Runtime) RunS02(ctx context.Context, in S02Input) (S02Output, error) {
 			NodeTitle:       node.Title,
 			QuestionLimit:   limit,
 			LearningMode:    in.LearningMode,
-			Media:           material.ContentType,
 		}
-		if len(material.Body) > 0 {
-			entry.Fragments = [][]byte{material.Body}
+		if in.Practice && len(in.Materials) > 0 {
+			for _, material := range in.Materials {
+				if len(material.Body) == 0 {
+					continue
+				}
+				ct := material.ContentType
+				if ct == "" {
+					ct = "text/plain"
+				}
+				entry.Fragments = append(entry.Fragments, material.Body)
+				entry.FragmentMedia = append(entry.FragmentMedia, ct)
+			}
+			if len(entry.FragmentMedia) > 0 {
+				entry.Media = entry.FragmentMedia[0]
+			}
+		} else {
+			material := pickMaterial(node.Title, in.Materials)
+			entry.Media = material.ContentType
+			if len(material.Body) > 0 {
+				entry.Fragments = [][]byte{material.Body}
+			}
 		}
 		res, callErr := r.Call(ctx, entry)
 		if callErr != nil {
