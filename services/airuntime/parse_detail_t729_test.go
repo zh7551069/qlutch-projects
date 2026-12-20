@@ -6,11 +6,11 @@ import (
 )
 
 func TestParseQuestionsDetailedReportsReason(t *testing.T) {
-	_, err := parseQuestionsDetailed(`{"questions":[`)
+	_, _, err := parseQuestionsDetailed(`{"questions":[`)
 	if err == nil {
 		t.Fatal("expected error")
 	}
-	out, err := parseQuestionsDetailed(`{"questions":[{"stem":"题干","card_type":"single_choice","options":[{"option_id":"a","text":"1"},{"option_id":"b","text":"2"},{"option_id":"c","text":"3"},{"option_id":"d","text":"4"}],"correct_option_ids":["a"]}]}`)
+	out, _, err := parseQuestionsDetailed(`{"questions":[{"stem":"题干","card_type":"single_choice","options":[{"option_id":"a","text":"1"},{"option_id":"b","text":"2"},{"option_id":"c","text":"3"},{"option_id":"d","text":"4"}],"correct_option_ids":["a"]}]}`)
 	if err != nil || len(out) != 1 || out[0].Stem != "题干" {
 		t.Fatalf("out=%+v err=%v", out, err)
 	}

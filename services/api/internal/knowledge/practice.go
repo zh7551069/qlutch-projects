@@ -373,6 +373,12 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 			packBudget = 0
 		}
 	}
+	allNodes, mapErr := s.store.MapNodes(ctx, job.PackID)
+	if mapErr != nil {
+		logPracticeGenerationFailure(job, nil, "list map nodes", mapErr)
+		s.failPracticeGeneration(job)
+		return
+	}
 	fresh := map[string]bool{}
 	failedBatches := 0
 	seenStem := map[string]bool{}
@@ -391,26 +397,19 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 		}
 		built := existing
 		if len(existing) == 0 && !(job.TargetCards > 0 && packBudget == 0) {
-			cards, batchFails, genErr := s.generatePracticeCards(ctx, job.PackID, node, job.ID, mode, packBudget)
+			batch, genErr := s.generatePracticeCards(ctx, job.PackID, node, job.ID, mode, packBudget, allNodes)
 			if genErr != nil {
 				logPracticeGenerationFailure(job, &node, "generate", genErr)
 				s.failPracticeGeneration(job)
 				return
 			}
-			if batchFails > 0 {
-				failedBatches += batchFails
-				slog.Warn("practice card batch skipped after unusable provider response",
-					"job_id", job.ID, "pack_id", job.PackID, "node_id", node.ID, "node_title", node.Title, "failed_batches", batchFails)
+			if batch.FailedBatches > 0 {
+				failedBatches += batch.FailedBatches
 			}
-			deduped := make([]practiceCard, 0, len(cards))
-			for _, card := range cards {
-				key := normalizePracticeStem(card.Stem)
-				if key == "" || seenStem[key] {
-					continue
-				}
-				seenStem[key] = true
-				deduped = append(deduped, card)
-			}
+			cards := batch.Cards
+			deduped, crossDiscards := dedupePracticeCardsAcrossPoints(cards, seenStem)
+			batch.Discards = append(batch.Discards, crossDiscards...)
+			logPracticePointBatch(job, node, batch, len(deduped))
 			built = deduped
 			if len(built) > 0 {
 				for _, card := range built {
@@ -470,6 +469,37 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 		if err == nil {
 			return
 		}
+	}
+}
+
+
+func logPracticePointBatch(job practiceGenJob, node mapNode, batch practiceBatchResult, saved int) {
+	reasons := map[string]int{}
+	for _, d := range batch.Discards {
+		reasons[d.Reason]++
+	}
+	slog.Info("practice card point batch",
+		"job_id", job.ID,
+		"pack_id", job.PackID,
+		"node_id", node.ID,
+		"node_title", node.Title,
+		"class_kind", batch.ClassKind,
+		"class_reason", batch.ClassReason,
+		"skip_reason", batch.SkipReason,
+		"raw_excerpt", batch.RawExcerpt,
+		"candidate_cards", len(batch.Cards),
+		"saved", saved,
+		"failed_batches", batch.FailedBatches,
+		"discard_invalid", reasons["invalid"],
+		"discard_too_long", reasons["too_long"],
+		"discard_same_point_dup", reasons["same_point_dup"],
+		"discard_cross_point_dup", reasons["cross_point_dup"],
+		"discard_classified_skip", reasons["classified_skip"],
+	)
+	if batch.FailedBatches > 0 {
+		slog.Warn("practice card batch skipped after unusable provider response",
+			"job_id", job.ID, "pack_id", job.PackID, "node_id", node.ID, "node_title", node.Title,
+			"failed_batches", batch.FailedBatches, "raw_excerpt", batch.RawExcerpt, "skip_reason", batch.SkipReason)
 	}
 }
 

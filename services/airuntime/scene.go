@@ -23,8 +23,10 @@ type S01Output struct {
 
 // NodeRef is a map point selected for a small prefetch. Title is not the textbook.
 type NodeRef struct {
-	ID    string
-	Title string
+	ID            string
+	Title         string
+	ParentTitle   string
+	SiblingTitles []string
 }
 
 // S02Material is one pack material excerpt or original bytes for a question call.
@@ -47,7 +49,9 @@ type S02Input struct {
 
 // S02Output is the truncated prefetch. It does not change the import job.
 type S02Output struct {
-	Questions []Question
+	Questions  []Question
+	SkipReason string
+	RawText    string
 }
 
 // RunS01 runs one S01 attempt through Call unless the same material and
@@ -183,6 +187,8 @@ func (r *Runtime) RunS02(ctx context.Context, in S02Input) (S02Output, error) {
 	}
 	var tokens int
 	var questions []Question
+	var lastSkip string
+	var lastRaw string
 	for _, node := range in.Nodes {
 		entry := LedgerEntry{
 			SceneCode:       SceneS02,
@@ -190,6 +196,8 @@ func (r *Runtime) RunS02(ctx context.Context, in S02Input) (S02Output, error) {
 			Tier:            TierLight,
 			TemplateVersion: base.TemplateVersion,
 			NodeTitle:       node.Title,
+			ParentTitle:     node.ParentTitle,
+			SiblingTitles:   append([]string(nil), node.SiblingTitles...),
 			QuestionLimit:   limit,
 			LearningMode:    in.LearningMode,
 		}
@@ -222,25 +230,31 @@ func (r *Runtime) RunS02(ctx context.Context, in S02Input) (S02Output, error) {
 			return S02Output{}, r.failAttempt(ctx, base, callErr)
 		}
 		tokens += res.Tokens
+		lastSkip = res.SkipReason
+		lastRaw = res.RawText
 		kept := 0
 		for _, question := range res.Questions {
 			if !modelDecides && kept >= limit {
 				break
 			}
-			stem := trimStem(question.Stem)
 			if in.Practice {
-				stem = trimPracticeStem(question.Stem)
+				// Keep original stem so the knowledge layer can log too_long vs invalid.
+				stem := strings.TrimSpace(question.Stem)
+				if stem == "" {
+					continue
+				}
+				item := question
+				item.NodeID = node.ID
+				item.Stem = stem
+				questions = append(questions, item)
+				kept++
+				continue
 			}
+			stem := trimStem(question.Stem)
 			if stem == "" {
 				continue
 			}
-			item := question
-			item.NodeID = node.ID
-			item.Stem = stem
-			if !in.Practice {
-				item = Question{NodeID: node.ID, Stem: stem}
-			}
-			questions = append(questions, item)
+			questions = append(questions, Question{NodeID: node.ID, Stem: stem})
 			kept++
 		}
 	}
@@ -250,7 +264,7 @@ func (r *Runtime) RunS02(ctx context.Context, in S02Input) (S02Output, error) {
 	if err := r.append(ctx, base); err != nil {
 		return S02Output{}, err
 	}
-	return S02Output{Questions: questions}, nil
+	return S02Output{Questions: questions, SkipReason: lastSkip, RawText: lastRaw}, nil
 }
 
 func (r *Runtime) s01Base(in S01Input, subclass, tier, media string, index int) Entry {
