@@ -811,8 +811,8 @@ type ChatGift struct {
 }
 
 type PracticeCardGenerationRequest struct {
-	Node_id *string `json:"node_id,omitempty"`
-	TargetCards *int64 `json:"target_cards,omitempty"`
+	Node_id      *string `json:"node_id,omitempty"`
+	Target_cards *int64  `json:"target_cards,omitempty"`
 }
 
 type PracticeCardGenerationStatus string

@@ -2687,13 +2687,13 @@ fun parseChatGiftObject(root: JSONObject): ChatGift {
 }
 
 class PracticeCardGenerationRequest(
-    val node_id: String? = null,
-    val target_cards: Long? = null,
+    val node_id: String?,
+    val target_cards: Long?
 ) {
     fun toJSON(): JSONObject {
         val out = JSONObject()
         if (node_id != null) out.put("node_id", node_id)
-        if (target_cards != null) out.put("target_cards", target_cards)
+    if (target_cards != null) out.put("target_cards", target_cards)
         return out
     }
 }

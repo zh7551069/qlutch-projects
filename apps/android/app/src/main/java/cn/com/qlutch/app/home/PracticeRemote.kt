@@ -31,7 +31,7 @@ internal object PracticeRemote {
             val call = request(
                 "POST",
                 "/v1/knowledge/packs/${encode(packId)}/practice-card-generations",
-                PracticeCardGenerationRequest(null).toJSON().toString(),
+                PracticeCardGenerationRequest(null, null).toJSON().toString(),
                 accessToken,
                 "gen-$packId",
             )
