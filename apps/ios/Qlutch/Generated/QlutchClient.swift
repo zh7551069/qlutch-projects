@@ -795,7 +795,7 @@ public struct ChatGift: Codable, Sendable {
 
 public struct PracticeCardGenerationRequest: Codable, Sendable {
     public let node_id: String?
-  public var target_cards: Int?
+    public var target_cards: Int?
 }
 
 public struct PracticeNodeCardCount: Codable, Sendable {

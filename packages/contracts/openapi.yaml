@@ -3686,7 +3686,7 @@ components:
         target_cards:
           type: integer
           minimum: 1
-          description: 整包目标题卡数上限；省略则按每个 point 默认上限生成。
+          description: 人手设置的整包出题数量上限；省略则由模型按材料尽量挖全。
     PracticeCardGenerationStatus:
       type: string
       enum: [accepted, running, succeeded, failed_retryable, failed_terminal]

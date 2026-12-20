@@ -55,7 +55,7 @@ func TestPracticeGenerationUsesModelMaterialAndStoresExplanation(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	cards, err := know.generatePracticeCards(ctx, packID, mapNode{ID: "pt", Title: "光电效应"}, "pgn_test", "", practiceQuestionLimit)
+	cards, err := know.generatePracticeCards(ctx, packID, mapNode{ID: "pt", Title: "光电效应"}, "pgn_test", "", 0, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,14 +87,64 @@ func TestSolutionPrefersStoredExplanation(t *testing.T) {
 	}
 }
 
-func TestPracticeNodeQuestionLimitRespectsBudget(t *testing.T) {
-	if practiceNodeQuestionLimit(0) != practiceQuestionLimit {
-		t.Fatalf("unlimited remaining should use per-node default")
+func TestPracticeGenerationHonorsPackRemainingFallback(t *testing.T) {
+	ctx := context.Background()
+	ident, err := identity.New(identity.Options{})
+	if err != nil {
+		t.Fatal(err)
 	}
-	if practiceNodeQuestionLimit(10) != practiceQuestionLimit {
-		t.Fatalf("large budget should still cap per node at %d", practiceQuestionLimit)
+	know, err := New(Options{Identity: ident})
+	if err != nil {
+		t.Fatal(err)
 	}
-	if practiceNodeQuestionLimit(2) != 2 {
-		t.Fatalf("small budget should shrink per-node limit")
+	provider := &practiceMultiCardProvider{}
+	rt := airuntime.New()
+	rt.SetRecorder(airuntime.NewMemoryRecorder())
+	rt.SetProvider(provider)
+	know.SetRuntime(rt)
+
+	packID, err := know.CreateOwnedPack(ctx, "usr_practice_cap")
+	if err != nil {
+		t.Fatal(err)
 	}
+	if err := know.TestingSeedMap(ctx, packID, []SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "量子", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "光电", Position: 1},
+		{ID: "pt", ParentID: "ch", Kind: "point", Title: "光电效应", Position: 2},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	cards, err := know.generatePracticeCards(ctx, packID, mapNode{ID: "pt", Title: "光电效应"}, "pgn_cap", "", 2, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cards) != 2 {
+		t.Fatalf("expected fallback trim to pack remaining 2, got %d", len(cards))
+	}
+	if provider.last.QuestionLimit != 2 {
+		t.Fatalf("model should receive remaining as 题量 hint, got %d", provider.last.QuestionLimit)
+	}
+}
+
+type practiceMultiCardProvider struct {
+	last airuntime.ProviderRequest
+}
+
+func (p *practiceMultiCardProvider) Complete(_ context.Context, req airuntime.ProviderRequest) (airuntime.ProviderResponse, error) {
+	p.last = req
+	mk := func(stem string) airuntime.Question {
+		return airuntime.Question{
+			CardType: "single_choice", Stem: stem,
+			Options: []airuntime.QuestionOption{
+				{ID: "a", Text: "粒子性"}, {ID: "b", Text: "只有波动性"}, {ID: "c", Text: "没有能量"}, {ID: "d", Text: "静止质量很大"},
+			},
+			CorrectIDs: []string{"a"}, Explanation: "材料写明光电效应体现粒子性。",
+		}
+	}
+	return airuntime.ProviderResponse{Tokens: 1, Questions: []airuntime.Question{
+		mk("光电效应说明光具有什么性质？"),
+		mk("光电效应中电子逸出依赖什么？"),
+		mk("哪一项描述了光电效应？"),
+		mk("光电效应不能说明什么？"),
+	}}, nil
 }

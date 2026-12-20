@@ -344,13 +344,29 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 	counts := make([]practiceNodeCount, 0, len(targets))
 	saved := 0
 	latest := ""
-	remaining := job.TargetCards
+	remaining := job.TargetCards // 0 => no pack-wide cap
+	pending := 0
+	for _, node := range targets {
+		existing, err := s.store.ListPracticeCards(ctx, job.PackID, node.ID)
+		if err != nil {
+			logPracticeGenerationFailure(job, &node, "list cards", err)
+			s.failPracticeGeneration(job)
+			return
+		}
+		if len(existing) == 0 {
+			pending++
+		} else {
+			saved += len(existing)
+			if remaining > 0 {
+				remaining -= len(existing)
+				if remaining < 0 {
+					remaining = 0
+				}
+			}
+		}
+	}
 	for _, node := range targets {
 		current = &node
-		if remaining == 0 && job.TargetCards > 0 {
-			counts = append(counts, practiceNodeCount{NodeID: node.ID})
-			continue
-		}
 		existing, err := s.store.ListPracticeCards(ctx, job.PackID, node.ID)
 		if err != nil {
 			logPracticeGenerationFailure(job, &node, "list cards", err)
@@ -359,8 +375,16 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 		}
 		built := existing
 		if len(existing) == 0 {
-			limit := practiceNodeQuestionLimit(remaining)
-			cards, genErr := s.generatePracticeCards(ctx, job.PackID, node, job.ID, mode, limit)
+			if job.TargetCards > 0 && remaining == 0 {
+				counts = append(counts, practiceNodeCount{NodeID: node.ID})
+				continue
+			}
+			packRemaining := remaining
+			cards, genErr := s.generatePracticeCards(ctx, job.PackID, node, job.ID, mode, packRemaining, pending)
+			pending--
+			if pending < 0 {
+				pending = 0
+			}
 			if genErr != nil {
 				logPracticeGenerationFailure(job, &node, "generate", genErr)
 				s.failPracticeGeneration(job)
@@ -391,13 +415,6 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 				continue
 			}
 		} else {
-			saved += len(existing)
-			if remaining > 0 {
-				remaining -= len(existing)
-				if remaining < 0 {
-					remaining = 0
-				}
-			}
 			latest = existing[len(existing)-1].Stem
 		}
 		counts = append(counts, practiceNodeCount{NodeID: node.ID, ExamPointCount: len(built), PracticeCardCount: len(built)})

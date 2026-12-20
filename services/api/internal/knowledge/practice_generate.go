@@ -9,24 +9,12 @@ import (
 	"github.com/zh7551069/qlutch-projects/services/airuntime"
 )
 
-const practiceQuestionLimit = 3
-
-func practiceNodeQuestionLimit(remaining int) int {
-	if remaining <= 0 {
-		return practiceQuestionLimit
-	}
-	if remaining < practiceQuestionLimit {
-		return remaining
-	}
-	return practiceQuestionLimit
-}
-
-func (s *Service) generatePracticeCards(ctx context.Context, packID string, node mapNode, jobID, learningMode string, questionLimit int) ([]practiceCard, error) {
+// generatePracticeCards asks the model for cards on one knowledge point.
+// packRemaining 0 means no pack-wide cap; the model decides from material.
+// A positive packRemaining is the leftover target_cards ceiling for this call.
+func (s *Service) generatePracticeCards(ctx context.Context, packID string, node mapNode, jobID, learningMode string, packRemaining, pendingPoints int) ([]practiceCard, error) {
 	if s.runtime == nil {
 		return nil, airuntime.ErrProviderNotConfigured
-	}
-	if questionLimit <= 0 {
-		return nil, nil
 	}
 	materials, err := s.practiceMaterials(ctx, packID)
 	if err != nil {
@@ -35,11 +23,28 @@ func (s *Service) generatePracticeCards(ctx context.Context, packID string, node
 	if len(materials) == 0 {
 		return nil, errNotFound
 	}
+	questionLimit := 0
+	if packRemaining > 0 {
+		questionLimit = packRemaining
+		if pendingPoints > 1 {
+			fair := packRemaining / pendingPoints
+			if fair < 1 {
+				fair = 1
+			}
+			if fair < questionLimit {
+				questionLimit = fair
+			}
+		}
+	}
 	batches := practiceMaterialBatches(materials)
-	cards := make([]practiceCard, 0, questionLimit)
+	var cards []practiceCard
 	for batchIndex, batch := range batches {
-		if len(cards) >= questionLimit {
+		if questionLimit > 0 && len(cards) >= questionLimit {
 			break
+		}
+		limit := questionLimit
+		if limit > 0 {
+			limit = questionLimit - len(cards)
 		}
 		out, runErr := s.runtime.RunS02(ctx, airuntime.S02Input{
 			Nodes:         []airuntime.NodeRef{{ID: node.ID, Title: node.Title}},
@@ -48,7 +53,7 @@ func (s *Service) generatePracticeCards(ctx context.Context, packID string, node
 			LearningMode:  learningMode,
 			Materials:     []airuntime.S02Material{batch},
 			Practice:      true,
-			QuestionLimit: questionLimit - len(cards),
+			QuestionLimit: limit,
 		})
 		if runErr != nil {
 			return nil, fmt.Errorf("batch %d %s: %w", batchIndex, batch.ContentType, runErr)
@@ -59,7 +64,7 @@ func (s *Service) generatePracticeCards(ctx context.Context, packID string, node
 				continue
 			}
 			cards = append(cards, card)
-			if len(cards) >= questionLimit {
+			if questionLimit > 0 && len(cards) >= questionLimit {
 				break
 			}
 		}
