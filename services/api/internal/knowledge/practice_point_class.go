@@ -1,7 +1,6 @@
 package knowledge
 
 import (
-	"path/filepath"
 	"strings"
 )
 
@@ -38,19 +37,55 @@ func classifyPracticePoint(title string) practicePointClass {
 	return practicePointClass{Kind: "eligible", Hint: hint}
 }
 
-func looksLikeFilenameTitle(title, lower string) bool {
-	if strings.ContainsAny(title, "/\\") {
-		return true
-	}
-	exts := []string{".md", ".pdf", ".docx", ".doc", ".pptx", ".ppt", ".txt", ".xlsx", ".csv"}
-	for _, ext := range exts {
-		if strings.HasSuffix(lower, ext) {
+var practiceFilenameExts = []string{".md", ".pdf", ".docx", ".doc", ".pptx", ".ppt", ".txt", ".xlsx", ".csv",
+	".png", ".jpg", ".jpeg", ".json", ".zip", ".mp3", ".mp4", ".wav", ".html"}
+
+func hasPracticeFilenameExt(s string) bool {
+	s = strings.ToLower(strings.TrimSpace(s))
+	for _, ext := range practiceFilenameExts {
+		if strings.HasSuffix(s, ext) && len(s) > len(ext) {
 			return true
 		}
 	}
-	base := filepath.Base(strings.ReplaceAll(title, "\\", "/"))
-	for _, ext := range exts {
-		if strings.HasSuffix(strings.ToLower(base), ext) {
+	return false
+}
+
+// looksLikeFilenameTitle skips only titles that look like a file name or a path.
+// A slash used to join parallel terms ("Skill / MCP / CLI", "gateway / governance",
+// "TCP/IP", "I/O") is not a path, so those titles stay eligible.
+func looksLikeFilenameTitle(title, lower string) bool {
+	if hasPracticeFilenameExt(lower) {
+		return true
+	}
+	normalized := strings.ReplaceAll(title, "\\", "/")
+	if !strings.Contains(normalized, "/") {
+		return false
+	}
+	// Explicit path prefixes: /abs, ./rel, ../rel, ~/home, C:/drive.
+	if strings.HasPrefix(normalized, "/") || strings.HasPrefix(normalized, "./") ||
+		strings.HasPrefix(normalized, "../") || strings.HasPrefix(normalized, "~/") {
+		return true
+	}
+	if len(normalized) >= 3 && normalized[1] == ':' && normalized[2] == '/' &&
+		((normalized[0] >= 'a' && normalized[0] <= 'z') || (normalized[0] >= 'A' && normalized[0] <= 'Z')) {
+		return true
+	}
+	// A backslash between two non-space parts is a Windows path separator.
+	if strings.Contains(title, "\\") {
+		parts := strings.Split(title, "\\")
+		ok := true
+		for _, part := range parts {
+			if part == "" || strings.ContainsAny(part, " 	") {
+				ok = false
+			}
+		}
+		if ok && len(parts) >= 2 {
+			return true
+		}
+	}
+	// Any path segment that is itself a file name.
+	for _, part := range strings.Split(normalized, "/") {
+		if hasPracticeFilenameExt(part) {
 			return true
 		}
 	}

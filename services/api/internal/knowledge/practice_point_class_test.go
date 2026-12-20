@@ -18,6 +18,13 @@ func TestClassifyPracticePoint(t *testing.T) {
 		{"shell, readfile, web-search, code interpreter", "eligible"},
 		{"上下文投毒", "eligible"},
 		{"面向普通员工", "eligible"},
+		{"Skill / MCP / CLI", "eligible"},
+		{"gateway / governance", "eligible"},
+		{"TCP/IP", "eligible"},
+		{"I/O", "eligible"},
+		{"docs/uploads/guide.pdf", "skip_filename"},
+		{"./notes/readme", "skip_filename"},
+		{"C:\\docs\\a", "skip_filename"},
 	}
 	for _, tc := range cases {
 		got := classifyPracticePoint(tc.title)

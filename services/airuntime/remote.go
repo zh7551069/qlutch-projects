@@ -163,7 +163,7 @@ func (p *httpProvider) completeS02(ctx context.Context, req ProviderRequest) (Pr
 		if err != nil {
 			return ProviderResponse{}, err
 		}
-		user = s02UserText(ProviderRequest{NodeTitle: req.NodeTitle, QuestionLimit: req.QuestionLimit, Fragment: []byte(transcript), Media: "text/plain"})
+		user = s02UserText(ProviderRequest{NodeTitle: req.NodeTitle, ParentTitle: req.ParentTitle, SiblingTitles: req.SiblingTitles, QuestionLimit: req.QuestionLimit, LearningMode: req.LearningMode, Fragment: []byte(transcript), Media: "text/plain"})
 		text, tokens, err := p.completeChat(ctx, p.text, questionMessages(req.TemplateVersion, req.QuestionLimit, req.LearningMode, user))
 		if err != nil {
 			return ProviderResponse{}, err
@@ -222,6 +222,8 @@ func (p *httpProvider) completeS02Materials(ctx context.Context, req ProviderReq
 	combined := strings.Join(textParts, "\n")
 	userReq := ProviderRequest{
 		NodeTitle:     req.NodeTitle,
+		ParentTitle:   req.ParentTitle,
+		SiblingTitles: req.SiblingTitles,
 		QuestionLimit: req.QuestionLimit,
 		LearningMode:  req.LearningMode,
 		Media:         "text/plain",
