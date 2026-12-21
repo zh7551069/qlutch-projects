@@ -74,7 +74,7 @@ func TestLearnerHomePacksUseStoredMapsAndSkipUnpracticedPacks(t *testing.T) {
 	}
 }
 
-func TestLearnerHomePacksPreferInProgressSessionAnswers(t *testing.T) {
+func TestLearnerHomePacksProgressIsWholeMapAndSessionOnlyResumes(t *testing.T) {
 	ctx := context.Background()
 	ident, err := identity.New(identity.Options{})
 	if err != nil {
@@ -97,8 +97,8 @@ func TestLearnerHomePacksPreferInProgressSessionAnswers(t *testing.T) {
 	}
 	mem := know.store.(*memoryStore)
 	mem.mu.Lock()
-	// 口径：进度按去重后的答对卡数（3/4 = 75%）。第 4 条是答错的尝试记录，
-	// len(Answers) = 4 若按尝试次数算会虚高到 100%。
+	// 口径：进度环只反映知识地图整体（各考点 crystal 权重平均）。dusty 单点 = 25。
+	// 进行中会话的答题进度（3/4 = 75%）不再抬高整包百分比，只提供继续学断点。
 	mem.psessions["ses_1"] = &practiceSession{
 		ID:      "ses_1",
 		UserID:  "usr_session",
@@ -114,7 +114,7 @@ func TestLearnerHomePacksPreferInProgressSessionAnswers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(continues) != 1 || continues[0].Progress != 75 || continues[0].ResumeID != "ses_1" || continues[0].Crystal != crystalHalfCleared {
+	if len(continues) != 1 || continues[0].Progress != 25 || continues[0].ResumeID != "ses_1" || continues[0].Crystal != crystalHalfCleared {
 		t.Fatalf("continues = %+v", continues)
 	}
 }

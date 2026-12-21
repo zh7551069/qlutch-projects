@@ -15,10 +15,9 @@ type HomePack struct {
 	MapReady       bool
 }
 
-// HomeContinue is one 接着练 row. Progress is 0–100 from stored crystal
-// states, or from the answers already saved on an in-progress practice
-// session when that session is further along. Packs with no practice
-// progress are omitted.
+// HomeContinue is one 接着练 row. Progress is 0–100 averaged over the crystal
+// states of every point in the map (the whole-map progress the pack cards
+// show). A pack with no practice progress is omitted.
 type HomeContinue struct {
 	PackID   string
 	Title    string
@@ -104,16 +103,8 @@ func continueFrom(packID, title string, nodes []mapNode, session *practiceSessio
 	}
 	resume := ""
 	if session != nil && session.PackID == packID && session.Status != "completed" && len(session.Cards) > 0 && len(session.Answers) > 0 {
-		// 与知识包详情页 progress_percent 同口径：按去重后的答对卡数计，
-		// 答错重答的尝试不抬高进度。Answers 会对每次判定追加一条。
-		sessionCards := make([]string, 0, len(session.Cards))
-		for _, card := range session.Cards {
-			sessionCards = append(sessionCards, card.ID)
-		}
-		sessionPercent := progressFloor(progressCorrectCount(sessionCards, session.Answers), len(session.Cards))
-		if sessionPercent > percent {
-			percent = sessionPercent
-		}
+		// 进度环只反映知识地图整体（各考点 crystal 权重平均）；进行中的会话
+		// 只提供「继续学」的断点定位，不再把它的答题进度抬高整包百分比。
 		resume = session.ID
 		if session.Crystal != "" {
 			crystal = session.Crystal

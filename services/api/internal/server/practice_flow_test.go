@@ -1310,3 +1310,99 @@ func TestStartAnotherPackClosesTheOldSession(t *testing.T) {
 		t.Fatalf("resume returned another session: %s", resumed.Body)
 	}
 }
+
+func TestReenteringInProgressPointRestartsFromFirstCard(t *testing.T) {
+	h := newKnowledge(t)
+	access, _, _ := h.register(t, "13800091082")
+	h.onboard(t, access)
+	packID := h.createPack(t, access).Body.Pack_id
+	points := []knowledge.SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "包", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "章", Position: 1},
+		{ID: "pt-甲", ParentID: "ch", Kind: "point", Title: "甲", Position: 2, Crystal: "unlearned"},
+	}
+	if err := h.know.TestingSeedMap(context.Background(), packID, points); err != nil {
+		t.Fatal(err)
+	}
+	gen := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{}`, "gen-restart", access)
+	if gen.StatusCode != http.StatusAccepted {
+		t.Fatalf("gen = %d %s", gen.StatusCode, gen.Body)
+	}
+	waitPracticeGeneration(t, h, access, gen)
+
+	first := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt-甲"}`, "start-restart-1", access)
+	if first.StatusCode != http.StatusCreated {
+		t.Fatalf("start = %d %s", first.StatusCode, first.Body)
+	}
+	session := decodeSession(t, first.Body.Bytes())
+	if len(session.Cards) < 2 {
+		t.Fatalf("cards = %d", len(session.Cards))
+	}
+
+	// 答对第一张后中途退出（不收卷）。progress_percent 是 omitempty：
+	// 未收卷时详情页不应出现非零进度。
+	card := session.Cards[0]
+	correct := correctOptionID(card, 0)
+	answered := h.raw(t, http.MethodPost, "/v1/knowledge/practice-sessions/"+session.ID+"/answers",
+		`{"card_id":"`+card.ID+`","option_id":"`+correct+`","action":"judge"}`, "ans-restart-1", access)
+	if answered.StatusCode != http.StatusOK {
+		t.Fatalf("judge = %d %s", answered.StatusCode, answered.Body)
+	}
+	afterJudge := h.raw(t, http.MethodGet, "/v1/knowledge/packs/"+packID+"/map", "", "", access)
+	if afterJudge.StatusCode != http.StatusOK {
+		t.Fatalf("map after partial round = %d %s", afterJudge.StatusCode, afterJudge.Body)
+	}
+	if got := mapPointProgress(t, afterJudge.Body.Bytes(), "pt-甲"); got != 0 {
+		t.Fatalf("map progress after partial round = %d, want 0", got)
+	}
+
+	// 重进同一知识点：整组重开，从第一张卡重新开始，已答进度清空，不扣额度。
+	restart := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-sessions", `{"node_id":"pt-甲"}`, "start-restart-2", access)
+	if restart.StatusCode != http.StatusOK {
+		t.Fatalf("restart = %d %s", restart.StatusCode, restart.Body)
+	}
+	reopened := decodeSession(t, restart.Body.Bytes())
+	if reopened.ID != session.ID {
+		t.Fatalf("restart returned another session: %s", restart.Body)
+	}
+	if reopened.Current != session.Cards[0].ID {
+		t.Fatalf("restart current = %s, want first card %s", reopened.Current, session.Cards[0].ID)
+	}
+	live := h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+session.ID, "", "", access)
+	if strings.Contains(live.Body.String(), `"answered_count":1`) || strings.Contains(live.Body.String(), `"answers":[{`) {
+		t.Fatalf("restart did not clear answers: %s", live.Body)
+	}
+
+	// 重开后完整收卷：完成页出现，进度环更新为 100%。
+	finishSession(t, h, access, reopened)
+	final := h.raw(t, http.MethodGet, "/v1/knowledge/packs/"+packID+"/map", "", "", access)
+	if final.StatusCode != http.StatusOK {
+		t.Fatalf("map after completion = %d %s", final.StatusCode, final.Body)
+	}
+	if got := mapPointProgress(t, final.Body.Bytes(), "pt-甲"); got != 100 {
+		t.Fatalf("map progress after completion = %d, want 100", got)
+	}
+}
+
+func mapPointProgress(t *testing.T, body []byte, nodeID string) int {
+	t.Helper()
+	var view struct {
+		Nodes []struct {
+			NodeID   string `json:"node_id"`
+			Progress *int   `json:"progress_percent"`
+		} `json:"nodes"`
+	}
+	if err := json.Unmarshal(body, &view); err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range view.Nodes {
+		if node.NodeID == nodeID {
+			if node.Progress == nil {
+				return -1
+			}
+			return *node.Progress
+		}
+	}
+	t.Fatalf("node %s missing from map", nodeID)
+	return -1
+}

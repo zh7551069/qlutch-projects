@@ -3,9 +3,10 @@ package knowledge
 // nodeProgressPercent is KnowledgeMapNode.progress_percent for one map row.
 // The denominator is the current practice-card rows for that point, not the
 // denormalized node counter and not crystalWeight. Sessions passed in are
-// already this user and pack. An open session (in_progress or
-// focus_exhausted) is the only ledger that counts; a later redo does not
-// add its correct cards to an older completed session.
+// already this user and pack. Only a completed session counts toward the
+// number: the ring advances when a round reaches the result page, never from
+// partial answers saved mid-round. Without a completed session the ring
+// falls back to the crystal state.
 //
 // The session payload has started_at and no completion or update time, so
 // the latest completed session is the one with the greatest session_id.
@@ -63,22 +64,14 @@ func progressFloor(correct, total int) int {
 }
 
 func selectProgressSession(sessions []practiceSession) *practiceSession {
-	openIdx := -1
 	doneIdx := -1
 	for i := range sessions {
-		switch sessions[i].Status {
-		case "in_progress", "focus_exhausted":
-			if openIdx < 0 || sessions[i].ID > sessions[openIdx].ID {
-				openIdx = i
-			}
-		case "completed":
+		// 只认收卷完成的会话：进行中的部分作答不进详情页进度环。
+		if sessions[i].Status == "completed" {
 			if doneIdx < 0 || sessions[i].ID > sessions[doneIdx].ID {
 				doneIdx = i
 			}
 		}
-	}
-	if openIdx >= 0 {
-		return &sessions[openIdx]
 	}
 	if doneIdx >= 0 {
 		return &sessions[doneIdx]

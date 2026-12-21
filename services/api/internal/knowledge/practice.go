@@ -614,7 +614,28 @@ func (s *Service) CreatePracticeSession(ctx context.Context, accessToken, idemKe
 	}
 	if active != nil {
 		if active.PackID == packID && active.NodeID == body.NodeID {
-			s.touchElapsed(active)
+			// 产品变更：重进进行中的知识点等于整组重开——清空已作答答案与进度，
+			// 从第一张题卡重新开始；仍 200 返回同一会话、不扣每日练习额度。
+			// 题卡快照、提示库存与免费提示余量保留（重开不刷新提示资源）。
+			active.Status = "in_progress"
+			active.Answers = nil
+			active.CardState = nil
+			active.Queue = nil
+			active.Combo = 0
+			active.MaxCombo = 0
+			active.ElapsedMs = 0
+			active.StartedAt = s.now()
+			active.LastActiveAt = s.now()
+			active.CoinsEarned = 0
+			active.XPEarned = 0
+			active.CheckIn = false
+			active.Crystal = ""
+			active.YellowHearts = 0
+			active.YellowDropped = 0
+			active.ProgressNum = 0
+			active.BlueContinuation = false
+			active.CooldownEnds = nil
+			active.ensureRuntime()
 			if err := s.store.SavePracticeSession(ctx, *active, day, practiceDailyLimit, practiceQuota{}, nil, "", nil); err != nil {
 				return Result{Err: codeErr("INTERNAL")}
 			}

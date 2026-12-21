@@ -8,36 +8,38 @@ func TestNodeProgressPercent(t *testing.T) {
 		ans("a", true), ans("b", true), ans("c", true), ans("d", true),
 	}
 
-	t.Run("session selection uses open over completed and session id for completed", func(t *testing.T) {
+	t.Run("only the latest completed session counts", func(t *testing.T) {
 		open := sess("ses_b", "in_progress", ans("a", true))
 		done := sess("ses_z", "completed", allCorrect...)
 		count, got := nodeProgressPercent("point", crystalMastered, cards, []practiceSession{done, open})
-		assertProgress(t, count, got, 4, 25)
+		assertProgress(t, count, got, 4, 100)
 
 		exhausted := sess("ses_c", "focus_exhausted", ans("a", true), ans("b", true))
 		_, got = nodeProgressPercent("point", crystalHalfCleared, cards, []practiceSession{done, exhausted})
-		assertProgress(t, 4, got, 4, 50)
+		assertProgress(t, 4, got, 4, 100)
 
 		older := sess("ses_m", "completed", allCorrect...)
 		newer := sess("ses_z", "completed", ans("a", true))
 		_, got = nodeProgressPercent("point", crystalHalfCleared, cards, []practiceSession{older, newer})
 		assertProgress(t, 4, got, 4, 25)
-
-		lowOpen := sess("ses_0", "in_progress", ans("a", false))
-		highOpen := sess("ses_9", "in_progress", ans("a", true), ans("b", true), ans("c", true), ans("d", true))
-		_, got = nodeProgressPercent("point", crystalUnlearned, cards, []practiceSession{highOpen, lowOpen})
-		assertProgress(t, 4, got, 4, 100)
 	})
 
-	t.Run("redo counts only the open session", func(t *testing.T) {
+	t.Run("open sessions never count: fall back to crystal", func(t *testing.T) {
 		done := sess("ses_z", "completed", allCorrect...)
 		redo := sess("ses_0", "in_progress", ans("a", true))
 		_, got := nodeProgressPercent("point", crystalMastered, cards, []practiceSession{done, redo})
-		assertProgress(t, 4, got, 4, 25)
+		assertProgress(t, 4, got, 4, 100)
+
+		highOpen := sess("ses_9", "in_progress", ans("a", true), ans("b", true), ans("c", true), ans("d", true))
+		_, got = nodeProgressPercent("point", crystalUnlearned, cards, []practiceSession{highOpen})
+		assertProgress(t, 4, got, 4, 0)
+
+		_, got = nodeProgressPercent("point", crystalHalfCleared, cards, []practiceSession{highOpen})
+		assertProgress(t, 4, got, 4, -1)
 	})
 
-	t.Run("numerator ignores old cards misses and wrong answers", func(t *testing.T) {
-		session := sess("ses_1", "in_progress",
+	t.Run("completed numerator ignores old cards misses and wrong answers", func(t *testing.T) {
+		session := sess("ses_1", "completed",
 			ans("a", true),
 			ans("b", false),
 			ans("retired", true),
@@ -45,7 +47,7 @@ func TestNodeProgressPercent(t *testing.T) {
 		_, got := nodeProgressPercent("point", crystalHalfCleared, cards, []practiceSession{session})
 		assertProgress(t, 4, got, 4, 25)
 
-		empty := sess("ses_1", "in_progress")
+		empty := sess("ses_1", "completed")
 		_, got = nodeProgressPercent("point", crystalUnlearned, cards, []practiceSession{empty})
 		assertProgress(t, 4, got, 4, 0)
 	})
@@ -95,7 +97,7 @@ func TestNodeProgressPercent(t *testing.T) {
 		if dusty != nil || half != nil {
 			t.Fatalf("crystal weight leaked dusty=%v half=%v", dusty, half)
 		}
-		session := sess("ses_1", "in_progress", ans("a", true), ans("b", true))
+		session := sess("ses_1", "completed", ans("a", true), ans("b", true))
 		_, got := nodeProgressPercent("point", crystalDusty, cards, []practiceSession{session})
 		assertProgress(t, 4, got, 4, 50)
 	})
