@@ -97,13 +97,15 @@ func TestLearnerHomePacksPreferInProgressSessionAnswers(t *testing.T) {
 	}
 	mem := know.store.(*memoryStore)
 	mem.mu.Lock()
+	// 口径：进度按去重后的答对卡数（3/4 = 75%）。第 4 条是答错的尝试记录，
+	// len(Answers) = 4 若按尝试次数算会虚高到 100%。
 	mem.psessions["ses_1"] = &practiceSession{
 		ID:      "ses_1",
 		UserID:  "usr_session",
 		PackID:  packID,
 		Status:  "in_progress",
 		Cards:   []practiceCard{{ID: "c1"}, {ID: "c2"}, {ID: "c3"}, {ID: "c4"}},
-		Answers: []practiceAnswer{{CardID: "c1"}, {CardID: "c2"}, {CardID: "c3"}},
+		Answers: []practiceAnswer{{CardID: "c1", Correct: true}, {CardID: "c2", Correct: true}, {CardID: "c3", Correct: true}, {CardID: "c4"}},
 		Crystal: crystalHalfCleared,
 	}
 	mem.mu.Unlock()

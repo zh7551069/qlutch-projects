@@ -104,10 +104,13 @@ func continueFrom(packID, title string, nodes []mapNode, session *practiceSessio
 	}
 	resume := ""
 	if session != nil && session.PackID == packID && session.Status != "completed" && len(session.Cards) > 0 && len(session.Answers) > 0 {
-		sessionPercent := len(session.Answers) * 100 / len(session.Cards)
-		if sessionPercent > 100 {
-			sessionPercent = 100
+		// 与知识包详情页 progress_percent 同口径：按去重后的答对卡数计，
+		// 答错重答的尝试不抬高进度。Answers 会对每次判定追加一条。
+		sessionCards := make([]string, 0, len(session.Cards))
+		for _, card := range session.Cards {
+			sessionCards = append(sessionCards, card.ID)
 		}
+		sessionPercent := progressFloor(progressCorrectCount(sessionCards, session.Answers), len(session.Cards))
 		if sessionPercent > percent {
 			percent = sessionPercent
 		}

@@ -621,7 +621,12 @@ func (s *Service) CreatePracticeSession(ctx context.Context, accessToken, idemKe
 			result := s.sessionResult(ctx, account, active, day, http.StatusOK)
 			return s.rememberPractice(ctx, account.UserID, opPracticeStart, idemKey, hash, result)
 		}
-		return Result{Err: &Error{Code: "CONFLICT", Message: "还有一组练习没做完"}}
+		// 用户已切到别的知识点/知识包：旧会话自动收卷（不写水晶状态，已答对的卡
+		// 仍计入详情页进度），不再返回 409 让流程卡死。store 层的并发冲突仍回 409。
+		active.Status = "completed"
+		if err := s.store.SavePracticeSession(ctx, *active, day, practiceDailyLimit, practiceQuota{}, nil, "", nil); err != nil {
+			return Result{Err: codeErr("INTERNAL")}
+		}
 	}
 	current := currentPointID(nodes)
 	if current == "" {

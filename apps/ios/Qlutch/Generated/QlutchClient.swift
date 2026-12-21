@@ -812,6 +812,7 @@ public struct PracticeCardGenerationJob: Codable, Sendable {
     public let failure_code: String?
     public let failure_message: String?
     public let progress_message: String?
+    public let created_at: String?
     public let account: AccountSummary
     public let next_step: NextStep
 }
@@ -1494,6 +1495,13 @@ public struct QlutchClient: Sendable {
         if !requestID.isEmpty { header["X-Request-Id"] = requestID }
         if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
         return try await request(method: "GET", path: "/v1/knowledge/practice-card-generation-jobs/\(job_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? job_id)", body: nil, headers: header)
+    }
+
+    public func cancelPracticeCardGenerationJob(job_id: String, requestID: String = "", bearer: String = "") async throws -> APIResponse<PracticeCardGenerationJob> {
+        var header: [String: String] = [:]
+        if !requestID.isEmpty { header["X-Request-Id"] = requestID }
+        if !bearer.isEmpty { header["Authorization"] = "Bearer \(bearer)" }
+        return try await request(method: "POST", path: "/v1/knowledge/practice-card-generation-jobs/\(job_id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? job_id)/cancel", body: nil, headers: header)
     }
 
     public func createPracticeSession(pack_id: String, idempotencyKey: String, body: PracticeSessionCreateRequest, requestID: String = "", bearer: String = "") async throws -> APIResponse<PracticeSession> {

@@ -39,14 +39,14 @@ type HealthStatus struct {
 }
 
 type ReadyStatus struct {
-	Status string            `json:"status"`
+	Status string `json:"status"`
 	Checks map[string]string `json:"checks,omitempty"`
 }
 
 type RegionCode string
 
 const (
-	RegionCodeValue86  RegionCode = "+86"
+	RegionCodeValue86 RegionCode = "+86"
 	RegionCodeValue852 RegionCode = "+852"
 )
 
@@ -61,78 +61,78 @@ type OtpPurpose string
 
 const (
 	OtpPurposeRegister OtpPurpose = "register"
-	OtpPurposeLogin    OtpPurpose = "login"
+	OtpPurposeLogin OtpPurpose = "login"
 )
 
 type NextStep string
 
 const (
 	NextStepNEEDONBOARDING NextStep = "NEED_ONBOARDING"
-	NextStepNEEDFIRSTPACK  NextStep = "NEED_FIRST_PACK"
-	NextStepREADYHOME      NextStep = "READY_HOME"
+	NextStepNEEDFIRSTPACK NextStep = "NEED_FIRST_PACK"
+	NextStepREADYHOME NextStep = "READY_HOME"
 )
 
 type StepId string
 
 const (
-	StepIdNickname     StepId = "nickname"
-	StepIdAvatar       StepId = "avatar"
-	StepIdAge          StepId = "age"
-	StepIdStudyOrWork  StepId = "study_or_work"
-	StepIdIdentity     StepId = "identity"
+	StepIdNickname StepId = "nickname"
+	StepIdAvatar StepId = "avatar"
+	StepIdAge StepId = "age"
+	StepIdStudyOrWork StepId = "study_or_work"
+	StepIdIdentity StepId = "identity"
 	StepIdHowToAddress StepId = "how_to_address"
-	StepIdExamTrack    StepId = "exam_track"
-	StepIdDailyTime    StepId = "daily_time"
+	StepIdExamTrack StepId = "exam_track"
+	StepIdDailyTime StepId = "daily_time"
 )
 
 type AvatarPresetId string
 
 const (
-	AvatarPresetIdLion     AvatarPresetId = "lion"
-	AvatarPresetIdTiger    AvatarPresetId = "tiger"
-	AvatarPresetIdPanda    AvatarPresetId = "panda"
+	AvatarPresetIdLion AvatarPresetId = "lion"
+	AvatarPresetIdTiger AvatarPresetId = "tiger"
+	AvatarPresetIdPanda AvatarPresetId = "panda"
 	AvatarPresetIdElephant AvatarPresetId = "elephant"
-	AvatarPresetIdGiraffe  AvatarPresetId = "giraffe"
-	AvatarPresetIdZebra    AvatarPresetId = "zebra"
-	AvatarPresetIdPenguin  AvatarPresetId = "penguin"
-	AvatarPresetIdMonkey   AvatarPresetId = "monkey"
-	AvatarPresetIdHippo    AvatarPresetId = "hippo"
+	AvatarPresetIdGiraffe AvatarPresetId = "giraffe"
+	AvatarPresetIdZebra AvatarPresetId = "zebra"
+	AvatarPresetIdPenguin AvatarPresetId = "penguin"
+	AvatarPresetIdMonkey AvatarPresetId = "monkey"
+	AvatarPresetIdHippo AvatarPresetId = "hippo"
 	AvatarPresetIdFlamingo AvatarPresetId = "flamingo"
 )
 
 type CaptchaChallengeRequest struct {
-	Region_code         RegionCode `json:"region_code"`
-	Phone_national      string     `json:"phone_national"`
-	Purpose             OtpPurpose `json:"purpose"`
-	Previous_captcha_id *string    `json:"previous_captcha_id,omitempty"`
+	Region_code RegionCode `json:"region_code"`
+	Phone_national string `json:"phone_national"`
+	Purpose OtpPurpose `json:"purpose"`
+	Previous_captcha_id *string `json:"previous_captcha_id,omitempty"`
 }
 
 type CaptchaChallengeResponse struct {
-	Captcha_id         string `json:"captcha_id"`
-	Image_base64       string `json:"image_base64"`
-	Expires_in_seconds int64  `json:"expires_in_seconds"`
+	Captcha_id string `json:"captcha_id"`
+	Image_base64 string `json:"image_base64"`
+	Expires_in_seconds int64 `json:"expires_in_seconds"`
 }
 
 type OtpSendRequest struct {
-	Region_code    RegionCode `json:"region_code"`
-	Phone_national string     `json:"phone_national"`
-	Purpose        OtpPurpose `json:"purpose"`
-	Locale         *Locale    `json:"locale,omitempty"`
-	Captcha_id     string     `json:"captcha_id"`
-	Captcha_answer string     `json:"captcha_answer"`
+	Region_code RegionCode `json:"region_code"`
+	Phone_national string `json:"phone_national"`
+	Purpose OtpPurpose `json:"purpose"`
+	Locale *Locale `json:"locale,omitempty"`
+	Captcha_id string `json:"captcha_id"`
+	Captcha_answer string `json:"captcha_answer"`
 }
 
 type OtpSendResponse struct {
-	Retry_after_seconds int64   `json:"retry_after_seconds"`
-	Destination_hint    *string `json:"destination_hint,omitempty"`
+	Retry_after_seconds int64 `json:"retry_after_seconds"`
+	Destination_hint *string `json:"destination_hint,omitempty"`
 }
 
 type OtpVerifyRequest struct {
-	Region_code    RegionCode `json:"region_code"`
-	Phone_national string     `json:"phone_national"`
-	Purpose        OtpPurpose `json:"purpose"`
-	Code           string     `json:"code"`
-	Locale         *Locale    `json:"locale,omitempty"`
+	Region_code RegionCode `json:"region_code"`
+	Phone_national string `json:"phone_national"`
+	Purpose OtpPurpose `json:"purpose"`
+	Code string `json:"code"`
+	Locale *Locale `json:"locale,omitempty"`
 }
 
 type SessionRefreshRequest struct {
@@ -144,115 +144,116 @@ type SessionRevokeRequest struct {
 }
 
 type AccountSummary struct {
-	User_id              string `json:"user_id"`
-	Is_new_user          bool   `json:"is_new_user"`
-	Onboarding_completed bool   `json:"onboarding_completed"`
-	Has_first_pack       bool   `json:"has_first_pack"`
+	User_id string `json:"user_id"`
+	Is_new_user bool `json:"is_new_user"`
+	Onboarding_completed bool `json:"onboarding_completed"`
+	Has_first_pack bool `json:"has_first_pack"`
 }
 
 type IdentityProfile struct {
-	Locale      Locale     `json:"locale"`
+	Locale Locale `json:"locale"`
 	Region_code RegionCode `json:"region_code"`
 }
 
 type IdentityProfileUpdate struct {
-	Locale      *Locale     `json:"locale,omitempty"`
+	Locale *Locale `json:"locale,omitempty"`
 	Region_code *RegionCode `json:"region_code,omitempty"`
 }
 
 type SessionResponse struct {
-	Access_token  string          `json:"access_token"`
-	Refresh_token string          `json:"refresh_token"`
-	Expires_in    int64           `json:"expires_in"`
-	Account       AccountSummary  `json:"account"`
-	Next_step     NextStep        `json:"next_step"`
-	Profile       IdentityProfile `json:"profile"`
+	Access_token string `json:"access_token"`
+	Refresh_token string `json:"refresh_token"`
+	Expires_in int64 `json:"expires_in"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
+	Profile IdentityProfile `json:"profile"`
 }
 
 type OnboardingStepState struct {
-	Step_id StepId  `json:"step_id"`
-	Index   int64   `json:"index"`
-	Status  string  `json:"status"`
-	Answer  *string `json:"answer"`
+	Step_id StepId `json:"step_id"`
+	Index int64 `json:"index"`
+	Status string `json:"status"`
+	Answer *string `json:"answer"`
 }
 
 const (
-	OnboardingStepStateStatusPending   = "pending"
+	OnboardingStepStateStatusPending = "pending"
 	OnboardingStepStateStatusCompleted = "completed"
 )
 
 type OnboardingState struct {
-	Current_step_id *string               `json:"current_step_id"`
-	Current_index   int64                 `json:"current_index"`
-	Completed       bool                  `json:"completed"`
-	Nickname        *string               `json:"nickname"`
-	Steps           []OnboardingStepState `json:"steps"`
-	Account         AccountSummary        `json:"account"`
-	Next_step       NextStep              `json:"next_step"`
+	Current_step_id *string `json:"current_step_id"`
+	Current_index int64 `json:"current_index"`
+	Completed bool `json:"completed"`
+	Nickname *string `json:"nickname"`
+	Steps []OnboardingStepState `json:"steps"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 const (
-	OnboardingStateCurrent_step_idNickname     = "nickname"
-	OnboardingStateCurrent_step_idAvatar       = "avatar"
-	OnboardingStateCurrent_step_idAge          = "age"
-	OnboardingStateCurrent_step_idStudyOrWork  = "study_or_work"
-	OnboardingStateCurrent_step_idIdentity     = "identity"
+	OnboardingStateCurrent_step_idNickname = "nickname"
+	OnboardingStateCurrent_step_idAvatar = "avatar"
+	OnboardingStateCurrent_step_idAge = "age"
+	OnboardingStateCurrent_step_idStudyOrWork = "study_or_work"
+	OnboardingStateCurrent_step_idIdentity = "identity"
 	OnboardingStateCurrent_step_idHowToAddress = "how_to_address"
-	OnboardingStateCurrent_step_idExamTrack    = "exam_track"
-	OnboardingStateCurrent_step_idDailyTime    = "daily_time"
+	OnboardingStateCurrent_step_idExamTrack = "exam_track"
+	OnboardingStateCurrent_step_idDailyTime = "daily_time"
 )
 
 type OnboardingWriteRequest struct {
-	Step_id  StepId  `json:"step_id"`
+	Step_id StepId `json:"step_id"`
 	Nickname *string `json:"nickname,omitempty"`
-	Answer   *string `json:"answer,omitempty"`
+	Answer *string `json:"answer,omitempty"`
 }
 
 type MaterialSource string
 
 const (
-	MaterialSourceCamera    MaterialSource = "camera"
-	MaterialSourceFile      MaterialSource = "file"
+	MaterialSourceCamera MaterialSource = "camera"
+	MaterialSourceFile MaterialSource = "file"
 	MaterialSourcePasteNote MaterialSource = "paste_note"
 )
 
 type JobStatus string
 
 const (
-	JobStatusAccepted        JobStatus = "accepted"
-	JobStatusRunning         JobStatus = "running"
-	JobStatusMapReady        JobStatus = "map_ready"
+	JobStatusAccepted JobStatus = "accepted"
+	JobStatusRunning JobStatus = "running"
+	JobStatusMapReady JobStatus = "map_ready"
 	JobStatusFailedRetryable JobStatus = "failed_retryable"
-	JobStatusFailedTerminal  JobStatus = "failed_terminal"
+	JobStatusFailedTerminal JobStatus = "failed_terminal"
 )
 
 type KnowledgePackCreateRequest struct {
+
 }
 
 type KnowledgePack struct {
-	Pack_id   string         `json:"pack_id"`
-	Account   AccountSummary `json:"account"`
-	Next_step NextStep       `json:"next_step"`
+	Pack_id string `json:"pack_id"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 type MaterialUploadUrlRequest struct {
-	Pack_id      string         `json:"pack_id"`
-	Source       MaterialSource `json:"source"`
-	Content_type string         `json:"content_type"`
-	Byte_size    int64          `json:"byte_size"`
-	Filename     *string        `json:"filename,omitempty"`
+	Pack_id string `json:"pack_id"`
+	Source MaterialSource `json:"source"`
+	Content_type string `json:"content_type"`
+	Byte_size int64 `json:"byte_size"`
+	Filename *string `json:"filename,omitempty"`
 }
 
 type MaterialUploadUrlResponse struct {
-	Material_id    string            `json:"material_id"`
-	Pack_id        string            `json:"pack_id"`
-	Source         MaterialSource    `json:"source"`
-	Upload_url     string            `json:"upload_url"`
-	Upload_method  string            `json:"upload_method"`
+	Material_id string `json:"material_id"`
+	Pack_id string `json:"pack_id"`
+	Source MaterialSource `json:"source"`
+	Upload_url string `json:"upload_url"`
+	Upload_method string `json:"upload_method"`
 	Upload_headers map[string]string `json:"upload_headers"`
-	Expires_in     int64             `json:"expires_in"`
-	Account        AccountSummary    `json:"account"`
-	Next_step      NextStep          `json:"next_step"`
+	Expires_in int64 `json:"expires_in"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 const (
@@ -260,32 +261,33 @@ const (
 )
 
 type ImportRequest struct {
-	Pack_id       string  `json:"pack_id"`
-	Material_id   string  `json:"material_id"`
+	Pack_id string `json:"pack_id"`
+	Material_id string `json:"material_id"`
 	Learning_mode *string `json:"learning_mode,omitempty"`
 }
 
 type KnowledgeJob struct {
-	Job_id           string         `json:"job_id"`
-	Pack_id          string         `json:"pack_id"`
-	Material_id      string         `json:"material_id"`
-	Source           MaterialSource `json:"source"`
-	Status           JobStatus      `json:"status"`
-	Map_ready        bool           `json:"map_ready"`
-	Retryable        bool           `json:"retryable"`
-	Progress_message *string        `json:"progress_message,omitempty"`
-	Failure_code     *string        `json:"failure_code"`
-	Failure_message  *string        `json:"failure_message"`
-	Account          AccountSummary `json:"account"`
-	Next_step        NextStep       `json:"next_step"`
+	Job_id string `json:"job_id"`
+	Pack_id string `json:"pack_id"`
+	Material_id string `json:"material_id"`
+	Source MaterialSource `json:"source"`
+	Status JobStatus `json:"status"`
+	Map_ready bool `json:"map_ready"`
+	Retryable bool `json:"retryable"`
+	Progress_message *string `json:"progress_message,omitempty"`
+	Failure_code *string `json:"failure_code"`
+	Failure_message *string `json:"failure_message"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 type FirstPackSkipRequest struct {
+
 }
 
 type FirstPackSkipResponse struct {
-	Account   AccountSummary `json:"account"`
-	Next_step NextStep       `json:"next_step"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 type RecordingSource string
@@ -297,37 +299,37 @@ const (
 type RecordingNotesJobStatus string
 
 const (
-	RecordingNotesJobStatusAccepted        RecordingNotesJobStatus = "accepted"
-	RecordingNotesJobStatusRunning         RecordingNotesJobStatus = "running"
-	RecordingNotesJobStatusNotesReady      RecordingNotesJobStatus = "notes_ready"
+	RecordingNotesJobStatusAccepted RecordingNotesJobStatus = "accepted"
+	RecordingNotesJobStatusRunning RecordingNotesJobStatus = "running"
+	RecordingNotesJobStatusNotesReady RecordingNotesJobStatus = "notes_ready"
 	RecordingNotesJobStatusFailedRetryable RecordingNotesJobStatus = "failed_retryable"
-	RecordingNotesJobStatusFailedTerminal  RecordingNotesJobStatus = "failed_terminal"
+	RecordingNotesJobStatusFailedTerminal RecordingNotesJobStatus = "failed_terminal"
 )
 
 type RecordingUploadUrlRequest struct {
-	Pack_id      string          `json:"pack_id"`
-	Source       RecordingSource `json:"source"`
-	Content_type string          `json:"content_type"`
-	Byte_size    int64           `json:"byte_size"`
-	Filename     *string         `json:"filename,omitempty"`
+	Pack_id string `json:"pack_id"`
+	Source RecordingSource `json:"source"`
+	Content_type string `json:"content_type"`
+	Byte_size int64 `json:"byte_size"`
+	Filename *string `json:"filename,omitempty"`
 }
 
 const (
-	RecordingUploadUrlRequestContent_typeAudioMp4  = "audio/mp4"
+	RecordingUploadUrlRequestContent_typeAudioMp4 = "audio/mp4"
 	RecordingUploadUrlRequestContent_typeAudioXM4a = "audio/x-m4a"
-	RecordingUploadUrlRequestContent_typeAudioAac  = "audio/aac"
+	RecordingUploadUrlRequestContent_typeAudioAac = "audio/aac"
 )
 
 type RecordingUploadUrlResponse struct {
-	Material_id    string            `json:"material_id"`
-	Pack_id        string            `json:"pack_id"`
-	Source         RecordingSource   `json:"source"`
-	Upload_url     string            `json:"upload_url"`
-	Upload_method  string            `json:"upload_method"`
+	Material_id string `json:"material_id"`
+	Pack_id string `json:"pack_id"`
+	Source RecordingSource `json:"source"`
+	Upload_url string `json:"upload_url"`
+	Upload_method string `json:"upload_method"`
 	Upload_headers map[string]string `json:"upload_headers"`
-	Expires_in     int64             `json:"expires_in"`
-	Account        AccountSummary    `json:"account"`
-	Next_step      NextStep          `json:"next_step"`
+	Expires_in int64 `json:"expires_in"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 const (
@@ -335,45 +337,45 @@ const (
 )
 
 type RecordingNotesRequest struct {
-	Pack_id     string `json:"pack_id"`
+	Pack_id string `json:"pack_id"`
 	Material_id string `json:"material_id"`
 }
 
 type RecordingNotesJob struct {
-	Job_id           string                  `json:"job_id"`
-	Pack_id          string                  `json:"pack_id"`
-	Material_id      string                  `json:"material_id"`
-	Source           RecordingSource         `json:"source"`
-	Status           RecordingNotesJobStatus `json:"status"`
-	Notes_ready      bool                    `json:"notes_ready"`
-	Retryable        bool                    `json:"retryable"`
-	Progress_message *string                 `json:"progress_message,omitempty"`
-	Failure_code     *string                 `json:"failure_code"`
-	Failure_message  *string                 `json:"failure_message"`
-	Account          AccountSummary          `json:"account"`
-	Next_step        NextStep                `json:"next_step"`
+	Job_id string `json:"job_id"`
+	Pack_id string `json:"pack_id"`
+	Material_id string `json:"material_id"`
+	Source RecordingSource `json:"source"`
+	Status RecordingNotesJobStatus `json:"status"`
+	Notes_ready bool `json:"notes_ready"`
+	Retryable bool `json:"retryable"`
+	Progress_message *string `json:"progress_message,omitempty"`
+	Failure_code *string `json:"failure_code"`
+	Failure_message *string `json:"failure_message"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 type CrystalState string
 
 const (
-	CrystalStateUnlearned   CrystalState = "unlearned"
-	CrystalStateDusty       CrystalState = "dusty"
+	CrystalStateUnlearned CrystalState = "unlearned"
+	CrystalStateDusty CrystalState = "dusty"
 	CrystalStateHalfCleared CrystalState = "half_cleared"
-	CrystalStateMastered    CrystalState = "mastered"
+	CrystalStateMastered CrystalState = "mastered"
 )
 
 type PersonSummary struct {
-	User_id      string  `json:"user_id"`
-	Display_name string  `json:"display_name"`
-	Avatar_url   *string `json:"avatar_url,omitempty"`
+	User_id string `json:"user_id"`
+	Display_name string `json:"display_name"`
+	Avatar_url *string `json:"avatar_url,omitempty"`
 }
 
 type KnowledgePackSummary struct {
-	Pack_id          string `json:"pack_id"`
-	Title            string `json:"title"`
-	Exam_point_count int64  `json:"exam_point_count"`
-	Map_ready        bool   `json:"map_ready"`
+	Pack_id string `json:"pack_id"`
+	Title string `json:"title"`
+	Exam_point_count int64 `json:"exam_point_count"`
+	Map_ready bool `json:"map_ready"`
 }
 
 type WalletSummary struct {
@@ -389,41 +391,41 @@ type SocialSummary struct {
 }
 
 type StudyContinueItem struct {
-	Pack_id          string        `json:"pack_id"`
-	Title            string        `json:"title"`
-	Activity_label   *string       `json:"activity_label,omitempty"`
-	Progress_percent int64         `json:"progress_percent"`
-	Crystal_state    *CrystalState `json:"crystal_state,omitempty"`
-	Resume_id        *string       `json:"resume_id,omitempty"`
+	Pack_id string `json:"pack_id"`
+	Title string `json:"title"`
+	Activity_label *string `json:"activity_label,omitempty"`
+	Progress_percent int64 `json:"progress_percent"`
+	Crystal_state *CrystalState `json:"crystal_state,omitempty"`
+	Resume_id *string `json:"resume_id,omitempty"`
 }
 
 type OnlineChallengeItem struct {
-	Challenge_id      string        `json:"challenge_id"`
-	Initiator         PersonSummary `json:"initiator"`
-	Pack_id           string        `json:"pack_id"`
-	Title             string        `json:"title"`
-	Remaining_seconds int64         `json:"remaining_seconds"`
-	Presented_at      string        `json:"presented_at"`
-	Expires_at        string        `json:"expires_at"`
+	Challenge_id string `json:"challenge_id"`
+	Initiator PersonSummary `json:"initiator"`
+	Pack_id string `json:"pack_id"`
+	Title string `json:"title"`
+	Remaining_seconds int64 `json:"remaining_seconds"`
+	Presented_at string `json:"presented_at"`
+	Expires_at string `json:"expires_at"`
 }
 
 type FriendPkItem struct {
-	Card_id string        `json:"card_id"`
-	Peer    PersonSummary `json:"peer"`
-	Pack_id string        `json:"pack_id"`
-	Title   string        `json:"title"`
+	Card_id string `json:"card_id"`
+	Peer PersonSummary `json:"peer"`
+	Pack_id string `json:"pack_id"`
+	Title string `json:"title"`
 }
 
 type FriendsRecentItem struct {
-	Pack_id          string        `json:"pack_id"`
-	Title            string        `json:"title"`
-	Peer             PersonSummary `json:"peer"`
-	Progress_percent *int64        `json:"progress_percent,omitempty"`
+	Pack_id string `json:"pack_id"`
+	Title string `json:"title"`
+	Peer PersonSummary `json:"peer"`
+	Progress_percent *int64 `json:"progress_percent,omitempty"`
 }
 
 type ConversationItem struct {
-	Conversation_id  string `json:"conversation_id"`
-	Title            string `json:"title"`
+	Conversation_id string `json:"conversation_id"`
+	Title string `json:"title"`
 	Last_activity_at string `json:"last_activity_at"`
 }
 
@@ -452,18 +454,18 @@ type ItemListKnowledgePacks struct {
 }
 
 type HomeSnapshot struct {
-	Server_time       string                   `json:"server_time"`
-	Wallet            WalletSummary            `json:"wallet"`
-	Practice          PracticeSummary          `json:"practice"`
-	Social            SocialSummary            `json:"social"`
-	Study_continue    ItemListStudyContinue    `json:"study_continue"`
+	Server_time string `json:"server_time"`
+	Wallet WalletSummary `json:"wallet"`
+	Practice PracticeSummary `json:"practice"`
+	Social SocialSummary `json:"social"`
+	Study_continue ItemListStudyContinue `json:"study_continue"`
 	Online_challenges ItemListOnlineChallenges `json:"online_challenges"`
-	Friend_pk         ItemListFriendPk         `json:"friend_pk"`
-	Friends_recent    ItemListFriendsRecent    `json:"friends_recent"`
-	Conversations     ItemListConversations    `json:"conversations"`
-	Knowledge_packs   ItemListKnowledgePacks   `json:"knowledge_packs"`
-	Account           AccountSummary           `json:"account"`
-	Next_step         NextStep                 `json:"next_step"`
+	Friend_pk ItemListFriendPk `json:"friend_pk"`
+	Friends_recent ItemListFriendsRecent `json:"friends_recent"`
+	Conversations ItemListConversations `json:"conversations"`
+	Knowledge_packs ItemListKnowledgePacks `json:"knowledge_packs"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 type KnowledgeMapNodeKind string
@@ -471,67 +473,67 @@ type KnowledgeMapNodeKind string
 const (
 	KnowledgeMapNodeKindCatalog KnowledgeMapNodeKind = "catalog"
 	KnowledgeMapNodeKindChapter KnowledgeMapNodeKind = "chapter"
-	KnowledgeMapNodeKindPoint   KnowledgeMapNodeKind = "point"
+	KnowledgeMapNodeKindPoint KnowledgeMapNodeKind = "point"
 )
 
 type KnowledgePackDetail struct {
-	Pack_id     string         `json:"pack_id"`
-	Title       string         `json:"title"`
-	Map_ready   bool           `json:"map_ready"`
-	Owned_by_me bool           `json:"owned_by_me"`
-	Account     AccountSummary `json:"account"`
-	Next_step   NextStep       `json:"next_step"`
+	Pack_id string `json:"pack_id"`
+	Title string `json:"title"`
+	Map_ready bool `json:"map_ready"`
+	Owned_by_me bool `json:"owned_by_me"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 type KnowledgeMapNode struct {
-	Node_id             string               `json:"node_id"`
-	Parent_id           *string              `json:"parent_id,omitempty"`
-	Kind                KnowledgeMapNodeKind `json:"kind"`
-	Title               string               `json:"title"`
-	Position            int64                `json:"position"`
-	Crystal_state       *CrystalState        `json:"crystal_state,omitempty"`
-	Practice_card_count *int64               `json:"practice_card_count,omitempty"`
-	Is_current          *bool                `json:"is_current,omitempty"`
-	Progress_percent    *int64               `json:"progress_percent"`
+	Node_id string `json:"node_id"`
+	Parent_id *string `json:"parent_id,omitempty"`
+	Kind KnowledgeMapNodeKind `json:"kind"`
+	Title string `json:"title"`
+	Position int64 `json:"position"`
+	Crystal_state *CrystalState `json:"crystal_state,omitempty"`
+	Practice_card_count *int64 `json:"practice_card_count,omitempty"`
+	Is_current *bool `json:"is_current,omitempty"`
+	Progress_percent *int64 `json:"progress_percent"`
 }
 
 type KnowledgePackMap struct {
-	Pack_id         string             `json:"pack_id"`
-	Current_node_id *string            `json:"current_node_id"`
-	Nodes           []KnowledgeMapNode `json:"nodes"`
-	Account         AccountSummary     `json:"account"`
-	Next_step       NextStep           `json:"next_step"`
+	Pack_id string `json:"pack_id"`
+	Current_node_id *string `json:"current_node_id"`
+	Nodes []KnowledgeMapNode `json:"nodes"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 type KnowledgeMaterialItem struct {
-	Material_id  string         `json:"material_id"`
-	Pack_id      string         `json:"pack_id"`
-	Source       MaterialSource `json:"source"`
-	Content_type string         `json:"content_type"`
-	Byte_size    int64          `json:"byte_size"`
-	Filename     *string        `json:"filename,omitempty"`
-	Created_at   string         `json:"created_at"`
+	Material_id string `json:"material_id"`
+	Pack_id string `json:"pack_id"`
+	Source MaterialSource `json:"source"`
+	Content_type string `json:"content_type"`
+	Byte_size int64 `json:"byte_size"`
+	Filename *string `json:"filename,omitempty"`
+	Created_at string `json:"created_at"`
 }
 
 type KnowledgeMaterialList struct {
-	Items       []KnowledgeMaterialItem `json:"items"`
-	Next_cursor string                  `json:"next_cursor"`
-	Has_more    bool                    `json:"has_more"`
-	Account     AccountSummary          `json:"account"`
-	Next_step   NextStep                `json:"next_step"`
+	Items []KnowledgeMaterialItem `json:"items"`
+	Next_cursor string `json:"next_cursor"`
+	Has_more bool `json:"has_more"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 type KnowledgeMaterialReadUrlResponse struct {
-	Material_id  string         `json:"material_id"`
-	Pack_id      string         `json:"pack_id"`
-	Content_type string         `json:"content_type"`
-	Byte_size    *int64         `json:"byte_size,omitempty"`
-	Filename     *string        `json:"filename,omitempty"`
-	Read_url     string         `json:"read_url"`
-	Read_method  string         `json:"read_method"`
-	Expires_in   int64          `json:"expires_in"`
-	Account      AccountSummary `json:"account"`
-	Next_step    NextStep       `json:"next_step"`
+	Material_id string `json:"material_id"`
+	Pack_id string `json:"pack_id"`
+	Content_type string `json:"content_type"`
+	Byte_size *int64 `json:"byte_size,omitempty"`
+	Filename *string `json:"filename,omitempty"`
+	Read_url string `json:"read_url"`
+	Read_method string `json:"read_method"`
+	Expires_in int64 `json:"expires_in"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 const (
@@ -539,37 +541,37 @@ const (
 )
 
 type KnowledgePracticeCard struct {
-	Card_id  string  `json:"card_id"`
-	Pack_id  string  `json:"pack_id"`
-	Node_id  string  `json:"node_id"`
-	Position int64   `json:"position"`
-	Title    *string `json:"title,omitempty"`
+	Card_id string `json:"card_id"`
+	Pack_id string `json:"pack_id"`
+	Node_id string `json:"node_id"`
+	Position int64 `json:"position"`
+	Title *string `json:"title,omitempty"`
 }
 
 type KnowledgePracticeCardList struct {
-	Items       []KnowledgePracticeCard `json:"items"`
-	Next_cursor string                  `json:"next_cursor"`
-	Has_more    bool                    `json:"has_more"`
-	Account     AccountSummary          `json:"account"`
-	Next_step   NextStep                `json:"next_step"`
+	Items []KnowledgePracticeCard `json:"items"`
+	Next_cursor string `json:"next_cursor"`
+	Has_more bool `json:"has_more"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 type KnowledgePackLeaderboardEntry struct {
-	User_id      string  `json:"user_id"`
-	Display_name string  `json:"display_name"`
-	Avatar_url   *string `json:"avatar_url,omitempty"`
-	Is_self      bool    `json:"is_self"`
-	Rank         int64   `json:"rank"`
-	Experience   int64   `json:"experience"`
+	User_id string `json:"user_id"`
+	Display_name string `json:"display_name"`
+	Avatar_url *string `json:"avatar_url,omitempty"`
+	Is_self bool `json:"is_self"`
+	Rank int64 `json:"rank"`
+	Experience int64 `json:"experience"`
 }
 
 type KnowledgePackLeaderboard struct {
-	Pack_id     string                          `json:"pack_id"`
-	Items       []KnowledgePackLeaderboardEntry `json:"items"`
-	Next_cursor string                          `json:"next_cursor"`
-	Has_more    bool                            `json:"has_more"`
-	Account     AccountSummary                  `json:"account"`
-	Next_step   NextStep                        `json:"next_step"`
+	Pack_id string `json:"pack_id"`
+	Items []KnowledgePackLeaderboardEntry `json:"items"`
+	Next_cursor string `json:"next_cursor"`
+	Has_more bool `json:"has_more"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 type PackPermission string
@@ -582,21 +584,21 @@ const (
 type ChatMessageKind string
 
 const (
-	ChatMessageKindText    ChatMessageKind = "text"
+	ChatMessageKindText ChatMessageKind = "text"
 	ChatMessageKindFormula ChatMessageKind = "formula"
 )
 
 type ChatQuizScope string
 
 const (
-	ChatQuizScopePack  ChatQuizScope = "pack"
+	ChatQuizScopePack ChatQuizScope = "pack"
 	ChatQuizScopeTopic ChatQuizScope = "topic"
 )
 
 type ChatAttachmentKind string
 
 const (
-	ChatAttachmentKindFile  ChatAttachmentKind = "file"
+	ChatAttachmentKindFile ChatAttachmentKind = "file"
 	ChatAttachmentKindImage ChatAttachmentKind = "image"
 )
 
@@ -607,35 +609,35 @@ const (
 )
 
 type CatalogPack struct {
-	Pack_id          string   `json:"pack_id"`
-	Title            string   `json:"title"`
-	Color            string   `json:"color"`
-	Card_count       int64    `json:"card_count"`
-	Exam_point_count int64    `json:"exam_point_count"`
-	Badges           []string `json:"badges,omitempty"`
+	Pack_id string `json:"pack_id"`
+	Title string `json:"title"`
+	Color string `json:"color"`
+	Card_count int64 `json:"card_count"`
+	Exam_point_count int64 `json:"exam_point_count"`
+	Badges []string `json:"badges,omitempty"`
 }
 
 type CatalogPackList struct {
-	Items       []CatalogPack `json:"items"`
-	Next_cursor string        `json:"next_cursor"`
+	Items []CatalogPack `json:"items"`
+	Next_cursor string `json:"next_cursor"`
 }
 
 type CatalogFilterOption struct {
-	Id    string `json:"id"`
+	Id string `json:"id"`
 	Label string `json:"label"`
 }
 
 type CatalogSchoolOption struct {
-	Id              string  `json:"id"`
-	Name            string  `json:"name"`
-	Street          *string `json:"street"`
-	Classmate_count *int64  `json:"classmate_count"`
+	Id string `json:"id"`
+	Name string `json:"name"`
+	Street *string `json:"street"`
+	Classmate_count *int64 `json:"classmate_count"`
 }
 
 type CatalogFilters struct {
-	Levels   []CatalogFilterOption `json:"levels"`
+	Levels []CatalogFilterOption `json:"levels"`
 	Subjects []CatalogFilterOption `json:"subjects"`
-	Schools  []CatalogSchoolOption `json:"schools"`
+	Schools []CatalogSchoolOption `json:"schools"`
 }
 
 type KnowledgePackUpdateRequest struct {
@@ -648,8 +650,8 @@ type KnowledgePackShareRequest struct {
 }
 
 type KnowledgePackShare struct {
-	Share_id   string         `json:"share_id"`
-	Pack_id    string         `json:"pack_id"`
+	Share_id string `json:"share_id"`
+	Pack_id string `json:"pack_id"`
 	Permission PackPermission `json:"permission"`
 }
 
@@ -658,32 +660,32 @@ type KnowledgePackMoveRequest struct {
 }
 
 type KnowledgePackMove struct {
-	Pack_id        string `json:"pack_id"`
+	Pack_id string `json:"pack_id"`
 	Target_pack_id string `json:"target_pack_id"`
 }
 
 type KnowledgePackArchive struct {
-	Pack_id  string `json:"pack_id"`
-	Archived bool   `json:"archived"`
+	Pack_id string `json:"pack_id"`
+	Archived bool `json:"archived"`
 }
 
 type StudyGroupCreateRequest struct {
-	Name               *string `json:"name,omitempty"`
-	Private            bool    `json:"private"`
-	Members_can_invite bool    `json:"members_can_invite"`
-	Members_can_speak  bool    `json:"members_can_speak"`
+	Name *string `json:"name,omitempty"`
+	Private bool `json:"private"`
+	Members_can_invite bool `json:"members_can_invite"`
+	Members_can_speak bool `json:"members_can_speak"`
 }
 
 type StudyGroup struct {
-	Study_group_id     string  `json:"study_group_id"`
-	Name               *string `json:"name,omitempty"`
-	Private            bool    `json:"private"`
-	Members_can_invite bool    `json:"members_can_invite"`
-	Members_can_speak  bool    `json:"members_can_speak"`
+	Study_group_id string `json:"study_group_id"`
+	Name *string `json:"name,omitempty"`
+	Private bool `json:"private"`
+	Members_can_invite bool `json:"members_can_invite"`
+	Members_can_speak bool `json:"members_can_speak"`
 }
 
 type SocialInviteLink struct {
-	Url        string `json:"url"`
+	Url string `json:"url"`
 	Qr_payload string `json:"qr_payload"`
 }
 
@@ -700,80 +702,80 @@ type SocialGreetingRequest struct {
 }
 
 type SocialGreeting struct {
-	Greeting_id     string `json:"greeting_id"`
+	Greeting_id string `json:"greeting_id"`
 	Peer_account_id string `json:"peer_account_id"`
 }
 
 type ChatSummary struct {
 	Conversation_id string `json:"conversation_id"`
-	Title           string `json:"title"`
-	Preview         string `json:"preview"`
-	Updated_at      string `json:"updated_at"`
+	Title string `json:"title"`
+	Preview string `json:"preview"`
+	Updated_at string `json:"updated_at"`
 }
 
 type ChatList struct {
-	Items       []ChatSummary `json:"items"`
-	Next_cursor string        `json:"next_cursor"`
+	Items []ChatSummary `json:"items"`
+	Next_cursor string `json:"next_cursor"`
 }
 
 type ChatMessage struct {
-	Message_id        string          `json:"message_id"`
-	Conversation_id   string          `json:"conversation_id"`
-	Kind              ChatMessageKind `json:"kind"`
-	Body              string          `json:"body"`
-	Sent_at           string          `json:"sent_at"`
-	Sender_account_id string          `json:"sender_account_id"`
+	Message_id string `json:"message_id"`
+	Conversation_id string `json:"conversation_id"`
+	Kind ChatMessageKind `json:"kind"`
+	Body string `json:"body"`
+	Sent_at string `json:"sent_at"`
+	Sender_account_id string `json:"sender_account_id"`
 }
 
 type ChatMessageList struct {
-	Items       []ChatMessage `json:"items"`
-	Next_cursor string        `json:"next_cursor"`
+	Items []ChatMessage `json:"items"`
+	Next_cursor string `json:"next_cursor"`
 }
 
 type ChatMessageCreateRequest struct {
 	Kind ChatMessageKind `json:"kind"`
-	Body string          `json:"body"`
+	Body string `json:"body"`
 }
 
 type ChatQuizCreateRequest struct {
-	Scope   ChatQuizScope `json:"scope"`
-	Pack_id *string       `json:"pack_id,omitempty"`
-	Topic   *string       `json:"topic,omitempty"`
+	Scope ChatQuizScope `json:"scope"`
+	Pack_id *string `json:"pack_id,omitempty"`
+	Topic *string `json:"topic,omitempty"`
 }
 
 type ChatQuiz struct {
-	Quiz_id         string        `json:"quiz_id"`
-	Conversation_id string        `json:"conversation_id"`
-	Scope           ChatQuizScope `json:"scope"`
-	Pack_id         *string       `json:"pack_id,omitempty"`
-	Topic           *string       `json:"topic,omitempty"`
+	Quiz_id string `json:"quiz_id"`
+	Conversation_id string `json:"conversation_id"`
+	Scope ChatQuizScope `json:"scope"`
+	Pack_id *string `json:"pack_id,omitempty"`
+	Topic *string `json:"topic,omitempty"`
 }
 
 type ChatPackShareRequest struct {
-	Pack_id    string         `json:"pack_id"`
+	Pack_id string `json:"pack_id"`
 	Permission PackPermission `json:"permission"`
 }
 
 type ChatPackShare struct {
-	Share_id        string         `json:"share_id"`
-	Conversation_id string         `json:"conversation_id"`
-	Pack_id         string         `json:"pack_id"`
-	Permission      PackPermission `json:"permission"`
+	Share_id string `json:"share_id"`
+	Conversation_id string `json:"conversation_id"`
+	Pack_id string `json:"pack_id"`
+	Permission PackPermission `json:"permission"`
 }
 
 type ChatAttachmentUploadRequest struct {
-	Kind         ChatAttachmentKind `json:"kind"`
-	Content_type string             `json:"content_type"`
-	Byte_size    int64              `json:"byte_size"`
-	Filename     *string            `json:"filename,omitempty"`
+	Kind ChatAttachmentKind `json:"kind"`
+	Content_type string `json:"content_type"`
+	Byte_size int64 `json:"byte_size"`
+	Filename *string `json:"filename,omitempty"`
 }
 
 type ChatAttachmentUpload struct {
-	Attachment_id  string            `json:"attachment_id"`
-	Upload_url     string            `json:"upload_url"`
-	Upload_method  string            `json:"upload_method"`
+	Attachment_id string `json:"attachment_id"`
+	Upload_url string `json:"upload_url"`
+	Upload_method string `json:"upload_method"`
 	Upload_headers map[string]string `json:"upload_headers"`
-	Expires_in     int64             `json:"expires_in"`
+	Expires_in int64 `json:"expires_in"`
 }
 
 const (
@@ -785,66 +787,68 @@ type ChatAttachmentCreateRequest struct {
 }
 
 type ChatAttachmentAttached struct {
+
 }
 
 type ChatDailyQuizRequest struct {
-	Enabled bool    `json:"enabled"`
+	Enabled bool `json:"enabled"`
 	Pack_id *string `json:"pack_id,omitempty"`
 }
 
 type ChatDailyQuiz struct {
-	Conversation_id string  `json:"conversation_id"`
-	Enabled         bool    `json:"enabled"`
-	Pack_id         *string `json:"pack_id"`
+	Conversation_id string `json:"conversation_id"`
+	Enabled bool `json:"enabled"`
+	Pack_id *string `json:"pack_id"`
 }
 
 type ChatGiftCreateRequest struct {
-	Kind     ChatGiftKind `json:"kind"`
-	Quantity int64        `json:"quantity"`
+	Kind ChatGiftKind `json:"kind"`
+	Quantity int64 `json:"quantity"`
 }
 
 type ChatGift struct {
-	Gift_id     string       `json:"gift_id"`
-	Kind        ChatGiftKind `json:"kind"`
-	Quantity    int64        `json:"quantity"`
-	Coins_spent int64        `json:"coins_spent"`
+	Gift_id string `json:"gift_id"`
+	Kind ChatGiftKind `json:"kind"`
+	Quantity int64 `json:"quantity"`
+	Coins_spent int64 `json:"coins_spent"`
 }
 
 type PracticeCardGenerationRequest struct {
-	Node_id      *string `json:"node_id,omitempty"`
-	Target_cards *int64  `json:"target_cards,omitempty"`
+	Node_id *string `json:"node_id,omitempty"`
+	Target_cards *int64 `json:"target_cards,omitempty"`
 }
 
 type PracticeCardGenerationStatus string
 
 const (
-	PracticeCardGenerationStatusAccepted        PracticeCardGenerationStatus = "accepted"
-	PracticeCardGenerationStatusRunning         PracticeCardGenerationStatus = "running"
-	PracticeCardGenerationStatusSucceeded       PracticeCardGenerationStatus = "succeeded"
+	PracticeCardGenerationStatusAccepted PracticeCardGenerationStatus = "accepted"
+	PracticeCardGenerationStatusRunning PracticeCardGenerationStatus = "running"
+	PracticeCardGenerationStatusSucceeded PracticeCardGenerationStatus = "succeeded"
 	PracticeCardGenerationStatusFailedRetryable PracticeCardGenerationStatus = "failed_retryable"
-	PracticeCardGenerationStatusFailedTerminal  PracticeCardGenerationStatus = "failed_terminal"
+	PracticeCardGenerationStatusFailedTerminal PracticeCardGenerationStatus = "failed_terminal"
 )
 
 type PracticeNodeCardCount struct {
-	Node_id             string `json:"node_id"`
-	Exam_point_count    int64  `json:"exam_point_count"`
-	Practice_card_count int64  `json:"practice_card_count"`
+	Node_id string `json:"node_id"`
+	Exam_point_count int64 `json:"exam_point_count"`
+	Practice_card_count int64 `json:"practice_card_count"`
 }
 
 type PracticeCardGenerationJob struct {
-	Job_id           string                       `json:"job_id"`
-	Pack_id          string                       `json:"pack_id"`
-	Status           PracticeCardGenerationStatus `json:"status"`
-	Node_counts      []PracticeNodeCardCount      `json:"node_counts"`
-	Failure_code     *string                      `json:"failure_code"`
-	Failure_message  *string                      `json:"failure_message"`
-	Progress_message *string                      `json:"progress_message,omitempty"`
-	Account          AccountSummary               `json:"account"`
-	Next_step        NextStep                     `json:"next_step"`
+	Job_id string `json:"job_id"`
+	Pack_id string `json:"pack_id"`
+	Status PracticeCardGenerationStatus `json:"status"`
+	Node_counts []PracticeNodeCardCount `json:"node_counts"`
+	Failure_code *string `json:"failure_code"`
+	Failure_message *string `json:"failure_message"`
+	Progress_message *string `json:"progress_message,omitempty"`
+	Created_at *string `json:"created_at,omitempty"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 type PracticeWallet struct {
-	Coins    int64 `json:"coins"`
+	Coins int64 `json:"coins"`
 	Xp_total int64 `json:"xp_total"`
 }
 
@@ -855,165 +859,165 @@ type PracticeSessionCreateRequest struct {
 type PracticeSessionStatus string
 
 const (
-	PracticeSessionStatusInProgress     PracticeSessionStatus = "in_progress"
+	PracticeSessionStatusInProgress PracticeSessionStatus = "in_progress"
 	PracticeSessionStatusFocusExhausted PracticeSessionStatus = "focus_exhausted"
-	PracticeSessionStatusCompleted      PracticeSessionStatus = "completed"
+	PracticeSessionStatusCompleted PracticeSessionStatus = "completed"
 )
 
 type PracticeCardType string
 
 const (
-	PracticeCardTypeSingleChoice   PracticeCardType = "single_choice"
+	PracticeCardTypeSingleChoice PracticeCardType = "single_choice"
 	PracticeCardTypeMultipleChoice PracticeCardType = "multiple_choice"
-	PracticeCardTypeTrueFalse      PracticeCardType = "true_false"
+	PracticeCardTypeTrueFalse PracticeCardType = "true_false"
 )
 
 type PracticeOption struct {
 	Option_id string `json:"option_id"`
-	Text      string `json:"text"`
+	Text string `json:"text"`
 }
 
 type PracticeOptionVerdict struct {
-	Option_id  string `json:"option_id"`
-	Selected   bool   `json:"selected"`
-	Is_correct bool   `json:"is_correct"`
+	Option_id string `json:"option_id"`
+	Selected bool `json:"selected"`
+	Is_correct bool `json:"is_correct"`
 }
 
 type PracticeSessionCard struct {
-	Card_id               string                  `json:"card_id"`
-	Node_id               string                  `json:"node_id"`
-	Position              int64                   `json:"position"`
-	Type                  PracticeCardType        `json:"type"`
-	Type_label            *string                 `json:"type_label,omitempty"`
-	Stem                  string                  `json:"stem"`
-	Options               []PracticeOption        `json:"options"`
-	Is_last               bool                    `json:"is_last"`
-	Selected_option_ids   []string                `json:"selected_option_ids,omitempty"`
-	Correct               *bool                   `json:"correct,omitempty"`
-	Correct_option_ids    []string                `json:"correct_option_ids,omitempty"`
-	Option_verdicts       []PracticeOptionVerdict `json:"option_verdicts,omitempty"`
-	Needs_recall          *bool                   `json:"needs_recall,omitempty"`
-	Eliminated_option_ids []string                `json:"eliminated_option_ids,omitempty"`
+	Card_id string `json:"card_id"`
+	Node_id string `json:"node_id"`
+	Position int64 `json:"position"`
+	Type PracticeCardType `json:"type"`
+	Type_label *string `json:"type_label,omitempty"`
+	Stem string `json:"stem"`
+	Options []PracticeOption `json:"options"`
+	Is_last bool `json:"is_last"`
+	Selected_option_ids []string `json:"selected_option_ids,omitempty"`
+	Correct *bool `json:"correct,omitempty"`
+	Correct_option_ids []string `json:"correct_option_ids,omitempty"`
+	Option_verdicts []PracticeOptionVerdict `json:"option_verdicts,omitempty"`
+	Needs_recall *bool `json:"needs_recall,omitempty"`
+	Eliminated_option_ids []string `json:"eliminated_option_ids,omitempty"`
 }
 
 type PracticeSession struct {
-	Session_id                   string                `json:"session_id"`
-	Pack_id                      string                `json:"pack_id"`
-	Node_id                      string                `json:"node_id"`
-	Status                       PracticeSessionStatus `json:"status"`
-	Mode_label                   string                `json:"mode_label"`
-	Focus_remaining              int64                 `json:"focus_remaining"`
-	Combo                        int64                 `json:"combo"`
-	Max_combo                    int64                 `json:"max_combo"`
-	Elapsed_ms                   int64                 `json:"elapsed_ms"`
-	Answered_count               int64                 `json:"answered_count"`
-	Total_count                  int64                 `json:"total_count"`
-	Current_card_id              string                `json:"current_card_id"`
-	Hint_remaining_today         int64                 `json:"hint_remaining_today"`
-	Solution_remaining_today     int64                 `json:"solution_remaining_today"`
-	Practice_remaining_today     int64                 `json:"practice_remaining_today"`
-	Experience                   int64                 `json:"experience"`
-	Cards                        []PracticeSessionCard `json:"cards"`
-	Focus_cooldown_ends_at       *string               `json:"focus_cooldown_ends_at,omitempty"`
-	Wallet                       WalletSummary         `json:"wallet"`
-	Account                      AccountSummary        `json:"account"`
-	Next_step                    NextStep              `json:"next_step"`
-	Yellow_heart_count           *int64                `json:"yellow_heart_count,omitempty"`
-	Blue_heart_inventory         *int64                `json:"blue_heart_inventory,omitempty"`
-	Hint_inventory               *int64                `json:"hint_inventory,omitempty"`
-	Session_free_hints_remaining *int64                `json:"session_free_hints_remaining,omitempty"`
-	Focus_daily_cap              *int64                `json:"focus_daily_cap,omitempty"`
+	Session_id string `json:"session_id"`
+	Pack_id string `json:"pack_id"`
+	Node_id string `json:"node_id"`
+	Status PracticeSessionStatus `json:"status"`
+	Mode_label string `json:"mode_label"`
+	Focus_remaining int64 `json:"focus_remaining"`
+	Combo int64 `json:"combo"`
+	Max_combo int64 `json:"max_combo"`
+	Elapsed_ms int64 `json:"elapsed_ms"`
+	Answered_count int64 `json:"answered_count"`
+	Total_count int64 `json:"total_count"`
+	Current_card_id string `json:"current_card_id"`
+	Hint_remaining_today int64 `json:"hint_remaining_today"`
+	Solution_remaining_today int64 `json:"solution_remaining_today"`
+	Practice_remaining_today int64 `json:"practice_remaining_today"`
+	Experience int64 `json:"experience"`
+	Cards []PracticeSessionCard `json:"cards"`
+	Focus_cooldown_ends_at *string `json:"focus_cooldown_ends_at,omitempty"`
+	Wallet WalletSummary `json:"wallet"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
+	Yellow_heart_count *int64 `json:"yellow_heart_count,omitempty"`
+	Blue_heart_inventory *int64 `json:"blue_heart_inventory,omitempty"`
+	Hint_inventory *int64 `json:"hint_inventory,omitempty"`
+	Session_free_hints_remaining *int64 `json:"session_free_hints_remaining,omitempty"`
+	Focus_daily_cap *int64 `json:"focus_daily_cap,omitempty"`
 }
 
 const (
-	PracticeSessionMode_labelValue  = "强化记忆"
+	PracticeSessionMode_labelValue = "强化记忆"
 	PracticeSessionExperienceValue0 = "0"
 )
 
 type PracticeActiveSessionResponse struct {
-	Pack_id   string           `json:"pack_id"`
-	Session   *PracticeSession `json:"session"`
-	Account   AccountSummary   `json:"account"`
-	Next_step NextStep         `json:"next_step"`
+	Pack_id string `json:"pack_id"`
+	Session *PracticeSession `json:"session"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 type PracticeAnswerRequest struct {
-	Card_id   string               `json:"card_id"`
-	Option_id *string              `json:"option_id,omitempty"`
-	Action    PracticeAnswerAction `json:"action"`
+	Card_id string `json:"card_id"`
+	Option_id *string `json:"option_id,omitempty"`
+	Action PracticeAnswerAction `json:"action"`
 }
 
 type PracticeAnswerAction string
 
 const (
-	PracticeAnswerActionJudge   PracticeAnswerAction = "judge"
-	PracticeAnswerActionReveal  PracticeAnswerAction = "reveal"
+	PracticeAnswerActionJudge PracticeAnswerAction = "judge"
+	PracticeAnswerActionReveal PracticeAnswerAction = "reveal"
 	PracticeAnswerActionAdvance PracticeAnswerAction = "advance"
 )
 
 type PracticeSessionResult struct {
-	Session_id        string         `json:"session_id"`
-	Pack_id           string         `json:"pack_id"`
-	Node_id           string         `json:"node_id"`
-	Correct_count     int64          `json:"correct_count"`
-	Wrong_count       int64          `json:"wrong_count"`
-	Total_count       int64          `json:"total_count"`
-	Elapsed_ms        int64          `json:"elapsed_ms"`
-	Coins_earned      int64          `json:"coins_earned"`
-	Experience        int64          `json:"experience"`
-	Max_combo         int64          `json:"max_combo"`
-	Crystal_state     string         `json:"crystal_state"`
-	Check_in_feedback bool           `json:"check_in_feedback"`
-	Account           AccountSummary `json:"account"`
-	Next_step         NextStep       `json:"next_step"`
+	Session_id string `json:"session_id"`
+	Pack_id string `json:"pack_id"`
+	Node_id string `json:"node_id"`
+	Correct_count int64 `json:"correct_count"`
+	Wrong_count int64 `json:"wrong_count"`
+	Total_count int64 `json:"total_count"`
+	Elapsed_ms int64 `json:"elapsed_ms"`
+	Coins_earned int64 `json:"coins_earned"`
+	Experience int64 `json:"experience"`
+	Max_combo int64 `json:"max_combo"`
+	Crystal_state string `json:"crystal_state"`
+	Check_in_feedback bool `json:"check_in_feedback"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 const (
-	PracticeSessionResultExperienceValue0         = "0"
+	PracticeSessionResultExperienceValue0 = "0"
 	PracticeSessionResultCrystal_stateHalfCleared = "half_cleared"
-	PracticeSessionResultCrystal_stateMastered    = "mastered"
+	PracticeSessionResultCrystal_stateMastered = "mastered"
 )
 
 type PracticeAnswerResponse struct {
-	Session_id                   string                  `json:"session_id"`
-	Card_id                      string                  `json:"card_id"`
-	Correct                      bool                    `json:"correct"`
-	Card_complete                *bool                   `json:"card_complete,omitempty"`
-	Stay_on_card                 *bool                   `json:"stay_on_card,omitempty"`
-	Auto_advance                 *bool                   `json:"auto_advance,omitempty"`
-	Requeued                     *bool                   `json:"requeued,omitempty"`
-	Selected_option_ids          []string                `json:"selected_option_ids,omitempty"`
-	Correct_option_ids           []string                `json:"correct_option_ids,omitempty"`
-	Option_verdicts              []PracticeOptionVerdict `json:"option_verdicts"`
-	Is_last                      *bool                   `json:"is_last,omitempty"`
-	Action                       PracticeAnswerAction    `json:"action"`
-	Focus_remaining              int64                   `json:"focus_remaining"`
-	Focus_daily_cap              *int64                  `json:"focus_daily_cap,omitempty"`
-	Focus_next_regen_at          *string                 `json:"focus_next_regen_at"`
-	Yellow_heart_count           *int64                  `json:"yellow_heart_count,omitempty"`
-	Blue_heart_inventory         *int64                  `json:"blue_heart_inventory,omitempty"`
-	Hint_inventory               *int64                  `json:"hint_inventory,omitempty"`
-	Hint_remaining_today         *int64                  `json:"hint_remaining_today,omitempty"`
-	Session_free_hints_remaining *int64                  `json:"session_free_hints_remaining,omitempty"`
-	Combo                        int64                   `json:"combo"`
-	Max_combo                    int64                   `json:"max_combo"`
-	Combo_hit_3                  bool                    `json:"combo_hit_3"`
-	Streak_day_count             *int64                  `json:"streak_day_count,omitempty"`
-	Xp_total                     *int64                  `json:"xp_total,omitempty"`
-	Experience                   int64                   `json:"experience"`
-	Experience_delta             int64                   `json:"experience_delta"`
-	Coins_delta                  int64                   `json:"coins_delta"`
-	Answered_count               int64                   `json:"answered_count"`
-	Total_count                  int64                   `json:"total_count"`
-	Progress_numerator           *int64                  `json:"progress_numerator,omitempty"`
-	Progress_denominator         *int64                  `json:"progress_denominator,omitempty"`
-	Current_card_id              *string                 `json:"current_card_id,omitempty"`
-	Session_status               PracticeSessionStatus   `json:"session_status"`
-	Elapsed_ms                   int64                   `json:"elapsed_ms"`
-	Wallet                       *PracticeWallet         `json:"wallet,omitempty"`
-	Result                       *PracticeSessionResult  `json:"result,omitempty"`
-	Account                      AccountSummary          `json:"account"`
-	Next_step                    NextStep                `json:"next_step"`
+	Session_id string `json:"session_id"`
+	Card_id string `json:"card_id"`
+	Correct bool `json:"correct"`
+	Card_complete *bool `json:"card_complete,omitempty"`
+	Stay_on_card *bool `json:"stay_on_card,omitempty"`
+	Auto_advance *bool `json:"auto_advance,omitempty"`
+	Requeued *bool `json:"requeued,omitempty"`
+	Selected_option_ids []string `json:"selected_option_ids,omitempty"`
+	Correct_option_ids []string `json:"correct_option_ids,omitempty"`
+	Option_verdicts []PracticeOptionVerdict `json:"option_verdicts"`
+	Is_last *bool `json:"is_last,omitempty"`
+	Action PracticeAnswerAction `json:"action"`
+	Focus_remaining int64 `json:"focus_remaining"`
+	Focus_daily_cap *int64 `json:"focus_daily_cap,omitempty"`
+	Focus_next_regen_at *string `json:"focus_next_regen_at"`
+	Yellow_heart_count *int64 `json:"yellow_heart_count,omitempty"`
+	Blue_heart_inventory *int64 `json:"blue_heart_inventory,omitempty"`
+	Hint_inventory *int64 `json:"hint_inventory,omitempty"`
+	Hint_remaining_today *int64 `json:"hint_remaining_today,omitempty"`
+	Session_free_hints_remaining *int64 `json:"session_free_hints_remaining,omitempty"`
+	Combo int64 `json:"combo"`
+	Max_combo int64 `json:"max_combo"`
+	Combo_hit_3 bool `json:"combo_hit_3"`
+	Streak_day_count *int64 `json:"streak_day_count,omitempty"`
+	Xp_total *int64 `json:"xp_total,omitempty"`
+	Experience int64 `json:"experience"`
+	Experience_delta int64 `json:"experience_delta"`
+	Coins_delta int64 `json:"coins_delta"`
+	Answered_count int64 `json:"answered_count"`
+	Total_count int64 `json:"total_count"`
+	Progress_numerator *int64 `json:"progress_numerator,omitempty"`
+	Progress_denominator *int64 `json:"progress_denominator,omitempty"`
+	Current_card_id *string `json:"current_card_id,omitempty"`
+	Session_status PracticeSessionStatus `json:"session_status"`
+	Elapsed_ms int64 `json:"elapsed_ms"`
+	Wallet *PracticeWallet `json:"wallet,omitempty"`
+	Result *PracticeSessionResult `json:"result,omitempty"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 type PracticeCardRefRequest struct {
@@ -1021,28 +1025,28 @@ type PracticeCardRefRequest struct {
 }
 
 type PracticeHintResponse struct {
-	Card_id                      string         `json:"card_id"`
-	Hint_text                    string         `json:"hint_text"`
-	Hint_remaining_today         int64          `json:"hint_remaining_today"`
-	Eliminated_option_ids        []string       `json:"eliminated_option_ids,omitempty"`
-	Hint_inventory               *int64         `json:"hint_inventory,omitempty"`
-	Session_free_hints_remaining *int64         `json:"session_free_hints_remaining,omitempty"`
-	Account                      AccountSummary `json:"account"`
-	Next_step                    NextStep       `json:"next_step"`
+	Card_id string `json:"card_id"`
+	Hint_text string `json:"hint_text"`
+	Hint_remaining_today int64 `json:"hint_remaining_today"`
+	Eliminated_option_ids []string `json:"eliminated_option_ids,omitempty"`
+	Hint_inventory *int64 `json:"hint_inventory,omitempty"`
+	Session_free_hints_remaining *int64 `json:"session_free_hints_remaining,omitempty"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 type PracticeSolutionFollowupRequest struct {
-	Card_id  string `json:"card_id"`
+	Card_id string `json:"card_id"`
 	Question string `json:"question"`
 }
 
 type PracticeSolutionResponse struct {
-	Card_id                  string         `json:"card_id"`
-	Attribution              string         `json:"attribution"`
-	Body                     string         `json:"body"`
-	Solution_remaining_today int64          `json:"solution_remaining_today"`
-	Account                  AccountSummary `json:"account"`
-	Next_step                NextStep       `json:"next_step"`
+	Card_id string `json:"card_id"`
+	Attribution string `json:"attribution"`
+	Body string `json:"body"`
+	Solution_remaining_today int64 `json:"solution_remaining_today"`
+	Account AccountSummary `json:"account"`
+	Next_step NextStep `json:"next_step"`
 }
 
 const (
@@ -1055,68 +1059,68 @@ type PracticeFocusSkipRequest struct {
 
 const (
 	PracticeFocusSkipRequestMethodCoins = "coins"
-	PracticeFocusSkipRequestMethodVip   = "vip"
+	PracticeFocusSkipRequestMethodVip = "vip"
 )
 
 type ErrorBody struct {
-	Error      ErrorBodyError `json:"error"`
-	Request_id string         `json:"request_id"`
+	Error ErrorBodyError `json:"error"`
+	Request_id string `json:"request_id"`
 }
 
 type ErrorBodyError struct {
-	Code    string          `json:"code"`
-	Message string          `json:"message"`
+	Code string `json:"code"`
+	Message string `json:"message"`
 	Details json.RawMessage `json:"details,omitempty"`
 }
 
 const (
-	ErrorBodyErrorCodeAUTHREQUIRED                  = "AUTH_REQUIRED"
-	ErrorBodyErrorCodeAUTHEXPIRED                   = "AUTH_EXPIRED"
-	ErrorBodyErrorCodeAUTHFORBIDDEN                 = "AUTH_FORBIDDEN"
-	ErrorBodyErrorCodeAUTHWRONGREALM                = "AUTH_WRONG_REALM"
-	ErrorBodyErrorCodeAUTHACCOUNTNOTFOUND           = "AUTH_ACCOUNT_NOT_FOUND"
-	ErrorBodyErrorCodeAUTHACCOUNTEXISTS             = "AUTH_ACCOUNT_EXISTS"
-	ErrorBodyErrorCodeAUTHOTPINVALID                = "AUTH_OTP_INVALID"
-	ErrorBodyErrorCodeAUTHOTPEXPIRED                = "AUTH_OTP_EXPIRED"
-	ErrorBodyErrorCodeAUTHOTPMAXATTEMPTS            = "AUTH_OTP_MAX_ATTEMPTS"
-	ErrorBodyErrorCodeAUTHCAPTCHAINVALID            = "AUTH_CAPTCHA_INVALID"
-	ErrorBodyErrorCodeAUTHCAPTCHAEXPIRED            = "AUTH_CAPTCHA_EXPIRED"
-	ErrorBodyErrorCodeAUTHCAPTCHAMAXATTEMPTS        = "AUTH_CAPTCHA_MAX_ATTEMPTS"
-	ErrorBodyErrorCodeVALIDATIONCAPTCHAREQUIRED     = "VALIDATION_CAPTCHA_REQUIRED"
-	ErrorBodyErrorCodeVALIDATIONINVALIDPHONE        = "VALIDATION_INVALID_PHONE"
-	ErrorBodyErrorCodeVALIDATIONUNSUPPORTEDREGION   = "VALIDATION_UNSUPPORTED_REGION"
-	ErrorBodyErrorCodeVALIDATIONUNSUPPORTEDLOCALE   = "VALIDATION_UNSUPPORTED_LOCALE"
-	ErrorBodyErrorCodeVALIDATIONINVALIDPURPOSE      = "VALIDATION_INVALID_PURPOSE"
-	ErrorBodyErrorCodeVALIDATIONINVALIDOTPFORMAT    = "VALIDATION_INVALID_OTP_FORMAT"
-	ErrorBodyErrorCodeVALIDATIONMISSINGFIELD        = "VALIDATION_MISSING_FIELD"
-	ErrorBodyErrorCodeVALIDATIONNICKNAME            = "VALIDATION_NICKNAME"
-	ErrorBodyErrorCodeVALIDATIONINVALIDSTEP         = "VALIDATION_INVALID_STEP"
-	ErrorBodyErrorCodeVALIDATIONINVALIDSTEPANSWER   = "VALIDATION_INVALID_STEP_ANSWER"
-	ErrorBodyErrorCodeVALIDATIONSTEPOUTOFORDER      = "VALIDATION_STEP_OUT_OF_ORDER"
-	ErrorBodyErrorCodeVALIDATIONINVALIDSOURCE       = "VALIDATION_INVALID_SOURCE"
-	ErrorBodyErrorCodeVALIDATIONUNSUPPORTEDMEDIA    = "VALIDATION_UNSUPPORTED_MEDIA"
-	ErrorBodyErrorCodeVALIDATIONMEDIATOOLARGE       = "VALIDATION_MEDIA_TOO_LARGE"
+	ErrorBodyErrorCodeAUTHREQUIRED = "AUTH_REQUIRED"
+	ErrorBodyErrorCodeAUTHEXPIRED = "AUTH_EXPIRED"
+	ErrorBodyErrorCodeAUTHFORBIDDEN = "AUTH_FORBIDDEN"
+	ErrorBodyErrorCodeAUTHWRONGREALM = "AUTH_WRONG_REALM"
+	ErrorBodyErrorCodeAUTHACCOUNTNOTFOUND = "AUTH_ACCOUNT_NOT_FOUND"
+	ErrorBodyErrorCodeAUTHACCOUNTEXISTS = "AUTH_ACCOUNT_EXISTS"
+	ErrorBodyErrorCodeAUTHOTPINVALID = "AUTH_OTP_INVALID"
+	ErrorBodyErrorCodeAUTHOTPEXPIRED = "AUTH_OTP_EXPIRED"
+	ErrorBodyErrorCodeAUTHOTPMAXATTEMPTS = "AUTH_OTP_MAX_ATTEMPTS"
+	ErrorBodyErrorCodeAUTHCAPTCHAINVALID = "AUTH_CAPTCHA_INVALID"
+	ErrorBodyErrorCodeAUTHCAPTCHAEXPIRED = "AUTH_CAPTCHA_EXPIRED"
+	ErrorBodyErrorCodeAUTHCAPTCHAMAXATTEMPTS = "AUTH_CAPTCHA_MAX_ATTEMPTS"
+	ErrorBodyErrorCodeVALIDATIONCAPTCHAREQUIRED = "VALIDATION_CAPTCHA_REQUIRED"
+	ErrorBodyErrorCodeVALIDATIONINVALIDPHONE = "VALIDATION_INVALID_PHONE"
+	ErrorBodyErrorCodeVALIDATIONUNSUPPORTEDREGION = "VALIDATION_UNSUPPORTED_REGION"
+	ErrorBodyErrorCodeVALIDATIONUNSUPPORTEDLOCALE = "VALIDATION_UNSUPPORTED_LOCALE"
+	ErrorBodyErrorCodeVALIDATIONINVALIDPURPOSE = "VALIDATION_INVALID_PURPOSE"
+	ErrorBodyErrorCodeVALIDATIONINVALIDOTPFORMAT = "VALIDATION_INVALID_OTP_FORMAT"
+	ErrorBodyErrorCodeVALIDATIONMISSINGFIELD = "VALIDATION_MISSING_FIELD"
+	ErrorBodyErrorCodeVALIDATIONNICKNAME = "VALIDATION_NICKNAME"
+	ErrorBodyErrorCodeVALIDATIONINVALIDSTEP = "VALIDATION_INVALID_STEP"
+	ErrorBodyErrorCodeVALIDATIONINVALIDSTEPANSWER = "VALIDATION_INVALID_STEP_ANSWER"
+	ErrorBodyErrorCodeVALIDATIONSTEPOUTOFORDER = "VALIDATION_STEP_OUT_OF_ORDER"
+	ErrorBodyErrorCodeVALIDATIONINVALIDSOURCE = "VALIDATION_INVALID_SOURCE"
+	ErrorBodyErrorCodeVALIDATIONUNSUPPORTEDMEDIA = "VALIDATION_UNSUPPORTED_MEDIA"
+	ErrorBodyErrorCodeVALIDATIONMEDIATOOLARGE = "VALIDATION_MEDIA_TOO_LARGE"
 	ErrorBodyErrorCodeVALIDATIONMATERIALNOTUPLOADED = "VALIDATION_MATERIAL_NOT_UPLOADED"
-	ErrorBodyErrorCodeNOTFOUND                      = "NOT_FOUND"
-	ErrorBodyErrorCodeCONFLICT                      = "CONFLICT"
-	ErrorBodyErrorCodeWALLETINSUFFICIENTCOINS       = "WALLET_INSUFFICIENT_COINS"
-	ErrorBodyErrorCodeIDEMPOTENCYKEYMISMATCH        = "IDEMPOTENCY_KEY_MISMATCH"
-	ErrorBodyErrorCodeRATELIMITED                   = "RATE_LIMITED"
-	ErrorBodyErrorCodeFEATURENOTSTARTED             = "FEATURE_NOT_STARTED"
-	ErrorBodyErrorCodePRACTICEMAPNOTREADY           = "PRACTICE_MAP_NOT_READY"
-	ErrorBodyErrorCodePRACTICEQUOTAEXHAUSTED        = "PRACTICE_QUOTA_EXHAUSTED"
-	ErrorBodyErrorCodePRACTICENOCURRENTNODE         = "PRACTICE_NO_CURRENT_NODE"
-	ErrorBodyErrorCodePRACTICENODENOTCURRENT        = "PRACTICE_NODE_NOT_CURRENT"
-	ErrorBodyErrorCodePRACTICENOCARDS               = "PRACTICE_NO_CARDS"
-	ErrorBodyErrorCodePRACTICEFOCUSCOOLDOWN         = "PRACTICE_FOCUS_COOLDOWN"
-	ErrorBodyErrorCodePRACTICEHINTEXHAUSTED         = "PRACTICE_HINT_EXHAUSTED"
-	ErrorBodyErrorCodePRACTICESOLUTIONEXHAUSTED     = "PRACTICE_SOLUTION_EXHAUSTED"
-	ErrorBodyErrorCodePRACTICESELECTIONREQUIRED     = "PRACTICE_SELECTION_REQUIRED"
-	ErrorBodyErrorCodePRACTICEACTIONMISMATCH        = "PRACTICE_ACTION_MISMATCH"
-	ErrorBodyErrorCodePRACTICECARDNOTCURRENT        = "PRACTICE_CARD_NOT_CURRENT"
-	ErrorBodyErrorCodePRACTICESESSIONNOTACTIVE      = "PRACTICE_SESSION_NOT_ACTIVE"
-	ErrorBodyErrorCodePRACTICESESSIONNOTCOMPLETED   = "PRACTICE_SESSION_NOT_COMPLETED"
-	ErrorBodyErrorCodeINTERNAL                      = "INTERNAL"
+	ErrorBodyErrorCodeNOTFOUND = "NOT_FOUND"
+	ErrorBodyErrorCodeCONFLICT = "CONFLICT"
+	ErrorBodyErrorCodeWALLETINSUFFICIENTCOINS = "WALLET_INSUFFICIENT_COINS"
+	ErrorBodyErrorCodeIDEMPOTENCYKEYMISMATCH = "IDEMPOTENCY_KEY_MISMATCH"
+	ErrorBodyErrorCodeRATELIMITED = "RATE_LIMITED"
+	ErrorBodyErrorCodeFEATURENOTSTARTED = "FEATURE_NOT_STARTED"
+	ErrorBodyErrorCodePRACTICEMAPNOTREADY = "PRACTICE_MAP_NOT_READY"
+	ErrorBodyErrorCodePRACTICEQUOTAEXHAUSTED = "PRACTICE_QUOTA_EXHAUSTED"
+	ErrorBodyErrorCodePRACTICENOCURRENTNODE = "PRACTICE_NO_CURRENT_NODE"
+	ErrorBodyErrorCodePRACTICENODENOTCURRENT = "PRACTICE_NODE_NOT_CURRENT"
+	ErrorBodyErrorCodePRACTICENOCARDS = "PRACTICE_NO_CARDS"
+	ErrorBodyErrorCodePRACTICEFOCUSCOOLDOWN = "PRACTICE_FOCUS_COOLDOWN"
+	ErrorBodyErrorCodePRACTICEHINTEXHAUSTED = "PRACTICE_HINT_EXHAUSTED"
+	ErrorBodyErrorCodePRACTICESOLUTIONEXHAUSTED = "PRACTICE_SOLUTION_EXHAUSTED"
+	ErrorBodyErrorCodePRACTICESELECTIONREQUIRED = "PRACTICE_SELECTION_REQUIRED"
+	ErrorBodyErrorCodePRACTICEACTIONMISMATCH = "PRACTICE_ACTION_MISMATCH"
+	ErrorBodyErrorCodePRACTICECARDNOTCURRENT = "PRACTICE_CARD_NOT_CURRENT"
+	ErrorBodyErrorCodePRACTICESESSIONNOTACTIVE = "PRACTICE_SESSION_NOT_ACTIVE"
+	ErrorBodyErrorCodePRACTICESESSIONNOTCOMPLETED = "PRACTICE_SESSION_NOT_COMPLETED"
+	ErrorBodyErrorCodeINTERNAL = "INTERNAL"
 )
 
 func (c *Client) GetHealth(ctx context.Context) (APIResponse[HealthStatus], error) {
@@ -1202,7 +1206,7 @@ func (c *Client) GetKnowledgePackMap(ctx context.Context, pack_id string, meta C
 
 func (c *Client) ListKnowledgePackMaterials(ctx context.Context, pack_id string, limit *int, cursor *string, meta CallMeta) (APIResponse[KnowledgeMaterialList], error) {
 	var payload any
-	path := strings.Replace("/v1/knowledge/packs/{pack_id}/materials", "{pack_id}", url.PathEscape(pack_id), 1)
+		path := strings.Replace("/v1/knowledge/packs/{pack_id}/materials", "{pack_id}", url.PathEscape(pack_id), 1)
 	q := url.Values{}
 	if limit != nil {
 		q.Set("limit", strconv.Itoa(*limit))
@@ -1223,7 +1227,7 @@ func (c *Client) GetKnowledgeMaterialReadUrl(ctx context.Context, material_id st
 
 func (c *Client) ListKnowledgePackPracticeCards(ctx context.Context, pack_id string, limit *int, cursor *string, node_id *string, meta CallMeta) (APIResponse[KnowledgePracticeCardList], error) {
 	var payload any
-	path := strings.Replace("/v1/knowledge/packs/{pack_id}/practice-cards", "{pack_id}", url.PathEscape(pack_id), 1)
+		path := strings.Replace("/v1/knowledge/packs/{pack_id}/practice-cards", "{pack_id}", url.PathEscape(pack_id), 1)
 	q := url.Values{}
 	if limit != nil {
 		q.Set("limit", strconv.Itoa(*limit))
@@ -1242,7 +1246,7 @@ func (c *Client) ListKnowledgePackPracticeCards(ctx context.Context, pack_id str
 
 func (c *Client) GetKnowledgePackLeaderboard(ctx context.Context, pack_id string, limit *int, cursor *string, meta CallMeta) (APIResponse[KnowledgePackLeaderboard], error) {
 	var payload any
-	path := strings.Replace("/v1/knowledge/packs/{pack_id}/leaderboard", "{pack_id}", url.PathEscape(pack_id), 1)
+		path := strings.Replace("/v1/knowledge/packs/{pack_id}/leaderboard", "{pack_id}", url.PathEscape(pack_id), 1)
 	q := url.Values{}
 	if limit != nil {
 		q.Set("limit", strconv.Itoa(*limit))
@@ -1301,7 +1305,7 @@ func (c *Client) GetHome(ctx context.Context, meta CallMeta) (APIResponse[HomeSn
 
 func (c *Client) ListMyKnowledgeCatalog(ctx context.Context, limit *int, cursor *string, meta CallMeta) (APIResponse[CatalogPackList], error) {
 	var payload any
-	path := "/v1/knowledge/catalog/mine"
+		path := "/v1/knowledge/catalog/mine"
 	q := url.Values{}
 	if limit != nil {
 		q.Set("limit", strconv.Itoa(*limit))
@@ -1317,7 +1321,7 @@ func (c *Client) ListMyKnowledgeCatalog(ctx context.Context, limit *int, cursor 
 
 func (c *Client) ListPublicKnowledgeCatalog(ctx context.Context, limit *int, cursor *string, level_id *string, subject_id *string, school_id *string, meta CallMeta) (APIResponse[CatalogPackList], error) {
 	var payload any
-	path := "/v1/knowledge/catalog/public"
+		path := "/v1/knowledge/catalog/public"
 	q := url.Values{}
 	if limit != nil {
 		q.Set("limit", strconv.Itoa(*limit))
@@ -1342,7 +1346,7 @@ func (c *Client) ListPublicKnowledgeCatalog(ctx context.Context, limit *int, cur
 
 func (c *Client) ListOfficialKnowledgeCatalog(ctx context.Context, limit *int, cursor *string, meta CallMeta) (APIResponse[CatalogPackList], error) {
 	var payload any
-	path := "/v1/knowledge/catalog/official"
+		path := "/v1/knowledge/catalog/official"
 	q := url.Values{}
 	if limit != nil {
 		q.Set("limit", strconv.Itoa(*limit))
@@ -1403,7 +1407,7 @@ func (c *Client) CreateSocialGreeting(ctx context.Context, idempotencyKey string
 
 func (c *Client) ListChats(ctx context.Context, limit *int, cursor *string, meta CallMeta) (APIResponse[ChatList], error) {
 	var payload any
-	path := "/v1/chats"
+		path := "/v1/chats"
 	q := url.Values{}
 	if limit != nil {
 		q.Set("limit", strconv.Itoa(*limit))
@@ -1419,7 +1423,7 @@ func (c *Client) ListChats(ctx context.Context, limit *int, cursor *string, meta
 
 func (c *Client) ListChatMessages(ctx context.Context, conversation_id string, limit *int, cursor *string, meta CallMeta) (APIResponse[ChatMessageList], error) {
 	var payload any
-	path := strings.Replace("/v1/chats/{conversation_id}/messages", "{conversation_id}", url.PathEscape(conversation_id), 1)
+		path := strings.Replace("/v1/chats/{conversation_id}/messages", "{conversation_id}", url.PathEscape(conversation_id), 1)
 	q := url.Values{}
 	if limit != nil {
 		q.Set("limit", strconv.Itoa(*limit))
@@ -1476,6 +1480,11 @@ func (c *Client) CreatePracticeCardGeneration(ctx context.Context, pack_id strin
 func (c *Client) GetPracticeCardGenerationJob(ctx context.Context, job_id string, meta CallMeta) (APIResponse[PracticeCardGenerationJob], error) {
 	var payload any
 	return doJSON[PracticeCardGenerationJob](ctx, c, http.MethodGet, strings.Replace("/v1/knowledge/practice-card-generation-jobs/{job_id}", "{job_id}", url.PathEscape(job_id), 1), payload, "", meta.RequestID, meta.Bearer)
+}
+
+func (c *Client) CancelPracticeCardGenerationJob(ctx context.Context, job_id string, meta CallMeta) (APIResponse[PracticeCardGenerationJob], error) {
+	var payload any
+	return doJSON[PracticeCardGenerationJob](ctx, c, http.MethodPost, strings.Replace("/v1/knowledge/practice-card-generation-jobs/{job_id}/cancel", "{job_id}", url.PathEscape(job_id), 1), payload, "", meta.RequestID, meta.Bearer)
 }
 
 func (c *Client) CreatePracticeSession(ctx context.Context, pack_id string, idempotencyKey string, body PracticeSessionCreateRequest, meta CallMeta) (APIResponse[PracticeSession], error) {

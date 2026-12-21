@@ -1253,3 +1253,60 @@ func TestPracticeGenerationContinuesAfterClientCancel(t *testing.T) {
 	}
 	t.Fatal("generation did not persist after client cancel")
 }
+
+func TestStartAnotherPackClosesTheOldSession(t *testing.T) {
+	h := newKnowledge(t)
+	access, _, _ := h.register(t, "13800091081")
+	h.onboard(t, access)
+	seed := func(packID string, titles []string) {
+		points := []knowledge.SeedNode{
+			{ID: "cat-" + packID, Kind: "catalog", Title: "包", Position: 0},
+			{ID: "ch-" + packID, ParentID: "cat-" + packID, Kind: "chapter", Title: "章", Position: 1},
+		}
+		for i, title := range titles {
+			points = append(points, knowledge.SeedNode{ID: "pt-" + packID + "-" + title, ParentID: "ch-" + packID, Kind: "point", Title: title, Position: i + 2, Crystal: "unlearned"})
+		}
+		if err := h.know.TestingSeedMap(context.Background(), packID, points); err != nil {
+			t.Fatal(err)
+		}
+		gen := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packID+"/practice-card-generations", `{}`, "gen-close-"+packID, access)
+		if gen.StatusCode != http.StatusAccepted {
+			t.Fatalf("gen %s = %d %s", packID, gen.StatusCode, gen.Body)
+		}
+		waitPracticeGeneration(t, h, access, gen)
+	}
+	packA := h.createPack(t, access).Body.Pack_id
+	packB := h.createPack(t, access).Body.Pack_id
+	seed(packA, []string{"甲"})
+	seed(packB, []string{"乙"})
+
+	first := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packA+"/practice-sessions", `{"node_id":"pt-`+packA+`-甲"}`, "start-close-1", access)
+	if first.StatusCode != http.StatusCreated {
+		t.Fatalf("start 甲 = %d %s", first.StatusCode, first.Body)
+	}
+	firstSession := decodeSession(t, first.Body.Bytes())
+
+	// 不收卷甲组直接去做另一个知识包：旧会话自动收卷并新开，而不是 409「还有一组练习没做完」。
+	second := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packB+"/practice-sessions", `{"node_id":"pt-`+packB+`-乙"}`, "start-close-2", access)
+	if second.StatusCode != http.StatusCreated {
+		t.Fatalf("start 乙 = %d %s", second.StatusCode, second.Body)
+	}
+	secondSession := decodeSession(t, second.Body.Bytes())
+	if secondSession.ID == firstSession.ID {
+		t.Fatalf("second start resumed the old session: %s", second.Body)
+	}
+
+	closed := h.raw(t, http.MethodGet, "/v1/knowledge/practice-sessions/"+firstSession.ID, "", "", access)
+	if closed.StatusCode != http.StatusOK || !strings.Contains(closed.Body.String(), `"status":"completed"`) {
+		t.Fatalf("old session = %d %s", closed.StatusCode, closed.Body)
+	}
+
+	// 同一知识点仍返回原会话（200），不新开、不扣额。
+	resumed := h.raw(t, http.MethodPost, "/v1/knowledge/packs/"+packB+"/practice-sessions", `{"node_id":"pt-`+packB+`-乙"}`, "start-close-3", access)
+	if resumed.StatusCode != http.StatusOK {
+		t.Fatalf("resume 乙 = %d %s", resumed.StatusCode, resumed.Body)
+	}
+	if decodeSession(t, resumed.Body.Bytes()).ID != secondSession.ID {
+		t.Fatalf("resume returned another session: %s", resumed.Body)
+	}
+}

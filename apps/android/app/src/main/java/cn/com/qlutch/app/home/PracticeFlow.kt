@@ -132,6 +132,7 @@ import android.widget.ImageView
 import androidx.compose.ui.viewinterop.AndroidView
 
 private const val PracticeFocusCooldownCode = "PRACTICE_FOCUS_COOLDOWN"
+private const val PracticeActionMismatchCode = "PRACTICE_ACTION_MISMATCH"
 private val paper = Color(0xFFF6F8FF)
 private val ink = Color(0xFF20244A)
 private val muted = Color(0xFF9298BC)
@@ -233,7 +234,6 @@ internal fun PracticeFlow(
     var lastStreakDayCount by remember { mutableStateOf<Int?>(null) }
     var motion by remember { mutableStateOf<PracticeMotionKind?>(null) }
     var successHeld by remember { mutableStateOf(false) }
-    var pending by remember { mutableStateOf("") }
     var elapsed by remember { mutableLongStateOf(PracticeRules.activeElapsedBase(opened.elapsed_ms)) }
     var ticking by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
@@ -293,9 +293,49 @@ internal fun PracticeFlow(
         }
     }
 
+    fun applyCardGate(card: PracticeSessionCard) {
+        val needs = card.needs_recall == true || card.card_id in rememberedWrong
+        // 后续题目：Hide options initially 打开时初始隐藏选项；关闭时沿用 needs_recall 规则。
+        showOptions = if (hideOptionsInitially) false else !needs
+        selected = emptySet()
+        judged = null
+    }
+
+    /** 幂等开局（同知识点 200 返回原会话）拉回服务端真值，把卡片定位到 current_card_id。 */
+    fun resyncAfterMismatch() {
+        val live = session ?: return
+        val pointId = nodeId ?: return
+        scope.launch {
+            val response = withContext(Dispatchers.IO) {
+                PracticeRemote.start(accessToken, packId, pointId)
+            }
+            if (response !is PracticeResult.Ready) return@launch
+            val fresh = response.value
+            if (fresh.session_id != live.session_id || fresh.status == "completed") return@launch
+            session = fresh
+            progressAnswered = fresh.answered_count.toInt()
+            syncTopBar(fresh)
+            val idx = fresh.cards.indexOfFirst { it.card_id == fresh.current_card_id }.takeIf { it >= 0 } ?: 0
+            cardIndex = idx
+            answerCursor = idx
+            browseIndex = null
+            applyCardGate(fresh.cards[idx])
+        }
+    }
+
     fun noteAnswerFailure(code: String, message: String) {
         if (phase != PracticePhase.Question) return
-        if (code == PracticeFocusCooldownCode) focusOpen = true else pending = message
+        if (code == PracticeFocusCooldownCode) {
+            focusOpen = true
+            return
+        }
+        if (code == PracticeActionMismatchCode) {
+            // 状态错配（判对后残留的停留态/按钮、重进会话后的漂移）：不弹提示，
+            // 按服务端真值重定位当前卡，解除「这一题不能用这个按钮」的流程阻塞。
+            resyncAfterMismatch()
+            return
+        }
+        TopToastCenter.show(message, TopToastKind.Error)
     }
 
     fun celebrateIfPassed(done: dev.qlutch.contract.PracticeSessionResult?) {
@@ -306,14 +346,6 @@ internal fun PracticeFlow(
         PracticeSound.play(context, "success")
         successHeld = false
         motion = PracticeMotionKind.Success
-    }
-
-    fun applyCardGate(card: PracticeSessionCard) {
-        val needs = card.needs_recall == true || card.card_id in rememberedWrong
-        // 后续题目：Hide options initially 打开时初始隐藏选项；关闭时沿用 needs_recall 规则。
-        showOptions = if (hideOptionsInitially) false else !needs
-        selected = emptySet()
-        judged = null
     }
 
     LaunchedEffect(Unit) { PracticeSound.ensure(context) }
@@ -360,6 +392,9 @@ internal fun PracticeFlow(
                 val live = session
                 val displayIndex = browseIndex ?: cardIndex
                 val card = live?.cards?.getOrNull(displayIndex)
+                // 判对后服务端已收走本题并自动前进：四个辅助按钮不再可用（点了必然 MISMATCH）。
+                val cardSettled = judged?.card_id == card?.card_id &&
+                    judged?.auto_advance == true && judged?.stay_on_card != true
                 if (live == null || card == null) {
                     FailedPage(failure.ifBlank { "服务暂时不可用" }, onLeave)
                 } else {
@@ -548,7 +583,6 @@ internal fun PracticeFlow(
                                 fun goNextOrResult() {
                                     if (answer.session_status == "completed") {
                                         // result assigned below before calling
-                                        pending = ""
                                         if (!focusOpen) phase = PracticePhase.Result
                                         return
                                     }
@@ -587,7 +621,6 @@ internal fun PracticeFlow(
                                     if (!PracticeRules.knowledgePointPassed(result?.crystal_state)) {
                                         if (motion == PracticeMotionKind.Success) motion = null
                                     }
-                                    pending = ""
                                     runAfterReward {
                                         if (!focusOpen) phase = PracticePhase.Result
                                     }
@@ -655,7 +688,6 @@ internal fun PracticeFlow(
                                     if (!PracticeRules.knowledgePointPassed(result?.crystal_state)) {
                                         if (motion == PracticeMotionKind.Success) motion = null
                                     }
-                                    pending = ""
                                     phase = PracticePhase.Result
                                     return@launch
                                 }
@@ -734,7 +766,7 @@ internal fun PracticeFlow(
                             }
                         },
                         onHint = {
-                            if (browsing) return@QuestionPage
+                            if (browsing || cardSettled) return@QuestionPage
                             scope.launch {
                                 when (val response = withContext(Dispatchers.IO) { PracticeRemote.hint(accessToken, live.session_id, card.card_id) }) {
                                     is PracticeResult.Failed -> {
@@ -742,7 +774,7 @@ internal fun PracticeFlow(
                                         if (msg.contains("提示") || msg.contains("HINT") || msg.contains("用尽") || msg.contains("不足")) {
                                             hintShopOpen = true
                                         } else {
-                                            pending = msg
+                                            TopToastCenter.show(msg, TopToastKind.Error)
                                         }
                                     }
                                     is PracticeResult.Ready -> {
@@ -767,7 +799,7 @@ internal fun PracticeFlow(
                             }
                         },
                         onReveal = {
-                            if (browsing || busy) return@QuestionPage
+                            if (browsing || busy || cardSettled) return@QuestionPage
                             busy = true
                             scope.launch {
                                 val response = withContext(Dispatchers.IO) {
@@ -793,22 +825,21 @@ internal fun PracticeFlow(
                                                             }
                         },
                         onSolution = {
-                            if (browsing) return@QuestionPage
+                            if (browsing || cardSettled) return@QuestionPage
                             scope.launch {
                                 when (val response = withContext(Dispatchers.IO) { PracticeRemote.solution(accessToken, live.session_id, card.card_id) }) {
-                                    is PracticeResult.Failed -> pending = response.message
+                                    is PracticeResult.Failed -> TopToastCenter.show(response.message, TopToastKind.Error)
                                     is PracticeResult.Ready -> {
                                         solutionCard = card.card_id
                                         solutionText = response.value.body
                                         solutionLeft = response.value.solution_remaining_today.toInt()
-                                        pending = ""
                                         phase = PracticePhase.Solution
                                     }
                                 }
                             }
                         },
                         onAskFriend = {
-                            TopToastCenter.show("即将开放", TopToastKind.Warning)
+                            if (!cardSettled) TopToastCenter.show("即将开放", TopToastKind.Warning)
                         },
                     )
                 }
@@ -845,10 +876,9 @@ internal fun PracticeFlow(
                                     solutionCard = row.cardId
                                     solutionText = PracticeRules.solutionBody(texts)
                                     solutionFromResult = true
-                                    pending = ""
                                     phase = PracticePhase.Solution
                                 } else {
-                                    pending = response.message
+                                    TopToastCenter.show(response.message, TopToastKind.Error)
                                 }
                             }
                             is PracticeResult.Ready -> {
@@ -856,7 +886,6 @@ internal fun PracticeFlow(
                                 solutionText = response.value.body
                                 solutionLeft = response.value.solution_remaining_today.toInt()
                                 solutionFromResult = true
-                                pending = ""
                                 phase = PracticePhase.Solution
                             }
                         }
@@ -879,7 +908,7 @@ internal fun PracticeFlow(
                         when (val response = withContext(Dispatchers.IO) {
                             PracticeRemote.followup(accessToken, live.session_id, solutionCard, question)
                         }) {
-                            is PracticeResult.Failed -> pending = response.message
+                            is PracticeResult.Failed -> TopToastCenter.show(response.message, TopToastKind.Error)
                             is PracticeResult.Ready -> solutionText = response.value.body
                         }
                     }
@@ -925,7 +954,7 @@ internal fun PracticeFlow(
                 onClose = { focusOpen = false },
                 onSkip = {
                     scope.launch {
-                        pending = withContext(Dispatchers.IO) {
+                        withContext(Dispatchers.IO) {
                             PracticeRemote.focusSkip(accessToken, session?.session_id.orEmpty(), "coins")
                         }
                         // 未接通支付：只展示，不真扣款
@@ -975,22 +1004,6 @@ internal fun PracticeFlow(
                     pendingAfterReward = null
                     pending?.invoke()
                 },
-            )
-        }
-        if (pending.isNotBlank()) {
-            Text(
-                pending,
-                color = Color.White,
-                fontFamily = semi,
-                fontSize = 14.sp,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(top = 72.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(ink)
-                    .clickable { pending = "" }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }
     }

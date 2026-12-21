@@ -660,6 +660,7 @@ export interface PracticeCardGenerationJob {
   failure_code?: string | null
   failure_message?: string | null
   progress_message?: string
+  created_at?: string
   account: AccountSummary
   next_step: NextStep
 }
@@ -1065,6 +1066,10 @@ export class QlutchClient {
 
   getPracticeCardGenerationJob(job_id: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<PracticeCardGenerationJob>> {
     return this.request<PracticeCardGenerationJob>('GET', `/v1/knowledge/practice-card-generation-jobs/${encodeURIComponent(job_id)}`, { ...init })
+  }
+
+  cancelPracticeCardGenerationJob(job_id: string, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<PracticeCardGenerationJob>> {
+    return this.request<PracticeCardGenerationJob>('POST', `/v1/knowledge/practice-card-generation-jobs/${encodeURIComponent(job_id)}/cancel`, { ...init })
   }
 
   createPracticeSession(pack_id: string, idempotencyKey: string, body: PracticeSessionCreateRequest, init?: { signal?: AbortSignal; requestId?: string; bearer?: string }): Promise<ApiResponse<PracticeSession>> {

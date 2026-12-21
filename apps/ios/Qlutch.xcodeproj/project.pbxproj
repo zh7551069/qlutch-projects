@@ -442,7 +442,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -eu\nSRC=\"${SRCROOT}/../../config/environments.json\"\nDEST_DIR=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nmkdir -p \"$DEST_DIR\"\ntest -f \"$SRC\"\nplutil -lint \"$SRC\"\ncp \"$SRC\" \"$DEST_DIR/environments.json\"\n";
+			shellScript = "set -eu\nSRC=\"${SRCROOT}/../../config/environments.json\"\nDEST_DIR=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nmkdir -p \"$DEST_DIR\"\ntest -f \"$SRC\"\npython3 -m json.tool \"$SRC\" >/dev/null\ncp \"$SRC\" \"$DEST_DIR/environments.json\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

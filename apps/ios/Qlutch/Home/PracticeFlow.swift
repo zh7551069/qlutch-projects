@@ -269,6 +269,7 @@ struct PracticeRemoteFailure: Error {
 }
 
 private let practiceFocusCooldownCode = ErrorBodyErrorCodePRACTICEFOCUSCOOLDOWN
+private let practiceActionMismatchCode = ErrorBodyErrorCodePRACTICEACTIONMISMATCH
 
 enum PracticeRemote {
     static func generate(accessToken: String, packId: String) async -> Bool {
@@ -611,7 +612,6 @@ struct PracticeFlow: View {
     @State private var lastStreakDayCount: Int? = nil
     @State private var motion: PracticeMotionKind? = nil
     @State private var successHeld = false
-    @State private var pending = ""
     // 答题用时只在提交时读取、不在界面展示；放在非观察对象里，避免每秒 +1000 触发整页 body 重算。
     @State private var elapsedClock = PracticeElapsedClock()
     private var elapsed: Int {
@@ -660,11 +660,6 @@ struct PracticeFlow: View {
                     PracticeMotionOverlay(kind: burst) { motion = nil }
                 }
                 if rewardOpen { comboCard }
-                if !pending.isEmpty {
-                    Text(pending).font(qlutchFont("NotoSansSC-SemiBold", 14)).foregroundStyle(.white)
-                        .padding(.horizontal, 16).padding(.vertical, 10).background(Color(red: 30 / 255, green: 36 / 255, blue: 51 / 255), in: Capsule())
-                        .padding(.top, 72).onTapGesture { pending = "" }
-                }
             }
         }
         .task {
@@ -732,6 +727,12 @@ struct PracticeFlow: View {
         showOptions = hideOptionsInitially ? false : !needs
         selected = []
         judged = nil
+    }
+
+    /// 判对后服务端已收走本题并自动前进：四个辅助按钮不再可用（点了必然 MISMATCH）。
+    private func cardSettled(_ card: PracticeSessionCard) -> Bool {
+        guard let judged, judged.card_id == card.card_id else { return false }
+        return judged.auto_advance == true && judged.stay_on_card != true
     }
 
     private func animate() async {
@@ -1865,7 +1866,6 @@ struct PracticeFlow: View {
                 if !PracticeRules.knowledgePointPassed(result?.crystal_state) {
                     if motion == .success { motion = nil }
                 }
-                pending = ""
                 if rewardOpen {
                     await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
                         pendingAfterReward = { cont.resume() }
@@ -1911,7 +1911,6 @@ struct PracticeFlow: View {
                 if !PracticeRules.knowledgePointPassed(result?.crystal_state) {
                     if motion == .success { motion = nil }
                 }
-                pending = ""
                 phase = .result
             } else {
                 let nextId = answer.current_card_id
@@ -1929,13 +1928,13 @@ struct PracticeFlow: View {
     }
 
     private func askHint(_ session: PracticeSession, _ card: PracticeSessionCard) async {
-        if browsing { return }
+        if browsing || cardSettled(card) { return }
         switch await PracticeRemote.hint(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
         case .failure(let message):
             if message.contains("提示") || message.contains("HINT") || message.contains("用尽") || message.contains("不足") {
                 hintShopOpen = true
             } else {
-                pending = message
+                TopToastCenter.shared.show(message: message, kind: .error)
             }
         case .success(let value):
             PracticeSound.play("hint_reveal")
@@ -1958,7 +1957,7 @@ struct PracticeFlow: View {
     }
 
     private func reveal(_ session: PracticeSession, _ card: PracticeSessionCard) async {
-        guard !busy, !browsing, phase == .question else { return }
+        guard !busy, !browsing, !cardSettled(card), phase == .question else { return }
         busy = true
         switch await PracticeRemote.reveal(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
         case .failure(let failure):
@@ -1974,16 +1973,15 @@ struct PracticeFlow: View {
     }
 
     private func openSolution(_ session: PracticeSession, _ card: PracticeSessionCard) async {
-        if browsing { return }
+        if browsing || cardSettled(card) { return }
         switch await PracticeRemote.solution(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
-        case .failure(let message): pending = message
+        case .failure(let message): TopToastCenter.shared.show(message: message, kind: .error)
         case .success(let value):
             solutionCard = card.card_id
             solutionText = value.body
             solutionLeft = value.solution_remaining_today
             solutionFromResult = false
             hiddenTurns = PracticeRules.layoutSolution(value.body).turns.count
-            pending = ""
             phase = .solution
         }
     }
@@ -2006,25 +2004,51 @@ struct PracticeFlow: View {
                 solutionText = PracticeRules.solutionBody(correctOptionTexts: texts)
                 solutionFromResult = true
                 hiddenTurns = PracticeRules.layoutSolution(solutionText).turns.count
-                pending = ""
                 phase = .solution
                 return
             }
-            pending = message
+            TopToastCenter.shared.show(message: message, kind: .error)
         case .success(let value):
             solutionCard = row.id
             solutionText = value.body
             solutionLeft = value.solution_remaining_today
             solutionFromResult = true
             hiddenTurns = PracticeRules.layoutSolution(value.body).turns.count
-            pending = ""
             phase = .solution
         }
     }
 
     private func noteAnswerFailure(_ failure: PracticeRemoteFailure) {
         guard phase == .question else { return }
-        if failure.code == practiceFocusCooldownCode { focusOpen = true } else { pending = failure.message }
+        if failure.code == practiceFocusCooldownCode {
+            focusOpen = true
+            return
+        }
+        if failure.code == practiceActionMismatchCode {
+            // 状态错配（判对后残留的停留态/按钮、重进会话后的漂移）：不弹提示，
+            // 按服务端真值重定位当前卡，解除「这一题不能用这个按钮」的流程阻塞。
+            resyncAfterMismatch()
+            return
+        }
+        TopToastCenter.shared.show(message: failure.message, kind: .error)
+    }
+
+    /// 幂等开局（同知识点 200 返回原会话）拉回服务端真值，把卡片定位到 current_card_id。
+    private func resyncAfterMismatch() {
+        guard let live = session, let pointId = nodeId else { return }
+        Task {
+            let result = await PracticeRemote.start(accessToken: accessToken, packId: packId, nodeId: pointId)
+            guard case .success(let fresh) = result else { return }
+            guard fresh.session_id == live.session_id, fresh.status != PracticeSessionStatusCompleted else { return }
+            session = fresh
+            progressAnswered = fresh.answered_count
+            syncTop(fresh)
+            let idx = fresh.cards.firstIndex { $0.card_id == fresh.current_card_id } ?? 0
+            cardIndex = idx
+            answerCursor = idx
+            browseIndex = nil
+            applyGate(fresh.cards[idx])
+        }
     }
 
     private struct ResultAccuracyRingView: View {
@@ -2132,7 +2156,7 @@ struct PracticeFlow: View {
     private func ask(_ question: String) async {
         guard !question.isEmpty, let session else { return }
         switch await PracticeRemote.followup(accessToken: accessToken, sessionId: session.session_id, cardId: solutionCard, question: question) {
-        case .failure(let message): pending = message
+        case .failure(let message): TopToastCenter.shared.show(message: message, kind: .error)
         case .success(let value): solutionText = value.body
         }
     }

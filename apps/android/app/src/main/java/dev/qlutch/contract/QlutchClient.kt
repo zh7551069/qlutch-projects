@@ -2743,6 +2743,7 @@ class PracticeCardGenerationJob(
     val failure_code: String?,
     val failure_message: String?,
     val progress_message: String?,
+    val created_at: String?,
     val account: AccountSummary,
     val next_step: String
 ) {
@@ -2755,6 +2756,7 @@ class PracticeCardGenerationJob(
     if (failure_code != null) out.put("failure_code", failure_code)
     if (failure_message != null) out.put("failure_message", failure_message)
     if (progress_message != null) out.put("progress_message", progress_message)
+    if (created_at != null) out.put("created_at", created_at)
     out.put("account", account.toJSON())
     out.put("next_step", next_step)
         return out
@@ -2774,6 +2776,7 @@ fun parsePracticeCardGenerationJobObject(root: JSONObject): PracticeCardGenerati
         if (root.has("failure_code") && !root.isNull("failure_code")) root.getString("failure_code") else null,
         if (root.has("failure_message") && !root.isNull("failure_message")) root.getString("failure_message") else null,
         if (root.has("progress_message") && !root.isNull("progress_message")) root.getString("progress_message") else null,
+        if (root.has("created_at") && !root.isNull("created_at")) root.getString("created_at") else null,
         parseAccountSummaryObject(root.getJSONObject("account")),
         root.getString("next_step")
     )
@@ -3960,6 +3963,15 @@ class QlutchClient(private val baseUrl: String) {
         if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
         if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
         val raw = request("GET", "/v1/knowledge/practice-card-generation-jobs/" + java.net.URLEncoder.encode(job_id, "UTF-8").replace("+", "%20") + "", null, headers)
+        val parsed = parsePracticeCardGenerationJob(raw.text)
+        return ApiResponse(raw.statusCode, parsed, raw.requestId)
+    }
+
+    fun cancelPracticeCardGenerationJob(job_id: String, requestId: String = "", bearer: String = ""): ApiResponse<PracticeCardGenerationJob> {
+        val headers = linkedMapOf<String, String>()
+        if (requestId.isNotEmpty()) headers["X-Request-Id"] = requestId
+        if (bearer.isNotEmpty()) headers["Authorization"] = "Bearer $bearer"
+        val raw = request("POST", "/v1/knowledge/practice-card-generation-jobs/" + java.net.URLEncoder.encode(job_id, "UTF-8").replace("+", "%20") + "/cancel", null, headers)
         val parsed = parsePracticeCardGenerationJob(raw.text)
         return ApiResponse(raw.statusCode, parsed, raw.requestId)
     }

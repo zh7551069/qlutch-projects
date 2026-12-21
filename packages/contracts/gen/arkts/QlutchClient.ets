@@ -754,6 +754,7 @@ export class PracticeCardGenerationJob {
   failure_code: string | null = null
   failure_message: string | null = null
   progress_message: string = ''
+  created_at: string = ''
   account: AccountSummary = new AccountSummary()
   next_step: string = ''
 }
@@ -1237,6 +1238,12 @@ export class CreatePracticeCardGenerationResult {
 }
 
 export class GetPracticeCardGenerationJobResult {
+  statusCode: number = 0
+  requestId: string = ''
+  body: PracticeCardGenerationJob = new PracticeCardGenerationJob()
+}
+
+export class CancelPracticeCardGenerationJobResult {
   statusCode: number = 0
   requestId: string = ''
   body: PracticeCardGenerationJob = new PracticeCardGenerationJob()
@@ -2637,6 +2644,30 @@ export function getPracticeCardGenerationJob(baseUrl: string, job_id: string, re
   }
   return request(joinURL(baseUrl, `/v1/knowledge/practice-card-generation-jobs/${encodeURIComponent(job_id)}`), http.RequestMethod.GET, extra).then((response: http.HttpResponse) => {
     const result = new GetPracticeCardGenerationJobResult()
+    result.statusCode = response.responseCode
+    const header = response.header['X-Request-Id']
+    if (header !== undefined && header !== null) {
+      result.requestId = String(header)
+    }
+    if (response.responseCode === 204) {
+      return result
+    }
+    const parsed = JSON.parse(response.result.toString()) as Record<string, Object>
+    result.body = readPracticeCardGenerationJob(parsed)
+    return result
+  })
+}
+
+export function cancelPracticeCardGenerationJob(baseUrl: string, job_id: string, requestId?: string, bearer?: string): Promise<CancelPracticeCardGenerationJobResult> {
+  const extra = new RequestExtra()
+  if (requestId !== undefined && requestId !== null) {
+    extra.requestId = requestId
+  }
+  if (bearer !== undefined && bearer !== null) {
+    extra.bearer = bearer
+  }
+  return request(joinURL(baseUrl, `/v1/knowledge/practice-card-generation-jobs/${encodeURIComponent(job_id)}/cancel`), http.RequestMethod.POST, extra).then((response: http.HttpResponse) => {
+    const result = new CancelPracticeCardGenerationJobResult()
     result.statusCode = response.responseCode
     const header = response.header['X-Request-Id']
     if (header !== undefined && header !== null) {
@@ -5406,6 +5437,12 @@ function readPracticeCardGenerationJob(parsed: Record<string, Object>): Practice
     body.progress_message = ''
   } else if (progress_messageValue !== undefined) {
     body.progress_message = progress_messageValue as string
+  }
+  const created_atValue = parsed['created_at']
+  if (created_atValue === null) {
+    body.created_at = ''
+  } else if (created_atValue !== undefined) {
+    body.created_at = created_atValue as string
   }
   const accountValue = parsed['account']
   if (accountValue !== undefined && accountValue !== null) {
