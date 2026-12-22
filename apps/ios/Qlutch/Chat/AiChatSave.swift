@@ -15,6 +15,24 @@ enum AiChatSave {
         let status: String
         let progressMessage: String?
         var createdAt: Date? = nil
+        var nodeCounts: [AiChatNodeProgress] = []
+        var currentNodeTitle: String = ""
+        var nodeIndex: Int = 0
+        var nodeTotal: Int = 0
+    }
+
+    private static func practiceSnapshot(_ job: PracticeCardGenerationJob, createdAt: Date?) -> PracticeJobSnapshot {
+        PracticeJobSnapshot(
+            jobId: job.job_id,
+            packId: job.pack_id,
+            status: job.status,
+            progressMessage: job.progress_message,
+            createdAt: createdAt,
+            nodeCounts: job.node_counts.map { AiChatNodeProgress(nodeId: $0.node_id, cards: $0.practice_card_count) },
+            currentNodeTitle: job.current_node_title ?? "",
+            nodeIndex: job.node_index ?? 0,
+            nodeTotal: job.node_total ?? 0
+        )
     }
 
     private static func createdAt(from data: Data) -> Date? {
@@ -178,7 +196,7 @@ enum AiChatSave {
             }
             guard call.status == 200 || call.status == 202,
                   let job = try? JSONDecoder().decode(PracticeCardGenerationJob.self, from: call.data) else { return nil }
-            return PracticeJobSnapshot(jobId: job.job_id, packId: job.pack_id, status: job.status, progressMessage: job.progress_message, createdAt: createdAt(from: call.data))
+            return practiceSnapshot(job, createdAt: createdAt(from: call.data))
         }
         return nil
     }
@@ -199,7 +217,7 @@ enum AiChatSave {
         guard let call = await practiceCall("GET", "/v1/knowledge/practice-card-generation-jobs/\(encoded)", nil, bearer, nil),
               call.status == 200,
               let job = try? JSONDecoder().decode(PracticeCardGenerationJob.self, from: call.data) else { return nil }
-        return PracticeJobSnapshot(jobId: job.job_id, packId: job.pack_id, status: job.status, progressMessage: job.progress_message, createdAt: createdAt(from: call.data))
+        return practiceSnapshot(job, createdAt: createdAt(from: call.data))
     }
 
     /// 用户手动停止：服务端停掉生成，已保存的题卡保留。
@@ -210,7 +228,7 @@ enum AiChatSave {
         guard let call = await practiceCall("POST", "/v1/knowledge/practice-card-generation-jobs/\(encoded)/cancel", Data("{}".utf8), bearer, nil),
               call.status == 200,
               let job = try? JSONDecoder().decode(PracticeCardGenerationJob.self, from: call.data) else { return nil }
-        return PracticeJobSnapshot(jobId: job.job_id, packId: job.pack_id, status: job.status, progressMessage: job.progress_message, createdAt: createdAt(from: call.data))
+        return practiceSnapshot(job, createdAt: createdAt(from: call.data))
     }
 
     private static func practiceCall(_ method: String, _ path: String, _ body: Data?, _ bearer: String, _ idempotencyKey: String?) async -> (status: Int, data: Data)? {
@@ -254,6 +272,26 @@ enum AiChatSave {
             }
         } catch {
             return []
+        }
+    }
+
+    /// 地图里的章节标题与知识点（node_id → 标题），供 AI 聊天页思考清单展示。
+    static func loadMapOutline(packId: String) async -> (chapters: [String], points: [String: String]) {
+        let bearer = await AuthSession.shared.validBearer("")
+        guard !bearer.isEmpty else { return ([], [:]) }
+        let client = QlutchClient(baseURL: ApiConfig.baseURL)
+        do {
+            let map = try await client.getKnowledgePackMap(pack_id: packId, bearer: bearer)
+            guard (200..<300).contains(map.statusCode) else { return ([], [:]) }
+            let sorted = map.body.nodes.sorted { $0.position < $1.position }
+            let chapters = sorted.filter { $0.kind == "chapter" }.map { $0.title }.filter { !$0.isEmpty }
+            var points: [String: String] = [:]
+            for node in sorted where node.kind == "point" {
+                points[node.node_id] = node.title
+            }
+            return (chapters, points)
+        } catch {
+            return ([], [:])
         }
     }
 

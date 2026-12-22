@@ -237,6 +237,82 @@ class AiChatLogicTest {
     }
 
     @Test
+    fun thinkingProcessShowsOutlineThenCards() {
+        var state = AiChatLogic.afterFirstThought(AiChatLogic.State(), "研发全链路Harness工程", packId = "p", firstMaterialId = "m")
+        state = AiChatLogic.onSaved(state, "job_1", "p", firstMaterialId = "m", photoCount = 3)
+        assertEquals("正在识别大纲章节…", AiChatLogic.thinkingHeadline(state))
+        var steps = AiChatLogic.thinkingSteps(state)
+        assertEquals(1, steps.size)
+        assertEquals("正在通览 3 张照片，识别大纲章节…", steps[0].text)
+        assertFalse(steps[0].done)
+
+        state = state.copy(importMapReady = true)
+        state = AiChatLogic.onMapLoaded(
+            state,
+            chapters = listOf("研发全链路Harness工程", "人与AI的协作", "开创未来——ADS（Agentic Delivery System）"),
+            pointTitles = linkedMapOf(
+                "p1" to "Harness三层递进：上下文、约束与熵管理",
+                "p2" to "三种外化互联支撑Harness中心架构",
+            ),
+        )
+        steps = AiChatLogic.thinkingSteps(state)
+        assertEquals("已通览 3 张照片", steps[0].text)
+        assertTrue(steps[0].done)
+        assertEquals("已识别 3 个章节：研发全链路Harness工程、人与AI的协作、开创未来——ADS（Agentic Delivery System）", steps[1].text)
+        assertEquals("已整理 2 个知识点", steps[2].text)
+        assertEquals("正在准备生成题卡…", steps[3].text)
+        assertFalse(steps[3].done)
+
+        state = AiChatLogic.onPracticeJob(
+            state,
+            "cards=10|latest=在边界约束层中，哪一项对应「确定性操作，不交给模型」？",
+            nodeCounts = listOf("p1" to 10),
+            currentNodeTitle = "三种外化互联支撑Harness中心架构",
+            nodeIndex = 2,
+            nodeTotal = 2,
+        )
+        assertEquals("正在生成题卡（第 2/2 个）", AiChatLogic.thinkingHeadline(state))
+        steps = AiChatLogic.thinkingSteps(state)
+        assertEquals("已为「Harness三层递进：上下文、约束与熵管理」生成 10 张题卡", steps[3].text)
+        assertEquals("正在为「三种外化互联支撑Harness中心架构」生成题卡…", steps[4].text)
+        assertFalse(steps[4].done)
+        assertEquals(10, state.generatedCount)
+        assertEquals("在边界约束层中，哪一项对应「确定性操作，不交给模型」？", state.latestCardTitle)
+    }
+
+    @Test
+    fun thinkingStepsShowSkippedPointAndRetryResetsProgress() {
+        var state = AiChatLogic.onSaved(AiChatLogic.State(), "job_1", "p", firstMaterialId = "m", photoCount = 1)
+        state = state.copy(importMapReady = true)
+        state = AiChatLogic.onMapLoaded(state, listOf("章一", "章二", "章三", "章四"), linkedMapOf("p1" to "点一", "p2" to "点二"))
+        assertEquals("已识别 4 个章节：章一、章二、章三 等", AiChatLogic.thinkingSteps(state)[1].text)
+        state = AiChatLogic.onPracticeJob(state, "cards=0", listOf("p1" to 0), "点二", 2, 2)
+        val steps = AiChatLogic.thinkingSteps(state)
+        assertEquals("「点一」没有找到可出题的内容，已跳过", steps[3].text)
+        assertEquals("正在为「点二」生成题卡…", steps[4].text)
+
+        // 地图已就绪时重试保留章节/知识点，清掉上一轮的出题进度。
+        var failed = AiChatLogic.onFailed(state)
+        failed = AiChatLogic.onRetry(failed)
+        assertEquals(4, failed.chapterTitles.size)
+        assertEquals(2, failed.pointTitles.size)
+        assertEquals(2, failed.nodeTotal)
+        assertTrue(failed.nodeCardCounts.isEmpty())
+        assertEquals("", failed.currentNodeTitle)
+        assertEquals(0, failed.nodeIndex)
+
+        // 地图未就绪时重试清空全部大纲信息。
+        var fresh = AiChatLogic.onSaved(AiChatLogic.State(), "job_1", "p", firstMaterialId = "m", photoCount = 1)
+        fresh = AiChatLogic.onMapLoaded(fresh, listOf("章一"), linkedMapOf("p1" to "点一"))
+        fresh = fresh.copy(importMapReady = false)
+        fresh = AiChatLogic.onFailed(fresh)
+        fresh = AiChatLogic.onRetry(fresh)
+        assertTrue(fresh.chapterTitles.isEmpty())
+        assertTrue(fresh.pointTitles.isEmpty())
+        assertEquals(0, fresh.nodeTotal)
+    }
+
+    @Test
     fun elapsedLabel_switchesFormatAtOneMinute() {
         assertEquals("已运行0秒", AiChatLogic.elapsedLabel(0))
         assertEquals("已运行59秒", AiChatLogic.elapsedLabel(59))

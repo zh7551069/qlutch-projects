@@ -98,7 +98,7 @@ func (s *Service) CancelPracticeGeneration(ctx context.Context, accessToken, job
 	if err != nil || stopped == nil {
 		return Result{Err: codeErr("INTERNAL")}
 	}
-	return s.marshal(http.StatusOK, generationView(*stopped, account))
+	return s.marshal(http.StatusOK, s.practiceGenerationView(ctx, *stopped, account))
 }
 
 // expirePracticeGenerationIfNeeded stops an active job that passed the limit.

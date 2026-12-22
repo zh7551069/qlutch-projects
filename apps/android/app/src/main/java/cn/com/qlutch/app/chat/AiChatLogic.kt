@@ -59,6 +59,18 @@ internal object AiChatLogic {
         val generatedCount: Int = 0,
         val failedCount: Int = 0,
         val latestCardTitle: String = "",
+        /** 这次导入的照片数，用于「通览 N 张照片」文案。 */
+        val photoCount: Int = 0,
+        /** 地图里的章节标题（用于「已识别 N 个章节」思考清单）。 */
+        val chapterTitles: List<String> = emptyList(),
+        /** 知识点 node_id → 标题，顺序与知识地图一致。 */
+        val pointTitles: Map<String, String> = emptyMap(),
+        /** 已出完题卡的知识点（node_id → 张数），按完成顺序。 */
+        val nodeCardCounts: List<Pair<String, Int>> = emptyList(),
+        /** 当前正在生成题卡的知识点标题（来自题卡生成作业）。 */
+        val currentNodeTitle: String = "",
+        val nodeIndex: Int = 0,
+        val nodeTotal: Int = 0,
         val bubbles: List<ChatBubble> = emptyList(),
         val gear: GearSettings = GearSettings(),
         /** Once landing content appears, keep it in the message list across later phases. */
@@ -171,7 +183,13 @@ internal object AiChatLogic {
 
     fun onCancelSave(state: State): State = state.copy(phase = Phase.Landing)
 
-    fun onSaved(state: State, jobId: String, packId: String, firstMaterialId: String = state.firstMaterialId): State =
+    fun onSaved(
+        state: State,
+        jobId: String,
+        packId: String,
+        firstMaterialId: String = state.firstMaterialId,
+        photoCount: Int = state.photoCount,
+    ): State =
         withGenerationEntry(
             withLandingEntry(
                 state.copy(
@@ -185,6 +203,13 @@ internal object AiChatLogic {
                     generatedCount = 0,
                     failedCount = 0,
                     latestCardTitle = "",
+                    photoCount = if (photoCount > 0) photoCount else state.photoCount,
+                    chapterTitles = emptyList(),
+                    pointTitles = emptyMap(),
+                    nodeCardCounts = emptyList(),
+                    currentNodeTitle = "",
+                    nodeIndex = 0,
+                    nodeTotal = 0,
                 ),
             ),
         )
@@ -192,6 +217,98 @@ internal object AiChatLogic {
     fun onProgress(state: State, message: String?): State {
         val progress = parseProgress(message)
         return state.copy(generatedCount = progress.cards, failedCount = progress.failed, latestCardTitle = progress.latest)
+    }
+
+    /** 地图就绪后写入章节与知识点（用于思考清单里的「已识别 N 个章节、M 个知识点」）。 */
+    fun onMapLoaded(state: State, chapters: List<String>, pointTitles: Map<String, String>): State =
+        state.copy(
+            chapterTitles = chapters,
+            pointTitles = pointTitles,
+            nodeTotal = if (state.nodeTotal > 0) state.nodeTotal else pointTitles.size,
+        )
+
+    /** 题卡生成作业每次轮询回填：已完成知识点的张数、当前知识点与序号。 */
+    fun onPracticeJob(
+        state: State,
+        message: String?,
+        nodeCounts: List<Pair<String, Int>>,
+        currentNodeTitle: String,
+        nodeIndex: Int,
+        nodeTotal: Int,
+    ): State {
+        val progressed = onProgress(state, message)
+        return progressed.copy(
+            nodeCardCounts = nodeCounts,
+            currentNodeTitle = currentNodeTitle,
+            nodeIndex = nodeIndex,
+            nodeTotal = if (nodeTotal > 0) nodeTotal else progressed.nodeTotal,
+        )
+    }
+
+    data class ThinkingStep(val text: String, val done: Boolean)
+
+    private fun effectiveTotal(state: State): Int =
+        if (state.nodeTotal > 0) state.nodeTotal else state.pointTitles.size
+
+    /** 思考清单卡片上方的动态主文案，替代静态「正在生成题卡」。 */
+    fun thinkingHeadline(state: State): String {
+        if (!state.importMapReady) return "正在识别大纲章节…"
+        if (state.currentNodeTitle.isNotBlank()) {
+            val total = effectiveTotal(state)
+            return if (state.nodeIndex > 0 && total > 0) {
+                "正在生成题卡（第 " + state.nodeIndex + "/" + total + " 个）"
+            } else {
+                "正在生成题卡…"
+            }
+        }
+        if (state.chapterTitles.isEmpty() && state.pointTitles.isEmpty() && state.generatedCount == 0) {
+            return "正在整理知识点…"
+        }
+        return "正在生成题卡…"
+    }
+
+    /** 用户可见的思考过程清单：通览照片 → 识别章节 → 整理知识点 → 逐个知识点出题。 */
+    fun thinkingSteps(state: State): List<ThinkingStep> {
+        val steps = mutableListOf<ThinkingStep>()
+        if (!state.importMapReady) {
+            steps += ThinkingStep(
+                if (state.photoCount > 0) "正在通览 " + state.photoCount + " 张照片，识别大纲章节…" else "正在通览照片，识别大纲章节…",
+                done = false,
+            )
+            return steps
+        }
+        steps += ThinkingStep(if (state.photoCount > 0) "已通览 " + state.photoCount + " 张照片" else "已通览照片", done = true)
+        if (state.chapterTitles.isNotEmpty()) {
+            steps += ThinkingStep("已识别 " + state.chapterTitles.size + " 个章节：" + chapterSummary(state.chapterTitles), done = true)
+        }
+        val total = effectiveTotal(state)
+        if (total > 0) {
+            steps += ThinkingStep("已整理 " + total + " 个知识点", done = true)
+        }
+        for ((nodeId, cards) in state.nodeCardCounts) {
+            val title = state.pointTitles[nodeId]?.trim().orEmpty()
+            steps += if (cards > 0) {
+                ThinkingStep(if (title.isNotEmpty()) "已为「" + title + "」生成 " + cards + " 张题卡" else "已生成 " + cards + " 张题卡", done = true)
+            } else {
+                ThinkingStep(
+                    if (title.isNotEmpty()) "「" + title + "」没有找到可出题的内容，已跳过" else "有知识点没有找到可出题的内容，已跳过",
+                    done = true,
+                )
+            }
+        }
+        if (state.currentNodeTitle.isNotBlank()) {
+            steps += ThinkingStep("正在为「" + state.currentNodeTitle + "」生成题卡…", done = false)
+        } else if (state.nodeCardCounts.size < total || (total == 0 && state.generatedCount == 0)) {
+            steps += ThinkingStep(if (total > 0) "正在准备生成题卡…" else "正在整理知识点…", done = false)
+        }
+        return steps
+    }
+
+    fun chapterSummary(chapters: List<String>): String {
+        val names = chapters.map { it.trim() }.filter { it.isNotEmpty() }
+        if (names.isEmpty()) return ""
+        val head = names.take(3).joinToString("、")
+        return if (names.size > 3) head + " 等" else head
     }
 
     fun isCardsComplete(message: String?): Boolean = parseProgress(message).complete
@@ -270,6 +387,12 @@ internal object AiChatLogic {
                     latestCardTitle = "",
                     landingPinned = true,
                     retryCards = disabled,
+                    chapterTitles = if (state.importMapReady) state.chapterTitles else emptyList(),
+                    pointTitles = if (state.importMapReady) state.pointTitles else emptyMap(),
+                    nodeCardCounts = emptyList(),
+                    currentNodeTitle = "",
+                    nodeIndex = 0,
+                    nodeTotal = if (state.importMapReady) state.nodeTotal else 0,
                 ),
             )
         } else {
@@ -283,6 +406,12 @@ internal object AiChatLogic {
                 latestCardTitle = "",
                 landingPinned = true,
                 retryCards = disabled,
+                chapterTitles = emptyList(),
+                pointTitles = emptyMap(),
+                nodeCardCounts = emptyList(),
+                currentNodeTitle = "",
+                nodeIndex = 0,
+                nodeTotal = 0,
             )
         }
     }

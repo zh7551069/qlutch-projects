@@ -60,6 +60,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -256,6 +257,7 @@ internal fun AiChatScreen(
                         jobId = result.jobId,
                         packId = result.packId,
                         firstMaterialId = result.materialId,
+                        photoCount = photoPaths.size,
                     )
                     showGear = false
                 }
@@ -349,6 +351,8 @@ internal fun AiChatScreen(
                         }
                         if (AiChatLogic.isImportMapReady(job.value.map_ready, job.value.status)) {
                             state = state.copy(importMapReady = true)
+                            val outline = withContext(Dispatchers.IO) { loadMapOutline(bearer, packId) }
+                            state = AiChatLogic.onMapLoaded(state, outline.chapters, outline.points)
                             break
                         }
                     }
@@ -385,7 +389,7 @@ internal fun AiChatScreen(
             }
             practiceJobId = started.job.job_id
             state = state.copy(practiceJobId = practiceJobId)
-            state = AiChatLogic.onProgress(state, started.job.progress_message)
+            state = aiChatPracticeJobState(state, started.job)
             if (stopRequested && !AiChatLogic.shouldShowMap(started.job.status)) {
                 val stopped = withContext(Dispatchers.IO) {
                     val bearer = AuthSession.currentAccess()
@@ -418,7 +422,7 @@ internal fun AiChatScreen(
             if (poll == null) continue
             if (poll.createdAtMs != null) practiceStartedAtMs = poll.createdAtMs
             var job = poll.job
-            state = AiChatLogic.onProgress(state, job.progress_message)
+            state = aiChatPracticeJobState(state, job)
             if (stopRequested && !AiChatLogic.shouldShowMap(job.status) && !AiChatLogic.isPracticeFailed(job.status)) {
                 val stopped = withContext(Dispatchers.IO) { cancelPracticeGeneration(bearer, practiceJobId) }
                 if (stopped == null) continue
@@ -634,8 +638,15 @@ internal fun AiChatScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             LoadingSpinner(color = Ink, size = 18.dp)
-                            Text("正在生成题卡", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.weight(1f))
+                            Text(
+                                AiChatLogic.thinkingHeadline(state),
+                                color = Ink,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
                             val startedAt = practiceStartedAtMs ?: generationShownAtMs
                             if (startedAt != null) {
                                 val elapsed = ((nowMs - startedAt) / 1000L).coerceAtLeast(0L)
@@ -667,12 +678,36 @@ internal fun AiChatScreen(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(Color(0xFFF2F4FA))
-                                .padding(horizontal = 14.dp, vertical = 18.dp),
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(AiChatLogic.progressLabel(state.generatedCount, state.failedCount), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            if (state.latestCardTitle.isNotBlank()) {
-                                Text(state.latestCardTitle, color = Muted, fontSize = 13.sp)
+                            AiChatLogic.thinkingSteps(state).forEach { step ->
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.Top,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    if (step.done) {
+                                        Text("✓", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    } else {
+                                        Box(Modifier.padding(top = 2.dp)) {
+                                            LoadingSpinner(color = Ink, size = 13.dp)
+                                        }
+                                    }
+                                    Text(
+                                        step.text,
+                                        color = if (step.done) Muted else Ink,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (step.done) FontWeight.Normal else FontWeight.SemiBold,
+                                        lineHeight = 19.sp,
+                                    )
+                                }
+                            }
+                            if (state.generatedCount > 0 || state.latestCardTitle.isNotBlank()) {
+                                Text(AiChatLogic.progressLabel(state.generatedCount, state.failedCount), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                if (state.latestCardTitle.isNotBlank()) {
+                                    Text("最近生成：" + state.latestCardTitle, color = Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
                             }
                         }
                             }
@@ -683,6 +718,14 @@ internal fun AiChatScreen(
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
+                        val backgroundGenerating = mapNodes.count { !it.cardGeneration.isNullOrEmpty() }
+                        if (backgroundGenerating > 0) {
+                            Text(
+                                "其余 " + backgroundGenerating + " 个知识点正在后台继续生成题卡，可先查看知识包",
+                                color = Muted,
+                                fontSize = 13.sp,
+                            )
+                        }
                         PublicKnowledgeMap(nodes = mapNodes, scale = scale, showAdd = false, onOpen = {})
                         ActionButton(
                             type = ActionButtonType.Primary,
@@ -1401,6 +1444,31 @@ private fun cancelPracticeGeneration(bearer: String, jobId: String): PracticeCar
     if (raw.status != 200) return null
     return runCatching { parsePracticeCardGenerationJob(raw.text) }.getOrNull()
 }
+
+private data class ChatMapOutline(val chapters: List<String>, val points: Map<String, String>)
+
+private fun loadMapOutline(bearer: String, packId: String): ChatMapOutline {
+    val raw = wireRequest(ApiConfig.BASE_URL, "GET", "/v1/knowledge/packs/$packId/map", bearer)
+        ?: return ChatMapOutline(emptyList(), emptyMap())
+    if (raw.status != 200) return ChatMapOutline(emptyList(), emptyMap())
+    val map = runCatching { parseKnowledgePackMap(raw.text) }.getOrNull()
+        ?: return ChatMapOutline(emptyList(), emptyMap())
+    val sorted = map.nodes.sortedBy { it.position }
+    val chapters = sorted.filter { it.kind == "chapter" }.map { it.title }.filter { it.isNotBlank() }
+    val points = linkedMapOf<String, String>()
+    sorted.filter { it.kind == "point" }.forEach { points[it.node_id] = it.title }
+    return ChatMapOutline(chapters, points)
+}
+
+private fun aiChatPracticeJobState(state: AiChatLogic.State, job: PracticeCardGenerationJob): AiChatLogic.State =
+    AiChatLogic.onPracticeJob(
+        state,
+        message = job.progress_message,
+        nodeCounts = job.node_counts.map { it.node_id to it.practice_card_count.toInt() },
+        currentNodeTitle = job.current_node_title.orEmpty(),
+        nodeIndex = job.node_index?.toInt() ?: 0,
+        nodeTotal = job.node_total?.toInt() ?: 0,
+    )
 
 private fun loadMapNodes(bearer: String, packId: String): List<PackNodeView> {
     val raw = wireRequest(ApiConfig.BASE_URL, "GET", "/v1/knowledge/packs/$packId/map", bearer) ?: return emptyList()

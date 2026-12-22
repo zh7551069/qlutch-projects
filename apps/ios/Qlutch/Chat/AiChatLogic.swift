@@ -23,6 +23,16 @@ struct AiChatTimelineEntry: Equatable {
     let id: String
 }
 
+struct AiChatNodeProgress: Equatable {
+    let nodeId: String
+    let cards: Int
+}
+
+struct AiChatThinkingStep: Equatable {
+    let text: String
+    let done: Bool
+}
+
 struct AiChatGearSettings {
     var targetCardsOn: Bool = false
     var targetCards: String = ""
@@ -44,6 +54,18 @@ struct AiChatState {
     var generatedCount: Int = 0
     var failedCount: Int = 0
     var latestCardTitle: String = ""
+    /// 这次导入的照片数，用于「通览 N 张照片」文案。
+    var photoCount: Int = 0
+    /// 地图里的章节标题（用于「已识别 N 个章节」思考清单）。
+    var chapterTitles: [String] = []
+    /// 知识点 node_id → 标题，顺序与知识地图一致。
+    var pointTitles: [String: String] = [:]
+    /// 已出完题卡的知识点，按完成顺序。
+    var nodeCardCounts: [AiChatNodeProgress] = []
+    /// 当前正在生成题卡的知识点标题（来自题卡生成作业）。
+    var currentNodeTitle: String = ""
+    var nodeIndex: Int = 0
+    var nodeTotal: Int = 0
     var bubbles: [AiChatBubble] = []
     var composerThinking: Bool = false
     var gear: AiChatGearSettings = AiChatGearSettings()
@@ -173,7 +195,13 @@ enum AiChatLogic {
         return next
     }
 
-    static func onSaved(_ state: AiChatState, jobId: String, packId: String, firstMaterialId: String = "") -> AiChatState {
+    static func onSaved(
+        _ state: AiChatState,
+        jobId: String,
+        packId: String,
+        firstMaterialId: String = "",
+        photoCount: Int = 0
+    ) -> AiChatState {
         var next = state
         next.phase = .generatingCards
         next.landingPinned = true
@@ -182,9 +210,16 @@ enum AiChatLogic {
         next.importMapReady = false
         next.packId = packId
         if !firstMaterialId.isEmpty { next.firstMaterialId = firstMaterialId }
+        if photoCount > 0 { next.photoCount = photoCount }
         next.generatedCount = 0
         next.failedCount = 0
         next.latestCardTitle = ""
+        next.chapterTitles = []
+        next.pointTitles = [:]
+        next.nodeCardCounts = []
+        next.currentNodeTitle = ""
+        next.nodeIndex = 0
+        next.nodeTotal = 0
         return withGenerationEntry(withLandingEntry(next))
     }
 
@@ -195,6 +230,102 @@ enum AiChatLogic {
         next.failedCount = progress.failed
         next.latestCardTitle = progress.latest
         return next
+    }
+
+    /// 地图就绪后写入章节与知识点（用于思考清单里的「已识别 N 个章节、M 个知识点」）。
+    static func onMapLoaded(_ state: AiChatState, chapters: [String], pointTitles: [String: String]) -> AiChatState {
+        var next = state
+        next.chapterTitles = chapters
+        next.pointTitles = pointTitles
+        if next.nodeTotal <= 0 { next.nodeTotal = pointTitles.count }
+        return next
+    }
+
+    /// 题卡生成作业每次轮询回填：已完成知识点的张数、当前知识点与序号。
+    static func onPracticeJob(
+        _ state: AiChatState,
+        message: String?,
+        nodeCounts: [AiChatNodeProgress],
+        currentNodeTitle: String,
+        nodeIndex: Int,
+        nodeTotal: Int
+    ) -> AiChatState {
+        var next = onProgress(state, message: message)
+        next.nodeCardCounts = nodeCounts
+        next.currentNodeTitle = currentNodeTitle
+        next.nodeIndex = nodeIndex
+        if nodeTotal > 0 { next.nodeTotal = nodeTotal }
+        return next
+    }
+
+    private static func effectiveTotal(_ state: AiChatState) -> Int {
+        state.nodeTotal > 0 ? state.nodeTotal : state.pointTitles.count
+    }
+
+    /// 思考清单卡片上方的动态主文案，替代静态「正在生成题卡」。
+    static func thinkingHeadline(_ state: AiChatState) -> String {
+        if !state.importMapReady { return "正在识别大纲章节…" }
+        if !state.currentNodeTitle.isEmpty {
+            let total = effectiveTotal(state)
+            if state.nodeIndex > 0 && total > 0 {
+                return "正在生成题卡（第 \(state.nodeIndex)/\(total) 个）"
+            }
+            return "正在生成题卡…"
+        }
+        if state.chapterTitles.isEmpty && state.pointTitles.isEmpty && state.generatedCount == 0 {
+            return "正在整理知识点…"
+        }
+        return "正在生成题卡…"
+    }
+
+    /// 用户可见的思考过程清单：通览照片 → 识别章节 → 整理知识点 → 逐个知识点出题。
+    static func thinkingSteps(_ state: AiChatState) -> [AiChatThinkingStep] {
+        var steps: [AiChatThinkingStep] = []
+        if !state.importMapReady {
+            steps.append(AiChatThinkingStep(
+                text: state.photoCount > 0 ? "正在通览 \(state.photoCount) 张照片，识别大纲章节…" : "正在通览照片，识别大纲章节…",
+                done: false
+            ))
+            return steps
+        }
+        steps.append(AiChatThinkingStep(text: state.photoCount > 0 ? "已通览 \(state.photoCount) 张照片" : "已通览照片", done: true))
+        if !state.chapterTitles.isEmpty {
+            steps.append(AiChatThinkingStep(
+                text: "已识别 \(state.chapterTitles.count) 个章节：\(chapterSummary(state.chapterTitles))",
+                done: true
+            ))
+        }
+        let total = effectiveTotal(state)
+        if total > 0 {
+            steps.append(AiChatThinkingStep(text: "已整理 \(total) 个知识点", done: true))
+        }
+        for item in state.nodeCardCounts {
+            let title = (state.pointTitles[item.nodeId] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if item.cards > 0 {
+                steps.append(AiChatThinkingStep(
+                    text: !title.isEmpty ? "已为「\(title)」生成 \(item.cards) 张题卡" : "已生成 \(item.cards) 张题卡",
+                    done: true
+                ))
+            } else {
+                steps.append(AiChatThinkingStep(
+                    text: !title.isEmpty ? "「\(title)」没有找到可出题的内容，已跳过" : "有知识点没有找到可出题的内容，已跳过",
+                    done: true
+                ))
+            }
+        }
+        if !state.currentNodeTitle.isEmpty {
+            steps.append(AiChatThinkingStep(text: "正在为「\(state.currentNodeTitle)」生成题卡…", done: false))
+        } else if state.nodeCardCounts.count < total || (total == 0 && state.generatedCount == 0) {
+            steps.append(AiChatThinkingStep(text: total > 0 ? "正在准备生成题卡…" : "正在整理知识点…", done: false))
+        }
+        return steps
+    }
+
+    static func chapterSummary(_ chapters: [String]) -> String {
+        let names = chapters.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        if names.isEmpty { return "" }
+        let head = names.prefix(3).joined(separator: "、")
+        return names.count > 3 ? head + " 等" : head
     }
 
     static func isCardsComplete(_ message: String?) -> Bool { parseProgress(message).complete }
@@ -262,7 +393,15 @@ enum AiChatLogic {
         next.generatedCount = 0
         next.failedCount = 0
         next.latestCardTitle = ""
+        next.nodeCardCounts = []
+        next.currentNodeTitle = ""
+        next.nodeIndex = 0
         if canRetryExistingJob(next) {
+            if !next.importMapReady {
+                next.chapterTitles = []
+                next.pointTitles = [:]
+                next.nodeTotal = 0
+            }
             next.phase = .generatingCards
             // New progress row goes to the end, below the greyed retry card.
             next = withGenerationEntry(next)
@@ -270,6 +409,9 @@ enum AiChatLogic {
             next.phase = .thinkingFirst
             next.jobId = ""
             next.importMapReady = false
+            next.chapterTitles = []
+            next.pointTitles = [:]
+            next.nodeTotal = 0
         }
         return next
     }

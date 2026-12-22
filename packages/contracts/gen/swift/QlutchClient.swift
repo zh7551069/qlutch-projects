@@ -816,6 +816,10 @@ public struct PracticeCardGenerationJob: Codable, Sendable {
     public let failure_message: String?
     public let progress_message: String?
     public let created_at: String?
+    public let current_node_id: String?
+    public let current_node_title: String?
+    public let node_index: Int?
+    public let node_total: Int?
     public let account: AccountSummary
     public let next_step: NextStep
 }

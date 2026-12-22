@@ -2747,6 +2747,10 @@ class PracticeCardGenerationJob(
     val failure_message: String?,
     val progress_message: String?,
     val created_at: String?,
+    val current_node_id: String?,
+    val current_node_title: String?,
+    val node_index: Long?,
+    val node_total: Long?,
     val account: AccountSummary,
     val next_step: String
 ) {
@@ -2760,6 +2764,10 @@ class PracticeCardGenerationJob(
     if (failure_message != null) out.put("failure_message", failure_message)
     if (progress_message != null) out.put("progress_message", progress_message)
     if (created_at != null) out.put("created_at", created_at)
+    if (current_node_id != null) out.put("current_node_id", current_node_id)
+    if (current_node_title != null) out.put("current_node_title", current_node_title)
+    if (node_index != null) out.put("node_index", node_index)
+    if (node_total != null) out.put("node_total", node_total)
     out.put("account", account.toJSON())
     out.put("next_step", next_step)
         return out
@@ -2780,6 +2788,10 @@ fun parsePracticeCardGenerationJobObject(root: JSONObject): PracticeCardGenerati
         if (root.has("failure_message") && !root.isNull("failure_message")) root.getString("failure_message") else null,
         if (root.has("progress_message") && !root.isNull("progress_message")) root.getString("progress_message") else null,
         if (root.has("created_at") && !root.isNull("created_at")) root.getString("created_at") else null,
+        if (root.has("current_node_id") && !root.isNull("current_node_id")) root.getString("current_node_id") else null,
+        if (root.has("current_node_title") && !root.isNull("current_node_title")) root.getString("current_node_title") else null,
+        if (root.has("node_index") && !root.isNull("node_index")) root.getLong("node_index") else null,
+        if (root.has("node_total") && !root.isNull("node_total")) root.getLong("node_total") else null,
         parseAccountSummaryObject(root.getJSONObject("account")),
         root.getString("next_step")
     )

@@ -190,7 +190,7 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 		if latest, latestErr := s.store.LatestSucceededPracticeGen(storeCtx, packID); latestErr == nil && latest != nil {
 			job = *latest
 		}
-		result := s.marshal(http.StatusOK, generationView(job, account))
+		result := s.marshal(http.StatusOK, s.practiceGenerationView(storeCtx, job, account))
 		remembered := s.rememberPractice(storeCtx, account.UserID, opPracticeGen, idemKey, hash, result)
 		s.mu.Unlock()
 		return remembered
@@ -226,7 +226,7 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 			return Result{Err: codeErr("INTERNAL")}
 		}
 		if latest != nil {
-			result := s.marshal(http.StatusOK, generationView(*latest, account))
+			result := s.marshal(http.StatusOK, s.practiceGenerationView(storeCtx, *latest, account))
 			remembered := s.rememberPractice(storeCtx, account.UserID, opPracticeGen, idemKey, hash, result)
 			s.mu.Unlock()
 			return remembered
@@ -241,7 +241,7 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 			ProgressMessage: practiceProgressMessage(saved, 0, latestStem),
 			CreatedAt:       s.now(),
 		}
-		result := s.marshal(http.StatusOK, generationView(job, account))
+		result := s.marshal(http.StatusOK, s.practiceGenerationView(storeCtx, job, account))
 		if result.Err != nil {
 			s.mu.Unlock()
 			return result
@@ -270,7 +270,7 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 		TargetCards:     targetCards,
 		CreatedAt:       s.now(),
 	}
-	result := s.marshal(http.StatusAccepted, generationView(job, account))
+	result := s.marshal(http.StatusAccepted, s.practiceGenerationView(storeCtx, job, account))
 	if result.Err != nil {
 		s.mu.Unlock()
 		return result
@@ -307,7 +307,7 @@ func (s *Service) livePracticeReplay(ctx context.Context, account identity.Accou
 	if job.Status == "succeeded" {
 		status = http.StatusOK
 	}
-	return s.marshal(status, generationView(*job, account))
+	return s.marshal(status, s.practiceGenerationView(ctx, *job, account))
 }
 
 func (s *Service) startPracticeGeneration(job practiceGenJob, targets []mapNode, mode string) {
@@ -687,7 +687,7 @@ func (s *Service) PracticeGeneration(ctx context.Context, accessToken, jobID str
 		copied := *job
 		go s.resumePracticeGeneration(copied)
 	}
-	return s.marshal(http.StatusOK, generationView(*job, account))
+	return s.marshal(http.StatusOK, s.practiceGenerationView(ctx, *job, account))
 }
 
 func (s *Service) CreatePracticeSession(ctx context.Context, accessToken, idemKey, packID string, raw []byte) Result {
@@ -1257,16 +1257,76 @@ type countView struct {
 }
 
 type generationViewBody struct {
-	JobID           string      `json:"job_id"`
-	PackID          string      `json:"pack_id"`
-	Status          string      `json:"status"`
-	NodeCounts      []countView `json:"node_counts"`
-	FailureCode     *string     `json:"failure_code"`
-	FailureMessage  *string     `json:"failure_message"`
-	ProgressMessage *string     `json:"progress_message,omitempty"`
-	CreatedAt       string      `json:"created_at,omitempty"`
-	Account         accountView `json:"account"`
-	NextStep        string      `json:"next_step"`
+	JobID            string      `json:"job_id"`
+	PackID           string      `json:"pack_id"`
+	Status           string      `json:"status"`
+	NodeCounts       []countView `json:"node_counts"`
+	FailureCode      *string     `json:"failure_code"`
+	FailureMessage   *string     `json:"failure_message"`
+	ProgressMessage  *string     `json:"progress_message,omitempty"`
+	CreatedAt        string      `json:"created_at,omitempty"`
+	Account          accountView `json:"account"`
+	NextStep         string      `json:"next_step"`
+	CurrentNodeID    string      `json:"current_node_id,omitempty"`
+	CurrentNodeTitle string      `json:"current_node_title,omitempty"`
+	NodeIndex        int         `json:"node_index,omitempty"`
+	NodeTotal        int         `json:"node_total,omitempty"`
+}
+
+// practiceGenThinking describes the knowledge point whose cards are being
+// generated right now, plus the map's point count, so the chat page can show a
+// live thinking line (which point, n/N) instead of a static caption.
+type practiceGenThinking struct {
+	CurrentNodeID    string
+	CurrentNodeTitle string
+	NodeIndex        int
+	NodeTotal        int
+}
+
+func (s *Service) practiceGenThinkingOf(ctx context.Context, job practiceGenJob) practiceGenThinking {
+	nodes, err := s.store.MapNodes(ctx, job.PackID)
+	if err != nil || len(nodes) == 0 {
+		return practiceGenThinking{}
+	}
+	sortMapNodes(nodes)
+	var out practiceGenThinking
+	index := map[string]int{}
+	for _, node := range nodes {
+		if node.Kind != "point" {
+			continue
+		}
+		out.NodeTotal++
+		index[node.ID] = out.NodeTotal
+	}
+	if !practiceGenActive(job.Status) {
+		return out
+	}
+	currentID := s.practiceGeneratingNode(job.PackID)
+	if currentID == "" {
+		return out
+	}
+	for _, node := range nodes {
+		if node.ID != currentID || node.Kind != "point" {
+			continue
+		}
+		if idx := index[node.ID]; idx > 0 {
+			out.CurrentNodeID = node.ID
+			out.CurrentNodeTitle = node.Title
+			out.NodeIndex = idx
+		}
+		break
+	}
+	return out
+}
+
+func (s *Service) practiceGenerationView(ctx context.Context, job practiceGenJob, account identity.AccountSnapshot) generationViewBody {
+	view := generationView(job, account)
+	thinking := s.practiceGenThinkingOf(ctx, job)
+	view.CurrentNodeID = thinking.CurrentNodeID
+	view.CurrentNodeTitle = thinking.CurrentNodeTitle
+	view.NodeIndex = thinking.NodeIndex
+	view.NodeTotal = thinking.NodeTotal
+	return view
 }
 
 func generationView(job practiceGenJob, account identity.AccountSnapshot) generationViewBody {

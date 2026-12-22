@@ -112,6 +112,9 @@ func Open(ctx context.Context, cfg Config) (*Processor, error) {
 		Store:    knowStore,
 		Blobs:    blobs,
 		Runtime:  cfg.Runtime,
+		// 导入 worker 只处理队列里的导入作业；题卡后台生成由 API 进程负责，
+		// 两边都开 watchdog 会把同一后台题卡任务恢复两次、重复写卡。
+		DisablePracticeWatchdog: true,
 	})
 	if err != nil {
 		if owned {

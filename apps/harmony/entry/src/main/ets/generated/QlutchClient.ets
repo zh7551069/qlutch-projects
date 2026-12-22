@@ -756,6 +756,10 @@ export class PracticeCardGenerationJob {
   failure_message: string | null = null
   progress_message: string = ''
   created_at: string = ''
+  current_node_id: string = ''
+  current_node_title: string = ''
+  node_index: number = 0
+  node_total: number = 0
   account: AccountSummary = new AccountSummary()
   next_step: string = ''
 }
@@ -5450,6 +5454,30 @@ function readPracticeCardGenerationJob(parsed: Record<string, Object>): Practice
     body.created_at = ''
   } else if (created_atValue !== undefined) {
     body.created_at = created_atValue as string
+  }
+  const current_node_idValue = parsed['current_node_id']
+  if (current_node_idValue === null) {
+    body.current_node_id = ''
+  } else if (current_node_idValue !== undefined) {
+    body.current_node_id = current_node_idValue as string
+  }
+  const current_node_titleValue = parsed['current_node_title']
+  if (current_node_titleValue === null) {
+    body.current_node_title = ''
+  } else if (current_node_titleValue !== undefined) {
+    body.current_node_title = current_node_titleValue as string
+  }
+  const node_indexValue = parsed['node_index']
+  if (node_indexValue === null) {
+    body.node_index = 0
+  } else if (node_indexValue !== undefined) {
+    body.node_index = node_indexValue as number
+  }
+  const node_totalValue = parsed['node_total']
+  if (node_totalValue === null) {
+    body.node_total = 0
+  } else if (node_totalValue !== undefined) {
+    body.node_total = node_totalValue as number
   }
   const accountValue = parsed['account']
   if (accountValue !== undefined && accountValue !== null) {

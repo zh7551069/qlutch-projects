@@ -295,7 +295,10 @@ struct AiChatView: View {
             Text("我们来学习 \(state.packName)！").font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
             HStack(spacing: 8) {
                 LoadingSpinner(color: ink, size: 18)
-                Text("正在生成题卡").font(.system(size: 15, weight: .bold)).foregroundStyle(ink)
+                Text(AiChatLogic.thinkingHeadline(state))
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
                 Spacer(minLength: 8)
                 if let startedAt = practiceStartedAt ?? generationShownAt {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -321,13 +324,31 @@ struct AiChatView: View {
                 .disabled(stopping)
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text(AiChatLogic.progressLabel(cards: state.generatedCount, failed: state.failedCount)).font(.system(size: 14, weight: .bold)).foregroundStyle(ink)
-                if !state.latestCardTitle.isEmpty {
-                    Text(state.latestCardTitle).font(.footnote).foregroundStyle(muted)
+                ForEach(Array(AiChatLogic.thinkingSteps(state).enumerated()), id: \.offset) { _, step in
+                    HStack(alignment: .top, spacing: 8) {
+                        if step.done {
+                            Text("✓").font(.system(size: 13, weight: .semibold)).foregroundStyle(muted)
+                        } else {
+                            LoadingSpinner(color: ink, size: 13).padding(.top, 2)
+                        }
+                        Text(step.text)
+                            .font(.system(size: 13, weight: step.done ? .regular : .semibold))
+                            .foregroundStyle(step.done ? muted : ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                if state.generatedCount > 0 || !state.latestCardTitle.isEmpty {
+                    Text(AiChatLogic.progressLabel(cards: state.generatedCount, failed: state.failedCount)).font(.system(size: 13, weight: .bold)).foregroundStyle(ink)
+                    if !state.latestCardTitle.isEmpty {
+                        Text("最近生成：\(state.latestCardTitle)")
+                            .font(.system(size: 12))
+                            .foregroundStyle(muted)
+                            .lineLimit(2)
+                    }
                 }
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 18)
+            .padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(red: 242 / 255, green: 244 / 255, blue: 250 / 255))
             .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -335,6 +356,12 @@ struct AiChatView: View {
 
         if state.phase == .mapReady {
             Text("我们来学习 \(state.packName)！").font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
+            let backgroundGenerating = mapNodes.filter { !($0.cardGeneration ?? "").isEmpty }.count
+            if backgroundGenerating > 0 {
+                Text("其余 \(backgroundGenerating) 个知识点正在后台继续生成题卡，可先查看知识包")
+                    .font(.system(size: 13))
+                    .foregroundStyle(muted)
+            }
             PublicKnowledgeMap(nodes: mapNodes, scale: scale, showAdd: false, onOpen: { _ in })
             ActionButton(type: .Primary, label: "查看知识包", scale: scale, widthPx: nil, action: { onOpenPack(state.packId) })
                 .frame(maxWidth: .infinity)
@@ -545,7 +572,13 @@ struct AiChatView: View {
             firstPackMarked = await AiChatSave.markFirstPackDone()
         }
         state.packName = name
-        state = AiChatLogic.onSaved(state, jobId: result.jobId, packId: result.packId, firstMaterialId: result.materialId)
+        state = AiChatLogic.onSaved(
+            state,
+            jobId: result.jobId,
+            packId: result.packId,
+            firstMaterialId: result.materialId,
+            photoCount: min(photoURLs.count, 5)
+        )
         showGear = false
     }
 
@@ -587,6 +620,17 @@ struct AiChatView: View {
         state.phase = .generatingCards
     }
 
+    private func applyPracticeJob(_ state: AiChatState, _ job: AiChatSave.PracticeJobSnapshot) -> AiChatState {
+        AiChatLogic.onPracticeJob(
+            state,
+            message: job.progressMessage,
+            nodeCounts: job.nodeCounts,
+            currentNodeTitle: job.currentNodeTitle,
+            nodeIndex: job.nodeIndex,
+            nodeTotal: job.nodeTotal
+        )
+    }
+
     private func pollIfNeeded() async {
         guard state.phase == .generatingCards, !state.jobId.isEmpty else { return }
         // New generation attempt: restart the elapsed clock and clear an earlier stop.
@@ -604,6 +648,8 @@ struct AiChatView: View {
                 }
                 if AiChatLogic.isImportMapReady(mapReady: job.mapReady, status: job.status) {
                     state.importMapReady = true
+                    let outline = await AiChatSave.loadMapOutline(packId: state.packId)
+                    state = AiChatLogic.onMapLoaded(state, chapters: outline.chapters, pointTitles: outline.points)
                     break
                 }
             }
@@ -632,7 +678,7 @@ struct AiChatView: View {
             }
             practiceJobId = started.jobId
             state.practiceJobId = practiceJobId
-            state = AiChatLogic.onProgress(state, message: started.progressMessage)
+            state = applyPracticeJob(state, started)
             if stopRequested {
                 stopRequested = false
                 if let stopped = await AiChatSave.cancelPracticeGeneration(jobId: practiceJobId) {
@@ -652,7 +698,7 @@ struct AiChatView: View {
             guard let polled = await AiChatSave.pollPracticeGeneration(jobId: practiceJobId) else { continue }
             if let created = polled.createdAt { practiceStartedAt = created }
             var job = polled
-            state = AiChatLogic.onProgress(state, message: job.progressMessage)
+            state = applyPracticeJob(state, job)
             if stopRequested, !AiChatLogic.shouldShowMap(job.status), !AiChatLogic.isPracticeFailed(job.status) {
                 guard let stopped = await AiChatSave.cancelPracticeGeneration(jobId: practiceJobId) else { continue }
                 stopRequested = false

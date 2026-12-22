@@ -3787,6 +3787,20 @@ components:
           type: string
           format: date-time
           description: 生成作业创建时间，客户端据此显示已运行时间。
+        current_node_id:
+          type: string
+          description: 当前正在生成题卡的知识点节点 ID；无进行中知识点时省略。
+        current_node_title:
+          type: string
+          description: 当前正在生成题卡的知识点标题；无进行中知识点时省略。
+        node_index:
+          type: integer
+          minimum: 1
+          description: 当前知识点在知识地图知识点顺序中的序号（从 1 开始）；无进行中知识点时省略。
+        node_total:
+          type: integer
+          minimum: 0
+          description: 知识地图中的知识点总数。
         account:
           $ref: "#/components/schemas/AccountSummary"
         next_step:

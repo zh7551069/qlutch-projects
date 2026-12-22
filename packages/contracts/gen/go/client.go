@@ -849,6 +849,10 @@ type PracticeCardGenerationJob struct {
 	Failure_message *string `json:"failure_message"`
 	Progress_message *string `json:"progress_message,omitempty"`
 	Created_at *string `json:"created_at,omitempty"`
+	Current_node_id *string `json:"current_node_id,omitempty"`
+	Current_node_title *string `json:"current_node_title,omitempty"`
+	Node_index *int64 `json:"node_index,omitempty"`
+	Node_total *int64 `json:"node_total,omitempty"`
 	Account AccountSummary `json:"account"`
 	Next_step NextStep `json:"next_step"`
 }

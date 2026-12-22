@@ -30,6 +30,11 @@ type Options struct {
 	MaxBytes       int64
 	IdempotencyTTL time.Duration
 	Runtime        *airuntime.Runtime
+	// DisablePracticeWatchdog skips the practice-card watchdog. The worker
+	// imports queue only needs the API surface for ProcessQueued; letting its
+	// watchdog resume background card jobs started by the API process would run
+	// the same job in two processes and duplicate cards.
+	DisablePracticeWatchdog bool
 }
 
 // Service is the learner knowledge API.
@@ -50,6 +55,7 @@ type Service struct {
 	learningModes     sync.Map
 	practiceRuns      sync.Map
 	practiceCancels   sync.Map
+	practiceWatchdog  bool
 	// practiceGenCurrent maps packID -> nodeID of the point whose cards are
 	// being generated right now (drives the map node generating status).
 	practiceGenCurrent sync.Map
@@ -94,7 +100,10 @@ func New(opts Options) (*Service, error) {
 		idemTTL:  idemTTL,
 		runtime:  opts.Runtime,
 	}
-	svc.startPracticeGenerationWatchdog()
+	svc.practiceWatchdog = !opts.DisablePracticeWatchdog
+	if svc.practiceWatchdog {
+		svc.startPracticeGenerationWatchdog()
+	}
 	return svc, nil
 }
 

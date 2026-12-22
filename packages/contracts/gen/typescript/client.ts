@@ -662,6 +662,10 @@ export interface PracticeCardGenerationJob {
   failure_message?: string | null
   progress_message?: string
   created_at?: string
+  current_node_id?: string
+  current_node_title?: string
+  node_index?: number
+  node_total?: number
   account: AccountSummary
   next_step: NextStep
 }
