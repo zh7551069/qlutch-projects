@@ -62,3 +62,24 @@ func TestS01PromptSplitsCompoundPointsBySubtopic(t *testing.T) {
 		t.Fatalf("granularity rules appended twice: %q", again)
 	}
 }
+
+func TestS01PromptReadsDiagramStructure(t *testing.T) {
+	if !strings.Contains(DefaultS01Prompt, "【图片与图表】") {
+		t.Fatal("S01 prompt missing image/diagram section")
+	}
+	for _, rule := range []string{"分组框", "连线", "箭头", "不要猜", "架构图"} {
+		if !strings.Contains(DefaultS01Prompt, rule) {
+			t.Fatalf("S01 prompt missing diagram rule %q", rule)
+		}
+	}
+	for _, rule := range []string{"版式也是知识", "连线", "箭头", "不要猜"} {
+		if !strings.Contains(DefaultS01Constraints, rule) {
+			t.Fatalf("S01 constraints missing diagram rule %q", rule)
+		}
+	}
+	// 旧约束模板补的 DefaultS01Supplement 也要带图片规则。
+	oldConstrained := "自定义地图提示，不要把文件名、路径、目录清单当知识点。"
+	if got := EffectiveS01Prompt(oldConstrained); !strings.Contains(got, "图片中的版式也是知识") {
+		t.Fatalf("old constrained S01 missing diagram rules: %q", got)
+	}
+}

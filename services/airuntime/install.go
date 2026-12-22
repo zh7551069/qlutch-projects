@@ -20,7 +20,9 @@ const (
 // A configured value replaces that primary. The alternate is used only when
 // the primary is unavailable. These values do not select a tier.
 var (
-	defaultOCRPrimary   = "qwen3.5-ocr"
+	// qwen3-vl-plus 是通用视觉理解模型：实测能按图里的层级/分组框/连线输出嵌套地图
+	// （OCR 专用模型会把架构图拍平成孤立标题或嵌套错位，见 2026-12-22 对比）。
+	defaultOCRPrimary   = "qwen3-vl-plus"
 	defaultOCRFallback  = "qwen3.8-flash"
 	defaultASRPrimary   = "qwen-audio-3.1-asr-flash"
 	defaultASRFallback  = "qwen-audio-3.0-asr-flash"

@@ -6,6 +6,7 @@ import "strings"
 // It asks the model to understand one material piece (image/PDF/video/text),
 // extract precise knowledge points without omission or invention.
 const DefaultS01Prompt = `模板 S01。根据这一次给出的材料片段输出知识地图 JSON，不要输出其它文字。对象形状：{"catalogs":[{"title":"","chapters":[{"title":"","points":[{"title":""}]}]}]}。
+严格按这个三层结构输出：catalog 只含 chapters，chapter 只含 points，point 只有 title；不要给 point 或 chapter 再嵌套 points / chapters。
 材料可能是一张或多张图片、一份 PDF、一段视频（或转写后的文本）、或纯文本。先充分理解这份材料在讲什么，再精准摘要其中的知识点。
 
 【总原则】
@@ -32,7 +33,15 @@ const DefaultS01Prompt = `模板 S01。根据这一次给出的材料片段输�
 - 材料用顿号、逗号、分号、冒号、斜杠并列多个子话题时，按子话题拆成多个 point，每个 point 只保留一个子话题；不要把同一个主题下的多个要点塞进同一个 point。
 - 禁止枚举式标题：不要把「A、B、C」「A / B / C」「主题：a、b、c」整串抄成一个 point。例如「安全能力：上架审核、权限控制、分级分类、漏洞扫描」应拆成 4 个 point，每个子话题一个（标题可写成「安全能力：上架审核」这样）。
 - 拆分以「可独立成题」为准：一条陈述里的前提与结论、同一件事的因果不拆；同一含义仍然只保留一个 point。
-- point 标题尽量不超过 24 个字；写清这个 point 只考什么，细节留给题卡环节。`
+- point 标题尽量不超过 24 个字；写清这个 point 只考什么，细节留给题卡环节。
+
+【图片与图表】
+- 图片可能是教材页、幻灯片、架构图、流程图、思维导图或板书照片（可能倾斜、旋转）。先看清整页的版式结构，再提取知识点。
+- 分组框、层级、缩进、连线、箭头都是知识结构的一部分：用主题名作 catalog，用图里的层/大分区/大模块作 chapter，用分区里的方框或条目作 point；同一分组的内容归到同一个 chapter，不要跨层混放。
+- 箭头、连线或并列位置表达的关系（如「A 调用 B」「A 依赖 B」「A 包含 B」「A 在 B 之前」）要在 point 标题里写出来；图里没有标明的关系不要猜。
+- 方框里列出的多个并列子条目，按【point 粒度】拆成多个 point，标题带上所属分组（如「环境隔离：沙箱」）。
+- 图中只有名称、没有展开说明的方框也要落成 point，它属于哪个分组由它在图中的位置和连线决定。
+- 图里模糊看不清的文字不要编造。`
 
 // DefaultS01Constraints is appended when a stored S01 body does not already include them.
 const DefaultS01Constraints = `知识点（points）的标题必须是材料里的知识内容，写成简短的知识点名称或一句完整的陈述。
@@ -45,13 +54,15 @@ const DefaultS01Constraints = `知识点（points）的标题必须是材料里�
 同一份材料里相同或含义相同的知识点只保留一个。
 一个 point 只讲一件可以独立考查的事（一个定义、一条规则、一个步骤、一组对比或一个结论）。
 材料里用顿号、逗号、分号、冒号或斜杠并列多个子话题时，按子话题拆成多个 point，每个 point 只保留一个子话题；不要把「A、B、C」「主题：a、b、c」这种枚举清单整串写进同一个 point 标题。
-point 标题尽量不超过 24 个字。`
+point 标题尽量不超过 24 个字。
+图片中的版式也是知识：按图里的层级、分组框、连线、箭头方向组织 catalog/chapter/point；图中表达的关系（如「A 调用 B」「A 包含 B」）写进 point 标题；图里没有标明的关系不要猜。`
 
-// DefaultS01Granularity is appended to a stored S01 body that already carries
-// the older constraints but not yet the single-subtopic-per-point granularity rules.
-const DefaultS01Granularity = `一个 point 只讲一件可以独立考查的事（一个定义、一条规则、一个步骤、一组对比或一个结论）。
+// DefaultS01Supplement is appended to a stored S01 body that already carries
+// the older constraints but not yet the granularity and diagram-reading rules.
+const DefaultS01Supplement = `一个 point 只讲一件可以独立考查的事（一个定义、一条规则、一个步骤、一组对比或一个结论）。
 材料里用顿号、逗号、分号、冒号或斜杠并列多个子话题时，按子话题拆成多个 point，每个 point 只保留一个子话题；不要把「A、B、C」「主题：a、b、c」这种枚举清单整串写进同一个 point 标题。
-point 标题尽量不超过 24 个字。`
+point 标题尽量不超过 24 个字。
+图片中的版式也是知识：按图里的层级、分组框、连线、箭头方向组织 catalog/chapter/point；图中表达的关系（如「A 调用 B」「A 包含 B」）写进 point 标题；图里没有标明的关系不要猜。`
 
 // DefaultS02Prompt is the practice-card template.
 // Question count is decided by the model from the material, not padded to a quota.
@@ -132,7 +143,7 @@ const s01GranularityMarker = "按子话题拆成多个 point"
 // EffectiveS01Prompt returns the map prompt used at call time.
 // Legacy short seeds are replaced by DefaultS01Prompt; other stored bodies keep
 // their text and get constraints appended when missing. A stored body that has
-// the older constraints but not the granularity rules gets DefaultS01Granularity.
+// the older constraints but not the granularity/diagram rules gets DefaultS01Supplement.
 func EffectiveS01Prompt(stored string) string {
 	body := strings.TrimSpace(stored)
 	if body == "" || strings.Contains(body, legacyS01Marker) {
@@ -142,7 +153,7 @@ func EffectiveS01Prompt(stored string) string {
 		if strings.Contains(body, s01GranularityMarker) {
 			return body
 		}
-		return body + "\n" + DefaultS01Granularity
+		return body + "\n" + DefaultS01Supplement
 	}
 	return body + "\n" + DefaultS01Constraints
 }
