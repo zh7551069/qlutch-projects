@@ -34,3 +34,31 @@ func TestEffectivePromptsKeepConfirmedDraft(t *testing.T) {
 		t.Fatalf("custom S01 should keep body and append constraints: %q", got)
 	}
 }
+
+func TestS01PromptSplitsCompoundPointsBySubtopic(t *testing.T) {
+	if !strings.Contains(DefaultS01Prompt, "【point 粒度】") {
+		t.Fatal("S01 prompt missing point granularity section")
+	}
+	for _, rule := range []string{"只讲一件可以独立考查的事", "按子话题拆成多个 point", "只保留一个子话题", "禁止枚举式标题", "不超过 24 个字"} {
+		if !strings.Contains(DefaultS01Prompt, rule) {
+			t.Fatalf("S01 prompt missing granularity rule %q", rule)
+		}
+	}
+	for _, rule := range []string{"按子话题拆成多个 point", "只保留一个子话题", "不超过 24 个字"} {
+		if !strings.Contains(DefaultS01Constraints, rule) {
+			t.Fatalf("S01 constraints missing granularity rule %q", rule)
+		}
+	}
+
+	// 已存有旧约束（含「不要把文件名…」）但缺粒度规则的模板要补上粒度段。
+	oldConstrained := "自定义地图提示，不要把文件名、路径、目录清单当知识点。"
+	got := EffectiveS01Prompt(oldConstrained)
+	if !strings.Contains(got, oldConstrained) || !strings.Contains(got, "按子话题拆成多个 point") {
+		t.Fatalf("old constrained S01 should get granularity rules appended: %q", got)
+	}
+	// 已有粒度规则的模板原样返回，不重复追加。
+	withGranularity := got
+	if again := EffectiveS01Prompt(withGranularity); again != withGranularity {
+		t.Fatalf("granularity rules appended twice: %q", again)
+	}
+}

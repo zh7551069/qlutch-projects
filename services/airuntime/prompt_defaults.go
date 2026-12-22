@@ -25,7 +25,14 @@ const DefaultS01Prompt = `模板 S01。根据这一次给出的材料片段输�
 - 不要保留 Markdown 符号（**、## 等）和结尾的冒号。
 - 不要把模板占位符（如 <系统名称>）或「示例：」开头的示例原文单独作为知识点。
 - 不要把一整段操作说明原样作为标题；提炼成它所说明的规则或操作。
-- 不要把页码、页眉、装饰文字、纯数字或纯年代单独作为知识点。`
+- 不要把页码、页眉、装饰文字、纯数字或纯年代单独作为知识点。
+
+【point 粒度】
+- 一个 point 只讲一件可以独立考查的事：一个定义、一条规则、一个步骤、一组对比或一个结论。
+- 材料用顿号、逗号、分号、冒号、斜杠并列多个子话题时，按子话题拆成多个 point，每个 point 只保留一个子话题；不要把同一个主题下的多个要点塞进同一个 point。
+- 禁止枚举式标题：不要把「A、B、C」「A / B / C」「主题：a、b、c」整串抄成一个 point。例如「安全能力：上架审核、权限控制、分级分类、漏洞扫描」应拆成 4 个 point，每个子话题一个（标题可写成「安全能力：上架审核」这样）。
+- 拆分以「可独立成题」为准：一条陈述里的前提与结论、同一件事的因果不拆；同一含义仍然只保留一个 point。
+- point 标题尽量不超过 24 个字；写清这个 point 只考什么，细节留给题卡环节。`
 
 // DefaultS01Constraints is appended when a stored S01 body does not already include them.
 const DefaultS01Constraints = `知识点（points）的标题必须是材料里的知识内容，写成简短的知识点名称或一句完整的陈述。
@@ -35,7 +42,16 @@ const DefaultS01Constraints = `知识点（points）的标题必须是材料里�
 不要把模板占位符（如 <系统名称>）或「示例：」开头的示例原文单独作为知识点。
 不要把一整段操作说明原样作为知识点标题；提炼成它所说明的规则或操作。
 不要把页码、页眉、装饰文字、纯数字或纯年代单独作为知识点；时间线把年代写进有内容的 point 标题。
-同一份材料里相同或含义相同的知识点只保留一个。`
+同一份材料里相同或含义相同的知识点只保留一个。
+一个 point 只讲一件可以独立考查的事（一个定义、一条规则、一个步骤、一组对比或一个结论）。
+材料里用顿号、逗号、分号、冒号或斜杠并列多个子话题时，按子话题拆成多个 point，每个 point 只保留一个子话题；不要把「A、B、C」「主题：a、b、c」这种枚举清单整串写进同一个 point 标题。
+point 标题尽量不超过 24 个字。`
+
+// DefaultS01Granularity is appended to a stored S01 body that already carries
+// the older constraints but not yet the single-subtopic-per-point granularity rules.
+const DefaultS01Granularity = `一个 point 只讲一件可以独立考查的事（一个定义、一条规则、一个步骤、一组对比或一个结论）。
+材料里用顿号、逗号、分号、冒号或斜杠并列多个子话题时，按子话题拆成多个 point，每个 point 只保留一个子话题；不要把「A、B、C」「主题：a、b、c」这种枚举清单整串写进同一个 point 标题。
+point 标题尽量不超过 24 个字。`
 
 // DefaultS02Prompt is the practice-card template.
 // Question count is decided by the model from the material, not padded to a quota.
@@ -111,17 +127,22 @@ const DefaultS02Prompt = `你是 Qlutch 的出题老师。请根据给定的知�
 const legacyS01Marker = "只根据这一次给出的单个片段输出 JSON，不要输出其它文字。标题保持简短。"
 const legacyS02Marker = "只根据节点标题"
 const s01ConstraintMarker = "不要把文件名、路径、目录清单"
+const s01GranularityMarker = "按子话题拆成多个 point"
 
 // EffectiveS01Prompt returns the map prompt used at call time.
 // Legacy short seeds are replaced by DefaultS01Prompt; other stored bodies keep
-// their text and get constraints appended when missing.
+// their text and get constraints appended when missing. A stored body that has
+// the older constraints but not the granularity rules gets DefaultS01Granularity.
 func EffectiveS01Prompt(stored string) string {
 	body := strings.TrimSpace(stored)
 	if body == "" || strings.Contains(body, legacyS01Marker) {
 		return DefaultS01Prompt
 	}
 	if strings.Contains(body, s01ConstraintMarker) {
-		return body
+		if strings.Contains(body, s01GranularityMarker) {
+			return body
+		}
+		return body + "\n" + DefaultS01Granularity
 	}
 	return body + "\n" + DefaultS01Constraints
 }
