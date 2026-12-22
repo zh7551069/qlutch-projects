@@ -14,6 +14,14 @@ const (
 	envModelOCR    = "QLUTCH_LLM_MODEL_S01_OCR"
 	envModelASR    = "QLUTCH_LLM_MODEL_S01_ASR"
 	envModelText   = "QLUTCH_LLM_MODEL_S01_TEXT"
+
+	// DeepSeek switch. When QLUTCH_LLM_DEEPSEEK_API_KEY and
+	// QLUTCH_LLM_DEEPSEEK_BASE_URL are both set, S01 text/image map mining,
+	// S02 card generation, pack title and chat go to DeepSeek. Audio (ASR)
+	// stays on the QLUTCH_LLM_* provider because DeepSeek has no audio model.
+	envDeepSeekKey   = "QLUTCH_LLM_DEEPSEEK_API_KEY"
+	envDeepSeekBase  = "QLUTCH_LLM_DEEPSEEK_BASE_URL"
+	envDeepSeekModel = "QLUTCH_LLM_DEEPSEEK_MODEL"
 )
 
 // Configuration defaults used only when the matching model variable is empty.
@@ -28,11 +36,14 @@ var (
 	defaultASRFallback  = "qwen-audio-3.0-asr-flash"
 	defaultTextPrimary  = "qwen3.8-flash"
 	defaultTextFallback = "qwen3.7-plus"
+
+	defaultDeepSeekModel = "deepseek-flash"
 )
 
-// InstallFromEnv installs one provider when the process has both a key and a
-// base URL. An empty key, including the fallback name, or an empty base URL
-// leaves the runtime unconfigured. The base URL is not invented.
+// InstallFromEnv installs the provider chain from the process environment.
+// Without DeepSeek it installs the QLUTCH_LLM_* provider when both key and base
+// URL exist. With DeepSeek key and base URL, chat/text/image work uses
+// DeepSeek and audio keeps using the QLUTCH_LLM_* provider when configured.
 func InstallFromEnv(rt *Runtime) {
 	installFrom(rt, os.Getenv)
 }
@@ -41,15 +52,43 @@ func installFrom(rt *Runtime, getenv func(string) string) {
 	if rt == nil || getenv == nil {
 		return
 	}
+	legacy := legacyProviderFrom(getenv)
+	dsKey := strings.TrimSpace(getenv(envDeepSeekKey))
+	dsBase := strings.TrimSpace(getenv(envDeepSeekBase))
+	if dsKey != "" && usableRoot(dsBase) {
+		ds := &httpProvider{
+			baseURL:  dsBase,
+			key:      dsKey,
+			ocr:      modelPair{primary: modelOr(getenv, envDeepSeekModel, defaultDeepSeekModel)},
+			text:     modelPair{primary: modelOr(getenv, envDeepSeekModel, defaultDeepSeekModel)},
+			chatPath: deepSeekChatPath,
+			http:     &http.Client{CheckRedirect: refuseRedirect},
+		}
+		if legacy != nil {
+			ds.asrDelegate = legacy
+			rt.SetProvider(&hybridProvider{main: ds, asr: legacy})
+			return
+		}
+		rt.SetProvider(ds)
+		return
+	}
+	if legacy != nil {
+		rt.SetProvider(legacy)
+	}
+}
+
+// legacyProviderFrom builds the QLUTCH_LLM_* provider (Aliyun-compatible
+// endpoint) or returns nil when its key or base URL is missing.
+func legacyProviderFrom(getenv func(string) string) *httpProvider {
 	key := strings.TrimSpace(getenv(envAPIKey))
 	if key == "" {
 		key = strings.TrimSpace(getenv(envFallbackKey))
 	}
 	root := strings.TrimSpace(getenv(envBaseURL))
 	if key == "" || !usableRoot(root) {
-		return
+		return nil
 	}
-	rt.SetProvider(&httpProvider{
+	return &httpProvider{
 		baseURL: root,
 		key:     key,
 		ocr: modelPair{
@@ -65,7 +104,7 @@ func installFrom(rt *Runtime, getenv func(string) string) {
 			fallback: defaultTextFallback,
 		},
 		http: &http.Client{CheckRedirect: refuseRedirect},
-	})
+	}
 }
 
 func modelOr(getenv func(string) string, key, primary string) string {

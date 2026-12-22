@@ -17,7 +17,10 @@ import (
 const (
 	chatCompletionsPath      = "/compatible-mode/v1/chat/completions"
 	multimodalGenerationPath = "/api/v1/services/aigc/multimodal-generation/generation"
-	maxResponseBytes         = 1 << 20
+	// deepSeekChatPath is OpenAI-compatible chat completions, used when the
+	// provider is switched to DeepSeek via QLUTCH_LLM_DEEPSEEK_*.
+	deepSeekChatPath = "/chat/completions"
+	maxResponseBytes = 1 << 20
 )
 
 var (
@@ -47,6 +50,12 @@ type httpProvider struct {
 	asr     modelPair
 	text    modelPair
 	http    *http.Client
+	// chatPath overrides chatCompletionsPath for OpenAI-compatible providers
+	// (DeepSeek uses /chat/completions).
+	chatPath string
+	// asrDelegate transcribes audio for a chat-only provider that has no ASR
+	// model of its own (DeepSeek); nil means use this provider's own ASR pair.
+	asrDelegate *httpProvider
 }
 
 func (p *httpProvider) Complete(ctx context.Context, req ProviderRequest) (ProviderResponse, error) {
@@ -159,7 +168,7 @@ func (p *httpProvider) completeS02(ctx context.Context, req ProviderRequest) (Pr
 		if exceedsShortAudioLimit(req.Fragment) {
 			return ProviderResponse{}, errShortAudio
 		}
-		transcript, asrTokens, err := p.completeMultimodal(ctx, p.asr, req.Fragment)
+		transcript, asrTokens, err := p.transcribeAudio(ctx, req.Fragment)
 		if err != nil {
 			return ProviderResponse{}, err
 		}
@@ -205,7 +214,7 @@ func (p *httpProvider) completeS02Materials(ctx context.Context, req ProviderReq
 			if exceedsShortAudioLimit(material.Body) {
 				return ProviderResponse{}, errShortAudio
 			}
-			transcript, asrTokens, err := p.completeMultimodal(ctx, p.asr, material.Body)
+			transcript, asrTokens, err := p.transcribeAudio(ctx, material.Body)
 			if err != nil {
 				return ProviderResponse{}, err
 			}
@@ -310,8 +319,24 @@ func mediaKind(contentType string) string {
 	return media
 }
 
+func (p *httpProvider) chatEndpointPath() string {
+	if p.chatPath != "" {
+		return p.chatPath
+	}
+	return chatCompletionsPath
+}
+
+// transcribeAudio uses the ASR-capable delegate when this provider is a
+// chat-only provider (e.g. DeepSeek) and falls back to its own ASR model.
+func (p *httpProvider) transcribeAudio(ctx context.Context, body []byte) (string, int, error) {
+	if p.asrDelegate != nil {
+		return p.asrDelegate.transcribeAudio(ctx, body)
+	}
+	return p.completeMultimodal(ctx, p.asr, body)
+}
+
 func (p *httpProvider) completeChat(ctx context.Context, models modelPair, messages []chatMessage) (string, int, error) {
-	status, raw, err := p.postModels(ctx, chatCompletionsPath, models, func(model string) any {
+	status, raw, err := p.postModels(ctx, p.chatEndpointPath(), models, func(model string) any {
 		return chatPayload{Model: model, Messages: messages}
 	})
 	if err != nil {
