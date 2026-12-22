@@ -50,6 +50,62 @@ func metricKind(media string) string {
 	}
 }
 
+// routeMaterials picks one accounting route for a multi-material S01 call.
+// Any image wins (Recognize/OCR); otherwise audio, document, then text.
+func routeMaterials(materials []S02Material) (subclass, tier, media string, ok bool) {
+	best := -1
+	for _, material := range materials {
+		ct := strings.TrimSpace(material.ContentType)
+		if ct == "" {
+			ct = "text/plain"
+		}
+		s, t, md, good := route(ct)
+		if !good {
+			continue
+		}
+		rank := 0
+		switch md {
+		case mediaText:
+			rank = 1
+		case mediaDocument:
+			rank = 2
+		case mediaAudio:
+			rank = 3
+		case mediaImage:
+			rank = 4
+		}
+		if rank > best {
+			best = rank
+			subclass, tier, media, ok = s, t, md, true
+		}
+	}
+	return subclass, tier, media, ok
+}
+
+// fingerprintMaterials hashes an ordered material list for the S01 reuse cache.
+func fingerprintMaterials(materials []S02Material) string {
+	h := sha256.New()
+	wrote := false
+	for _, material := range materials {
+		if len(material.Body) == 0 && strings.TrimSpace(material.URL) == "" {
+			continue
+		}
+		h.Write([]byte(material.ContentType))
+		h.Write([]byte{0})
+		if len(material.Body) > 0 {
+			h.Write(material.Body)
+		} else {
+			h.Write([]byte(strings.TrimSpace(material.URL)))
+		}
+		h.Write([]byte{0})
+		wrote = true
+	}
+	if !wrote {
+		return ""
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
 func fingerprint(body []byte) string {
 	if len(body) == 0 {
 		return ""

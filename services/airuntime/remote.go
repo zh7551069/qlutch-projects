@@ -68,6 +68,8 @@ func (p *httpProvider) Complete(ctx context.Context, req ProviderRequest) (Provi
 	switch {
 	case req.SceneCode == SceneS02 || req.Subclass == SubclassPrefetch:
 		return p.completeS02(ctx, req)
+	case req.SceneCode == SceneS01 && len(req.Materials) > 0:
+		return p.completeMapMaterials(ctx, req)
 	case req.Subclass == SubclassASR:
 		return p.completeASR(ctx, req)
 	case req.Subclass == SubclassOCR:
@@ -154,6 +156,81 @@ func (p *httpProvider) completeASR(ctx context.Context, req ProviderRequest) (Pr
 		return ProviderResponse{}, errParse
 	}
 	return ProviderResponse{Tokens: tokens + extra, Map: tree}, nil
+}
+
+// completeMapMaterials runs the S01 map prompt over every material of a pack
+// in one request. All photos are attached together so the model can review
+// them first and outline chapters/sections that span several images.
+func (p *httpProvider) completeMapMaterials(ctx context.Context, req ProviderRequest) (ProviderResponse, error) {
+	var textParts []string
+	var imageParts []any
+	tokens := 0
+	for _, material := range req.Materials {
+		kind := mediaKind(material.ContentType)
+		switch kind {
+		case mediaImage:
+			if len(material.Body) == 0 && strings.TrimSpace(material.URL) == "" {
+				continue
+			}
+			imageParts = append(imageParts, imagePart{Type: "image_url", ImageURL: imageURL{URL: chatImageURL(material.Body, material.URL)}})
+		case mediaAudio:
+			if len(material.Body) == 0 {
+				continue
+			}
+			if exceedsShortAudioLimit(material.Body) {
+				return ProviderResponse{}, errShortAudio
+			}
+			transcript, asrTokens, err := p.transcribeAudio(ctx, material.Body)
+			if err != nil {
+				return ProviderResponse{}, err
+			}
+			tokens += asrTokens
+			if strings.TrimSpace(transcript) != "" {
+				textParts = append(textParts, transcript)
+			}
+		default:
+			if len(material.Body) > 0 {
+				textParts = append(textParts, string(material.Body))
+			}
+		}
+	}
+	combined := strings.Join(textParts, "\n")
+	if len(imageParts) == 0 && combined == "" {
+		return ProviderResponse{}, errCall
+	}
+	user := "以下按上传顺序给出全部材料。先通览全部材料，识别内容大纲章节，再按大纲输出知识地图 JSON。"
+	if len(imageParts) > 0 {
+		user += "\n图片材料见下方附图，共 " + strconv.Itoa(len(imageParts)) + " 张，按上传顺序排列。"
+	}
+	if combined != "" {
+		user += "\n文字材料：\n" + combined
+	}
+	system := composeSystemPrompt(req.TemplateVersion, req.LearningMode)
+	models := p.text
+	var messages []chatMessage
+	if len(imageParts) > 0 {
+		content := []any{map[string]string{"type": "text", "text": user}}
+		content = append(content, imageParts...)
+		messages = []chatMessage{
+			{Role: "system", Content: system},
+			{Role: "user", Content: content},
+		}
+		models = p.ocr
+	} else {
+		messages = []chatMessage{
+			{Role: "system", Content: system},
+			{Role: "user", Content: user},
+		}
+	}
+	text, chatTokens, err := p.completeChat(ctx, models, messages)
+	if err != nil {
+		return ProviderResponse{}, err
+	}
+	tree, ok := parseMap(text)
+	if !ok {
+		return ProviderResponse{}, errParse
+	}
+	return ProviderResponse{Tokens: tokens + chatTokens, Map: tree}, nil
 }
 
 func (p *httpProvider) completeS02(ctx context.Context, req ProviderRequest) (ProviderResponse, error) {

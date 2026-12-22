@@ -17,6 +17,10 @@ type S01Input struct {
 	URL    string
 	PackID string
 	JobID  string
+	// Materials, when non-empty, carries every material of the pack in upload
+	// order. RunS01 sends them in one call so the model can review all photos
+	// and outline chapters/sections that span several images before mining.
+	Materials []S02Material
 }
 
 // S01Output is an enterable map. CacheHit means the provider was not called again.
@@ -66,6 +70,9 @@ type S02Output struct {
 func (r *Runtime) RunS01(ctx context.Context, in S01Input) (S01Output, error) {
 	if err := ctx.Err(); err != nil {
 		return S01Output{}, err
+	}
+	if len(in.Materials) > 0 {
+		return r.runS01Materials(ctx, in)
 	}
 	subclass, tier, media, ok := route(in.ContentType)
 	if !ok {
@@ -140,6 +147,101 @@ func (r *Runtime) RunS01(ctx context.Context, in S01Input) (S01Output, error) {
 	}
 	r.remember(fingerprint(in.Body), version, merged)
 	return S01Output{Map: merged}, nil
+}
+
+// runS01Materials reviews every material of the pack in one S01 call. The map
+// prompt asks the model to outline chapters/sections across all photos first
+// (multi-photo chapters stay one node) and then return the section-level map.
+func (r *Runtime) runS01Materials(ctx context.Context, in S01Input) (S01Output, error) {
+	subclass, tier, media, ok := routeMaterials(in.Materials)
+	if !ok {
+		return S01Output{}, ErrSubclassRequired
+	}
+	index, err := r.nextIndex(ctx, in.JobID, SceneS01)
+	if err != nil {
+		return S01Output{}, err
+	}
+	fp := fingerprintMaterials(in.Materials)
+	base := Entry{
+		SceneCode:   SceneS01,
+		Subclass:    subclass,
+		Tier:        tier,
+		RetryIndex:  index,
+		PackID:      in.PackID,
+		JobID:       in.JobID,
+		Caller:      CallerLearner,
+		Fingerprint: fp,
+		MetricKind:  metricKind(media),
+	}
+	version := r.template(SceneS01)
+	base.TemplateVersion = version
+	if version == "" {
+		return S01Output{}, r.failAttempt(ctx, base, ErrNoTemplate)
+	}
+	if r.isStopped(SceneS01) {
+		return S01Output{}, r.failAttempt(ctx, base, ErrSceneStopped)
+	}
+	if tree, hit := r.cached(fp, version); hit {
+		base.Success = true
+		base.CacheHit = true
+		base.Tokens = 0
+		base.MetricValue = 0
+		if err := r.append(ctx, base); err != nil {
+			return S01Output{}, err
+		}
+		return S01Output{Map: tree, CacheHit: true}, nil
+	}
+	entry := LedgerEntry{
+		SceneCode:       SceneS01,
+		Subclass:        subclass,
+		Tier:            tier,
+		TemplateVersion: version,
+		Media:           media,
+		LearningMode:    in.LearningMode,
+	}
+	var bodies [][]byte
+	metric := 0
+	for _, material := range in.Materials {
+		ct := strings.TrimSpace(material.ContentType)
+		if ct == "" {
+			ct = "text/plain"
+		}
+		body := append([]byte(nil), material.Body...)
+		url := strings.TrimSpace(material.URL)
+		if len(body) == 0 && url == "" {
+			continue
+		}
+		entry.Fragments = append(entry.Fragments, body)
+		entry.FragmentMedia = append(entry.FragmentMedia, ct)
+		entry.FragmentURLs = append(entry.FragmentURLs, url)
+		if len(body) > 0 {
+			bodies = append(bodies, body)
+		}
+		if _, _, partMedia, good := route(ct); good {
+			metric += metricValue(partMedia, body, len(split(partMedia, body)))
+		} else {
+			metric++
+		}
+	}
+	if len(entry.Fragments) == 0 {
+		return S01Output{}, r.failAttempt(ctx, base, ErrFragmentBoundary)
+	}
+	res, callErr := r.Call(ctx, entry)
+	if callErr != nil {
+		return S01Output{}, r.failAttempt(ctx, base, callErr)
+	}
+	base.MetricValue = metric
+	if !mapEnterable(res.Map) || leaksSource(res.Map, bodies) {
+		base.Tokens = res.Tokens
+		return S01Output{}, r.failAttempt(ctx, base, ErrNotEnterable)
+	}
+	base.Success = true
+	base.Tokens = res.Tokens
+	if err := r.append(ctx, base); err != nil {
+		return S01Output{}, err
+	}
+	r.remember(fp, version, res.Map)
+	return S01Output{Map: res.Map}, nil
 }
 
 // FailS01 records an S01 attempt that stopped before a provider call.

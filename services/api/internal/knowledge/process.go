@@ -473,70 +473,80 @@ func (s *Service) runS01LearningPack(ctx context.Context, item *job, primary *ma
 	if len(materials) == 0 {
 		materials = []material{*primary}
 	}
-	// 按材料上传先后逐份生成再合并：地图的 catalog/chapter/point 顺序要与材料页序一致。
+	// 按材料上传先后排序：地图的 catalog/chapter/point 顺序要与材料页序一致。
 	materials = orderMaterialsForMap(materials)
-	source := map[string]string{}
-	claim := func(tree airuntime.MapTree, materialID string) {
-		for _, title := range mapTreeTitles(tree) {
-			if source[title] == "" {
-				source[title] = materialID
+	// 多份材料（如 AI 聊天一次传的几张照片）先通览全部照片识别大纲章节，
+	// 再按章节/小节生成地图：一次 S01 带上全部材料，跨照片的同一章节/小节
+	// 合并成一个节点，不按照片边界切碎。
+	if len(materials) > 1 {
+		inputs := make([]airuntime.S02Material, 0, len(materials))
+		for _, m := range materials {
+			body := primaryBody
+			if m.ID != primary.ID {
+				b, found, readErr := readMaterialBody(ctx, s.blobs, m)
+				if readErr != nil || !found || len(b) == 0 || int64(len(b)) != m.ByteSize {
+					return airuntime.S01Output{}, nil, errors.New("materials not ready")
+				}
+				body = b
+			}
+			if body == nil {
+				return airuntime.S01Output{}, nil, errors.New("materials not ready")
+			}
+			inputs = append(inputs, airuntime.S02Material{
+				ContentType: m.ContentType,
+				Body:        body,
+				URL:         s.s01ImageURL(ctx, m),
+			})
+		}
+		var out airuntime.S01Output
+		var runErr error
+		for attempt := 0; attempt < 2; attempt++ {
+			out, runErr = s.runtime.RunS01(ctx, airuntime.S01Input{
+				ContentType:  primary.ContentType,
+				Body:         primaryBody,
+				Materials:    inputs,
+				PackID:       item.PackID,
+				JobID:        item.ID,
+				LearningMode: mode,
+			})
+			if runErr == nil || errors.Is(runErr, airuntime.ErrLedger) {
+				break
 			}
 		}
-	}
-	var merged airuntime.MapTree
-	var anyOK bool
-	var notReady int
-	for _, m := range materials {
-		body := primaryBody
-		if m.ID != primary.ID {
-			b, found, readErr := readMaterialBody(ctx, s.blobs, m)
-			if readErr != nil || !found || len(b) == 0 || int64(len(b)) != m.ByteSize {
-				notReady++
-				continue
-			}
-			body = b
-		}
-		if body == nil {
-			notReady++
-			continue
-		}
-		out, runErr := s.runtime.RunS01(ctx, airuntime.S01Input{
-			ContentType:  m.ContentType,
-			Body:         body,
-			URL:          s.s01ImageURL(ctx, m),
-			PackID:       item.PackID,
-			JobID:        item.ID,
-			LearningMode: mode,
-		})
 		if runErr != nil {
-			if errors.Is(runErr, airuntime.ErrLedger) {
-				return airuntime.S01Output{}, nil, runErr
-			}
-			continue
+			return airuntime.S01Output{}, nil, runErr
 		}
-		claim(out.Map, m.ID)
-		merged = mergeLearningMaps(merged, out.Map)
-		anyOK = true
+		// 大纲节点来自全部照片，无法归到单张素材；留空让题卡生成读到整包材料，
+		// 这样跨多张照片的章节/小节都能拿到完整内容。
+		return out, map[string]string{}, nil
 	}
-	if notReady > 0 {
+	body := primaryBody
+	if body == nil {
 		return airuntime.S01Output{}, nil, errors.New("materials not ready")
 	}
-	if !anyOK {
-		out, err := s.runtime.RunS01(ctx, airuntime.S01Input{
+	var out airuntime.S01Output
+	var runErr error
+	for attempt := 0; attempt < 2; attempt++ {
+		out, runErr = s.runtime.RunS01(ctx, airuntime.S01Input{
 			ContentType:  primary.ContentType,
-			Body:         primaryBody,
+			Body:         body,
 			URL:          s.s01ImageURL(ctx, *primary),
 			PackID:       item.PackID,
 			JobID:        item.ID,
 			LearningMode: mode,
 		})
-		if err != nil {
-			return airuntime.S01Output{}, nil, err
+		if runErr == nil || errors.Is(runErr, airuntime.ErrLedger) {
+			break
 		}
-		claim(out.Map, primary.ID)
-		return out, source, nil
 	}
-	return airuntime.S01Output{Map: merged}, source, nil
+	if runErr != nil {
+		return airuntime.S01Output{}, nil, runErr
+	}
+	source := map[string]string{}
+	for _, title := range mapTreeTitles(out.Map) {
+		source[title] = primary.ID
+	}
+	return out, source, nil
 }
 
 func readMaterialBody(ctx context.Context, blobs Blobs, m material) ([]byte, bool, error) {

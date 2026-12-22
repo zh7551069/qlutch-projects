@@ -213,6 +213,8 @@ func (s *Service) practiceMaterialsForNode(ctx context.Context, packID, material
 			rows = filtered
 		}
 	}
+	// 章节/小节节点可能跨多张照片：按上传先后把材料交给模型，顺序与地图一致。
+	rows = orderMaterialsForMap(rows)
 	out := make([]airuntime.S02Material, 0, len(rows))
 	for _, item := range rows {
 		if strings.HasPrefix(item.ContentType, "image/") {

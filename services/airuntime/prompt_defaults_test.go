@@ -35,31 +35,45 @@ func TestEffectivePromptsKeepConfirmedDraft(t *testing.T) {
 	}
 }
 
-func TestS01PromptSplitsCompoundPointsBySubtopic(t *testing.T) {
-	if !strings.Contains(DefaultS01Prompt, "【point 粒度】") {
-		t.Fatal("S01 prompt missing point granularity section")
-	}
-	for _, rule := range []string{"只讲一件可以独立考查的事", "按子话题拆成多个 point", "只保留一个子话题", "禁止枚举式标题", "不超过 24 个字"} {
+func TestS01PromptUsesOutlineChapterLevelPoints(t *testing.T) {
+	for _, rule := range []string{
+		"【前置步骤：通览全部材料，识别大纲章节】",
+		"多张照片可能属于同一个章节或小节",
+		"一个章节或小节对应一个 point",
+		"不要把章节或小节内部的并列要点、条目、属性行",
+		"只有当材料并列介绍多个各自有独立标题/独立主题的章节或小节时",
+		"不超过 24 个字",
+	} {
 		if !strings.Contains(DefaultS01Prompt, rule) {
-			t.Fatalf("S01 prompt missing granularity rule %q", rule)
+			t.Fatalf("S01 prompt missing outline/chapter-level rule %q", rule)
 		}
 	}
-	for _, rule := range []string{"按子话题拆成多个 point", "只保留一个子话题", "不超过 24 个字"} {
+	for _, rule := range []string{
+		"先通览全部材料，识别内容大纲章节",
+		"一个章节或小节一个 point",
+		"不要把章节或小节内部的并列要点",
+		"不超过 24 个字",
+	} {
 		if !strings.Contains(DefaultS01Constraints, rule) {
-			t.Fatalf("S01 constraints missing granularity rule %q", rule)
+			t.Fatalf("S01 constraints missing outline/chapter-level rule %q", rule)
 		}
 	}
 
-	// 已存有旧约束（含「不要把文件名…」）但缺粒度规则的模板要补上粒度段。
+	// 已存有旧约束（含「不要把文件名…」）但缺大纲规则的模板要补上大纲/章节级规则。
 	oldConstrained := "自定义地图提示，不要把文件名、路径、目录清单当知识点。"
 	got := EffectiveS01Prompt(oldConstrained)
-	if !strings.Contains(got, oldConstrained) || !strings.Contains(got, "按子话题拆成多个 point") {
-		t.Fatalf("old constrained S01 should get granularity rules appended: %q", got)
+	if !strings.Contains(got, oldConstrained) || !strings.Contains(got, "一个章节或小节一个 point") {
+		t.Fatalf("old constrained S01 should get outline rules appended: %q", got)
 	}
-	// 已有粒度规则的模板原样返回，不重复追加。
-	withGranularity := got
-	if again := EffectiveS01Prompt(withGranularity); again != withGranularity {
-		t.Fatalf("granularity rules appended twice: %q", again)
+	// 已有大纲规则的模板原样返回，不重复追加。
+	withOutline := got
+	if again := EffectiveS01Prompt(withOutline); again != withOutline {
+		t.Fatalf("outline rules appended twice: %q", again)
+	}
+	// 上一版默认正文（按子话题拆 point）要被新默认替换，不再沿用旧的碎拆规则。
+	oldDefault := "模板 S01。根据这一次给出的材料片段输出知识地图 JSON，不要输出其它文字。对象形状：{\"catalogs\":[]}。\n- 只有材料用顿号、分号或斜杠并列列出多个各自能独立成题的子话题时，才按子话题拆成多个 point。"
+	if repl := EffectiveS01Prompt(oldDefault); repl != DefaultS01Prompt {
+		t.Fatalf("old default S01 body was not replaced")
 	}
 }
 
@@ -103,5 +117,16 @@ func TestS02PromptRequiresOriginalMaterialEvidence(t *testing.T) {
 		if !strings.Contains(DefaultS02Prompt, rule) {
 			t.Fatalf("S02 prompt missing original-material rule %q", rule)
 		}
+	}
+}
+
+func TestS02PromptSplitsChapterContentIntoPoints(t *testing.T) {
+	for _, rule := range []string{"知识点可能是一个章节或小节", "每个小点出一题", "不能因为标题像章节名就跳过", "是否把它内部的可考小点都拆开覆盖了"} {
+		if !strings.Contains(DefaultS02Prompt, rule) {
+			t.Fatalf("S02 prompt missing chapter-split rule %q", rule)
+		}
+	}
+	if strings.Contains(DefaultS02Prompt, "知识点只是目录、章节名、页码") {
+		t.Fatal("S02 must not skip chapter/section title nodes")
 	}
 }

@@ -69,9 +69,10 @@ var ErrSceneStopped = errors.New("场景不可用")
 var ErrUsage = errors.New("用量场景不正确")
 
 // LedgerEntry is one model call. SceneCode is required.
-// Fragments holds exactly one piece for S01. S02 may carry one material excerpt
-// for the named node, or several practice materials when FragmentMedia aligns
-// with Fragments. The entry is not a place to store a prompt or a textbook.
+// S01 holds one fragment, or the pack's ordered materials when FragmentMedia
+// aligns with Fragments (multi-photo outline pass). S02 may carry one material
+// excerpt for the named node, or several practice materials when FragmentMedia
+// aligns with Fragments. The entry is not a place to store a prompt or a textbook.
 type LedgerEntry struct {
 	SceneCode       string
 	Subclass        string
@@ -244,7 +245,8 @@ func (r *Runtime) Status() string {
 	return "ready"
 }
 
-// Call is the only model entry. S01 sends exactly one fragment.
+// Call is the only model entry. S01 sends one fragment, or the ordered
+// material list with FragmentMedia for a multi-material outline pass.
 // S02 sends a node title with one material excerpt, or practice materials listed with FragmentMedia. No cache or price is applied here.
 func (r *Runtime) Call(ctx context.Context, entry LedgerEntry) (CallResult, error) {
 	if err := ctx.Err(); err != nil {
@@ -309,12 +311,32 @@ func (r *Runtime) Call(ctx context.Context, entry LedgerEntry) (CallResult, erro
 		}
 		return CallResult{Tokens: res.Tokens, Questions: res.Questions, SkipReason: res.SkipReason, RawText: res.RawText}, nil
 	}
-	if len(entry.Fragments) != 1 {
+	if len(entry.FragmentMedia) > 0 {
+		if len(entry.FragmentMedia) != len(entry.Fragments) || len(entry.Fragments) == 0 {
+			return CallResult{}, ErrFragmentBoundary
+		}
+		req.Materials = make([]S02Material, 0, len(entry.Fragments))
+		for i, body := range entry.Fragments {
+			fragmentURL := ""
+			if i < len(entry.FragmentURLs) {
+				fragmentURL = entry.FragmentURLs[i]
+			}
+			req.Materials = append(req.Materials, S02Material{
+				ContentType: entry.FragmentMedia[i],
+				Body:        append([]byte(nil), body...),
+				URL:         fragmentURL,
+			})
+		}
+		if req.Media == "" {
+			req.Media = entry.FragmentMedia[0]
+		}
+	} else if len(entry.Fragments) != 1 {
 		return CallResult{}, ErrFragmentBoundary
-	}
-	req.Fragment = append([]byte(nil), entry.Fragments[0]...)
-	if len(entry.FragmentURLs) == 1 {
-		req.FragmentURL = entry.FragmentURLs[0]
+	} else {
+		req.Fragment = append([]byte(nil), entry.Fragments[0]...)
+		if len(entry.FragmentURLs) == 1 {
+			req.FragmentURL = entry.FragmentURLs[0]
+		}
 	}
 	res, err := provider.Complete(ctx, req)
 	if err != nil {
