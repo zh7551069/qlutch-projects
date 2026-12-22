@@ -626,6 +626,9 @@ struct PracticeFlow: View {
     @State private var answeredRows: [AnsweredPracticeRow] = []
     @State private var solutionFromResult = false
     @State private var busy = false
+    // 多选连点：本地判定即时反馈，judge 请求按点击顺序串行发送，避免等回包才能点下一项。
+    @State private var judgeGate = AsyncGate()
+    @State private var judgePending = 0
     @State private var icons = PracticeIconBag()
 
     private var nodeId: String? { nodes.first { $0.kind == "point" && $0.isCurrent }?.id }
@@ -1730,7 +1733,7 @@ struct PracticeFlow: View {
         if verdictsNow.contains(where: { $0.option_id == optionId && $0.selected }) { return }
         let multi = card.type == PracticeCardTypeMultipleChoice
         if judged?.card_id == card.card_id && judged?.stay_on_card == true && !multi { return }
-        busy = true
+        if judged?.card_id == card.card_id && judged?.auto_advance == true { return }
         let prevYellow = yellowHearts
         let stayNow = judged?.card_id == card.card_id && judged?.stay_on_card == true
         let wrongSettledNow = (judged?.card_id == card.card_id && judged?.correct == false)
@@ -1743,6 +1746,8 @@ struct PracticeFlow: View {
             previouslyWrongSettled: wrongSettledNow,
             clickedId: optionId
         )
+        let queueJudge = multi && local != nil
+        if queueJudge { judgePending += 1 } else { busy = true }
         if let local {
             selected = Set(local.selectedIds)
             judged = PracticeAnswerResponse(
@@ -1803,7 +1808,20 @@ struct PracticeFlow: View {
                 progressAnswered = min(progressAnswered + 1, session.total_count)
             }
         }
-        switch await PracticeRemote.judgeBundle(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id, optionId: optionId) {
+        if queueJudge { await judgeGate.acquire() }
+        let judgedResult = await PracticeRemote.judgeBundle(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id, optionId: optionId)
+        if queueJudge {
+            judgePending -= 1
+            await judgeGate.release()
+            if judgePending > 0 {
+                // 还有后续点击在排队：保留本地乐观选择，等最后一次回包统一落定。
+                if case .failure(let failure) = judgedResult { noteAnswerFailure(failure) }
+                return
+            }
+        } else {
+            busy = false
+        }
+        switch judgedResult {
         case .failure(let failure):
             // 契约 §7.2：蓝心用尽后的答错、或会话已 focus_exhausted 后再作答，返回 403 PRACTICE_FOCUS_COOLDOWN → 打开专注耗尽半屏
             // judge / reveal / advance 在离开答题页之后返回的「这一题不能用这个按钮」不再留在完成页和解答页。
@@ -1891,11 +1909,10 @@ struct PracticeFlow: View {
                 applyGate(session.cards[nextIndex])
             }
         }
-        busy = false
     }
 
     private func advance(_ session: PracticeSession, _ card: PracticeSessionCard) async {
-        guard !busy, phase == .question else { return }
+        guard !busy, judgePending == 0, phase == .question else { return }
         busy = true
         switch await PracticeRemote.advance(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
         case .failure(let failure):
@@ -1957,7 +1974,7 @@ struct PracticeFlow: View {
     }
 
     private func reveal(_ session: PracticeSession, _ card: PracticeSessionCard) async {
-        guard !busy, !browsing, !cardSettled(card), phase == .question else { return }
+        guard !busy, judgePending == 0, !browsing, !cardSettled(card), phase == .question else { return }
         busy = true
         switch await PracticeRemote.reveal(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
         case .failure(let failure):
@@ -2542,6 +2559,32 @@ struct PracticeLoadingCover: View {
                 try? await Task.sleep(nanoseconds: 420_000_000)
                 glyph = (glyph + 1) % 3
             }
+        }
+    }
+}
+
+/// Serializes multi-choice judge requests so rapid taps keep click order without
+/// blocking the next tap on the previous network round-trip.
+private actor AsyncGate {
+    private var held = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func acquire() async {
+        if !held {
+            held = true
+            return
+        }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            waiters.append(continuation)
+        }
+    }
+
+    func release() {
+        if waiters.isEmpty {
+            held = false
+        } else {
+            let next = waiters.removeFirst()
+            next.resume()
         }
     }
 }

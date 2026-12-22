@@ -88,6 +88,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.view.WindowManager
 import cn.com.qlutch.app.ui.FacetedProgressRing
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import cn.com.qlutch.app.R
 import cn.com.qlutch.app.ui.PublicRewardCardSpec
 import cn.com.qlutch.app.ui.PublicRewardCardOverlay
@@ -237,6 +239,9 @@ internal fun PracticeFlow(
     var elapsed by remember { mutableLongStateOf(PracticeRules.activeElapsedBase(opened.elapsed_ms)) }
     var ticking by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
+    // 多选连点：本地判定即时反馈，judge 请求按点击顺序串行发送，避免等回包才能点下一项。
+    val judgeGate = remember { Mutex() }
+    val judgePending = remember { java.util.concurrent.atomic.AtomicInteger(0) }
     var rememberedWrong by remember { mutableStateOf(opened.cards.filter { it.needs_recall == true }.map { it.card_id }.toSet()) }
     var showOptions by remember {
         val card = opened.cards.getOrNull(openedIndex)
@@ -451,8 +456,10 @@ internal fun PracticeFlow(
                                 previouslyWrongSettled = wrongSettledNow,
                                 clickedId = id,
                             )
-                            busy = true
+                            // 多选：本地判定即时生效，不因上一次 judge 请求未回包而阻塞下一次点击。
+                            val queueJudge = multi && local != null
                             val cardId = card.card_id
+                            if (queueJudge) judgePending.incrementAndGet() else busy = true
                             if (local != null) {
                                 // 实时判定：立刻显示对错并播音，不等待服务端回包。
                                 selected = local.selectedIds.toSet()
@@ -516,10 +523,28 @@ internal fun PracticeFlow(
                                 }
                             }
                             scope.launch {
-                                val response = withContext(Dispatchers.IO) {
-                                    PracticeRemote.judge(accessToken, live.session_id, cardId, id)
+                                val response = if (queueJudge) {
+                                    judgeGate.withLock {
+                                        withContext(Dispatchers.IO) {
+                                            PracticeRemote.judge(accessToken, live.session_id, cardId, id)
+                                        }
+                                    }
+                                } else {
+                                    withContext(Dispatchers.IO) {
+                                        PracticeRemote.judge(accessToken, live.session_id, cardId, id)
+                                    }
                                 }
-                                busy = false
+                                if (queueJudge) {
+                                    if (judgePending.decrementAndGet() > 0) {
+                                        // 还有后续点击在排队：保留本地乐观选择，等最后一次回包统一落定。
+                                        if (response is PracticeResult.Failed) {
+                                            noteAnswerFailure(response.code, response.message)
+                                        }
+                                        return@launch
+                                    }
+                                } else {
+                                    busy = false
+                                }
                                 if (response is PracticeResult.Failed) {
                                     noteAnswerFailure(response.code, response.message)
                                     return@launch
@@ -665,7 +690,7 @@ internal fun PracticeFlow(
                         },
                         onAdvance = {
                             val currentJudged = judged
-                            if (busy || browsing || currentJudged == null || currentJudged.card_id != card.card_id) return@QuestionPage
+                            if (busy || browsing || judgePending.get() > 0 || currentJudged == null || currentJudged.card_id != card.card_id) return@QuestionPage
                             if (currentJudged.stay_on_card != true) return@QuestionPage
                             busy = true
                             val cardId = card.card_id
@@ -799,7 +824,7 @@ internal fun PracticeFlow(
                             }
                         },
                         onReveal = {
-                            if (browsing || busy || cardSettled) return@QuestionPage
+                            if (browsing || busy || cardSettled || judgePending.get() > 0) return@QuestionPage
                             busy = true
                             scope.launch {
                                 val response = withContext(Dispatchers.IO) {

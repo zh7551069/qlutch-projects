@@ -12,6 +12,7 @@ internal object PracticeSound {
     private var pool: SoundPool? = null
     private val ids = mutableMapOf<String, Int>()
     private var loaded = false
+    private var lastStream = 0
 
     fun ensure(context: Context) {
         if (loaded) return
@@ -34,7 +35,10 @@ internal object PracticeSound {
     fun play(context: Context, name: String) {
         ensure(context)
         val id = ids[name] ?: return
-        pool?.play(id, 1f, 1f, 1, 0, 1f)
+        val soundPool = pool ?: return
+        // 新反馈音立刻打断上一条，连续点选时不会叠音。
+        if (lastStream != 0) runCatching { soundPool.stop(lastStream) }
+        lastStream = runCatching { soundPool.play(id, 1f, 1f, 1, 0, 1f) }.getOrDefault(0)
     }
 
     fun vibrateWrong(context: Context) {

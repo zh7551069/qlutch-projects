@@ -17,6 +17,13 @@ enum PracticeSound {
 
     static func play(_ name: String) {
         ensure()
+        // 新反馈音立刻打断上一条，连续点选时不会叠音。
+        for (key, player) in players where key != name {
+            if player.isPlaying {
+                player.stop()
+                player.currentTime = 0
+            }
+        }
         players[name]?.currentTime = 0
         players[name]?.play()
     }

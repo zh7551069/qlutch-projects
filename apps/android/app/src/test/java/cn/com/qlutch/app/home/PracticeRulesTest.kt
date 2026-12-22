@@ -210,6 +210,21 @@ class PracticeRulesTest {
         assertNull(result)
     }
 
+    @Test
+    fun multiChoiceClicksDoNotWaitForPreviousJudgeReply() {
+        // 多选连点：本地判定即时生效，judge 请求串行发送，不再用 busy 拦住下一次点击。
+        val android = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/PracticeFlow.kt").readText()
+        assertTrue(android.contains("val queueJudge = multi && local != null"))
+        assertTrue(android.contains("if (queueJudge) judgePending.incrementAndGet() else busy = true"))
+        assertTrue(android.contains("judgeGate.withLock"))
+        assertTrue(android.contains("if (judgePending.decrementAndGet() > 0)"))
+        val ios = repoFile("apps/ios/Qlutch/Home/PracticeFlow.swift").readText()
+        assertTrue(ios.contains("let queueJudge = multi && local != nil"))
+        assertTrue(ios.contains("if queueJudge { judgePending += 1 } else { busy = true }"))
+        assertTrue(ios.contains("await judgeGate.acquire()"))
+        assertTrue(ios.contains("if judgePending > 0"))
+    }
+
     private fun repoFile(relative: String): File {
         var dir = File(System.getProperty("user.dir") ?: ".").absoluteFile
         repeat(8) {

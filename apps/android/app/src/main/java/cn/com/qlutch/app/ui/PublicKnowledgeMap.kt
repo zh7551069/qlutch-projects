@@ -24,11 +24,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -84,14 +86,16 @@ internal fun PublicKnowledgeMap(
         verticalArrangement = Arrangement.spacedBy(d(26f, scale)),
     ) {
         nodes.forEachIndexed { index, node ->
-            MapPathNode(
-                scale = scale,
-                node = node,
-                indent = PackPageLogic.pathIndent(index),
-                titleGap = PackPageLogic.nodeTitleGap(index),
-                onOpen = onOpen,
-                onBounds = if (node.isCurrent) onCurrentNodeBounds else null,
-            )
+            key(node.id) {
+                MapPathNode(
+                    scale = scale,
+                    node = node,
+                    indent = PackPageLogic.pathIndent(index),
+                    titleGap = PackPageLogic.nodeTitleGap(index),
+                    onOpen = onOpen,
+                    onBounds = if (node.isCurrent) onCurrentNodeBounds else null,
+                )
+            }
         }
         if (showAdd) {
             MapAddPoint(scale, PackPageLogic.pathIndent(nodes.size), onAdd)
@@ -160,7 +164,13 @@ internal fun MapNodeArt(scale: Float, face: PathFace, percent: Int?, rippling: B
     } else {
         1f
     }
-    Box(Modifier.size(boxSide).graphicsLayer { alpha = pulseAlpha }, contentAlignment = Alignment.Center) {
+    // 只为生成中的节点建图层；普通节点不再各占一个 graphicsLayer。
+    val artModifier = if (pulsing) {
+        Modifier.size(boxSide).graphicsLayer { alpha = pulseAlpha }
+    } else {
+        Modifier.size(boxSide)
+    }
+    Box(artModifier, contentAlignment = Alignment.Center) {
         when (face) {
             PathFace.DONE -> MapDetailImage("check", Modifier.size(imageSide))
             PathFace.SPROUT, PathFace.SPROUT_MUTED, PathFace.PROGRESS -> {
@@ -305,11 +315,22 @@ private fun MapAddPoint(scale: Float, indent: Int, onAdd: () -> Unit) {
     }
 }
 
+/** 节点素材（check / plus-node）解码一次给整张地图复用，避免每个节点各解一份位图。 */
+private val mapDetailBitmaps = mutableMapOf<String, ImageBitmap?>()
+
 @Composable
 private fun MapDetailImage(name: String, modifier: Modifier) {
     val context = LocalContext.current
     val bitmap = remember(name) {
-        runCatching { context.assets.open("pack-detail-v1/$name.png").use { decodePackBitmap(it) } }.getOrNull()
+        if (mapDetailBitmaps.containsKey(name)) {
+            mapDetailBitmaps[name]
+        } else {
+            val decoded = runCatching {
+                context.assets.open("pack-detail-v1/$name.png").use { decodePackBitmap(it) }
+            }.getOrNull()
+            mapDetailBitmaps[name] = decoded
+            decoded
+        }
     }
     if (bitmap != null) {
         Image(bitmap, contentDescription = null, modifier = modifier, contentScale = ContentScale.Fit)

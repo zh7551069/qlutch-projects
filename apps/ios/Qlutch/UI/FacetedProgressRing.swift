@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Faceted progress ring. `size` is the outer square in logical points and is
 /// already converted by the caller. `progress` is an integer percent from 0 to 100.
@@ -43,23 +44,8 @@ struct FacetedProgressRing: View {
         ZStack {
             Canvas { context, canvasSize in
                 let span = min(canvasSize.width, canvasSize.height)
-                let model = FacetedProgressRingMath.project(progress: progress, side: Double(span))
-                for face in model.faces {
-                    guard face.points.count >= 3 else { continue }
-                    var path = Path()
-                    path.move(to: CGPoint(x: CGFloat(face.points[0].x), y: CGFloat(face.points[0].y)))
-                    for point in face.points.dropFirst() {
-                        path.addLine(to: CGPoint(x: CGFloat(point.x), y: CGFloat(point.y)))
-                    }
-                    path.closeSubpath()
-                    context.fill(
-                        path,
-                        with: .color(Color(
-                            red: Double(face.red) / 255.0,
-                            green: Double(face.green) / 255.0,
-                            blue: Double(face.blue) / 255.0
-                        ))
-                    )
+                if let ringImage = FacetedRingImageCache.image(progress: progress, side: span) {
+                    context.draw(Image(uiImage: ringImage), in: CGRect(origin: .zero, size: canvasSize))
                 }
             }
             .accessibilityHidden(true)
@@ -77,5 +63,51 @@ struct FacetedProgressRing: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(showsLabel ? FacetedProgressRingMath.accessibilityLabel(progress: progress) : "")
         .accessibilityHidden(!showsLabel)
+    }
+}
+
+
+private final class FacetedRingImageBox {
+    let image: UIImage
+    init(_ image: UIImage) { self.image = image }
+}
+
+/// Renders the faceted ring once per (progress, size). A long knowledge map then
+/// composites cached images while scrolling instead of re-projecting the ring every frame.
+private enum FacetedRingImageCache {
+    nonisolated(unsafe) private static let cache = NSCache<NSString, FacetedRingImageBox>()
+
+    static func image(progress: Int, side: CGFloat) -> UIImage? {
+        guard side.isFinite, side > 0 else { return nil }
+        let clamped = FacetedProgressRingMath.clampProgress(progress)
+        let key = "\(clamped)-\(Int((side * 2).rounded()))" as NSString
+        if let hit = cache.object(forKey: key) { return hit.image }
+        guard let image = render(progress: clamped, side: side) else { return nil }
+        cache.setObject(FacetedRingImageBox(image), forKey: key)
+        return image
+    }
+
+    private static func render(progress: Int, side: CGFloat) -> UIImage? {
+        let model = FacetedProgressRingMath.project(progress: progress, side: Double(side))
+        let format = UIGraphicsImageRendererFormat()
+        format.opaque = false
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format)
+        return renderer.image { _ in
+            for face in model.faces where face.points.count >= 3 {
+                let path = UIBezierPath()
+                path.move(to: CGPoint(x: face.points[0].x, y: face.points[0].y))
+                for point in face.points.dropFirst() {
+                    path.addLine(to: CGPoint(x: point.x, y: point.y))
+                }
+                path.close()
+                UIColor(
+                    red: CGFloat(face.red) / 255.0,
+                    green: CGFloat(face.green) / 255.0,
+                    blue: CGFloat(face.blue) / 255.0,
+                    alpha: 1
+                ).setFill()
+                path.fill()
+            }
+        }
     }
 }

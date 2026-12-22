@@ -30,8 +30,8 @@ struct PublicKnowledgeMap: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func pathNode(_ scale: CGFloat, _ node: PackNodeView, _ indent: Int, _ titleGap: CGFloat) -> some View {
-        Button { onOpen(node) } label: {
+    @ViewBuilder private func pathNode(_ scale: CGFloat, _ node: PackNodeView, _ indent: Int, _ titleGap: CGFloat) -> some View {
+        let row = Button { onOpen(node) } label: {
             HStack(alignment: .center, spacing: px(titleGap, scale)) {
                 MapNodeArt(scale: scale, face: PackPageLogic.pathFace(node.crystal, current: node.isCurrent), percent: node.progress, rippling: node.isCurrent, pulsing: !(node.cardGeneration ?? "").isEmpty)
                 VStack(alignment: .leading, spacing: px(4, scale)) {
@@ -49,18 +49,24 @@ struct PublicKnowledgeMap: View {
         .buttonStyle(.plain)
         .padding(.leading, px(CGFloat(indent), scale))
         .id(node.isCurrent ? (currentNodeScrollId ?? node.id) : node.id)
-        .background(
-            GeometryReader { geo in
-                Color.clear.preference(
-                    key: CurrentNodeBoundsKey.self,
-                    value: node.isCurrent ? CurrentNodeBounds(top: geo.frame(in: .global).minY, bottom: geo.frame(in: .global).maxY) : nil
+        if node.isCurrent, let onBounds = onCurrentNodeBounds {
+            // 只有当前节点需要量位置；其余节点不再各挂一个 GeometryReader 偏好，避免滚动时每帧刷新布局。
+            row
+                .background(
+                    GeometryReader { geo in
+                        Color.clear.preference(
+                            key: CurrentNodeBoundsKey.self,
+                            value: CurrentNodeBounds(top: geo.frame(in: .global).minY, bottom: geo.frame(in: .global).maxY)
+                        )
+                    }
                 )
-            }
-        )
-        .onPreferenceChange(CurrentNodeBoundsKey.self) { bounds in
-            if let bounds {
-                onCurrentNodeBounds?(bounds.top, bounds.bottom)
-            }
+                .onPreferenceChange(CurrentNodeBoundsKey.self) { bounds in
+                    if let bounds {
+                        onBounds(bounds.top, bounds.bottom)
+                    }
+                }
+        } else {
+            row
         }
     }
 
@@ -125,11 +131,11 @@ struct MapNodeArt: View {
     var rippling: Bool = false
     var pulsing: Bool = false
 
-    var body: some View {
+    @ViewBuilder var body: some View {
         let imageSide = mapNodeSide * scale
         let ringSide = mapRingBox * scale
         let boxSide = face == .done ? imageSide : ringSide
-        ZStack {
+        let art = ZStack {
             switch face {
             case .done:
                 detailImage("check").frame(width: imageSide, height: imageSide)
@@ -142,7 +148,11 @@ struct MapNodeArt: View {
             }
         }
         .frame(width: boxSide, height: boxSide)
-        .modifier(CardGeneratingPulse(pulsing: pulsing))
+        if pulsing {
+            art.modifier(CardGeneratingPulse(pulsing: true))
+        } else {
+            art
+        }
     }
 
     private func detailImage(_ name: String) -> some View {
@@ -157,12 +167,18 @@ struct MapNodeArt: View {
 }
 
 private enum PublicKnowledgeMapArt {
+    nonisolated(unsafe) private static let cache = NSCache<NSString, UIImage>()
+
     static func image(_ name: String) -> UIImage? {
-        if let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "pack-detail-v1"),
-           let image = UIImage(contentsOfFile: url.path) {
-            return image
+        let key = name as NSString
+        if let hit = cache.object(forKey: key) { return hit }
+        var loaded: UIImage?
+        if let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "pack-detail-v1") {
+            loaded = UIImage(contentsOfFile: url.path)
         }
-        return UIImage(named: name)
+        if loaded == nil { loaded = UIImage(named: name) }
+        if let loaded { cache.setObject(loaded, forKey: key) }
+        return loaded
     }
 }
 
