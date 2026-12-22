@@ -83,3 +83,25 @@ func TestS01PromptReadsDiagramStructure(t *testing.T) {
 		t.Fatalf("old constrained S01 missing diagram rules: %q", got)
 	}
 }
+
+func TestS01PromptOrdersByMaterialAndKeepsSentencesWhole(t *testing.T) {
+	for _, rule := range []string{"按材料出现的先后顺序排列", "不要把同一句话从中间截断", "不要按字数硬切"} {
+		if !strings.Contains(DefaultS01Prompt, rule) {
+			t.Fatalf("S01 prompt missing order/whole-sentence rule %q", rule)
+		}
+		if !strings.Contains(DefaultS01Constraints, rule) {
+			t.Fatalf("S01 constraints missing order/whole-sentence rule %q", rule)
+		}
+		if !strings.Contains(DefaultS01Supplement, rule) {
+			t.Fatalf("S01 supplement missing order/whole-sentence rule %q", rule)
+		}
+	}
+}
+
+func TestS02PromptRequiresOriginalMaterialEvidence(t *testing.T) {
+	for _, rule := range []string{"严格以材料原文为依据", "不得引入原文没有的新名词", "材料中隐含", "引用材料原文关键句", "判断题的错误说法只能改动原文"} {
+		if !strings.Contains(DefaultS02Prompt, rule) {
+			t.Fatalf("S02 prompt missing original-material rule %q", rule)
+		}
+	}
+}

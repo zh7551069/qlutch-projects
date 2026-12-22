@@ -400,6 +400,20 @@ func filterJob(nodes []mapNode, jobID string) []mapNode {
 	return out
 }
 
+// orderMaterialsForMap returns materials oldest first so the merged map follows
+// the order the learner captured or uploaded them. ListMaterials is newest
+// first (for the material list), which would otherwise reverse the map.
+func orderMaterialsForMap(materials []material) []material {
+	out := append([]material(nil), materials...)
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].CreatedAt.Equal(out[j].CreatedAt) {
+			return out[i].ID < out[j].ID
+		}
+		return out[i].CreatedAt.Before(out[j].CreatedAt)
+	})
+	return out
+}
+
 func (s *Service) runS01LearningPack(ctx context.Context, item *job, primary *material, primaryBody []byte, mode string) (airuntime.S01Output, error) {
 	materials, err := s.store.ListMaterials(ctx, item.PackID)
 	if err != nil {
@@ -408,6 +422,8 @@ func (s *Service) runS01LearningPack(ctx context.Context, item *job, primary *ma
 	if len(materials) == 0 {
 		materials = []material{*primary}
 	}
+	// 按材料上传先后逐份生成再合并：地图的 catalog/chapter/point 顺序要与材料页序一致。
+	materials = orderMaterialsForMap(materials)
 	var merged airuntime.MapTree
 	var anyOK bool
 	var notReady int
