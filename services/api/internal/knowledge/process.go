@@ -100,12 +100,14 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 	}
 	mode := s.learningModeOf(item)
 	var out airuntime.S01Output
+	var source map[string]string
 	if mode != "" {
-		out, err = s.runS01LearningPack(ctx, item, mat, body, mode)
+		out, source, err = s.runS01LearningPack(ctx, item, mat, body, mode)
 	} else {
 		out, err = s.runtime.RunS01(ctx, airuntime.S01Input{
 			ContentType:  mat.ContentType,
 			Body:         body,
+			URL:          s.s01ImageURL(ctx, *mat),
 			PackID:       item.PackID,
 			JobID:        item.ID,
 			LearningMode: mode,
@@ -118,6 +120,13 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 		return s.store.FailJob(ctx, item.ID, statusFailedRetryable, msgRetryable)
 	}
 	nodes := pruneMapNodes(flattenMap(out.Map, item))
+	if source == nil {
+		source = map[string]string{}
+		for _, title := range mapTreeTitles(out.Map) {
+			source[title] = mat.ID
+		}
+	}
+	assignMaterialSources(nodes, source)
 	if !enterableNodes(nodes) {
 		return s.store.FailJob(ctx, item.ID, statusFailedRetryable, msgRetryable)
 	}
@@ -183,8 +192,8 @@ func (s *Service) runPrefetch(ctx context.Context, item *job, nodes []mapNode) e
 	total := 0
 	var latest string
 	mode := s.learningModeOf(item)
-	materials, _ := s.practiceMaterials(ctx, item.PackID)
 	for _, node := range selected {
+		materials, _ := s.practiceMaterialsForNode(ctx, item.PackID, node.MaterialID)
 		out, err := s.runtime.RunS02(ctx, airuntime.S02Input{
 			Nodes:        []airuntime.NodeRef{{ID: node.ID, Title: node.Title}},
 			PackID:       item.PackID,
@@ -367,7 +376,7 @@ func enterableNodes(nodes []mapNode) bool {
 	return false
 }
 
-func selectPoints(nodes []mapNode) []airuntime.NodeRef {
+func selectPoints(nodes []mapNode) []mapNode {
 	var points []mapNode
 	for _, node := range nodes {
 		if node.Kind == "point" {
@@ -380,12 +389,12 @@ func selectPoints(nodes []mapNode) []airuntime.NodeRef {
 		}
 		return points[i].Position < points[j].Position
 	})
-	var out []airuntime.NodeRef
+	var out []mapNode
 	for _, point := range points {
 		if len(out) == 2 {
 			break
 		}
-		out = append(out, airuntime.NodeRef{ID: point.ID, Title: point.Title})
+		out = append(out, point)
 	}
 	return out
 }
@@ -414,16 +423,66 @@ func orderMaterialsForMap(materials []material) []material {
 	return out
 }
 
-func (s *Service) runS01LearningPack(ctx context.Context, item *job, primary *material, primaryBody []byte, mode string) (airuntime.S01Output, error) {
+// s01ImageURL returns a signed GET URL for an image material, or "" for other
+// media / presign failure (the provider then falls back to base64 bytes).
+func (s *Service) s01ImageURL(ctx context.Context, m material) string {
+	if !strings.HasPrefix(m.ContentType, "image/") {
+		return ""
+	}
+	u, _, err := s.blobs.PresignGet(ctx, m.ObjectKey)
+	if err != nil {
+		return ""
+	}
+	return u
+}
+
+func mapTreeTitles(tree airuntime.MapTree) []string {
+	var titles []string
+	for _, catalog := range tree.Catalogs {
+		if t := strings.TrimSpace(catalog.Title); t != "" {
+			titles = append(titles, t)
+		}
+		for _, chapter := range catalog.Chapters {
+			if t := strings.TrimSpace(chapter.Title); t != "" {
+				titles = append(titles, t)
+			}
+			for _, point := range chapter.Points {
+				if t := strings.TrimSpace(point.Title); t != "" {
+					titles = append(titles, t)
+				}
+			}
+		}
+	}
+	return titles
+}
+
+// assignMaterialSources tags each node with the material that produced its title.
+func assignMaterialSources(nodes []mapNode, source map[string]string) {
+	for i := range nodes {
+		if id := source[strings.TrimSpace(nodes[i].Title)]; id != "" {
+			nodes[i].MaterialID = id
+		}
+	}
+}
+
+func (s *Service) runS01LearningPack(ctx context.Context, item *job, primary *material, primaryBody []byte, mode string) (airuntime.S01Output, map[string]string, error) {
 	materials, err := s.store.ListMaterials(ctx, item.PackID)
 	if err != nil {
-		return airuntime.S01Output{}, err
+		return airuntime.S01Output{}, nil, err
 	}
 	if len(materials) == 0 {
 		materials = []material{*primary}
 	}
 	// 按材料上传先后逐份生成再合并：地图的 catalog/chapter/point 顺序要与材料页序一致。
 	materials = orderMaterialsForMap(materials)
+	source := map[string]string{}
+	claim := func(tree airuntime.MapTree, materialID string) {
+		for _, title := range mapTreeTitles(tree) {
+			if source[title] == "" {
+				source[title] = materialID
+			}
+		}
+	}
 	var merged airuntime.MapTree
 	var anyOK bool
 	var notReady int
@@ -444,32 +503,40 @@ func (s *Service) runS01LearningPack(ctx context.Context, item *job, primary *ma
 		out, runErr := s.runtime.RunS01(ctx, airuntime.S01Input{
 			ContentType:  m.ContentType,
 			Body:         body,
+			URL:          s.s01ImageURL(ctx, m),
 			PackID:       item.PackID,
 			JobID:        item.ID,
 			LearningMode: mode,
 		})
 		if runErr != nil {
 			if errors.Is(runErr, airuntime.ErrLedger) {
-				return airuntime.S01Output{}, runErr
+				return airuntime.S01Output{}, nil, runErr
 			}
 			continue
 		}
+		claim(out.Map, m.ID)
 		merged = mergeLearningMaps(merged, out.Map)
 		anyOK = true
 	}
 	if notReady > 0 {
-		return airuntime.S01Output{}, errors.New("materials not ready")
+		return airuntime.S01Output{}, nil, errors.New("materials not ready")
 	}
 	if !anyOK {
-		return s.runtime.RunS01(ctx, airuntime.S01Input{
+		out, err := s.runtime.RunS01(ctx, airuntime.S01Input{
 			ContentType:  primary.ContentType,
 			Body:         primaryBody,
+			URL:          s.s01ImageURL(ctx, *primary),
 			PackID:       item.PackID,
 			JobID:        item.ID,
 			LearningMode: mode,
 		})
+		if err != nil {
+			return airuntime.S01Output{}, nil, err
+		}
+		claim(out.Map, primary.ID)
+		return out, source, nil
 	}
-	return airuntime.S01Output{Map: merged}, nil
+	return airuntime.S01Output{Map: merged}, source, nil
 }
 
 func readMaterialBody(ctx context.Context, blobs Blobs, m material) ([]byte, bool, error) {

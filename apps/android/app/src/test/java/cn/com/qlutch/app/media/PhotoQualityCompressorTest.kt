@@ -12,7 +12,7 @@ class PhotoQualityCompressorTest {
         assertTrue(PhotoQualityCompressor.canAddShot(4))
         assertFalse(PhotoQualityCompressor.canAddShot(5))
         assertEquals(5, PhotoQualityCompressor.MAX_SHOTS)
-        assertEquals(1_048_576, PhotoQualityCompressor.MAX_BYTES)
+        assertEquals(307_200, PhotoQualityCompressor.MAX_BYTES)
     }
 
     @Test

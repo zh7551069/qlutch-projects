@@ -90,8 +90,12 @@ func (p *postgresStore) CommitMapReady(ctx context.Context, jobID, userID string
 		if toInsert[i].Kind == "point" {
 			crystal = toInsert[i].CrystalState
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO `+p.nodes+` (node_id, pack_id, job_id, parent_id, kind, title, position, crystal_state, practice_card_count) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-			toInsert[i].ID, packID, jobID, parent, toInsert[i].Kind, toInsert[i].Title, toInsert[i].Position, crystal, toInsert[i].PracticeCardCount)
+		var materialID any
+		if toInsert[i].MaterialID != "" {
+			materialID = toInsert[i].MaterialID
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO `+p.nodes+` (node_id, pack_id, job_id, parent_id, kind, title, position, crystal_state, practice_card_count, material_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+			toInsert[i].ID, packID, jobID, parent, toInsert[i].Kind, toInsert[i].Title, toInsert[i].Position, crystal, toInsert[i].PracticeCardCount, materialID)
 		if err != nil {
 			return err
 		}
@@ -145,7 +149,7 @@ func listNodeHeads(ctx context.Context, tx pgx.Tx, table, packID string) ([]mapN
 }
 
 func (p *postgresStore) MapNodes(ctx context.Context, packID string) ([]mapNode, error) {
-	rows, err := p.pool.Query(ctx, `SELECT node_id, pack_id, job_id, parent_id, kind, title, position, crystal_state, practice_card_count FROM `+p.nodes+` WHERE pack_id = $1 ORDER BY position, node_id`, packID)
+	rows, err := p.pool.Query(ctx, `SELECT node_id, pack_id, job_id, parent_id, kind, title, position, crystal_state, practice_card_count, COALESCE(material_id, '') FROM `+p.nodes+` WHERE pack_id = $1 ORDER BY position, node_id`, packID)
 	if err != nil {
 		return nil, err
 	}
@@ -155,7 +159,7 @@ func (p *postgresStore) MapNodes(ctx context.Context, packID string) ([]mapNode,
 		var node mapNode
 		var parent *string
 		var crystal *string
-		if err := rows.Scan(&node.ID, &node.PackID, &node.JobID, &parent, &node.Kind, &node.Title, &node.Position, &crystal, &node.PracticeCardCount); err != nil {
+		if err := rows.Scan(&node.ID, &node.PackID, &node.JobID, &parent, &node.Kind, &node.Title, &node.Position, &crystal, &node.PracticeCardCount, &node.MaterialID); err != nil {
 			return nil, err
 		}
 		if parent != nil {

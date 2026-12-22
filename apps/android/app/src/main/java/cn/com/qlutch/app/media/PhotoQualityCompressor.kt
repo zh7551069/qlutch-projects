@@ -9,10 +9,10 @@ import kotlin.math.min
 
 /**
  * Local photo gate for AI chat entry: blur check on the original only,
- * then quality-preserving compress to at most 1_048_576 bytes.
+ * then quality-preserving compress to at most 307_200 bytes (300 KB).
  */
 internal object PhotoQualityCompressor {
-    const val MAX_BYTES = 1_048_576
+    const val MAX_BYTES = 307_200
     const val MAX_SHOTS = 5
     /** Tunable Laplacian-variance threshold for "photo itself is blurry". */
     var blurVarianceThreshold: Double = 40.0
@@ -114,13 +114,18 @@ internal object PhotoQualityCompressor {
             if (bytes.size <= MAX_BYTES) return bytes
             if (quality > 55) quality -= 10 else longSide = (longSide * 0.85).toInt().coerceAtLeast(640)
         }
-        // Last resort: force under cap.
-        val scaled = scaleToLongSide(src, 640)
-        val out = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, 45, out)
-        if (scaled !== src && !scaled.isRecycled) scaled.recycle()
-        val bytes = out.toByteArray()
-        return if (bytes.isNotEmpty()) bytes else null
+        // Last resort: shrink until it fits under the cap.
+        var side = 640
+        while (side >= 320) {
+            val scaled = scaleToLongSide(src, side)
+            val out = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, 45, out)
+            if (scaled !== src && !scaled.isRecycled) scaled.recycle()
+            val bytes = out.toByteArray()
+            if (bytes.isNotEmpty() && bytes.size <= MAX_BYTES) return bytes
+            side = (side * 0.85).toInt()
+        }
+        return null
     }
 
     private fun retryIfUnclear(original: Bitmap, compressed: ByteArray): ByteArray {

@@ -21,7 +21,7 @@ func check(_ condition: Bool, _ message: String) {
 
 func runPhotoQualityCompressorChecks() {
     check(PhotoQualityCompressor.maxShots == 5, "max shots is 5")
-    check(PhotoQualityCompressor.maxBytes == 1_048_576, "1 MB cap")
+    check(PhotoQualityCompressor.maxBytes == 307_200, "300 KB cap")
     check(PhotoQualityCompressor.decodeMaxPixelSize == 2048, "quality decode cap 2048")
     check(PhotoQualityCompressor.displayMaxPixelSize == 1400, "display cap 1400")
     check(PhotoQualityCompressor.blurVarianceThreshold == 40.0, "blur threshold stays 40")
@@ -44,7 +44,7 @@ func runPhotoQualityCompressorChecks() {
     let sharp = stripedJPEG(width: 320, height: 240)
     let accepted = PhotoQualityCompressor.compressOrReject(sharp)
     check(accepted.ok, "sharp jpeg accepted")
-    check(accepted.bytes.count <= PhotoQualityCompressor.maxBytes, "compressed within 1 MB")
+    check(accepted.bytes.count <= PhotoQualityCompressor.maxBytes, "compressed within 300 KB")
     check(accepted.display != nil, "success includes display image")
     if let display = accepted.display {
         let longSide = max(display.size.width, display.size.height) * display.scale

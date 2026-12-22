@@ -57,6 +57,9 @@ type mapNode struct {
 	Position          int
 	CrystalState      string
 	PracticeCardCount int
+	// MaterialID records which uploaded material produced this node so S02 can
+	// send only that material to the model instead of the whole pack.
+	MaterialID string
 }
 
 type prefetchRow struct {

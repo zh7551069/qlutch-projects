@@ -167,3 +167,56 @@ func TestDeepSeekTextCallUsesOpenAIChatPathAndModel(t *testing.T) {
 		t.Fatalf("calls = %+v", calls)
 	}
 }
+
+func TestSignedImageURLIsSentInsteadOfBase64(t *testing.T) {
+	const signed = "http://signed.example/img.jpg?X-Amz-Signature=abc"
+	fake := &fakeVendor{handler: func(path string, body []byte, model string) (int, any) {
+		if path != "/chat/completions" || model != "deepseek-flash" {
+			return http.StatusBadRequest, map[string]any{}
+		}
+		text := string(body)
+		if !strings.Contains(text, signed) {
+			return http.StatusBadRequest, map[string]any{"error": map[string]string{"message": "signed url missing"}}
+		}
+		if strings.Contains(text, "data:image") {
+			return http.StatusBadRequest, map[string]any{"error": map[string]string{"message": "base64 was sent"}}
+		}
+		if strings.Contains(text, "questions") {
+			return http.StatusOK, chatResult(`{"questions":[{"card_type":"single_choice","stem":"一题","options":[{"option_id":"a","text":"甲"},{"option_id":"b","text":"乙"},{"option_id":"c","text":"丙"},{"option_id":"d","text":"丁"}],"correct_option_ids":["a"],"explanation":"依据"}],"skip_reason":""}`, 5, 0, 0)
+		}
+		return http.StatusOK, chatResult(sampleMapJSON(), 5, 0, 0)
+	}}
+	srv := fake.server(t)
+	rt := New()
+	rt.SetRecorder(NewMemoryRecorder())
+	installFrom(rt, func(key string) string {
+		switch key {
+		case envDeepSeekKey:
+			return "ds-key"
+		case envDeepSeekBase:
+			return srv.URL
+		default:
+			return ""
+		}
+	})
+	out, err := rt.RunS01(context.Background(), S01Input{
+		ContentType: "image/jpeg", Body: []byte("not-used"), URL: signed, PackID: "p", JobID: "job-img-url",
+	})
+	if err != nil || !mapEnterable(out.Map) {
+		t.Fatalf("s01 url = %+v err=%v", out, err)
+	}
+	s02, err := rt.RunS02(context.Background(), S02Input{
+		Nodes:     []NodeRef{{ID: "n1", Title: "知识点"}},
+		PackID:    "p",
+		JobID:     "job-img-url-s02",
+		Practice:  true,
+		Materials: []S02Material{{ContentType: "image/jpeg", URL: signed}},
+	})
+	if err != nil || len(s02.Questions) != 1 {
+		t.Fatalf("s02 url = %+v err=%v", s02, err)
+	}
+	calls := fake.snapshot()
+	if len(calls) != 2 {
+		t.Fatalf("calls = %d", len(calls))
+	}
+}

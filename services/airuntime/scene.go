@@ -11,8 +11,12 @@ type S01Input struct {
 	LearningMode string
 	ContentType  string
 	Body         []byte
-	PackID       string
-	JobID        string
+	// URL is an optional direct image URL (signed object-storage GET). When set
+	// for an image, the provider sends the URL to the model instead of
+	// base64-encoding Body. Body may still be set for fingerprint/cache.
+	URL    string
+	PackID string
+	JobID  string
 }
 
 // S01Output is an enterable map. CacheHit means the provider was not called again.
@@ -33,6 +37,9 @@ type NodeRef struct {
 type S02Material struct {
 	ContentType string
 	Body        []byte
+	// URL is an optional direct image URL (signed object-storage GET); the
+	// provider sends it to the model instead of base64-encoding Body.
+	URL string
 }
 
 // S02Input asks for a small batch on the current node and the next one.
@@ -87,14 +94,22 @@ func (r *Runtime) RunS01(ctx context.Context, in S01Input) (S01Output, error) {
 		}
 		return S01Output{Map: tree, CacheHit: true}, nil
 	}
-	parts := split(media, in.Body)
-	if len(parts) == 0 || !fragmentsStayApart(in.Body, parts) {
-		return S01Output{}, r.failAttempt(ctx, base, ErrFragmentBoundary)
+	imageURL := strings.TrimSpace(in.URL)
+	urlImage := imageURL != "" && media == mediaImage
+	var parts [][]byte
+	if urlImage {
+		// The model fetches the signed URL itself; Body stays for fingerprint/cache.
+		parts = [][]byte{[]byte(imageURL)}
+	} else {
+		parts = split(media, in.Body)
+		if len(parts) == 0 || !fragmentsStayApart(in.Body, parts) {
+			return S01Output{}, r.failAttempt(ctx, base, ErrFragmentBoundary)
+		}
 	}
 	var tokens int
 	var merged MapTree
 	for _, part := range parts {
-		res, callErr := r.Call(ctx, LedgerEntry{
+		entry := LedgerEntry{
 			SceneCode:       SceneS01,
 			Subclass:        subclass,
 			Tier:            tier,
@@ -102,7 +117,11 @@ func (r *Runtime) RunS01(ctx context.Context, in S01Input) (S01Output, error) {
 			Media:           media,
 			Fragments:       [][]byte{part},
 			LearningMode:    in.LearningMode,
-		})
+		}
+		if urlImage {
+			entry.FragmentURLs = []string{imageURL}
+		}
+		res, callErr := r.Call(ctx, entry)
 		if callErr != nil {
 			return S01Output{}, r.failAttempt(ctx, base, callErr)
 		}
@@ -203,7 +222,8 @@ func (r *Runtime) RunS02(ctx context.Context, in S02Input) (S02Output, error) {
 		}
 		if in.Practice && len(in.Materials) > 0 {
 			for _, material := range in.Materials {
-				if len(material.Body) == 0 {
+				materialURL := strings.TrimSpace(material.URL)
+				if len(material.Body) == 0 && materialURL == "" {
 					continue
 				}
 				ct := material.ContentType
@@ -212,6 +232,7 @@ func (r *Runtime) RunS02(ctx context.Context, in S02Input) (S02Output, error) {
 				}
 				entry.Fragments = append(entry.Fragments, material.Body)
 				entry.FragmentMedia = append(entry.FragmentMedia, ct)
+				entry.FragmentURLs = append(entry.FragmentURLs, materialURL)
 			}
 			if len(entry.FragmentMedia) > 0 {
 				entry.Media = entry.FragmentMedia[0]
@@ -219,8 +240,10 @@ func (r *Runtime) RunS02(ctx context.Context, in S02Input) (S02Output, error) {
 		} else {
 			material := pickMaterial(node.Title, in.Materials)
 			entry.Media = material.ContentType
-			if len(material.Body) > 0 {
+			materialURL := strings.TrimSpace(material.URL)
+			if len(material.Body) > 0 || materialURL != "" {
 				entry.Fragments = [][]byte{material.Body}
+				entry.FragmentURLs = []string{materialURL}
 			}
 		}
 		res, callErr := r.Call(ctx, entry)
@@ -356,7 +379,7 @@ func pickMaterial(title string, materials []S02Material) S02Material {
 		}
 	}
 	for _, item := range materials {
-		if len(item.Body) > 0 {
+		if len(item.Body) > 0 || strings.TrimSpace(item.URL) != "" {
 			return item
 		}
 	}

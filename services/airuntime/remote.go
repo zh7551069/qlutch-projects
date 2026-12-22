@@ -95,11 +95,21 @@ func (p *httpProvider) completeText(ctx context.Context, req ProviderRequest, us
 	return ProviderResponse{Tokens: tokens, Map: tree}, nil
 }
 
+// chatImageURL returns the signed URL when the caller supplied one, otherwise
+// it base64-encodes the image bytes into a data URL. Sending the URL lets the
+// model provider fetch the object from object storage directly.
+func chatImageURL(body []byte, signedURL string) string {
+	if u := strings.TrimSpace(signedURL); u != "" {
+		return u
+	}
+	return "data:" + imageMIME(body) + ";base64," + base64.StdEncoding.EncodeToString(body)
+}
+
 func (p *httpProvider) completeOCR(ctx context.Context, req ProviderRequest) (ProviderResponse, error) {
-	if len(req.Fragment) == 0 {
+	if len(req.Fragment) == 0 && strings.TrimSpace(req.FragmentURL) == "" {
 		return ProviderResponse{}, errCall
 	}
-	dataURL := "data:" + imageMIME(req.Fragment) + ";base64," + base64.StdEncoding.EncodeToString(req.Fragment)
+	dataURL := chatImageURL(req.Fragment, req.FragmentURL)
 	messages := []chatMessage{
 		{Role: "system", Content: composeSystemPrompt(req.TemplateVersion, req.LearningMode)},
 		{Role: "user", Content: []imagePart{{
@@ -153,8 +163,8 @@ func (p *httpProvider) completeS02(ctx context.Context, req ProviderRequest) (Pr
 	user := s02UserText(req)
 	messages := questionMessages(req.TemplateVersion, req.QuestionLimit, req.LearningMode, user)
 	models := p.text
-	if mediaKind(req.Media) == mediaImage && len(req.Fragment) > 0 {
-		dataURL := "data:" + imageMIME(req.Fragment) + ";base64," + base64.StdEncoding.EncodeToString(req.Fragment)
+	if mediaKind(req.Media) == mediaImage && (len(req.Fragment) > 0 || strings.TrimSpace(req.FragmentURL) != "") {
+		dataURL := chatImageURL(req.Fragment, req.FragmentURL)
 		messages = []chatMessage{
 			{Role: "system", Content: questionInstruction(req.TemplateVersion, req.QuestionLimit, req.LearningMode)},
 			{Role: "user", Content: []any{
@@ -202,10 +212,10 @@ func (p *httpProvider) completeS02Materials(ctx context.Context, req ProviderReq
 		kind := mediaKind(material.ContentType)
 		switch kind {
 		case mediaImage:
-			if len(material.Body) == 0 {
+			if len(material.Body) == 0 && strings.TrimSpace(material.URL) == "" {
 				continue
 			}
-			dataURL := "data:" + imageMIME(material.Body) + ";base64," + base64.StdEncoding.EncodeToString(material.Body)
+			dataURL := chatImageURL(material.Body, material.URL)
 			imageParts = append(imageParts, imagePart{Type: "image_url", ImageURL: imageURL{URL: dataURL}})
 		case mediaAudio:
 			if len(material.Body) == 0 {
@@ -293,7 +303,7 @@ func s02UserText(req ProviderRequest) string {
 	} else {
 		b.WriteString("\n题量：由模型根据材料中该知识点的可考内容自行决定（不遗漏、不灌水、不超材料）。")
 	}
-	if len(req.Fragment) == 0 {
+	if len(req.Fragment) == 0 && strings.TrimSpace(req.FragmentURL) == "" {
 		return b.String()
 	}
 	if mediaKind(req.Media) == mediaImage {

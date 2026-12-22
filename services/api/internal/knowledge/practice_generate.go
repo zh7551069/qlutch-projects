@@ -47,7 +47,7 @@ func (s *Service) generatePracticeCards(ctx context.Context, packID string, node
 	if s.runtime == nil {
 		return practiceBatchResult{}, airuntime.ErrProviderNotConfigured
 	}
-	materials, err := s.practiceMaterials(ctx, packID)
+	materials, err := s.practiceMaterialsForNode(ctx, packID, node.MaterialID)
 	if err != nil {
 		return practiceBatchResult{}, fmt.Errorf("load materials: %w", err)
 	}
@@ -158,7 +158,7 @@ func compactPracticeMaterials(materials []airuntime.S02Material) []airuntime.S02
 			text = append(text, item.Body...)
 			continue
 		}
-		if len(item.Body) == 0 {
+		if len(item.Body) == 0 && strings.TrimSpace(item.URL) == "" {
 			continue
 		}
 		media = append(media, item)
@@ -193,13 +193,34 @@ func practiceMaterialBatches(materials []airuntime.S02Material) []airuntime.S02M
 	return append(out, media...)
 }
 
-func (s *Service) practiceMaterials(ctx context.Context, packID string) ([]airuntime.S02Material, error) {
+// practiceMaterialsForNode returns the materials relevant to one map node:
+// the material that produced its title when known, otherwise every material
+// in the pack. Images are passed as signed object-storage URLs so the model
+// provider fetches them directly; text materials keep their bytes.
+func (s *Service) practiceMaterialsForNode(ctx context.Context, packID, materialID string) ([]airuntime.S02Material, error) {
 	rows, err := s.store.ListMaterials(ctx, packID)
 	if err != nil {
 		return nil, err
 	}
+	if materialID = strings.TrimSpace(materialID); materialID != "" {
+		filtered := make([]material, 0, 1)
+		for _, item := range rows {
+			if item.ID == materialID {
+				filtered = append(filtered, item)
+			}
+		}
+		if len(filtered) > 0 {
+			rows = filtered
+		}
+	}
 	out := make([]airuntime.S02Material, 0, len(rows))
 	for _, item := range rows {
+		if strings.HasPrefix(item.ContentType, "image/") {
+			if u, _, signErr := s.blobs.PresignGet(ctx, item.ObjectKey); signErr == nil && u != "" {
+				out = append(out, airuntime.S02Material{ContentType: item.ContentType, URL: u})
+				continue
+			}
+		}
 		body, found, readErr := s.blobs.Read(ctx, item.ObjectKey)
 		if readErr != nil || !found || len(body) == 0 {
 			continue

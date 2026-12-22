@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS knowledge_map_nodes (
     position INT NOT NULL,
     crystal_state TEXT,
     practice_card_count INT NOT NULL DEFAULT 0,
+    material_id TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CHECK (kind IN ('catalog', 'chapter', 'point')),
     CHECK (char_length(title) > 0),
@@ -93,6 +94,7 @@ CREATE INDEX IF NOT EXISTS knowledge_map_nodes_pack
 -- CREATE TABLE IF NOT EXISTS does not add columns to a table that is already there.
 ALTER TABLE knowledge_map_nodes ADD COLUMN IF NOT EXISTS crystal_state TEXT;
 ALTER TABLE knowledge_map_nodes ADD COLUMN IF NOT EXISTS practice_card_count INT NOT NULL DEFAULT 0;
+ALTER TABLE knowledge_map_nodes ADD COLUMN IF NOT EXISTS material_id TEXT;
 UPDATE knowledge_map_nodes SET crystal_state = 'unlearned' WHERE kind = 'point' AND crystal_state IS NULL;
 
 CREATE TABLE IF NOT EXISTS knowledge_prefetch (

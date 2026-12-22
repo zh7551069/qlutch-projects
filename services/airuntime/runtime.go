@@ -79,12 +79,16 @@ type LedgerEntry struct {
 	TemplateVersion string
 	Fragments       [][]byte
 	FragmentMedia   []string
-	Media           string
-	NodeTitle       string
-	ParentTitle     string
-	SiblingTitles   []string
-	QuestionLimit   int
-	LearningMode    string
+	// FragmentURLs are optional direct media URLs aligned with Fragments. When a
+	// fragment has a URL the provider sends the URL to the model instead of the
+	// bytes (signed object-storage GET), keeping the server's egress small.
+	FragmentURLs  []string
+	Media         string
+	NodeTitle     string
+	ParentTitle   string
+	SiblingTitles []string
+	QuestionLimit int
+	LearningMode  string
 }
 
 // CallResult is the provider result for one fragment or one node.
@@ -145,12 +149,15 @@ type ProviderRequest struct {
 	TemplateVersion string
 	Media           string
 	Fragment        []byte
-	Materials       []S02Material
-	NodeTitle       string
-	ParentTitle     string
-	SiblingTitles   []string
-	QuestionLimit   int
-	LearningMode    string
+	// FragmentURL is a direct media URL for this fragment when the caller chose
+	// URL mode; providers prefer it over base64-encoding Fragment.
+	FragmentURL   string
+	Materials     []S02Material
+	NodeTitle     string
+	ParentTitle   string
+	SiblingTitles []string
+	QuestionLimit int
+	LearningMode  string
 }
 
 // ProviderResponse is the provider output for that one call.
@@ -275,9 +282,14 @@ func (r *Runtime) Call(ctx context.Context, entry LedgerEntry) (CallResult, erro
 			}
 			req.Materials = make([]S02Material, 0, len(entry.Fragments))
 			for i, body := range entry.Fragments {
+				fragmentURL := ""
+				if i < len(entry.FragmentURLs) {
+					fragmentURL = entry.FragmentURLs[i]
+				}
 				req.Materials = append(req.Materials, S02Material{
 					ContentType: entry.FragmentMedia[i],
 					Body:        append([]byte(nil), body...),
+					URL:         fragmentURL,
 				})
 			}
 			if req.Media == "" {
@@ -287,6 +299,9 @@ func (r *Runtime) Call(ctx context.Context, entry LedgerEntry) (CallResult, erro
 			return CallResult{}, ErrFragmentBoundary
 		} else if len(entry.Fragments) == 1 {
 			req.Fragment = append([]byte(nil), entry.Fragments[0]...)
+			if len(entry.FragmentURLs) == 1 {
+				req.FragmentURL = entry.FragmentURLs[0]
+			}
 		}
 		res, err := provider.Complete(ctx, req)
 		if err != nil {
@@ -298,6 +313,9 @@ func (r *Runtime) Call(ctx context.Context, entry LedgerEntry) (CallResult, erro
 		return CallResult{}, ErrFragmentBoundary
 	}
 	req.Fragment = append([]byte(nil), entry.Fragments[0]...)
+	if len(entry.FragmentURLs) == 1 {
+		req.FragmentURL = entry.FragmentURLs[0]
+	}
 	res, err := provider.Complete(ctx, req)
 	if err != nil {
 		return CallResult{}, err

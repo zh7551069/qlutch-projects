@@ -3,7 +3,7 @@ import ImageIO
 import UIKit
 
 enum PhotoQualityCompressor {
-    static let maxBytes = 1_048_576
+    static let maxBytes = 307_200
     static let maxShots = 5
     /// Quality-check decode long-side cap, matching Android `PhotoQualityCompressor.decode`.
     static let decodeMaxPixelSize = 2048
@@ -148,8 +148,15 @@ enum PhotoQualityCompressor {
             }
             if quality > 0.55 { quality -= 0.1 } else { longSide = max(640, longSide * 0.85) }
         }
-        let scaled = scale(image, longSide: 640)
-        return scaled.jpegData(compressionQuality: 0.45)
+        var side: CGFloat = 640
+        while side >= 320 {
+            let scaled = scale(image, longSide: side)
+            if let data = scaled.jpegData(compressionQuality: 0.45), data.count <= maxBytes {
+                return data
+            }
+            side *= 0.85
+        }
+        return nil
     }
 
     private static func retryIfUnclear(workingImage: UIImage, compressed: Data) -> Data {
