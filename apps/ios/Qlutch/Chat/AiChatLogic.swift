@@ -262,20 +262,27 @@ enum AiChatLogic {
         state.nodeTotal > 0 ? state.nodeTotal : state.pointTitles.count
     }
 
-    /// 思考清单卡片上方的动态主文案，替代静态「正在生成题卡」。
+    /// 内嵌灰色圆角框里的动态主标题（正在通览照片 / 正在为某知识点生成题卡 / 已生成 N 张题卡）。
     static func thinkingHeadline(_ state: AiChatState) -> String {
-        if !state.importMapReady { return "正在识别大纲章节…" }
+        if !state.importMapReady {
+            return state.photoCount > 0
+                ? "正在通览 \(state.photoCount) 张照片，识别大纲章节…"
+                : "正在通览照片，识别大纲章节…"
+        }
         if !state.currentNodeTitle.isEmpty {
             let total = effectiveTotal(state)
             if state.nodeIndex > 0 && total > 0 {
-                return "正在生成题卡（第 \(state.nodeIndex)/\(total) 个）"
+                return "正在为「\(state.currentNodeTitle)」生成题卡…（第 \(state.nodeIndex)/\(total) 个）"
             }
-            return "正在生成题卡…"
+            return "正在为「\(state.currentNodeTitle)」生成题卡…"
         }
-        if state.chapterTitles.isEmpty && state.pointTitles.isEmpty && state.generatedCount == 0 {
-            return "正在整理知识点…"
-        }
-        return "正在生成题卡…"
+        if state.generatedCount > 0 { return "已生成 \(state.generatedCount) 张题卡" }
+        return effectiveTotal(state) > 0 || !state.chapterTitles.isEmpty ? "正在准备生成题卡…" : "正在整理知识点…"
+    }
+
+    /// 灰色圆角框里的思考明细：已完成的步骤（主标题单独显示当前动作）。
+    static func thinkingDetails(_ state: AiChatState) -> [AiChatThinkingStep] {
+        thinkingSteps(state).filter { $0.done }
     }
 
     /// 用户可见的思考过程清单：通览照片 → 识别章节 → 整理知识点 → 逐个知识点出题。

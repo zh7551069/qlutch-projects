@@ -293,65 +293,75 @@ struct AiChatView: View {
         if state.phase == .generatingCards {
             avatarHeader
             Text("我们来学习 \(state.packName)！").font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
-            HStack(spacing: 8) {
-                LoadingSpinner(color: ink, size: 18)
-                Text(AiChatLogic.thinkingHeadline(state))
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(ink)
-                    .lineLimit(1)
-                Spacer(minLength: 8)
-                if let startedAt = practiceStartedAt ?? generationShownAt {
-                    TimelineView(.periodic(from: .now, by: 1)) { context in
-                        Text(AiChatLogic.elapsedLabel(Int(context.date.timeIntervalSince(startedAt))))
-                            .font(.system(size: 13))
-                            .foregroundStyle(muted)
-                            .lineLimit(1)
-                    }
-                }
-                Button {
-                    stopRequested = true
-                    stopping = true
-                } label: {
-                    Text(stopping ? "停止中…" : "停止")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(stopping ? muted : ink)
+            // 思考过程卡：外层白色圆角卡片，内嵌灰色圆角框承载动态主标题、思考明细与题卡数量。
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Image("ai_chat_file")
+                        .resizable()
+                        .frame(width: 16, height: 16)
+                    Text("正在生成题卡")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(ink)
                         .lineLimit(1)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 5)
-                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(cardLine, lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .disabled(stopping)
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(Array(AiChatLogic.thinkingSteps(state).enumerated()), id: \.offset) { _, step in
-                    HStack(alignment: .top, spacing: 8) {
-                        if step.done {
-                            Text("✓").font(.system(size: 13, weight: .semibold)).foregroundStyle(muted)
-                        } else {
-                            LoadingSpinner(color: ink, size: 13).padding(.top, 2)
+                    Spacer(minLength: 8)
+                    if let startedAt = practiceStartedAt ?? generationShownAt {
+                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                            Text(AiChatLogic.elapsedLabel(Int(context.date.timeIntervalSince(startedAt))))
+                                .font(.system(size: 13))
+                                .foregroundStyle(muted)
+                                .lineLimit(1)
                         }
-                        Text(step.text)
-                            .font(.system(size: 13, weight: step.done ? .regular : .semibold))
-                            .foregroundStyle(step.done ? muted : ink)
-                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button {
+                        stopRequested = true
+                        stopping = true
+                    } label: {
+                        Text(stopping ? "停止中…" : "停止")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(stopping ? muted : ink)
+                            .lineLimit(1)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 5)
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(cardLine, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(stopping)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(AiChatLogic.thinkingHeadline(state))
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(Array(AiChatLogic.thinkingDetails(state).enumerated()), id: \.offset) { _, step in
+                        HStack(alignment: .top, spacing: 8) {
+                            Text("✓").font(.system(size: 13, weight: .semibold)).foregroundStyle(muted)
+                            Text(step.text)
+                                .font(.system(size: 13))
+                                .foregroundStyle(muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    if state.generatedCount > 0 || !state.latestCardTitle.isEmpty {
+                        Text(AiChatLogic.progressLabel(cards: state.generatedCount, failed: state.failedCount)).font(.system(size: 13, weight: .bold)).foregroundStyle(ink)
+                        if !state.latestCardTitle.isEmpty {
+                            Text("最近生成：\(state.latestCardTitle)")
+                                .font(.system(size: 12))
+                                .foregroundStyle(muted)
+                                .lineLimit(2)
+                        }
                     }
                 }
-                if state.generatedCount > 0 || !state.latestCardTitle.isEmpty {
-                    Text(AiChatLogic.progressLabel(cards: state.generatedCount, failed: state.failedCount)).font(.system(size: 13, weight: .bold)).foregroundStyle(ink)
-                    if !state.latestCardTitle.isEmpty {
-                        Text("最近生成：\(state.latestCardTitle)")
-                            .font(.system(size: 12))
-                            .foregroundStyle(muted)
-                            .lineLimit(2)
-                    }
-                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(red: 242 / 255, green: 244 / 255, blue: 250 / 255))
+                .clipShape(RoundedRectangle(cornerRadius: 14))
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 14)
+            .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(red: 242 / 255, green: 244 / 255, blue: 250 / 255))
-            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(cardLine, lineWidth: 1))
         }
 
         if state.phase == .mapReady {

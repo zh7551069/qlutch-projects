@@ -240,11 +240,12 @@ class AiChatLogicTest {
     fun thinkingProcessShowsOutlineThenCards() {
         var state = AiChatLogic.afterFirstThought(AiChatLogic.State(), "研发全链路Harness工程", packId = "p", firstMaterialId = "m")
         state = AiChatLogic.onSaved(state, "job_1", "p", firstMaterialId = "m", photoCount = 3)
-        assertEquals("正在识别大纲章节…", AiChatLogic.thinkingHeadline(state))
+        assertEquals("正在通览 3 张照片，识别大纲章节…", AiChatLogic.thinkingHeadline(state))
         var steps = AiChatLogic.thinkingSteps(state)
         assertEquals(1, steps.size)
         assertEquals("正在通览 3 张照片，识别大纲章节…", steps[0].text)
         assertFalse(steps[0].done)
+        assertTrue(AiChatLogic.thinkingDetails(state).isEmpty())
 
         state = state.copy(importMapReady = true)
         state = AiChatLogic.onMapLoaded(
@@ -262,6 +263,8 @@ class AiChatLogicTest {
         assertEquals("已整理 2 个知识点", steps[2].text)
         assertEquals("正在准备生成题卡…", steps[3].text)
         assertFalse(steps[3].done)
+        assertEquals("正在准备生成题卡…", AiChatLogic.thinkingHeadline(state))
+        assertEquals(3, AiChatLogic.thinkingDetails(state).size)
 
         state = AiChatLogic.onPracticeJob(
             state,
@@ -271,13 +274,21 @@ class AiChatLogicTest {
             nodeIndex = 2,
             nodeTotal = 2,
         )
-        assertEquals("正在生成题卡（第 2/2 个）", AiChatLogic.thinkingHeadline(state))
+        assertEquals("正在为「三种外化互联支撑Harness中心架构」生成题卡…（第 2/2 个）", AiChatLogic.thinkingHeadline(state))
         steps = AiChatLogic.thinkingSteps(state)
         assertEquals("已为「Harness三层递进：上下文、约束与熵管理」生成 10 张题卡", steps[3].text)
         assertEquals("正在为「三种外化互联支撑Harness中心架构」生成题卡…", steps[4].text)
         assertFalse(steps[4].done)
+        val details = AiChatLogic.thinkingDetails(state)
+        assertEquals(4, details.size)
+        assertEquals("已为「Harness三层递进：上下文、约束与熵管理」生成 10 张题卡", details[3].text)
+        assertTrue(details.all { it.done })
         assertEquals(10, state.generatedCount)
         assertEquals("在边界约束层中，哪一项对应「确定性操作，不交给模型」？", state.latestCardTitle)
+
+        // 没有进行中的知识点时，主标题回到已生成张数。
+        val idle = state.copy(currentNodeTitle = "", nodeIndex = 0)
+        assertEquals("已生成 10 张题卡", AiChatLogic.thinkingHeadline(idle))
     }
 
     @Test

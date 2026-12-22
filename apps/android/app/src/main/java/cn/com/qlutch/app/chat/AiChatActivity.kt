@@ -632,81 +632,95 @@ internal fun AiChatScreen(
                             fontSize = (16f * scale).sp,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            LoadingSpinner(color = Ink, size = 18.dp)
-                            Text(
-                                AiChatLogic.thinkingHeadline(state),
-                                color = Ink,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            val startedAt = practiceStartedAtMs ?: generationShownAtMs
-                            if (startedAt != null) {
-                                val elapsed = ((nowMs - startedAt) / 1000L).coerceAtLeast(0L)
-                                Text(
-                                    AiChatLogic.elapsedLabel(elapsed),
-                                    color = Muted,
-                                    fontSize = 13.sp,
-                                    maxLines = 1,
-                                )
-                            }
-                            Text(
-                                if (stopping) "停止中…" else "停止",
-                                color = if (stopping) Muted else Ink,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .border(1.dp, CardLine, RoundedCornerShape(14.dp))
-                                    .clickable(enabled = !stopping) {
-                                        stopRequested = true
-                                        stopping = true
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 5.dp),
-                            )
-                        }
+                        // 思考过程卡：外层白色圆角卡片，内嵌灰色圆角框承载动态主标题、思考明细与题卡数量。
                         Column(
                             Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Color(0xFFF2F4FA))
-                                .padding(horizontal = 14.dp, vertical = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color.White)
+                                .border(1.dp, CardLine, RoundedCornerShape(16.dp))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            AiChatLogic.thinkingSteps(state).forEach { step ->
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.Top,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    if (step.done) {
-                                        Text("✓", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    } else {
-                                        Box(Modifier.padding(top = 2.dp)) {
-                                            LoadingSpinner(color = Ink, size = 13.dp)
-                                        }
-                                    }
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Image(
+                                    painter = painterResource(R.drawable.ai_chat_file),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    "正在生成题卡",
+                                    color = Ink,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                )
+                                Spacer(Modifier.weight(1f))
+                                val startedAt = practiceStartedAtMs ?: generationShownAtMs
+                                if (startedAt != null) {
+                                    val elapsed = ((nowMs - startedAt) / 1000L).coerceAtLeast(0L)
                                     Text(
-                                        step.text,
-                                        color = if (step.done) Muted else Ink,
+                                        AiChatLogic.elapsedLabel(elapsed),
+                                        color = Muted,
                                         fontSize = 13.sp,
-                                        fontWeight = if (step.done) FontWeight.Normal else FontWeight.SemiBold,
-                                        lineHeight = 19.sp,
+                                        maxLines = 1,
                                     )
                                 }
+                                Text(
+                                    if (stopping) "停止中…" else "停止",
+                                    color = if (stopping) Muted else Ink,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .border(1.dp, CardLine, RoundedCornerShape(14.dp))
+                                        .clickable(enabled = !stopping) {
+                                            stopRequested = true
+                                            stopping = true
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                                )
                             }
-                            if (state.generatedCount > 0 || state.latestCardTitle.isNotBlank()) {
-                                Text(AiChatLogic.progressLabel(state.generatedCount, state.failedCount), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                if (state.latestCardTitle.isNotBlank()) {
-                                    Text("最近生成：" + state.latestCardTitle, color = Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color(0xFFF2F4FA))
+                                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    AiChatLogic.thinkingHeadline(state),
+                                    color = Ink,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    lineHeight = 20.sp,
+                                )
+                                AiChatLogic.thinkingDetails(state).forEach { step ->
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.Top,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text("✓", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            step.text,
+                                            color = Muted,
+                                            fontSize = 13.sp,
+                                            lineHeight = 19.sp,
+                                        )
+                                    }
+                                }
+                                if (state.generatedCount > 0 || state.latestCardTitle.isNotBlank()) {
+                                    Text(AiChatLogic.progressLabel(state.generatedCount, state.failedCount), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    if (state.latestCardTitle.isNotBlank()) {
+                                        Text("最近生成：" + state.latestCardTitle, color = Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
                                 }
                             }
                         }
