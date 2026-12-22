@@ -99,7 +99,7 @@ func TestS01PromptOrdersByMaterialAndKeepsSentencesWhole(t *testing.T) {
 }
 
 func TestS02PromptRequiresOriginalMaterialEvidence(t *testing.T) {
-	for _, rule := range []string{"严格以材料原文为依据", "不得引入原文没有的新名词", "材料中隐含", "引用材料原文关键句", "判断题的错误说法只能改动原文", "题干不得泄露答案", "题干里不得出现正确选项的文字"} {
+	for _, rule := range []string{"严格以材料原文为依据", "不得引入原文没有的新名词", "材料中隐含", "引用材料原文关键句", "判断题的错误说法只能改动原文", "题干不得泄露答案", "题干里不得出现正确选项的文字", "题干的前提必须与材料一致", "没有写明原因或机制时", "题干的前提是否与材料一致"} {
 		if !strings.Contains(DefaultS02Prompt, rule) {
 			t.Fatalf("S02 prompt missing original-material rule %q", rule)
 		}
