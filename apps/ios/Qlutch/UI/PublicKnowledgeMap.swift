@@ -33,7 +33,7 @@ struct PublicKnowledgeMap: View {
     private func pathNode(_ scale: CGFloat, _ node: PackNodeView, _ indent: Int, _ titleGap: CGFloat) -> some View {
         Button { onOpen(node) } label: {
             HStack(alignment: .center, spacing: px(titleGap, scale)) {
-                MapNodeArt(scale: scale, face: PackPageLogic.pathFace(node.crystal, current: node.isCurrent), percent: node.progress, rippling: node.isCurrent)
+                MapNodeArt(scale: scale, face: PackPageLogic.pathFace(node.crystal, current: node.isCurrent), percent: node.progress, rippling: node.isCurrent, pulsing: !(node.cardGeneration ?? "").isEmpty)
                 VStack(alignment: .leading, spacing: px(4, scale)) {
                     Text(node.title)
                         .font(qlutchFont("NotoSansSC-Medium", px(14, scale)))
@@ -92,11 +92,38 @@ struct PublicKnowledgeMap: View {
     private func px(_ design: CGFloat, _ scale: CGFloat) -> CGFloat { design * scale }
 }
 
+/// Opacity fade in/out for a knowledge-map node icon while practice cards for
+/// the point are waiting to be generated or are generating right now.
+struct CardGeneratingPulse: ViewModifier {
+    let pulsing: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var dim = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(pulsing && dim ? 0.25 : 1.0)
+            .onAppear { startIfNeeded() }
+            .onChange(of: pulsing) { _, _ in startIfNeeded() }
+    }
+
+    private func startIfNeeded() {
+        guard pulsing, !reduceMotion else {
+            dim = false
+            return
+        }
+        dim = false
+        DispatchQueue.main.async {
+            withAnimation(.easeInOut(duration: 0.65).repeatForever(autoreverses: true)) { dim = true }
+        }
+    }
+}
+
 struct MapNodeArt: View {
     var scale: CGFloat
     var face: PathFace
     var percent: Int?
     var rippling: Bool = false
+    var pulsing: Bool = false
 
     var body: some View {
         let imageSide = mapNodeSide * scale
@@ -115,6 +142,7 @@ struct MapNodeArt: View {
             }
         }
         .frame(width: boxSide, height: boxSide)
+        .modifier(CardGeneratingPulse(pulsing: pulsing))
     }
 
     private func detailImage(_ name: String) -> some View {

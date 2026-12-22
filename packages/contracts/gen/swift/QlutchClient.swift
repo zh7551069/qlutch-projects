@@ -505,6 +505,8 @@ public struct KnowledgePackDetail: Codable, Sendable {
     public let next_step: NextStep
 }
 
+public let KnowledgeMapNodeCard_generation_statusWaiting = "waiting"
+public let KnowledgeMapNodeCard_generation_statusGenerating = "generating"
 public struct KnowledgeMapNode: Codable, Sendable {
     public let node_id: String
     public let parent_id: String?
@@ -515,6 +517,7 @@ public struct KnowledgeMapNode: Codable, Sendable {
     public let practice_card_count: Int?
     public let is_current: Bool?
     public let progress_percent: Int?
+    public let card_generation_status: String?
 }
 
 public struct KnowledgePackMap: Codable, Sendable {

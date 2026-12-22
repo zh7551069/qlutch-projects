@@ -230,15 +230,20 @@ CREATE TABLE IF NOT EXISTS knowledge_practice_gen_jobs (
     failure_code TEXT,
     failure_message TEXT,
     progress_message TEXT,
+    background BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CHECK (status IN ('accepted', 'running', 'succeeded', 'failed_retryable', 'failed_terminal'))
 );
 
 ALTER TABLE knowledge_practice_gen_jobs ADD COLUMN IF NOT EXISTS progress_message TEXT;
+ALTER TABLE knowledge_practice_gen_jobs ADD COLUMN IF NOT EXISTS background BOOLEAN NOT NULL DEFAULT FALSE;
 
+-- Only foreground jobs take the per-pack active slot; background batches may
+-- run while the page is open and never block a new foreground request.
+DROP INDEX IF EXISTS knowledge_practice_gen_one_active;
 CREATE UNIQUE INDEX IF NOT EXISTS knowledge_practice_gen_one_active
     ON knowledge_practice_gen_jobs (pack_id)
-    WHERE status IN ('accepted', 'running');
+    WHERE status IN ('accepted', 'running') AND background = FALSE;
 
 CREATE TABLE IF NOT EXISTS knowledge_practice_sessions (
     session_id TEXT PRIMARY KEY,

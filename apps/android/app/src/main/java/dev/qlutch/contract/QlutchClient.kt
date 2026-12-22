@@ -1491,7 +1491,8 @@ class KnowledgeMapNode(
     val crystal_state: String?,
     val practice_card_count: Long?,
     val is_current: Boolean?,
-    val progress_percent: Long?
+    val progress_percent: Long?,
+    val card_generation_status: String?
 ) {
     fun toJSON(): JSONObject {
         val out = JSONObject()
@@ -1504,6 +1505,7 @@ class KnowledgeMapNode(
     if (practice_card_count != null) out.put("practice_card_count", practice_card_count)
     if (is_current != null) out.put("is_current", is_current)
     if (progress_percent != null) out.put("progress_percent", progress_percent)
+    if (card_generation_status != null) out.put("card_generation_status", card_generation_status)
         return out
     }
 }
@@ -1522,7 +1524,8 @@ fun parseKnowledgeMapNodeObject(root: JSONObject): KnowledgeMapNode {
         if (root.has("crystal_state") && !root.isNull("crystal_state")) root.getString("crystal_state") else null,
         if (root.has("practice_card_count") && !root.isNull("practice_card_count")) root.getLong("practice_card_count") else null,
         if (root.has("is_current") && !root.isNull("is_current")) root.getBoolean("is_current") else null,
-        if (root.has("progress_percent") && !root.isNull("progress_percent")) root.getLong("progress_percent") else null
+        if (root.has("progress_percent") && !root.isNull("progress_percent")) root.getLong("progress_percent") else null,
+        if (root.has("card_generation_status") && !root.isNull("card_generation_status")) root.getString("card_generation_status") else null
     )
 }
 

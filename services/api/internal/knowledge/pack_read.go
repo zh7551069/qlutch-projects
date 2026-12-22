@@ -28,6 +28,10 @@ type mapNodeView struct {
 	PracticeCardCount *int   `json:"practice_card_count,omitempty"`
 	IsCurrent         *bool  `json:"is_current,omitempty"`
 	ProgressPercent   *int   `json:"progress_percent,omitempty"`
+	// CardGenerationStatus is "waiting" (queued) or "generating" (being
+	// generated now) while a practice card generation covers this point and it
+	// still has no cards. Omitted otherwise; practice_card_count stays 0.
+	CardGenerationStatus string `json:"card_generation_status,omitempty"`
 }
 
 type packMapView struct {
@@ -175,6 +179,11 @@ func (s *Service) PackMap(ctx context.Context, accessToken, packID string) Resul
 	for _, session := range sessions {
 		sessionsByNode[session.NodeID] = append(sessionsByNode[session.NodeID], session)
 	}
+	activeGen, genErr := s.store.ActivePracticeGenAny(ctx, packID)
+	if genErr != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	generatingNode := s.practiceGeneratingNode(packID)
 	view := packMapView{
 		PackID:    packID,
 		CurrentID: current,
@@ -198,10 +207,26 @@ func (s *Service) PackMap(ctx context.Context, accessToken, packID string) Resul
 			item.PracticeCardCount = &count
 			item.IsCurrent = &currentFlag
 			item.ProgressPercent = progress
+			item.CardGenerationStatus = practiceCardGenerationStatus(activeGen, generatingNode, node.ID, count)
 		}
 		view.Nodes = append(view.Nodes, item)
 	}
 	return s.marshal(http.StatusOK, view)
+}
+
+// practiceCardGenerationStatus returns "" or "waiting"/"generating" for a
+// point node while a card generation job covers it and it still has no cards.
+func practiceCardGenerationStatus(active *practiceGenJob, generatingNode, nodeID string, count int) string {
+	if active == nil || count != 0 {
+		return ""
+	}
+	if active.NodeFilter != "" && active.NodeFilter != nodeID {
+		return ""
+	}
+	if generatingNode == nodeID {
+		return "generating"
+	}
+	return "waiting"
 }
 
 // PackMaterials lists A4 import materials only. Recording rows stay on their own tables.

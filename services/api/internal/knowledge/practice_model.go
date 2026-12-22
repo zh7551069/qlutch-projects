@@ -21,6 +21,10 @@ const (
 	yellowHeartMaxDefault    = 3
 	hintSessionFreeDefault   = 0
 	practiceModeLabel        = "强化记忆"
+	// practiceForegroundBatch is how many knowledge points the foreground
+	// practice-card generation request waits for. Remaining points continue
+	// silently in a background job without the 10-minute limit.
+	practiceForegroundBatch = 3
 	// Active answering time only. A gap longer than this is time away from the
 	// round, not time spent on the question, and is not added to elapsed_ms.
 	practiceActiveGap  = 30 * time.Minute
@@ -72,7 +76,10 @@ type practiceGenJob struct {
 	FailureMessage  string              `json:"failure_message"`
 	ProgressMessage string              `json:"progress_message"`
 	TargetCards     int                 `json:"-"`
-	CreatedAt       time.Time           `json:"created_at"`
+	// Background jobs continue after the foreground batch (the first 3 points)
+	// with no 10-minute deadline. They never block a new foreground request.
+	Background bool      `json:"-"`
+	CreatedAt  time.Time `json:"created_at"`
 }
 
 type practiceVerdict struct {

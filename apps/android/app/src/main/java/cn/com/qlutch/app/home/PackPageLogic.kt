@@ -23,6 +23,8 @@ internal data class PackNodeView(
     val isCurrent: Boolean,
     val parentId: String = "",
     val progress: Int? = null,
+    /** "waiting"/"generating" while practice cards for this point are being generated; null otherwise. */
+    val cardGeneration: String? = null,
 )
 
 internal object PackPageLogic {

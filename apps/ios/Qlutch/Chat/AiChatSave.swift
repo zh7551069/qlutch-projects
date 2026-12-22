@@ -248,7 +248,8 @@ enum AiChatSave {
                     cardCount: $0.practice_card_count ?? 0,
                     isCurrent: $0.is_current == true,
                     parentId: $0.parent_id ?? "",
-                    progress: $0.progress_percent
+                    progress: $0.progress_percent,
+                    cardGeneration: $0.card_generation_status
                 )
             }
         } catch {

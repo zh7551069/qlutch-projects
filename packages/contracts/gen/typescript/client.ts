@@ -365,6 +365,7 @@ export interface KnowledgeMapNode {
   practice_card_count?: number
   is_current?: boolean
   progress_percent?: number | null
+  card_generation_status?: string
 }
 
 export interface KnowledgePackMap {

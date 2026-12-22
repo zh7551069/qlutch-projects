@@ -90,6 +90,11 @@ import cn.com.qlutch.app.shell.PointPickSheet
 import cn.com.qlutch.app.shell.ShellCopy
 import cn.com.qlutch.app.shell.learnFlowHaptics
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -270,6 +275,21 @@ internal fun PackPage(
         } ?: return@LaunchedEffect
         val again = refreshed.authMessage
         if (!again.isNullOrEmpty()) onAuthExpired(again) else snap = refreshed
+    }
+    // 有节点在等待/正在生成题卡时静默轮询地图，直到后台生成完成，图标动效随之消失。
+    val hasGeneratingCards = snap.nodes.any { !it.cardGeneration.isNullOrEmpty() }
+    LaunchedEffect(hasGeneratingCards, packId, accessToken) {
+        if (!hasGeneratingCards) return@LaunchedEffect
+        while (true) {
+            delay(4000)
+            val refreshed = withContext(Dispatchers.IO) {
+                runCatching { loadPack(accessToken, packId) }.getOrNull()
+            } ?: continue
+            if (refreshed.authMessage.isNullOrEmpty() && refreshed.failure.isEmpty() && !refreshed.missing) {
+                snap = refreshed
+                if (refreshed.nodes.none { !it.cardGeneration.isNullOrEmpty() }) break
+            }
+        }
     }
     val openImport = {
         sheetPacks = PackPageLogic.sheetPacks(packId, snap.title)
@@ -742,7 +762,7 @@ private fun PathNode(scale: Float, node: PackNodeView, indent: Int, titleGap: Fl
             .clickable { onOpen(node) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NodeArt(scale, face, node.progress)
+        NodeArt(scale, face, node.progress, pulsing = !node.cardGeneration.isNullOrEmpty())
         Column(Modifier.padding(start = d(titleGap, scale)).weight(1f)) {
             Text(node.title, color = titleInk, fontFamily = semi, fontSize = (14f * scale).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
@@ -757,9 +777,19 @@ private fun PathNode(scale: Float, node: PackNodeView, indent: Int, titleGap: Fl
 }
 
 @Composable
-private fun NodeArt(scale: Float, face: PathFace, percent: Int?) {
+private fun NodeArt(scale: Float, face: PathFace, percent: Int?, pulsing: Boolean = false) {
     val side = d(68.4f, scale)
-    Box(Modifier.size(side), contentAlignment = Alignment.Center) {
+    val pulseAlpha = if (pulsing) {
+        val transition = rememberInfiniteTransition(label = "cardGenerating")
+        val alpha by transition.animateFloat(
+            initialValue = 1f,
+            targetValue = 0.25f,
+            animationSpec = infiniteRepeatable(tween(durationMillis = 650, easing = LinearEasing), RepeatMode.Reverse),
+            label = "cardGeneratingAlpha",
+        )
+        alpha
+    } else 1f
+    Box(Modifier.size(side).graphicsLayer { alpha = pulseAlpha }, contentAlignment = Alignment.Center) {
         when (face) {
             PathFace.DONE -> DetailImage("check", Modifier.size(side))
             PathFace.SPROUT -> {
@@ -1460,4 +1490,5 @@ private fun KnowledgeMapNode.toView() = PackNodeView(
     isCurrent = is_current == true,
     parentId = parent_id.orEmpty(),
     progress = progress_percent?.toInt(),
+    cardGeneration = card_generation_status,
 )

@@ -46,6 +46,17 @@ func (m *memoryStore) ActivePracticeGen(_ context.Context, packID string) (*prac
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, job := range m.pgens {
+		if job != nil && job.PackID == packID && !job.Background && (job.Status == "accepted" || job.Status == "running") {
+			return clonePracticeGen(job), nil
+		}
+	}
+	return nil, nil
+}
+
+func (m *memoryStore) ActivePracticeGenAny(_ context.Context, packID string) (*practiceGenJob, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, job := range m.pgens {
 		if job != nil && job.PackID == packID && (job.Status == "accepted" || job.Status == "running") {
 			return clonePracticeGen(job), nil
 		}

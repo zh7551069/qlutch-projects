@@ -459,6 +459,7 @@ export class KnowledgeMapNode {
   practice_card_count: number = 0
   is_current: boolean = false
   progress_percent: number | null = null
+  card_generation_status: string = ''
 }
 
 export class KnowledgePackMap {
@@ -4340,6 +4341,12 @@ function readKnowledgeMapNode(parsed: Record<string, Object>): KnowledgeMapNode 
     body.progress_percent = null
   } else if (progress_percentValue !== undefined) {
     body.progress_percent = progress_percentValue as number
+  }
+  const card_generation_statusValue = parsed['card_generation_status']
+  if (card_generation_statusValue === null) {
+    body.card_generation_status = ''
+  } else if (card_generation_statusValue !== undefined) {
+    body.card_generation_status = card_generation_statusValue as string
   }
   return body
 }

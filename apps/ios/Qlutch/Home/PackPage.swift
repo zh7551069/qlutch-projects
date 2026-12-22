@@ -26,6 +26,8 @@ struct PackNodeView: Identifiable {
     let isCurrent: Bool
     var parentId: String = ""
     var progress: Int? = nil
+    /// "waiting"/"generating" while practice cards for this point are being generated; nil otherwise.
+    var cardGeneration: String? = nil
 }
 
 enum PackPageLogic {
@@ -204,6 +206,10 @@ struct PackPage: View {
     @State private var didAutoOpenPointPick = false
     @State private var didAutoStartPractice = false
 
+    private var hasGeneratingCards: Bool {
+        snap.nodes.contains { !($0.cardGeneration ?? "").isEmpty }
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let scale = PublicScale.of(proxy.size.width)
@@ -311,6 +317,19 @@ struct PackPage: View {
             if !snap.missing { ready = true }
             if await PracticeRemote.generate(accessToken: accessToken, packId: packId) {
                 snap = await loadPack(accessToken: accessToken, packId: packId)
+            }
+        }
+        // 有节点在等待/正在生成题卡时静默轮询地图，直到后台生成完成，图标动效随之消失。
+        .task(id: hasGeneratingCards) {
+            guard hasGeneratingCards else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                if Task.isCancelled { break }
+                let refreshed = await loadPack(accessToken: accessToken, packId: packId)
+                if !refreshed.missing {
+                    snap = refreshed
+                    if !refreshed.nodes.contains(where: { !($0.cardGeneration ?? "").isEmpty }) { break }
+                }
             }
         }
         .onAppear {
@@ -529,7 +548,7 @@ struct PackPage: View {
     private func pathNode(_ scale: CGFloat, _ node: PackNodeView, _ indent: Int, _ titleGap: CGFloat) -> some View {
         Button { openNodeBegin(node) } label: {
             HStack(alignment: .center, spacing: px(titleGap, scale)) {
-                nodeArt(scale, PackPageLogic.pathFace(node.crystal, current: node.isCurrent), node.progress)
+                nodeArt(scale, PackPageLogic.pathFace(node.crystal, current: node.isCurrent), node.progress, pulsing: !(node.cardGeneration ?? "").isEmpty)
                 VStack(alignment: .leading, spacing: px(4, scale)) {
                     Text(node.title).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(titleInk).lineLimit(2)
                     Text(PackPageLogic.questionLine(node.cardCount)).font(qlutchFont("NotoSansSC-Regular", px(12, scale))).foregroundStyle(tabMuted)
@@ -542,7 +561,7 @@ struct PackPage: View {
     }
 
     @ViewBuilder
-    private func nodeArt(_ scale: CGFloat, _ face: PathFace, _ percent: Int?) -> some View {
+    private func nodeArt(_ scale: CGFloat, _ face: PathFace, _ percent: Int?, pulsing: Bool = false) -> some View {
         let side = px(68.4, scale)
         ZStack {
             switch face {
@@ -562,6 +581,7 @@ struct PackPage: View {
             }
         }
         .frame(width: side, height: side)
+        .modifier(CardGeneratingPulse(pulsing: pulsing))
     }
 
     private func addPointNode(_ scale: CGFloat, _ indent: Int) -> some View {
@@ -1138,7 +1158,7 @@ private func loadPack(accessToken: String, packId: String) async -> PackSnapshot
     }
     let map = try? await api.getKnowledgePackMap(pack_id: packId, bearer: token)
     let nodes = (map?.body.nodes ?? []).map { node in
-        PackNodeView(id: node.node_id, kind: node.kind, title: node.title, crystal: node.crystal_state, cardCount: node.practice_card_count ?? 0, isCurrent: node.is_current == true, parentId: node.parent_id ?? "", progress: node.progress_percent)
+        PackNodeView(id: node.node_id, kind: node.kind, title: node.title, crystal: node.crystal_state, cardCount: node.practice_card_count ?? 0, isCurrent: node.is_current == true, parentId: node.parent_id ?? "", progress: node.progress_percent, cardGeneration: node.card_generation_status)
     }
     let materials = (try? await api.listKnowledgePackMaterials(pack_id: packId, bearer: token))?.body.items ?? []
     let cards = (try? await api.listKnowledgePackPracticeCards(pack_id: packId, bearer: token))?.body.items ?? []

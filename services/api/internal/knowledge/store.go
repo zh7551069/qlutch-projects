@@ -118,6 +118,8 @@ type Store interface {
 	ListPracticeCards(ctx context.Context, packID, nodeID string) ([]practiceCard, error)
 	FindPracticeGen(ctx context.Context, jobID string) (*practiceGenJob, error)
 	ActivePracticeGen(ctx context.Context, packID string) (*practiceGenJob, error)
+	// ActivePracticeGenAny also returns a running background batch job.
+	ActivePracticeGenAny(ctx context.Context, packID string) (*practiceGenJob, error)
 	LatestSucceededPracticeGen(ctx context.Context, packID string) (*practiceGenJob, error)
 	SavePracticeGen(ctx context.Context, job practiceGenJob, cards []practiceCard, idem *practiceIdem) error
 	UpdatePracticeGen(ctx context.Context, job practiceGenJob) error

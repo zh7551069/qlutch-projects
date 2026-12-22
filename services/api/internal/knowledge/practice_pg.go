@@ -52,7 +52,7 @@ func scanPracticeCard(row practiceCardScanner) (practiceCard, error) {
 	return card, nil
 }
 
-const practiceGenColumns = `job_id, pack_id, user_id, status, node_filter, node_counts, failure_code, failure_message, progress_message, created_at`
+const practiceGenColumns = `job_id, pack_id, user_id, status, node_filter, node_counts, failure_code, failure_message, progress_message, background, created_at`
 
 func (p *postgresStore) FindPracticeGen(ctx context.Context, jobID string) (*practiceGenJob, error) {
 	row := p.pool.QueryRow(ctx, `SELECT `+practiceGenColumns+` FROM `+p.pgens+` WHERE job_id = $1`, jobID)
@@ -60,6 +60,15 @@ func (p *postgresStore) FindPracticeGen(ctx context.Context, jobID string) (*pra
 }
 
 func (p *postgresStore) ActivePracticeGen(ctx context.Context, packID string) (*practiceGenJob, error) {
+	row := p.pool.QueryRow(ctx, `SELECT `+practiceGenColumns+` FROM `+p.pgens+` WHERE pack_id = $1 AND status IN ('accepted', 'running') AND background = FALSE ORDER BY created_at LIMIT 1`, packID)
+	job, err := scanPracticeGen(row)
+	if err != nil {
+		return nil, err
+	}
+	return job, nil
+}
+
+func (p *postgresStore) ActivePracticeGenAny(ctx context.Context, packID string) (*practiceGenJob, error) {
 	row := p.pool.QueryRow(ctx, `SELECT `+practiceGenColumns+` FROM `+p.pgens+` WHERE pack_id = $1 AND status IN ('accepted', 'running') ORDER BY created_at LIMIT 1`, packID)
 	job, err := scanPracticeGen(row)
 	if err != nil {
@@ -77,7 +86,7 @@ func scanPracticeGen(row practiceCardScanner) (*practiceGenJob, error) {
 	var job practiceGenJob
 	var counts []byte
 	var failureCode, failureMessage, progress *string
-	err := row.Scan(&job.ID, &job.PackID, &job.UserID, &job.Status, &job.NodeFilter, &counts, &failureCode, &failureMessage, &progress, &job.CreatedAt)
+	err := row.Scan(&job.ID, &job.PackID, &job.UserID, &job.Status, &job.NodeFilter, &counts, &failureCode, &failureMessage, &progress, &job.Background, &job.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -114,8 +123,8 @@ func (p *postgresStore) SavePracticeGen(ctx context.Context, job practiceGenJob,
 	if job.Counts == nil {
 		counts = []byte("[]")
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO `+p.pgens+` (job_id, pack_id, user_id, status, node_filter, node_counts, failure_code, failure_message, progress_message, created_at) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10)`,
-		job.ID, job.PackID, job.UserID, job.Status, job.NodeFilter, string(counts), nullString(job.FailureCode), nullString(job.FailureMessage), nullString(job.ProgressMessage), job.CreatedAt); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO `+p.pgens+` (job_id, pack_id, user_id, status, node_filter, node_counts, failure_code, failure_message, progress_message, background, created_at) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11)`,
+		job.ID, job.PackID, job.UserID, job.Status, job.NodeFilter, string(counts), nullString(job.FailureCode), nullString(job.FailureMessage), nullString(job.ProgressMessage), job.Background, job.CreatedAt); err != nil {
 		return mapWriteErr(err)
 	}
 	if err := insertPracticeCards(ctx, tx, p.pcards, cards); err != nil {

@@ -179,6 +179,22 @@ func (s *Service) CreatePracticeGeneration(ctx context.Context, accessToken, ide
 			Details: map[string]any{"job_id": copied.ID},
 		}}
 	}
+	// A background batch may still be generating the remaining points. The
+	// foreground request returns at once (succeeded) so the page can reload and
+	// show the waiting/generating node states; it never waits for the batch.
+	if bgJob, bgErr := s.store.ActivePracticeGenAny(storeCtx, packID); bgErr != nil {
+		s.mu.Unlock()
+		return Result{Err: codeErr("INTERNAL")}
+	} else if bgJob != nil {
+		job := practiceGenJob{ID: bgJob.ID, PackID: packID, UserID: account.UserID, Status: "succeeded", CreatedAt: s.now()}
+		if latest, latestErr := s.store.LatestSucceededPracticeGen(storeCtx, packID); latestErr == nil && latest != nil {
+			job = *latest
+		}
+		result := s.marshal(http.StatusOK, generationView(job, account))
+		remembered := s.rememberPractice(storeCtx, account.UserID, opPracticeGen, idemKey, hash, result)
+		s.mu.Unlock()
+		return remembered
+	}
 	needGen := false
 	saved := 0
 	latestStem := ""
@@ -354,9 +370,20 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 			s.failPracticeGeneration(job)
 		}
 	}()
+	defer func() {
+		if current != nil {
+			s.clearPracticeGeneratingNode(job.PackID, current.ID)
+		}
+	}()
 	counts := make([]practiceNodeCount, 0, len(targets))
 	saved := 0
 	latest := ""
+	// The foreground request (full pack, no manual cap) waits for the first
+	// practiceForegroundBatch points only; the rest continue in a background job.
+	// A single-node request or a manual target_cards cap keeps the old behavior.
+	foregroundBatch := !job.Background && job.NodeFilter == "" && job.TargetCards == 0
+	attempted := 0
+	foregroundStop := false
 	// job.TargetCards is the manual pack-wide cap; 0 => no cap, the model decides.
 	// Every pending point is generated first. With a cap, the model is told how many
 	// cards the whole pack may still hold (never a per-point quota), and only after
@@ -407,7 +434,12 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 		}
 		built := existing
 		if len(existing) == 0 && !(job.TargetCards > 0 && packBudget == 0) {
+			s.setPracticeGeneratingNode(job.PackID, node.ID)
 			batch, genErr := s.generatePracticeCards(ctx, job.PackID, node, job.ID, mode, packBudget, allNodes)
+			s.clearPracticeGeneratingNode(job.PackID, node.ID)
+			if foregroundBatch {
+				attempted++
+			}
 			if ctx.Err() != nil {
 				s.runnerStopped(ctx, job)
 				return
@@ -447,6 +479,10 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 					s.failPracticeGeneration(job)
 					return
 				}
+				if foregroundBatch && attempted >= practiceForegroundBatch {
+					foregroundStop = true
+					break
+				}
 				continue
 			}
 		} else if len(existing) > 0 {
@@ -459,6 +495,10 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 		s.mu.Lock()
 		_ = s.store.UpdatePracticeGen(ctx, job)
 		s.mu.Unlock()
+		if foregroundBatch && len(existing) == 0 && attempted >= practiceForegroundBatch {
+			foregroundStop = true
+			break
+		}
 	}
 	if ctx.Err() != nil {
 		s.runnerStopped(ctx, job)
@@ -483,17 +523,91 @@ func (s *Service) runPracticeGeneration(job practiceGenJob, targets []mapNode, m
 	job.FailureCode = ""
 	job.FailureMessage = ""
 	job.ProgressMessage = practiceProgressMessage(saved, failedBatches, latest)
+	// Start the silent background batch before flipping the foreground job to
+	// succeeded so no request can slip in between and start another foreground job.
+	if foregroundStop {
+		s.startPracticeBackground(job, mode)
+	}
 	var err error
 	for attempt := 0; attempt < 3; attempt++ {
 		s.mu.Lock()
 		err = s.store.UpdatePracticeGen(ctx, job)
 		s.mu.Unlock()
 		if err == nil || errors.Is(err, errPracticeGenClosed) {
-			return
+			break
 		}
 	}
 }
 
+// setPracticeGeneratingNode records which point is being generated right now
+// (map view shows it as "generating"; other pending points are "waiting").
+func (s *Service) setPracticeGeneratingNode(packID, nodeID string) {
+	if s == nil || packID == "" || nodeID == "" {
+		return
+	}
+	s.practiceGenCurrent.Store(packID, nodeID)
+}
+
+func (s *Service) clearPracticeGeneratingNode(packID, nodeID string) {
+	if s == nil || packID == "" || nodeID == "" {
+		return
+	}
+	if cur, ok := s.practiceGenCurrent.Load(packID); ok && cur == nodeID {
+		s.practiceGenCurrent.Delete(packID)
+	}
+}
+
+func (s *Service) practiceGeneratingNode(packID string) string {
+	if s == nil || packID == "" {
+		return ""
+	}
+	if cur, ok := s.practiceGenCurrent.Load(packID); ok {
+		if id, ok := cur.(string); ok {
+			return id
+		}
+	}
+	return ""
+}
+
+// startPracticeBackground launches the silent background batch for every point
+// that still has no cards after the foreground batch finished. It has no
+// 10-minute deadline; the watchdog resumes it if the process restarts.
+func (s *Service) startPracticeBackground(job practiceGenJob, mode string) {
+	ctx := context.Background()
+	nodes, err := s.store.MapNodes(ctx, job.PackID)
+	if err != nil {
+		return
+	}
+	pending := make([]mapNode, 0)
+	for _, node := range nodes {
+		if node.Kind != "point" {
+			continue
+		}
+		existing, listErr := s.store.ListPracticeCards(ctx, job.PackID, node.ID)
+		if listErr != nil {
+			return
+		}
+		if len(existing) == 0 {
+			pending = append(pending, node)
+		}
+	}
+	if len(pending) == 0 {
+		return
+	}
+	bg := practiceGenJob{
+		ID:         newID("pgn_"),
+		PackID:     job.PackID,
+		UserID:     job.UserID,
+		Status:     "running",
+		Background: true,
+		Counts:     []practiceNodeCount{},
+		CreatedAt:  s.now(),
+	}
+	if err := s.store.SavePracticeGen(ctx, bg, nil, nil); err != nil {
+		return
+	}
+	s.startPracticeGeneration(bg, pending, mode)
+}
 
 func logPracticePointBatch(job practiceGenJob, node mapNode, batch practiceBatchResult, saved int) {
 	reasons := map[string]int{}

@@ -23,6 +23,10 @@ func practiceGenActive(status string) bool {
 }
 
 func (s *Service) practiceGenExpired(job practiceGenJob) bool {
+	if job.Background {
+		// Background batches are silent and have no 10-minute limit.
+		return false
+	}
 	if job.CreatedAt.IsZero() {
 		return false
 	}
@@ -120,7 +124,8 @@ func (s *Service) startPracticeGenerationWatchdog() {
 }
 
 // stopExpiredPracticeGenerations runs without any client polling, so a job whose
-// page was left still stops after the limit.
+// page was left still stops after the limit. Background batches have no limit
+// and are resumed here if the process restarted while they were running.
 func (s *Service) stopExpiredPracticeGenerations() {
 	jobs, err := s.store.ListActivePracticeGens(context.Background())
 	if err != nil {
@@ -129,17 +134,25 @@ func (s *Service) stopExpiredPracticeGenerations() {
 	for _, job := range jobs {
 		if s.practiceGenExpired(job) {
 			_, _ = s.stopPracticeGenJob(context.Background(), job, "timeout")
+			continue
+		}
+		if job.Background {
+			if _, running := s.practiceRuns.Load(job.ID); !running {
+				copied := job
+				go s.resumePracticeGeneration(copied)
+			}
 		}
 	}
 }
 
 // practiceRunContext is cancelled by a stop and expires at the job deadline.
+// Background jobs have no deadline and only end by cancellation.
 func (s *Service) practiceRunContext(job practiceGenJob) (context.Context, context.CancelFunc) {
 	// Use the remaining duration on the service clock, so a fixed test clock
 	// does not make the wall-clock deadline look already passed.
 	var ctx context.Context
 	var cancel context.CancelFunc
-	if job.CreatedAt.IsZero() {
+	if job.Background || job.CreatedAt.IsZero() {
 		ctx, cancel = context.WithCancel(context.Background())
 	} else {
 		remaining := job.CreatedAt.Add(practiceGenMaxRuntime).Sub(s.now())

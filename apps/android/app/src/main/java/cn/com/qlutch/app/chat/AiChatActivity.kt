@@ -1418,6 +1418,7 @@ private fun loadMapNodes(bearer: String, packId: String): List<PackNodeView> {
             isCurrent = it.is_current == true,
             parentId = it.parent_id.orEmpty(),
             progress = it.progress_percent?.toInt(),
+            cardGeneration = it.card_generation_status,
         )
     }
 }

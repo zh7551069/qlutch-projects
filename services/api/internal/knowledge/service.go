@@ -50,6 +50,9 @@ type Service struct {
 	learningModes     sync.Map
 	practiceRuns      sync.Map
 	practiceCancels   sync.Map
+	// practiceGenCurrent maps packID -> nodeID of the point whose cards are
+	// being generated right now (drives the map node generating status).
+	practiceGenCurrent sync.Map
 }
 
 // New builds a knowledge service. Identity is required.

@@ -3062,6 +3062,15 @@ components:
             详见薄 C v0.1.0-C 第 4–5 节。
             kind 非 point、分母为 0、或 dusty/half_cleared 且无完成会话时为 null。
             客户端不得自行估算。不出现在练习开局请求体。
+        card_generation_status:
+          type: string
+          enum: [waiting, generating]
+          description: |
+            题卡生成状态（仅 point）：waiting=等待生成题卡，generating=正在生成题卡。
+            仅在存在进行中的题卡生成任务覆盖该节点、且该节点尚未生成任何题卡时返回；
+            此时 practice_card_count 保持为 0（不提前预估题卡数量）。
+            客户端对这两个状态的节点图标显示透明度渐隐渐现的动效。
+            无进行中的生成任务或节点已有题卡时省略该字段。
     KnowledgePackMap:
       type: object
       additionalProperties: false
