@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/zh7551069/qlutch-projects/services/airuntime"
@@ -13,7 +14,7 @@ const practiceStemMaxRunes = 60
 
 type practiceDiscard struct {
 	Stem   string
-	Reason string // invalid | too_long | same_point_dup | cross_point_dup | classified_skip
+	Reason string // invalid | too_long | answer_in_stem | same_point_dup | cross_point_dup | classified_skip
 }
 
 type practiceBatchResult struct {
@@ -121,6 +122,10 @@ func (s *Service) generatePracticeCards(ctx context.Context, packID string, node
 		card, ok := practiceCardFromQuestion(packID, node.ID, len(cards), question)
 		if !ok {
 			result.Discards = append(result.Discards, practiceDiscard{Stem: stem, Reason: "invalid"})
+			continue
+		}
+		if practiceStemLeaksAnswer(card) {
+			result.Discards = append(result.Discards, practiceDiscard{Stem: stem, Reason: "answer_in_stem"})
 			continue
 		}
 		stemKey := normalizePracticeStem(card.Stem)
@@ -312,6 +317,51 @@ func validPracticeOptions(kind string, options []practiceOption, correct []strin
 	default:
 		return false
 	}
+}
+
+// practiceStemLeaksAnswer reports whether a multiple/single choice stem already
+// gives away a correct option: the correct option text is quoted or repeated in
+// the question (e.g. 题干「哪项体现了『应用代码相对稳定』」 while option D is
+// 「应用代码相对稳定」). Options shorter than 4 runes are ignored because short
+// words may be ordinary phrasing. True/false cards are not checked: their
+// options are fixed 正确/错误.
+func practiceStemLeaksAnswer(card practiceCard) bool {
+	if card.Type == "true_false" {
+		return false
+	}
+	stem := normalizeAnswerText(card.Stem)
+	if stem == "" {
+		return false
+	}
+	correct := make(map[string]bool, len(card.CorrectIDs))
+	for _, id := range card.CorrectIDs {
+		correct[id] = true
+	}
+	for _, option := range card.Options {
+		if !correct[option.ID] {
+			continue
+		}
+		answer := normalizeAnswerText(option.Text)
+		if utf8.RuneCountInString(answer) < 4 {
+			continue
+		}
+		if strings.Contains(stem, answer) {
+			return true
+		}
+	}
+	return false
+}
+
+// normalizeAnswerText drops spaces, punctuation and quotes so a quoted answer in
+// the stem still matches the option text.
+func normalizeAnswerText(raw string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(raw) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 // dedupePracticeCardsAcrossPoints drops stems already used by earlier points.

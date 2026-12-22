@@ -514,6 +514,7 @@ func logPracticePointBatch(job practiceGenJob, node mapNode, batch practiceBatch
 		"failed_batches", batch.FailedBatches,
 		"discard_invalid", reasons["invalid"],
 		"discard_too_long", reasons["too_long"],
+		"discard_answer_in_stem", reasons["answer_in_stem"],
 		"discard_same_point_dup", reasons["same_point_dup"],
 		"discard_cross_point_dup", reasons["cross_point_dup"],
 		"discard_classified_skip", reasons["classified_skip"],
