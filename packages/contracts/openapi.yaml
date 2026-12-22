@@ -3053,9 +3053,11 @@ components:
           maximum: 100
           description: |
             该知识点（point）练习进度，0–100 整数，可空。
-            服务端计算：做对题数 ÷ 该节点当前题目总数，向下取整；
-            未作答计为未做对。账本只取收卷完成的会话（completed）——
-            进行中会话的部分作答不计入，答题完成页出现时进度环才更新；
+            服务端计算：一次答对题数 ÷ 该节点当前题目总数，向下取整；
+            一次答对指该题第一次作答就答对（先答错后答对、看答案 reveal 后答对不计入），
+            与答题完成页立体进度环（coins_earned ÷ total_count）同一口径。
+            账本只取收卷完成的会话（completed）——进行中会话的部分作答不计入，
+            答题完成页出现时进度环才更新；
             无完成会话时按水晶状态回退（mastered=100、dusty/half_cleared=null）。
             详见薄 C v0.1.0-C 第 4–5 节。
             kind 非 point、分母为 0、或 dusty/half_cleared 且无完成会话时为 null。

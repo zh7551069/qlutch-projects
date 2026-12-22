@@ -8,6 +8,12 @@ package knowledge
 // partial answers saved mid-round. Without a completed session the ring
 // falls back to the crystal state.
 //
+// The numerator is the same one the result page ring shows: cards answered
+// correctly on the first attempt (first recorded answer for the card is
+// correct, no earlier wrong answer or reveal). The result page computes
+// coins_earned / total_count and coins are only granted for first-try correct
+// cards, so both rings now show one number.
+//
 // The session payload has started_at and no completion or update time, so
 // the latest completed session is the one with the greatest session_id.
 func nodeProgressPercent(kind, crystal string, cardIDs []string, sessions []practiceSession) (int, *int) {
@@ -30,8 +36,8 @@ func nodeProgressPercent(kind, crystal string, cardIDs []string, sessions []prac
 			return total, progressInt(0)
 		}
 	}
-	correct := progressCorrectCount(ids, session.Answers)
-	return total, progressInt(progressFloor(correct, total))
+	firstTry := progressFirstTryCorrectCount(ids, session.Answers)
+	return total, progressInt(progressFloor(firstTry, total))
 }
 
 func uniqueCardIDs(cardIDs []string) []string {
@@ -79,16 +85,24 @@ func selectProgressSession(sessions []practiceSession) *practiceSession {
 	return nil
 }
 
-func progressCorrectCount(cardIDs []string, answers []practiceAnswer) int {
-	correct := make(map[string]bool, len(answers))
+// progressFirstTryCorrectCount counts cards answered correctly on the first
+// attempt: the first recorded answer for the card is correct. A wrong answer
+// or a reveal recorded first (both correct=false entries) means the card was
+// not first-try correct even if it was passed later, matching the first-correct
+// coins the result page ring counts.
+func progressFirstTryCorrectCount(cardIDs []string, answers []practiceAnswer) int {
+	seen := make(map[string]bool, len(answers))
+	firstCorrect := make(map[string]bool, len(answers))
 	for _, answer := range answers {
-		if answer.Correct {
-			correct[answer.CardID] = true
+		if seen[answer.CardID] {
+			continue
 		}
+		seen[answer.CardID] = true
+		firstCorrect[answer.CardID] = answer.Correct
 	}
 	count := 0
 	for _, id := range cardIDs {
-		if correct[id] {
+		if firstCorrect[id] {
 			count++
 		}
 	}

@@ -38,6 +38,20 @@ func TestNodeProgressPercent(t *testing.T) {
 		assertProgress(t, 4, got, 4, -1)
 	})
 
+	t.Run("numerator is first-try correct, same as the result page ring", func(t *testing.T) {
+		// a、d 第一次作答就答对；b 先答错再答对；c 看答案后答对。
+		// 完成页环按 coins_earned ÷ total_count = 2/4 = 50%；
+		// 节点环不能再算成「题卡完成占比」(3/4 = 75% 或按答对卡数 100%)。
+		session := sess("ses_1", "completed",
+			ans("a", true),
+			ans("b", false), ans("b", true),
+			ans("c", false), ans("c", true),
+			ans("d", true),
+		)
+		_, got := nodeProgressPercent("point", crystalHalfCleared, cards, []practiceSession{session})
+		assertProgress(t, 4, got, 4, 50)
+	})
+
 	t.Run("completed numerator ignores old cards misses and wrong answers", func(t *testing.T) {
 		session := sess("ses_1", "completed",
 			ans("a", true),
