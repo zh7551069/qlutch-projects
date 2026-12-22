@@ -32,6 +32,7 @@ struct PackNodeView: Identifiable {
 
 enum PackPageLogic {
     static let toastClosed = "功能尚未开放"
+    static let toastCardsGenerating = "题卡正在生成，请稍后重试"
     static let start = "开始学习"
     static let currentStep = "当前进度"
     static let addPoint = "添加知识点"
@@ -667,6 +668,10 @@ struct PackPage: View {
     }
 
     private func openNodeBegin(_ node: PackNodeView) {
+        if let gen = node.cardGeneration, !gen.isEmpty {
+            TopToastCenter.shared.showCapsule(PackPageLogic.toastCardsGenerating)
+            return
+        }
         beginExpanded = false
         learnMode = .memory
         switch LearnFlowLogic.nodeEntry(crystal: node.crystal, isCurrent: node.isCurrent) {
@@ -723,10 +728,15 @@ struct PackPage: View {
 
     private func beginPractice() {
         guard !starting, !practice else { return }
-        guard let nodeId = snap.nodes.first(where: { $0.kind == "point" && $0.isCurrent })?.id, !nodeId.isEmpty else {
+        guard let currentNode = snap.nodes.first(where: { $0.kind == "point" && $0.isCurrent }), !currentNode.id.isEmpty else {
             TopToastCenter.shared.show(message: PracticeRules.noCurrent, kind: .error)
             return
         }
+        if let gen = currentNode.cardGeneration, !gen.isEmpty {
+            TopToastCenter.shared.showCapsule(PackPageLogic.toastCardsGenerating)
+            return
+        }
+        let nodeId = currentNode.id
         starting = true
         let token = accessToken
         let pack = packId

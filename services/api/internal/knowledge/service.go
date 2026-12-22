@@ -635,13 +635,18 @@ func (s *Service) RecognizeTitle(ctx context.Context, accessToken string, raw []
 			if ct == "" {
 				ct = "image/jpeg"
 			}
-			got, sumErr := s.runtime.SummarizePackTitle(ctx, ct, bytes)
-			if sumErr != nil {
-				return Result{Err: codeErr("INTERNAL")}
+			for attempt := 0; attempt < 2; attempt++ {
+				got, sumErr := s.runtime.SummarizePackTitle(ctx, ct, bytes)
+				if sumErr != nil {
+					continue
+				}
+				got = strings.TrimSpace(got)
+				if got != "" {
+					title = got
+					break
+				}
 			}
-			got = strings.TrimSpace(got)
-			if got != "" {
-				title = got
+			if title != "" {
 				break
 			}
 		}
@@ -677,13 +682,18 @@ func (s *Service) RecognizeTitle(ctx context.Context, accessToken string, raw []
 		if readErr != nil || !found || len(b) == 0 {
 			continue
 		}
-		got, sumErr := s.runtime.SummarizePackTitle(ctx, m.ContentType, b)
-		if sumErr != nil {
-			return Result{Err: codeErr("INTERNAL")}
+		for attempt := 0; attempt < 2; attempt++ {
+			got, sumErr := s.runtime.SummarizePackTitle(ctx, m.ContentType, b)
+			if sumErr != nil {
+				continue
+			}
+			got = strings.TrimSpace(got)
+			if got != "" {
+				title = got
+				break
+			}
 		}
-		got = strings.TrimSpace(got)
-		if got != "" {
-			title = got
+		if title != "" {
 			break
 		}
 	}

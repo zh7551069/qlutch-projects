@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeJoin
@@ -126,7 +127,7 @@ private fun MapPathNode(
             .clickable { onOpen(node) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MapNodeArt(scale, face, node.progress, rippling = node.isCurrent)
+        MapNodeArt(scale, face, node.progress, rippling = node.isCurrent, pulsing = !node.cardGeneration.isNullOrEmpty())
         Column(Modifier.padding(start = d(titleGap, scale)).weight(1f)) {
             Text(node.title, color = titleInk, fontFamily = semi, fontSize = (14f * scale).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
@@ -141,11 +142,25 @@ private fun MapPathNode(
 }
 
 @Composable
-internal fun MapNodeArt(scale: Float, face: PathFace, percent: Int?, rippling: Boolean = false) {
+internal fun MapNodeArt(scale: Float, face: PathFace, percent: Int?, rippling: Boolean = false, pulsing: Boolean = false) {
     val imageSide = d(MAP_NODE_SIDE, scale)
     val ringSide = d(MAP_RING_BOX, scale)
     val boxSide = if (face == PathFace.DONE) imageSide else ringSide
-    Box(Modifier.size(boxSide), contentAlignment = Alignment.Center) {
+    val pulseAlpha = if (pulsing) {
+        val transition = rememberInfiniteTransition(label = "card-generating")
+        transition.animateFloat(
+            initialValue = 1f,
+            targetValue = 0.25f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 650, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "card-generating-alpha",
+        ).value
+    } else {
+        1f
+    }
+    Box(Modifier.size(boxSide).graphicsLayer { alpha = pulseAlpha }, contentAlignment = Alignment.Center) {
         when (face) {
             PathFace.DONE -> MapDetailImage("check", Modifier.size(imageSide))
             PathFace.SPROUT, PathFace.SPROUT_MUTED, PathFace.PROGRESS -> {

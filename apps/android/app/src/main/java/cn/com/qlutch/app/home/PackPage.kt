@@ -212,9 +212,14 @@ internal fun PackPage(
 
     fun beginPractice() {
         if (starting || practice) return
-        val nodeId = snap.nodes.firstOrNull { it.kind == "point" && it.isCurrent }?.id
+        val currentNode = snap.nodes.firstOrNull { it.kind == "point" && it.isCurrent }
+        val nodeId = currentNode?.id
         if (nodeId.isNullOrEmpty()) {
             TopToastCenter.show(PracticeRules.NO_CURRENT, TopToastKind.Error)
+            return
+        }
+        if (!currentNode.cardGeneration.isNullOrEmpty()) {
+            TopToastCenter.show(PackPageLogic.TOAST_CARDS_GENERATING, TopToastKind.Error)
             return
         }
         val generation = startGeneration + 1
@@ -303,7 +308,11 @@ internal fun PackPage(
         learnFlowHaptics(haptics)
         pointPick = true
     }
-    val openNodeBegin: (PackNodeView) -> Unit = { node ->
+    val openNodeBegin: (PackNodeView) -> Unit = openNodeBegin@{ node ->
+        if (!node.cardGeneration.isNullOrEmpty()) {
+            cn.com.qlutch.app.ui.showCapsule(PackPageLogic.TOAST_CARDS_GENERATING)
+            return@openNodeBegin
+        }
         beginExpanded = false
         learnMode = LearnMode.Memory
         when (LearnFlowLogic.nodeEntry(crystal = node.crystal, isCurrent = node.isCurrent)) {

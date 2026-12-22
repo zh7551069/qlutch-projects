@@ -29,6 +29,7 @@ internal data class PackNodeView(
 
 internal object PackPageLogic {
     const val TOAST_CLOSED = "功能尚未开放"
+    const val TOAST_CARDS_GENERATING = "题卡正在生成，请稍后重试"
     const val TAB_PATH = "学习路径"
     const val TAB_MATERIALS = "学习材料"
     const val TAB_BOARD = "排行榜"

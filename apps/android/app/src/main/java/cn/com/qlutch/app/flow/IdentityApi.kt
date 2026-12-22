@@ -143,17 +143,19 @@ internal class HttpIdentityApi : IdentityApi {
             arr.put(item)
         }
         val body = org.json.JSONObject().put("images", arr)
-        return call("POST", "/v1/knowledge/recognize-title", body.toString(), "", bearer) { text ->
+        // 主标题靠多模态模型读图（通常 4-8 秒），不能用默认 5 秒超时，否则会频繁误报重试。
+        return call("POST", "/v1/knowledge/recognize-title", body.toString(), "", bearer, { text ->
             org.json.JSONObject(text).getString("title")
-        }
+        }, 30_000)
     }
 
     override fun aiChatReply(bearer: String, message: String, packId: String): ApiOutcome<String> {
         val body = org.json.JSONObject().put("message", message)
         if (packId.isNotBlank()) body.put("pack_id", packId)
-        return call("POST", "/v1/knowledge/ai-chat/reply", body.toString(), "", bearer) { text ->
+        // 聊天气泡同样是一次模型调用，给足 20 秒，避免 5 秒默认超时误报。
+        return call("POST", "/v1/knowledge/ai-chat/reply", body.toString(), "", bearer, { text ->
             org.json.JSONObject(text).getString("reply")
-        }
+        }, 20_000)
     }
 
     override fun createUploadUrl(
@@ -214,6 +216,7 @@ internal class HttpIdentityApi : IdentityApi {
         idempotencyKey: String,
         bearer: String,
         parse: (String) -> T,
+        timeoutMs: Int = 5000,
     ): ApiOutcome<T> {
         return try {
             val connection = (URI(ApiConfig.BASE_URL.trimEnd('/') + path).toURL().openConnection() as HttpURLConnection)
@@ -222,8 +225,8 @@ internal class HttpIdentityApi : IdentityApi {
                 connection.setRequestProperty("Accept", "application/json")
                 if (idempotencyKey.isNotEmpty()) connection.setRequestProperty("Idempotency-Key", idempotencyKey)
                 if (bearer.isNotEmpty()) connection.setRequestProperty("Authorization", "Bearer ${cn.com.qlutch.app.AuthSession.bearerFor(bearer)}")
-                connection.connectTimeout = 5000
-                connection.readTimeout = 5000
+                connection.connectTimeout = timeoutMs
+                connection.readTimeout = timeoutMs
                 if (json != null) {
                     connection.doOutput = true
                     connection.setRequestProperty("Content-Type", "application/json")
