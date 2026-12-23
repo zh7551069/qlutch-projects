@@ -576,6 +576,55 @@ func (s *Service) FindPromptBody(ctx context.Context, kind, key string) (string,
 	return s.store.FindPromptBody(ctx, kind, key)
 }
 
+func (s *Service) FindPromptTemplate(ctx context.Context, kind, key string) (promptTemplate, bool, error) {
+	if s == nil || s.store == nil {
+		return promptTemplate{}, false, errNotFound
+	}
+	return s.store.FindPromptTemplate(ctx, kind, key)
+}
+
+func (s *Service) GetPromptTemplate(ctx context.Context, id string) (promptTemplate, bool, error) {
+	if s == nil || s.store == nil {
+		return promptTemplate{}, false, errNotFound
+	}
+	return s.store.GetPromptTemplate(ctx, id)
+}
+
+func (s *Service) NextPromptVersionNo(ctx context.Context, templateID string) (int, error) {
+	if s == nil || s.store == nil {
+		return 0, errNotFound
+	}
+	return s.store.NextPromptVersionNo(ctx, templateID)
+}
+
+func (s *Service) InsertPromptVersion(ctx context.Context, ver promptTemplateVersion) error {
+	if s == nil || s.store == nil {
+		return errNotFound
+	}
+	return s.store.InsertPromptVersion(ctx, ver)
+}
+
+func (s *Service) ListPromptVersions(ctx context.Context, templateID string) ([]promptTemplateVersion, error) {
+	if s == nil || s.store == nil {
+		return nil, errNotFound
+	}
+	return s.store.ListPromptVersions(ctx, templateID)
+}
+
+func (s *Service) GetPromptVersion(ctx context.Context, templateID string, versionNo int) (promptTemplateVersion, bool, error) {
+	if s == nil || s.store == nil {
+		return promptTemplateVersion{}, false, errNotFound
+	}
+	return s.store.GetPromptVersion(ctx, templateID, versionNo)
+}
+
+func (s *Service) SyncPromptNaturalTitles(ctx context.Context) error {
+	if s == nil || s.store == nil {
+		return errNotFound
+	}
+	return s.store.SyncPromptNaturalTitles(ctx)
+}
+
 // SetPackTitle stores the learner-edited knowledge pack name.
 func (s *Service) SetPackTitle(ctx context.Context, accessToken, packID string, raw []byte) Result {
 	account, authErr := s.identity.AccountFromAccess(ctx, accessToken)

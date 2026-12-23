@@ -27,6 +27,7 @@ type memoryStore struct {
 	wallets      map[string]*economyWallet
 	ledgers      map[string]*ledgerEntry
 	prompts      map[string]promptTemplate
+	promptVers   map[string]promptTemplateVersion
 }
 
 func newMemoryStore() *memoryStore {
@@ -47,6 +48,7 @@ func newMemoryStore() *memoryStore {
 		wallets:      map[string]*economyWallet{},
 		ledgers:      map[string]*ledgerEntry{},
 		prompts:      map[string]promptTemplate{},
+		promptVers:   map[string]promptTemplateVersion{},
 	}
 }
 

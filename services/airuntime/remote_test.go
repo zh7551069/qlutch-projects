@@ -318,7 +318,8 @@ func TestLegacyS02SeedUsesConfirmedPrompt(t *testing.T) {
 		if scene != SceneS02 {
 			return "", false
 		}
-		return "模板 S02。只根据节点标题输出 JSON，题干数量有限。不要输出材料正文。", true
+		// Lookup callers (InstallPromptLookups) resolve legacy seeds before returning.
+		return EffectiveS02Prompt("模板 S02。只根据节点标题输出 JSON，题干数量有限。不要输出材料正文。"), true
 	}
 	got := questionInstruction("s02-prefetch.v1", 3, "")
 	if !strings.Contains(got, "材料内容") || strings.Contains(got, "只根据节点标题") {
@@ -456,7 +457,7 @@ func TestMapInstructionAppendsCatalogsShape(t *testing.T) {
 		if scene != SceneS01 {
 			return "", false
 		}
-		return "模板 S01。只根据这一次给出的单个片段输出 JSON，不要输出其它文字。标题保持简短。", true
+		return EffectiveS01Prompt("模板 S01。只根据这一次给出的单个片段输出 JSON，不要输出其它文字。标题保持简短。"), true
 	}
 	got := mapInstruction("s01-map.v1")
 	if !strings.Contains(got, "catalogs") {
@@ -466,7 +467,7 @@ func TestMapInstructionAppendsCatalogsShape(t *testing.T) {
 		if scene != SceneS01 {
 			return "", false
 		}
-		return "already has catalogs in body", true
+		return EffectiveS01Prompt("already has catalogs in body"), true
 	}
 	got2 := mapInstruction("s01-map.v1")
 	if !strings.Contains(got2, "already has catalogs in body") || !strings.Contains(got2, "不要把文件名") {

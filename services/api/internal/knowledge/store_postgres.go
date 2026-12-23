@@ -38,7 +38,8 @@ type postgresStore struct {
 	pquota    string
 	pfocus    string
 	pidem     string
-	prompts   string
+	prompts    string
+	promptVers string
 }
 
 // OpenPostgres migrates knowledge tables into schema and returns a store.
@@ -73,12 +74,14 @@ func OpenPostgres(ctx context.Context, pool *pgxpool.Pool, schema string) (Store
 		pquota:    ident + ".knowledge_practice_quota",
 		pfocus:    ident + ".knowledge_practice_focus",
 		pidem:     ident + ".knowledge_practice_idem",
-		prompts:   ident + ".prompt_templates",
+		prompts:    ident + ".prompt_templates",
+		promptVers: ident + ".prompt_template_versions",
 	}
 	if err := store.migrate(ctx, ident); err != nil {
 		return nil, redactStoreErr(err)
 	}
 	_ = SeedDefaultPromptTemplates(ctx, store)
+	_ = store.SyncPromptNaturalTitles(ctx)
 	return store, nil
 }
 
@@ -107,6 +110,9 @@ func (p *postgresStore) migrate(ctx context.Context, ident string) error {
 		return err
 	}
 	if _, err := tx.Exec(ctx, "ALTER TABLE "+p.pgens+" ADD COLUMN IF NOT EXISTS progress_message TEXT"); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, "ALTER TABLE "+p.prompts+" ADD COLUMN IF NOT EXISTS body_source TEXT NOT NULL DEFAULT 'legacy'"); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

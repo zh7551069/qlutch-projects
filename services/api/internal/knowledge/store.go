@@ -147,6 +147,13 @@ type Store interface {
 	ListPromptTemplates(ctx context.Context) ([]promptTemplate, error)
 	UpsertPromptTemplate(ctx context.Context, item promptTemplate) error
 	FindPromptBody(ctx context.Context, kind, key string) (string, bool, error)
+	FindPromptTemplate(ctx context.Context, kind, key string) (promptTemplate, bool, error)
+	GetPromptTemplate(ctx context.Context, id string) (promptTemplate, bool, error)
+	NextPromptVersionNo(ctx context.Context, templateID string) (int, error)
+	InsertPromptVersion(ctx context.Context, ver promptTemplateVersion) error
+	ListPromptVersions(ctx context.Context, templateID string) ([]promptTemplateVersion, error)
+	GetPromptVersion(ctx context.Context, templateID string, versionNo int) (promptTemplateVersion, bool, error)
+	SyncPromptNaturalTitles(ctx context.Context) error
 }
 
 // Blobs is an S3-compatible object store. Implementations must not log secrets or object bytes.

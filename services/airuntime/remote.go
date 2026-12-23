@@ -530,7 +530,8 @@ func questionMessages(version string, limit int, learningMode, user string) []ch
 func mapInstruction(version string) string {
 	shape := "对象形状：{\"catalogs\":[{\"title\":\"\",\"chapters\":[{\"title\":\"\",\"points\":[{\"title\":\"\"}]}]}]}。"
 	if body, ok := lookupScenePrompt(SceneS01); ok {
-		effective := EffectiveS01Prompt(body)
+		// lookup already resolves legacy→EffectiveS01 and managed as-is
+		effective := body
 		if strings.Contains(effective, "catalogs") {
 			return effective
 		}
@@ -542,7 +543,8 @@ func mapInstruction(version string) string {
 func questionInstruction(version string, limit int, learningMode string) string {
 	body := DefaultS02Prompt
 	if stored, ok := lookupScenePrompt(SceneS02); ok {
-		body = EffectiveS02Prompt(stored)
+		// lookup already resolves legacy→EffectiveS02 and managed as-is
+		body = stored
 	}
 	_ = version
 	var out string
