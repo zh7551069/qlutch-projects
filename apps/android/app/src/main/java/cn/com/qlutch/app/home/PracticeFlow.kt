@@ -844,7 +844,13 @@ internal fun PracticeFlow(
                                     noteAnswerFailure(response.code, response.message)
                                     return@launch
                                 }
-                                val answer = (response as PracticeResult.Ready).value
+                                val ready = response as PracticeResult.Ready
+                                val answer = ready.value
+                                // 点「答案」也可能让今日蛋出现；记下本轮获蛋，完成后进入今日蛋页。不出奖励卡。
+                                if (ready.rewards.eggDropped) {
+                                    sessionEggDropped = true
+                                    eggRemaining = 10
+                                }
                                 judged = answer
                                 rememberedWrong = rememberedWrong + card.card_id
                                 selected = answer.selected_option_ids.orEmpty().toSet()

@@ -361,6 +361,22 @@ enum PracticeRemote {
         await answer(accessToken: accessToken, sessionId: sessionId, cardId: cardId, optionId: nil, action: "reveal")
     }
 
+    fileprivate static func revealBundle(accessToken: String, sessionId: String, cardId: String) async -> Result<PracticeAnswerBundle, PracticeRemoteFailure> {
+        let body = try? JSONEncoder().encode(PracticeAnswerRequest(card_id: cardId, option_id: nil, action: "reveal"))
+        guard let call = await send("POST", "/v1/knowledge/practice-sessions/\(encoded(sessionId))/answers", body, accessToken, UUID().uuidString) else {
+            return .failure(PracticeRemoteFailure(message: "服务暂时不可用", code: ""))
+        }
+        guard call.status == 200, let answer = try? JSONDecoder().decode(PracticeAnswerResponse.self, from: call.data) else {
+            return .failure(failure(call.data))
+        }
+        var rewards = PracticeRewardFlags.parse(from: call.data)
+        if answer.combo_hit_3 { rewards.comboHit3 = true }
+        if rewards.streakDayCount == nil, let streak = answer.streak_day_count {
+            rewards.streakDayCount = Int(streak)
+        }
+        return .success(PracticeAnswerBundle(answer: answer, rewards: rewards))
+    }
+
     static func advance(accessToken: String, sessionId: String, cardId: String) async -> Result<PracticeAnswerResponse, PracticeRemoteFailure> {
         await answer(accessToken: accessToken, sessionId: sessionId, cardId: cardId, optionId: nil, action: "advance")
     }
@@ -1988,10 +2004,16 @@ struct PracticeFlow: View {
     private func reveal(_ session: PracticeSession, _ card: PracticeSessionCard) async {
         guard !busy, judgePending == 0, !browsing, !cardSettled(card), phase == .question else { return }
         busy = true
-        switch await PracticeRemote.reveal(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
+        switch await PracticeRemote.revealBundle(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
         case .failure(let failure):
             noteAnswerFailure(failure)
-        case .success(let answer):
+        case .success(let bundle):
+            let answer = bundle.answer
+            // 点「答案」也可能让今日蛋出现；记下本轮获蛋，完成后进入今日蛋页。不出奖励卡。
+            if bundle.rewards.eggDropped {
+                sessionEggDropped = true
+                eggRemaining = 10
+            }
             judged = answer
             rememberedWrong.insert(card.card_id)
             selected = Set(answer.selected_option_ids ?? [])

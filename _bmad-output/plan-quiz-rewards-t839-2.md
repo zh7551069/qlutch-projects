@@ -77,3 +77,14 @@ context:
 ## Plan Change Log
 
 - 2026-12-24：本轮补齐计划；上一轮 plan-quiz-rewards-t839.md 保留。
+
+## Implementation Notes
+
+- 2026-12-24 复核补漏：点「答案」也可能让今日蛋出现。Android `onReveal` 与 iOS `reveal`（新增 `PracticeRemote.revealBundle` 带回 `rewards_flags`）在 reveal 成功且 `rewards.eggDropped` 时置 `sessionEggDropped`，本轮完成后完成页 Continue 与关闭进入今日蛋页。reveal 仍不出奖励卡。
+- 答错 judge 路径两端原本已在 `answer.correct` 判断之外读取 `eggDropped`，无需改。advance 服务端固定 `egg_dropped=false`，蛋只在 judge/reveal 回包里出现，故 advance 不必再读。
+
+## Review Triage Log
+
+- quick（复核补漏）: reveal 未记录获蛋 — 已修复（两端 reveal 读 eggDropped）
+- quick（复核补漏）: 答错 judge 是否漏记 — false，两端 judge 在正确判断之外已记录
+- quick（复核补漏）: 点「答案」后出奖励卡 — false，reveal 处理不组装奖励卡
