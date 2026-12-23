@@ -5,6 +5,7 @@ struct LiveHomePage: View {
     @Environment(\.tabContentWidth) private var tabContentWidth
     @State private var coins: Int? = nil
     @State private var showMonsterEgg = false
+    @State private var showMonsterDex = false
     @State private var eggRemaining = 10
     @State private var eggHolding = false
     @State private var streak = 0
@@ -50,6 +51,13 @@ struct LiveHomePage: View {
                 LiveHomeSkeleton()
             }
             // 表情弹框挂在页面根部：全局固定底部的浮动弹层，不随滚动内容排布。
+            if showMonsterDex {
+                MonsterDexFlow(
+                    accessToken: accessToken,
+                    onClose: { showMonsterDex = false },
+                    onGoStudy: { showMonsterDex = false }
+                )
+            }
             if showMonsterEgg {
                 MonsterEggPage(
                     remainingQuestions: eggRemaining,
@@ -90,7 +98,7 @@ struct LiveHomePage: View {
                         let (data, response) = try await URLSession.shared.data(for: request)
                         guard let http = response as? HTTPURLResponse, http.statusCode == 200,
                               let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                            await MainActor.run { showMonsterEgg = true }
+                            await MainActor.run { showMonsterDex = true }
                             return
                         }
                         let state = json["catch_egg_state"] as? String ?? ""
@@ -99,10 +107,10 @@ struct LiveHomePage: View {
                         await MainActor.run {
                             eggHolding = state == "holding"
                             eggRemaining = max(0, need - progress)
-                            showMonsterEgg = true
+                            showMonsterDex = true
                         }
                     } catch {
-                        await MainActor.run { showMonsterEgg = true }
+                        await MainActor.run { showMonsterDex = true }
                     }
                 }
             }

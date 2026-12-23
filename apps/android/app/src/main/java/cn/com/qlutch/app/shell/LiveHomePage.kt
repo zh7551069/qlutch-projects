@@ -1,6 +1,7 @@
 package cn.com.qlutch.app.shell
 
 import cn.com.qlutch.app.home.MonsterEggPage
+import cn.com.qlutch.app.home.MonsterDexFlow
 import cn.com.qlutch.app.home.PracticeRemote
 import cn.com.qlutch.app.home.PracticeResult
 import android.os.Handler
@@ -71,6 +72,7 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
     var coins by remember { mutableStateOf(cachedAccount?.coins) }
     var streak by remember { mutableStateOf(0) }
     var showMonsterEgg by remember { mutableStateOf(false) }
+    var showMonsterDex by remember { mutableStateOf(false) }
     var eggRemaining by remember { mutableIntStateOf(10) }
     var eggHolding by remember { mutableStateOf(false) }
     var opponent by remember { mutableStateOf(Opponent.Zhou) }
@@ -114,13 +116,13 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
                             Handler(Looper.getMainLooper()).post {
                                 eggHolding = holding
                                 eggRemaining = remain
-                                showMonsterEgg = true
+                                showMonsterDex = true
                             }
                         }
                         else -> Handler(Looper.getMainLooper()).post {
                             eggHolding = false
                             eggRemaining = 10
-                            showMonsterEgg = true
+                            showMonsterDex = true
                         }
                     }
                 }.start()
@@ -157,13 +159,13 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
                             Handler(Looper.getMainLooper()).post {
                                 eggHolding = holding
                                 eggRemaining = remain
-                                showMonsterEgg = true
+                                showMonsterDex = true
                             }
                         }
                         else -> Handler(Looper.getMainLooper()).post {
                             eggHolding = false
                             eggRemaining = 10
-                            showMonsterEgg = true
+                            showMonsterDex = true
                         }
                     }
                 }.start()
@@ -173,6 +175,16 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
             LiveHomeSkeleton(bottomInset)
         }
         // 表情弹框挂在页面根部：全局固定底部的浮动弹层，不随滚动内容排布。
+        if (showMonsterDex) {
+            MonsterDexFlow(
+                accessToken = accessToken,
+                onClose = { showMonsterDex = false },
+                onGoStudy = {
+                    showMonsterDex = false
+                    // 学习入口：关闭图鉴，回到首页由用户点开始学习；本轮不自动开刷题
+                },
+            )
+        }
         if (showMonsterEgg) {
             MonsterEggPage(
                 remainingQuestions = eggRemaining,

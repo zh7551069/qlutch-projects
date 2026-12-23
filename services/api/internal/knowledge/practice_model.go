@@ -194,6 +194,11 @@ type economyWallet struct {
 	CatchQuestionsTowardEgg int    `json:"catch_questions_toward_egg,omitempty"`
 	CatchEverGranted        bool   `json:"catch_ever_granted,omitempty"`
 	CatchHatchSkipSession   string `json:"catch_hatch_skip_session,omitempty"`
+	// Monster dex (egg hatch). JSON-payload wallet; no schema migration.
+	Monsters      []ownedMonster `json:"monsters,omitempty"`
+	Equipped      []int          `json:"equipped,omitempty"`
+	EquipSlots    int            `json:"equip_slots,omitempty"`
+	FeedInventory int            `json:"feed_inventory,omitempty"`
 	// Pending holds ledger rows until CommitEconomy writes them with the wallet.
 	Pending []ledgerEntry `json:"-"`
 }

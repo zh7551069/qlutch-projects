@@ -191,7 +191,99 @@ internal object PracticeRemote {
         val catchEggNeed: Int = 0,
     )
 
-    /** GET /v1/economy/wallet — 用户累计金币与经验（非本场）。 */
+
+    data class MonstersSnapshot(
+        val items: List<MonsterItem>,
+        val equipped: List<MonsterItem>,
+        val equipSlots: Int,
+        val feedInventory: Int,
+        val eggHolding: Boolean,
+        val eggReady: Boolean,
+        val eggProgress: Int,
+        val eggNeed: Int,
+    )
+
+    data class HatchResult(
+        val monster: MonsterItem,
+        val duplicate: Boolean,
+    )
+
+    /** GET /v1/economy/monsters */
+    fun monsters(accessToken: String): PracticeResult<MonstersSnapshot> {
+        val call = request("GET", "/v1/economy/monsters", null, accessToken, null)
+        if (call.status != 200) return PracticeResult.Failed(message(call.text), errorCode(call.text))
+        return runCatching {
+            val root = JSONObject(call.text)
+            val catalog = MonsterCatalog.all().associateBy { it.id }
+            fun parseItem(o: JSONObject, ownedDefault: Boolean = false): MonsterItem {
+                val id = o.optInt("id")
+                val base = catalog[id]
+                return MonsterItem(
+                    id = id,
+                    nameZh = o.optString("name_zh", base?.nameZh ?: ""),
+                    assetKey = o.optString("asset_key", base?.assetKey ?: ""),
+                    bonusKind = o.optString("bonus_kind", base?.bonusKind ?: "xp_bonus"),
+                    bonusText = o.optString("bonus_text", base?.bonusText ?: ""),
+                    rarity = o.optString("rarity", "common"),
+                    owned = o.optBoolean("owned", ownedDefault),
+                    level = o.optInt("level", 1).coerceAtLeast(1),
+                )
+            }
+            val itemsArr = root.optJSONArray("items")
+            val items = mutableListOf<MonsterItem>()
+            if (itemsArr != null) {
+                for (i in 0 until itemsArr.length()) items.add(parseItem(itemsArr.getJSONObject(i)))
+            } else {
+                items.addAll(MonsterCatalog.all())
+            }
+            val eqArr = root.optJSONArray("equipped")
+            val equipped = mutableListOf<MonsterItem>()
+            if (eqArr != null) {
+                for (i in 0 until eqArr.length()) equipped.add(parseItem(eqArr.getJSONObject(i), ownedDefault = true))
+            }
+            PracticeResult.Ready(
+                MonstersSnapshot(
+                    items = items,
+                    equipped = equipped,
+                    equipSlots = root.optInt("equip_slots", 2),
+                    feedInventory = root.optInt("feed_inventory", 0),
+                    eggHolding = root.optBoolean("egg_holding", false),
+                    eggReady = root.optBoolean("egg_ready", false),
+                    eggProgress = root.optInt("egg_progress", 0),
+                    eggNeed = root.optInt("egg_need", 10),
+                )
+            )
+        }.getOrElse { PracticeResult.Failed(message(call.text)) }
+    }
+
+    /** POST /v1/economy/egg/hatch */
+    fun hatchEgg(accessToken: String): PracticeResult<HatchResult> {
+        val call = request("POST", "/v1/economy/egg/hatch", "{}", accessToken, null)
+        if (call.status != 200) return PracticeResult.Failed(message(call.text), errorCode(call.text))
+        return runCatching {
+            val root = JSONObject(call.text)
+            val m = root.getJSONObject("monster")
+            val catalog = MonsterCatalog.all().associateBy { it.id }
+            val id = m.optInt("id")
+            val base = catalog[id]
+            PracticeResult.Ready(
+                HatchResult(
+                    monster = MonsterItem(
+                        id = id,
+                        nameZh = m.optString("name_zh", base?.nameZh ?: ""),
+                        assetKey = m.optString("asset_key", base?.assetKey ?: ""),
+                        bonusKind = m.optString("bonus_kind", base?.bonusKind ?: "xp_bonus"),
+                        bonusText = m.optString("bonus_text", base?.bonusText ?: ""),
+                        rarity = m.optString("rarity", "common"),
+                        owned = true,
+                        level = m.optInt("level", 1).coerceAtLeast(1),
+                    ),
+                    duplicate = root.optBoolean("duplicate", false),
+                )
+            )
+        }.getOrElse { PracticeResult.Failed(message(call.text)) }
+    }
+
     fun wallet(accessToken: String): PracticeResult<EconomyWallet> {
         val call = request("GET", "/v1/economy/wallet", null, accessToken, null)
         if (call.status != 200) return PracticeResult.Failed(message(call.text), errorCode(call.text))
