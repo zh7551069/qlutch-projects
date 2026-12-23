@@ -392,6 +392,7 @@ private fun EggHatchPage(
     var progress by remember { mutableFloatStateOf(0f) }
     var hint by remember { mutableStateOf("点击恐龙蛋来打开它") }
     var lastTapAt by remember { mutableStateOf(0L) }
+    var tapSeq by remember { mutableIntStateOf(0) }
     var retreating by remember { mutableStateOf(false) }
     val ring = remember { Animatable(0f) }
     var finishing by remember { mutableStateOf(false) }
@@ -400,50 +401,54 @@ private fun EggHatchPage(
     val eggPath = EggHatchRules.eggAsset(if (tier == EggHatchRules.CrackTier.Broken) EggHatchRules.CrackTier.Heaviest else tier)
     val eggBmp = rememberAssetBitmap(eggPath)
 
-    LaunchedEffect(progress) {
-        ring.snapTo(progress)
+    // 点击推进：进度环短时推进到新值（估 0.2s）。
+    LaunchedEffect(tapSeq) {
+        if (tapSeq == 0) return@LaunchedEffect
+        ring.animateTo(progress, tween(200, easing = LinearEasing))
     }
 
-    LaunchedEffect(lastTapAt, progress, finishing) {
-        if (finishing || progress <= 0f) return@LaunchedEffect
+    // 回退：只以上一次点击（tapSeq）为 key。满 1 秒空闲后从当前进度按每秒 1/3
+    // 连续匀速退到 0；中途再点会改 tapSeq 从而取消本次回退。进度变化不会重启本效果。
+    LaunchedEffect(tapSeq) {
+        if (tapSeq == 0 || finishing || progress <= 0f || progress >= 1f) return@LaunchedEffect
         delay(EggHatchRules.IDLE_BEFORE_RETREAT_MS)
         if (finishing) return@LaunchedEffect
-        // still idle?
-        val idleFor = System.currentTimeMillis() - lastTapAt
-        if (idleFor < EggHatchRules.IDLE_BEFORE_RETREAT_MS - 30) return@LaunchedEffect
+        val start = ring.value
+        if (start <= 0f) return@LaunchedEffect
         retreating = true
         EggSound.play(context, "egg-ring-retreat")
-        val start = progress
-        val fromTier = EggHatchRules.tier(start)
-        val target = EggHatchRules.clamp(start - EggHatchRules.RETREAT_PER_SECOND)
-        val duration = ((start - target) / EggHatchRules.RETREAT_PER_SECOND * 1000f).toInt().coerceAtLeast(1)
-        ring.animateTo(target, tween(duration, easing = LinearEasing)) {
-            val prev = progress
-            progress = value
-            val prevTier = EggHatchRules.tier(prev)
-            val nowTier = EggHatchRules.tier(value)
-            if (prevTier != nowTier) {
-                EggHatchRules.stepbackSound(prevTier, nowTier)?.let { EggSound.play(context, it) }
+        try {
+            val durationMs = ((start / EggHatchRules.RETREAT_PER_SECOND) * 1000f).toInt().coerceAtLeast(1)
+            ring.animateTo(0f, tween(durationMs, easing = LinearEasing)) {
+                val prevTier = EggHatchRules.tier(progress)
+                progress = value
+                val nowTier = EggHatchRules.tier(value)
+                if (prevTier != nowTier) {
+                    EggHatchRules.stepbackSound(prevTier, nowTier)?.let { EggSound.play(context, it) }
+                }
             }
+            progress = 0f
+            hint = "点击恐龙蛋来打开它"
+        } finally {
+            retreating = false
+            EggSound.stopRetreat(context)
         }
-        progress = target
-        retreating = false
-        EggSound.stopRetreat(context)
-        if (progress <= 0f) hint = "点击恐龙蛋来打开它"
     }
 
     fun onTapEgg() {
         if (finishing) return
+        // 打断回退：从环的当前值继续 +1/3
+        val base = if (retreating) ring.value else progress
         if (retreating) {
             EggSound.stopRetreat(context)
             retreating = false
-            progress = ring.value
         }
-        val from = EggHatchRules.tier(progress)
-        val next = EggHatchRules.afterTap(progress)
+        val from = EggHatchRules.tier(base)
+        val next = EggHatchRules.afterTap(base)
         val to = EggHatchRules.tier(next)
         progress = next
         lastTapAt = System.currentTimeMillis()
+        tapSeq += 1
         hint = "继续点！"
         val sound = EggHatchRules.advanceSound(from, to)
         // 现行规则：跨档不叠播 egg-tap；到 100% 只播 break

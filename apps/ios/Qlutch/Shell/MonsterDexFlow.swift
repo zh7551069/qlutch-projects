@@ -305,7 +305,8 @@ struct EggHatchPage: View {
         } else if from != to, let s = EggHatchRules.advanceSound(from: from, to: to) {
             EggSound.play(s)
         }
-        scheduleRetreat()
+        // 到 100% 进入完成流程时不再安排回退
+        if next < 1 { scheduleRetreat() }
         if next >= 1 {
             finishing = true
             Task {
@@ -315,27 +316,31 @@ struct EggHatchPage: View {
         }
     }
 
+    /// 上一次点击后满 1 秒仍没有下一次点击，开始匀速回退（每秒减 1/3），
+    /// 连续退到 0；中途再点（任务被取消）或进入完成流程才停。
     private func scheduleRetreat() {
         retreatTask?.cancel()
         let stamped = lastTap
-        retreatTask = Task {
+        retreatTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: EggHatchRules.idleBeforeRetreatMs)
             guard !Task.isCancelled, !finishing, lastTap == stamped, progress > 0 else { return }
             EggSound.play("egg-ring-retreat")
             let start = progress
-            let target = EggHatchRules.clamp(start - EggHatchRules.retreatPerSecond)
-            let steps = 20
-            for i in 1...steps {
-                try? await Task.sleep(nanoseconds: UInt64(1_000_000_000 / steps))
-                guard !Task.isCancelled else { EggSound.stopRetreat(); return }
+            let began = Date()
+            while !Task.isCancelled, !finishing, lastTap == stamped {
+                try? await Task.sleep(nanoseconds: 16_000_000)
+                if Task.isCancelled || finishing || lastTap != stamped { break }
+                let elapsed = CGFloat(Date().timeIntervalSince(began))
                 let prev = progress
-                progress = start + (target - start) * CGFloat(i) / CGFloat(steps)
+                let value = EggHatchRules.clamp(start - elapsed * EggHatchRules.retreatPerSecond)
+                progress = value
                 let a = EggHatchRules.tier(prev)
-                let b = EggHatchRules.tier(progress)
-                if a != b, let s = EggHatchRules.stepbackSound(from: a, to: b) { EggSound.play(s) }
+                let b = EggHatchRules.tier(value)
+                if a != b, let snd = EggHatchRules.stepbackSound(from: a, to: b) { EggSound.play(snd) }
+                if value <= 0 { break }
             }
-            progress = target
             EggSound.stopRetreat()
+            if Task.isCancelled || lastTap != stamped || finishing { return }
             if progress <= 0 { hint = "点击恐龙蛋来打开它" }
         }
     }

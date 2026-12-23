@@ -74,3 +74,11 @@ _None_
 ## Plan Change Log
 
 - 2026-12-24：实现开蛋流程 Android/iOS + 服务端；BMAD oneshot + quick review。
+
+## 修复 · 回退连续退到 0（2026-12-24，产品经理PRD 核对）
+
+- 问题：iOS scheduleRetreat 空闲 1 秒后只退 1/3 即停；Android 回退效果以 progress 为 key 且动画中写 progress，导致每退一点就取消并重新等 1 秒，且目标只是 start - 1/3；另有 LaunchedEffect(progress) snapTo 打断匀速动画。
+- 修复 iOS：满 1 秒空闲后按经过时间连续匀速退到 0（每秒 1/3），再点、取消或进入完成流程才停；到 100% 不再安排回退。
+- 修复 Android：回退效果只以 tapSeq（每次点击递增）为 key，满 1 秒后 ring 从当前值按每秒 1/3 匀速退到 0；移除 progress 触发的 snapTo，改为点击时 0.2s 推进；打断回退时从环当前值 +1/3。
+- 保持：跨档边界才退档并播对应 stepback 音；回退过程播 egg-ring-retreat；回到 0 提示恢复「点击恐龙蛋来打开它」。
+- 验证：Android compileDebugKotlin + EggHatchRulesTest(4) + PublicRewardCardComboTest(7) 通过；iOS unsigned generic build 成功。服务端未改。
