@@ -97,16 +97,17 @@ type practiceAnswer struct {
 }
 
 type cardRuntime struct {
-	Passed       bool              `json:"passed"`
-	Revealed     bool              `json:"revealed"`
-	EverWrong    bool              `json:"ever_wrong"`
-	HintUsed     int               `json:"hint_used"`
-	Stay         bool              `json:"stay"`
-	WrongSettled bool              `json:"wrong_settled"`
-	Requeued     bool              `json:"requeued"`
-	Selected     []string          `json:"selected"`
-	Verdicts     []practiceVerdict `json:"verdicts"`
-	Eliminated   []string          `json:"eliminated_option_ids,omitempty"`
+	Passed        bool              `json:"passed"`
+	Revealed      bool              `json:"revealed"`
+	EverWrong     bool              `json:"ever_wrong"`
+	HintUsed      int               `json:"hint_used"`
+	Stay          bool              `json:"stay"`
+	WrongSettled  bool              `json:"wrong_settled"`
+	Requeued      bool              `json:"requeued"`
+	CountedForDay bool              `json:"counted_for_day,omitempty"`
+	Selected      []string          `json:"selected"`
+	Verdicts      []practiceVerdict `json:"verdicts"`
+	Eliminated    []string          `json:"eliminated_option_ids,omitempty"`
 }
 
 type practiceSession struct {

@@ -156,7 +156,7 @@ private data class AnsweredPracticeRow(
     val answerText: String,
 )
 
-private enum class PracticePhase { Loading, Failed, Question, Result, Solution }
+private enum class PracticePhase { Loading, Failed, Question, Result, Solution, MonsterEgg }
 
 @Composable
 // t599u：开局请求在知识包页完成，成功后把已拿到的 session 传进来，这里不再 POST 开局，直接进答题。
@@ -224,6 +224,8 @@ internal fun PracticeFlow(
     var focusOpen by remember { mutableStateOf(false) }
     var hintShopOpen by remember { mutableStateOf(false) }
     var rewardSpec by remember { mutableStateOf<PublicRewardCardSpec?>(null) }
+    var sessionEggDropped by remember { mutableStateOf(false) }
+    var eggRemaining by remember { mutableIntStateOf(10) }
     var rewardOpen by remember { mutableStateOf(false) }
     var progressAnswered by remember { mutableIntStateOf(opened.answered_count.toInt()) }
     var pendingAfterReward by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -587,23 +589,29 @@ internal fun PracticeFlow(
                                         PracticeSound.vibrateWrong(context)
                                     }
                                 }
-                                val combo = if (answer.correct) answer.combo.toInt() else 0
-                                if (PublicRewardCardFactory.comboBreakpoint(combo)) PracticeSound.play(context, "combo")
-                                val yellowDropped = rewards.yellowDropped || (answer.yellow_heart_count ?: 0L).toInt() > prevYellow
                                 val eggDropped = rewards.eggDropped
-                                val spec = PublicRewardCardFactory.fromPracticeSignals(
-                                    combo = combo,
-                                    yellowDropped = yellowDropped,
-                                    checkIn = rewards.checkIn,
-                                    eggDropped = eggDropped,
-                                    xpDelta = lastXpDelta,
-                                    coinsDelta = lastCoinsDelta,
-                                    streakDayCount = lastStreakDayCount,
-                                )
-                                if (spec != null) {
-                                    rewardSpec = spec
-                                    rewardOpen = true
-                                    motion = null
+                                if (eggDropped) {
+                                    sessionEggDropped = true
+                                    eggRemaining = 10
+                                }
+                                if (answer.correct) {
+                                    val combo = answer.combo.toInt()
+                                    if (PublicRewardCardFactory.comboBreakpoint(combo)) PracticeSound.play(context, "combo")
+                                    val yellowDropped = rewards.yellowDropped || (answer.yellow_heart_count ?: 0L).toInt() > prevYellow
+                                    val spec = PublicRewardCardFactory.fromPracticeSignals(
+                                        combo = combo,
+                                        yellowDropped = yellowDropped,
+                                        checkIn = rewards.checkIn,
+                                        eggDropped = eggDropped,
+                                        xpDelta = lastXpDelta,
+                                        coinsDelta = lastCoinsDelta,
+                                        streakDayCount = lastStreakDayCount,
+                                    )
+                                    if (spec != null) {
+                                        rewardSpec = spec
+                                        rewardOpen = true
+                                        motion = null
+                                    }
                                 }
                                 focusOpen = answer.session_status == "focus_exhausted"
                                 fun goNextOrResult() {
@@ -870,6 +878,12 @@ internal fun PracticeFlow(
                     )
                 }
             }
+            PracticePhase.MonsterEgg -> MonsterEggPage(
+                remainingQuestions = eggRemaining,
+                holdingEgg = true,
+                onClose = onLeave,
+                onContinue = onLeave,
+            )
             PracticePhase.Result -> ResultPage(
                 result = result,
                 sessionXpEarned = sessionXpEarned,
@@ -879,7 +893,9 @@ internal fun PracticeFlow(
                 accessToken = accessToken,
                 reduceMotion = reduceMotion,
                 icons = icons,
-                onLeave = onLeave,
+                onLeave = {
+                    if (sessionEggDropped) phase = PracticePhase.MonsterEgg else onLeave()
+                },
                 onPendingMode = { TopToastCenter.show("即将开放", TopToastKind.Warning) },
                 onStartSuccessCelebration = { celebrateIfPassed(result) },
                 onExplain = { row ->

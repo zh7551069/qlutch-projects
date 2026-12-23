@@ -149,6 +149,8 @@ type Store interface {
 	FindPromptBody(ctx context.Context, kind, key string) (string, bool, error)
 	FindPromptTemplate(ctx context.Context, kind, key string) (promptTemplate, bool, error)
 	GetPromptTemplate(ctx context.Context, id string) (promptTemplate, bool, error)
+	GetPracticeRewardSetting(ctx context.Context, key string) ([]byte, bool, error)
+	UpsertPracticeRewardSetting(ctx context.Context, key string, value []byte) error
 	NextPromptVersionNo(ctx context.Context, templateID string) (int, error)
 	InsertPromptVersion(ctx context.Context, ver promptTemplateVersion) error
 	ListPromptVersions(ctx context.Context, templateID string) ([]promptTemplateVersion, error)

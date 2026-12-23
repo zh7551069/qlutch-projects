@@ -481,7 +481,7 @@ private struct AnsweredPracticeRow: Identifiable {
     let answerText: String
 }
 
-private enum PracticePhase { case loading, failed, question, result, solution }
+private enum PracticePhase { case loading, failed, question, result, solution, monsterEgg }
 
 struct PracticeFlow: View {
     let accessToken: String
@@ -597,6 +597,8 @@ struct PracticeFlow: View {
     @State private var hintShopOpen = false
     @State private var rewardOpen = false
     @State private var rewardSpec: PublicRewardCardSpec? = nil
+    @State private var sessionEggDropped = false
+    @State private var eggRemaining = 10
     @State private var progressAnswered = 0
     @State private var pendingAfterReward: (() -> Void)? = nil
     @State private var cardFlipDir = 0
@@ -652,6 +654,7 @@ struct PracticeFlow: View {
                 case .failed: failedPage
                 case .question: questionPage(scale: scale)
                 case .result: resultPage(scale: scale)
+                case .monsterEgg: MonsterEggPage(remainingQuestions: eggRemaining, holdingEgg: true, onClose: onLeave, onContinue: onLeave)
                 case .solution: solutionPage(scale: scale)
                 }
                 if focusOpen { focusSheet }
@@ -1219,7 +1222,9 @@ struct PracticeFlow: View {
                 ActionButton(type: .Secondary, label: "用这套卡组挑战好友", scale: scale, iconSize: 22, heightPx: 50, action: { TopToastCenter.shared.showCapsule("即将开放") }) {
                     if let img = icons.modeChallenge { Image(uiImage: img).resizable().scaledToFit() }
                 }
-                ActionButton(type: .Primary, label: PracticeRules.continueTitle, scale: scale, heightPx: 50, action: onLeave)
+                ActionButton(type: .Primary, label: PracticeRules.continueTitle, scale: scale, heightPx: 50, action: {
+                    if sessionEggDropped { phase = .monsterEgg } else { onLeave() }
+                })
             }
             .padding(.horizontal, 24 * scale)
             .padding(.top, 24 * scale)
@@ -1228,7 +1233,7 @@ struct PracticeFlow: View {
             .background(LinearGradient(colors: [page.opacity(0), page, page], startPoint: .top, endPoint: .bottom))
             VStack {
                 HStack {
-                    Button(action: onLeave) {
+                    Button(action: { if sessionEggDropped { phase = .monsterEgg } else { onLeave() } }) {
                         Text("×").font(qlutchFont("NotoSansSC-SemiBold", 22 * scale))
                             .frame(width: 36 * scale, height: 36 * scale)
                             .background(.white, in: Circle())
@@ -1857,6 +1862,10 @@ struct PracticeFlow: View {
                     PracticeSound.play("wrong")
                     await PracticeSound.vibrateWrong()
                 }
+            }
+            if rewards.eggDropped {
+                sessionEggDropped = true
+                eggRemaining = 10
             }
             if answer.correct {
                 let combo = Int(answer.combo)

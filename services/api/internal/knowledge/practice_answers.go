@@ -287,13 +287,17 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 	if wallet.FirstAnswerDay == "" {
 		wallet.FirstAnswerDay = day
 	}
-	// 连胜按当日答过题量（含答错）。达到 basic（2 题）才记连胜一天。
-	// Count each card at most once toward streak/egg: first correct, or first wrong settle this call.
-	answeredForStreak := correctEvent
-	if !correctEvent && stay && requeued {
-		answeredForStreak = true
+	// 同一题只计一次当天连胜题量与今日蛋进度：首次答对、首次答错结算、或首次点「答案」。
+	answeredForDay := false
+	if !rt.CountedForDay {
+		if correctEvent {
+			answeredForDay = true
+		} else if stay && requeued {
+			answeredForDay = true
+		}
 	}
-	if answeredForStreak {
+	if answeredForDay {
+		rt.CountedForDay = true
 		if noteQuestionForStreak(wallet, day) {
 			session.CheckIn = true
 			checkInJustNow = true
@@ -353,14 +357,17 @@ func (s *Service) handleReveal(ctx context.Context, account identity.AccountSnap
 	if wallet.FirstAnswerDay == "" {
 		wallet.FirstAnswerDay = day
 	}
-	// 点「答案」按已确认口径计入当天连胜题量与今日蛋进度。
-	if noteQuestionForStreak(wallet, day) {
-		session.CheckIn = true
-		checkInJustNow = true
-	}
-	eggDropped = noteAnsweredForCatch(wallet, day, session.ID)
-	if !eggDropped {
-		noteHatchProgress(wallet, session.ID)
+	// 点「答案」计入当天连胜题量与今日蛋进度；若本卡已因答错计过则不再加。
+	if !rt.CountedForDay {
+		rt.CountedForDay = true
+		if noteQuestionForStreak(wallet, day) {
+			session.CheckIn = true
+			checkInJustNow = true
+		}
+		eggDropped = noteAnsweredForCatch(wallet, day, session.ID)
+		if !eggDropped {
+			noteHatchProgress(wallet, session.ID)
+		}
 	}
 	s.syncSessionEconomy(session, wallet)
 	view := s.answerViewV2(account, session, wallet, card, "reveal", false, false, true, false, true, 0, 0, false, false, checkInJustNow, eggDropped, rt, nil)

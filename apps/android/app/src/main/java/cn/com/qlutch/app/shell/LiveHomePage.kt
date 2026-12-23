@@ -1,5 +1,8 @@
 package cn.com.qlutch.app.shell
 
+import cn.com.qlutch.app.home.MonsterEggPage
+import cn.com.qlutch.app.home.PracticeRemote
+import cn.com.qlutch.app.home.PracticeResult
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.background
@@ -67,6 +70,9 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
     val cachedAccount = remember(accessToken) { ShellCache.accountFor(accessToken) }
     var coins by remember { mutableStateOf(cachedAccount?.coins) }
     var streak by remember { mutableStateOf(0) }
+    var showMonsterEgg by remember { mutableStateOf(false) }
+    var eggRemaining by remember { mutableIntStateOf(10) }
+    var eggHolding by remember { mutableStateOf(false) }
     var opponent by remember { mutableStateOf(Opponent.Zhou) }
     var span by remember { mutableStateOf(BoardSpan.Week) }
     val momentLiked = remember { mutableStateListOf(false, false, false, false) }
@@ -98,7 +104,27 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = dock + 24.dp),
         ) {
-            ChipRow(coins, streak) { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
+            ChipRow(coins, streak, onEgg = {
+                Thread {
+                    when (val w = PracticeRemote.wallet(accessToken)) {
+                        is PracticeResult.Ready<*> -> {
+                            val wallet = w.value as PracticeRemote.EconomyWallet
+                            val holding = wallet.catchEggState == "holding"
+                            val remain = (wallet.catchEggNeed - wallet.catchEggProgress).coerceAtLeast(0)
+                            Handler(Looper.getMainLooper()).post {
+                                eggHolding = holding
+                                eggRemaining = remain
+                                showMonsterEgg = true
+                            }
+                        }
+                        else -> Handler(Looper.getMainLooper()).post {
+                            eggHolding = false
+                            eggRemaining = 10
+                            showMonsterEgg = true
+                        }
+                    }
+                }.start()
+            }) { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
             MainCard(opponent, { opponent = LiveHomeRules.nextOpponent(opponent) }) { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
             OnlineChallenge { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
             RecommendBlock { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
@@ -121,12 +147,40 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
                 .statusBarsPadding()
                 .padding(bottom = 10.dp),
         ) {
-            ChipRow(coins, streak) { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
+            ChipRow(coins, streak, onEgg = {
+                Thread {
+                    when (val w = PracticeRemote.wallet(accessToken)) {
+                        is PracticeResult.Ready<*> -> {
+                            val wallet = w.value as PracticeRemote.EconomyWallet
+                            val holding = wallet.catchEggState == "holding"
+                            val remain = (wallet.catchEggNeed - wallet.catchEggProgress).coerceAtLeast(0)
+                            Handler(Looper.getMainLooper()).post {
+                                eggHolding = holding
+                                eggRemaining = remain
+                                showMonsterEgg = true
+                            }
+                        }
+                        else -> Handler(Looper.getMainLooper()).post {
+                            eggHolding = false
+                            eggRemaining = 10
+                            showMonsterEgg = true
+                        }
+                    }
+                }.start()
+            }) { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pending) }
         }
         if (!loaded) {
             LiveHomeSkeleton(bottomInset)
         }
         // 表情弹框挂在页面根部：全局固定底部的浮动弹层，不随滚动内容排布。
+        if (showMonsterEgg) {
+            MonsterEggPage(
+                remainingQuestions = eggRemaining,
+                holdingEgg = eggHolding,
+                onClose = { showMonsterEgg = false },
+                onContinue = { showMonsterEgg = false },
+            )
+        }
         if (reactionSheetFor >= 0) {
             MomentReactionSheet(
                 reactions = LiveHomeRules.reactionOptions,
@@ -142,13 +196,13 @@ internal fun LiveHomePage(accessToken: String, bottomInset: Dp, onAuthExpired: (
 }
 
 @Composable
-private fun ChipRow(coins: Long?, streak: Int, onLive: () -> Unit) {
+private fun ChipRow(coins: Long?, streak: Int, onEgg: () -> Unit, onLive: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, alignment = Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ResourceChip(ResourceChipKind.Egg, LiveHomeRules.eggText(), onClick = { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pendingDev) })
+        ResourceChip(ResourceChipKind.Egg, LiveHomeRules.eggText(), onClick = onEgg)
         ResourceChip(ResourceChipKind.Coins, LiveHomeRules.coinsText(coins), onClick = { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pendingDev) })
         ResourceChip(
             if (streak > 0) ResourceChipKind.Streak else ResourceChipKind.StreakZero,

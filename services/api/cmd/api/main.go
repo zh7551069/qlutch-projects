@@ -68,6 +68,7 @@ func run(log *slog.Logger) error {
 		return errors.New("knowledge store unavailable")
 	}
 	knowledge.InstallPromptLookups(knowledgeStore)
+	knowledge.LoadPracticeRewardConfigFromStore(context.Background(), knowledgeStore)
 	engageStore, err := engage.OpenPostgres(migCtx, pool, "")
 	migCancel()
 	if err != nil {

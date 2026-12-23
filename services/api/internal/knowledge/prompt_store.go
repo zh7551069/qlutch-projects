@@ -316,3 +316,28 @@ func (m *memoryStore) SyncPromptNaturalTitles(_ context.Context) error {
 func newPromptVersionID(templateID string, versionNo int) string {
 	return fmt.Sprintf("%s-v%d", templateID, versionNo)
 }
+
+func (m *memoryStore) GetPracticeRewardSetting(_ context.Context, key string) ([]byte, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.rewardSettings == nil {
+		return nil, false, nil
+	}
+	v, ok := m.rewardSettings[key]
+	if !ok {
+		return nil, false, nil
+	}
+	out := append([]byte(nil), v...)
+	return out, true, nil
+}
+
+func (m *memoryStore) UpsertPracticeRewardSetting(_ context.Context, key string, value []byte) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.rewardSettings == nil {
+		m.rewardSettings = map[string][]byte{}
+	}
+	m.rewardSettings[key] = append([]byte(nil), value...)
+	return nil
+}
+
