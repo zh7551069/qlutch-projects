@@ -14,26 +14,57 @@ type promptStore interface {
 	ListPromptTemplates(ctx context.Context) ([]promptTemplate, error)
 	UpsertPromptTemplate(ctx context.Context, item promptTemplate) error
 	FindPromptBody(ctx context.Context, kind, key string) (string, bool, error)
+	FindPromptTemplate(ctx context.Context, kind, key string) (promptTemplate, bool, error)
+	GetPromptTemplate(ctx context.Context, id string) (promptTemplate, bool, error)
+	NextPromptVersionNo(ctx context.Context, templateID string) (int, error)
+	InsertPromptVersion(ctx context.Context, ver promptTemplateVersion) error
+	ListPromptVersions(ctx context.Context, templateID string) ([]promptTemplateVersion, error)
+	GetPromptVersion(ctx context.Context, templateID string, versionNo int) (promptTemplateVersion, bool, error)
+	SyncPromptNaturalTitles(ctx context.Context) error
+}
+
+type promptTemplateDTO struct {
+	ID               string    `json:"id"`
+	Kind             string    `json:"kind"`
+	Key              string    `json:"key"`
+	Title            string    `json:"title"`
+	Body             string    `json:"body"`
+	BodySource       string    `json:"bodySource"`
+	UsageStatus      string    `json:"usageStatus"`
+	CurrentVersionNo int       `json:"currentVersionNo"`
+	UpdatedAt        time.Time `json:"updatedAt"`
 }
 
 // InstallPromptLookups wires A35 prompt_templates into airuntime scene/learning lookups.
+// Legacy rows still go through EffectiveS0x so old seeds keep today's defaults.
+// Managed rows (saved in admin) are returned as-is and are never silently replaced.
 func InstallPromptLookups(store promptStore) {
 	if store == nil {
 		return
 	}
 	airuntime.SetGlobalPromptLookup(func(scene string) (string, bool) {
-		body, ok, err := store.FindPromptBody(context.Background(), "scene", scene)
-		if err != nil || !ok {
+		item, ok, err := store.FindPromptTemplate(context.Background(), "scene", scene)
+		if err != nil || !ok || strings.TrimSpace(item.Body) == "" {
 			return "", false
 		}
-		return body, true
+		if item.BodySource == bodySourceManaged {
+			return item.Body, true
+		}
+		switch scene {
+		case airuntime.SceneS01:
+			return airuntime.EffectiveS01Prompt(item.Body), true
+		case airuntime.SceneS02:
+			return airuntime.EffectiveS02Prompt(item.Body), true
+		default:
+			return item.Body, true
+		}
 	})
 	airuntime.SetLearningPromptLookup(func(mode string) (string, bool) {
-		body, ok, err := store.FindPromptBody(context.Background(), "learning_mode", mode)
-		if err != nil || !ok {
+		item, ok, err := store.FindPromptTemplate(context.Background(), "learning_mode", mode)
+		if err != nil || !ok || strings.TrimSpace(item.Body) == "" {
 			return "", false
 		}
-		return body, true
+		return item.Body, true
 	})
 }
 
@@ -47,19 +78,20 @@ func SeedDefaultPromptTemplates(ctx context.Context, store promptStore) error {
 		return err
 	}
 	if len(rows) > 0 {
+		_ = store.SyncPromptNaturalTitles(ctx)
 		return nil
 	}
 	now := time.Now().UTC()
 	defaults := []promptTemplate{
-		{ID: "scene-S01", Kind: "scene", Key: "S01", Title: "S01 场景模板", Body: airuntime.DefaultS01Prompt, UpdatedAt: now},
-		{ID: "scene-S02", Kind: "scene", Key: "S02", Title: "S02 场景模板", Body: airuntime.DefaultS02Prompt, UpdatedAt: now},
-		{ID: "scene-S03", Kind: "scene", Key: "S03", Title: "S03 场景模板", Body: "模板 S03。按场景需要填写提示词。", UpdatedAt: now},
-		{ID: "scene-S04", Kind: "scene", Key: "S04", Title: "S04 场景模板", Body: "模板 S04。按场景需要填写提示词。", UpdatedAt: now},
-		{ID: "scene-S05", Kind: "scene", Key: "S05", Title: "S05 场景模板", Body: "模板 S05。按场景需要填写提示词。", UpdatedAt: now},
-		{ID: "scene-S06", Kind: "scene", Key: "S06", Title: "S06 场景模板", Body: "模板 S06。按场景需要填写提示词。", UpdatedAt: now},
-		{ID: "learn-memory", Kind: "learning_mode", Key: "memory", Title: "记忆模式", Body: "记忆模式专用提示词：在地图与题卡生成时强调可背诵与回忆，保持输出结构化。", UpdatedAt: now},
-		{ID: "learn-notes", Kind: "learning_mode", Key: "notes", Title: "笔记", Body: "笔记专用提示词：在地图与题卡生成时强调整理与摘要，保持输出结构化。", UpdatedAt: now},
-		{ID: "learn-step_by_step", Kind: "learning_mode", Key: "step_by_step", Title: "逐步讲解", Body: "逐步讲解专用提示词：在地图与题卡生成时强调分步推导，保持输出结构化。", UpdatedAt: now},
+		{ID: "scene-S01", Kind: "scene", Key: "S01", Title: DesiredSeedTitle("scene", "S01"), Body: airuntime.DefaultS01Prompt, BodySource: bodySourceLegacy, UpdatedAt: now},
+		{ID: "scene-S02", Kind: "scene", Key: "S02", Title: DesiredSeedTitle("scene", "S02"), Body: airuntime.DefaultS02Prompt, BodySource: bodySourceLegacy, UpdatedAt: now},
+		{ID: "scene-S03", Kind: "scene", Key: "S03", Title: DesiredSeedTitle("scene", "S03"), Body: "模板 S03。按场景需要填写提示词。", BodySource: bodySourceLegacy, UpdatedAt: now},
+		{ID: "scene-S04", Kind: "scene", Key: "S04", Title: DesiredSeedTitle("scene", "S04"), Body: "模板 S04。按场景需要填写提示词。", BodySource: bodySourceLegacy, UpdatedAt: now},
+		{ID: "scene-S05", Kind: "scene", Key: "S05", Title: DesiredSeedTitle("scene", "S05"), Body: "模板 S05。按场景需要填写提示词。", BodySource: bodySourceLegacy, UpdatedAt: now},
+		{ID: "scene-S06", Kind: "scene", Key: "S06", Title: DesiredSeedTitle("scene", "S06"), Body: "模板 S06。按场景需要填写提示词。", BodySource: bodySourceLegacy, UpdatedAt: now},
+		{ID: "learn-memory", Kind: "learning_mode", Key: "memory", Title: DesiredSeedTitle("learning_mode", "memory"), Body: "记忆模式专用提示词：在地图与题卡生成时强调可背诵与回忆，保持输出结构化。", BodySource: bodySourceLegacy, UpdatedAt: now},
+		{ID: "learn-notes", Kind: "learning_mode", Key: "notes", Title: DesiredSeedTitle("learning_mode", "notes"), Body: "笔记专用提示词：在地图与题卡生成时强调整理与摘要，保持输出结构化。", BodySource: bodySourceLegacy, UpdatedAt: now},
+		{ID: "learn-step_by_step", Kind: "learning_mode", Key: "step_by_step", Title: DesiredSeedTitle("learning_mode", "step_by_step"), Body: "逐步讲解专用提示词：在地图与题卡生成时强调分步推导，保持输出结构化。", BodySource: bodySourceLegacy, UpdatedAt: now},
 	}
 	for _, item := range defaults {
 		if err := store.UpsertPromptTemplate(ctx, item); err != nil {
@@ -69,7 +101,86 @@ func SeedDefaultPromptTemplates(ctx context.Context, store promptStore) error {
 	return nil
 }
 
-// MountPromptAdmin registers A35 prompt template read/write routes.
+func effectiveAdminBody(item promptTemplate) string {
+	if item.BodySource == bodySourceManaged {
+		return item.Body
+	}
+	switch item.Key {
+	case "S01":
+		return airuntime.EffectiveS01Prompt(item.Body)
+	case "S02":
+		return airuntime.EffectiveS02Prompt(item.Body)
+	default:
+		return item.Body
+	}
+}
+
+func toPromptDTO(ctx context.Context, store promptStore, item promptTemplate) promptTemplateDTO {
+	title := NaturalDisplayTitle(item.Kind, item.Key, item.Title)
+	versionNo := 0
+	if vers, err := store.ListPromptVersions(ctx, item.ID); err == nil && len(vers) > 0 {
+		versionNo = vers[0].VersionNo
+	}
+	return promptTemplateDTO{
+		ID:               item.ID,
+		Kind:             item.Kind,
+		Key:              item.Key,
+		Title:            title,
+		Body:             effectiveAdminBody(item),
+		BodySource:       item.BodySource,
+		UsageStatus:      PromptUsageStatus(item.Kind, item.Key),
+		CurrentVersionNo: versionNo,
+		UpdatedAt:        item.UpdatedAt,
+	}
+}
+
+func saveManagedPrompt(ctx context.Context, store promptStore, id, title, body, source string, rolledBackFrom *int) (promptTemplateDTO, error) {
+	existing, ok, err := store.GetPromptTemplate(ctx, id)
+	if err != nil {
+		return promptTemplateDTO{}, err
+	}
+	if !ok {
+		return promptTemplateDTO{}, errNotFound
+	}
+	if strings.TrimSpace(title) == "" {
+		title = NaturalDisplayTitle(existing.Kind, existing.Key, existing.Title)
+	}
+	if strings.TrimSpace(body) == "" {
+		return promptTemplateDTO{}, errNotFound
+	}
+	next, err := store.NextPromptVersionNo(ctx, id)
+	if err != nil {
+		return promptTemplateDTO{}, err
+	}
+	item := promptTemplate{
+		ID:         id,
+		Kind:       existing.Kind,
+		Key:        existing.Key,
+		Title:      title,
+		Body:       body,
+		BodySource: bodySourceManaged,
+		UpdatedAt:  time.Now().UTC(),
+	}
+	if err := store.UpsertPromptTemplate(ctx, item); err != nil {
+		return promptTemplateDTO{}, err
+	}
+	ver := promptTemplateVersion{
+		VersionID:               newPromptVersionID(id, next),
+		TemplateID:              id,
+		VersionNo:               next,
+		Title:                   title,
+		Body:                    body,
+		Source:                  source,
+		RolledBackFromVersionNo: rolledBackFrom,
+	}
+	if err := store.InsertPromptVersion(ctx, ver); err != nil {
+		return promptTemplateDTO{}, err
+	}
+	return toPromptDTO(ctx, store, item), nil
+}
+
+// MountPromptAdmin registers A35 prompt template read/write/version routes.
+// Note: these routes currently have no auth middleware (same as before this change).
 func MountPromptAdmin(mux *http.ServeMux, store promptStore) {
 	if mux == nil || store == nil {
 		return
@@ -80,7 +191,11 @@ func MountPromptAdmin(mux *http.ServeMux, store promptStore) {
 			writeJSON(w, http.StatusInternalServerError, []byte(`{"error":{"code":"INTERNAL"}}`))
 			return
 		}
-		raw, _ := json.Marshal(map[string]any{"items": items})
+		out := make([]promptTemplateDTO, 0, len(items))
+		for _, item := range items {
+			out = append(out, toPromptDTO(r.Context(), store, item))
+		}
+		raw, _ := json.Marshal(map[string]any{"items": out})
 		writeJSON(w, http.StatusOK, raw)
 	})
 	mux.HandleFunc("PUT /v1/admin/prompt-templates/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -89,24 +204,79 @@ func MountPromptAdmin(mux *http.ServeMux, store promptStore) {
 			writeJSON(w, http.StatusNotFound, []byte(`{"error":{"code":"NOT_FOUND"}}`))
 			return
 		}
-		var body promptTemplate
+		var body struct {
+			Title string `json:"title"`
+			Body  string `json:"body"`
+			Kind  string `json:"kind"`
+			Key   string `json:"key"`
+		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			writeJSON(w, http.StatusBadRequest, []byte(`{"error":{"code":"VALIDATION"}}`))
 			return
 		}
-		body.ID = id
-		if body.Kind == "" || body.Key == "" || body.Body == "" {
-			writeJSON(w, http.StatusBadRequest, []byte(`{"error":{"code":"VALIDATION"}}`))
-			return
-		}
-		if body.Title == "" {
-			body.Title = body.Key
-		}
-		if err := store.UpsertPromptTemplate(r.Context(), body); err != nil {
+		dto, err := saveManagedPrompt(r.Context(), store, id, body.Title, body.Body, "save", nil)
+		if err != nil {
+			if err == errNotFound {
+				writeJSON(w, http.StatusNotFound, []byte(`{"error":{"code":"NOT_FOUND"}}`))
+				return
+			}
 			writeJSON(w, http.StatusInternalServerError, []byte(`{"error":{"code":"INTERNAL"}}`))
 			return
 		}
-		raw, _ := json.Marshal(body)
+		raw, _ := json.Marshal(dto)
+		writeJSON(w, http.StatusOK, raw)
+	})
+	mux.HandleFunc("GET /v1/admin/prompt-templates/{id}/versions", func(w http.ResponseWriter, r *http.Request) {
+		id := strings.TrimSpace(r.PathValue("id"))
+		if id == "" {
+			writeJSON(w, http.StatusNotFound, []byte(`{"error":{"code":"NOT_FOUND"}}`))
+			return
+		}
+		if _, ok, err := store.GetPromptTemplate(r.Context(), id); err != nil || !ok {
+			writeJSON(w, http.StatusNotFound, []byte(`{"error":{"code":"NOT_FOUND"}}`))
+			return
+		}
+		vers, err := store.ListPromptVersions(r.Context(), id)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, []byte(`{"error":{"code":"INTERNAL"}}`))
+			return
+		}
+		raw, _ := json.Marshal(map[string]any{"items": vers})
+		writeJSON(w, http.StatusOK, raw)
+	})
+	mux.HandleFunc("POST /v1/admin/prompt-templates/{id}/rollback", func(w http.ResponseWriter, r *http.Request) {
+		id := strings.TrimSpace(r.PathValue("id"))
+		if id == "" {
+			writeJSON(w, http.StatusNotFound, []byte(`{"error":{"code":"NOT_FOUND"}}`))
+			return
+		}
+		var body struct {
+			VersionNo int `json:"versionNo"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.VersionNo <= 0 {
+			writeJSON(w, http.StatusBadRequest, []byte(`{"error":{"code":"VALIDATION"}}`))
+			return
+		}
+		ver, ok, err := store.GetPromptVersion(r.Context(), id, body.VersionNo)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, []byte(`{"error":{"code":"INTERNAL"}}`))
+			return
+		}
+		if !ok {
+			writeJSON(w, http.StatusNotFound, []byte(`{"error":{"code":"NOT_FOUND"}}`))
+			return
+		}
+		from := ver.VersionNo
+		dto, err := saveManagedPrompt(r.Context(), store, id, ver.Title, ver.Body, "rollback", &from)
+		if err != nil {
+			if err == errNotFound {
+				writeJSON(w, http.StatusNotFound, []byte(`{"error":{"code":"NOT_FOUND"}}`))
+				return
+			}
+			writeJSON(w, http.StatusInternalServerError, []byte(`{"error":{"code":"INTERNAL"}}`))
+			return
+		}
+		raw, _ := json.Marshal(dto)
 		writeJSON(w, http.StatusOK, raw)
 	})
 }

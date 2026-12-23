@@ -317,3 +317,24 @@ CREATE TABLE IF NOT EXISTS prompt_templates (
     CHECK (char_length(template_key) > 0),
     CHECK (char_length(body) > 0)
 );
+
+ALTER TABLE prompt_templates ADD COLUMN IF NOT EXISTS body_source TEXT NOT NULL DEFAULT 'legacy';
+
+CREATE TABLE IF NOT EXISTS prompt_template_versions (
+    version_id TEXT PRIMARY KEY,
+    template_id TEXT NOT NULL,
+    version_no INT NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    source TEXT NOT NULL,
+    rolled_back_from_version_no INT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (template_id, version_no),
+    CHECK (source IN ('save', 'rollback', 'seed')),
+    CHECK (version_no > 0),
+    CHECK (char_length(body) > 0),
+    CHECK (char_length(title) > 0)
+);
+
+CREATE INDEX IF NOT EXISTS prompt_template_versions_template_id_idx
+  ON prompt_template_versions (template_id, version_no DESC);
