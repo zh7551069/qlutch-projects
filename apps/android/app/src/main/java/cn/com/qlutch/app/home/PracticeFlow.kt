@@ -590,11 +590,12 @@ internal fun PracticeFlow(
                                 val combo = if (answer.correct) answer.combo.toInt() else 0
                                 if (PublicRewardCardFactory.comboBreakpoint(combo)) PracticeSound.play(context, "combo")
                                 val yellowDropped = rewards.yellowDropped || (answer.yellow_heart_count ?: 0L).toInt() > prevYellow
-                                val comboCard = PublicRewardCardFactory.comboBreakpoint(combo)
+                                val eggDropped = rewards.eggDropped
                                 val spec = PublicRewardCardFactory.fromPracticeSignals(
                                     combo = combo,
-                                    yellowDropped = yellowDropped && !comboCard,
-                                    checkIn = rewards.checkIn && !comboCard && !yellowDropped,
+                                    yellowDropped = yellowDropped,
+                                    checkIn = rewards.checkIn,
+                                    eggDropped = eggDropped,
                                     xpDelta = lastXpDelta,
                                     coinsDelta = lastCoinsDelta,
                                     streakDayCount = lastStreakDayCount,

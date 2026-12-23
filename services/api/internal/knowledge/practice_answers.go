@@ -227,10 +227,11 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 				comboHit3 = true
 			}
 		}
-		xp := xpFirstCorrectDefault
+		cfg := practiceRewardConfig()
+		xp := cfg.XPFirstCorrect
 		source := "quiz.first_correct_xp"
 		if isRetry {
-			xp = xpRetryCorrectDefault
+			xp = cfg.XPRetryCorrect
 			source = "quiz.retry_correct_xp"
 		}
 		if rt.HintUsed == 0 {
@@ -246,7 +247,7 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 		}
 		ledgerSummaries = append(ledgerSummaries, map[string]any{"source": source, "asset": "xp", "delta": xp})
 		if !isRetry {
-			coinsDelta = coinsFirstCorrectDefault
+			coinsDelta = cfg.CoinsFirstCorrect
 			session.CoinsEarned += coinsDelta
 			if err := s.applyLedger(ctx, wallet, ledgerEntry{
 				UserID: wallet.UserID, Asset: "coins", Delta: coinsDelta, Source: "quiz.first_correct_coins",
@@ -282,18 +283,30 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 	}
 
 	checkInJustNow := false
+	eggDropped := false
 	if wallet.FirstAnswerDay == "" {
 		wallet.FirstAnswerDay = day
 	}
-	// 连胜按当日答对题量。达到 basic（2 题）才记连胜一天，不再把第一次答对当成打卡。
-	if correctEvent && noteQuestionForStreak(wallet, day) {
-		session.CheckIn = true
-		checkInJustNow = true
+	// 连胜按当日答过题量（含答错）。达到 basic（2 题）才记连胜一天。
+	// Count each card at most once toward streak/egg: first correct, or first wrong settle this call.
+	answeredForStreak := correctEvent
+	if !correctEvent && stay && requeued {
+		answeredForStreak = true
+	}
+	if answeredForStreak {
+		if noteQuestionForStreak(wallet, day) {
+			session.CheckIn = true
+			checkInJustNow = true
+		}
+		eggDropped = noteAnsweredForCatch(wallet, day, session.ID)
+		if !eggDropped {
+			noteHatchProgress(wallet, session.ID)
+		}
 	}
 
 	s.syncSessionEconomy(session, wallet)
 	completed := s.maybeCompleteSession(session)
-	view := s.answerViewV2(account, session, wallet, card, body.Action, correctEvent, cardComplete, stay, autoAdvance, requeued, xpDelta, coinsDelta, comboHit3, yellowDrop, checkInJustNow, rt, ledgerSummaries)
+	view := s.answerViewV2(account, session, wallet, card, body.Action, correctEvent, cardComplete, stay, autoAdvance, requeued, xpDelta, coinsDelta, comboHit3, yellowDrop, checkInJustNow, eggDropped, rt, ledgerSummaries)
 	result := s.marshal(http.StatusOK, view)
 	if result.Err != nil {
 		return result
@@ -317,7 +330,7 @@ func (s *Service) handleReveal(ctx context.Context, account identity.AccountSnap
 	}
 	if rt.Revealed {
 		s.syncSessionEconomy(session, wallet)
-		view := s.answerViewV2(account, session, wallet, card, "reveal", false, false, true, false, rt.Requeued, 0, 0, false, false, false, rt, nil)
+		view := s.answerViewV2(account, session, wallet, card, "reveal", false, false, true, false, rt.Requeued, 0, 0, false, false, false, false, rt, nil)
 		result := s.marshal(http.StatusOK, view)
 		return result
 	}
@@ -335,8 +348,22 @@ func (s *Service) handleReveal(ctx context.Context, account identity.AccountSnap
 		CardID: card.ID, Selected: nil, Correct: false,
 		CorrectIDs: append([]string(nil), card.CorrectIDs...), Verdicts: verdicts,
 	})
+	checkInJustNow := false
+	eggDropped := false
+	if wallet.FirstAnswerDay == "" {
+		wallet.FirstAnswerDay = day
+	}
+	// 点「答案」按已确认口径计入当天连胜题量与今日蛋进度。
+	if noteQuestionForStreak(wallet, day) {
+		session.CheckIn = true
+		checkInJustNow = true
+	}
+	eggDropped = noteAnsweredForCatch(wallet, day, session.ID)
+	if !eggDropped {
+		noteHatchProgress(wallet, session.ID)
+	}
 	s.syncSessionEconomy(session, wallet)
-	view := s.answerViewV2(account, session, wallet, card, "reveal", false, false, true, false, true, 0, 0, false, false, false, rt, nil)
+	view := s.answerViewV2(account, session, wallet, card, "reveal", false, false, true, false, true, 0, 0, false, false, checkInJustNow, eggDropped, rt, nil)
 	result := s.marshal(http.StatusOK, view)
 	if result.Err != nil {
 		return result
@@ -357,7 +384,7 @@ func (s *Service) handleAdvance(ctx context.Context, account identity.AccountSna
 	session.requeueCurrent(card.ID)
 	s.syncSessionEconomy(session, wallet)
 	completed := s.maybeCompleteSession(session)
-	view := s.answerViewV2(account, session, wallet, card, "advance", false, false, false, true, true, 0, 0, false, false, false, rt, nil)
+	view := s.answerViewV2(account, session, wallet, card, "advance", false, false, false, true, true, 0, 0, false, false, false, false, rt, nil)
 	if completed {
 		resultBody := s.resultViewV2(account, session, wallet)
 		view["result"] = resultBody
@@ -443,7 +470,12 @@ func (s *Service) markBlueContinuationOrExhaust(session *practiceSession, wallet
 }
 
 func (s *Service) maybeDropYellow(session *practiceSession, wallet *economyWallet) bool {
-	if session.YellowDropped >= yellowHeartMaxDefault || session.YellowHearts >= yellowHeartMaxDefault {
+	cfg := practiceRewardConfig()
+	if session.YellowDropped >= cfg.YellowHeartMax || session.YellowHearts >= cfg.YellowHeartMax {
+		return false
+	}
+	// 免费用户：订阅 entitlement（AD-5）落地前，现网账号均按免费处理。
+	if !accountIsFreeForYellow() {
 		return false
 	}
 	if wallet.BlueHearts > 0 {
@@ -452,13 +484,29 @@ func (s *Service) maybeDropYellow(session *practiceSession, wallet *economyWalle
 	if session.Focus < 1 || session.Focus > 5 {
 		return false
 	}
-	// deterministic drop using formula 1/(focus+1) approximated by focus==1 always, else every (focus+1)th correct
-	if session.ProgressNum%(session.Focus+1) != 0 {
+	// p = 1/(focus+1); deterministic hash so the same card+session is stable in tests.
+	mod := session.Focus + 1
+	bucket := int(fnv32(session.ID+":"+itoa(session.ProgressNum)) % uint32(mod))
+	if bucket != 0 {
 		return false
 	}
 	session.YellowHearts++
 	session.YellowDropped++
 	return true
+}
+
+func accountIsFreeForYellow() bool {
+	// Until subscription entitlement exists, every learner is free for yellow drops.
+	return true
+}
+
+func fnv32(s string) uint32 {
+	var h uint32 = 2166136261
+	for i := 0; i < len(s); i++ {
+		h ^= uint32(s[i])
+		h *= 16777619
+	}
+	return h
 }
 
 func (s *Service) maybeCompleteSession(session *practiceSession) bool {
@@ -497,7 +545,7 @@ func (s *Service) persistAnswer(ctx context.Context, session *practiceSession, w
 	return s.commitEconomy(ctx, wallet, session, day, practiceDailyLimit, practiceQuota{}, nil, session.Crystal, nil)
 }
 
-func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practiceSession, wallet *economyWallet, card practiceCard, action string, correct, cardComplete, stay, autoAdvance, requeued bool, xpDelta, coinsDelta int, comboHit3, yellowDrop, checkInJustNow bool, rt *cardRuntime, ledgers []map[string]any) map[string]any {
+func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practiceSession, wallet *economyWallet, card practiceCard, action string, correct, cardComplete, stay, autoAdvance, requeued bool, xpDelta, coinsDelta int, comboHit3, yellowDrop, checkInJustNow, eggDropped bool, rt *cardRuntime, ledgers []map[string]any) map[string]any {
 	hintLeft := hintDailyCapDefault
 	if quota, qerr := s.store.PracticeQuota(context.Background(), account.UserID, s.practiceDay()); qerr == nil {
 		hintLeft = hintRemaining(quota.Hint)
@@ -556,9 +604,10 @@ func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practi
 			"check_in":       checkInJustNow,
 			"yellow_dropped": yellowDrop,
 			"combo_hit_3":    comboHit3,
+			"egg_dropped":    eggDropped,
 		},
 	}
-	if checkInJustNow || comboTierHit(session.Combo) {
+	if checkInJustNow || comboTierHit(session.Combo) || eggDropped {
 		out["streak_day_count"] = streakDayCountForAnswerResponse(wallet, s.practiceDay())
 	}
 	if ledgers != nil {
@@ -590,40 +639,3 @@ func itoa(v int) string {
 	return strconv.Itoa(v)
 }
 
-// comboTierHit is true on the answer that first reaches a ladder step.
-func comboTierHit(combo int) bool {
-	switch combo {
-	case 3, 5, 10, 15, 20, 25, 30, 35:
-		return true
-	default:
-		return false
-	}
-}
-
-// comboMultiplied scales XP by the research ladder. Coins are not passed through here.
-// 3→1.5x, 5→2x, 10→2.5x, 15→3x, 20→3.5x, 25→4x, 30→4.5x, 35+→5x. Half-up rounding.
-func comboMultiplied(base, combo int) int {
-	numer, denom := 1, 1
-	switch {
-	case combo >= 35:
-		numer = 5
-	case combo >= 30:
-		numer, denom = 9, 2
-	case combo >= 25:
-		numer = 4
-	case combo >= 20:
-		numer, denom = 7, 2
-	case combo >= 15:
-		numer = 3
-	case combo >= 10:
-		numer, denom = 5, 2
-	case combo >= 5:
-		numer = 2
-	case combo >= 3:
-		numer, denom = 3, 2
-	}
-	if denom == 1 {
-		return base * numer
-	}
-	return (base*numer + denom/2) / denom
-}

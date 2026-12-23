@@ -3,6 +3,7 @@ import SwiftUI
 enum PublicRewardHeaderTheme {
     case yellow
     case red
+    case plain
 }
 
 struct PublicRewardCardSpec: Equatable {
@@ -19,10 +20,10 @@ struct PublicRewardCardSpec: Equatable {
 }
 
 enum PublicRewardCardFactory {
-    /// 验收口径：2 连起显示倍率并弹连对卡；更高档沿用旧阶梯数值。
+    /// 连命中档：3/5/10/15/20/25/30/35。不再包含 2 连。
     static func comboBreakpoint(_ combo: Int) -> Bool {
         switch combo {
-        case 2, 3, 5, 10, 15, 20, 25, 30, 35: return true
+        case 3, 5, 10, 15, 20, 25, 30, 35: return true
         default: return false
         }
     }
@@ -35,60 +36,86 @@ enum PublicRewardCardFactory {
         if combo >= 15 { return "3x" }
         if combo >= 10 { return "2.5x" }
         if combo >= 5 { return "2x" }
-        if combo >= 3 { return "2x" }
-        if combo >= 2 { return "1.5x" }
+        if combo >= 3 { return "1.5x" }
         return nil
+    }
+
+    private static func comboIcon(_ combo: Int) -> String {
+        combo <= 10 ? "PracticeRun/octopus.png" : "PracticeRun/demon.png"
+    }
+
+    private static func streakIcon(_ streakDayCount: Int?) -> String {
+        (streakDayCount ?? 0) >= 2 ? "PracticeRun/whale.png" : "PracticeRun/chick.png"
+    }
+
+    private static func streakDayLabel(_ streakDayCount: Int?) -> String {
+        if let n = streakDayCount, n >= 2 { return "+\(n) 天" }
+        return "+1 天"
+    }
+
+    private static func streakHeaderTitle(_ streakDayCount: Int?) -> String {
+        (streakDayCount ?? 0) >= 2 ? "连续打卡" : "今日打卡"
     }
 
     static func fromPracticeSignals(
         combo: Int,
         yellowDropped: Bool,
         checkIn: Bool,
+        eggDropped: Bool = false,
         xpDelta: Int,
         coinsDelta: Int,
         streakDayCount: Int?
     ) -> PublicRewardCardSpec? {
-        let useWhale = !yellowDropped && (streakDayCount ?? 0) >= 2
-        let streakIcon = useWhale ? "practice/whale.png" : "practice/chick.png"
-        let dayLabel: String = {
-            if yellowDropped { return "+1 天" }
-            if let streak = streakDayCount, streak >= 2 { return "+\(streak) 天" }
-            return "+1 天"
+        let showEgg = eggDropped
+        let showCombo = !showEgg && comboBreakpoint(combo)
+        let showCheckIn = !showEgg && !showCombo && (checkIn || yellowDropped)
+        guard showEgg || showCombo || showCheckIn else { return nil }
+
+        let headerTheme: PublicRewardHeaderTheme? = {
+            if yellowDropped { return .yellow }
+            if showCombo { return .red }
+            if showEgg { return .plain }
+            return nil
         }()
-        if comboBreakpoint(combo), let multiplier = comboMultiplierLabel(combo) {
+        let multiplier = showCombo ? (comboMultiplierLabel(combo) ?? "") : ""
+
+        if showEgg {
             return PublicRewardCardSpec(
-                iconAsset: combo <= 2 ? "practice/whale.png" : "practice/dino.png",
-                dayLabel: dayLabel,
+                iconAsset: "PracticeRun/dino-egg.png",
+                dayLabel: "+1 颗",
                 xpDelta: xpDelta,
                 coinsDelta: coinsDelta,
+                showYellowChip: yellowDropped,
+                headerVisible: true,
+                headerTitle: "今日蛋",
+                headerTheme: headerTheme ?? .plain,
+                multiplierLabel: ""
+            )
+        }
+        if showCombo {
+            return PublicRewardCardSpec(
+                iconAsset: comboIcon(combo),
+                dayLabel: "",
+                xpDelta: xpDelta,
+                coinsDelta: coinsDelta,
+                showYellowChip: yellowDropped,
                 headerVisible: true,
                 headerTitle: "\(combo)连命中",
-                headerTheme: .red,
+                headerTheme: headerTheme ?? .red,
                 multiplierLabel: multiplier
             )
         }
-        if yellowDropped {
-            return PublicRewardCardSpec(
-                iconAsset: streakIcon,
-                dayLabel: dayLabel,
-                xpDelta: xpDelta,
-                coinsDelta: coinsDelta,
-                showYellowChip: true,
-                headerVisible: true,
-                headerTitle: "黄心奖励！",
-                headerTheme: .yellow
-            )
-        }
-        if checkIn {
-            return PublicRewardCardSpec(
-                iconAsset: streakIcon,
-                dayLabel: dayLabel,
-                xpDelta: xpDelta,
-                coinsDelta: coinsDelta,
-                headerVisible: false
-            )
-        }
-        return nil
+        return PublicRewardCardSpec(
+            iconAsset: streakIcon(streakDayCount),
+            dayLabel: streakDayLabel(streakDayCount),
+            xpDelta: xpDelta,
+            coinsDelta: coinsDelta,
+            showYellowChip: yellowDropped,
+            headerVisible: yellowDropped,
+            headerTitle: yellowDropped ? streakHeaderTitle(streakDayCount) : "",
+            headerTheme: headerTheme,
+            multiplierLabel: ""
+        )
     }
 }
 
@@ -102,7 +129,7 @@ struct PublicRewardCardOverlay: View {
     var body: some View {
         GeometryReader { geo in
             let scale = min(geo.size.width, 430) / 390
-            let comboHeader = spec.headerVisible && spec.headerTheme == .red && !spec.multiplierLabel.isEmpty
+            let comboHeader = spec.headerVisible && spec.headerTheme != nil && !spec.multiplierLabel.isEmpty
             ZStack {
                 if playSpray, let theme = spec.headerVisible ? spec.headerTheme : nil {
                     PublicRewardSpray(theme: theme) {
@@ -115,11 +142,15 @@ struct PublicRewardCardOverlay: View {
                     ZStack(alignment: .top) {
                         ZStack(alignment: .top) {
                             RoundedRectangle(cornerRadius: 24 * scale, style: .continuous)
-                                .fill(Color(red: 1, green: 92/255, blue: 92/255))
+                                .fill(spec.headerTheme == .yellow
+                                      ? Color(red: 254/255, green: 198/255, blue: 50/255)
+                                      : Color(red: 1, green: 92/255, blue: 92/255))
                                 .frame(width: 326 * scale, height: 180 * scale)
                             Text(spec.headerTitle)
                                 .font(qlutchFont("NotoSansSC-SemiBold", 22 * scale).weight(.bold))
-                                .foregroundStyle(Color.white)
+                                .foregroundStyle(spec.headerTheme == .yellow
+                                                 ? Color(red: 17/255, green: 24/255, blue: 39/255)
+                                                 : Color.white)
                                 .padding(.top, 14 * scale)
                         }
                         PublicRewardCardBody(
@@ -157,7 +188,11 @@ struct PublicRewardCardOverlay: View {
                     if spec.headerVisible, let theme = spec.headerTheme {
                         ZStack(alignment: .top) {
                             RoundedRectangle(cornerRadius: 24 * scale, style: .continuous)
-                                .fill(theme == .yellow ? Color(red: 254/255, green: 198/255, blue: 50/255) : Color(red: 1, green: 90/255, blue: 90/255))
+                                .fill(theme == .yellow
+                                      ? Color(red: 254/255, green: 198/255, blue: 50/255)
+                                      : (theme == .plain
+                                         ? Color(red: 226/255, green: 232/255, blue: 240/255)
+                                         : Color(red: 1, green: 90/255, blue: 90/255)))
                                 .frame(width: 318 * scale, height: 56 * scale)
                             Text(spec.headerTitle)
                                 .font(qlutchFont("NotoSansSC-SemiBold", 18 * scale))
@@ -187,7 +222,7 @@ struct PublicRewardCardOverlay: View {
             playSpray = false
             try? await Task.sleep(nanoseconds: reduceMotion ? 40_000_000 : 200_000_000)
             phase = 1
-            if spec.headerVisible, spec.headerTheme != nil {
+            if spec.headerVisible, let theme = spec.headerTheme, theme == .yellow || theme == .red {
                 if reduceMotion {
                     // skip spray
                 } else {
@@ -229,9 +264,11 @@ private struct PublicRewardCardBody: View {
                     .scaledToFit()
                     .frame(width: 148 * scale, height: 148 * scale)
             }
-            Text(dayLabel)
-                .font(qlutchFont("NotoSansSC-SemiBold", 28 * scale))
-                .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+            if !dayLabel.isEmpty {
+                Text(dayLabel)
+                    .font(qlutchFont("NotoSansSC-SemiBold", 28 * scale))
+                    .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+            }
             HStack(spacing: 8 * scale) {
                 if xpDelta != 0 {
                     chip("+" + String(xpDelta) + " 经验", Color(red: 220/255, green: 245/255, blue: 236/255), scale)

@@ -33,6 +33,7 @@ func main() {
 
 func run(log *slog.Logger) error {
 	cfg := config.Load()
+	knowledge.LoadPracticeRewardConfigFromEnv()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 

@@ -178,10 +178,21 @@ type economyWallet struct {
 	Version int `json:"version"`
 	// BlueRegenPaused is set when Super Hearts take over at focus 0. Natural regen waits until they are gone.
 	BlueRegenPaused bool `json:"blue_regen_paused,omitempty"`
-	// QuestionsToday counts correct answers on QuestionsDay. A streak day starts at the basic tier (2).
+	// QuestionsToday counts answered questions (correct, wrong, reveal) on QuestionsDay.
+	// A streak day starts at the basic tier (2).
 	QuestionsDay   string `json:"questions_day,omitempty"`
 	QuestionsToday int    `json:"questions_today,omitempty"`
 	StreakTier     string `json:"streak_tier,omitempty"`
+	// Catch-of-the-day (今日蛋) quiz drop state. Shop eggs are out of scope.
+	CatchEggState           string `json:"catch_egg_state,omitempty"`
+	CatchEggRarity          string `json:"catch_egg_rarity,omitempty"`
+	CatchEggProgress        int    `json:"catch_egg_progress,omitempty"`
+	CatchEggNeed            int    `json:"catch_egg_need,omitempty"`
+	CatchEggGrantedDay      string `json:"catch_egg_granted_day,omitempty"`
+	CatchProgressDay        string `json:"catch_progress_day,omitempty"`
+	CatchQuestionsTowardEgg int    `json:"catch_questions_toward_egg,omitempty"`
+	CatchEverGranted        bool   `json:"catch_ever_granted,omitempty"`
+	CatchHatchSkipSession   string `json:"catch_hatch_skip_session,omitempty"`
 	// Pending holds ledger rows until CommitEconomy writes them with the wallet.
 	Pending []ledgerEntry `json:"-"`
 }

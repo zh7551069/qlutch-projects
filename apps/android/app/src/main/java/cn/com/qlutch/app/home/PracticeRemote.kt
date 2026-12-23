@@ -116,6 +116,7 @@ internal object PracticeRemote {
                     checkIn = rewards?.optBoolean("check_in") == true,
                     yellowDropped = rewards?.optBoolean("yellow_dropped") == true,
                     comboHit3 = rewards?.optBoolean("combo_hit_3") == true || parsed.combo_hit_3,
+                    eggDropped = rewards?.optBoolean("egg_dropped") == true,
                     streakDayCount = when {
                         root.has("streak_day_count") && !root.isNull("streak_day_count") -> root.getInt("streak_day_count")
                         parsed.streak_day_count != null -> parsed.streak_day_count.toInt()
@@ -247,6 +248,7 @@ internal data class PracticeRewardFlags(
     val checkIn: Boolean = false,
     val yellowDropped: Boolean = false,
     val comboHit3: Boolean = false,
+    val eggDropped: Boolean = false,
     val streakDayCount: Int? = null,
 )
 

@@ -444,6 +444,7 @@ private struct PracticeRewardFlags {
     var checkIn = false
     var yellowDropped = false
     var comboHit3 = false
+    var eggDropped = false
     var streakDayCount: Int? = nil
 
     static func parse(from data: Data) -> PracticeRewardFlags {
@@ -461,6 +462,7 @@ private struct PracticeRewardFlags {
             checkIn: flags["check_in"] as? Bool ?? false,
             yellowDropped: flags["yellow_dropped"] as? Bool ?? false,
             comboHit3: flags["combo_hit_3"] as? Bool ?? false,
+            eggDropped: flags["egg_dropped"] as? Bool ?? false,
             streakDayCount: streak
         )
     }
@@ -1861,11 +1863,12 @@ struct PracticeFlow: View {
                 if PublicRewardCardFactory.comboBreakpoint(combo) { PracticeSound.play("combo") }
                 if (answer.yellow_heart_count ?? 0) > prevYellow || rewards.yellowDropped { motion = .yellowHeart }
                 let yellowDropped = rewards.yellowDropped || (answer.yellow_heart_count ?? 0) > prevYellow
-                let comboCard = PublicRewardCardFactory.comboBreakpoint(combo)
+                let eggDropped = rewards.eggDropped
                 if let spec = PublicRewardCardFactory.fromPracticeSignals(
                     combo: combo,
-                    yellowDropped: yellowDropped && !comboCard,
-                    checkIn: rewards.checkIn && !comboCard && !yellowDropped,
+                    yellowDropped: yellowDropped,
+                    checkIn: rewards.checkIn,
+                    eggDropped: eggDropped,
                     xpDelta: lastXpDelta,
                     coinsDelta: lastCoinsDelta,
                     streakDayCount: lastStreakDayCount

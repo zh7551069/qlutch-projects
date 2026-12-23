@@ -54,6 +54,8 @@ internal enum class PublicRewardHeaderTheme {
     YELLOW,
     /** 红色页头 + 靶心抛洒。 */
     RED,
+    /** 普通页头（今日蛋等），不播抛洒。 */
+    DEFAULT,
 }
 
 /**
@@ -96,7 +98,8 @@ internal fun PublicRewardCardOverlay(
         sprayDone = false
         delay(if (reduceMotion) 40 else 200)
         phase = 1
-        if (theme != null) {
+        val shouldSpray = theme == PublicRewardHeaderTheme.YELLOW || theme == PublicRewardHeaderTheme.RED
+        if (shouldSpray) {
             if (reduceMotion) {
                 sprayDone = true
             } else {
@@ -154,7 +157,7 @@ internal fun PublicRewardCardOverlay(
         // 页头高 56；白卡上移重叠约 12，露出约 44，标题在露出区水平+视觉垂直居中。
         val headerHeight = 56f
         val overlap = if (spec.headerVisible) 12f else 0f
-        val comboHeader = spec.headerVisible && theme == PublicRewardHeaderTheme.RED && spec.multiplierLabel.isNotEmpty()
+        val comboHeader = spec.headerVisible && theme != null && spec.multiplierLabel.isNotEmpty()
         if (comboHeader) {
             // Bridge：红色页头 326×180 r24 rgb(255,92,92)，白字标题 22 bold。
             // title 距页头上边缘 = 14；倍率胶囊与白卡间距须等于该值。
@@ -176,11 +179,19 @@ internal fun PublicRewardCardOverlay(
                         .width(d(326f))
                         .height(d(180f))
                         .clip(RoundedCornerShape(d(24f)))
-                        .background(Color(0xFFFF5C5C)),
+                        .background(
+                            when (theme) {
+                                PublicRewardHeaderTheme.YELLOW -> Color(0xFFFEC632)
+                                else -> Color(0xFFFF5C5C)
+                            }
+                        ),
                 ) {
                     Text(
                         spec.headerTitle,
-                        color = Color.White,
+                        color = when (theme) {
+                            PublicRewardHeaderTheme.YELLOW -> Color(0xFF111827)
+                            else -> Color.White
+                        },
                         fontFamily = semi,
                         fontWeight = FontWeight.Bold,
                         fontSize = spx(22f),
@@ -252,6 +263,7 @@ internal fun PublicRewardCardOverlay(
                 val headerColor = when (theme) {
                     PublicRewardHeaderTheme.YELLOW -> Color(0xFFFEC632)
                     PublicRewardHeaderTheme.RED -> Color(0xFFFF5A5A)
+                    PublicRewardHeaderTheme.DEFAULT -> Color(0xFFE2E8F0)
                 }
                 Box(
                     Modifier
@@ -325,7 +337,9 @@ private fun PublicRewardCardBody(
         if (art != null) {
             Image(art, contentDescription = null, modifier = Modifier.size(d(148f)), contentScale = ContentScale.Fit)
         }
-        Text(dayLabel, color = ink, fontFamily = semi, fontSize = spx(28f))
+        if (dayLabel.isNotEmpty()) {
+            Text(dayLabel, color = ink, fontFamily = semi, fontSize = spx(28f))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(d(8f))) {
             if (xpDelta != 0) {
                 Text(
@@ -367,6 +381,7 @@ private fun PublicRewardSpray(
     val folder = when (theme) {
         PublicRewardHeaderTheme.YELLOW -> "practice/motions/yellow-heart"
         PublicRewardHeaderTheme.RED -> "practice/motions/bullseye"
+        PublicRewardHeaderTheme.DEFAULT -> "practice/motions/bullseye"
     }
     // 25 帧 390×844 全屏序列在 IO 线程解码；原先在组合期主线程同步解码，连对奖励出现时会明显卡顿。
     var frames by remember(theme) { mutableStateOf<List<ImageBitmap>?>(null) }
@@ -408,9 +423,9 @@ private fun PublicRewardSpray(
 
 /** 刷题场景把服务端奖励信号组装成公共卡配置。 */
 internal object PublicRewardCardFactory {
-    /** 验收口径：2 连起显示倍率并弹连对卡；更高档沿用旧阶梯。 */
+    /** 连命中档：3/5/10/15/20/25/30/35。不再包含 2 连。 */
     fun comboBreakpoint(combo: Int): Boolean = when (combo) {
-        2, 3, 5, 10, 15, 20, 25, 30, 35 -> true
+        3, 5, 10, 15, 20, 25, 30, 35 -> true
         else -> false
     }
 
@@ -422,58 +437,78 @@ internal object PublicRewardCardFactory {
         combo >= 15 -> "3x"
         combo >= 10 -> "2.5x"
         combo >= 5 -> "2x"
-        combo >= 3 -> "2x"
-        combo >= 2 -> "1.5x"
+        combo >= 3 -> "1.5x"
         else -> null
     }
+
+    private fun comboIcon(combo: Int): String =
+        if (combo <= 10) "practice/octopus.png" else "practice/demon.png"
+
+    private fun streakIcon(streakDayCount: Int?): String =
+        if ((streakDayCount ?: 0) >= 2) "practice/whale.png" else "practice/chick.png"
+
+    private fun streakDayLabel(streakDayCount: Int?): String =
+        if ((streakDayCount ?: 0) >= 2) "+" + streakDayCount + " 天" else "+1 天"
+
+    private fun streakHeaderTitle(streakDayCount: Int?): String =
+        if ((streakDayCount ?: 0) >= 2) "连续打卡" else "今日打卡"
 
     fun fromPracticeSignals(
         combo: Int,
         yellowDropped: Boolean,
         checkIn: Boolean,
+        eggDropped: Boolean = false,
         xpDelta: Int,
         coinsDelta: Int,
         streakDayCount: Int?,
     ): PublicRewardCardSpec? {
-        val useWhale = !yellowDropped && (streakDayCount ?: 0) >= 2
-        val streakIcon = if (useWhale) "practice/whale.png" else "practice/chick.png"
-        val dayLabel = when {
-            yellowDropped -> "+1 天"
-            (streakDayCount ?: 0) >= 2 -> "+" + streakDayCount + " 天"
-            else -> "+1 天"
+        val showEgg = eggDropped
+        val showCombo = !showEgg && comboBreakpoint(combo)
+        val showCheckIn = !showEgg && !showCombo && (checkIn || yellowDropped)
+        if (!showEgg && !showCombo && !showCheckIn) return null
+
+        val headerTheme = when {
+            yellowDropped -> PublicRewardHeaderTheme.YELLOW
+            showCombo -> PublicRewardHeaderTheme.RED
+            showEgg -> PublicRewardHeaderTheme.DEFAULT
+            else -> null
         }
-        val multiplier = if (comboBreakpoint(combo)) comboMultiplierLabel(combo) else null
-        if (multiplier != null) {
-            return PublicRewardCardSpec(
-                iconAsset = if (combo <= 2) "practice/whale.png" else "practice/dino.png",
-                dayLabel = dayLabel,
+        val multiplier = if (showCombo) comboMultiplierLabel(combo).orEmpty() else ""
+
+        return when {
+            showEgg -> PublicRewardCardSpec(
+                iconAsset = "practice/dino-egg.png",
+                dayLabel = "+1 颗",
                 xpDelta = xpDelta,
                 coinsDelta = coinsDelta,
+                showYellowChip = yellowDropped,
+                headerVisible = true,
+                headerTitle = "今日蛋",
+                headerTheme = headerTheme ?: PublicRewardHeaderTheme.DEFAULT,
+                multiplierLabel = "",
+            )
+            showCombo -> PublicRewardCardSpec(
+                iconAsset = comboIcon(combo),
+                dayLabel = "",
+                xpDelta = xpDelta,
+                coinsDelta = coinsDelta,
+                showYellowChip = yellowDropped,
                 headerVisible = true,
                 headerTitle = combo.toString() + "连命中",
-                headerTheme = PublicRewardHeaderTheme.RED,
+                headerTheme = headerTheme ?: PublicRewardHeaderTheme.RED,
                 multiplierLabel = multiplier,
             )
-        }
-        return when {
-            yellowDropped -> PublicRewardCardSpec(
-                iconAsset = streakIcon,
-                dayLabel = dayLabel,
+            else -> PublicRewardCardSpec(
+                iconAsset = streakIcon(streakDayCount),
+                dayLabel = streakDayLabel(streakDayCount),
                 xpDelta = xpDelta,
                 coinsDelta = coinsDelta,
-                showYellowChip = true,
-                headerVisible = true,
-                headerTitle = "黄心奖励！",
-                headerTheme = PublicRewardHeaderTheme.YELLOW,
+                showYellowChip = yellowDropped,
+                headerVisible = yellowDropped,
+                headerTitle = if (yellowDropped) streakHeaderTitle(streakDayCount) else "",
+                headerTheme = headerTheme,
+                multiplierLabel = "",
             )
-            checkIn -> PublicRewardCardSpec(
-                iconAsset = streakIcon,
-                dayLabel = dayLabel,
-                xpDelta = xpDelta,
-                coinsDelta = coinsDelta,
-                headerVisible = false,
-            )
-            else -> null
         }
     }
 }
