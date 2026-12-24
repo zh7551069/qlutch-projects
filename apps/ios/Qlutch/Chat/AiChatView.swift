@@ -28,6 +28,8 @@ struct AiChatView: View {
     @State private var savedSuccessfully = false
     @State private var firstPackMarked = false
     @State private var leaving = false
+    @State private var showCourse = false
+    @State private var courseTitle = ""
 
     private let pageBg = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
     private let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
@@ -43,6 +45,12 @@ struct AiChatView: View {
             let scale = PublicScale.of(proxy.size.width)
             ZStack(alignment: .bottom) {
                 pageBg.ignoresSafeArea()
+                if showCourse {
+                    CourseFlowView(courseTitle: courseTitle, scale: scale, onClose: { showCourse = false })
+                        .ignoresSafeArea()
+                        .zIndex(50)
+                }
+
                 VStack(alignment: .leading, spacing: 12) {
                     topBar(scale: scale)
                     ScrollView {
@@ -273,11 +281,14 @@ struct AiChatView: View {
             let interactive = AiChatLogic.landingInteractive(state)
             modeButton("记忆模式", "生成题卡", .memory, icon: "ai_chat_mode_memory", scale: scale, enabled: interactive)
             modeButton("笔记", "生成笔记", .notes, icon: "ai_chat_mode_notes", scale: scale, enabled: interactive)
-            modeButton("逐步讲解", state.packName.isEmpty ? nil : state.packName, .stepByStep, icon: "ai_chat_mode_step", scale: scale, enabled: interactive)
+            modeButton("分步课程", state.packName.isEmpty ? nil : state.packName, .stepByStep, icon: "ai_chat_mode_step", scale: scale, enabled: interactive)
             if interactive, let label = AiChatLogic.primaryLabel(state.mode) {
                 ActionButton(type: .Primary, label: label, scale: scale, widthPx: nil, action: {
                     if AiChatLogic.notesOrStepToast(state.mode) {
                         TopToastCenter.shared.showCapsule(AiChatLogic.toastClosed)
+                    } else if state.mode == .stepByStep {
+                        courseTitle = state.packName.isEmpty ? state.title : state.packName
+                        showCourse = true
                     } else {
                         state = AiChatLogic.onStartMemory(state)
                     }

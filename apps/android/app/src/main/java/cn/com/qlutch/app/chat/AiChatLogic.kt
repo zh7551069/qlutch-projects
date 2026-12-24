@@ -130,7 +130,7 @@ internal object AiChatLogic {
     fun primaryLabel(mode: LearningMode): String? = when (mode) {
         LearningMode.Memory -> "开始记忆"
         LearningMode.Notes -> "生成笔记"
-        LearningMode.StepByStep -> null
+        LearningMode.StepByStep -> "开始课程"
     }
 
     data class Progress(val cards: Int, val failed: Int, val latest: String, val complete: Boolean)
@@ -429,7 +429,7 @@ internal object AiChatLogic {
     }
 
     fun notesOrStepToast(mode: LearningMode): Boolean =
-        mode == LearningMode.Notes || mode == LearningMode.StepByStep
+        mode == LearningMode.Notes
 
     fun showLandingBlock(state: State): Boolean =
         state.landingPinned || state.phase == Phase.Landing || state.phase == Phase.SaveSheet

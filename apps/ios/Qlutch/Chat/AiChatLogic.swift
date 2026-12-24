@@ -133,7 +133,7 @@ enum AiChatLogic {
         switch mode {
         case .memory: return "开始记忆"
         case .notes: return "生成笔记"
-        case .stepByStep: return nil
+        case .stepByStep: return "开始课程"
         }
     }
 
@@ -432,7 +432,7 @@ enum AiChatLogic {
     }
 
     static func notesOrStepToast(_ mode: AiChatMode) -> Bool {
-        mode == .notes || mode == .stepByStep
+        mode == .notes
     }
 
     /// 变更条 v0.1.0（2026-12-18）：注册拍照进入的 AI 聊天页，保存成功即完成首包引导。
