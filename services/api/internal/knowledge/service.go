@@ -590,6 +590,21 @@ func (s *Service) GetPromptTemplate(ctx context.Context, id string) (promptTempl
 	return s.store.GetPromptTemplate(ctx, id)
 }
 
+
+func (s *Service) GetPracticeRewardSetting(ctx context.Context, key string) ([]byte, bool, error) {
+	if s == nil || s.store == nil {
+		return nil, false, nil
+	}
+	return s.store.GetPracticeRewardSetting(ctx, key)
+}
+
+func (s *Service) UpsertPracticeRewardSetting(ctx context.Context, key string, value []byte) error {
+	if s == nil || s.store == nil {
+		return nil
+	}
+	return s.store.UpsertPracticeRewardSetting(ctx, key, value)
+}
+
 func (s *Service) NextPromptVersionNo(ctx context.Context, templateID string) (int, error) {
 	if s == nil || s.store == nil {
 		return 0, errNotFound

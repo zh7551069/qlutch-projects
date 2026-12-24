@@ -52,6 +52,8 @@ func Mount(mux *http.ServeMux, svc *Service) {
 	mux.HandleFunc("GET /v1/knowledge/practice-sessions/{session_id}/result", h.practiceResult)
 	mux.HandleFunc("POST /v1/knowledge/practice-sessions/{session_id}/focus-skips", h.practiceFocusSkip)
 	mux.HandleFunc("GET /v1/economy/wallet", h.economyWallet)
+	mux.HandleFunc("GET /v1/economy/monsters", h.economyMonsters)
+	mux.HandleFunc("POST /v1/economy/egg/hatch", h.economyEggHatch)
 	mux.HandleFunc("POST /v1/economy/shop/hint-packs", h.shopHintPacks)
 	mux.HandleFunc("POST /v1/economy/shop/blue-hearts", h.shopBlueHearts)
 	mux.HandleFunc("POST /v1/economy/shop/unlimited", h.shopUnlimited)
@@ -367,6 +369,14 @@ func jsonString(value string) string {
 		return `""`
 	}
 	return string(raw)
+}
+
+func (h *Handler) economyMonsters(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.GetMonsters(r.Context(), bearerToken(r)))
+}
+
+func (h *Handler) economyEggHatch(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.HatchEgg(r.Context(), bearerToken(r)))
 }
 
 func (h *Handler) economyWallet(w http.ResponseWriter, r *http.Request) {

@@ -116,6 +116,7 @@ internal object PracticeRemote {
                     checkIn = rewards?.optBoolean("check_in") == true,
                     yellowDropped = rewards?.optBoolean("yellow_dropped") == true,
                     comboHit3 = rewards?.optBoolean("combo_hit_3") == true || parsed.combo_hit_3,
+                    eggDropped = rewards?.optBoolean("egg_dropped") == true,
                     streakDayCount = when {
                         root.has("streak_day_count") && !root.isNull("streak_day_count") -> root.getInt("streak_day_count")
                         parsed.streak_day_count != null -> parsed.streak_day_count.toInt()
@@ -181,15 +182,123 @@ internal object PracticeRemote {
     }
 
     /** 带登录会话：bearer 换成当前有效 access token；401 AUTH_EXPIRED 时用 refresh_token 刷新并重试一次。 */
-    data class EconomyWallet(val coins: Long, val xpTotal: Long)
+    data class EconomyWallet(
+        val coins: Long,
+        val xpTotal: Long,
+        val catchEggState: String = "",
+        val catchEggRarity: String = "",
+        val catchEggProgress: Int = 0,
+        val catchEggNeed: Int = 0,
+    )
 
-    /** GET /v1/economy/wallet — 用户累计金币与经验（非本场）。 */
+
+    data class MonstersSnapshot(
+        val items: List<MonsterItem>,
+        val equipped: List<MonsterItem>,
+        val equipSlots: Int,
+        val feedInventory: Int,
+        val eggHolding: Boolean,
+        val eggReady: Boolean,
+        val eggProgress: Int,
+        val eggNeed: Int,
+    )
+
+    data class HatchResult(
+        val monster: MonsterItem,
+        val duplicate: Boolean,
+    )
+
+    /** GET /v1/economy/monsters */
+    fun monsters(accessToken: String): PracticeResult<MonstersSnapshot> {
+        val call = request("GET", "/v1/economy/monsters", null, accessToken, null)
+        if (call.status != 200) return PracticeResult.Failed(message(call.text), errorCode(call.text))
+        return runCatching {
+            val root = JSONObject(call.text)
+            val catalog = MonsterCatalog.all().associateBy { it.id }
+            fun parseItem(o: JSONObject, ownedDefault: Boolean = false): MonsterItem {
+                val id = o.optInt("id")
+                val base = catalog[id]
+                return MonsterItem(
+                    id = id,
+                    nameZh = o.optString("name_zh", base?.nameZh ?: ""),
+                    assetKey = o.optString("asset_key", base?.assetKey ?: ""),
+                    bonusKind = o.optString("bonus_kind", base?.bonusKind ?: "xp_bonus"),
+                    bonusText = o.optString("bonus_text", base?.bonusText ?: ""),
+                    rarity = o.optString("rarity", "common"),
+                    owned = o.optBoolean("owned", ownedDefault),
+                    level = o.optInt("level", 1).coerceAtLeast(1),
+                )
+            }
+            val itemsArr = root.optJSONArray("items")
+            val items = mutableListOf<MonsterItem>()
+            if (itemsArr != null) {
+                for (i in 0 until itemsArr.length()) items.add(parseItem(itemsArr.getJSONObject(i)))
+            } else {
+                items.addAll(MonsterCatalog.all())
+            }
+            val eqArr = root.optJSONArray("equipped")
+            val equipped = mutableListOf<MonsterItem>()
+            if (eqArr != null) {
+                for (i in 0 until eqArr.length()) equipped.add(parseItem(eqArr.getJSONObject(i), ownedDefault = true))
+            }
+            PracticeResult.Ready(
+                MonstersSnapshot(
+                    items = items,
+                    equipped = equipped,
+                    equipSlots = root.optInt("equip_slots", 2),
+                    feedInventory = root.optInt("feed_inventory", 0),
+                    eggHolding = root.optBoolean("egg_holding", false),
+                    eggReady = root.optBoolean("egg_ready", false),
+                    eggProgress = root.optInt("egg_progress", 0),
+                    eggNeed = root.optInt("egg_need", 10),
+                )
+            )
+        }.getOrElse { PracticeResult.Failed(message(call.text)) }
+    }
+
+    /** POST /v1/economy/egg/hatch */
+    fun hatchEgg(accessToken: String): PracticeResult<HatchResult> {
+        val call = request("POST", "/v1/economy/egg/hatch", "{}", accessToken, null)
+        if (call.status != 200) return PracticeResult.Failed(message(call.text), errorCode(call.text))
+        return runCatching {
+            val root = JSONObject(call.text)
+            val m = root.getJSONObject("monster")
+            val catalog = MonsterCatalog.all().associateBy { it.id }
+            val id = m.optInt("id")
+            val base = catalog[id]
+            PracticeResult.Ready(
+                HatchResult(
+                    monster = MonsterItem(
+                        id = id,
+                        nameZh = m.optString("name_zh", base?.nameZh ?: ""),
+                        assetKey = m.optString("asset_key", base?.assetKey ?: ""),
+                        bonusKind = m.optString("bonus_kind", base?.bonusKind ?: "xp_bonus"),
+                        bonusText = m.optString("bonus_text", base?.bonusText ?: ""),
+                        rarity = m.optString("rarity", "common"),
+                        owned = true,
+                        level = m.optInt("level", 1).coerceAtLeast(1),
+                    ),
+                    duplicate = root.optBoolean("duplicate", false),
+                )
+            )
+        }.getOrElse { PracticeResult.Failed(message(call.text)) }
+    }
+
     fun wallet(accessToken: String): PracticeResult<EconomyWallet> {
         val call = request("GET", "/v1/economy/wallet", null, accessToken, null)
         if (call.status != 200) return PracticeResult.Failed(message(call.text), errorCode(call.text))
         return runCatching {
             val root = JSONObject(call.text)
-            PracticeResult.Ready(EconomyWallet(root.getLong("coins"), root.getLong("xp_total")))
+            PracticeResult.Ready(
+                EconomyWallet(
+                    coins = root.getLong("coins"),
+                    xpTotal = root.getLong("xp_total"),
+                    catchEggState = root.optString("catch_egg_state"),
+                    catchEggRarity = root.optString("catch_egg_rarity"),
+                    catchEggProgress = root.optInt("catch_egg_progress"),
+                    catchEggNeed = root.optInt("catch_egg_need"),
+                )
+            )
         }.getOrElse { PracticeResult.Failed(message(call.text)) }
     }
 
@@ -247,6 +356,7 @@ internal data class PracticeRewardFlags(
     val checkIn: Boolean = false,
     val yellowDropped: Boolean = false,
     val comboHit3: Boolean = false,
+    val eggDropped: Boolean = false,
     val streakDayCount: Int? = null,
 )
 

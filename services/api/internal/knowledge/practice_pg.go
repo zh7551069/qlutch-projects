@@ -629,3 +629,23 @@ func (p *postgresStore) DeletePracticeCards(ctx context.Context, packID string, 
 	_, err := p.pool.Exec(ctx, `DELETE FROM `+p.pcards+` WHERE pack_id = $1 AND card_id = ANY($2)`, packID, cardIDs)
 	return err
 }
+
+func (p *postgresStore) GetPracticeRewardSetting(ctx context.Context, key string) ([]byte, bool, error) {
+	row := p.pool.QueryRow(ctx, `SELECT setting_value FROM practice_reward_settings WHERE setting_key = $1`, key)
+	var raw []byte
+	err := row.Scan(&raw)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, false, nil
+		}
+		return nil, false, err
+	}
+	return raw, true, nil
+}
+
+func (p *postgresStore) UpsertPracticeRewardSetting(ctx context.Context, key string, value []byte) error {
+	_, err := p.pool.Exec(ctx, `INSERT INTO practice_reward_settings (setting_key, setting_value, updated_at) VALUES ($1, $2::jsonb, now())
+ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = now()`, key, string(value))
+	return err
+}
+

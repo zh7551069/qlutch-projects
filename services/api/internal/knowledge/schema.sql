@@ -338,3 +338,9 @@ CREATE TABLE IF NOT EXISTS prompt_template_versions (
 
 CREATE INDEX IF NOT EXISTS prompt_template_versions_template_id_idx
   ON prompt_template_versions (template_id, version_no DESC);
+
+CREATE TABLE IF NOT EXISTS practice_reward_settings (
+    setting_key TEXT PRIMARY KEY,
+    setting_value JSONB NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

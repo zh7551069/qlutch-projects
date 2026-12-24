@@ -97,16 +97,17 @@ type practiceAnswer struct {
 }
 
 type cardRuntime struct {
-	Passed       bool              `json:"passed"`
-	Revealed     bool              `json:"revealed"`
-	EverWrong    bool              `json:"ever_wrong"`
-	HintUsed     int               `json:"hint_used"`
-	Stay         bool              `json:"stay"`
-	WrongSettled bool              `json:"wrong_settled"`
-	Requeued     bool              `json:"requeued"`
-	Selected     []string          `json:"selected"`
-	Verdicts     []practiceVerdict `json:"verdicts"`
-	Eliminated   []string          `json:"eliminated_option_ids,omitempty"`
+	Passed        bool              `json:"passed"`
+	Revealed      bool              `json:"revealed"`
+	EverWrong     bool              `json:"ever_wrong"`
+	HintUsed      int               `json:"hint_used"`
+	Stay          bool              `json:"stay"`
+	WrongSettled  bool              `json:"wrong_settled"`
+	Requeued      bool              `json:"requeued"`
+	CountedForDay bool              `json:"counted_for_day,omitempty"`
+	Selected      []string          `json:"selected"`
+	Verdicts      []practiceVerdict `json:"verdicts"`
+	Eliminated    []string          `json:"eliminated_option_ids,omitempty"`
 }
 
 type practiceSession struct {
@@ -178,10 +179,26 @@ type economyWallet struct {
 	Version int `json:"version"`
 	// BlueRegenPaused is set when Super Hearts take over at focus 0. Natural regen waits until they are gone.
 	BlueRegenPaused bool `json:"blue_regen_paused,omitempty"`
-	// QuestionsToday counts correct answers on QuestionsDay. A streak day starts at the basic tier (2).
+	// QuestionsToday counts answered questions (correct, wrong, reveal) on QuestionsDay.
+	// A streak day starts at the basic tier (2).
 	QuestionsDay   string `json:"questions_day,omitempty"`
 	QuestionsToday int    `json:"questions_today,omitempty"`
 	StreakTier     string `json:"streak_tier,omitempty"`
+	// Catch-of-the-day (今日蛋) quiz drop state. Shop eggs are out of scope.
+	CatchEggState           string `json:"catch_egg_state,omitempty"`
+	CatchEggRarity          string `json:"catch_egg_rarity,omitempty"`
+	CatchEggProgress        int    `json:"catch_egg_progress,omitempty"`
+	CatchEggNeed            int    `json:"catch_egg_need,omitempty"`
+	CatchEggGrantedDay      string `json:"catch_egg_granted_day,omitempty"`
+	CatchProgressDay        string `json:"catch_progress_day,omitempty"`
+	CatchQuestionsTowardEgg int    `json:"catch_questions_toward_egg,omitempty"`
+	CatchEverGranted        bool   `json:"catch_ever_granted,omitempty"`
+	CatchHatchSkipSession   string `json:"catch_hatch_skip_session,omitempty"`
+	// Monster dex (egg hatch). JSON-payload wallet; no schema migration.
+	Monsters      []ownedMonster `json:"monsters,omitempty"`
+	Equipped      []int          `json:"equipped,omitempty"`
+	EquipSlots    int            `json:"equip_slots,omitempty"`
+	FeedInventory int            `json:"feed_inventory,omitempty"`
 	// Pending holds ledger rows until CommitEconomy writes them with the wallet.
 	Pending []ledgerEntry `json:"-"`
 }

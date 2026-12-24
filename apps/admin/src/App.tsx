@@ -4,6 +4,7 @@ import { appEnv } from './env'
 import { canAccess, visibleNav } from './nav'
 import { EmptyPage } from './pages/Empty'
 import { A35PromptTemplates } from './pages/A35PromptTemplates'
+import { PracticeRewardSettings } from './pages/PracticeRewardSettings'
 import { LoginPage } from './pages/LoginPage'
 import { Shell } from './pages/Shell'
 import { Unauthorized } from './pages/Unauthorized'
@@ -61,6 +62,8 @@ export function App() {
     <Unauthorized />
   ) : route === '/a35' ? (
     <A35PromptTemplates />
+  ) : route === '/practice-rewards' ? (
+    <PracticeRewardSettings />
   ) : (
     <EmptyPage
       title={

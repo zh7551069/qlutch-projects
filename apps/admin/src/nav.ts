@@ -11,6 +11,7 @@ export const NAV: NavItem[] = [
   { id: 'home', label: '工作台', href: '/', roles: ['duty', 'admin'] },
   { id: 'access', label: '权限占位', href: '/access', roles: ['admin'] },
   { id: 'a35', label: 'A35 提示词模板', href: '/a35', roles: ['duty', 'admin'] },
+  { id: 'practice-rewards', label: '刷题奖励配置', href: '/practice-rewards', roles: ['duty', 'admin'] },
 ]
 
 export function visibleNav(role: Role): NavItem[] {

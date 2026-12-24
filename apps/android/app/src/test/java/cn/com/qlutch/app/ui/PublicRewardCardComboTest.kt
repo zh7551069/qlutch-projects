@@ -7,65 +7,78 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** FUL-121：2 连 1.5x 小蓝鲸；3 连 2x 小恐龙；文案数字在前。 */
+/** 答题页刷题奖励：连命中阶梯、今日蛋、黄心叠卡。 */
 class PublicRewardCardComboTest {
-    private fun spec(combo: Int, yellow: Boolean = false, checkIn: Boolean = false, streak: Int? = 2) =
-        PublicRewardCardFactory.fromPracticeSignals(
-            combo = combo,
-            yellowDropped = yellow,
-            checkIn = checkIn,
-            xpDelta = 10,
-            coinsDelta = 1,
-            streakDayCount = streak,
-        )
+    private fun spec(
+        combo: Int,
+        yellow: Boolean = false,
+        checkIn: Boolean = false,
+        egg: Boolean = false,
+        streak: Int? = 2,
+    ) = PublicRewardCardFactory.fromPracticeSignals(
+        combo = combo,
+        yellowDropped = yellow,
+        checkIn = checkIn,
+        eggDropped = egg,
+        xpDelta = 10,
+        coinsDelta = 1,
+        streakDayCount = streak,
+    )
 
     @Test
-    fun twoComboShowsWhaleCardAtOneAndAHalf() {
-        assertTrue(PublicRewardCardFactory.comboBreakpoint(2))
-        assertEquals("1.5x", PublicRewardCardFactory.comboMultiplierLabel(2))
-        val s = spec(2)!!
-        assertEquals("practice/whale.png", s.iconAsset)
-        assertEquals("2连命中", s.headerTitle)
+    fun twoComboNoLongerShowsCard() {
+        assertFalse(PublicRewardCardFactory.comboBreakpoint(2))
+        assertNull(PublicRewardCardFactory.comboMultiplierLabel(2))
+        assertNull(spec(2))
+    }
+
+    @Test
+    fun threeComboShowsOctopusAtOneAndAHalf() {
+        val s = spec(3)!!
+        assertEquals("practice/octopus.png", s.iconAsset)
+        assertEquals("3连命中", s.headerTitle)
         assertEquals("1.5x", s.multiplierLabel)
+        assertEquals("", s.dayLabel)
         assertEquals(PublicRewardHeaderTheme.RED, s.headerTheme)
     }
 
     @Test
-    fun threeComboShowsDinoCardAtTwoX() {
-        for (streak in listOf(1, 2, 5)) {
-            val s = spec(3, streak = streak)!!
-            assertEquals("practice/dino.png", s.iconAsset)
-            assertEquals("3连命中", s.headerTitle)
-            assertEquals("2x", s.multiplierLabel)
-            assertEquals(PublicRewardHeaderTheme.RED, s.headerTheme)
-        }
-        assertEquals("+1 天", spec(3, streak = 1)!!.dayLabel)
-    }
-
-    @Test
-    fun fiveComboShowsTwoXAndThirtyFiveShowsFiveX() {
+    fun fiveAndThirtyFiveLadder() {
         assertEquals("2x", spec(5)!!.multiplierLabel)
-        assertEquals("5连命中", spec(5)!!.headerTitle)
+        assertEquals("practice/octopus.png", spec(5)!!.iconAsset)
         assertEquals("5x", spec(35)!!.multiplierLabel)
+        assertEquals("practice/demon.png", spec(35)!!.iconAsset)
         assertNull(spec(36))
     }
 
     @Test
-    fun comboCardsWinOverYellowAndCheckIn() {
-        assertEquals("3连命中", spec(3, yellow = true, checkIn = true)!!.headerTitle)
+    fun eggWinsOverComboAndYellowOverlays() {
+        val s = spec(3, yellow = true, egg = true)!!
+        assertEquals("今日蛋", s.headerTitle)
+        assertEquals("+1 颗", s.dayLabel)
+        assertEquals("practice/dino-egg.png", s.iconAsset)
+        assertEquals(PublicRewardHeaderTheme.YELLOW, s.headerTheme)
+        assertTrue(s.showYellowChip)
+        assertEquals("", s.multiplierLabel)
     }
 
     @Test
-    fun checkInAndYellowKeepStreakIconsAndNoMultiplier() {
+    fun yellowOnComboKeepsTitleAndYellowTheme() {
+        val s = spec(3, yellow = true)!!
+        assertEquals("3连命中", s.headerTitle)
+        assertEquals(PublicRewardHeaderTheme.YELLOW, s.headerTheme)
+        assertEquals("1.5x", s.multiplierLabel)
+        assertTrue(s.showYellowChip)
+    }
+
+    @Test
+    fun checkInAndYellowTitles() {
         val checkIn = spec(0, checkIn = true, streak = 2)!!
         assertEquals("practice/whale.png", checkIn.iconAsset)
         assertFalse(checkIn.headerVisible)
-        assertEquals("", checkIn.multiplierLabel)
-        val chick = spec(0, checkIn = true, streak = 1)!!
-        assertEquals("practice/chick.png", chick.iconAsset)
-        val yellow = spec(0, yellow = true)!!
-        assertEquals("黄心奖励！", yellow.headerTitle)
-        assertEquals("", yellow.multiplierLabel)
+        val yellow = spec(0, yellow = true, streak = 1)!!
+        assertEquals("今日打卡", yellow.headerTitle)
+        assertEquals(PublicRewardHeaderTheme.YELLOW, yellow.headerTheme)
         assertNull(spec(0))
     }
 
@@ -80,22 +93,21 @@ class PublicRewardCardComboTest {
             }
             error("missing " + rel)
         }
-        assertTrue(repoFile("apps/android/app/src/main/assets/practice/dino.png").length() > 0)
-        assertTrue(repoFile("apps/android/app/src/main/assets/practice/target-badge.png").length() > 0)
-        assertTrue(repoFile("apps/ios/Qlutch/PracticeRun/dino.png").length() > 0)
-        assertTrue(repoFile("apps/ios/Qlutch/PracticeRun/target-badge.png").length() > 0)
-        assertTrue(repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/PracticeFlow.kt").readText().contains("comboBreakpoint"))
-        assertTrue(repoFile("apps/ios/Qlutch/Home/PracticeFlow.swift").readText().contains("comboBreakpoint"))
+        assertTrue(repoFile("apps/android/app/src/main/assets/practice/octopus.png").length() > 0)
+        assertTrue(repoFile("apps/android/app/src/main/assets/practice/demon.png").length() > 0)
+        assertTrue(repoFile("apps/android/app/src/main/assets/practice/dino-egg.png").length() > 0)
+        assertTrue(repoFile("apps/ios/Qlutch/PracticeRun/octopus.png").length() > 0)
+        assertTrue(repoFile("apps/ios/Qlutch/PracticeRun/demon.png").length() > 0)
+        assertTrue(repoFile("apps/ios/Qlutch/PracticeRun/dino-egg.png").length() > 0)
         val ios = repoFile("apps/ios/Qlutch/UI/PublicRewardCard.swift").readText()
         assertTrue(ios.contains("\"1.5x\""))
         assertTrue(ios.contains("\"5x\""))
         assertTrue(ios.contains("连命中"))
-        assertTrue(ios.contains("PracticeRun/"))
+        assertTrue(ios.contains("eggDropped"))
+        assertTrue(ios.contains("+1 颗"))
         val androidCard = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/ui/PublicRewardCard.kt").readText()
-        assertTrue(androidCard.contains("combo <= 2"))
-        assertTrue(androidCard.contains("val cardTop = badgeTop + badgeHeight + gapTitleToEdge"))
-        assertTrue(androidCard.contains("ContentScale.FillWidth"))
-        assertTrue(ios.contains(".padding(.top, 83 * scale)"))
-        assertTrue(ios.contains("scaledToFill()"))
+        assertTrue(androidCard.contains("octopus.png"))
+        assertTrue(androidCard.contains("DEFAULT"))
+        assertTrue(androidCard.contains("eggDropped"))
     }
 }

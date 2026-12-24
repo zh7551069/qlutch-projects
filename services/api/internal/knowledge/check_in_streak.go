@@ -55,7 +55,8 @@ func streakTierName(count int) string {
 	}
 }
 
-// noteQuestionForStreak counts one correct answer. The streak day is earned when today's count first reaches 2.
+// noteQuestionForStreak counts one answered question (correct, wrong, or reveal).
+// The streak day is earned when today's count first reaches 2.
 func noteQuestionForStreak(wallet *economyWallet, day string) bool {
 	if wallet == nil {
 		return false

@@ -361,6 +361,22 @@ enum PracticeRemote {
         await answer(accessToken: accessToken, sessionId: sessionId, cardId: cardId, optionId: nil, action: "reveal")
     }
 
+    fileprivate static func revealBundle(accessToken: String, sessionId: String, cardId: String) async -> Result<PracticeAnswerBundle, PracticeRemoteFailure> {
+        let body = try? JSONEncoder().encode(PracticeAnswerRequest(card_id: cardId, option_id: nil, action: "reveal"))
+        guard let call = await send("POST", "/v1/knowledge/practice-sessions/\(encoded(sessionId))/answers", body, accessToken, UUID().uuidString) else {
+            return .failure(PracticeRemoteFailure(message: "服务暂时不可用", code: ""))
+        }
+        guard call.status == 200, let answer = try? JSONDecoder().decode(PracticeAnswerResponse.self, from: call.data) else {
+            return .failure(failure(call.data))
+        }
+        var rewards = PracticeRewardFlags.parse(from: call.data)
+        if answer.combo_hit_3 { rewards.comboHit3 = true }
+        if rewards.streakDayCount == nil, let streak = answer.streak_day_count {
+            rewards.streakDayCount = Int(streak)
+        }
+        return .success(PracticeAnswerBundle(answer: answer, rewards: rewards))
+    }
+
     static func advance(accessToken: String, sessionId: String, cardId: String) async -> Result<PracticeAnswerResponse, PracticeRemoteFailure> {
         await answer(accessToken: accessToken, sessionId: sessionId, cardId: cardId, optionId: nil, action: "advance")
     }
@@ -444,6 +460,7 @@ private struct PracticeRewardFlags {
     var checkIn = false
     var yellowDropped = false
     var comboHit3 = false
+    var eggDropped = false
     var streakDayCount: Int? = nil
 
     static func parse(from data: Data) -> PracticeRewardFlags {
@@ -461,6 +478,7 @@ private struct PracticeRewardFlags {
             checkIn: flags["check_in"] as? Bool ?? false,
             yellowDropped: flags["yellow_dropped"] as? Bool ?? false,
             comboHit3: flags["combo_hit_3"] as? Bool ?? false,
+            eggDropped: flags["egg_dropped"] as? Bool ?? false,
             streakDayCount: streak
         )
     }
@@ -479,7 +497,7 @@ private struct AnsweredPracticeRow: Identifiable {
     let answerText: String
 }
 
-private enum PracticePhase { case loading, failed, question, result, solution }
+private enum PracticePhase { case loading, failed, question, result, solution, monsterEgg }
 
 struct PracticeFlow: View {
     let accessToken: String
@@ -595,6 +613,8 @@ struct PracticeFlow: View {
     @State private var hintShopOpen = false
     @State private var rewardOpen = false
     @State private var rewardSpec: PublicRewardCardSpec? = nil
+    @State private var sessionEggDropped = false
+    @State private var eggRemaining = 10
     @State private var progressAnswered = 0
     @State private var pendingAfterReward: (() -> Void)? = nil
     @State private var cardFlipDir = 0
@@ -650,6 +670,7 @@ struct PracticeFlow: View {
                 case .failed: failedPage
                 case .question: questionPage(scale: scale)
                 case .result: resultPage(scale: scale)
+                case .monsterEgg: MonsterEggPage(remainingQuestions: eggRemaining, holdingEgg: true, onClose: onLeave, onContinue: onLeave)
                 case .solution: solutionPage(scale: scale)
                 }
                 if focusOpen { focusSheet }
@@ -1217,7 +1238,9 @@ struct PracticeFlow: View {
                 ActionButton(type: .Secondary, label: "用这套卡组挑战好友", scale: scale, iconSize: 22, heightPx: 50, action: { TopToastCenter.shared.showCapsule("即将开放") }) {
                     if let img = icons.modeChallenge { Image(uiImage: img).resizable().scaledToFit() }
                 }
-                ActionButton(type: .Primary, label: PracticeRules.continueTitle, scale: scale, heightPx: 50, action: onLeave)
+                ActionButton(type: .Primary, label: PracticeRules.continueTitle, scale: scale, heightPx: 50, action: {
+                    if sessionEggDropped { phase = .monsterEgg } else { onLeave() }
+                })
             }
             .padding(.horizontal, 24 * scale)
             .padding(.top, 24 * scale)
@@ -1226,7 +1249,7 @@ struct PracticeFlow: View {
             .background(LinearGradient(colors: [page.opacity(0), page, page], startPoint: .top, endPoint: .bottom))
             VStack {
                 HStack {
-                    Button(action: onLeave) {
+                    Button(action: { if sessionEggDropped { phase = .monsterEgg } else { onLeave() } }) {
                         Text("×").font(qlutchFont("NotoSansSC-SemiBold", 22 * scale))
                             .frame(width: 36 * scale, height: 36 * scale)
                             .background(.white, in: Circle())
@@ -1856,16 +1879,21 @@ struct PracticeFlow: View {
                     await PracticeSound.vibrateWrong()
                 }
             }
+            if rewards.eggDropped {
+                sessionEggDropped = true
+                eggRemaining = 10
+            }
             if answer.correct {
                 let combo = Int(answer.combo)
                 if PublicRewardCardFactory.comboBreakpoint(combo) { PracticeSound.play("combo") }
                 if (answer.yellow_heart_count ?? 0) > prevYellow || rewards.yellowDropped { motion = .yellowHeart }
                 let yellowDropped = rewards.yellowDropped || (answer.yellow_heart_count ?? 0) > prevYellow
-                let comboCard = PublicRewardCardFactory.comboBreakpoint(combo)
+                let eggDropped = rewards.eggDropped
                 if let spec = PublicRewardCardFactory.fromPracticeSignals(
                     combo: combo,
-                    yellowDropped: yellowDropped && !comboCard,
-                    checkIn: rewards.checkIn && !comboCard && !yellowDropped,
+                    yellowDropped: yellowDropped,
+                    checkIn: rewards.checkIn,
+                    eggDropped: eggDropped,
                     xpDelta: lastXpDelta,
                     coinsDelta: lastCoinsDelta,
                     streakDayCount: lastStreakDayCount
@@ -1976,10 +2004,16 @@ struct PracticeFlow: View {
     private func reveal(_ session: PracticeSession, _ card: PracticeSessionCard) async {
         guard !busy, judgePending == 0, !browsing, !cardSettled(card), phase == .question else { return }
         busy = true
-        switch await PracticeRemote.reveal(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
+        switch await PracticeRemote.revealBundle(accessToken: accessToken, sessionId: session.session_id, cardId: card.card_id) {
         case .failure(let failure):
             noteAnswerFailure(failure)
-        case .success(let answer):
+        case .success(let bundle):
+            let answer = bundle.answer
+            // 点「答案」也可能让今日蛋出现；记下本轮获蛋，完成后进入今日蛋页。不出奖励卡。
+            if bundle.rewards.eggDropped {
+                sessionEggDropped = true
+                eggRemaining = 10
+            }
             judged = answer
             rememberedWrong.insert(card.card_id)
             selected = Set(answer.selected_option_ids ?? [])

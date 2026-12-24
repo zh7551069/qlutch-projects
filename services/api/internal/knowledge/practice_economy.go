@@ -296,7 +296,7 @@ func (s *Service) GetWallet(ctx context.Context, accessToken string) Result {
 	if err := s.store.SaveEconomyWallet(ctx, *wallet); err != nil {
 		return Result{Err: codeErr("INTERNAL")}
 	}
-	return s.marshal(http.StatusOK, map[string]any{
+	resp := map[string]any{
 		"coins":                wallet.Coins,
 		"xp_total":             wallet.XPTotal,
 		"focus_remaining":      wallet.Focus,
@@ -306,7 +306,12 @@ func (s *Service) GetWallet(ctx context.Context, accessToken string) Result {
 		"hint_inventory":       wallet.HintInventory,
 		"account":              accountOf(account),
 		"next_step":            account.NextStep,
-	})
+		"catch_egg_state":      wallet.CatchEggState,
+		"catch_egg_rarity":     wallet.CatchEggRarity,
+		"catch_egg_progress":   wallet.CatchEggProgress,
+		"catch_egg_need":       wallet.CatchEggNeed,
+	}
+	return s.marshal(http.StatusOK, resp)
 }
 
 func (s *Service) ShopStub(ctx context.Context, accessToken string, raw []byte) Result {

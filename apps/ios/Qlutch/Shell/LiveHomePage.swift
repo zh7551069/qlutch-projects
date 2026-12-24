@@ -4,6 +4,10 @@ struct LiveHomePage: View {
     let accessToken: String
     @Environment(\.tabContentWidth) private var tabContentWidth
     @State private var coins: Int? = nil
+    @State private var showMonsterEgg = false
+    @State private var showMonsterDex = false
+    @State private var eggRemaining = 10
+    @State private var eggHolding = false
     @State private var streak = 0
     @State private var opponent = Opponent.zhou
     @State private var span = BoardSpan.week
@@ -47,6 +51,21 @@ struct LiveHomePage: View {
                 LiveHomeSkeleton()
             }
             // 表情弹框挂在页面根部：全局固定底部的浮动弹层，不随滚动内容排布。
+            if showMonsterDex {
+                MonsterDexFlow(
+                    accessToken: accessToken,
+                    onClose: { showMonsterDex = false },
+                    onGoStudy: { showMonsterDex = false }
+                )
+            }
+            if showMonsterEgg {
+                MonsterEggPage(
+                    remainingQuestions: eggRemaining,
+                    holdingEgg: eggHolding,
+                    onClose: { showMonsterEgg = false },
+                    onContinue: { showMonsterEgg = false }
+                )
+            }
             if momentSheetFor >= 0 {
                 MomentReactionSheet(
                     reactions: LiveHomeRules.reactionOptions,
@@ -69,7 +88,32 @@ struct LiveHomePage: View {
 
     private var chipRow: some View {
         HStack(spacing: 8) {
-            ResourceChip(kind: .Egg, value: LiveHomeRules.eggText()) { TopToastCenter.shared.showCapsule(ShellCopy.pendingDev) }
+            ResourceChip(kind: .Egg, value: LiveHomeRules.eggText()) {
+                Task {
+                    let bearer = await AuthSession.shared.validBearer(accessToken)
+                    var request = URLRequest(url: ApiConfig.baseURL.appendingPathComponent("v1/economy/wallet"))
+                    request.httpMethod = "GET"
+                    request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+                    do {
+                        let (data, response) = try await URLSession.shared.data(for: request)
+                        guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+                              let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                            await MainActor.run { showMonsterDex = true }
+                            return
+                        }
+                        let state = json["catch_egg_state"] as? String ?? ""
+                        let progress = (json["catch_egg_progress"] as? NSNumber)?.intValue ?? (json["catch_egg_progress"] as? Int ?? 0)
+                        let need = (json["catch_egg_need"] as? NSNumber)?.intValue ?? (json["catch_egg_need"] as? Int ?? 10)
+                        await MainActor.run {
+                            eggHolding = state == "holding"
+                            eggRemaining = max(0, need - progress)
+                            showMonsterDex = true
+                        }
+                    } catch {
+                        await MainActor.run { showMonsterDex = true }
+                    }
+                }
+            }
             ResourceChip(kind: .Coins, value: LiveHomeRules.coinsText(coins)) { TopToastCenter.shared.showCapsule(ShellCopy.pendingDev) }
             ResourceChip(kind: streak > 0 ? .Streak : .StreakZero, value: "\(streak)") { TopToastCenter.shared.showCapsule(ShellCopy.pendingDev) }
             ResourceChip(kind: .Live, value: "Live") { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
