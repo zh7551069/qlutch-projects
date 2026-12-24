@@ -55,4 +55,15 @@ class CourseLogicTest {
         assertEquals(CourseLogic.Screen.ExplainWhy, s.screen)
         assertFalse(CourseLogic.showsChatBubble(s.screen))
     }
+
+    @Test
+    fun continueFromExplainKeepsEarnedXp() {
+        var s = CourseLogic.afterCourseLoaded(CourseLogic.startCourse(CourseLogic.afterOutlineReady(CourseLogic.initial("Demo"))))
+        s = CourseLogic.continueFromExplain(s)
+        s = CourseLogic.dismissReward(CourseLogic.selectChoice(s, CourseLogic.correctChoiceId))
+        assertEquals(10, s.xp)
+        val back = CourseLogic.undo(s)
+        val again = CourseLogic.continueFromExplain(back.copy(screen = CourseLogic.Screen.StepExplain))
+        assertEquals(10, again.xp)
+    }
 }

@@ -102,7 +102,6 @@ internal object CourseLogic {
             screen = Screen.Quiz,
             stepIndex = 5,
             selectedChoiceId = null,
-            xp = 0,
         )
 
     fun selectChoice(state: State, id: String): State {
@@ -155,11 +154,7 @@ internal object CourseLogic {
         else -> state
     }
 
-    fun redo(state: State): State = when (state.screen) {
-        Screen.Quiz -> continueFromExplain(state.copy(screen = Screen.StepExplain))
-        Screen.StepExplain -> continueFromExplain(state)
-        else -> state
-    }
+    // 右侧重做按钮：点按结果未定义，界面保留按钮、点按不做任何事。
 
     fun showsUndo(screen: Screen): Boolean = screen in setOf(
         Screen.StepExplain, Screen.Quiz, Screen.QuizWrong, Screen.QuizCorrectReward,

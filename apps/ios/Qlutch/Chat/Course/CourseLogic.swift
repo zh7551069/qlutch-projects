@@ -55,7 +55,7 @@ enum CourseLogic {
     static func afterOutlineReady(_ s: CourseState) -> CourseState { var n = s; n.screen = .outlineDone; return n }
     static func startCourse(_ s: CourseState) -> CourseState { var n = s; n.screen = .courseLoading; return n }
     static func afterCourseLoaded(_ s: CourseState) -> CourseState { var n = s; n.screen = .stepExplain; n.stepIndex = 1; return n }
-    static func continueFromExplain(_ s: CourseState) -> CourseState { var n = s; n.screen = .quiz; n.stepIndex = 5; n.selectedChoiceId = nil; n.xp = 0; return n }
+    static func continueFromExplain(_ s: CourseState) -> CourseState { var n = s; n.screen = .quiz; n.stepIndex = 5; n.selectedChoiceId = nil; return n }
     static func selectChoice(_ s: CourseState, id: String) -> CourseState {
         guard s.screen == .quiz || s.screen == .hint || s.screen == .showAnswer || s.screen == .explainWhy else { return s }
         var n = s; n.selectedChoiceId = id

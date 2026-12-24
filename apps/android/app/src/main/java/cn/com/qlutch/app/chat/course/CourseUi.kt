@@ -51,12 +51,16 @@ internal object CoursePhosphorBold {
 }
 
 @Composable
-internal fun CourseFlow(courseTitle: String, scale: Float, onClose: () -> Unit) {
-    var state by remember(courseTitle) { mutableStateOf(CourseLogic.initial(courseTitle)) }
+internal fun CourseFlow(
+    state: CourseLogic.State,
+    scale: Float,
+    onChange: (CourseLogic.State) -> Unit,
+    onClose: () -> Unit,
+) {
     LaunchedEffect(state.screen) {
         when (state.screen) {
-            CourseLogic.Screen.OutlineGenerating -> { delay(900); state = CourseLogic.afterOutlineReady(state) }
-            CourseLogic.Screen.CourseLoading -> { delay(700); state = CourseLogic.afterCourseLoaded(state) }
+            CourseLogic.Screen.OutlineGenerating -> { delay(900); onChange(CourseLogic.afterOutlineReady(state)) }
+            CourseLogic.Screen.CourseLoading -> { delay(700); onChange(CourseLogic.afterCourseLoaded(state)) }
             else -> Unit
         }
     }
@@ -64,8 +68,8 @@ internal fun CourseFlow(courseTitle: String, scale: Float, onClose: () -> Unit) 
     Box(Modifier.fillMaxSize().background(if (purple) Theme else PageGray)) {
         when (state.screen) {
             CourseLogic.Screen.OutlineGenerating, CourseLogic.Screen.OutlineDone ->
-                OutlineScreen(state, scale, onClose) { state = CourseLogic.startCourse(state) }
-            else -> LessonScreen(state, scale, onClose) { state = it }
+                OutlineScreen(state, scale, onClose) { onChange(CourseLogic.startCourse(state)) }
+            else -> LessonScreen(state, scale, onClose) { onChange(it) }
         }
     }
 }
@@ -309,7 +313,7 @@ private fun CourseBottomBar(state: CourseLogic.State, scale: Float, onChange: (C
             Spacer(Modifier.weight(1f))
             when {
                 CourseLogic.showsSquareTrail(state.screen) -> Box(Modifier.size(d(36f)).clip(RoundedCornerShape(d(10f))).border(d(1.5f), CardLine, RoundedCornerShape(d(10f))).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { onChange(CourseLogic.openAskFollowup(state)) })
-                CourseLogic.showsRedo(state.screen) -> CircleIconButton(onClick = { onChange(CourseLogic.redo(state)) }, scale = scale, diameter = 36f, iconSize = 18f) { BoldArrowIcon(left = false) }
+                CourseLogic.showsRedo(state.screen) -> CircleIconButton(onClick = { /* 重做点按结果未定义 */ }, scale = scale, diameter = 36f, iconSize = 18f) { BoldArrowIcon(left = false) }
                 else -> Spacer(Modifier.size(d(36f)))
             }
         }

@@ -30,6 +30,8 @@ struct AiChatView: View {
     @State private var leaving = false
     @State private var showCourse = false
     @State private var courseTitle = ""
+    /// 课程进度保存在聊天页：关闭课程只收起界面，再点「开始课程」从原进度继续；聊天页不显示进度。
+    @State private var courseState: CourseState?
 
     private let pageBg = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
     private let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
@@ -46,7 +48,15 @@ struct AiChatView: View {
             ZStack(alignment: .bottom) {
                 pageBg.ignoresSafeArea()
                 if showCourse {
-                    CourseFlowView(courseTitle: courseTitle, scale: scale, onClose: { showCourse = false })
+                    CourseFlowView(
+                        courseTitle: courseTitle,
+                        scale: scale,
+                        state: Binding(
+                            get: { courseState ?? CourseLogic.initial(courseTitle: courseTitle) },
+                            set: { courseState = $0 }
+                        ),
+                        onClose: { showCourse = false }
+                    )
                         .ignoresSafeArea()
                         .zIndex(50)
                 }

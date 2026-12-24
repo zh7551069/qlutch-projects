@@ -224,6 +224,8 @@ internal fun AiChatScreen(
     var stopping by remember { mutableStateOf(false) }
     var showCourse by remember { mutableStateOf(false) }
     var courseTitle by remember { mutableStateOf("") }
+    // 课程进度保存在聊天页：关闭课程只收起界面，再点「开始课程」从原进度继续；聊天页不显示进度。
+    var courseState by remember { mutableStateOf<cn.com.qlutch.app.chat.course.CourseLogic.State?>(null) }
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state.phase) {
         while (state.phase == AiChatLogic.Phase.GeneratingCards) {
@@ -1089,9 +1091,11 @@ internal fun AiChatScreen(
                 onDismissRequest = { showCourse = false },
                 properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
             ) {
+                val current = courseState ?: cn.com.qlutch.app.chat.course.CourseLogic.initial(courseTitle)
                 CourseFlow(
-                    courseTitle = courseTitle,
+                    state = current,
                     scale = scale,
+                    onChange = { courseState = it },
                     onClose = { showCourse = false },
                 )
             }

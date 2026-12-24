@@ -5,13 +5,14 @@ struct CourseFlowView: View {
     let courseTitle: String
     let scale: CGFloat
     var onClose: () -> Void
-    @State private var state: CourseState
+    // 课程进度由聊天页持有，关闭课程不丢进度。
+    @Binding var state: CourseState
 
-    init(courseTitle: String, scale: CGFloat, onClose: @escaping () -> Void) {
+    init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void) {
         self.courseTitle = courseTitle
         self.scale = scale
+        self._state = state
         self.onClose = onClose
-        _state = State(initialValue: CourseLogic.initial(courseTitle: courseTitle))
     }
 
     private let theme = Color(red: 108/255, green: 92/255, blue: 231/255)
@@ -278,7 +279,7 @@ struct CourseFlowView: View {
                         .frame(width: 36 * scale, height: 36 * scale)
                         .onTapGesture { state = CourseLogic.openAskFollowup(state) }
                 } else if CourseLogic.showsRedo(state.screen) {
-                    CircleIconButton(diameter: 36, iconSize: 18, action: {}) { BoldArcArrow(left: false) }
+                    CircleIconButton(diameter: 36, iconSize: 18, action: { /* 重做点按结果未定义 */ }) { BoldArcArrow(left: false) }
                 } else { Color.clear.frame(width: 36 * scale, height: 36 * scale) }
             }
         }
