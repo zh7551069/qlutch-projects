@@ -134,4 +134,59 @@ class CourseLogicTest {
         val q10 = s.copy(questionId = CourseLogic.QUESTION_Q10)
         assertEquals(CourseLogic.explainedBody, CourseLogic.currentQuestion(q10).explanation)
     }
+
+    @Test
+    fun wrongThenAnotherWrongDeductsAgainAndKeepsPink() {
+        var s = CourseLogic.selectChoice(quizStart(), "a")
+        val afterFirst = s.hearts
+        s = CourseLogic.selectChoice(s, "b")
+        assertEquals(CourseLogic.Screen.QuizWrong, s.screen)
+        assertEquals(afterFirst - 1, s.hearts)
+        assertEquals(setOf("a", "b"), s.wrongChoiceIds)
+        val again = CourseLogic.selectChoice(s, "a")
+        assertEquals(s, again)
+    }
+
+    @Test
+    fun wrongThenCorrectShowsReward() {
+        var s = CourseLogic.selectChoice(quizStart(), "a")
+        s = CourseLogic.selectChoice(s, CourseLogic.correctChoiceId)
+        assertEquals(CourseLogic.Screen.QuizCorrectReward, s.screen)
+        assertEquals(10, s.xp)
+        assertEquals(setOf("a"), s.wrongChoiceIds)
+    }
+
+    @Test
+    fun heartsStopAtZero() {
+        var s = quizStart().copy(hearts = 0)
+        s = CourseLogic.selectChoice(s, "a")
+        assertEquals(0, s.hearts)
+    }
+
+    @Test
+    fun showAnswerAndExplainWhyAcceptChoices() {
+        val wrong = CourseLogic.selectChoice(quizStart(), "a")
+        val shown = CourseLogic.openShowAnswer(wrong)
+        assertEquals(CourseLogic.Screen.ShowAnswer, shown.screen)
+        assertEquals(CourseLogic.Screen.QuizCorrectReward, CourseLogic.selectChoice(shown, CourseLogic.correctChoiceId).screen)
+        val wrongAgain = CourseLogic.selectChoice(shown, "b")
+        assertEquals(CourseLogic.Screen.QuizWrong, wrongAgain.screen)
+        assertEquals(shown.hearts - 1, wrongAgain.hearts)
+        assertEquals(shown, CourseLogic.selectChoice(shown, "a"))
+        val why = CourseLogic.openExplainWhy(wrong)
+        assertEquals(CourseLogic.Screen.QuizCorrectReward, CourseLogic.selectChoice(why, CourseLogic.correctChoiceId).screen)
+        assertEquals(CourseLogic.Screen.QuizWrong, CourseLogic.selectChoice(why, "d").screen)
+        val fresh = quizStart()
+        assertEquals(CourseLogic.Screen.QuizCorrectReward, CourseLogic.selectChoice(CourseLogic.openShowAnswer(fresh), CourseLogic.correctChoiceId).screen)
+        assertEquals(CourseLogic.Screen.QuizWrong, CourseLogic.selectChoice(CourseLogic.openExplainWhy(fresh), "a").screen)
+    }
+
+    @Test
+    fun undoClearsWrongChoices() {
+        val wrong = CourseLogic.selectChoice(CourseLogic.selectChoice(quizStart(), "a"), "b")
+        val back = CourseLogic.undo(wrong)
+        assertEquals(CourseLogic.Screen.Quiz, back.screen)
+        assertTrue(back.wrongChoiceIds.isEmpty())
+        assertEquals(wrong.hearts, back.hearts)
+    }
 }
