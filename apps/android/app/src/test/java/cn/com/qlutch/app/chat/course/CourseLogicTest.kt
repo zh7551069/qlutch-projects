@@ -50,8 +50,8 @@ class CourseLogicTest {
         s = CourseLogic.openHint(s)
         assertEquals(CourseLogic.Screen.Hint, s.screen)
         s = CourseLogic.openShowAnswer(s)
-        assertEquals(CourseLogic.correctChoiceIdFor(CourseLogic.Screen.ShowAnswer), s.selectedChoiceId)
-        assertEquals("线上反馈和测试报告", CourseLogic.frameMock(s.screen).choices.first { it.id == s.selectedChoiceId }.text)
+        assertEquals(CourseLogic.correctChoiceId, s.selectedChoiceId)
+        assertEquals("提示人工介入处理", CourseLogic.currentQuestion(s).choices.first { it.id == s.selectedChoiceId }.text)
         s = CourseLogic.openExplainWhy(s)
         assertEquals(CourseLogic.Screen.ExplainWhy, s.screen)
         assertFalse(CourseLogic.showsChatBubble(s.screen))
@@ -94,5 +94,44 @@ class CourseLogicTest {
         assertTrue(CourseLogic.showsContinue(CourseLogic.Screen.QuizExplained))
         assertFalse(CourseLogic.showsQuizTools(CourseLogic.Screen.QuizExplained))
         assertEquals("多渠道收集 Badcase，由 Agent 自动归因分析并创建 issue，人工确认后启动。", CourseLogic.stageItems[0].body)
+    }
+
+    private fun quizStart() = CourseLogic.continueFromExplain(
+        CourseLogic.afterCourseLoaded(CourseLogic.startCourse(CourseLogic.afterOutlineReady(CourseLogic.initial("Demo"))))
+    )
+
+    @Test
+    fun sameQuestionPersistsThroughAnswerStates() {
+        val q = CourseLogic.quizQuestion
+        var wrong = CourseLogic.selectChoice(quizStart(), "a")
+        assertEquals(CourseLogic.Screen.QuizWrong, wrong.screen)
+        assertEquals("a", wrong.selectedChoiceId)
+        assertEquals(q, CourseLogic.currentQuestion(wrong).question)
+        assertEquals(14, wrong.hearts)
+        assertEquals(0, wrong.xp)
+        for (open in listOf(CourseLogic::openHint, CourseLogic::openShowAnswer, CourseLogic::openExplainWhy)) {
+            val t = open(quizStart())
+            assertEquals(q, CourseLogic.currentQuestion(t).question)
+            assertEquals(5, CourseLogic.displayStep(t))
+        }
+        var right = CourseLogic.selectChoice(quizStart(), CourseLogic.correctChoiceId)
+        assertEquals(q, CourseLogic.currentQuestion(right).question)
+        assertEquals(10, right.xp)
+        right = CourseLogic.dismissReward(right)
+        assertEquals(CourseLogic.Screen.QuizExplained, right.screen)
+        assertEquals(q, CourseLogic.currentQuestion(right).question)
+        assertEquals(CourseLogic.explainBody, CourseLogic.currentQuestion(right).explanation)
+        assertEquals(15, right.hearts)
+        assertEquals("+ 10", CourseLogic.xpLabel(right.xp))
+    }
+
+    @Test
+    fun otherQuestionsKeepTheirOwnSampleCopy() {
+        val s = quizStart().copy(questionId = CourseLogic.QUESTION_CHANNELS)
+        val explained = CourseLogic.openExplainWhy(s)
+        assertEquals("Badcase 可以从哪些渠道流入系统？", CourseLogic.currentQuestion(explained).question)
+        assertEquals(CourseLogic.channelsExplainBody, CourseLogic.currentQuestion(explained).explanation)
+        val q10 = s.copy(questionId = CourseLogic.QUESTION_Q10)
+        assertEquals(CourseLogic.explainedBody, CourseLogic.currentQuestion(q10).explanation)
     }
 }

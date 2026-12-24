@@ -19,6 +19,8 @@ struct CourseState: Equatable {
     var selectedChoiceId: String? = nil
     var lastXpGain: Int = 0
     var askDraft: String = ""
+    /// 当前题目：同一道题贯穿作答、答错、答对奖励、提示、显示答案与讲解，不随状态换成别帧的样例题。
+    var questionId: String = CourseLogic.questionQ07
 }
 
 enum CourseLogic {
@@ -59,7 +61,7 @@ enum CourseLogic {
     static func selectChoice(_ s: CourseState, id: String) -> CourseState {
         guard s.screen == .quiz || s.screen == .hint || s.screen == .showAnswer || s.screen == .explainWhy else { return s }
         var n = s; n.selectedChoiceId = id
-        if frameMock(s.screen).choices.contains(where: { $0.id == id && $0.correct }) { n.screen = .quizCorrectReward; n.lastXpGain = 10; n.xp += 10 }
+        if currentQuestion(s).choices.contains(where: { $0.id == id && $0.correct }) { n.screen = .quizCorrectReward; n.lastXpGain = 10; n.xp += 10 }
         else { n.screen = .quizWrong; n.hearts = max(0, n.hearts - 1) }
         return n
     }
@@ -68,7 +70,7 @@ enum CourseLogic {
     static func openAskInput(_ s: CourseState) -> CourseState { var n = s; n.screen = .askInput; return n }
     static func closeAskInput(_ s: CourseState) -> CourseState { var n = s; n.screen = .askFollowup; n.askDraft = ""; return n }
     static func openHint(_ s: CourseState) -> CourseState { var n = s; n.screen = .hint; return n }
-    static func openShowAnswer(_ s: CourseState) -> CourseState { var n = s; n.screen = .showAnswer; n.selectedChoiceId = correctChoiceId(for: .showAnswer); return n }
+    static func openShowAnswer(_ s: CourseState) -> CourseState { var n = s; n.screen = .showAnswer; n.selectedChoiceId = currentQuestion(s).choices.first { $0.correct }?.id; return n }
     static func openExplainWhy(_ s: CourseState) -> CourseState { var n = s; n.screen = .explainWhy; return n }
     static func undo(_ s: CourseState) -> CourseState {
         var n = s
@@ -91,7 +93,30 @@ enum CourseLogic {
 
     static let stageClosing = "贯穿全程的是 ADS：它通过 PPL 编排全流程自动化任务，并提供发布、环境、测试与监控等底层技能。"
 
-    /// 每个课程状态对应 deliver-v9 一帧的静态 mock（步骤、统计、题目）。
+    static let questionQ07 = "q07"
+    static let questionQ08 = "q08"
+    static let questionChannels = "channels"
+    static let questionQ10 = "q10"
+
+    /// 一道题的静态 mock：题干、选项、难度标记与本题讲解。
+    struct CourseQuestion: Equatable {
+        let id: String
+        let hard: Bool
+        let question: String
+        let choices: [CourseQuizChoice]
+        let explanation: String
+    }
+
+    static let questions: [String: CourseQuestion] = [
+        questionQ07: CourseQuestion(id: questionQ07, hard: true, question: quizQuestion, choices: quizChoices, explanation: explainBody),
+        questionQ08: CourseQuestion(id: questionQ08, hard: false, question: quiz08Mock.question, choices: quiz08Mock.choices, explanation: ""),
+        questionChannels: CourseQuestion(id: questionChannels, hard: false, question: channelsQuestion, choices: channelsChoices, explanation: channelsExplainBody),
+        questionQ10: CourseQuestion(id: questionQ10, hard: true, question: quiz10Mock.question, choices: quiz10Mock.choices, explanation: explainedBody),
+    ]
+
+    static func currentQuestion(_ s: CourseState) -> CourseQuestion { questions[s.questionId] ?? questions[questionQ07]! }
+
+    /// 每个课程状态对应 deliver-v9 一帧的静态 mock（仅作各帧样例记录；实时流程的题目、爱心与经验取自会话状态）。
     struct FrameMock: Equatable {
         let step: Int
         let keys: Int
@@ -145,7 +170,7 @@ enum CourseLogic {
         }
     }
 
-    static func displayStep(_ s: CourseState) -> Int { s.screen == .stepExplain ? s.stepIndex : frameMock(s.screen).step }
+    static func displayStep(_ s: CourseState) -> Int { s.stepIndex }
     static func xpLabel(_ xp: Int) -> String { "+ \(xp)" }
     static func correctChoiceId(for screen: CourseScreen) -> String? { frameMock(screen).choices.first { $0.correct }?.id }
 

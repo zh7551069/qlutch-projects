@@ -25,6 +25,7 @@ struct CourseFlowView: View {
     private let wrongText = Color(red: 178/255, green: 58/255, blue: 82/255)
     private let correctFill = Color(red: 216/255, green: 248/255, blue: 239/255)
     private let correctStroke = Color(red: 0, green: 191/255, blue: 166/255)
+    private let correctText = Color(red: 0, green: 125/255, blue: 104/255)
     private let pageGray = Color(red: 243/255, green: 244/255, blue: 248/255)
     private let cardLine = Color(red: 230/255, green: 231/255, blue: 233/255)
 
@@ -113,11 +114,10 @@ struct CourseFlowView: View {
     }
 
     private var courseShell: some View {
-        let mock = CourseLogic.frameMock(state.screen)
         return VStack(spacing: 0) {
             topBar
             VStack(spacing: 0) {
-                statsCapsule(mock).padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
+                statsCapsule.padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
                 Group {
                     switch state.screen {
                     case .stepExplain: stepExplain
@@ -162,7 +162,8 @@ struct CourseFlowView: View {
         HStack {
             CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
             Spacer()
-            HStack(spacing: 4 * scale) {
+            HStack(spacing: 6 * scale) {
+                CourseStrokeIcon(paths: [CourseFramePaths.stack], color: .white, size: 14 * scale, strokeUnits: 14)
                 Text("第 \(CourseLogic.displayStep(state)) 步").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(.white)
                 Image(systemName: "chevron.down").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(.white)
             }
@@ -183,6 +184,7 @@ struct CourseFlowView: View {
             CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
             Spacer()
             HStack(spacing: 6 * scale) {
+                CourseStrokeIcon(paths: [CourseFramePaths.stack], color: ink2, size: 14 * scale, strokeUnits: 14)
                 Text("第 \(CourseLogic.displayStep(state)) 步").font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(dark)
                 Image(systemName: "chevron.down").font(.system(size: 11 * scale, weight: .semibold)).foregroundStyle(ink2)
             }
@@ -198,16 +200,16 @@ struct CourseFlowView: View {
 
     private var lineColor: Color { Color(red: 228/255, green: 232/255, blue: 245/255) }
 
-    private func statsCapsule(_ mock: CourseLogic.FrameMock) -> some View {
+    private var statsCapsule: some View {
         HStack(spacing: 4 * scale) {
             CourseAssetImage(name: "key").frame(width: 18 * scale, height: 18 * scale)
-            Text("\(mock.keys)").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
+            Text("\(state.keys)").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
             Spacer().frame(width: 8 * scale)
             CourseAssetImage(name: "red-heart").frame(width: 18 * scale, height: 18 * scale)
-            Text("\(mock.hearts)").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
+            Text("\(state.hearts)").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
             Spacer()
             CourseAssetImage(name: "xp-badge").frame(width: 20 * scale, height: 20 * scale)
-            Text(CourseLogic.xpLabel(mock.xp)).font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
+            Text(CourseLogic.xpLabel(state.xp)).font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
         }
         .padding(.horizontal, 14 * scale).padding(.vertical, 8 * scale)
         .background(Capsule().fill(Color.white))
@@ -218,8 +220,11 @@ struct CourseFlowView: View {
             VStack(alignment: .leading, spacing: 12 * scale) {
                 Text("整个流程有 4 个真实阶段：").font(.system(size: 14 * scale)).foregroundStyle(ink)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Badcase 自动化修复四阶段").font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(ink)
-                        .padding(.bottom, 10 * scale)
+                    HStack(spacing: 6 * scale) {
+                        CourseStrokeIcon(paths: [CourseFramePaths.doc], color: theme, size: 14 * scale, strokeUnits: 14)
+                        Text("Badcase 自动化修复四阶段").font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(theme)
+                    }
+                    .padding(.bottom, 10 * scale)
                     ForEach(Array(CourseLogic.stageItems.enumerated()), id: \.element.index) { i, item in
                         let last = i == CourseLogic.stageItems.count - 1
                         HStack(alignment: .top, spacing: 10 * scale) {
@@ -256,26 +261,39 @@ struct CourseFlowView: View {
 
     private func conversationChip(_ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(label).font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
+            HStack(spacing: 5 * scale) {
+                if label == "更多细节" {
+                    CourseStrokeIcon(paths: [CourseFramePaths.lines], color: Color(red: 91/255, green: 97/255, blue: 133/255), size: 14 * scale, strokeUnits: 14)
+                } else if label == "讲解" {
+                    CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: Color(red: 32/255, green: 36/255, blue: 74/255), size: 14 * scale, strokeUnits: 14)
+                } else if label == "提问" {
+                    CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: Color(red: 91/255, green: 97/255, blue: 133/255), size: 14 * scale, strokeUnits: 14)
+                }
+                Text(label).font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
+            }
                 .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
                 .background(Capsule().fill(Color.white))
                 .overlay(Capsule().stroke(lineColor, lineWidth: 1 * scale))
         }.buttonStyle(.plain)
     }
 
-    private var aiWho: some View {
+    private func aiWho(copy: Bool = false) -> some View {
         HStack(spacing: 8 * scale) {
             Image("ai_chat_avatar").resizable().scaledToFill().frame(width: 24 * scale, height: 24 * scale).clipShape(Circle())
             Text("Qlutch AI").font(.system(size: 14 * scale, weight: .bold)).foregroundStyle(ink)
             Spacer()
+            if copy {
+                CourseStrokeIcon(paths: [CourseFramePaths.copyFront, CourseFramePaths.copyBack], color: Color(red: 146/255, green: 152/255, blue: 188/255), size: 14 * scale, strokeUnits: 14)
+            }
         }
     }
 
     /// deliver-v9 帧 10 / 15 的 Qlutch AI 讲解块。
     private func aiExplainBlock(_ text: String) -> some View {
         VStack(alignment: .leading, spacing: 8 * scale) {
-            aiWho
-            Text(text).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+            aiWho(copy: true)
+            (Text(text) + Text(" ") + Text(Image(uiImage: CourseCheckImage.image)).baselineOffset(-2 * scale))
+                .font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
         }
         .padding(.top, 2 * scale)
     }
@@ -295,7 +313,7 @@ struct CourseFlowView: View {
                             .background(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 16 * scale, bottomLeading: 16 * scale, bottomTrailing: 4 * scale, topTrailing: 16 * scale)).fill(Color(red: 239/255, green: 235/255, blue: 1)))
                     }
                     VStack(alignment: .leading, spacing: 8 * scale) {
-                        aiWho
+                        aiWho()
                         Text(CourseLogic.conversationReplyLead).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
                         VStack(alignment: .leading, spacing: 2 * scale) {
                             ForEach(CourseLogic.conversationBullets, id: \.0) { bullet in
@@ -337,7 +355,7 @@ struct CourseFlowView: View {
     }
 
     private var quizBody: some View {
-        let mock = CourseLogic.frameMock(state.screen)
+        let mock = CourseLogic.currentQuestion(state)
         let explained = state.screen == .quizExplained
         return ScrollView {
             VStack(alignment: .leading, spacing: 12 * scale) {
@@ -349,12 +367,12 @@ struct CourseFlowView: View {
                 Text(mock.question).font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10 * scale) {
                     ForEach(mock.choices, id: \.id) { choice in
-                        let wrong = state.screen == .quizWrong && choice.id == mock.wrongChoiceId
+                        let wrong = state.screen == .quizWrong && choice.id == state.selectedChoiceId
                         let correctHighlight = choice.correct && [.quizCorrectReward, .quizExplained, .showAnswer, .explainWhy].contains(state.screen)
                         Button {
                             if state.screen == .quiz || state.screen == .hint { state = CourseLogic.selectChoice(state, id: choice.id) }
                         } label: {
-                            Text(choice.text).font(.system(size: 14 * scale, weight: .medium)).foregroundStyle(wrong ? wrongText : ink)
+                            Text(choice.text).font(.system(size: 14 * scale, weight: .medium)).foregroundStyle(wrong ? wrongText : (correctHighlight ? correctText : ink))
                                 .multilineTextAlignment(.center)
                                 .frame(maxWidth: .infinity).padding(14 * scale)
                                 .background(RoundedRectangle(cornerRadius: 14 * scale).fill(wrong ? wrongFill : (correctHighlight ? correctFill : Color.white)))
@@ -364,13 +382,13 @@ struct CourseFlowView: View {
                     }
                 }
                 if explained {
-                    aiExplainBlock(CourseLogic.explainedBody)
+                    aiExplainBlock(mock.explanation)
                     HStack {
                         Spacer()
                         conversationChip(CourseLogic.moreDetailPrompt) { state = CourseLogic.openAskInput(state) }
                     }
                 }
-                if state.screen == .explainWhy { aiExplainBlock(CourseLogic.channelsExplainBody) }
+                if state.screen == .explainWhy { aiExplainBlock(mock.explanation) }
                 if CourseLogic.showsQuizTools(state.screen) {
                     HStack(spacing: 8 * scale) {
                         quizTool("提示", "key", active: state.screen == .hint, muted: state.screen == .quizWrong) { state = CourseLogic.openHint(state) }
@@ -413,13 +431,13 @@ struct CourseFlowView: View {
                 })
                 Spacer().frame(width: 12 * scale)
                 if state.screen == .stepExplain {
-                    CircleIconButton(diameter: 36, iconSize: 18, action: { state = CourseLogic.openAskInput(state) }) {
-                        PhosphorIconView(icon: .chatCircle, tint: .black)
+                    CircleIconButton(diameter: 36, iconSize: 20, action: { state = CourseLogic.openAskInput(state) }) {
+                        CourseFilledIcon(path: CourseFramePaths.bubbleDots, color: Color(red: 32/255, green: 36/255, blue: 74/255))
                     }
                 } else {
-                    RoundedRectangle(cornerRadius: 10 * scale).stroke(cardLine, lineWidth: 1.5 * scale)
-                        .frame(width: 36 * scale, height: 36 * scale)
-                        .onTapGesture { state = CourseLogic.openAskFollowup(state) }
+                    CircleIconButton(diameter: 36, iconSize: 16, action: { state = CourseLogic.openAskFollowup(state) }) {
+                        CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: Color(red: 32/255, green: 36/255, blue: 74/255), size: 16 * scale, strokeUnits: 14)
+                    }
                 }
             } else {
                 Spacer()
@@ -463,3 +481,68 @@ private struct CourseAssetImage: View {
     }
 }
 
+
+/// deliver-v9 渲染源中的线性图标路径（256 视框，已转为绝对 M/L/C/Z）。
+enum CourseFramePaths {
+    static let stack = "M 128 40 L 224 88 L 128 136 L 32 88 L 128 40 Z M 32 128 L 128 176 L 224 128 M 32 168 L 128 216 L 224 168"
+    static let bubbleSquare = "M 48 56 L 208 56 C 216.837 56 224 63.1634 224 72 L 224 160 C 224 168.837 216.837 176 208 176 L 96 176 L 56 208 L 56 72 C 56 63.1634 63.1634 56 72 56 Z"
+    static let bubbleDots = "M 140 128 C 140 134.627 134.627 140 128 140 C 121.373 140 116 134.627 116 128 C 116 121.373 121.373 116 128 116 C 134.627 116 140 121.373 140 128 Z M 84 116 C 77.3726 116 72 121.373 72 128 C 72 134.627 77.3726 140 84 140 C 90.6274 140 96 134.627 96 128 C 96 121.373 90.6274 116 84 116 Z M 172 116 C 165.373 116 160 121.373 160 128 C 160 134.627 165.373 140 172 140 C 178.627 140 184 134.627 184 128 C 184 121.373 178.627 116 172 116 Z M 232 128 C 232.008 164.523 212.857 198.373 181.547 217.178 C 150.237 235.983 111.358 236.986 79.12 219.82 L 45.07 231.17 C 39.3201 233.088 32.9804 231.591 28.6945 227.305 C 24.4086 223.02 22.9125 216.68 24.83 210.93 L 36.18 176.88 C 15.8586 138.673 21.3199 91.8754 49.893 59.3747 C 78.466 26.874 124.179 15.4633 164.674 30.7234 C 205.169 45.9836 231.982 84.7251 232 128 Z M 216 128 C 215.989 91.0031 192.84 57.9635 158.069 45.3217 C 123.299 32.6799 84.3352 43.1359 60.5654 71.4867 C 36.7956 99.8375 33.2968 140.028 51.81 172.06 C 52.9568 174.045 53.1971 176.426 52.47 178.6 L 40 216 L 77.4 203.53 C 78.2146 203.252 79.0693 203.11 79.93 203.11 C 81.335 203.112 82.7146 203.485 83.93 204.19 C 111.158 219.944 144.725 219.965 171.974 204.246 C 199.222 188.526 216.007 159.457 216 128 Z"
+    static let doc = "M 64 40 L 154 40 L 192 78 L 192 216 C 192 220.418 188.418 224 184 224 L 64 224 C 59.5817 224 56 220.418 56 216 L 56 48 C 56 43.5817 59.5817 40 64 40 Z M 152 40 L 152 80 L 192 80"
+    static let lines = "M 64 64 L 192 64 M 64 128 L 192 128 M 64 192 L 144 192"
+    static let copyBack = "M 64 184 L 52 184 C 45.3726 184 40 178.627 40 172 L 40 44 C 40 37.3726 45.3726 32 52 32 L 180 32 C 186.627 32 192 37.3726 192 44 L 192 56"
+    static let copyFront = "M 84 72 L 180 72 C 186.627 72 192 77.3726 192 84 L 192 200 C 192 206.627 186.627 212 180 212 L 84 212 C 77.3726 212 72 206.627 72 200 L 72 84 C 72 77.3726 77.3726 72 84 72 Z"
+    static let check = "M 48 136 L 96 184 L 208 72"
+}
+
+private struct CourseStrokeIcon: View {
+    let paths: [String]
+    let color: Color
+    let size: CGFloat
+    let strokeUnits: CGFloat
+    var body: some View {
+        Canvas { ctx, sz in
+            let side = min(sz.width, sz.height)
+            let s = side / 256
+            for spec in paths {
+                var p = phosphorOutline(spec, sx: s, sy: s)
+                p = p.applying(CGAffineTransform(translationX: (sz.width - side) / 2, y: (sz.height - side) / 2))
+                ctx.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: strokeUnits * s, lineCap: .round, lineJoin: .round))
+            }
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+private struct CourseFilledIcon: View {
+    let path: String
+    let color: Color
+    var body: some View {
+        Canvas { ctx, sz in
+            let side = min(sz.width, sz.height)
+            let s = side / 256
+            var p = phosphorOutline(path, sx: s, sy: s)
+            p = p.applying(CGAffineTransform(translationX: (sz.width - side) / 2, y: (sz.height - side) / 2))
+            ctx.fill(p, with: .color(color))
+        }
+    }
+}
+
+/// deliver-v9 帧 10 / 15 讲解末尾的绿色对勾（设计路径），用于随文字行内排版。
+enum CourseCheckImage {
+    static let image: UIImage = {
+        let side: CGFloat = 14
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { c in
+            let s = side / 256
+            let path = phosphorOutline(CourseFramePaths.check, sx: s, sy: s)
+            let ctx = c.cgContext
+            ctx.addPath(path.cgPath)
+            ctx.setStrokeColor(UIColor(red: 0, green: 191/255, blue: 166/255, alpha: 1).cgColor)
+            ctx.setLineWidth(18 * s)
+            ctx.setLineCap(.round)
+            ctx.setLineJoin(.round)
+            ctx.strokePath()
+        }
+    }()
+}

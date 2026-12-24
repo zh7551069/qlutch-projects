@@ -38,6 +38,8 @@ internal object CourseLogic {
         val lastXpGain: Int = 0,
         /** Ask-input draft; display only. */
         val askDraft: String = "",
+        /** 当前题目：同一道题贯穿作答、答错、答对奖励、提示、显示答案与讲解，不随状态换成别帧的样例题。 */
+        val questionId: String = QUESTION_Q07,
     )
 
     val outlineSteps = listOf(
@@ -110,7 +112,7 @@ internal object CourseLogic {
         ) {
             return state
         }
-        val correct = frameMock(state.screen).choices.any { it.id == id && it.correct }
+        val correct = currentQuestion(state).choices.any { it.id == id && it.correct }
         return if (correct) {
             state.copy(
                 screen = Screen.QuizCorrectReward,
@@ -139,7 +141,7 @@ internal object CourseLogic {
     fun openHint(state: State): State = state.copy(screen = Screen.Hint)
 
     fun openShowAnswer(state: State): State =
-        state.copy(screen = Screen.ShowAnswer, selectedChoiceId = correctChoiceIdFor(Screen.ShowAnswer))
+        state.copy(screen = Screen.ShowAnswer, selectedChoiceId = currentQuestion(state).choices.firstOrNull { it.correct }?.id)
 
     fun openExplainWhy(state: State): State = state.copy(screen = Screen.ExplainWhy)
 
@@ -174,7 +176,33 @@ internal object CourseLogic {
     const val stageClosing =
         "贯穿全程的是 ADS：它通过 PPL 编排全流程自动化任务，并提供发布、环境、测试与监控等底层技能。"
 
-    /** 每个课程状态对应 deliver-v9 一帧的静态 mock（步骤、统计、题目）。 */
+    const val QUESTION_Q07 = "q07"
+    const val QUESTION_Q08 = "q08"
+    const val QUESTION_CHANNELS = "channels"
+    const val QUESTION_Q10 = "q10"
+
+    /** 一道题的静态 mock：题干、选项、难度标记与本题讲解。 */
+    data class CourseQuestion(
+        val id: String,
+        val hard: Boolean,
+        val question: String,
+        val choices: List<QuizChoice>,
+        val explanation: String,
+    )
+
+    /** 各帧样例题的静态 mock。帧 10 的样例题与帧 07 同为「困难」；讲解文案取自各帧。 */
+    val questions: Map<String, CourseQuestion> by lazy {
+        mapOf(
+            QUESTION_Q07 to CourseQuestion(QUESTION_Q07, true, quizQuestion, quizChoices, explainBody),
+            QUESTION_Q08 to CourseQuestion(QUESTION_Q08, false, quiz08Mock.question, quiz08Mock.choices, ""),
+            QUESTION_CHANNELS to CourseQuestion(QUESTION_CHANNELS, false, channelsQuestion, channelsChoices, channelsExplainBody),
+            QUESTION_Q10 to CourseQuestion(QUESTION_Q10, true, quiz10Mock.question, quiz10Mock.choices, explainedBody),
+        )
+    }
+
+    fun currentQuestion(state: State): CourseQuestion = questions[state.questionId] ?: questions.getValue(QUESTION_Q07)
+
+    /** 每个课程状态对应 deliver-v9 一帧的静态 mock（仅作各帧样例记录；实时流程的题目、爱心与经验取自会话状态）。 */
     data class FrameMock(
         val step: Int,
         val keys: Int,
@@ -226,7 +254,7 @@ internal object CourseLogic {
         else -> quiz07Mock
     }
 
-    fun displayStep(state: State): Int = if (state.screen == Screen.StepExplain) state.stepIndex else frameMock(state.screen).step
+    fun displayStep(state: State): Int = state.stepIndex
     fun displayHearts(screen: Screen): Int = frameMock(screen).hearts
     fun displayXp(screen: Screen): Int = frameMock(screen).xp
     fun xpLabel(xp: Int): String = "+ " + xp
