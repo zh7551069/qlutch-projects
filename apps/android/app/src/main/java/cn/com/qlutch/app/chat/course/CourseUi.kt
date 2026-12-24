@@ -1124,7 +1124,7 @@ private fun QuizTool(label: String, icon: androidx.compose.ui.graphics.ImageBitm
 private fun CourseBottomBar(state: CourseLogic.State, scale: Float, onChange: (CourseLogic.State) -> Unit, accessToken: String = "", packId: String = "") {
     val d = { px: Float -> designDp(px, scale) }
     Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = d(16f), vertical = d(12f)), verticalAlignment = Alignment.CenterVertically) {
-        if (CourseLogic.showsUndo(state.screen)) {
+        if (CourseLogic.canPageBack(state)) {
             CircleIconButton(onClick = { onChange(CourseLogic.pageBack(state)) }, scale = scale, diameter = 36f, iconSize = 18f) { BoldArrowIcon(left = true) }
         } else Spacer(Modifier.size(d(36f)))
         if (CourseLogic.showsContinue(state.screen)) {
@@ -1160,16 +1160,19 @@ private fun CourseBottomBar(state: CourseLogic.State, scale: Float, onChange: (C
                 },
             )
             Spacer(Modifier.width(d(12f)))
-            if (state.screen == CourseLogic.Screen.StepExplain) {
+            if (CourseLogic.canPageForward(state)) {
+                CircleIconButton(onClick = { onChange(CourseLogic.pageForward(state)) }, scale = scale, diameter = 36f, iconSize = 18f) { BoldArrowIcon(left = false) }
+            } else if (state.screen == CourseLogic.Screen.StepExplain) {
                 CircleIconButton(onClick = { onChange(CourseLogic.openAskInput(state)) }, scale = scale, diameter = 36f, iconSize = 20f) { CourseFilledIcon(CourseFramePaths.BUBBLE_DOTS, Color(0xFF20244A)) }
             } else {
                 CircleIconButton(onClick = { onChange(CourseLogic.openAskFollowup(state)) }, scale = scale, diameter = 36f, iconSize = 16f) { CourseStrokeIcon(CourseFramePaths.BUBBLE_SQUARE, Color(0xFF20244A), 16f, 14f, scale) }
             }
         } else {
             Spacer(Modifier.weight(1f))
-            when {
-                CourseLogic.showsRedo(state.screen) -> CircleIconButton(onClick = { /* 重做点按结果未定义 */ }, scale = scale, diameter = 36f, iconSize = 18f) { BoldArrowIcon(left = false) }
-                else -> Spacer(Modifier.size(d(36f)))
+            if (CourseLogic.canPageForward(state)) {
+                CircleIconButton(onClick = { onChange(CourseLogic.pageForward(state)) }, scale = scale, diameter = 36f, iconSize = 18f) { BoldArrowIcon(left = false) }
+            } else {
+                Spacer(Modifier.size(d(36f)))
             }
         }
     }

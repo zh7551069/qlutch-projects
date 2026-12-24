@@ -259,6 +259,92 @@ struct CourseFlowView: View {
     }
 
 
+
+    private func saveLearnedProgress(_ next: CourseState) async {
+        guard !accessToken.isEmpty, !packId.isEmpty, !next.courseId.isEmpty else { return }
+        // 保存失败不回退已经显示的进度。
+        _ = await CourseRemote.saveProgress(
+            accessToken: accessToken,
+            packId: packId,
+            courseId: next.courseId,
+            learned: Array(next.learnedExplains),
+            practiced: Array(next.practicedQuestions),
+            courseXp: next.courseXp,
+            combo: next.combo,
+            maxCombo: next.maxCombo,
+            yellowHearts: next.yellowHearts
+        )
+    }
+
+    private func requestHint() async {
+        if accessToken.isEmpty || packId.isEmpty || state.courseId.isEmpty {
+            state = CourseLogic.openHint(state)
+            return
+        }
+        let result = await CourseRemote.hint(
+            accessToken: accessToken,
+            packId: packId,
+            courseId: state.courseId,
+            stepIndex: state.stepIndex,
+            questionIndex: state.questionIndex
+        )
+        guard result.ok else {
+            TopToastCenter.shared.showCapsule(result.message.isEmpty ? "提示失败" : result.message)
+            return
+        }
+        PracticeSound.play("hint_reveal")
+        var next = state
+        next.hintRemaining = result.hintRemaining
+        next.keys = result.hintRemaining
+        next.screen = .hint
+        if !result.removeOptionId.isEmpty {
+            next.eliminatedOptionIds.insert(result.removeOptionId)
+        }
+        if !result.answerFirstLetter.isEmpty {
+            next.hintLetter = result.answerFirstLetter
+        }
+        state = next
+    }
+
+    private func requestShowAnswer() async {
+        if accessToken.isEmpty || packId.isEmpty || state.courseId.isEmpty {
+            state = CourseLogic.openShowAnswer(state)
+            return
+        }
+        let result = await CourseRemote.answer(
+            accessToken: accessToken,
+            packId: packId,
+            courseId: state.courseId,
+            stepIndex: state.stepIndex,
+            questionIndex: state.questionIndex,
+            selectedId: "",
+            showAnswer: true
+        )
+        guard result.ok else {
+            TopToastCenter.shared.showCapsule(result.message.isEmpty ? "显示答案失败" : result.message)
+            return
+        }
+        let correctId = CourseLogic.currentQuestion(state).choices.first { $0.correct }?.id ?? ""
+        state = CourseLogic.applyAnswerRemote(
+            state,
+            selectedId: correctId,
+            correct: true,
+            xpDelta: result.xpDelta,
+            coinsDelta: result.coinsDelta,
+            combo: result.combo,
+            maxCombo: result.maxCombo,
+            courseXp: result.courseXp,
+            focusRemaining: result.focusRemaining,
+            yellowHearts: result.yellowHeartCount,
+            hintRemaining: result.hintRemaining,
+            checkIn: result.checkIn,
+            eggDropped: result.eggDropped,
+            focusExhausted: result.focusExhausted,
+            alreadySettled: result.alreadySettled,
+            showAnswer: true
+        )
+    }
+
     private func answerChoice(_ selectedId: String) async {
         if accessToken.isEmpty || packId.isEmpty || state.courseId.isEmpty {
             let next = CourseLogic.selectChoice(state, id: selectedId)
@@ -631,8 +717,8 @@ struct CourseFlowView: View {
                     }
                 }
                 HStack(spacing: 8 * scale) {
-                    conversationChip("讲解") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
-                    conversationChip("提问") { state = CourseLogic.openAskInput(state) }
+                    conversationChip("讲得简单一点") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
+                    conversationChip("提个问题") { state = CourseLogic.openAskInput(state) }
                     conversationChip("更多细节") { state = CourseLogic.applyStepFollowup(state, moreDetails: true) }
                 }
             }
@@ -723,9 +809,9 @@ struct CourseFlowView: View {
             HStack(spacing: 5 * scale) {
                 if label == "更多细节" {
                     CourseStrokeIcon(paths: [CourseFramePaths.lines], color: Color(red: 91/255, green: 97/255, blue: 133/255), size: 14 * scale, strokeUnits: 14)
-                } else if label == "讲解" {
+                } else if label == "讲解" || label == "讲得简单一点" {
                     CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: Color(red: 32/255, green: 36/255, blue: 74/255), size: 14 * scale, strokeUnits: 14)
-                } else if label == "提问" {
+                } else if label == "提问" || label == "提个问题" {
                     CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: Color(red: 91/255, green: 97/255, blue: 133/255), size: 14 * scale, strokeUnits: 14)
                 }
                 Text(label).font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
@@ -861,7 +947,7 @@ struct CourseFlowView: View {
                 }
                 Text(mock.question).font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
                 LazyVGrid(columns: [GridItem(.flexible())], spacing: 10 * scale) {
-                    ForEach(mock.choices, id: \.id) { choice in
+                    ForEach(mock.choices.filter { !state.eliminatedOptionIds.contains($0.id) }, id: \.id) { choice in
                         let wrong = state.wrongChoiceIds.contains(choice.id)
                         let correctHighlight = choice.correct && [.quizCorrectReward, .quizExplained, .showAnswer, .explainWhy].contains(state.screen)
                         Button {
@@ -891,8 +977,8 @@ struct CourseFlowView: View {
                 }
                 if CourseLogic.showsQuizTools(state.screen) {
                     HStack(spacing: 8 * scale) {
-                        quizTool("提示", "key", active: state.screen == .hint, muted: state.screen == .quizWrong) { if state.screen != .quizWrong { state = CourseLogic.openHint(state) } }
-                        quizTool("显示答案", "answer", active: state.screen == .showAnswer) { state = CourseLogic.openShowAnswer(state) }
+                        quizTool("提示", "key", active: state.screen == .hint, muted: state.screen == .quizWrong) { if state.screen != .quizWrong { Task { await requestHint() } } }
+                        quizTool("显示答案", "answer", active: state.screen == .showAnswer) { Task { await requestShowAnswer() } }
                         quizTool("讲解", "explain", active: state.screen == .explainWhy) { state = CourseLogic.openExplainWhy(state) }
                     }
                 }
@@ -917,20 +1003,25 @@ struct CourseFlowView: View {
 
     private var bottomBar: some View {
         HStack(spacing: 0) {
-            if CourseLogic.showsUndo(state.screen) {
-                CircleIconButton(diameter: 36, iconSize: 18, action: { state = CourseLogic.undo(state) }) { BoldArcArrow(left: true) }
+            if CourseLogic.canPageBack(state) {
+                CircleIconButton(diameter: 36, iconSize: 18, action: { state = CourseLogic.pageBack(state) }) { BoldArcArrow(left: true) }
             } else { Color.clear.frame(width: 36 * scale, height: 36 * scale) }
             if CourseLogic.showsContinue(state.screen) {
                 Spacer().frame(width: 12 * scale)
                 ActionButton(type: .Primary, label: state.screen == .stepExplain ? "我明白了" : "继续", scale: scale, widthPx: nil, action: {
                     switch state.screen {
-                    case .stepExplain: state = CourseLogic.continueFromExplain(state)
+                    case .stepExplain:
+                        let next = CourseLogic.continueFromExplain(state)
+                        state = next
+                        Task { await saveLearnedProgress(next) }
                     case .quizExplained: state = CourseLogic.continueAfterQuestion(state)
                     default: break // 帧 11「继续」的点按结果未定义
                     }
                 })
                 Spacer().frame(width: 12 * scale)
-                if state.screen == .stepExplain {
+                if CourseLogic.canPageForward(state) {
+                    CircleIconButton(diameter: 36, iconSize: 18, action: { state = CourseLogic.pageForward(state) }) { BoldArcArrow(left: false) }
+                } else if state.screen == .stepExplain {
                     CircleIconButton(diameter: 36, iconSize: 20, action: { state = CourseLogic.openAskInput(state) }) {
                         CourseFilledIcon(path: CourseFramePaths.bubbleDots, color: Color(red: 32/255, green: 36/255, blue: 74/255))
                     }
@@ -941,8 +1032,8 @@ struct CourseFlowView: View {
                 }
             } else {
                 Spacer()
-                if CourseLogic.showsRedo(state.screen) {
-                    CircleIconButton(diameter: 36, iconSize: 18, action: { /* 重做点按结果未定义 */ }) { BoldArcArrow(left: false) }
+                if CourseLogic.canPageForward(state) {
+                    CircleIconButton(diameter: 36, iconSize: 18, action: { state = CourseLogic.pageForward(state) }) { BoldArcArrow(left: false) }
                 } else { Color.clear.frame(width: 36 * scale, height: 36 * scale) }
             }
         }

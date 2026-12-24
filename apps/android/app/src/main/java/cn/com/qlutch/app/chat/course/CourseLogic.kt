@@ -342,12 +342,20 @@ internal object CourseLogic {
 
     fun startCourse(state: State): State = state.copy(screen = Screen.CourseLoading)
 
-    fun afterCourseLoaded(state: State): State =
-        state.copy(screen = Screen.StepExplain, stepIndex = 1)
+    fun afterCourseLoaded(state: State): State {
+        val explain = CourseLogicExt.ViewedScreen("explain", 1, 0, Screen.StepExplain)
+        return state.copy(
+            screen = Screen.StepExplain,
+            stepIndex = 1,
+            viewedScreens = listOf(explain),
+            viewPos = 0,
+        )
+    }
 
     fun continueFromExplain(state: State): State {
         val learned = state.learnedExplains + CourseLogicExt.explainKey(state.stepIndex)
-        val viewed = state.viewedScreens + CourseLogicExt.ViewedScreen("explain", state.stepIndex, 0, Screen.StepExplain)
+        val leaving = CourseLogicExt.ViewedScreen("explain", state.stepIndex, 0, Screen.StepExplain)
+        val viewed = if (state.viewedScreens.lastOrNull() == leaving) state.viewedScreens else state.viewedScreens + leaving
         val base = state.copy(
             learnedExplains = learned,
             viewedScreens = if (state.viewPos == viewed.lastIndex - 1 || state.viewPos < 0) viewed else state.viewedScreens,
@@ -370,7 +378,7 @@ internal object CourseLogic {
             )
         }
         return if (step.questions.isEmpty()) {
-            advanceAfterExplainOnly(base)
+            recordShownScreen(state, advanceAfterExplainOnly(base))
         } else {
             val next = base.copy(
                 screen = Screen.Quiz,
@@ -406,11 +414,12 @@ internal object CourseLogic {
         val content = state.content ?: return openAskFollowup(state)
         val step = content.steps.firstOrNull { it.index == state.stepIndex } ?: return state
         val nextQ = state.questionIndex + 1
-        return if (nextQ < step.questions.size) {
+        val advanced = if (nextQ < step.questions.size) {
             state.copy(screen = Screen.Quiz, questionIndex = nextQ, selectedChoiceId = null, eliminatedOptionIds = emptySet(), hintLetter = "", wrongChoiceIds = emptySet())
         } else {
             advanceAfterStep(state)
         }
+        return recordShownScreen(state, advanced)
     }
 
     fun advanceAfterStep(state: State): State {
@@ -448,9 +457,35 @@ internal object CourseLogic {
         return restoreViewed(state, vs, pos)
     }
 
+    fun canPageBack(state: State): Boolean = state.viewedScreens.isNotEmpty() && state.viewPos > 0
+
+    fun canPageForward(state: State): Boolean =
+        state.viewedScreens.isNotEmpty() && state.viewPos >= 0 && state.viewPos < state.viewedScreens.lastIndex
+
+    /** 正常推进产生的新屏追加到看过的记录末尾。翻页只查看，不走这里。 */
+    private fun recordShownScreen(before: State, after: State): State {
+        if (after.screen == before.screen && after.stepIndex == before.stepIndex && after.questionIndex == before.questionIndex) {
+            return after
+        }
+        val atLatest = before.viewPos < 0 || before.viewedScreens.isEmpty() || before.viewPos == before.viewedScreens.lastIndex
+        if (!atLatest) return after
+        val kind = when (after.screen) {
+            Screen.Quiz, Screen.QuizWrong, Screen.QuizCorrectReward, Screen.QuizExplained, Screen.Hint, Screen.ShowAnswer, Screen.ExplainWhy -> "quiz"
+            Screen.OutlineDone -> "outline"
+            else -> "explain"
+        }
+        val vs = CourseLogicExt.ViewedScreen(kind, after.stepIndex, after.questionIndex, after.screen)
+        val list = if (after.viewedScreens.size >= before.viewedScreens.size) after.viewedScreens else before.viewedScreens
+        val nextList = if (list.isEmpty() || list.last() != vs) list + vs else list
+        return after.copy(viewedScreens = nextList, viewPos = nextList.lastIndex)
+    }
+
     private fun restoreViewed(state: State, vs: CourseLogicExt.ViewedScreen, pos: Int): State {
         val key = CourseLogicExt.questionKey(vs.originalStepIndex, vs.questionIndex)
         val result = state.answerResults[key]
+        if (vs.kind == "outline") {
+            return state.copy(viewPos = pos, screen = Screen.OutlineDone)
+        }
         return when (vs.kind) {
             "quiz" -> {
                 val lockedCorrect = result?.settledCorrect == true || result?.correct == true
@@ -467,8 +502,8 @@ internal object CourseLogic {
             else -> state.copy(
                 viewPos = pos,
                 stepIndex = vs.originalStepIndex,
-                questionIndex = 0,
-                screen = Screen.StepExplain,
+                questionIndex = vs.questionIndex,
+                screen = if (vs.screen == Screen.OutlineDone || vs.screen == Screen.OutlineGenerating) Screen.StepExplain else vs.screen,
                 selectedChoiceId = null,
                 wrongChoiceIds = emptySet(),
             )
