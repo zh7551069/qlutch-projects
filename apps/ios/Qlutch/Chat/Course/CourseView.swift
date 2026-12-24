@@ -163,12 +163,13 @@ struct CourseFlowView: View {
             CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
             Spacer()
             HStack(spacing: 6 * scale) {
-                CourseStrokeIcon(paths: [CourseFramePaths.stack], color: .white, size: 14 * scale, strokeUnits: 14)
-                Text("第 \(CourseLogic.displayStep(state)) 步").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(.white)
-                Image(systemName: "chevron.down").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(.white)
+                CourseStrokeIcon(paths: [CourseFramePaths.stack], color: Color(red: 91/255, green: 97/255, blue: 133/255), size: 14 * scale, strokeUnits: 14)
+                Text("第 \(CourseLogic.displayStep(state)) 步").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                Image(systemName: "chevron.down").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
             }
             .padding(.horizontal, 14 * scale).padding(.vertical, 8 * scale)
-            .background(Capsule().fill(Color.white.opacity(0.22)))
+            .background(Capsule().fill(Color.white))
+            .overlay(Capsule().stroke(lineColor, lineWidth: 1 * scale))
             .onTapGesture { /* 步骤下拉点按结果未定义 */ }
             Spacer()
             CircleIconButton(action: {}) { CircleIconMark(kind: .Share) }
@@ -313,7 +314,7 @@ struct CourseFlowView: View {
                             .background(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 16 * scale, bottomLeading: 16 * scale, bottomTrailing: 4 * scale, topTrailing: 16 * scale)).fill(Color(red: 239/255, green: 235/255, blue: 1)))
                     }
                     VStack(alignment: .leading, spacing: 8 * scale) {
-                        aiWho()
+                        aiWho(copy: true)
                         Text(CourseLogic.conversationReplyLead).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
                         VStack(alignment: .leading, spacing: 2 * scale) {
                             ForEach(CourseLogic.conversationBullets, id: \.0) { bullet in

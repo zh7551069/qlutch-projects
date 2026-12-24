@@ -226,12 +226,12 @@ private fun CourseTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = d(12f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
         CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Close) }
         Spacer(Modifier.weight(1f))
-        Row(Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White.copy(alpha = 0.22f)).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = {}).padding(horizontal = d(14f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
-            CourseStrokeIcon(CourseFramePaths.STACK, Color.White, 14f, 14f, scale)
+        Row(Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White).border(d(1f), Color(0xFFE4E8F5), RoundedCornerShape(999.dp)).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = {}).padding(horizontal = d(14f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
+            CourseStrokeIcon(CourseFramePaths.STACK, Color(0xFF5B6185), 14f, 14f, scale)
             Spacer(Modifier.width(d(6f)))
-            Text("第 " + stepIndex + " 步", color = Color.White, fontSize = (14f * scale).sp, fontWeight = FontWeight.SemiBold)
+            Text("第 " + stepIndex + " 步", color = Color(0xFF20244A), fontSize = (14f * scale).sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.width(d(4f)))
-            Canvas(Modifier.size(d(14f))) { drawPhosphor(PhosphorIcon.CaretDown, Color.White) }
+            Canvas(Modifier.size(d(14f))) { drawPhosphor(PhosphorIcon.CaretDown, Color(0xFF5B6185)) }
         }
         Spacer(Modifier.weight(1f))
         CircleIconButton(onClick = {}, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Share) }
@@ -371,6 +371,8 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                     Image(painterResource(R.drawable.ai_chat_avatar), null, Modifier.size(d(24f)).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                     Text("Qlutch AI", color = Ink, fontSize = (14f * scale).sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    CourseCopyIcon(scale)
                 }
                 Spacer(Modifier.height(d(8f)))
                 Text(CourseLogic.conversationReplyLead, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
