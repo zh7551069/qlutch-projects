@@ -8,9 +8,9 @@ baseline_revision: '56b9c03152bfb327dbb1861c503bc06c3af677ec'
 route: full
 route_source: pinned
 risk: low
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context:
   - '/Users/zenghui/Documents/code/qlutch/v1.0.0/设计/任务过程/AI私教分步课程-20261224/deliver-v9/'
@@ -200,6 +200,14 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+- 2026-12-24 20:45 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `7893505d59214e1f13f9c7b6130784ca6c71c1b5`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `e7c88be2b43f816acaaf9d8f6eea9582f4fe534a` 早于代码提交 `7893505d59214e1f13f9c7b6130784ca6c71c1b5`。路线 `full`。
+- 改动：Android `CourseUi.kt` 的 `BoldArrowIcon`、`CourseStrokeIcon`、`CourseFilledIcon` 三处 `scale` 补了 `pivot = Offset.Zero`，并补一行 import。translate、调用点、尺寸、线宽、颜色、公共组件和 iOS 未改。
+- 必改：无。
+- 建议：无。界面由辉手动测试。
+
 
 ## Design Notes
 
