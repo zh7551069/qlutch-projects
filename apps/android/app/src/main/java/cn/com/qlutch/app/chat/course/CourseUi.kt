@@ -142,7 +142,7 @@ private fun OutlineScreen(state: CourseLogic.State, scale: Float, onClose: () ->
                 // 生成中：原位置的 loading 动效。失败后（loadError 非空）不显示这个点，位置仍占住。
                 OutlineLoadingDot(scale)
             } else {
-                Spacer(Modifier.size(d(8f)))
+                Spacer(Modifier.size(d(16f)))
             }
             Spacer(Modifier.weight(1f))
         } else {
@@ -648,7 +648,7 @@ private fun OutlineLoadingDot(scale: Float) {
     val phase = (elapsedMs % OUTLINE_DOT_PERIOD_MS).toFloat() / OUTLINE_DOT_PERIOD_MS
     // 0 → 圆，0.5 → 五边形，1 → 圆，平滑往返。
     val morph = (1f - kotlin.math.cos(2.0 * Math.PI * phase).toFloat()) / 2f
-    Canvas(Modifier.size(designDp(8f, scale))) {
+    Canvas(Modifier.size(designDp(16f, scale))) {
         val circleR = size.minDimension / 2f
         val shapeScale = 1f - (1f - OUTLINE_DOT_PENTAGON_SCALE) * morph
         // 屏幕坐标 y 向下，角度增大即顺时针。
