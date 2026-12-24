@@ -17,6 +17,9 @@ struct CourseFlowView: View {
     @State private var explainScrollY: CGFloat = 0
     @State private var explainTopBarHeight: CGFloat = 0
     @State private var explainBottomBarHeight: CGFloat = 0
+    @State private var explainAtBottom = false
+    @State private var explainAskDismissed = false
+    private var explainAskShown: Bool { explainAtBottom && !explainAskDismissed }
 
     init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "", fromChatEntry: Bool = true, onDeleted: @escaping () -> Void = {}) {
         self.courseTitle = courseTitle
@@ -228,6 +231,7 @@ struct CourseFlowView: View {
             }
             .padding(.horizontal, 16 * scale)
             .frame(maxWidth: .infinity, alignment: .topLeading)
+            .background(Color.white.ignoresSafeArea(edges: .top))
 
 
             if state.showMoreMenu && state.screen != .outlineGenerating {
@@ -622,7 +626,8 @@ struct CourseFlowView: View {
 
     /// 讲解页：奖励胶囊随内容滚动；内容滑到固定页头下面时，隐藏奖励胶囊，页头改成 Bridge 帧 07 的白色渐变。
     private var explainShell: some View {
-        let scrolled = explainScrollY > 0
+        // 路径 7「滑到底」：滚动到最大偏移，或内容不超出、底部已经可见，才算滑到底。
+        let scrolled = explainAtBottom
         return GeometryReader { outer in
             ZStack(alignment: .top) {
                 VStack(spacing: 0) {
@@ -632,7 +637,6 @@ struct CourseFlowView: View {
                             VStack(spacing: 0) {
                                 statsCapsule
                                     .padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
-                                    .opacity(scrolled ? 0 : 1)
                                 stepExplain
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -640,11 +644,21 @@ struct CourseFlowView: View {
                             .background(contentBg.clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 22 * scale, bottomLeading: 0, bottomTrailing: 0, topTrailing: 22 * scale))))
                         }
                     }
-                    .onScrollGeometryChange(for: CGFloat.self) { geo in geo.contentOffset.y + geo.contentInsets.top } action: { _, y in explainScrollY = y }
+                    .onScrollGeometryChange(for: Bool.self) { geo in
+                        let offset = geo.contentOffset.y + geo.contentInsets.top
+                        let maxOffset = geo.contentSize.height - geo.containerSize.height + geo.contentInsets.bottom
+                        return maxOffset <= 1 || maxOffset - offset <= 140 * scale
+                    } action: { _, atBottom in
+                        explainAtBottom = atBottom
+                        if !atBottom { explainAskDismissed = false }
+                    }
+                    .onAppear { explainAskDismissed = false }
+                    if !explainAskShown {
                     bottomBar
                         .background(contentBg)
                         .background(GeometryReader { g in Color.clear.onAppear { explainBottomBarHeight = g.size.height }.onChange(of: g.size.height) { _, h in explainBottomBarHeight = h } })
                 }
+                    }
                 if scrolled {
                     LinearGradient(
                         stops: [
@@ -819,6 +833,24 @@ struct CourseFlowView: View {
                     conversationChip("讲得简单一点") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
                     conversationChip("提个问题") { state = CourseLogic.openAskInput(state) }
                     conversationChip("更多细节") { state = CourseLogic.applyStepFollowup(state, moreDetails: true) }
+                }
+                if explainAskShown {
+                    HStack(spacing: 8 * scale) {
+                        TextField("提个问题…", text: Binding(get: { state.askDraft }, set: { state.askDraft = $0 }))
+                            .font(.system(size: 14 * scale)).foregroundStyle(ink)
+                            .focused($askFocused)
+                            .submitLabel(.send)
+                            .padding(.horizontal, 20 * scale).padding(.vertical, 14 * scale)
+                            .background(Capsule().fill(Color.white))
+                            .overlay(Capsule().stroke(lineColor, lineWidth: 1.5 * scale))
+                            .onSubmit { Task { await sendExplainAsk() } }
+                        CircleIconButton(diameter: 46, iconSize: 22, action: {
+                            askFocused = false
+                            explainAskDismissed = true
+                            state.askDraft = ""
+                        }) { CircleIconMark(kind: .Close) }
+                    }
+                    .onAppear { askFocused = true }
                 }
             }
             .padding(.horizontal, 16 * scale)
@@ -1019,6 +1051,25 @@ struct CourseFlowView: View {
         .background(themeColor.ignoresSafeArea())
     }
 
+
+    @MainActor
+    private func sendExplainAsk() async {
+        let q = state.askDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return }
+        askFocused = false
+        if accessToken.isEmpty || packId.isEmpty || state.courseId.isEmpty {
+            var n = CourseLogic.bindAskReply(state, user: q, lead: "", bullets: [])
+            n.askReplied = false
+            state = n
+            return
+        }
+        let result = await CourseRemote.ask(accessToken: accessToken, packId: packId, courseId: state.courseId, stepIndex: state.stepIndex, question: q)
+        if result.0 {
+            state = CourseLogic.bindAskReply(state, user: q, lead: result.1, bullets: result.2)
+        } else {
+            state = CourseLogic.bindAskReply(state, user: q, lead: "暂时没法回答，请稍后再试。", bullets: [])
+        }
+    }
 
     @MainActor
     private func sendAsk() async {

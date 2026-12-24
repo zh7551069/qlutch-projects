@@ -32,6 +32,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -397,7 +402,7 @@ private fun OutlineScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = d(12f)),
                 )
             }
-            Column(Modifier.fillMaxWidth().padding(horizontal = d(16f))) {
+            Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = d(16f))) {
             Row(Modifier.fillMaxWidth().padding(vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
                 CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) {
                     CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize())
@@ -522,7 +527,34 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
         } else if (state.screen == CourseLogic.Screen.StepExplain) {
             // 讲解页：奖励胶囊随内容滚动；内容滑到固定页头下面时，隐藏奖励胶囊，页头改成 Bridge 帧 07 的白色渐变和深色步骤胶囊。
             val explainScroll = rememberScrollState()
-            val explainScrolled = explainScroll.value > 0
+            // 路径 7「滑到底」：滚动到最大偏移，或内容不超出、底部已经可见，才算滑到底。
+            val explainBottomSlack = with(androidx.compose.ui.platform.LocalDensity.current) { d(140f).toPx() }
+            val explainScrolled = explainScroll.maxValue == 0 || explainScroll.maxValue - explainScroll.value <= explainBottomSlack
+            var explainAskDismissed by remember(state.stepIndex) { mutableStateOf(false) }
+            LaunchedEffect(explainScrolled) { if (!explainScrolled) explainAskDismissed = false }
+            val explainAskShown = explainScrolled && !explainAskDismissed
+            val explainAskScope = rememberCoroutineScope()
+            val explainKeyboard = LocalSoftwareKeyboardController.current
+            val explainFocus = LocalFocusManager.current
+            fun sendExplainAsk() {
+                val q = state.askDraft.trim()
+                if (q.isEmpty()) return
+                explainKeyboard?.hide()
+                if (accessToken.isBlank() || packId.isBlank() || state.courseId.isBlank()) {
+                    onChange(CourseLogic.bindAskReply(state, q, "", emptyList()).copy(askReplied = false))
+                    return
+                }
+                explainAskScope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        CourseRemote.ask(accessToken, packId, state.courseId, state.stepIndex, q)
+                    }
+                    if (result.ok) {
+                        onChange(CourseLogic.bindAskReply(state, q, result.lead, result.bullets))
+                    } else {
+                        onChange(CourseLogic.bindAskReply(state, q, "暂时没法回答，请稍后再试。", emptyList()))
+                    }
+                }
+            }
             val density = androidx.compose.ui.platform.LocalDensity.current
             var topBarPx by remember { mutableStateOf(0) }
             val topBarDp = with(density) { topBarPx.toDp() }
@@ -548,14 +580,28 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
                                     keyBmp,
                                     heartBmp,
                                     scale,
-                                    Modifier.padding(horizontal = d(16f), vertical = d(12f)).alpha(if (explainScrolled) 0f else 1f),
+                                    Modifier.padding(horizontal = d(16f), vertical = d(12f)),
                                 )
-                                StepExplainBody(state, scale, onChange)
+                                StepExplainBody(
+                                    state, scale, onChange,
+                                    showAskInput = explainAskShown,
+                                    onSendAsk = { sendExplainAsk() },
+                                    onCloseAsk = {
+                                        explainKeyboard?.hide()
+                                        explainFocus.clearFocus()
+                                        explainAskDismissed = true
+                                        onChange(state.copy(askDraft = ""))
+                                    },
+                                )
                             }
                         }
                     }
-                    Box(Modifier.fillMaxWidth().background(ContentBg)) {
-                        CourseBottomBar(state, scale, onChange, accessToken, packId)
+                    if (!explainAskShown) {
+                        Box(Modifier.fillMaxWidth().background(ContentBg)) {
+                            CourseBottomBar(state, scale, onChange, accessToken, packId)
+                        }
+                    } else {
+                        Spacer(Modifier.navigationBarsPadding())
                     }
                 }
                 if (explainScrolled) {
@@ -788,7 +834,7 @@ private fun CourseStatsCapsule(
     }
 }
 @Composable
-private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (CourseLogic.State) -> Unit) {
+private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (CourseLogic.State) -> Unit, showAskInput: Boolean = false, onSendAsk: () -> Unit = {}, onCloseAsk: () -> Unit = {}) {
     val d = { px: Float -> designDp(px, scale) }
     val blocks = state.blocksByStep[state.stepIndex].orEmpty()
     Column(Modifier.fillMaxWidth().padding(horizontal = d(16f)), verticalArrangement = Arrangement.spacedBy(d(12f))) {
@@ -840,20 +886,24 @@ private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (C
             ConversationChip("提个问题", scale) { onChange(CourseLogic.openAskInput(state)) }
             ConversationChip("更多细节", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = true)) }
         }
-        if (state.askComposerOpen || state.screen == CourseLogic.Screen.AskInput) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+        if (showAskInput) {
+            val askFocus = remember { FocusRequester() }
+            LaunchedEffect(Unit) { runCatching { askFocus.requestFocus() } }
+            Row(Modifier.fillMaxWidth().imePadding(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                 BasicTextField(
                     value = state.askDraft,
                     onValueChange = { onChange(state.copy(askDraft = it)) },
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(d(22f))).background(Color(0xFFF5F7FB)).padding(horizontal = d(14f), vertical = d(12f)),
+                    modifier = Modifier.weight(1f).focusRequester(askFocus).clip(RoundedCornerShape(d(27f))).background(Color.White).border(d(1.5f), Color(0xFFE4E8F5), RoundedCornerShape(d(27f))).padding(horizontal = d(20f), vertical = d(14f)),
                     textStyle = TextStyle(color = Ink, fontSize = (14f * scale).sp),
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { onSendAsk() }),
                     decorationBox = { inner ->
                         if (state.askDraft.isEmpty()) Text("提个问题…", color = Muted, fontSize = (14f * scale).sp)
                         inner()
                     },
                 )
-                CircleIconButton(onClick = { onChange(state.copy(askComposerOpen = false, askDraft = "")) }, scale = scale, diameter = 36f, iconSize = 18f) {
+                CircleIconButton(onClick = onCloseAsk, scale = scale, diameter = 46f, iconSize = 22f) {
                     CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize())
                 }
             }
