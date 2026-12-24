@@ -85,7 +85,7 @@ struct CourseFlowView: View {
                     // 生成中：原位置的 loading 动效。失败后（loadError 非空）不显示这个点，位置仍占住。
                     OutlineLoadingDot(scale: scale, color: ink)
                 } else {
-                    Color.clear.frame(width: 8 * scale, height: 8 * scale)
+                    Color.clear.frame(width: 16 * scale, height: 16 * scale)
                 }
                 Spacer()
             } else {
@@ -654,7 +654,7 @@ private struct OutlineLoadingDot: View {
                 context.fill(path, with: .color(color))
             }
         }
-        .frame(width: 8 * scale, height: 8 * scale)
+        .frame(width: 16 * scale, height: 16 * scale)
     }
 
     /// 正五边形（外接圆半径 1，一个顶点朝上）在方向 angle 上的边界半径。
