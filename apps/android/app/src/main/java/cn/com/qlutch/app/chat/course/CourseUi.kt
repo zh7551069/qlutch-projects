@@ -31,6 +31,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -135,7 +136,7 @@ internal fun CourseFlow(
             else -> Unit
         }
     }
-    val purple = state.screen !in setOf(CourseLogic.Screen.OutlineGenerating, CourseLogic.Screen.OutlineDone, CourseLogic.Screen.CourseLoading, CourseLogic.Screen.AskFollowup, CourseLogic.Screen.AskInput)
+    val purple = state.screen !in setOf(CourseLogic.Screen.OutlineGenerating, CourseLogic.Screen.OutlineDone, CourseLogic.Screen.CourseLoading)
     Box(Modifier.fillMaxSize().background(if (purple) themeColor(state) else PageGray)) {
         when (state.screen) {
             CourseLogic.Screen.OutlineGenerating, CourseLogic.Screen.OutlineDone ->
@@ -179,6 +180,8 @@ private fun OutlineScreen(
     val hidden = CourseLogic.remainingHiddenCount(state)
     val canStart = CourseLogic.canStartCourse(state) && !starting && !regenerating && !deleting
     Box(Modifier.fillMaxSize().background(Color.White)) {
+        if (state.screen == CourseLogic.Screen.OutlineGenerating) {
+        // 生成中页面与 5bccd908 一致。
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = d(16f))) {
             val generating = state.screen == CourseLogic.Screen.OutlineGenerating
             Row(Modifier.fillMaxWidth().padding(vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
@@ -227,9 +230,42 @@ private fun OutlineScreen(
                 Spacer(Modifier.height(d(12f)))
                 if (state.loadError.isBlank()) OutlineLoadingDot(scale) else Spacer(Modifier.size(d(16f)))
                 Spacer(Modifier.weight(1f))
-            } else {
-                Spacer(Modifier.height(d(16f)))
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(d(10f))) {
+            }
+        }
+        } else {
+        // 章节页（OutlineDone）：课程标题和铅笔放进滚动内容，向上滑进固定页头一带时按 Bridge 帧 02 变淡为 rgb(217,219,224)。
+        val outlineScroll = rememberScrollState()
+        val titleFade = (outlineScroll.value / (72f * scale * androidx.compose.ui.platform.LocalDensity.current.density)).coerceIn(0f, 1f)
+        val titleColor = androidx.compose.ui.graphics.lerp(Ink, Color(0xFFD9DBE0), titleFade)
+        Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Column(Modifier.fillMaxSize().padding(horizontal = d(16f))) {
+                Column(
+                    Modifier.weight(1f).verticalScroll(outlineScroll),
+                    verticalArrangement = Arrangement.spacedBy(d(10f)),
+                ) {
+                    Spacer(Modifier.height(d(52f)))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(state.courseTitle, color = titleColor, fontSize = (26f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
+                        Spacer(Modifier.width(d(8f)))
+                        CircleIconButton(
+                            onClick = {
+                                if (state.editingOutline) onChange(state.copy(editingOutline = false))
+                                else onChange(CourseLogic.toggleEditOutline(state))
+                            },
+                            scale = scale,
+                            diameter = 28f,
+                            iconSize = 16f,
+                            showEdge = false,
+                            style = CircleIconStyle.Ghost,
+                        ) {
+                            CircleIconMark(
+                                if (state.editingOutline) CircleIconKind.Close else CircleIconKind.Edit,
+                                Modifier.fillMaxSize(),
+                                tint = Muted,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(d(6f)))
                     visible.forEach { step ->
                         val checked = step.originalIndex !in state.uncheckedOriginalIndexes
                         val borderColor = if (state.editingOutline) themeColor(state) else CardLine
@@ -361,6 +397,23 @@ private fun OutlineScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = d(12f)),
                 )
             }
+            Column(Modifier.fillMaxWidth().padding(horizontal = d(16f))) {
+            Row(Modifier.fillMaxWidth().padding(vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
+                CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) {
+                    CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize())
+                }
+                Text("课程", Modifier.weight(1f), color = Ink, fontSize = (17f * scale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                CircleIconButton(
+                    onClick = {
+                        onChange(state.copy(showMoreMenu = !state.showMoreMenu, showDeleteConfirm = false))
+                    },
+                    scale = scale,
+                    diameter = 36f,
+                    iconSize = 18f,
+                ) { CircleIconMark(CircleIconKind.More, Modifier.fillMaxSize()) }
+            }
+            }
+        }
         }
         if (state.showMoreMenu && state.screen != CourseLogic.Screen.OutlineGenerating) {
             Box(
@@ -466,6 +519,82 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
     Box(Modifier.fillMaxSize()) {
         if (CourseLogic.isConversation(state.screen)) {
             ConversationScreen(state, scale, onClose, onChange, accessToken, packId)
+        } else if (state.screen == CourseLogic.Screen.StepExplain) {
+            // 讲解页：奖励胶囊随内容滚动；内容滑到固定页头下面时，隐藏奖励胶囊，页头改成 Bridge 帧 07 的白色渐变和深色步骤胶囊。
+            val explainScroll = rememberScrollState()
+            val explainScrolled = explainScroll.value > 0
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            var topBarPx by remember { mutableStateOf(0) }
+            val topBarDp = with(density) { topBarPx.toDp() }
+            Box(Modifier.fillMaxSize().background(themeColor(state))) {
+                Column(Modifier.fillMaxSize()) {
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                        val viewport = maxHeight
+                        Column(Modifier.fillMaxSize().verticalScroll(explainScroll)) {
+                            Spacer(Modifier.height(topBarDp))
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = (viewport - topBarDp).coerceAtLeast(0.dp))
+                                    .clip(RoundedCornerShape(topStart = d(22f), topEnd = d(22f)))
+                                    .background(ContentBg),
+                            ) {
+                                CourseStatsCapsule(
+                                    state.keys,
+                                    state.hearts,
+                                    state.xp,
+                                    CourseLogic.progressFraction(state),
+                                    xpBmp,
+                                    keyBmp,
+                                    heartBmp,
+                                    scale,
+                                    Modifier.padding(horizontal = d(16f), vertical = d(12f)).alpha(if (explainScrolled) 0f else 1f),
+                                )
+                                StepExplainBody(state, scale, onChange)
+                            }
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().background(ContentBg)) {
+                        CourseBottomBar(state, scale, onChange, accessToken, packId)
+                    }
+                }
+                if (explainScrolled) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(d(118f))
+                            .align(Alignment.TopCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to Color.White.copy(alpha = 0.92f),
+                                    0.6f to Color.White.copy(alpha = 0.86f),
+                                    0.82f to Color.White.copy(alpha = 0.55f),
+                                    1f to Color.White.copy(alpha = 0f),
+                                ),
+                            ),
+                    )
+                }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                        .onSizeChanged { topBarPx = it.height }
+                        .statusBarsPadding(),
+                ) {
+                    CourseTopBar(
+                        CourseLogic.displayStep(state),
+                        scale,
+                        onClose,
+                        onStepClick = { onChange(state.copy(showStepPicker = true)) },
+                        onShare = {
+                            cn.com.qlutch.app.shell.ShareFlowCenter.openPackShare(
+                            cn.com.qlutch.app.shell.SharePackRequest(title = state.courseTitle, sheets = "", packId = packId),
+                        )
+                    },
+                        scrolledUnder = explainScrolled,
+                    )
+                }
+            }
         } else {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 CourseTopBar(
@@ -573,7 +702,7 @@ private fun CourseLoadingScreen(scale: Float, squirrel: androidx.compose.ui.grap
 }
 
 @Composable
-private fun CourseTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit, onStepClick: () -> Unit = {}, onShare: () -> Unit = {}) {
+private fun CourseTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit, onStepClick: () -> Unit = {}, onShare: () -> Unit = {}, scrolledUnder: Boolean = false) {
     val d = { px: Float -> designDp(px, scale) }
     Row(Modifier.fillMaxWidth().padding(horizontal = d(12f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
         CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize()) }
@@ -581,15 +710,16 @@ private fun CourseTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit, onSt
         Row(
             Modifier
                 .clip(RoundedCornerShape(999.dp))
-                .background(Color.White.copy(alpha = 0.22f))
+                .background(if (scrolledUnder) Color(0xFFF1F2F5) else Color.White.copy(alpha = 0.22f))
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onStepClick)
                 .padding(horizontal = d(12f), vertical = d(8f)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(d(6f)),
         ) {
-            Canvas(Modifier.size(d(16f))) { drawPhosphor(PhosphorIcon.List, Color.White) }
-            Text("步骤 " + stepIndex, color = Color.White, fontSize = (14f * scale).sp, fontWeight = FontWeight.SemiBold)
-            Canvas(Modifier.size(d(14f))) { drawPhosphor(PhosphorIcon.CaretDown, Color.White) }
+            val stepTint = if (scrolledUnder) Ink else Color.White
+            Canvas(Modifier.size(d(16f))) { drawPhosphor(PhosphorIcon.List, stepTint) }
+            Text("步骤 " + stepIndex, color = stepTint, fontSize = (14f * scale).sp, fontWeight = FontWeight.SemiBold)
+            Canvas(Modifier.size(d(14f))) { drawPhosphor(PhosphorIcon.CaretDown, stepTint) }
         }
         Spacer(Modifier.weight(1f))
         CircleIconButton(onClick = onShare, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Share, Modifier.fillMaxSize()) }
@@ -661,7 +791,7 @@ private fun CourseStatsCapsule(
 private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (CourseLogic.State) -> Unit) {
     val d = { px: Float -> designDp(px, scale) }
     val blocks = state.blocksByStep[state.stepIndex].orEmpty()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = d(16f)), verticalArrangement = Arrangement.spacedBy(d(12f))) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = d(16f)), verticalArrangement = Arrangement.spacedBy(d(12f))) {
         if (blocks.isNotEmpty()) {
             blocks.forEach { block ->
                 when (block.type) {
@@ -865,8 +995,41 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
     val d = { px: Float -> designDp(px, scale) }
     val input = state.screen == CourseLogic.Screen.AskInput
     val focus = remember { FocusRequester() }
-    Column(Modifier.fillMaxSize().background(ContentBg).statusBarsPadding().then(if (input) Modifier.imePadding() else Modifier)) {
-        LightTopBar(CourseLogic.displayStep(state), scale, onClose)
+    val context = LocalContext.current
+    fun assetBmp(path: String) = runCatching { context.assets.open(path).use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
+    val xpBmp = remember { assetBmp("practice/icons/xp-badge.png") }
+    val keyBmp = remember { assetBmp("practice/icons/key.png") }
+    val heartBmp = remember { assetBmp("practice/icons/red-heart.png") }
+    Column(Modifier.fillMaxSize().background(themeColor(state)).statusBarsPadding().then(if (input) Modifier.imePadding() else Modifier)) {
+        CourseTopBar(
+            CourseLogic.displayStep(state),
+            scale,
+            onClose,
+            onStepClick = { onChange(state.copy(showStepPicker = true)) },
+            onShare = {
+                cn.com.qlutch.app.shell.ShareFlowCenter.openPackShare(
+                    cn.com.qlutch.app.shell.SharePackRequest(title = state.courseTitle, sheets = "", packId = packId),
+                )
+            },
+        )
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = d(22f), topEnd = d(22f)))
+                .background(ContentBg),
+        ) {
+        CourseStatsCapsule(
+            state.keys,
+            state.hearts,
+            state.xp,
+            CourseLogic.progressFraction(state),
+            xpBmp,
+            keyBmp,
+            heartBmp,
+            scale,
+            Modifier.padding(horizontal = d(16f), vertical = d(12f)),
+        )
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = d(16f), end = d(16f), top = d(10f)), verticalArrangement = Arrangement.spacedBy(d(12f))) {
             Text(CourseLogic.conversationIntro, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -894,9 +1057,9 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-                ConversationChip("讲解", scale)
-                ConversationChip("提问", scale) { onChange(CourseLogic.openAskInput(state)) }
-                ConversationChip("更多细节", scale)
+                ConversationChip("讲得简单一点", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = false)) }
+                ConversationChip("提个问题", scale) { onChange(CourseLogic.openAskInput(state)) }
+                ConversationChip("更多细节", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = true)) }
             }
             Spacer(Modifier.height(d(12f)))
         }
@@ -942,6 +1105,7 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
         }
     }
 }
+}
 
 @Composable
 private fun QuizBody(
@@ -960,9 +1124,6 @@ private fun QuizBody(
     val mock = CourseLogic.currentQuestion(state)
     val explained = state.screen == CourseLogic.Screen.QuizExplained
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = d(16f)), verticalArrangement = Arrangement.spacedBy(d(12f))) {
-        if (mock.hard) {
-            Text("⚠ " + CourseLogic.hardLabel, color = Color(0xFF8A5A00), fontSize = (12f * scale).sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(d(8f))).background(Color(0xFFF5E6C8)).padding(horizontal = d(8f), vertical = d(4f)))
-        }
         Text(mock.question, color = Ink, fontSize = (16f * scale).sp, fontWeight = FontWeight.SemiBold)
         mock.choices.filter { it.id !in state.eliminatedOptionIds }.forEach { choice ->
             val wrong = choice.id in state.wrongChoiceIds

@@ -13,6 +13,10 @@ struct CourseFlowView: View {
     // 课程进度由聊天页持有，关闭课程不丢进度。
     @Binding var state: CourseState
     @FocusState private var askFocused: Bool
+    @State private var outlineScrollY: CGFloat = 0
+    @State private var explainScrollY: CGFloat = 0
+    @State private var explainTopBarHeight: CGFloat = 0
+    @State private var explainBottomBarHeight: CGFloat = 0
 
     init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "", fromChatEntry: Bool = true, onDeleted: @escaping () -> Void = {}) {
         self.courseTitle = courseTitle
@@ -51,9 +55,9 @@ struct CourseFlowView: View {
     }
 
     var body: some View {
-        let purple = ![.outlineGenerating, .outlineDone, .courseLoading, .askFollowup, .askInput].contains(state.screen)
+        let purple = ![.outlineGenerating, .outlineDone, .courseLoading].contains(state.screen)
         ZStack {
-            (purple ? theme : pageGray).ignoresSafeArea()
+            (purple ? themeColor : pageGray).ignoresSafeArea()
             switch state.screen {
             case .outlineGenerating, .outlineDone: outline
             default: lesson
@@ -85,6 +89,9 @@ struct CourseFlowView: View {
     }
 
     private var outline: some View {
+      Group {
+        if state.screen == .outlineGenerating {
+        // 生成中页面与 5bccd908 一致。
         ZStack(alignment: .topTrailing) {
             VStack(alignment: .leading, spacing: 12 * scale) {
                 HStack {
@@ -121,9 +128,30 @@ struct CourseFlowView: View {
                         Color.clear.frame(width: 16 * scale, height: 16 * scale)
                     }
                     Spacer()
-                } else {
-                    ScrollView {
-                        VStack(spacing: 10 * scale) {
+                }
+            }
+            .padding(.horizontal, 16 * scale)
+            .background(Color.white.ignoresSafeArea())
+        }
+        } else {
+        // 章节页（OutlineDone）：课程标题和铅笔放进滚动内容，向上滑进固定页头一带时按 Bridge 帧 02 变淡为 rgb(217,219,224)。
+        let titleFade = Double(min(max(outlineScrollY / (72 * scale), 0), 1))
+        let titleColor = Color(red: (15 + (217 - 15) * titleFade) / 255, green: (23 + (219 - 23) * titleFade) / 255, blue: (42 + (224 - 42) * titleFade) / 255)
+        ZStack(alignment: .topTrailing) {
+            VStack(alignment: .leading, spacing: 12 * scale) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10 * scale) {
+                        Color.clear.frame(height: 52 * scale)
+                        HStack(alignment: .center, spacing: 8 * scale) {
+                            Text(state.courseTitle).font(.system(size: 26 * scale, weight: .bold)).foregroundStyle(titleColor)
+                            CircleIconButton(style: .Ghost, diameter: 28, showEdge: false, iconSize: 16, action: {
+                                if state.editingOutline { state.editingOutline = false }
+                                else { state = CourseLogic.toggleEditOutline(state) }
+                            }) {
+                                CircleIconMark(kind: state.editingOutline ? .Close : .Edit, tint: muted)
+                            }
+                        }
+                        Color.clear.frame(height: 6 * scale)
                             ForEach(CourseLogic.outlineVisibleSteps(state), id: \.originalIndex) { step in
                                 let checked = !state.uncheckedOriginalIndexes.contains(step.originalIndex)
                                 Button {
@@ -172,6 +200,7 @@ struct CourseFlowView: View {
                             })
                         }
                     }
+                .onScrollGeometryChange(for: CGFloat.self) { geo in geo.contentOffset.y + geo.contentInsets.top } action: { _, y in outlineScrollY = y }
                     ActionButton(
                         type: .Primary,
                         label: "开始课程",
@@ -184,6 +213,22 @@ struct CourseFlowView: View {
             }
             .padding(.horizontal, 16 * scale)
             .background(Color.white.ignoresSafeArea())
+            VStack(alignment: .leading, spacing: 0) {
+                    HStack {
+                        let generating = state.screen == .outlineGenerating
+                        CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
+                        Text("课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink).frame(maxWidth: .infinity)
+                        CircleIconButton(action: {
+                            if true {
+                                state.showMoreMenu.toggle()
+                                state.showDeleteConfirm = false
+                            }
+                        }) { CircleIconMark(kind: .More) }
+                    }
+            }
+            .padding(.horizontal, 16 * scale)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+
 
             if state.showMoreMenu && state.screen != .outlineGenerating {
                 Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { state.showMoreMenu = false }
@@ -208,6 +253,7 @@ struct CourseFlowView: View {
                 .padding(.trailing, 16 * scale)
             }
         }
+      }
         .confirmationDialog("删除这个会话？课程内容会一起删除，删除后无法恢复。", isPresented: Binding(
                 get: { state.showDeleteConfirm && state.screen != .outlineGenerating },
                 set: { state.showDeleteConfirm = $0 }
@@ -415,9 +461,12 @@ struct CourseFlowView: View {
                 loadingScreen
             } else if CourseLogic.isConversation(state.screen) {
                 conversation
+            } else if state.screen == .stepExplain {
+                explainShell
             } else {
                 courseShell
             }
+            ShareFlowHost()
             if state.showStepPicker {
                 stepPickerOverlay
             }
@@ -555,7 +604,7 @@ struct CourseFlowView: View {
 
     private var courseShell: some View {
         return VStack(spacing: 0) {
-            topBar
+            topBar()
             VStack(spacing: 0) {
                 statsCapsule.padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
                 Group {
@@ -568,6 +617,53 @@ struct CourseFlowView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(contentBg.clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 22 * scale, bottomLeading: 0, bottomTrailing: 0, topTrailing: 22 * scale))))
+        }
+    }
+
+    /// 讲解页：奖励胶囊随内容滚动；内容滑到固定页头下面时，隐藏奖励胶囊，页头改成 Bridge 帧 07 的白色渐变。
+    private var explainShell: some View {
+        let scrolled = explainScrollY > 0
+        return GeometryReader { outer in
+            ZStack(alignment: .top) {
+                VStack(spacing: 0) {
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            Color.clear.frame(height: explainTopBarHeight)
+                            VStack(spacing: 0) {
+                                statsCapsule
+                                    .padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
+                                    .opacity(scrolled ? 0 : 1)
+                                stepExplain
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(minHeight: max(0, outer.size.height - explainTopBarHeight - explainBottomBarHeight), alignment: .top)
+                            .background(contentBg.clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 22 * scale, bottomLeading: 0, bottomTrailing: 0, topTrailing: 22 * scale))))
+                        }
+                    }
+                    .onScrollGeometryChange(for: CGFloat.self) { geo in geo.contentOffset.y + geo.contentInsets.top } action: { _, y in explainScrollY = y }
+                    bottomBar
+                        .background(contentBg)
+                        .background(GeometryReader { g in Color.clear.onAppear { explainBottomBarHeight = g.size.height }.onChange(of: g.size.height) { _, h in explainBottomBarHeight = h } })
+                }
+                if scrolled {
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color.white.opacity(0.92), location: 0),
+                            .init(color: Color.white.opacity(0.86), location: 0.6),
+                            .init(color: Color.white.opacity(0.55), location: 0.82),
+                            .init(color: Color.white.opacity(0), location: 1),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 118 * scale)
+                    .frame(maxWidth: .infinity)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+                }
+                topBar(scrolledUnder: scrolled)
+                    .background(GeometryReader { g in Color.clear.onAppear { explainTopBarHeight = g.size.height }.onChange(of: g.size.height) { _, h in explainTopBarHeight = h } })
+            }
         }
     }
 
@@ -598,7 +694,11 @@ struct CourseFlowView: View {
         .background(contentBg.ignoresSafeArea())
     }
 
-    private var topBar: some View {
+    private func openCourseShare() {
+        ShareFlowCenter.shared.openPackShare(SharePackRequest(title: state.courseTitle, sheets: "", packId: packId))
+    }
+
+    private func topBar(scrolledUnder: Bool = false) -> some View {
         HStack {
             CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
             Spacer()
@@ -608,11 +708,11 @@ struct CourseFlowView: View {
                 Image(systemName: "chevron.down").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
             }
             .padding(.horizontal, 14 * scale).padding(.vertical, 8 * scale)
-            .background(Capsule().fill(Color.white))
-            .overlay(Capsule().stroke(lineColor, lineWidth: 1 * scale))
+            .background(Capsule().fill(scrolledUnder ? Color(red: 241/255, green: 242/255, blue: 245/255) : Color.white))
+            .overlay(Capsule().stroke(scrolledUnder ? Color.clear : lineColor, lineWidth: 1 * scale))
             .onTapGesture { state.showStepPicker = true }
             Spacer()
-            CircleIconButton(action: {}) { CircleIconMark(kind: .Share) }
+            CircleIconButton(action: openCourseShare) { CircleIconMark(kind: .Share) }
         }
         .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
     }
@@ -634,7 +734,7 @@ struct CourseFlowView: View {
             .overlay(Capsule().stroke(lineColor, lineWidth: 1 * scale))
             .onTapGesture { /* 步骤下拉点按结果未定义 */ }
             Spacer()
-            CircleIconButton(action: {}) { CircleIconMark(kind: .Share) }
+            CircleIconButton(action: openCourseShare) { CircleIconMark(kind: .Share) }
         }
         .padding(.horizontal, 12 * scale).padding(.vertical, 4 * scale)
     }
@@ -671,7 +771,6 @@ struct CourseFlowView: View {
 
 
     private var stepExplain: some View {
-        ScrollView {
             VStack(alignment: .leading, spacing: 12 * scale) {
                 if let blocks = state.blocksByStep[state.stepIndex], !blocks.isEmpty {
                     ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
@@ -723,7 +822,7 @@ struct CourseFlowView: View {
                 }
             }
             .padding(.horizontal, 16 * scale)
-        }
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
@@ -847,7 +946,9 @@ struct CourseFlowView: View {
     private var conversation: some View {
         let input = state.screen == .askInput
         return VStack(spacing: 0) {
-            lightTopBar
+            topBar()
+            VStack(spacing: 0) {
+            statsCapsule.padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12 * scale) {
                     Text(CourseLogic.conversationIntro).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
@@ -882,9 +983,9 @@ struct CourseFlowView: View {
                         .padding(.top, 6 * scale)
                     }
                     HStack(spacing: 8 * scale) {
-                        conversationChip("讲解") {}
-                        conversationChip("提问") { state = CourseLogic.openAskInput(state) }
-                        conversationChip("更多细节") {}
+                        conversationChip("讲得简单一点") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
+                        conversationChip("提个问题") { state = CourseLogic.openAskInput(state) }
+                        conversationChip("更多细节") { state = CourseLogic.applyStepFollowup(state, moreDetails: true) }
                     }
                 }
                 .padding(.horizontal, 16 * scale).padding(.top, 10 * scale).padding(.bottom, 12 * scale)
@@ -912,8 +1013,10 @@ struct CourseFlowView: View {
                 bottomBar
             }
         }
+            .background(contentBg.clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 22 * scale, bottomLeading: 0, bottomTrailing: 0, topTrailing: 22 * scale))))
+            }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(contentBg.ignoresSafeArea())
+        .background(themeColor.ignoresSafeArea())
     }
 
 
@@ -940,11 +1043,6 @@ struct CourseFlowView: View {
         let explained = state.screen == .quizExplained
         return ScrollView {
             VStack(alignment: .leading, spacing: 12 * scale) {
-                if mock.hard {
-                    Text("⚠ \(CourseLogic.hardLabel)").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(Color(red: 138/255, green: 90/255, blue: 0))
-                        .padding(.horizontal, 8 * scale).padding(.vertical, 4 * scale)
-                        .background(RoundedRectangle(cornerRadius: 8 * scale).fill(Color(red: 245/255, green: 230/255, blue: 200/255)))
-                }
                 Text(mock.question).font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
                 LazyVGrid(columns: [GridItem(.flexible())], spacing: 10 * scale) {
                     ForEach(mock.choices.filter { !state.eliminatedOptionIds.contains($0.id) }, id: \.id) { choice in
