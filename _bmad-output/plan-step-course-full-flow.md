@@ -8,9 +8,9 @@ baseline_revision: '88899f595625ff599bab6c47b0656783b5f4dc17'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context:
   - '/Users/zenghui/Documents/code/qlutch/v1.0.0/产品/设计 · 分步课程全流程（确认 v1.0.0 · 2026-12-24）.md'
@@ -245,6 +245,14 @@ iOS
   原三个开放问题按 2、3、4 收口，已从 Open Questions 移除。KEEP：路径 A–F 的逐条结构、已有 loading 表现的引用、e642d0ab 只作对照。
 
 ## Review Triage Log
+
+- 2026-12-24 18:01 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `cce651512ace768ed94bd1b5ce7de1863a96b839`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `3b693598b5c52815944fb176fdf8bcf3058a35d4` 早于代码提交 `74750193ad4e8b6497a1889c920987d8eecebb2c`，修正提交 `cce651512ace768ed94bd1b5ce7de1863a96b839` 在代码之后。路线 `full`。
+- 路径：只有这次需要上传的照片全部成功才写 `firstMaterialId`；部分成功保持为空，已成功照片按本地路径记录。准备期间「开始课程」和三张模式卡片不可点，结束后恢复。课程生成失败用已有顶部胶囊「生成失败，请重试」，不改大纲页黑点文字，保留返回。保存复用尚未传完材料的知识包时只补未成功照片；面板名称不同才写回标题。
+- 上次退回后已改：iOS 聊天页根上放已有 `TopToastHost`，落地页和课程页的失败胶囊都能显示；iOS 复用已有知识包时不再写标题；保存写回标题后，两端更新比较用的标题。
+- 必改：无。
+- 建议：无。界面由辉手动测试。
 
 ## Design Notes
 
