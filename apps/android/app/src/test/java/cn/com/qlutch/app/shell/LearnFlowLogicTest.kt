@@ -289,7 +289,8 @@ class LearnFlowLogicTest {
         assertFalse(androidCall.contains("openNodeBegin(node)"))
         assertFalse(iosCall.contains("openNodeBegin(node)"))
         // 路径列表节点仍走弹层D。
-        assertTrue(page.contains("PathList(scale, points, openNodeBegin)"))
+        // 路径列表已换成公共知识地图 PublicKnowledgeMap，节点仍经 onOpen = openNodeBegin 走弹层D。
+        assertTrue(page.contains("onOpen = openNodeBegin,"))
         assertTrue(pageIos.contains("Button { openNodeBegin(node) } label:"))
         assertFalse(androidCall.contains("onStart ="))
         assertFalse(iosCall.contains("onStart:"))

@@ -1154,7 +1154,7 @@ private fun BoardList(
             SharePackButton(scale) {
                 cn.com.qlutch.app.shell.ShareFlowCenter.openPackShare(
                     cn.com.qlutch.app.shell.SharePackRequest(
-                        title = packTitle.ifEmpty { "金字塔原理" },
+                        title = packTitle,
                         sheets = "$cardCount 张卡片",
                         packId = packId,
                     )

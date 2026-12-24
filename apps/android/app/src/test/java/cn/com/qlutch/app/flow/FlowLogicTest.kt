@@ -419,7 +419,12 @@ class FlowLogicTest {
         val routes = activity.substringAfter("when (place.route)").substringBefore("private fun runOnUi")
         // Register, login, and the no-account create path all open this one screen.
         assertEquals(1, routes.split("OtpScreen(").size - 1)
-        assertEquals(2, routes.split("FlowPlace(FlowRoute.OTP)").size - 1)
+        // 图形验证码（a0726c7）之后，验证码通过才统一 push 验证码页：注册、登录、无账号创建都先开验证码。
+        assertEquals(0, routes.split("FlowPlace(FlowRoute.OTP)").size - 1)
+        val captchaOk = activity.substringAfter("onSuccess = { response ->").substringBefore("onAccountMissing")
+        assertTrue(captchaOk.contains("if (gate.pushOtp) push(FlowPlace(FlowRoute.OTP))"))
+        assertTrue(routes.contains("captcha = CaptchaGate(mode, pushOtp = true)"))
+        assertTrue(routes.contains("captcha = CaptchaGate(FlowLogic.PURPOSE_REGISTER, pushOtp = true)"))
 
         val otp = activity.substringAfter("private fun OtpScreen(").substringBefore("private fun NoAccountScreen(")
         val cells = otp.substringAfter("查看你的短信").substringBefore("Text(line")

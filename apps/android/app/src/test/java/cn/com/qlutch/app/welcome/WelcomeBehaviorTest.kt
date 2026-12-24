@@ -331,7 +331,8 @@ class WelcomeBehaviorTest {
             val id = name.removePrefix("welcome_cheer_").removeSuffix(".png")
             assertTrue(listed.contains("R.drawable.welcome_cheer_$id"))
         }
-        assertTrue(moduleFile("src/main/res").walk().none { it.extension.equals("gif", ignoreCase = true) })
+        // 欢迎动画仍是 PNG 序列；res/raw/reading_2s.gif 是答题加载动画（8d13038），不属于欢迎页。
+        assertTrue(moduleFile("src/main/res").walk().none { it.extension.equals("gif", ignoreCase = true) && it.name != "reading_2s.gif" })
         assertTrue(moduleFile("src/main/res").walk().none { it.extension.equals("webp", ignoreCase = true) })
     }
 
@@ -375,8 +376,10 @@ class WelcomeBehaviorTest {
     @Test
     fun splashLandsOnWelcomeWithoutASessionCheck() {
         val activity = moduleFile("src/main/java/cn/com/qlutch/app/splash/SplashActivity.kt").readText()
+        // 登录会话持久化（0eec20b）：有会话直接进首页，没有会话才走欢迎 + 登录。
         assertTrue(activity.contains("WelcomeActivity::class.java"))
-        assertFalse(activity.contains("MainActivity::class.java"))
+        assertTrue(activity.contains("val next = if (cn.com.qlutch.app.AuthSession.hasSession()) {"))
+        assertTrue(activity.indexOf("MainActivity::class.java") < activity.indexOf("Intent(this, WelcomeActivity::class.java)"))
         assertTrue(activity.contains("ColdStartVideo(onFinished = ::openNext)"))
         assertTrue(activity.contains("StaticWelcomeStill(onContinue = ::openNext)"))
         assertTrue(
@@ -392,12 +395,19 @@ class WelcomeBehaviorTest {
             .walk()
             .filter { it.extension == "kt" }
             .joinToString("\n") { it.readText() }
-        assertFalse(welcome.contains("startActivity"))
+        // 新用户流程（9877b78）：欢迎页「开始」「已有账号」按钮进注册/登录流程 FlowActivity，欢迎页自身不判断会话。
+        assertTrue(welcome.contains("startActivity(FlowActivity.intent(this, FlowLogic.PURPOSE_REGISTER))"))
+        assertTrue(welcome.contains("startActivity(FlowActivity.intent(this, FlowLogic.PURPOSE_LOGIN))"))
+        assertFalse(welcome.contains("AuthSession"))
         assertFalse(welcome.contains("MainActivity"))
-        assertFalse(welcome.contains("登录"))
+        // 注释里提到「登录成功回首页」不算界面文案，去掉行注释后再查。
+        assertFalse(welcome.lines().map { it.substringBefore("//") }.joinToString(" ").contains("登录"))
         assertFalse(welcome.contains("SharedPreferences"))
         assertTrue(welcome.contains("splash_g4_wordmark"))
-        assertTrue(welcome.contains("onClick = {}"))
+        // 新用户流程（9877b78）后欢迎页按钮不再是空点击，分别接 onStart / onExistingAccount。
+        assertTrue(welcome.contains("onClick = onStart,"))
+        assertTrue(welcome.contains("onClick = onExistingAccount,"))
+        assertFalse(welcome.contains("onClick = {}"))
         val manifest = moduleFile("src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("android:name=\".welcome.WelcomeActivity\""))
         assertTrue(manifest.contains("android:screenOrientation=\"portrait\""))

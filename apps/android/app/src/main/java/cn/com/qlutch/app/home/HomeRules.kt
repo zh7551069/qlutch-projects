@@ -57,7 +57,6 @@ object HomeRules {
 
     /** Design pixels on the 382-wide Bridge board, scaled to the phone width. */
     fun boardUnit(screenWidthDp: Float, designPx: Float): Float {
-        if (screenWidthDp <= 0f || designPx == 0f) return designPx
         return designPx * screenWidthDp / BOARD_WIDTH
     }
 

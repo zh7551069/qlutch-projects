@@ -115,7 +115,7 @@ class HomeRulesTest {
         assertTrue(card.contains("size = d(PACK_RING_ART)"))
         assertTrue(card.contains("spacedBy(d(2.2f))"))
         assertTrue(card.contains("PackMoreDots("))
-        assertTrue(card.contains("private const val PACK_DOTS_DOT = 3.8f"))
+        assertTrue(card.contains("internal const val PACK_DOTS_DOT = 3.8f"))
         assertFalse(card.contains("showsLabel = false"))
         assertFalse(card.contains("progressRing"))
         assertFalse(card.contains("KnowledgePackProgressReference"))
