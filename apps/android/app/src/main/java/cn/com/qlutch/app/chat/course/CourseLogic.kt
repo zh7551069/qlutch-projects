@@ -73,6 +73,31 @@ internal object CourseLogic {
         /** 已有一次真实追问/讲解回复；为 true 时空 bullets 不再回落到样例。 */
         val askReplied: Boolean = false,
         val loadError: String = "",
+        val accentColor: String = "#6C5CE7",
+        val editingOutline: Boolean = false,
+        val uncheckedOriginalIndexes: Set<Int> = emptySet(),
+        val deletedOriginalIndexes: Set<Int> = emptySet(),
+        val outlineExpanded: Boolean = false,
+        val learnedExplains: Set<String> = emptySet(),
+        val practicedQuestions: Set<String> = emptySet(),
+        val answerResults: Map<String, CourseLogicExt.AnswerResult> = emptyMap(),
+        val viewedScreens: List<CourseLogicExt.ViewedScreen> = emptyList(),
+        val viewPos: Int = -1,
+        val combo: Int = 0,
+        val maxCombo: Int = 0,
+        val courseXp: Int = 0,
+        val hintRemaining: Int = 5,
+        val yellowHearts: Int = 0,
+        val focusExhausted: Boolean = false,
+        val showStepPicker: Boolean = false,
+        val showMoreMenu: Boolean = false,
+        val showDeleteConfirm: Boolean = false,
+        val askComposerOpen: Boolean = false,
+        val rewardCombo: Int = 0,
+        val rewardShowEgg: Boolean = false,
+        val rewardShowCheckIn: Boolean = false,
+        val lastCoinsGain: Int = 0,
+        val blocksByStep: Map<Int, List<CourseLogicExt.ExplainBlock>> = emptyMap(),
     )
 
     fun outlineStepsFor(state: State): List<OutlineStep> =
@@ -155,18 +180,62 @@ internal object CourseLogic {
         state.copy(screen = Screen.StepExplain, stepIndex = 1)
 
     fun continueFromExplain(state: State): State {
-        val content = state.content
-        if (content == null) {
-            return state.copy(screen = Screen.Quiz, stepIndex = 5, selectedChoiceId = null)
+        val learned = state.learnedExplains + CourseLogicExt.explainKey(state.stepIndex)
+        val viewed = state.viewedScreens + CourseLogicExt.ViewedScreen("explain", state.stepIndex, 0, Screen.StepExplain)
+        val base = state.copy(
+            learnedExplains = learned,
+            viewedScreens = if (state.viewPos == viewed.lastIndex - 1 || state.viewPos < 0) viewed else state.viewedScreens,
+            viewPos = if (state.viewPos < 0) viewed.lastIndex else (if (state.viewPos == viewed.lastIndex - 1) viewed.lastIndex else state.viewPos),
+            askComposerOpen = false,
+        )
+        val step = currentStep(base)
+        if (step == null) {
+            // Mock / no content: keep legacy path into quiz (frame quiz uses step 5).
+            return recordQuizView(
+                base.copy(
+                    screen = Screen.Quiz,
+                    stepIndex = 5,
+                    questionIndex = 0,
+                    selectedChoiceId = null,
+                    wrongChoiceIds = emptySet(),
+                    eliminatedOptionIds = emptySet(),
+                    hintLetter = "",
+                ),
+            )
         }
-        val step = content.steps.firstOrNull { it.index == state.stepIndex } ?: return state
-        return if (step.questions.isNotEmpty()) {
-            state.copy(screen = Screen.Quiz, questionIndex = 0, selectedChoiceId = null, eliminatedOptionIds = emptySet(), hintLetter = "", wrongChoiceIds = emptySet())
+        return if (step.questions.isEmpty()) {
+            advanceAfterExplainOnly(base)
         } else {
-            advanceAfterStep(state)
+            val next = base.copy(
+                screen = Screen.Quiz,
+                questionIndex = 0,
+                selectedChoiceId = null,
+                wrongChoiceIds = emptySet(),
+                eliminatedOptionIds = emptySet(),
+                hintLetter = "",
+            )
+            recordQuizView(next)
         }
     }
 
+    private fun recordQuizView(state: State): State {
+        val vs = CourseLogicExt.ViewedScreen("quiz", state.stepIndex, state.questionIndex, Screen.Quiz)
+        val list = state.viewedScreens
+        val nextList = if (list.isEmpty() || list.last() != vs) list + vs else list
+        return state.copy(viewedScreens = nextList, viewPos = nextList.lastIndex)
+    }
+
+    private fun advanceAfterExplainOnly(state: State): State {
+        val vis = state.content?.steps?.filter { it.index !in state.deletedOriginalIndexes }.orEmpty()
+        val idx = vis.indexOfFirst { it.index == state.stepIndex }
+        if (idx < 0 || idx >= vis.lastIndex) {
+            return state.copy(screen = Screen.StepExplain) // stay
+        }
+        val nextStep = vis[idx + 1]
+        return state.copy(screen = Screen.StepExplain, stepIndex = nextStep.index, questionIndex = 0)
+    }
+
+    
     fun continueAfterQuestion(state: State): State {
         val content = state.content ?: return openAskFollowup(state)
         val step = content.steps.firstOrNull { it.index == state.stepIndex } ?: return state
@@ -179,17 +248,122 @@ internal object CourseLogic {
     }
 
     fun advanceAfterStep(state: State): State {
-        val content = state.content ?: return state
-        val next = state.stepIndex + 1
-        return if (content.steps.any { it.index == next }) {
-            state.copy(screen = Screen.StepExplain, stepIndex = next, questionIndex = 0, selectedChoiceId = null, eliminatedOptionIds = emptySet(), hintLetter = "", wrongChoiceIds = emptySet())
-        } else {
-            state
+        val vis = state.content?.steps?.filter { it.index !in state.deletedOriginalIndexes }.orEmpty()
+        if (vis.isEmpty()) return state
+        val idx = vis.indexOfFirst { it.index == state.stepIndex }
+        if (idx < 0 || idx >= vis.lastIndex) {
+            // Last step finished — stay on current page (plan path 10).
+            return state
+        }
+        val nextStep = vis[idx + 1]
+        return state.copy(
+            screen = Screen.StepExplain,
+            stepIndex = nextStep.index,
+            questionIndex = 0,
+            selectedChoiceId = null,
+            eliminatedOptionIds = emptySet(),
+            hintLetter = "",
+            wrongChoiceIds = emptySet(),
+        )
+    }
+
+    fun pageBack(state: State): State {
+        if (state.viewPos <= 0 || state.viewedScreens.isEmpty()) return state
+        val pos = state.viewPos - 1
+        val vs = state.viewedScreens[pos]
+        return restoreViewed(state, vs, pos)
+    }
+
+    fun pageForward(state: State): State {
+        if (state.viewedScreens.isEmpty()) return state
+        if (state.viewPos >= state.viewedScreens.lastIndex) return state
+        val pos = state.viewPos + 1
+        val vs = state.viewedScreens[pos]
+        return restoreViewed(state, vs, pos)
+    }
+
+    private fun restoreViewed(state: State, vs: CourseLogicExt.ViewedScreen, pos: Int): State {
+        val key = CourseLogicExt.questionKey(vs.originalStepIndex, vs.questionIndex)
+        val result = state.answerResults[key]
+        return when (vs.kind) {
+            "quiz" -> {
+                val lockedCorrect = result?.settledCorrect == true || result?.correct == true
+                state.copy(
+                    viewPos = pos,
+                    stepIndex = vs.originalStepIndex,
+                    questionIndex = vs.questionIndex,
+                    screen = if (lockedCorrect) Screen.QuizExplained else Screen.Quiz,
+                    selectedChoiceId = result?.selectedId?.ifBlank { null },
+                    wrongChoiceIds = result?.wrongIds.orEmpty(),
+                    eliminatedOptionIds = emptySet(),
+                )
+            }
+            else -> state.copy(
+                viewPos = pos,
+                stepIndex = vs.originalStepIndex,
+                questionIndex = 0,
+                screen = Screen.StepExplain,
+                selectedChoiceId = null,
+                wrongChoiceIds = emptySet(),
+            )
         }
     }
 
-    fun bindContent(state: State, courseId: String, nodeId: String, content: CourseContent): State {
+    fun toggleEditOutline(state: State): State =
+        state.copy(editingOutline = !state.editingOutline, uncheckedOriginalIndexes = emptySet())
+
+    fun toggleStepChecked(state: State, originalIndex: Int): State {
+        if (!state.editingOutline) return state
+        val set = state.uncheckedOriginalIndexes.toMutableSet()
+        if (originalIndex in set) set.remove(originalIndex) else set.add(originalIndex)
+        return state.copy(uncheckedOriginalIndexes = set)
+    }
+
+    fun commitOutlineDeletes(state: State): State {
+        val merged = state.deletedOriginalIndexes + state.uncheckedOriginalIndexes
+        val vis = state.content?.steps?.filter { it.index !in merged }.orEmpty()
+        if (vis.isEmpty()) return state // cannot delete all
+        return state.copy(
+            deletedOriginalIndexes = merged,
+            uncheckedOriginalIndexes = emptySet(),
+            editingOutline = false,
+        )
+    }
+
+    fun expandOutline(state: State): State = state.copy(outlineExpanded = true)
+
+    fun markPracticedLocal(state: State, stepIndex: Int, questionIndex: Int): State {
+        val key = CourseLogicExt.questionKey(stepIndex, questionIndex)
+        return state.copy(practicedQuestions = state.practicedQuestions + key)
+    }
+
+    fun canRetakeQuestion(state: State): Boolean {
+        val key = CourseLogicExt.questionKey(state.stepIndex, state.questionIndex)
+        val r = state.answerResults[key]
+        if (r == null) return true
+        if (r.settledCorrect || r.correct) return false
+        return true
+    }
+
+    fun bindContent(
+        state: State,
+        courseId: String,
+        nodeId: String,
+        content: CourseContent,
+        accentColor: String = state.accentColor,
+        deletedOriginalIndexes: Set<Int> = state.deletedOriginalIndexes,
+        learnedExplains: Set<String> = state.learnedExplains,
+        practicedQuestions: Set<String> = state.practicedQuestions,
+        answerResults: Map<String, CourseLogicExt.AnswerResult> = state.answerResults,
+        courseXp: Int = state.courseXp,
+        combo: Int = state.combo,
+        maxCombo: Int = state.maxCombo,
+        yellowHearts: Int = state.yellowHearts,
+        hintRemaining: Int = state.hintRemaining,
+        blocksByStep: Map<Int, List<CourseLogicExt.ExplainBlock>> = state.blocksByStep,
+    ): State {
         val title = content.courseTitle.ifBlank { state.courseTitle }
+        val accent = accentColor.ifBlank { "#6C5CE7" }
         return state.copy(
             courseId = courseId,
             nodeId = nodeId,
@@ -197,6 +371,20 @@ internal object CourseLogic {
             courseTitle = title,
             screen = Screen.OutlineDone,
             loadError = "",
+            accentColor = accent,
+            deletedOriginalIndexes = deletedOriginalIndexes,
+            learnedExplains = learnedExplains,
+            practicedQuestions = practicedQuestions,
+            answerResults = answerResults,
+            courseXp = courseXp,
+            xp = courseXp,
+            combo = combo,
+            maxCombo = maxCombo,
+            yellowHearts = yellowHearts,
+            hintRemaining = hintRemaining,
+            blocksByStep = blocksByStep,
+            keys = hintRemaining,
+            hearts = state.hearts,
         )
     }
 
@@ -285,8 +473,18 @@ internal object CourseLogic {
     }
 
 
-    fun openShowAnswer(state: State): State =
-        state.copy(screen = Screen.ShowAnswer, selectedChoiceId = currentQuestion(state).choices.firstOrNull { it.correct }?.id)
+    fun openShowAnswer(state: State): State {
+        val key = CourseLogicExt.questionKey(state.stepIndex, state.questionIndex)
+        val prev = state.answerResults[key] ?: CourseLogicExt.AnswerResult()
+        val updated = prev.copy(showedAnswer = true, everWrong = true)
+        return state.copy(
+            screen = Screen.ShowAnswer,
+            selectedChoiceId = currentQuestion(state).choices.firstOrNull { it.correct }?.id,
+            practicedQuestions = state.practicedQuestions + key,
+            answerResults = state.answerResults + (key to updated),
+            combo = 0,
+        )
+    }
 
     fun openExplainWhy(state: State): State = state.copy(screen = Screen.ExplainWhy)
 
@@ -305,13 +503,13 @@ internal object CourseLogic {
     // 右侧重做按钮：点按结果未定义，界面保留按钮、点按不做任何事。
 
     fun showsUndo(screen: Screen): Boolean = screen in setOf(
-        Screen.StepExplain, Screen.Quiz, Screen.QuizWrong, Screen.QuizCorrectReward,
-        Screen.QuizExplained, Screen.AskFollowup, Screen.Hint, Screen.ShowAnswer, Screen.ExplainWhy,
+        Screen.StepExplain, Screen.Quiz, Screen.QuizWrong, Screen.QuizExplained,
+        Screen.AskFollowup, Screen.Hint, Screen.ShowAnswer, Screen.ExplainWhy,
     )
 
     fun showsRedo(screen: Screen): Boolean = screen in setOf(
-        Screen.Quiz, Screen.QuizWrong, Screen.QuizCorrectReward,
-        Screen.Hint, Screen.ShowAnswer, Screen.ExplainWhy,
+        Screen.StepExplain, Screen.Quiz, Screen.QuizWrong, Screen.QuizExplained,
+        Screen.AskFollowup, Screen.Hint, Screen.ShowAnswer, Screen.ExplainWhy,
     )
 
     fun showsChatBubble(screen: Screen): Boolean = screen == Screen.StepExplain

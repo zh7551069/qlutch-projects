@@ -55,7 +55,11 @@ import cn.com.qlutch.app.ui.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private val Theme = Color(0xFF6C5CE7)
+private val ThemeFallback = Color(0xFF6C5CE7)
+private fun themeColor(state: CourseLogic.State): Color = runCatching {
+    Color(android.graphics.Color.parseColor(state.accentColor.ifBlank { "#6C5CE7" }))
+}.getOrDefault(ThemeFallback)
+private val Theme get() = ThemeFallback
 private val ContentBg = Color(0xFFFFFFFE)
 private val Ink = Color(0xFF0F172A)
 private val Muted = Color(0xFF64748B)
@@ -96,7 +100,25 @@ internal fun CourseFlow(
                         CourseRemote.ensure(accessToken, packId, nodeId)
                     }
                     if (result.ok && result.content != null) {
-                        onChange(CourseLogic.bindContent(state, result.courseId, result.nodeId, result.content))
+                        onChange(
+                            CourseLogic.bindContent(
+                                state = state,
+                                courseId = result.courseId,
+                                nodeId = result.nodeId,
+                                content = result.content!!,
+                                accentColor = result.accentColor,
+                                deletedOriginalIndexes = result.deletedStepIndexes,
+                                learnedExplains = result.learnedExplains,
+                                practicedQuestions = result.practicedQuestions,
+                                answerResults = result.answerResults,
+                                courseXp = result.courseXp,
+                                combo = result.combo,
+                                maxCombo = result.maxCombo,
+                                yellowHearts = result.yellowHearts,
+                                hintRemaining = result.hintRemaining,
+                                blocksByStep = result.blocksByStep,
+                            )
+                        )
                     } else {
                         onChange(CourseLogic.bindLoadError(state, result.message))
                         // 生成失败：用已有顶部胶囊提示，大纲页的标题和黑点不改，保留返回。
@@ -111,7 +133,7 @@ internal fun CourseFlow(
         }
     }
     val purple = state.screen !in setOf(CourseLogic.Screen.OutlineGenerating, CourseLogic.Screen.OutlineDone, CourseLogic.Screen.CourseLoading, CourseLogic.Screen.AskFollowup, CourseLogic.Screen.AskInput)
-    Box(Modifier.fillMaxSize().background(if (purple) Theme else PageGray)) {
+    Box(Modifier.fillMaxSize().background(if (purple) themeColor(state) else PageGray)) {
         when (state.screen) {
             CourseLogic.Screen.OutlineGenerating, CourseLogic.Screen.OutlineDone ->
                 OutlineScreen(state, scale, onClose) { onChange(CourseLogic.startCourse(state)) }
@@ -155,7 +177,7 @@ private fun OutlineScreen(state: CourseLogic.State, scale: Float, onClose: () ->
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("第 " + step.index + " 步", color = Theme, fontSize = (13f * scale).sp, fontWeight = FontWeight.SemiBold)
+                            Text("步骤 " + step.index, color = themeColor(state), fontSize = (13f * scale).sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(d(4f)))
                             Text(step.title, color = Ink, fontSize = (16f * scale).sp, fontWeight = FontWeight.SemiBold)
                         }
@@ -165,7 +187,7 @@ private fun OutlineScreen(state: CourseLogic.State, scale: Float, onClose: () ->
                 Spacer(Modifier.height(d(8f)))
                 ActionButton(type = ActionButtonType.Secondary, label = "重新生成", onClick = {}, scale = scale, widthPx = null, modifier = Modifier.fillMaxWidth())
             }
-            ActionButton(type = ActionButtonType.Primary, label = "开始课程 (" + CourseLogic.outlineStepsFor(state).size + " 个步骤)", onClick = onStart, scale = scale, widthPx = null, modifier = Modifier.fillMaxWidth().padding(vertical = d(12f)))
+            ActionButton(type = ActionButtonType.Primary, label = "开始课程", onClick = onStart, scale = scale, widthPx = null, modifier = Modifier.fillMaxWidth().padding(vertical = d(12f)))
         }
     }
 }
@@ -533,17 +555,19 @@ private fun CourseBottomBar(state: CourseLogic.State, scale: Float, onChange: (C
     val d = { px: Float -> designDp(px, scale) }
     Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = d(16f), vertical = d(12f)), verticalAlignment = Alignment.CenterVertically) {
         if (CourseLogic.showsUndo(state.screen)) {
-            CircleIconButton(onClick = { onChange(CourseLogic.undo(state)) }, scale = scale, diameter = 36f, iconSize = 18f) { BoldArrowIcon(left = true) }
+            CircleIconButton(onClick = { onChange(CourseLogic.pageBack(state)) }, scale = scale, diameter = 36f, iconSize = 18f) { BoldArrowIcon(left = true) }
         } else Spacer(Modifier.size(d(36f)))
         if (CourseLogic.showsContinue(state.screen)) {
             Spacer(Modifier.width(d(12f)))
             ActionButton(
-                type = ActionButtonType.Primary, label = "继续", scale = scale, widthPx = null, modifier = Modifier.weight(1f),
+                type = ActionButtonType.Primary,
+                label = if (state.screen == CourseLogic.Screen.StepExplain) "我明白了" else "继续",
+                scale = scale, widthPx = null, modifier = Modifier.weight(1f),
                 onClick = {
                     when (state.screen) {
                         CourseLogic.Screen.StepExplain -> onChange(CourseLogic.continueFromExplain(state))
-                        CourseLogic.Screen.QuizExplained -> onChange(CourseLogic.continueAfterQuestion(state))
-                        else -> Unit // 帧 11「继续」的点按结果未定义
+                        CourseLogic.Screen.QuizExplained, CourseLogic.Screen.AskFollowup -> onChange(CourseLogic.continueAfterQuestion(state))
+                        else -> Unit
                     }
                 },
             )

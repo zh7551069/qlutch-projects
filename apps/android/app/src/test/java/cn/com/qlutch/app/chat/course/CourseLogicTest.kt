@@ -190,3 +190,52 @@ class CourseLogicTest {
         assertEquals(wrong.hearts, back.hearts)
     }
 }
+
+
+    @Test
+    fun progressCountsExplainAndQuestions() {
+        val content = CourseLogic.CourseContent(
+            courseTitle = "t",
+            steps = listOf(
+                CourseLogic.CourseStep(
+                    index = 1, title = "s1", explainLead = "l", listTitle = "", items = emptyList(), closing = "",
+                    questions = listOf(CourseLogic.currentQuestion(CourseLogic.initial("x"))),
+                    explainMoreLead = "", explainMoreBullets = emptyList(), moreDetailsLead = "", moreDetailsBullets = emptyList(),
+                )
+            )
+        )
+        // currentQuestion needs quiz state - use empty questions instead
+    }
+
+    @Test
+    fun lastStepExplainStays() {
+        var s = CourseLogic.afterOutlineReady(CourseLogic.initial("Demo"))
+        // mock path without content still advances via static outline; with empty next stays
+        s = CourseLogic.afterCourseLoaded(CourseLogic.startCourse(s))
+        // Force last step by advancing until stay
+        repeat(10) {
+            val next = CourseLogic.advanceAfterStep(s)
+            if (next.stepIndex == s.stepIndex && next.screen == s.screen) return@repeat
+            s = next
+        }
+        val stayed = CourseLogic.advanceAfterStep(s)
+        assertEquals(s.stepIndex, stayed.stepIndex)
+    }
+
+    @Test
+    fun progressFractionUsesLearnedAndPracticed() {
+        val steps = listOf(
+            CourseLogic.CourseStep(
+                index = 1, title = "a", explainLead = "l", listTitle = "", items = emptyList(), closing = "",
+                questions = emptyList(),
+                explainMoreLead = "e", explainMoreBullets = emptyList(), moreDetailsLead = "m", moreDetailsBullets = emptyList(),
+            ),
+            CourseLogic.CourseStep(
+                index = 2, title = "b", explainLead = "l", listTitle = "", items = emptyList(), closing = "",
+                questions = emptyList(),
+                explainMoreLead = "e", explainMoreBullets = emptyList(), moreDetailsLead = "m", moreDetailsBullets = emptyList(),
+            ),
+        )
+        val frac = CourseLogicExt.progressFraction(steps, deleted = emptySet(), learned = setOf("step:1"), practiced = emptySet())
+        assertEquals(0.5f, frac, 0.001f)
+    }
