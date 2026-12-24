@@ -87,6 +87,11 @@ internal fun CourseFlow(
         when (state.screen) {
             CourseLogic.Screen.OutlineGenerating -> {
                 if (accessToken.isNotBlank() && packId.isNotBlank() && state.content == null) {
+                    // 上次失败后 loadError 非空，点被隐藏。聊天页再次进入并重新请求时先清掉，请求期间重新播放动效。
+                    // loadError 不在 LaunchedEffect 的 key 里，清空不会取消或重发请求。
+                    if (state.loadError.isNotBlank()) {
+                        onChange(state.copy(loadError = ""))
+                    }
                     val result = withContext(kotlinx.coroutines.Dispatchers.IO) {
                         CourseRemote.ensure(accessToken, packId, nodeId)
                     }

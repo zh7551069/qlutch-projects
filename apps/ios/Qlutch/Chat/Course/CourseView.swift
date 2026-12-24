@@ -47,6 +47,11 @@ struct CourseFlowView: View {
         .task(id: state.screen) {
             if state.screen == .outlineGenerating {
                 if !accessToken.isEmpty && !packId.isEmpty && state.remoteSteps.isEmpty {
+                        // 上次失败后 loadError 非空，点被隐藏。聊天页再次进入并重新请求时先清掉，请求期间重新播放动效。
+                        // loadError 不在 .task(id:) 里，清空不会取消或重发请求。
+                        if !state.loadError.isEmpty {
+                            state.loadError = ""
+                        }
                         let result = await CourseRemote.ensure(accessToken: accessToken, packId: packId, nodeId: nodeId)
                         if result.ok, let content = result.content {
                             state = CourseLogic.bindContent(state, courseId: result.courseId, nodeId: result.nodeId, content: content)
