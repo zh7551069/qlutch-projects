@@ -616,6 +616,11 @@ internal fun PackPage(
                     accessToken = accessToken,
                     packId = packId,
                     nodeId = tutorNodeId,
+                    fromChatEntry = false,
+                    onDeleted = {
+                        showTutorCourse = false
+                        tutorCourseState = null
+                    },
                 )
             }
         }

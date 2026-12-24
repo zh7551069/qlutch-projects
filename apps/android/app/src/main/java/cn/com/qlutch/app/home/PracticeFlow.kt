@@ -2148,6 +2148,11 @@ private fun QuizSettingsSheet(
 }
 
 @Composable
+internal fun CourseFocusSheet(reduceMotion: Boolean, onClose: () -> Unit, onSkip: () -> Unit, onVip: () -> Unit) {
+    FocusSheet(reduceMotion, onClose, onSkip, onVip)
+}
+
+@Composable
 private fun FocusSheet(reduceMotion: Boolean, onClose: () -> Unit, onSkip: () -> Unit, onVip: () -> Unit) {
     PublicSheet(onDismiss = onClose, reduceMotion = reduceMotion, onClose = onClose, title = {
         Text(PracticeRules.FOCUS_TITLE, color = Color(0xFF1F2A44), fontFamily = semi, fontSize = 18.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)

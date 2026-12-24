@@ -337,7 +337,12 @@ struct PackPage: View {
                 onClose: { showTutorCourse = false },
                 accessToken: accessToken,
                 packId: packId,
-                nodeId: tutorNodeId
+                nodeId: tutorNodeId,
+                fromChatEntry: false,
+                onDeleted: {
+                    showTutorCourse = false
+                    tutorCourseState = nil
+                }
             )
             .zIndex(40)
         }

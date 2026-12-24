@@ -5,7 +5,7 @@ enum CourseScreen: Equatable {
     case outlineGenerating, outlineDone, courseLoading, stepExplain, quiz, quizWrong, quizCorrectReward, quizExplained, askFollowup, askInput, hint, showAnswer, explainWhy
 }
 
-struct CourseOutlineStep: Equatable { let index: Int; let title: String }
+struct CourseOutlineStep: Equatable { let index: Int; let title: String; let originalIndex: Int }
 struct CourseStageItem: Equatable { let index: Int; let title: String; let body: String }
 struct CourseQuizChoice: Equatable { let id: String; let text: String; let correct: Bool }
 
@@ -37,6 +37,19 @@ struct CourseState: Equatable {
     var combo: Int = 0
     var maxCombo: Int = 0
     var yellowHearts: Int = 0
+    var hintRemaining: Int = 5
+    var editingOutline: Bool = false
+    var uncheckedOriginalIndexes: Set<Int> = []
+    var outlineExpanded: Bool = false
+    var showStepPicker: Bool = false
+    var showMoreMenu: Bool = false
+    var showDeleteConfirm: Bool = false
+    var focusExhausted: Bool = false
+    var rewardCombo: Int = 0
+    var rewardShowEgg: Bool = false
+    var rewardShowCheckIn: Bool = false
+    var lastCoinsGain: Int = 0
+    var blocksByStep: [Int: [CourseRemote.ExplainBlockPayload]] = [:]
     var remoteSteps: [CourseRemote.CourseStepPayload] = []
     var askUser: String = ""
     var askLead: String = ""
@@ -47,11 +60,11 @@ struct CourseState: Equatable {
 
 enum CourseLogic {
     static let outlineSteps: [CourseOutlineStep] = [
-        .init(index: 1, title: "Badcase 自动化修复流程概览"),
-        .init(index: 2, title: "Badcase 采集与分析"),
-        .init(index: 3, title: "Coding Agentic Loop"),
-        .init(index: 4, title: "持续评估"),
-        .init(index: 5, title: "持续部署"),
+        .init(index: 1, title: "Badcase 自动化修复流程概览", originalIndex: 1),
+        .init(index: 2, title: "Badcase 采集与分析", originalIndex: 2),
+        .init(index: 3, title: "Coding Agentic Loop", originalIndex: 3),
+        .init(index: 4, title: "持续评估", originalIndex: 4),
+        .init(index: 5, title: "持续部署", originalIndex: 5),
     ]
     static let stageItems: [CourseStageItem] = [
         .init(index: 1, title: "Badcase 采集与分析", body: "多渠道收集 Badcase，由 Agent 自动归因分析并创建 issue，人工确认后启动。"),
@@ -61,8 +74,80 @@ enum CourseLogic {
     ]
 
     static func outlineStepsFor(_ s: CourseState) -> [CourseOutlineStep] {
-        if s.remoteSteps.isEmpty { return outlineSteps }
-        return s.remoteSteps.map { CourseOutlineStep(index: $0.index, title: $0.title) }
+        let steps = s.remoteSteps.isEmpty ? outlineSteps.map { ($0.originalIndex, $0.title) } : s.remoteSteps.map { ($0.index, $0.title) }
+        let vis = steps.filter { !s.deletedOriginalIndexes.contains($0.0) }
+        return vis.enumerated().map { CourseOutlineStep(index: $0.offset + 1, title: $0.element.1, originalIndex: $0.element.0) }
+    }
+    static func outlineVisibleSteps(_ s: CourseState) -> [CourseOutlineStep] {
+        let all = outlineStepsFor(s)
+        if s.outlineExpanded { return all }
+        return Array(all.prefix(4))
+    }
+    static func remainingHiddenCount(_ s: CourseState) -> Int {
+        if s.outlineExpanded { return 0 }
+        return max(0, outlineStepsFor(s).count - 4)
+    }
+    static func canStartCourse(_ s: CourseState) -> Bool {
+        let vis = outlineStepsFor(s)
+        if vis.isEmpty { return false }
+        if !s.editingOutline { return true }
+        return vis.contains { !s.uncheckedOriginalIndexes.contains($0.originalIndex) }
+    }
+    static func progressFraction(_ s: CourseState) -> CGFloat {
+        let steps = s.remoteSteps.filter { !s.deletedOriginalIndexes.contains($0.index) }
+        if steps.isEmpty { return 0 }
+        var total = 0
+        var done = 0
+        for step in steps {
+            total += 1
+            if s.learnedExplains.contains("step:\(step.index)") { done += 1 }
+            for qi in step.questions.indices {
+                total += 1
+                if s.practicedQuestions.contains("step:\(step.index):q:\(qi)") { done += 1 }
+            }
+        }
+        return total == 0 ? 0 : CGFloat(done) / CGFloat(total)
+    }
+    static func displayStep(_ s: CourseState) -> Int {
+        let vis = outlineStepsFor(s)
+        return vis.first(where: { $0.originalIndex == s.stepIndex })?.index ?? s.stepIndex
+    }
+    static func openStepFromOutline(_ s: CourseState, originalIndex: Int) -> CourseState {
+        var n = s
+        n.screen = .stepExplain
+        n.stepIndex = originalIndex
+        n.questionIndex = 0
+        n.selectedChoiceId = nil
+        n.wrongChoiceIds = []
+        n.eliminatedOptionIds = []
+        n.hintLetter = ""
+        n.editingOutline = false
+        return n
+    }
+    static func toggleEditOutline(_ s: CourseState) -> CourseState {
+        var n = s
+        n.editingOutline.toggle()
+        n.uncheckedOriginalIndexes = []
+        return n
+    }
+    static func toggleStepChecked(_ s: CourseState, originalIndex: Int) -> CourseState {
+        guard s.editingOutline else { return s }
+        var n = s
+        if n.uncheckedOriginalIndexes.contains(originalIndex) { n.uncheckedOriginalIndexes.remove(originalIndex) }
+        else { n.uncheckedOriginalIndexes.insert(originalIndex) }
+        return n
+    }
+    static func commitOutlineDeletes(_ s: CourseState) -> CourseState {
+        var n = s
+        n.deletedOriginalIndexes.formUnion(s.uncheckedOriginalIndexes)
+        let vis = outlineStepsFor(n)
+        if vis.isEmpty { return s }
+        n.uncheckedOriginalIndexes = []
+        n.editingOutline = false
+        return n
+    }
+    static func expandOutline(_ s: CourseState) -> CourseState {
+        var n = s; n.outlineExpanded = true; return n
     }
     static func currentStep(_ s: CourseState) -> CourseRemote.CourseStepPayload? {
         s.remoteSteps.first(where: { $0.index == s.stepIndex })
@@ -181,6 +266,9 @@ enum CourseLogic {
             n.combo = r.combo
             n.maxCombo = r.maxCombo
             n.yellowHearts = r.yellowHearts
+            n.blocksByStep = r.blocksByStep
+            n.hintRemaining = 5
+            n.keys = n.hintRemaining
         }
         return n
     }
@@ -335,7 +423,6 @@ enum CourseLogic {
         }
     }
 
-    static func displayStep(_ s: CourseState) -> Int { s.stepIndex }
     static func xpLabel(_ xp: Int) -> String { "+ \(xp)" }
     static func correctChoiceId(for screen: CourseScreen) -> String? { frameMock(screen).choices.first { $0.correct }?.id }
 

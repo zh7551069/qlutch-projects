@@ -55,5 +55,14 @@ internal object CourseLogicExt {
     }
 
     fun renumberedOutline(steps: List<CourseLogic.CourseStep>, deleted: Set<Int>): List<CourseLogic.OutlineStep> =
-        steps.filter { it.index !in deleted }.mapIndexed { i, s -> CourseLogic.OutlineStep(i + 1, s.title) }
+        steps.filter { it.index !in deleted }.mapIndexed { i, s -> CourseLogic.OutlineStep(i + 1, s.title, s.index) }
+
+    fun displayStepNumber(steps: List<CourseLogic.CourseStep>, deleted: Set<Int>, originalIndex: Int): Int {
+        val vis = steps.filter { it.index !in deleted }
+        val idx = vis.indexOfFirst { it.index == originalIndex }
+        return if (idx >= 0) idx + 1 else originalIndex
+    }
+
+    fun visibleSteps(steps: List<CourseLogic.CourseStep>, deleted: Set<Int>): List<CourseLogic.CourseStep> =
+        steps.filter { it.index !in deleted }
 }

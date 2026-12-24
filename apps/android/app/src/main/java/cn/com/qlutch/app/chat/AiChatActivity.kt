@@ -1144,6 +1144,11 @@ internal fun AiChatScreen(
                     accessToken = AuthSession.currentAccess(),
                     packId = state.packId,
                     nodeId = "",
+                    fromChatEntry = true,
+                    onDeleted = {
+                        showCourse = false
+                        courseState = null
+                    },
                 )
             }
         }

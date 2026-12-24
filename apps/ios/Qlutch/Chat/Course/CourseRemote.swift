@@ -136,6 +136,7 @@ enum CourseRemote {
                 combo: progress["combo"] as? Int ?? 0,
                 maxCombo: progress["max_combo"] as? Int ?? 0,
                 yellowHearts: progress["yellow_hearts"] as? Int ?? 0,
+                blocksByStep: parseBlocksByStep(payload: payload, root: root),
                 s03PromptMismatch: root["s03_prompt_mismatch"] as? String ?? ""
             )
         } catch {
@@ -240,5 +241,271 @@ enum CourseRemote {
             ))
         }
         return CourseContentPayload(courseTitle: obj["course_title"] as? String ?? "", steps: steps)
+    }
+
+
+    struct AnswerRemoteResult {
+        var ok: Bool
+        var correct: Bool = false
+        var alreadySettled: Bool = false
+        var xpDelta: Int = 0
+        var coinsDelta: Int = 0
+        var combo: Int = 0
+        var maxCombo: Int = 0
+        var courseXp: Int = 0
+        var focusRemaining: Int = 0
+        var yellowHeartCount: Int = 0
+        var hintRemaining: Int = 0
+        var checkIn: Bool = false
+        var eggDropped: Bool = false
+        var focusExhausted: Bool = false
+        var message: String = ""
+    }
+
+    struct HintRemoteResult {
+        var ok: Bool
+        var mode: String = ""
+        var removeOptionId: String = ""
+        var answerFirstLetter: String = ""
+        var text: String = ""
+        var hintRemaining: Int = 0
+        var message: String = ""
+    }
+
+    private static func courseURL(packId: String, courseId: String, suffix: String = "") -> URL? {
+        guard let p = packId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+              let c = courseId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { return nil }
+        var url = ApiConfig.baseURL
+            .appendingPathComponent("v1/knowledge/packs")
+            .appendingPathComponent(p)
+            .appendingPathComponent("step-courses")
+            .appendingPathComponent(c)
+        if !suffix.isEmpty {
+            url = url.appendingPathComponent(suffix)
+        }
+        return url
+    }
+
+    static func delete(accessToken: String, packId: String, courseId: String) async -> EnsureResult {
+        guard let url = courseURL(packId: packId, courseId: courseId) else {
+            return EnsureResult(ok: false, message: "删除失败")
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "DELETE"
+        req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        do {
+            let (_, resp) = try await URLSession.shared.data(for: req)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            return EnsureResult(ok: (200...299).contains(code), message: (200...299).contains(code) ? "" : "删除失败")
+        } catch {
+            return EnsureResult(ok: false, message: "删除失败")
+        }
+    }
+
+    static func regenerate(accessToken: String, packId: String, courseId: String) async -> EnsureResult {
+        guard let url = courseURL(packId: packId, courseId: courseId, suffix: "regenerate") else {
+            return EnsureResult(ok: false, message: "课程生成失败")
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = Data("{}".utf8)
+        return await parseEnsureResponse(req)
+    }
+
+    static func saveDeletedSteps(accessToken: String, packId: String, courseId: String, indexes: [Int]) async -> EnsureResult {
+        guard let url = courseURL(packId: packId, courseId: courseId, suffix: "deleted-steps") else {
+            return EnsureResult(ok: false, message: "保存失败")
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "PUT"
+        req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["deleted_step_indexes": indexes])
+        return await parseEnsureResponse(req)
+    }
+
+    static func saveProgress(
+        accessToken: String,
+        packId: String,
+        courseId: String,
+        learned: [String],
+        practiced: [String],
+        courseXp: Int,
+        combo: Int,
+        maxCombo: Int,
+        yellowHearts: Int
+    ) async -> EnsureResult {
+        guard let url = courseURL(packId: packId, courseId: courseId, suffix: "progress") else {
+            return EnsureResult(ok: false, message: "保存失败")
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "PUT"
+        req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let body: [String: Any] = [
+            "learned_explains": learned,
+            "practiced_questions": practiced,
+            "course_xp": courseXp,
+            "combo": combo,
+            "max_combo": maxCombo,
+            "yellow_hearts": yellowHearts,
+        ]
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        return await parseEnsureResponse(req)
+    }
+
+    static func answer(
+        accessToken: String,
+        packId: String,
+        courseId: String,
+        stepIndex: Int,
+        questionIndex: Int,
+        selectedId: String,
+        showAnswer: Bool
+    ) async -> AnswerRemoteResult {
+        guard let url = courseURL(packId: packId, courseId: courseId, suffix: "answers") else {
+            return AnswerRemoteResult(ok: false, message: "答题失败")
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: [
+            "step_index": stepIndex,
+            "question_index": questionIndex,
+            "selected_id": selectedId,
+            "show_answer": showAnswer,
+        ])
+        do {
+            let (data, resp) = try await URLSession.shared.data(for: req)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            guard (200...299).contains(code),
+                  let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                return AnswerRemoteResult(ok: false, message: "答题失败")
+            }
+            return AnswerRemoteResult(
+                ok: true,
+                correct: root["correct"] as? Bool ?? false,
+                alreadySettled: root["already_settled"] as? Bool ?? false,
+                xpDelta: root["xp_delta"] as? Int ?? 0,
+                coinsDelta: root["coins_delta"] as? Int ?? 0,
+                combo: root["combo"] as? Int ?? 0,
+                maxCombo: root["max_combo"] as? Int ?? 0,
+                courseXp: root["course_xp"] as? Int ?? 0,
+                focusRemaining: root["focus_remaining"] as? Int ?? 0,
+                yellowHeartCount: root["yellow_heart_count"] as? Int ?? 0,
+                hintRemaining: root["hint_remaining_today"] as? Int ?? 0,
+                checkIn: root["check_in"] as? Bool ?? false,
+                eggDropped: root["egg_dropped"] as? Bool ?? false,
+                focusExhausted: root["focus_exhausted"] as? Bool ?? false
+            )
+        } catch {
+            return AnswerRemoteResult(ok: false, message: "答题失败")
+        }
+    }
+
+    static func hint(accessToken: String, packId: String, courseId: String, stepIndex: Int, questionIndex: Int) async -> HintRemoteResult {
+        guard let url = courseURL(packId: packId, courseId: courseId, suffix: "hints") else {
+            return HintRemoteResult(ok: false, message: "提示失败")
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: [
+            "step_index": stepIndex,
+            "question_index": questionIndex,
+        ])
+        do {
+            let (data, resp) = try await URLSession.shared.data(for: req)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            guard (200...299).contains(code),
+                  let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                return HintRemoteResult(ok: false, message: "提示失败")
+            }
+            let hint = root["hint"] as? [String: Any] ?? [:]
+            return HintRemoteResult(
+                ok: true,
+                mode: hint["mode"] as? String ?? "",
+                removeOptionId: hint["remove_option_id"] as? String ?? "",
+                answerFirstLetter: hint["answer_first_letter"] as? String ?? "",
+                text: hint["text"] as? String ?? "",
+                hintRemaining: root["hint_remaining_today"] as? Int ?? 0
+            )
+        } catch {
+            return HintRemoteResult(ok: false, message: "提示失败")
+        }
+    }
+
+    private static func parseEnsureResponse(_ req: URLRequest) async -> EnsureResult {
+        do {
+            let (data, resp) = try await URLSession.shared.data(for: req)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            guard (200...299).contains(code),
+                  let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let contentObj = root["content"] as? [String: Any],
+                  let payload = parseContent(contentObj) else {
+                return EnsureResult(ok: false, message: "课程生成失败")
+            }
+            let deleted = (root["deleted_step_indexes"] as? [Any])?.compactMap { $0 as? Int } ?? []
+            let progress = root["progress"] as? [String: Any] ?? [:]
+            let learned = (progress["learned_explains"] as? [Any])?.compactMap { $0 as? String } ?? []
+            let practiced = (progress["practiced_questions"] as? [Any])?.compactMap { $0 as? String } ?? []
+            return EnsureResult(
+                ok: true,
+                courseId: root["course_id"] as? String ?? "",
+                courseTitle: (root["course_title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? payload.courseTitle,
+                nodeId: root["node_id"] as? String ?? "",
+                content: payload,
+                accentColor: (root["accent_color"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "#6C5CE7",
+                deletedStepIndexes: deleted,
+                learnedExplains: learned,
+                practicedQuestions: practiced,
+                courseXp: progress["course_xp"] as? Int ?? 0,
+                combo: progress["combo"] as? Int ?? 0,
+                maxCombo: progress["max_combo"] as? Int ?? 0,
+                yellowHearts: progress["yellow_hearts"] as? Int ?? 0,
+                blocksByStep: parseBlocksByStep(payload: payload, root: root),
+                s03PromptMismatch: root["s03_prompt_mismatch"] as? String ?? ""
+            )
+        } catch {
+            return EnsureResult(ok: false, message: "课程生成失败")
+        }
+    }
+
+    private static func parseBlocksByStep(payload: CourseContentPayload, root: [String: Any]) -> [Int: [ExplainBlockPayload]] {
+        // Prefer content.steps[].explain.blocks from raw root
+        var out: [Int: [ExplainBlockPayload]] = [:]
+        guard let content = root["content"] as? [String: Any],
+              let steps = content["steps"] as? [[String: Any]] else { return out }
+        for (i, s) in steps.enumerated() {
+            let idx = s["index"] as? Int ?? i + 1
+            let explain = s["explain"] as? [String: Any] ?? [:]
+            guard let blocks = explain["blocks"] as? [[String: Any]], !blocks.isEmpty else { continue }
+            var list: [ExplainBlockPayload] = []
+            for b in blocks {
+                var items: [CourseListItemPayload] = []
+                if let arr = b["items"] as? [[String: Any]] {
+                    for (j, it) in arr.enumerated() {
+                        items.append(CourseListItemPayload(
+                            index: it["index"] as? Int ?? j + 1,
+                            title: it["title"] as? String ?? "",
+                            body: it["body"] as? String ?? ""
+                        ))
+                    }
+                }
+                list.append(ExplainBlockPayload(
+                    type: b["type"] as? String ?? "",
+                    text: b["text"] as? String ?? "",
+                    title: b["title"] as? String ?? "",
+                    underlines: (b["underlines"] as? [Any])?.compactMap { $0 as? String } ?? [],
+                    items: items
+                ))
+            }
+            out[idx] = list
+        }
+        return out
     }
 }

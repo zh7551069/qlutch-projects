@@ -8,11 +8,13 @@ struct CourseFlowView: View {
     let courseTitle: String
     let scale: CGFloat
     var onClose: () -> Void
+    var fromChatEntry: Bool = true
+    var onDeleted: () -> Void = {}
     // 课程进度由聊天页持有，关闭课程不丢进度。
     @Binding var state: CourseState
     @FocusState private var askFocused: Bool
 
-    init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "") {
+    init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "", fromChatEntry: Bool = true, onDeleted: @escaping () -> Void = {}) {
         self.courseTitle = courseTitle
         self.scale = scale
         self._state = state
@@ -20,6 +22,8 @@ struct CourseFlowView: View {
         self.accessToken = accessToken
         self.packId = packId
         self.nodeId = nodeId
+        self.fromChatEntry = fromChatEntry
+        self.onDeleted = onDeleted
     }
 
     private let theme = Color(red: 108/255, green: 92/255, blue: 231/255)
@@ -34,6 +38,17 @@ struct CourseFlowView: View {
     private let correctText = Color(red: 0, green: 125/255, blue: 104/255)
     private let pageGray = Color(red: 243/255, green: 244/255, blue: 248/255)
     private let cardLine = Color(red: 230/255, green: 231/255, blue: 233/255)
+
+    private var themeColor: Color {
+        let hex = state.accentColor.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        var int: UInt64 = 0
+        Scanner(string: hex).scanHexInt64(&int)
+        guard hex.count == 6 else { return theme }
+        let r = Double((int >> 16) & 0xFF) / 255
+        let g = Double((int >> 8) & 0xFF) / 255
+        let b = Double(int & 0xFF) / 255
+        return Color(red: r, green: g, blue: b)
+    }
 
     var body: some View {
         let purple = ![.outlineGenerating, .outlineDone, .courseLoading, .askFollowup, .askInput].contains(state.screen)
@@ -70,47 +85,173 @@ struct CourseFlowView: View {
     }
 
     private var outline: some View {
-        VStack(alignment: .leading, spacing: 12 * scale) {
-            HStack {
-                CircleIconButton(action: onClose) { CircleIconMark(kind: .Back) }
-                Text("课程内容").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink).frame(maxWidth: .infinity)
-                CircleIconButton(action: {}) { CircleIconMark(kind: .More) }
-            }
-            HStack(alignment: .center, spacing: 8 * scale) {
-                Text(state.courseTitle).font(.system(size: 26 * scale, weight: .bold)).foregroundStyle(ink)
-                CircleIconButton(style: .Ghost, diameter: 28, showEdge: false, iconSize: 16, action: {}) { CircleIconMark(kind: .Edit, tint: muted) }
-            }
-            if state.screen == .outlineGenerating {
-                if state.loadError.isEmpty {
-                    // 生成中：原位置的 loading 动效。失败后（loadError 非空）不显示这个点，位置仍占住。
-                    OutlineLoadingDot(scale: scale, color: ink)
-                } else {
-                    Color.clear.frame(width: 16 * scale, height: 16 * scale)
+        ZStack(alignment: .topTrailing) {
+            VStack(alignment: .leading, spacing: 12 * scale) {
+                HStack {
+                    CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
+                    Text("课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink).frame(maxWidth: .infinity)
+                    CircleIconButton(action: { state.showMoreMenu.toggle(); state.showDeleteConfirm = false }) { CircleIconMark(kind: .More) }
                 }
-                Spacer()
-            } else {
-                ScrollView {
-                    VStack(spacing: 10 * scale) {
-                        ForEach(CourseLogic.outlineStepsFor(state), id: \.index) { step in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4 * scale) {
-                                    Text("第 \(step.index) 步").font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(theme)
-                                    Text(step.title).font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(muted)
-                            }
-                            .padding(14 * scale)
-                            .background(RoundedRectangle(cornerRadius: 14 * scale).stroke(cardLine).background(RoundedRectangle(cornerRadius: 14 * scale).fill(Color.white)))
+                HStack(alignment: .center, spacing: 8 * scale) {
+                    Text(state.courseTitle).font(.system(size: 26 * scale, weight: .bold)).foregroundStyle(ink)
+                    if state.screen != .outlineGenerating {
+                        CircleIconButton(style: .Ghost, diameter: 28, showEdge: false, iconSize: 16, action: {
+                            if state.editingOutline { state.editingOutline = false }
+                            else { state = CourseLogic.toggleEditOutline(state) }
+                        }) {
+                            CircleIconMark(kind: state.editingOutline ? .Close : .Edit, tint: muted)
                         }
-                        ActionButton(type: .Secondary, label: "重新生成", scale: scale, widthPx: nil, action: {})
                     }
                 }
-                ActionButton(type: .Primary, label: "开始课程", scale: scale, widthPx: nil, action: { state = CourseLogic.startCourse(state) })
+                if state.screen == .outlineGenerating {
+                    if state.loadError.isEmpty {
+                        OutlineLoadingDot(scale: scale, color: ink)
+                    } else {
+                        Color.clear.frame(width: 16 * scale, height: 16 * scale)
+                    }
+                    Spacer()
+                } else {
+                    ScrollView {
+                        VStack(spacing: 10 * scale) {
+                            ForEach(CourseLogic.outlineVisibleSteps(state), id: \.originalIndex) { step in
+                                let checked = !state.uncheckedOriginalIndexes.contains(step.originalIndex)
+                                Button {
+                                    if state.editingOutline {
+                                        state = CourseLogic.toggleStepChecked(state, originalIndex: step.originalIndex)
+                                    } else {
+                                        state = CourseLogic.openStepFromOutline(state, originalIndex: step.originalIndex)
+                                    }
+                                } label: {
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 4 * scale) {
+                                            Text("步骤 \(step.index)").font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(themeColor)
+                                            Text(step.title).font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
+                                        }
+                                        Spacer()
+                                        if state.editingOutline {
+                                            ZStack {
+                                                RoundedRectangle(cornerRadius: 6 * scale)
+                                                    .fill(checked ? themeColor : Color.white)
+                                                    .overlay(RoundedRectangle(cornerRadius: 6 * scale).stroke(checked ? themeColor : cardLine, lineWidth: 1.5))
+                                                    .frame(width: 22 * scale, height: 22 * scale)
+                                                if checked {
+                                                    Text("✓").font(.system(size: 13 * scale, weight: .bold)).foregroundStyle(.white)
+                                                }
+                                            }
+                                        } else {
+                                            Image(systemName: "chevron.right").foregroundStyle(muted)
+                                        }
+                                    }
+                                    .padding(14 * scale)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 14 * scale)
+                                            .stroke(state.editingOutline ? themeColor : cardLine, lineWidth: state.editingOutline ? 2 : 1)
+                                            .background(RoundedRectangle(cornerRadius: 14 * scale).fill(Color.white))
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            if CourseLogic.remainingHiddenCount(state) > 0 {
+                                ActionButton(type: .Secondary, label: "还有 \(CourseLogic.remainingHiddenCount(state)) 步", scale: scale, widthPx: nil, action: {
+                                    state = CourseLogic.expandOutline(state)
+                                })
+                            }
+                            ActionButton(type: .Secondary, label: "重新生成", scale: scale, widthPx: nil, action: {
+                                Task { await regenerateCourse() }
+                            })
+                        }
+                    }
+                    ActionButton(
+                        type: .Primary,
+                        label: "开始课程",
+                        enabled: CourseLogic.canStartCourse(state),
+                        scale: scale,
+                        widthPx: nil,
+                        action: { Task { await startCourseTapped() } }
+                    )
+                }
+            }
+            .padding(.horizontal, 16 * scale)
+            .background(Color.white.ignoresSafeArea())
+
+            if state.showMoreMenu {
+                Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { state.showMoreMenu = false }
+                VStack(alignment: .leading, spacing: 0) {
+                    Button {
+                        state.showMoreMenu = false
+                        state.showDeleteConfirm = true
+                    } label: {
+                        HStack {
+                            Text("删除会话").font(.system(size: 15 * scale, weight: .semibold)).foregroundStyle(Color(red: 225/255, green: 29/255, blue: 72/255))
+                            Spacer()
+                            Image(systemName: "trash").foregroundStyle(Color(red: 225/255, green: 29/255, blue: 72/255))
+                        }
+                        .padding(.horizontal, 16 * scale)
+                        .padding(.vertical, 14 * scale)
+                        .frame(minWidth: 160 * scale)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .background(RoundedRectangle(cornerRadius: 14 * scale).fill(Color.white).overlay(RoundedRectangle(cornerRadius: 14 * scale).stroke(cardLine)))
+                .padding(.top, 52 * scale)
+                .padding(.trailing, 16 * scale)
             }
         }
-        .padding(.horizontal, 16 * scale)
-        .background(Color.white.ignoresSafeArea())
+        .confirmationDialog("删除这个会话？课程内容会一起删除，删除后无法恢复。", isPresented: $state.showDeleteConfirm, titleVisibility: .visible) {
+            Button("删除", role: .destructive) { Task { await deleteCourse() } }
+            Button("取消", role: .cancel) {}
+        }
+    }
+
+    private func regenerateCourse() async {
+        guard !accessToken.isEmpty, !packId.isEmpty, !state.courseId.isEmpty else { return }
+        let keepAccent = state.accentColor
+        state.screen = .outlineGenerating
+        state.loadError = ""
+        state.remoteSteps = []
+        state.outlineExpanded = false
+        state.editingOutline = false
+        let result = await CourseRemote.regenerate(accessToken: accessToken, packId: packId, courseId: state.courseId)
+        if result.ok, let content = result.content {
+            var next = CourseLogic.bindContent(state, courseId: result.courseId.isEmpty ? state.courseId : result.courseId, nodeId: result.nodeId.isEmpty ? state.nodeId : result.nodeId, content: content, result: result)
+            next.accentColor = keepAccent.isEmpty ? next.accentColor : keepAccent
+            next.deletedOriginalIndexes = []
+            next.learnedExplains = []
+            next.practicedQuestions = []
+            next.courseXp = 0
+            next.xp = 0
+            state = next
+        } else {
+            state.loadError = result.message.isEmpty ? "生成失败，请重试" : result.message
+            TopToastCenter.shared.showCapsule(AiChatLogic.failGenerate)
+        }
+    }
+
+    private func startCourseTapped() async {
+        guard CourseLogic.canStartCourse(state) else { return }
+        var next = state
+        if state.editingOutline && !state.uncheckedOriginalIndexes.isEmpty {
+            let committed = CourseLogic.commitOutlineDeletes(state)
+            let saved = await CourseRemote.saveDeletedSteps(accessToken: accessToken, packId: packId, courseId: state.courseId, indexes: Array(committed.deletedOriginalIndexes))
+            guard saved.ok else {
+                TopToastCenter.shared.showCapsule("保存失败，请稍后再试")
+                return
+            }
+            next = committed
+        } else if state.editingOutline {
+            next.editingOutline = false
+        }
+        state = CourseLogic.startCourse(next)
+    }
+
+    private func deleteCourse() async {
+        guard !accessToken.isEmpty, !packId.isEmpty, !state.courseId.isEmpty else { return }
+        let result = await CourseRemote.delete(accessToken: accessToken, packId: packId, courseId: state.courseId)
+        if result.ok {
+            onDeleted()
+        } else {
+            TopToastCenter.shared.showCapsule(result.message.isEmpty ? "删除失败" : result.message)
+        }
     }
 
     private var lesson: some View {
@@ -189,13 +330,13 @@ struct CourseFlowView: View {
             Spacer()
             HStack(spacing: 6 * scale) {
                 CourseStrokeIcon(paths: [CourseFramePaths.stack], color: Color(red: 91/255, green: 97/255, blue: 133/255), size: 14 * scale, strokeUnits: 14)
-                Text("第 \(CourseLogic.displayStep(state)) 步").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                Text("步骤 \(CourseLogic.displayStep(state))").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                 Image(systemName: "chevron.down").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
             }
             .padding(.horizontal, 14 * scale).padding(.vertical, 8 * scale)
             .background(Capsule().fill(Color.white))
             .overlay(Capsule().stroke(lineColor, lineWidth: 1 * scale))
-            .onTapGesture { /* 步骤下拉点按结果未定义 */ }
+            .onTapGesture { state.showStepPicker = true }
             Spacer()
             CircleIconButton(action: {}) { CircleIconMark(kind: .Share) }
         }
@@ -211,7 +352,7 @@ struct CourseFlowView: View {
             Spacer()
             HStack(spacing: 6 * scale) {
                 CourseStrokeIcon(paths: [CourseFramePaths.stack], color: ink2, size: 14 * scale, strokeUnits: 14)
-                Text("第 \(CourseLogic.displayStep(state)) 步").font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(dark)
+                Text("步骤 \(CourseLogic.displayStep(state))").font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(dark)
                 Image(systemName: "chevron.down").font(.system(size: 11 * scale, weight: .semibold)).foregroundStyle(ink2)
             }
             .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
@@ -227,19 +368,33 @@ struct CourseFlowView: View {
     private var lineColor: Color { Color(red: 228/255, green: 232/255, blue: 245/255) }
 
     private var statsCapsule: some View {
-        HStack(spacing: 4 * scale) {
-            CourseAssetImage(name: "key").frame(width: 18 * scale, height: 18 * scale)
-            Text("\(state.keys)").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
-            Spacer().frame(width: 8 * scale)
-            CourseAssetImage(name: "red-heart").frame(width: 18 * scale, height: 18 * scale)
-            Text("\(state.hearts)").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
-            Spacer()
-            CourseAssetImage(name: "xp-badge").frame(width: 20 * scale, height: 20 * scale)
-            Text(CourseLogic.xpLabel(state.xp)).font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
+        let frac = CourseLogic.progressFraction(state)
+        return HStack(spacing: 10 * scale) {
+            HStack(spacing: 4 * scale) {
+                CourseAssetImage(name: "key").frame(width: 18 * scale, height: 18 * scale)
+                Text("\(state.keys)").font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(ink)
+            }
+            HStack(spacing: 4 * scale) {
+                CourseAssetImage(name: "red-heart").frame(width: 18 * scale, height: 18 * scale)
+                Text("\(state.hearts)").font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(ink)
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color(red: 228/255, green: 232/255, blue: 245/255))
+                    Capsule().fill(Color(red: 108/255, green: 92/255, blue: 231/255)).frame(width: max(0, geo.size.width * frac))
+                }
+            }
+            .frame(height: 6 * scale)
+            Text(CourseLogic.xpLabel(state.xp))
+                .font(.system(size: 13 * scale, weight: .semibold))
+                .foregroundStyle(state.xp > 0 ? Color(red: 5/255, green: 150/255, blue: 105/255) : muted)
         }
-        .padding(.horizontal, 14 * scale).padding(.vertical, 8 * scale)
-        .background(Capsule().fill(Color.white))
+        .padding(.horizontal, 12 * scale)
+        .padding(.vertical, 10 * scale)
+        .background(RoundedRectangle(cornerRadius: 18 * scale).fill(Color.white).overlay(RoundedRectangle(cornerRadius: 18 * scale).stroke(cardLine)))
     }
+
+
 
     private var stepExplain: some View {
         ScrollView {
@@ -433,7 +588,7 @@ struct CourseFlowView: View {
                         .background(RoundedRectangle(cornerRadius: 8 * scale).fill(Color(red: 245/255, green: 230/255, blue: 200/255)))
                 }
                 Text(mock.question).font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10 * scale) {
+                LazyVGrid(columns: [GridItem(.flexible())], spacing: 10 * scale) {
                     ForEach(mock.choices, id: \.id) { choice in
                         let wrong = state.wrongChoiceIds.contains(choice.id)
                         let correctHighlight = choice.correct && [.quizCorrectReward, .quizExplained, .showAnswer, .explainWhy].contains(state.screen)
