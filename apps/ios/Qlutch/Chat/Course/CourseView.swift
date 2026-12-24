@@ -52,6 +52,8 @@ struct CourseFlowView: View {
                             state = CourseLogic.bindContent(state, courseId: result.courseId, nodeId: result.nodeId, content: content)
                         } else {
                             state.loadError = result.message
+                            // 生成失败：用已有顶部胶囊提示，大纲页的标题和黑点不改，保留返回。
+                            TopToastCenter.shared.showCapsule(AiChatLogic.failGenerate)
                         }
                     }
                     // 没有登录或知识包时不展示样例大纲，停在大纲生成中，保留返回。

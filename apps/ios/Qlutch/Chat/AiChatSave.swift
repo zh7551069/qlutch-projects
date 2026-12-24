@@ -66,11 +66,114 @@ enum AiChatSave {
         return Prepared(title: title)
     }
 
+    struct UploadOutcome {
+        var uploaded: [String: String]
+        var allUploaded: Bool
+        var firstMaterialId: String
+    }
+
+    /// 保存失败时也能把已 PUT 成功的照片带回界面，下次保存或开始课程不重复上传。
+    final class UploadProgress {
+        var uploaded: [String: String]
+        init(_ uploaded: [String: String]) { self.uploaded = uploaded }
+    }
+
+    /// 按顺序上传还没传成功的照片，跳过 uploaded 里已记录的本地 URL。
+    /// 读不到的照片与原保存导入一样跳过；任一上传失败即停止，allUploaded 为 false。
+    /// firstMaterialId 为列表中第一张已成功照片的 material_id；调用方只在 allUploaded 为 true 时写入状态。
+    static func uploadMissingPhotos(
+        photoURLs: [URL],
+        packId: String,
+        uploaded: [String: String],
+        bearer: String,
+        client: QlutchClient
+    ) async -> UploadOutcome {
+        let urls = Array(photoURLs.prefix(5))
+        var done = uploaded
+        var all = !urls.isEmpty
+        for url in urls {
+            let key = url.absoluteString
+            if done[key] != nil { continue }
+            guard let bytes = try? Data(contentsOf: url), !bytes.isEmpty else { continue }
+            do {
+                let upload = try await client.createKnowledgeMaterialUploadUrl(
+                    body: MaterialUploadUrlRequest(
+                        pack_id: packId,
+                        source: MaterialSourceCamera,
+                        content_type: "image/jpeg",
+                        byte_size: bytes.count,
+                        filename: url.lastPathComponent
+                    ),
+                    bearer: bearer
+                )
+                guard (200..<300).contains(upload.statusCode), let putURL = URL(string: upload.body.upload_url) else {
+                    all = false
+                    break
+                }
+                var req = URLRequest(url: putURL)
+                req.httpMethod = upload.body.upload_method.isEmpty ? "PUT" : upload.body.upload_method
+                for (k, v) in upload.body.upload_headers { req.setValue(v, forHTTPHeaderField: k) }
+                req.httpBody = bytes
+                let (_, resp) = try await URLSession.shared.data(for: req)
+                guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                    all = false
+                    break
+                }
+                done[key] = upload.body.material_id
+            } catch {
+                all = false
+                break
+            }
+        }
+        let first = urls.compactMap { done[$0.absoluteString] }.first ?? ""
+        return UploadOutcome(uploaded: done, allUploaded: all && !first.isEmpty, firstMaterialId: first)
+    }
+
+    struct CoursePackResult {
+        let packId: String
+        let uploaded: [String: String]
+        let allUploaded: Bool
+        let firstMaterialId: String
+    }
+
+    /// 分步课程入口：还没有知识包时建包并写入标题，再上传照片；已有 existingPackId 时复用，只补没传成功的照片。
+    /// 不创建记忆模式导入作业。失败时若知识包已建出仍返回 packId，便于重试复用。
+    static func prepareCoursePack(
+        photoURLs: [URL],
+        packName: String,
+        existingPackId: String = "",
+        uploaded: [String: String] = [:]
+    ) async -> CoursePackResult {
+        let bearer = await AuthSession.shared.validBearer("")
+        guard !bearer.isEmpty else {
+            return CoursePackResult(packId: existingPackId, uploaded: uploaded, allUploaded: false, firstMaterialId: "")
+        }
+        let client = QlutchClient(baseURL: ApiConfig.baseURL)
+        var packId = existingPackId
+        if packId.isEmpty {
+            guard let pack = try? await client.createKnowledgePack(bearer: bearer),
+                  (200..<300).contains(pack.statusCode) else {
+                return CoursePackResult(packId: "", uploaded: uploaded, allUploaded: false, firstMaterialId: "")
+            }
+            packId = pack.body.pack_id
+        }
+        do {
+            try await setPackTitle(packId: packId, title: packName, bearer: bearer)
+        } catch {
+            return CoursePackResult(packId: packId, uploaded: uploaded, allUploaded: false, firstMaterialId: "")
+        }
+        let outcome = await uploadMissingPhotos(photoURLs: photoURLs, packId: packId, uploaded: uploaded, bearer: bearer, client: client)
+        return CoursePackResult(packId: packId, uploaded: outcome.uploaded, allUploaded: outcome.allUploaded, firstMaterialId: outcome.firstMaterialId)
+    }
+
     static func save(
         photoURLs: [URL],
         packName: String,
         existingPackId: String = "",
-        existingMaterialId: String = ""
+        existingMaterialId: String = "",
+        uploaded: [String: String] = [:],
+        existingPackTitle: String = "",
+        progress: UploadProgress? = nil
     ) async -> SaveResult? {
         let bearer = await AuthSession.shared.validBearer("")
         guard !bearer.isEmpty else { return nil }
@@ -81,35 +184,26 @@ enum AiChatSave {
             if !existingPackId.isEmpty && !existingMaterialId.isEmpty {
                 usePackId = existingPackId
                 useMaterial = existingMaterialId
+            } else if !existingPackId.isEmpty {
+                // 课程准备已建出知识包但材料没传完：复用该包，只补没传成功的照片，不另建知识包。
+                usePackId = existingPackId
+                if packName != existingPackTitle {
+                    // 保存面板改了名称：写回这个知识包；没改则保持原标题。
+                    try await setPackTitle(packId: usePackId, title: packName, bearer: bearer)
+                }
+                let outcome = await uploadMissingPhotos(photoURLs: photoURLs, packId: usePackId, uploaded: uploaded, bearer: bearer, client: client)
+                progress?.uploaded = outcome.uploaded
+                guard outcome.allUploaded else { return nil }
+                useMaterial = outcome.firstMaterialId
             } else {
                 let pack = try await client.createKnowledgePack(bearer: bearer)
                 guard (200..<300).contains(pack.statusCode) else { return nil }
                 usePackId = pack.body.pack_id
                 try await setPackTitle(packId: usePackId, title: packName, bearer: bearer)
-                var firstMaterial = ""
-                for url in photoURLs.prefix(5) {
-                    guard let bytes = try? Data(contentsOf: url), !bytes.isEmpty else { continue }
-                    let upload = try await client.createKnowledgeMaterialUploadUrl(
-                        body: MaterialUploadUrlRequest(
-                            pack_id: usePackId,
-                            source: MaterialSourceCamera,
-                            content_type: "image/jpeg",
-                            byte_size: bytes.count,
-                            filename: url.lastPathComponent
-                        ),
-                        bearer: bearer
-                    )
-                    guard (200..<300).contains(upload.statusCode), let putURL = URL(string: upload.body.upload_url) else { return nil }
-                    var req = URLRequest(url: putURL)
-                    req.httpMethod = upload.body.upload_method.isEmpty ? "PUT" : upload.body.upload_method
-                    for (k, v) in upload.body.upload_headers { req.setValue(v, forHTTPHeaderField: k) }
-                    req.httpBody = bytes
-                    let (_, resp) = try await URLSession.shared.data(for: req)
-                    guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return nil }
-                    if firstMaterial.isEmpty { firstMaterial = upload.body.material_id }
-                }
-                guard !firstMaterial.isEmpty else { return nil }
-                useMaterial = firstMaterial
+                let outcome = await uploadMissingPhotos(photoURLs: photoURLs, packId: usePackId, uploaded: [:], bearer: bearer, client: client)
+                progress?.uploaded = outcome.uploaded
+                guard outcome.allUploaded else { return nil }
+                useMaterial = outcome.firstMaterialId
             }
             let job = try await client.createKnowledgeImport(
                 idempotencyKey: UUID().uuidString,

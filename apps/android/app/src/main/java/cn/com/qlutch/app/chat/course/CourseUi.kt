@@ -93,6 +93,8 @@ internal fun CourseFlow(
                         onChange(CourseLogic.bindContent(state, result.courseId, result.nodeId, result.content))
                     } else {
                         onChange(CourseLogic.bindLoadError(state, result.message))
+                        // 生成失败：用已有顶部胶囊提示，大纲页的标题和黑点不改，保留返回。
+                        cn.com.qlutch.app.ui.showCapsule(cn.com.qlutch.app.chat.AiChatLogic.FAIL_GENERATE)
                         delay(1200)
                     }
                 }
@@ -109,6 +111,8 @@ internal fun CourseFlow(
                 OutlineScreen(state, scale, onClose) { onChange(CourseLogic.startCourse(state)) }
             else -> LessonScreen(state, scale, onClose, { onChange(it) }, accessToken, packId)
         }
+        // 课程页在 Dialog 独立窗口里，Activity 的 TopToastHost 被挡住；这里放同一个已有 TopToastHost，胶囊才能显示在课程页上。
+        cn.com.qlutch.app.ui.TopToastHost()
     }
 }
 
