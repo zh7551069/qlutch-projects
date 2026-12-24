@@ -8,9 +8,9 @@ baseline_revision: '5bccd908198915a9070679110e0f201e979fe2f6'
 route: full
 route_source: pinned
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context:
   - '/Users/zenghui/Documents/code/qlutch/v1.0.0/产品/交互流程 · 分步课程新稿（确认 v1.0.0 · 2026-12-25）.md'
@@ -432,6 +432,15 @@ iOS：
 - 2026-12-25 Asia/Shanghai · 按变更条 v0.1.1 修订第一版（md5 c8a26168cc47c39e2229e76bcb1471fc，备份 `plan-step-course-new-design.md.bak-c8a26168-v0.1`）。写入辉 01:15 的 4 条答复、辉 01:16 确认的进度算法和产品已定的 9 条；原 12 条开放问题全部收口并移除；补充服务端持久化和账号结算；新增 2 条开放问题。
 
 ## Review Triage Log
+
+- 2026-12-25 03:06 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `ee4c312dcc1f4fb0b1cd66f0aaaf975265ba1ae0`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `629959815f70e0bde93e4e42fa20ece5ce406cbd` 早于第一笔代码提交 `25fc0d81b17e3209b8f1b849d728ac12f84bb011`。路线 `full`。
+- 改动：上一轮退回的课程加载页已在两端按新稿已确定界面重做。Android `CourseLoadingScreen` 和 iOS `loadingScreen` 顶部用课程保存的主题色，没有保存时用 `#6C5CE7`；左上改为关闭；内容区为顶边圆角 22 的白色区域。保留「加载中」、松鼠、转圈、加载条和本地 700ms。没有加「步骤 N」、奖励胶囊或课程进度条。生成中页面这一笔未改。
+- 前一轮已核对：章节页、编辑删除、删除会话、重新生成、讲解样式块、翻页、练习结算、主题色、进度和 S03 提示词库存处理，未再退回。
+- 必改：无。
+- 建议：无。界面由辉手动测试。
+
 
 ## Design Notes
 
