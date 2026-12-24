@@ -362,3 +362,10 @@ CREATE TABLE IF NOT EXISTS knowledge_step_courses (
 CREATE UNIQUE INDEX IF NOT EXISTS knowledge_step_courses_user_pack_node
     ON knowledge_step_courses (user_id, pack_id, node_id);
 
+ALTER TABLE knowledge_step_courses ADD COLUMN IF NOT EXISTS accent_color TEXT NOT NULL DEFAULT '';
+ALTER TABLE knowledge_step_courses ADD COLUMN IF NOT EXISTS deleted_step_indexes JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE knowledge_step_courses ADD COLUMN IF NOT EXISTS progress_json JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE knowledge_step_courses ADD COLUMN IF NOT EXISTS answer_results_json JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE knowledge_step_courses ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
+

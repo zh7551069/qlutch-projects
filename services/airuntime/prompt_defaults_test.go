@@ -134,7 +134,14 @@ func TestS02PromptSplitsChapterContentIntoPoints(t *testing.T) {
 func TestEffectiveS03S04Prompt(t *testing.T) {
 	if EffectiveS03Prompt("") != DefaultS03Prompt { t.Fatal("empty S03") }
 	if EffectiveS03Prompt(legacyS03Marker) != DefaultS03Prompt { t.Fatal("legacy S03") }
+	if EffectiveS03Prompt(previousDefaultS03Prompt) != DefaultS03Prompt { t.Fatal("previous default S03") }
 	if EffectiveS04Prompt(legacyS04Marker) != DefaultS04Prompt { t.Fatal("legacy S04") }
 	custom := "custom S03 body"
 	if EffectiveS03Prompt(custom) != custom { t.Fatal("custom S03") }
+	if !strings.Contains(DefaultS03Prompt, "explain.blocks") {
+		t.Fatal("upgraded S03 must mention explain.blocks")
+	}
+	if PreviousDefaultS03Prompt() == "" || LegacyS03Marker() == "" {
+		t.Fatal("export helpers")
+	}
 }

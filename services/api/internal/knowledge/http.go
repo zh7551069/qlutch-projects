@@ -28,6 +28,12 @@ func Mount(mux *http.ServeMux, svc *Service) {
 	mux.HandleFunc("POST /v1/knowledge/ai-chat/reply", h.aiChatReply)
 	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/step-courses", h.ensureStepCourse)
 	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/step-courses/{course_id}/asks", h.askStepCourse)
+	mux.HandleFunc("DELETE /v1/knowledge/packs/{pack_id}/step-courses/{course_id}", h.deleteStepCourse)
+	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/step-courses/{course_id}/regenerate", h.regenerateStepCourse)
+	mux.HandleFunc("PUT /v1/knowledge/packs/{pack_id}/step-courses/{course_id}/deleted-steps", h.saveStepCourseDeletedSteps)
+	mux.HandleFunc("PUT /v1/knowledge/packs/{pack_id}/step-courses/{course_id}/progress", h.saveStepCourseProgress)
+	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/step-courses/{course_id}/answers", h.answerStepCourseQuestion)
+	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/step-courses/{course_id}/hints", h.hintStepCourseQuestion)
 	mux.HandleFunc("POST /v1/knowledge/materials/upload-url", h.uploadURL)
 	mux.HandleFunc("POST /v1/knowledge/imports", h.importJob)
 	mux.HandleFunc("GET /v1/knowledge/jobs/{id}", h.job)
@@ -457,3 +463,48 @@ func (h *Handler) askStepCourse(w http.ResponseWriter, r *http.Request) {
 	}
 	h.finish(w, r, h.svc.AskStepCourse(r.Context(), bearerToken(r), r.PathValue("pack_id"), r.PathValue("course_id"), raw))
 }
+
+func (h *Handler) deleteStepCourse(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.DeleteStepCourse(r.Context(), bearerToken(r), r.PathValue("pack_id"), r.PathValue("course_id")))
+}
+
+func (h *Handler) regenerateStepCourse(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.RegenerateStepCourse(r.Context(), bearerToken(r), r.PathValue("pack_id"), r.PathValue("course_id")))
+}
+
+func (h *Handler) saveStepCourseDeletedSteps(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.SaveStepCourseDeletedSteps(r.Context(), bearerToken(r), r.PathValue("pack_id"), r.PathValue("course_id"), raw))
+}
+
+func (h *Handler) saveStepCourseProgress(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.SaveStepCourseProgress(r.Context(), bearerToken(r), r.PathValue("pack_id"), r.PathValue("course_id"), raw))
+}
+
+func (h *Handler) answerStepCourseQuestion(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.AnswerStepCourseQuestion(r.Context(), bearerToken(r), r.PathValue("pack_id"), r.PathValue("course_id"), raw))
+}
+
+func (h *Handler) hintStepCourseQuestion(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.HintStepCourseQuestion(r.Context(), bearerToken(r), r.PathValue("pack_id"), r.PathValue("course_id"), raw))
+}
+

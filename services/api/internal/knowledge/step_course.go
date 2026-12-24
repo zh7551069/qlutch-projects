@@ -11,15 +11,42 @@ import (
 )
 
 type stepCourseRow struct {
-	ID          string
-	UserID      string
-	PackID      string
-	NodeID      string
-	CourseTitle string
-	ContentJSON json.RawMessage
-	AskLogJSON  json.RawMessage
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID                 string
+	UserID             string
+	PackID             string
+	NodeID             string
+	CourseTitle        string
+	ContentJSON        json.RawMessage
+	AskLogJSON         json.RawMessage
+	AccentColor        string
+	DeletedStepIndexes json.RawMessage
+	ProgressJSON       json.RawMessage
+	AnswerResultsJSON  json.RawMessage
+	DeletedAt          *time.Time
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+// stepCourseProgress is persisted course progress (learned explains + practiced questions).
+type stepCourseProgress struct {
+	LearnedExplains    []string `json:"learned_explains"`    // "step:<originalIndex>"
+	PracticedQuestions  []string `json:"practiced_questions"` // "step:<originalIndex>:q:<qIndex>"
+	CourseXP           int      `json:"course_xp"`
+	Combo              int      `json:"combo"`
+	MaxCombo           int      `json:"max_combo"`
+	YellowHearts       int      `json:"yellow_hearts"`
+	YellowDropped      int      `json:"yellow_dropped"`
+}
+
+// stepCourseAnswerResult records per-question outcome for flip-back rules.
+type stepCourseAnswerResult struct {
+	Correct       bool     `json:"correct"`
+	SelectedID    string   `json:"selected_id,omitempty"`
+	WrongIDs      []string `json:"wrong_ids,omitempty"`
+	ShowedAnswer  bool     `json:"showed_answer,omitempty"`
+	HintUsed      int      `json:"hint_used,omitempty"`
+	EverWrong     bool     `json:"ever_wrong,omitempty"`
+	SettledCorrect bool    `json:"settled_correct,omitempty"`
 }
 
 type stepCourseContent struct {
@@ -41,6 +68,21 @@ type stepCourseExplain struct {
 	ListTitle string               `json:"list_title"`
 	Items     []stepCourseListItem `json:"items"`
 	Closing   string               `json:"closing"`
+	// Blocks is the new ordered content-block model (v0.1.3). Absent on legacy courses.
+	Blocks    []stepCourseBlock    `json:"blocks,omitempty"`
+}
+
+// stepCourseBlock is one display block inside a step explain, in appearance order.
+type stepCourseBlock struct {
+	Type       string                    `json:"type"` // knowledge_point | case | process | other
+	Text       string                    `json:"text,omitempty"`
+	Title      string                    `json:"title,omitempty"`
+	Underlines []stepCourseUnderlineSpan `json:"underlines,omitempty"`
+	Items      []stepCourseListItem      `json:"items,omitempty"`
+}
+
+type stepCourseUnderlineSpan struct {
+	Text string `json:"text"`
 }
 
 type stepCourseListItem struct {
@@ -111,8 +153,14 @@ func (s *Service) EnsureStepCourse(ctx context.Context, accessToken, packID, nod
 	if err != nil || pack == nil || pack.UserID != account.UserID {
 		return Result{Err: codeErr("PACK_NOT_FOUND")}
 	}
-	if existing, err := s.store.FindStepCourse(ctx, account.UserID, packID, nodeID); err == nil && existing != nil {
-		return Result{Status: 200, Body: s.stepCourseDTO(existing)}
+	s.maybeUpgradeS03Inventory(ctx)
+	var promptMismatch string
+	if mismatch := s.s03InventoryMismatch(ctx); mismatch != "" {
+		promptMismatch = mismatch
+	}
+	if existing, err := s.store.FindStepCourse(ctx, account.UserID, packID, nodeID); err == nil && existing != nil && existing.DeletedAt == nil {
+		body := s.stepCourseDTO(existing, promptMismatch)
+		return Result{Status: 200, Body: body}
 	}
 	content, genErr := s.generateStepCourse(ctx, pack, nodeID)
 	if genErr != nil {
@@ -136,25 +184,35 @@ func (s *Service) EnsureStepCourse(ctx context.Context, accessToken, packID, nod
 		return Result{Err: codeErr("INTERNAL")}
 	}
 	now := s.now()
+	accent, accentErr := pickCourseAccent()
+	if accentErr != nil || accent == "" {
+		accent = "#6C5CE7"
+	}
+	// Soft-deleted row on the same (user,pack,node) is overwritten by Upsert.
 	row := stepCourseRow{
-		ID:          newID("crs_"),
-		UserID:      account.UserID,
-		PackID:      packID,
-		NodeID:      nodeID,
-		CourseTitle: content.CourseTitle,
-		ContentJSON: raw,
-		AskLogJSON:  json.RawMessage("[]"),
-		CreatedAt:   now,
-		UpdatedAt:   now,
+		ID:                 newID("crs_"),
+		UserID:             account.UserID,
+		PackID:             packID,
+		NodeID:             nodeID,
+		CourseTitle:        content.CourseTitle,
+		ContentJSON:        raw,
+		AskLogJSON:         json.RawMessage("[]"),
+		AccentColor:        accent,
+		DeletedStepIndexes: json.RawMessage("[]"),
+		ProgressJSON:       json.RawMessage("{}"),
+		AnswerResultsJSON:  json.RawMessage("{}"),
+		DeletedAt:          nil,
+		CreatedAt:          now,
+		UpdatedAt:          now,
 	}
 	if err := s.store.UpsertStepCourse(ctx, row); err != nil {
 		return Result{Err: codeErr("INTERNAL")}
 	}
 	stored, err := s.store.FindStepCourse(ctx, account.UserID, packID, nodeID)
 	if err != nil || stored == nil {
-		return Result{Status: 200, Body: s.stepCourseDTO(&row)}
+		return Result{Status: 200, Body: s.stepCourseDTO(&row, promptMismatch)}
 	}
-	return Result{Status: 200, Body: s.stepCourseDTO(stored)}
+	return Result{Status: 200, Body: s.stepCourseDTO(stored, promptMismatch)}
 }
 
 func (s *Service) AskStepCourse(ctx context.Context, accessToken, packID, courseID string, raw []byte) Result {
@@ -215,23 +273,17 @@ func (s *Service) AskStepCourse(ctx context.Context, accessToken, packID, course
 }
 
 func (s *Service) findStepCourseByID(ctx context.Context, userID, packID, courseID string) (*stepCourseRow, error) {
-	if row, err := s.store.FindStepCourse(ctx, userID, packID, ""); err == nil && row != nil && row.ID == courseID {
-		return row, nil
-	}
-	nodes, err := s.store.MapNodes(ctx, packID)
+	row, err := s.store.FindStepCourseByID(ctx, courseID)
 	if err != nil {
 		return nil, err
 	}
-	for _, n := range nodes {
-		row, err := s.store.FindStepCourse(ctx, userID, packID, n.ID)
-		if err == nil && row != nil && row.ID == courseID {
-			return row, nil
-		}
+	if row == nil || row.UserID != userID || row.PackID != packID || row.DeletedAt != nil {
+		return nil, nil
 	}
-	return nil, nil
+	return row, nil
 }
 
-func (s *Service) stepCourseDTO(row *stepCourseRow) []byte {
+func (s *Service) stepCourseDTO(row *stepCourseRow, promptMismatch ...string) []byte {
 	var content any
 	_ = json.Unmarshal(row.ContentJSON, &content)
 	var askLog any
@@ -241,16 +293,36 @@ func (s *Service) stepCourseDTO(row *stepCourseRow) []byte {
 	if askLog == nil {
 		askLog = []any{}
 	}
-	body, _ := json.Marshal(map[string]any{
-		"course_id":    row.ID,
-		"pack_id":      row.PackID,
-		"node_id":      row.NodeID,
-		"course_title": row.CourseTitle,
-		"content":      content,
-		"ask_log":      askLog,
-		"created_at":   row.CreatedAt.UTC().Format(time.RFC3339Nano),
-		"updated_at":   row.UpdatedAt.UTC().Format(time.RFC3339Nano),
-	})
+	var deletedSteps any = []any{}
+	if len(row.DeletedStepIndexes) > 0 {
+		_ = json.Unmarshal(row.DeletedStepIndexes, &deletedSteps)
+	}
+	var progress any = map[string]any{}
+	if len(row.ProgressJSON) > 0 {
+		_ = json.Unmarshal(row.ProgressJSON, &progress)
+	}
+	var answers any = map[string]any{}
+	if len(row.AnswerResultsJSON) > 0 {
+		_ = json.Unmarshal(row.AnswerResultsJSON, &answers)
+	}
+	out := map[string]any{
+		"course_id":             row.ID,
+		"pack_id":               row.PackID,
+		"node_id":               row.NodeID,
+		"course_title":          row.CourseTitle,
+		"content":               content,
+		"ask_log":               askLog,
+		"accent_color":          row.AccentColor,
+		"deleted_step_indexes":  deletedSteps,
+		"progress":              progress,
+		"answer_results":        answers,
+		"created_at":            row.CreatedAt.UTC().Format(time.RFC3339Nano),
+		"updated_at":            row.UpdatedAt.UTC().Format(time.RFC3339Nano),
+	}
+	if len(promptMismatch) > 0 && promptMismatch[0] != "" {
+		out["s03_prompt_mismatch"] = promptMismatch[0]
+	}
+	body, _ := json.Marshal(out)
 	return body
 }
 
