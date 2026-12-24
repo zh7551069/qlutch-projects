@@ -82,3 +82,8 @@ _None_
 - 修复 Android：回退效果只以 tapSeq（每次点击递增）为 key，满 1 秒后 ring 从当前值按每秒 1/3 匀速退到 0；移除 progress 触发的 snapTo，改为点击时 0.2s 推进；打断回退时从环当前值 +1/3。
 - 保持：跨档边界才退档并播对应 stepback 音；回退过程播 egg-ring-retreat；回到 0 提示恢复「点击恐龙蛋来打开它」。
 - 验证：Android compileDebugKotlin + EggHatchRulesTest(4) + PublicRewardCardComboTest(7) 通过；iOS unsigned generic build 成功。服务端未改。
+
+## 换图 · 破碎蛋壳改为 deliver-v8-t842e（2026-12-24）
+
+- 只替换两端的 egg-crack-1/2/3.png（轻度、更重、最重），来源 deliver-v8-t842e 透明底三张；完整蛋 egg-intact.png 不变。
+- 规则、音效、页面、服务端未改。
