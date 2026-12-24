@@ -80,10 +80,11 @@ internal object CourseLogic {
         state.content?.steps?.firstOrNull { it.index == state.stepIndex }
 
     fun stageLead(state: State): String =
-        currentStep(state)?.explainLead ?: "先从整体上看，Badcase 自动化修复被拆成几个连续阶段。"
+        if (state.content != null) currentStep(state)?.explainLead.orEmpty()
+        else "先从整体上看，Badcase 自动化修复被拆成几个连续阶段。"
 
     fun stageItemsFor(state: State): List<StageItem> =
-        currentStep(state)?.items?.takeIf { it.isNotEmpty() } ?: stageItems
+        if (state.content != null) currentStep(state)?.items.orEmpty() else stageItems
 
     fun stageListTitleFor(state: State): String {
         if (state.content == null) return "Badcase 自动化修复四阶段"
@@ -92,7 +93,7 @@ internal object CourseLogic {
     }
 
     fun stageClosingFor(state: State): String =
-        currentStep(state)?.closing?.takeIf { it.isNotBlank() } ?: stageClosing
+        if (state.content != null) currentStep(state)?.closing.orEmpty() else stageClosing
 
     val outlineSteps = listOf(
         OutlineStep(1, "Badcase 自动化修复流程概览"),
@@ -290,7 +291,7 @@ internal object CourseLogic {
             screen = Screen.Quiz,
             selectedChoiceId = null,
         )
-        Screen.Quiz -> state.copy(screen = Screen.StepExplain, stepIndex = 1)
+        Screen.Quiz -> state.copy(screen = Screen.StepExplain)
         else -> state
     }
 

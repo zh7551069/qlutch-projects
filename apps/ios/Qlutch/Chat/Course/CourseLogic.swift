@@ -58,11 +58,14 @@ enum CourseLogic {
         s.remoteSteps.first(where: { $0.index == s.stepIndex })
     }
     static func stageLead(_ s: CourseState) -> String {
-        let lead = currentStep(s)?.explainLead ?? ""
-        return lead.isEmpty ? "先从整体上看，Badcase 自动化修复被拆成几个连续阶段。" : lead
+        if !s.remoteSteps.isEmpty { return currentStep(s)?.explainLead ?? "" }
+        return "先从整体上看，Badcase 自动化修复被拆成几个连续阶段。"
     }
     static func stageItemsFor(_ s: CourseState) -> [CourseStageItem] {
         let items = currentStep(s)?.items ?? []
+        if !s.remoteSteps.isEmpty {
+            return items.map { CourseStageItem(index: $0.index, title: $0.title, body: $0.body) }
+        }
         if items.isEmpty { return stageItems }
         return items.map { CourseStageItem(index: $0.index, title: $0.title, body: $0.body) }
     }
@@ -74,8 +77,8 @@ enum CourseLogic {
         return step?.title ?? ""
     }
     static func stageClosingFor(_ s: CourseState) -> String {
-        let closing = currentStep(s)?.closing ?? ""
-        return closing.isEmpty ? stageClosing : closing
+        if !s.remoteSteps.isEmpty { return currentStep(s)?.closing ?? "" }
+        return stageClosing
     }
     static func bindAskReply(_ s: CourseState, user: String, lead: String, bullets: [CourseRemote.CourseFollowBulletPayload]) -> CourseState {
         var n = s
@@ -191,7 +194,7 @@ enum CourseLogic {
         switch s.screen {
         case .quizWrong, .hint, .showAnswer, .explainWhy, .quizExplained, .askFollowup, .askInput, .quizCorrectReward:
             n.screen = .quiz; n.selectedChoiceId = nil
-        case .quiz: n.screen = .stepExplain; n.stepIndex = 1
+        case .quiz: n.screen = .stepExplain
         default: break
         }
         return n

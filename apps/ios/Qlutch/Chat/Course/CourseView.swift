@@ -53,10 +53,8 @@ struct CourseFlowView: View {
                         } else {
                             state.loadError = result.message
                         }
-                    } else {
-                        try? await Task.sleep(nanoseconds: 900_000_000)
-                        state = CourseLogic.afterOutlineReady(state)
                     }
+                    // 没有登录或知识包时不展示样例大纲，停在大纲生成中，保留返回。
             } else if state.screen == .courseLoading {
                 try? await Task.sleep(nanoseconds: 700_000_000)
                 state = CourseLogic.afterCourseLoaded(state)
@@ -235,6 +233,7 @@ struct CourseFlowView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12 * scale) {
                 Text(CourseLogic.stageLead(state)).font(.system(size: 14 * scale)).foregroundStyle(ink)
+                if !CourseLogic.stageItemsFor(state).isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 6 * scale) {
                         CourseStrokeIcon(paths: [CourseFramePaths.doc], color: theme, size: 14 * scale, strokeUnits: 14)
@@ -266,11 +265,14 @@ struct CourseFlowView: View {
                 }
                 .padding(EdgeInsets(top: 14 * scale, leading: 14 * scale, bottom: 16 * scale, trailing: 14 * scale))
                 .background(RoundedRectangle(cornerRadius: 16 * scale).fill(lavender))
+                }
+                if !CourseLogic.stageClosingFor(state).isEmpty {
                 Text(CourseLogic.stageClosingFor(state)).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                }
                 HStack(spacing: 8 * scale) {
-                    conversationChip("讲解") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
+                    conversationChip("讲解") {}
                     conversationChip("提问") { state = CourseLogic.openAskInput(state) }
-                    conversationChip("更多细节") { state = CourseLogic.applyStepFollowup(state, moreDetails: true) }
+                    conversationChip("更多细节") {}
                 }
             }
             .padding(.horizontal, 16 * scale)
@@ -355,9 +357,9 @@ struct CourseFlowView: View {
                         .padding(.top, 6 * scale)
                     }
                     HStack(spacing: 8 * scale) {
-                        conversationChip("讲解") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
+                        conversationChip("讲解") {}
                         conversationChip("提问") { state = CourseLogic.openAskInput(state) }
-                        conversationChip("更多细节") { state = CourseLogic.applyStepFollowup(state, moreDetails: true) }
+                        conversationChip("更多细节") {}
                     }
                 }
                 .padding(.horizontal, 16 * scale).padding(.top, 10 * scale).padding(.bottom, 12 * scale)
@@ -443,6 +445,9 @@ struct CourseFlowView: View {
                     }
                 }
                 if state.screen == .explainWhy { aiExplainBlock(mock.explanation) }
+                if state.screen == .hint && !state.hintLetter.isEmpty {
+                    Text("正确答案首字母：\(state.hintLetter)").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(theme)
+                }
                 if CourseLogic.showsQuizTools(state.screen) {
                     HStack(spacing: 8 * scale) {
                         quizTool("提示", "key", active: state.screen == .hint, muted: state.screen == .quizWrong) { state = CourseLogic.openHint(state) }

@@ -95,9 +95,8 @@ internal fun CourseFlow(
                         onChange(CourseLogic.bindLoadError(state, result.message))
                         delay(1200)
                     }
-                } else {
-                    delay(900); onChange(CourseLogic.afterOutlineReady(state))
                 }
+                // 没有登录或知识包时不展示样例大纲，停在大纲生成中，保留返回。
             }
             CourseLogic.Screen.CourseLoading -> { delay(700); onChange(CourseLogic.afterCourseLoaded(state)) }
             else -> Unit
@@ -301,7 +300,7 @@ private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (C
     val d = { px: Float -> designDp(px, scale) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = d(16f)), verticalArrangement = Arrangement.spacedBy(d(12f))) {
         Text(CourseLogic.stageLead(state), color = Ink, fontSize = (14f * scale).sp)
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(d(16f))).background(Lavender).padding(start = d(14f), end = d(14f), top = d(14f), bottom = d(16f))) {
+        if (CourseLogic.stageItemsFor(state).isNotEmpty()) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(d(16f))).background(Lavender).padding(start = d(14f), end = d(14f), top = d(14f), bottom = d(16f))) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(6f))) {
                 CourseStrokeIcon(CourseFramePaths.DOC, Theme, 14f, 14f, scale)
                 Text(CourseLogic.stageListTitleFor(state), color = Theme, fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)
@@ -324,11 +323,11 @@ private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (C
                 }
             }
         }
-        Text(CourseLogic.stageClosingFor(state), color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
+        if (CourseLogic.stageClosingFor(state).isNotBlank()) Text(CourseLogic.stageClosingFor(state), color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
         Row(horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-            ConversationChip("讲解", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = false)) }
+            ConversationChip("讲解", scale)
             ConversationChip("提问", scale) { onChange(CourseLogic.openAskInput(state)) }
-            ConversationChip("更多细节", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = true)) }
+            ConversationChip("更多细节", scale)
         }
         Spacer(Modifier.height(d(24f)))
     }
@@ -409,9 +408,9 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-                ConversationChip("讲解", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = false)) }
+                ConversationChip("讲解", scale)
                 ConversationChip("提问", scale) { onChange(CourseLogic.openAskInput(state)) }
-                ConversationChip("更多细节", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = true)) }
+                ConversationChip("更多细节", scale)
             }
             Spacer(Modifier.height(d(12f)))
         }
@@ -490,6 +489,9 @@ private fun QuizBody(state: CourseLogic.State, scale: Float, hintBmp: androidx.c
             }
         }
         if (state.screen == CourseLogic.Screen.ExplainWhy) AiExplainBlock(mock.explanation, scale)
+        if (state.screen == CourseLogic.Screen.Hint && state.hintLetter.isNotBlank()) {
+            Text("正确答案首字母：" + state.hintLetter, color = Theme, fontSize = (14f * scale).sp, fontWeight = FontWeight.SemiBold)
+        }
         if (CourseLogic.showsQuizTools(state.screen)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                 QuizTool("提示", hintBmp, scale, Modifier.weight(1f), active = state.screen == CourseLogic.Screen.Hint, muted = state.screen == CourseLogic.Screen.QuizWrong) { onChange(CourseLogic.openHint(state)) }

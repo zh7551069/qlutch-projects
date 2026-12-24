@@ -186,8 +186,16 @@ func (s *Service) AskStepCourse(ctx context.Context, accessToken, packID, course
 	if step == nil {
 		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 	}
-	userText := buildS04UserText(content, *step, strings.TrimSpace(req.Question))
-	replyText, err := s.runtimeAskS04(ctx, userText)
+	var earlier []stepCourseAskEntry
+	if len(found.AskLogJSON) > 0 {
+		_ = json.Unmarshal(found.AskLogJSON, &earlier)
+	}
+	materials, matErr := s.practiceMaterialsForNode(ctx, packID, "")
+	if matErr != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	userText := buildS04UserText(content, *step, strings.TrimSpace(req.Question), materials, earlier)
+	replyText, err := s.runtimeAskS04(ctx, userText, materials)
 	if err != nil {
 		return Result{Err: codeErr("COURSE_ASK_FAILED")}
 	}
@@ -281,11 +289,11 @@ func (s *Service) generateStepCourse(ctx context.Context, pack *pack, nodeID str
 	return content, nil
 }
 
-func (s *Service) runtimeAskS04(ctx context.Context, userText string) (string, error) {
+func (s *Service) runtimeAskS04(ctx context.Context, userText string, materials []airuntime.S02Material) (string, error) {
 	if s.runtime == nil {
 		return "", errCourseRuntime
 	}
-	return s.runtime.AskS04Followup(ctx, airuntime.AskS04Input{UserText: userText})
+	return s.runtime.AskS04Followup(ctx, airuntime.AskS04Input{UserText: userText, Materials: materials})
 }
 
 var errCourseRuntime = errString("course runtime unavailable")
@@ -375,8 +383,35 @@ func hasAudio(mats []airuntime.S02Material) bool {
 	return false
 }
 
-func buildS04UserText(content stepCourseContent, step stepCourseStep, question string) string {
+// buildS04UserText assembles the prompt B input: imported materials, the
+// current step (title, explanation, list, questions), earlier follow-up
+// questions and replies, and the user's current question. Images are attached
+// by the provider; the text only notes how many images follow.
+func buildS04UserText(content stepCourseContent, step stepCourseStep, question string, materials []airuntime.S02Material, earlier []stepCourseAskEntry) string {
 	var b strings.Builder
+	b.WriteString("导入材料：\n")
+	images := 0
+	wroteText := false
+	for _, m := range materials {
+		if strings.HasPrefix(m.ContentType, "image/") {
+			if len(m.Body) > 0 || strings.TrimSpace(m.URL) != "" {
+				images++
+			}
+			continue
+		}
+		if len(m.Body) == 0 || strings.HasPrefix(m.ContentType, "audio/") {
+			continue
+		}
+		b.Write(m.Body)
+		b.WriteString("\n\n")
+		wroteText = true
+	}
+	if images > 0 {
+		b.WriteString(fmt.Sprintf("图片材料见下方附图，共 %d 张，按上传顺序排列。\n", images))
+	}
+	if images == 0 && !wroteText {
+		b.WriteString("（无可用文字材料）\n")
+	}
 	b.WriteString("课程标题：")
 	b.WriteString(content.CourseTitle)
 	b.WriteByte('\n')
@@ -385,16 +420,37 @@ func buildS04UserText(content stepCourseContent, step stepCourseStep, question s
 	b.WriteByte('\n')
 	b.WriteString("步骤讲解：")
 	b.WriteString(step.Explain.Lead)
-	if step.Explain.Closing != "" {
-		b.WriteByte('\n')
-		b.WriteString(step.Explain.Closing)
-	}
-	if len(step.Questions) > 0 {
-		b.WriteByte('\n')
-		b.WriteString("当前题目：")
-		b.WriteString(step.Questions[0].Question)
-	}
 	b.WriteByte('\n')
+	if strings.TrimSpace(step.Explain.ListTitle) != "" || len(step.Explain.Items) > 0 {
+		if strings.TrimSpace(step.Explain.ListTitle) != "" {
+			b.WriteString("列表：")
+			b.WriteString(step.Explain.ListTitle)
+			b.WriteByte('\n')
+		}
+		for _, it := range step.Explain.Items {
+			b.WriteString(fmt.Sprintf("%d. %s：%s\n", it.Index, it.Title, it.Body))
+		}
+	}
+	if step.Explain.Closing != "" {
+		b.WriteString(step.Explain.Closing)
+		b.WriteByte('\n')
+	}
+	for i, q := range step.Questions {
+		b.WriteString(fmt.Sprintf("当前题目 %d：%s\n", i+1, q.Question))
+		for _, c := range q.Choices {
+			b.WriteString(c.OptionID + ". " + c.Text + "\n")
+		}
+	}
+	if len(earlier) > 0 {
+		b.WriteString("此前的追问和回复：\n")
+		for _, e := range earlier {
+			b.WriteString(fmt.Sprintf("（第 %d 步）问：%s\n答：%s", e.StepIndex, e.Question, e.Reply.Lead))
+			for _, bl := range e.Reply.Bullets {
+				b.WriteString(" " + bl.Lead + bl.Text)
+			}
+			b.WriteByte('\n')
+		}
+	}
 	b.WriteString("用户这次的问题：")
 	b.WriteString(question)
 	return b.String()

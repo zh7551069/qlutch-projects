@@ -546,6 +546,9 @@ type S03CourseInput struct {
 // AskS04Input asks the model for a follow-up reply JSON inside a course step.
 type AskS04Input struct {
 	UserText string
+	// Materials are the pack's imported materials; images are attached to the
+	// model request as signed URLs or bytes.
+	Materials []S02Material
 }
 
 // RunS03Course calls the provider with the S03 system prompt and the caller-built user text.
@@ -607,6 +610,7 @@ func (r *Runtime) AskS04Followup(ctx context.Context, in AskS04Input) (string, e
 		Tier:            TierLight,
 		TemplateVersion: template,
 		Fragment:        []byte(in.UserText),
+		Materials:       in.Materials,
 	})
 	if err != nil {
 		return "", err
