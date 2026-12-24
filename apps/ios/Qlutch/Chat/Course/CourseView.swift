@@ -425,10 +425,10 @@ struct CourseFlowView: View {
                 Text(mock.question).font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10 * scale) {
                     ForEach(mock.choices, id: \.id) { choice in
-                        let wrong = state.screen == .quizWrong && choice.id == state.selectedChoiceId
+                        let wrong = state.wrongChoiceIds.contains(choice.id)
                         let correctHighlight = choice.correct && [.quizCorrectReward, .quizExplained, .showAnswer, .explainWhy].contains(state.screen)
                         Button {
-                            if state.screen == .quiz || state.screen == .hint { state = CourseLogic.selectChoice(state, id: choice.id) }
+                            if [.quiz, .hint, .quizWrong, .showAnswer, .explainWhy].contains(state.screen) { state = CourseLogic.selectChoice(state, id: choice.id) }
                         } label: {
                             Text(choice.text).font(.system(size: 14 * scale, weight: .medium)).foregroundStyle(wrong ? wrongText : (correctHighlight ? correctText : ink))
                                 .multilineTextAlignment(.center)
@@ -452,7 +452,7 @@ struct CourseFlowView: View {
                 }
                 if CourseLogic.showsQuizTools(state.screen) {
                     HStack(spacing: 8 * scale) {
-                        quizTool("提示", "key", active: state.screen == .hint, muted: state.screen == .quizWrong) { state = CourseLogic.openHint(state) }
+                        quizTool("提示", "key", active: state.screen == .hint, muted: state.screen == .quizWrong) { if state.screen != .quizWrong { state = CourseLogic.openHint(state) } }
                         quizTool("显示答案", "answer", active: state.screen == .showAnswer) { state = CourseLogic.openShowAnswer(state) }
                         quizTool("讲解", "explain", active: state.screen == .explainWhy) { state = CourseLogic.openExplainWhy(state) }
                     }

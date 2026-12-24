@@ -64,6 +64,8 @@ internal object CourseLogic {
         val content: CourseContent? = null,
         val questionIndex: Int = 0,
         val eliminatedOptionIds: Set<String> = emptySet(),
+        /** 本题已点错的选项；保持粉红，直到本题结束或点左下撤销。 */
+        val wrongChoiceIds: Set<String> = emptySet(),
         val hintLetter: String = "",
         val askUser: String = "",
         val askLead: String = "",
@@ -159,7 +161,7 @@ internal object CourseLogic {
         }
         val step = content.steps.firstOrNull { it.index == state.stepIndex } ?: return state
         return if (step.questions.isNotEmpty()) {
-            state.copy(screen = Screen.Quiz, questionIndex = 0, selectedChoiceId = null, eliminatedOptionIds = emptySet(), hintLetter = "")
+            state.copy(screen = Screen.Quiz, questionIndex = 0, selectedChoiceId = null, eliminatedOptionIds = emptySet(), hintLetter = "", wrongChoiceIds = emptySet())
         } else {
             advanceAfterStep(state)
         }
@@ -170,7 +172,7 @@ internal object CourseLogic {
         val step = content.steps.firstOrNull { it.index == state.stepIndex } ?: return state
         val nextQ = state.questionIndex + 1
         return if (nextQ < step.questions.size) {
-            state.copy(screen = Screen.Quiz, questionIndex = nextQ, selectedChoiceId = null, eliminatedOptionIds = emptySet(), hintLetter = "")
+            state.copy(screen = Screen.Quiz, questionIndex = nextQ, selectedChoiceId = null, eliminatedOptionIds = emptySet(), hintLetter = "", wrongChoiceIds = emptySet())
         } else {
             advanceAfterStep(state)
         }
@@ -180,7 +182,7 @@ internal object CourseLogic {
         val content = state.content ?: return state
         val next = state.stepIndex + 1
         return if (content.steps.any { it.index == next }) {
-            state.copy(screen = Screen.StepExplain, stepIndex = next, questionIndex = 0, selectedChoiceId = null, eliminatedOptionIds = emptySet(), hintLetter = "")
+            state.copy(screen = Screen.StepExplain, stepIndex = next, questionIndex = 0, selectedChoiceId = null, eliminatedOptionIds = emptySet(), hintLetter = "", wrongChoiceIds = emptySet())
         } else {
             state
         }
@@ -236,10 +238,13 @@ internal object CourseLogic {
 
     fun selectChoice(state: State, id: String): State {
         if (state.screen != Screen.Quiz && state.screen != Screen.Hint &&
-            state.screen != Screen.ShowAnswer && state.screen != Screen.ExplainWhy
+            state.screen != Screen.ShowAnswer && state.screen != Screen.ExplainWhy &&
+            state.screen != Screen.QuizWrong
         ) {
             return state
         }
+        // 已点错（粉红）的选项再点无效，不再扣心。
+        if (id in state.wrongChoiceIds) return state
         val correct = currentQuestion(state).choices.any { it.id == id && it.correct }
         return if (correct) {
             state.copy(
@@ -253,6 +258,7 @@ internal object CourseLogic {
                 screen = Screen.QuizWrong,
                 selectedChoiceId = id,
                 hearts = (state.hearts - 1).coerceAtLeast(0),
+                wrongChoiceIds = state.wrongChoiceIds + id,
             )
         }
     }
@@ -290,6 +296,7 @@ internal object CourseLogic {
         Screen.QuizCorrectReward -> state.copy(
             screen = Screen.Quiz,
             selectedChoiceId = null,
+            wrongChoiceIds = emptySet(),
         )
         Screen.Quiz -> state.copy(screen = Screen.StepExplain)
         else -> state

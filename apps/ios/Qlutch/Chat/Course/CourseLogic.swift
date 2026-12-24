@@ -25,6 +25,8 @@ struct CourseState: Equatable {
     var nodeId: String = ""
     var questionIndex: Int = 0
     var eliminatedOptionIds: Set<String> = []
+    /// 本题已点错的选项；保持粉红，直到本题结束或点左下撤销。
+    var wrongChoiceIds: Set<String> = []
     var hintLetter: String = ""
     var loadError: String = ""
     var remoteSteps: [CourseRemote.CourseStepPayload] = []
@@ -133,21 +135,21 @@ enum CourseLogic {
         }
         guard let step = s.remoteSteps.first(where: { $0.index == s.stepIndex }) else { return s }
         if step.questions.isEmpty { return advanceAfterStep(s) }
-        var n = s; n.screen = .quiz; n.questionIndex = 0; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; return n
+        var n = s; n.screen = .quiz; n.questionIndex = 0; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; n.wrongChoiceIds = []; return n
     }
     static func continueAfterQuestion(_ s: CourseState) -> CourseState {
         if s.remoteSteps.isEmpty { return openAskFollowup(s) }
         guard let step = s.remoteSteps.first(where: { $0.index == s.stepIndex }) else { return s }
         let nextQ = s.questionIndex + 1
         if nextQ < step.questions.count {
-            var n = s; n.screen = .quiz; n.questionIndex = nextQ; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; return n
+            var n = s; n.screen = .quiz; n.questionIndex = nextQ; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; n.wrongChoiceIds = []; return n
         }
         return advanceAfterStep(s)
     }
     static func advanceAfterStep(_ s: CourseState) -> CourseState {
         let next = s.stepIndex + 1
         if s.remoteSteps.contains(where: { $0.index == next }) {
-            var n = s; n.screen = .stepExplain; n.stepIndex = next; n.questionIndex = 0; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; return n
+            var n = s; n.screen = .stepExplain; n.stepIndex = next; n.questionIndex = 0; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; n.wrongChoiceIds = []; return n
         }
         return s
     }
@@ -162,10 +164,12 @@ enum CourseLogic {
         return n
     }
     static func selectChoice(_ s: CourseState, id: String) -> CourseState {
-        guard s.screen == .quiz || s.screen == .hint || s.screen == .showAnswer || s.screen == .explainWhy else { return s }
+        guard s.screen == .quiz || s.screen == .hint || s.screen == .showAnswer || s.screen == .explainWhy || s.screen == .quizWrong else { return s }
+        // 已点错（粉红）的选项再点无效，不再扣心。
+        guard !s.wrongChoiceIds.contains(id) else { return s }
         var n = s; n.selectedChoiceId = id
         if currentQuestion(s).choices.contains(where: { $0.id == id && $0.correct }) { n.screen = .quizCorrectReward; n.lastXpGain = 10; n.xp += 10 }
-        else { n.screen = .quizWrong; n.hearts = max(0, n.hearts - 1) }
+        else { n.screen = .quizWrong; n.hearts = max(0, n.hearts - 1); n.wrongChoiceIds.insert(id) }
         return n
     }
     static func dismissReward(_ s: CourseState) -> CourseState { guard s.screen == .quizCorrectReward else { return s }; var n = s; n.screen = .quizExplained; return n }
@@ -193,7 +197,7 @@ enum CourseLogic {
         var n = s
         switch s.screen {
         case .quizWrong, .hint, .showAnswer, .explainWhy, .quizExplained, .askFollowup, .askInput, .quizCorrectReward:
-            n.screen = .quiz; n.selectedChoiceId = nil
+            n.screen = .quiz; n.selectedChoiceId = nil; n.wrongChoiceIds = []
         case .quiz: n.screen = .stepExplain
         default: break
         }

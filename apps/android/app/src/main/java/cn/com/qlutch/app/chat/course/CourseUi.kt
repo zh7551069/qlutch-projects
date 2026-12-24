@@ -121,14 +121,14 @@ private fun OutlineScreen(state: CourseLogic.State, scale: Float, onClose: () ->
     val d = { px: Float -> designDp(px, scale) }
     Column(Modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding().padding(horizontal = d(16f))) {
         Row(Modifier.fillMaxWidth().padding(vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
-            CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Back) }
+            CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Back, Modifier.fillMaxSize()) }
             Text("课程内容", Modifier.weight(1f), color = Ink, fontSize = (17f * scale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-            CircleIconButton(onClick = {}, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.More) }
+            CircleIconButton(onClick = {}, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.More, Modifier.fillMaxSize()) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(state.courseTitle, color = Ink, fontSize = (26f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.width(d(8f)))
-            CircleIconButton(onClick = {}, scale = scale, diameter = 28f, iconSize = 16f, showEdge = false, style = CircleIconStyle.Ghost) { CircleIconMark(CircleIconKind.Edit, tint = Muted) }
+            CircleIconButton(onClick = {}, scale = scale, diameter = 28f, iconSize = 16f, showEdge = false, style = CircleIconStyle.Ghost) { CircleIconMark(CircleIconKind.Edit, Modifier.fillMaxSize(), tint = Muted) }
         }
         if (state.screen == CourseLogic.Screen.OutlineGenerating) {
             Spacer(Modifier.height(d(12f)))
@@ -220,7 +220,7 @@ private fun CourseLoadingScreen(scale: Float, squirrel: androidx.compose.ui.grap
     val d = { px: Float -> designDp(px, scale) }
     Column(Modifier.fillMaxSize().background(ContentBg).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = d(12f), vertical = d(8f))) {
-            CircleIconButton(onClick = onBack, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Back) }
+            CircleIconButton(onClick = onBack, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Back, Modifier.fillMaxSize()) }
         }
         Spacer(Modifier.height(d(72f)))
         Text("课程内容", Modifier.fillMaxWidth(), color = Color(0xFF5B6185), fontSize = (16f * scale).sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
@@ -248,7 +248,7 @@ private fun CourseLoadingScreen(scale: Float, squirrel: androidx.compose.ui.grap
 private fun CourseTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit) {
     val d = { px: Float -> designDp(px, scale) }
     Row(Modifier.fillMaxWidth().padding(horizontal = d(12f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
-        CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Close) }
+        CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize()) }
         Spacer(Modifier.weight(1f))
         Row(Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White).border(d(1f), Color(0xFFE4E8F5), RoundedCornerShape(999.dp)).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = {}).padding(horizontal = d(14f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
             CourseStrokeIcon(CourseFramePaths.STACK, Color(0xFF5B6185), 14f, 14f, scale)
@@ -258,7 +258,7 @@ private fun CourseTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit) {
             Canvas(Modifier.size(d(14f))) { drawPhosphor(PhosphorIcon.CaretDown, Color(0xFF5B6185)) }
         }
         Spacer(Modifier.weight(1f))
-        CircleIconButton(onClick = {}, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Share) }
+        CircleIconButton(onClick = {}, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Share, Modifier.fillMaxSize()) }
     }
 }
 
@@ -267,7 +267,7 @@ private fun CourseTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit) {
 private fun LightTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit) {
     val d = { px: Float -> designDp(px, scale) }
     Row(Modifier.fillMaxWidth().padding(horizontal = d(12f), vertical = d(4f)), verticalAlignment = Alignment.CenterVertically) {
-        CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Close) }
+        CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize()) }
         Spacer(Modifier.weight(1f))
         Row(Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White).border(d(1f), Color(0xFFE4E8F5), RoundedCornerShape(999.dp)).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = {}).padding(horizontal = d(12f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
             CourseStrokeIcon(CourseFramePaths.STACK, Color(0xFF5B6185), 14f, 14f, scale)
@@ -277,7 +277,7 @@ private fun LightTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit) {
             Canvas(Modifier.size(d(12f))) { drawPhosphor(PhosphorIcon.CaretDown, Color(0xFF5B6185)) }
         }
         Spacer(Modifier.weight(1f))
-        CircleIconButton(onClick = {}, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Share) }
+        CircleIconButton(onClick = {}, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Share, Modifier.fillMaxSize()) }
     }
 }
 
@@ -453,7 +453,7 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
                         },
                     )
                 }
-                CircleIconButton(onClick = { if (state.askDraft.isBlank()) onChange(CourseLogic.closeAskInput(state)) else sendAsk() }, scale = scale, diameter = 36f, iconSize = 16f) { CircleIconMark(CircleIconKind.Close, tint = Muted) }
+                CircleIconButton(onClick = { if (state.askDraft.isBlank()) onChange(CourseLogic.closeAskInput(state)) else sendAsk() }, scale = scale, diameter = 36f, iconSize = 16f) { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize(), tint = Muted) }
             }
         } else {
             CourseBottomBar(state, scale, onChange)
@@ -474,13 +474,13 @@ private fun QuizBody(state: CourseLogic.State, scale: Float, hintBmp: androidx.c
         mock.choices.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(d(10f))) {
                 row.forEach { choice ->
-                    val wrong = state.screen == CourseLogic.Screen.QuizWrong && choice.id == state.selectedChoiceId
+                    val wrong = choice.id in state.wrongChoiceIds
                     val correctHighlight = choice.correct && state.screen in setOf(CourseLogic.Screen.QuizCorrectReward, CourseLogic.Screen.QuizExplained, CourseLogic.Screen.ShowAnswer, CourseLogic.Screen.ExplainWhy)
                     val bg = when { wrong -> WrongFill; correctHighlight -> CorrectFill; else -> Color.White }
                     val border = when { wrong -> WrongFill; correctHighlight -> CorrectStroke; else -> CardLine }
                     val textColor = when { wrong -> WrongText; correctHighlight -> CorrectText; else -> Ink }
                     Box(Modifier.weight(1f).clip(RoundedCornerShape(d(14f))).background(bg).border(d(1.5f), border, RoundedCornerShape(d(14f)))
-                        .clickable(enabled = state.screen == CourseLogic.Screen.Quiz || state.screen == CourseLogic.Screen.Hint, indication = null, interactionSource = remember { MutableInteractionSource() }) { onChange(CourseLogic.selectChoice(state, choice.id)) }
+                        .clickable(enabled = state.screen in setOf(CourseLogic.Screen.Quiz, CourseLogic.Screen.Hint, CourseLogic.Screen.QuizWrong, CourseLogic.Screen.ShowAnswer, CourseLogic.Screen.ExplainWhy), indication = null, interactionSource = remember { MutableInteractionSource() }) { onChange(CourseLogic.selectChoice(state, choice.id)) }
                         .padding(d(14f)), contentAlignment = Alignment.Center) { Text(choice.text, color = textColor, fontSize = (14f * scale).sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center) }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -498,7 +498,7 @@ private fun QuizBody(state: CourseLogic.State, scale: Float, hintBmp: androidx.c
         }
         if (CourseLogic.showsQuizTools(state.screen)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-                QuizTool("提示", hintBmp, scale, Modifier.weight(1f), active = state.screen == CourseLogic.Screen.Hint, muted = state.screen == CourseLogic.Screen.QuizWrong) { onChange(CourseLogic.openHint(state)) }
+                QuizTool("提示", hintBmp, scale, Modifier.weight(1f), active = state.screen == CourseLogic.Screen.Hint, muted = state.screen == CourseLogic.Screen.QuizWrong, enabled = state.screen != CourseLogic.Screen.QuizWrong) { onChange(CourseLogic.openHint(state)) }
                 QuizTool("显示答案", answerBmp, scale, Modifier.weight(1f), active = state.screen == CourseLogic.Screen.ShowAnswer) { onChange(CourseLogic.openShowAnswer(state)) }
                 QuizTool("讲解", explainBmp, scale, Modifier.weight(1f), active = state.screen == CourseLogic.Screen.ExplainWhy) { onChange(CourseLogic.openExplainWhy(state)) }
             }
@@ -508,9 +508,9 @@ private fun QuizBody(state: CourseLogic.State, scale: Float, hintBmp: androidx.c
 }
 
 @Composable
-private fun QuizTool(label: String, icon: androidx.compose.ui.graphics.ImageBitmap?, scale: Float, modifier: Modifier, active: Boolean = false, muted: Boolean = false, onClick: () -> Unit) {
+private fun QuizTool(label: String, icon: androidx.compose.ui.graphics.ImageBitmap?, scale: Float, modifier: Modifier, active: Boolean = false, muted: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val d = { px: Float -> designDp(px, scale) }
-    Row(modifier.height(d(44f)).clip(RoundedCornerShape(999.dp)).alpha(if (muted) 0.4f else 1f).background(if (active) Color(0xFFEFEBFF) else Color.White).border(d(1.5f), if (active) Theme else CardLine, RoundedCornerShape(999.dp)).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, role = Role.Button, onClick = onClick).padding(horizontal = d(10f)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+    Row(modifier.height(d(44f)).clip(RoundedCornerShape(999.dp)).alpha(if (muted) 0.4f else 1f).background(if (active) Color(0xFFEFEBFF) else Color.White).border(d(1.5f), if (active) Theme else CardLine, RoundedCornerShape(999.dp)).clickable(enabled = enabled, indication = null, interactionSource = remember { MutableInteractionSource() }, role = Role.Button, onClick = onClick).padding(horizontal = d(10f)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         if (icon != null) Image(icon, null, Modifier.size(d(18f)))
         Spacer(Modifier.width(d(4f)))
         Text(label, color = if (active) Theme else Ink, fontSize = (13f * scale).sp, fontWeight = FontWeight.Medium, maxLines = 1)
