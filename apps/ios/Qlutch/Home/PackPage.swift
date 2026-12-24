@@ -1000,7 +1000,7 @@ struct PackPage: View {
         ActionButton(type: .Secondary, label: PackPageLogic.share, scale: scale, action: {
             ShareFlowCenter.shared.openPackShare(
                 SharePackRequest(
-                    title: snap.title.isEmpty ? "金字塔原理" : snap.title,
+                    title: snap.title,
                     sheets: "\(snap.cards.count) 张卡片",
                     packId: packId
                 )

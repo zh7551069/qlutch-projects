@@ -110,10 +110,10 @@ class PublicSheetTest {
 
         val focus = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/PracticeFlow.kt").readText()
         val focusIos = repoFile("apps/ios/Qlutch/Home/PracticeFlow.swift").readText()
-        val focusFn = focus.substring(focus.indexOf("fun FocusSheet("), focus.indexOf("fun ComboCard("))
+        // 旧 ComboCard 已在 97701f7 移除；FocusSheet 之后的函数是 HintShopSheet。
+        val focusFn = focus.substring(focus.indexOf("fun FocusSheet("), focus.indexOf("private fun HintShopSheet("))
         assertTrue(focusFn.contains("PublicSheet("))
         assertFalse(focusFn.contains("0x73000000"))
-        assertTrue(focus.substring(focus.indexOf("fun ComboCard(")).contains("0x33000000"))
         assertTrue(focusIos.substring(focusIos.indexOf("private var focusSheet"), focusIos.indexOf("private var comboCard")).contains("PublicSheet("))
         assertFalse(focusIos.substring(focusIos.indexOf("private var comboCard"), focusIos.indexOf("private var back")).contains("PublicSheet("))
 
@@ -192,7 +192,7 @@ class PublicSheetTest {
         // minHeight path unchanged: body still fills remaining space.
         assertTrue(sheet.contains("val expandBody = minSheet != null"))
         assertTrue(sheet.contains("expandBody -> Modifier.weight(1f, fill = true)"))
-        // Only PackPick passes a footer on Android, so other PublicSheet callers keep the plain body.
+        // PackPick 与 AI 聊天「保存题卡到知识包」两个弹框传 footer，其余 PublicSheet 调用方保持普通内容区。
         val callers = repoFile("apps/android/app/src/main/java").walkTopDown()
             .filter { it.isFile && it.extension == "kt" && it.name != "PublicSheet.kt" }
             .filter { f ->
@@ -203,7 +203,7 @@ class PublicSheetTest {
             .map { it.name }
             .sorted()
             .toList()
-        assertEquals(listOf("LearnFlowSheet.kt"), callers)
+        assertEquals(listOf("AiChatActivity.kt", "LearnFlowSheet.kt"), callers)
         val pick = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/shell/LearnFlowSheet.kt").readText()
         assertTrue(pick.contains("heightCap = sheetCap"))
         assertFalse(pick.contains("minHeight = sheetMin"))
