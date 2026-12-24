@@ -29,6 +29,14 @@ struct CourseState: Equatable {
     var wrongChoiceIds: Set<String> = []
     var hintLetter: String = ""
     var loadError: String = ""
+    var accentColor: String = "#6C5CE7"
+    var deletedOriginalIndexes: Set<Int> = []
+    var learnedExplains: Set<String> = []
+    var practicedQuestions: Set<String> = []
+    var courseXp: Int = 0
+    var combo: Int = 0
+    var maxCombo: Int = 0
+    var yellowHearts: Int = 0
     var remoteSteps: [CourseRemote.CourseStepPayload] = []
     var askUser: String = ""
     var askLead: String = ""
@@ -130,12 +138,14 @@ enum CourseLogic {
     static func startCourse(_ s: CourseState) -> CourseState { var n = s; n.screen = .courseLoading; return n }
     static func afterCourseLoaded(_ s: CourseState) -> CourseState { var n = s; n.screen = .stepExplain; n.stepIndex = 1; return n }
     static func continueFromExplain(_ s: CourseState) -> CourseState {
-        if s.remoteSteps.isEmpty {
-            var n = s; n.screen = .quiz; n.stepIndex = 5; n.selectedChoiceId = nil; return n
+        var base = s
+        base.learnedExplains.insert("step:\(s.stepIndex)")
+        if base.remoteSteps.isEmpty {
+            var n = base; n.screen = .quiz; n.stepIndex = 5; n.selectedChoiceId = nil; return n
         }
-        guard let step = s.remoteSteps.first(where: { $0.index == s.stepIndex }) else { return s }
-        if step.questions.isEmpty { return advanceAfterStep(s) }
-        var n = s; n.screen = .quiz; n.questionIndex = 0; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; n.wrongChoiceIds = []; return n
+        guard let step = base.remoteSteps.first(where: { $0.index == base.stepIndex }) else { return base }
+        if step.questions.isEmpty { return advanceAfterStep(base) }
+        var n = base; n.screen = .quiz; n.questionIndex = 0; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; n.wrongChoiceIds = []; return n
     }
     static func continueAfterQuestion(_ s: CourseState) -> CourseState {
         if s.remoteSteps.isEmpty { return openAskFollowup(s) }
@@ -153,7 +163,7 @@ enum CourseLogic {
         }
         return s
     }
-    static func bindContent(_ s: CourseState, courseId: String, nodeId: String, content: CourseRemote.CourseContentPayload) -> CourseState {
+    static func bindContent(_ s: CourseState, courseId: String, nodeId: String, content: CourseRemote.CourseContentPayload, result: CourseRemote.EnsureResult? = nil) -> CourseState {
         var n = s
         n.courseId = courseId
         n.nodeId = nodeId
@@ -161,6 +171,17 @@ enum CourseLogic {
         if !content.courseTitle.isEmpty { n.courseTitle = content.courseTitle }
         n.screen = .outlineDone
         n.loadError = ""
+        if let r = result {
+            n.accentColor = r.accentColor.isEmpty ? "#6C5CE7" : r.accentColor
+            n.deletedOriginalIndexes = Set(r.deletedStepIndexes)
+            n.learnedExplains = Set(r.learnedExplains)
+            n.practicedQuestions = Set(r.practicedQuestions)
+            n.courseXp = r.courseXp
+            n.xp = r.courseXp
+            n.combo = r.combo
+            n.maxCombo = r.maxCombo
+            n.yellowHearts = r.yellowHearts
+        }
         return n
     }
     static func selectChoice(_ s: CourseState, id: String) -> CourseState {

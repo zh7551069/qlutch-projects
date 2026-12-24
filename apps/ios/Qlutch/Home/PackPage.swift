@@ -266,7 +266,9 @@ struct PackPage: View {
                                 learnFlowAnimate { nodeBegin = false }
                                 tutorNodeId = node.id
                                 tutorNodeTitle = node.title
-                                tutorCourseState = CourseLogic.initial(courseTitle: node.title)
+                                if tutorCourseState == nil {
+                                    tutorCourseState = CourseLogic.initial(courseTitle: node.title)
+                                }
                                 showTutorCourse = true
                             } else {
                                 showDevNotice()

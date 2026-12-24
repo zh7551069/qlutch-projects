@@ -54,7 +54,7 @@ struct CourseFlowView: View {
                         }
                         let result = await CourseRemote.ensure(accessToken: accessToken, packId: packId, nodeId: nodeId)
                         if result.ok, let content = result.content {
-                            state = CourseLogic.bindContent(state, courseId: result.courseId, nodeId: result.nodeId, content: content)
+                            state = CourseLogic.bindContent(state, courseId: result.courseId, nodeId: result.nodeId, content: content, result: result)
                         } else {
                             state.loadError = result.message
                             // 生成失败：用已有顶部胶囊提示，大纲页的标题和黑点不改，保留返回。
@@ -106,7 +106,7 @@ struct CourseFlowView: View {
                         ActionButton(type: .Secondary, label: "重新生成", scale: scale, widthPx: nil, action: {})
                     }
                 }
-                ActionButton(type: .Primary, label: "开始课程 (\(CourseLogic.outlineStepsFor(state).count) 个步骤)", scale: scale, widthPx: nil, action: { state = CourseLogic.startCourse(state) })
+                ActionButton(type: .Primary, label: "开始课程", scale: scale, widthPx: nil, action: { state = CourseLogic.startCourse(state) })
             }
         }
         .padding(.horizontal, 16 * scale)
@@ -493,7 +493,7 @@ struct CourseFlowView: View {
             } else { Color.clear.frame(width: 36 * scale, height: 36 * scale) }
             if CourseLogic.showsContinue(state.screen) {
                 Spacer().frame(width: 12 * scale)
-                ActionButton(type: .Primary, label: "继续", scale: scale, widthPx: nil, action: {
+                ActionButton(type: .Primary, label: state.screen == .stepExplain ? "我明白了" : "继续", scale: scale, widthPx: nil, action: {
                     switch state.screen {
                     case .stepExplain: state = CourseLogic.continueFromExplain(state)
                     case .quizExplained: state = CourseLogic.continueAfterQuestion(state)

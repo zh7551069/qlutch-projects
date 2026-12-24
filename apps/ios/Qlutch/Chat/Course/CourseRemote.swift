@@ -1,12 +1,41 @@
 import Foundation
 
 enum CourseRemote {
+    struct ExplainBlockPayload: Equatable {
+        var type: String
+        var text: String = ""
+        var title: String = ""
+        var underlines: [String] = []
+        var items: [CourseListItemPayload] = []
+    }
+
+    struct AnswerResultPayload: Equatable {
+        var correct: Bool = false
+        var selectedId: String = ""
+        var wrongIds: [String] = []
+        var showedAnswer: Bool = false
+        var hintUsed: Int = 0
+        var everWrong: Bool = false
+        var settledCorrect: Bool = false
+    }
+
     struct EnsureResult {
         var ok: Bool
         var courseId: String = ""
         var courseTitle: String = ""
         var nodeId: String = ""
         var content: CourseContentPayload? = nil
+        var accentColor: String = "#6C5CE7"
+        var deletedStepIndexes: [Int] = []
+        var learnedExplains: [String] = []
+        var practicedQuestions: [String] = []
+        var answerResults: [String: AnswerResultPayload] = [:]
+        var courseXp: Int = 0
+        var combo: Int = 0
+        var maxCombo: Int = 0
+        var yellowHearts: Int = 0
+        var blocksByStep: [Int: [ExplainBlockPayload]] = [:]
+        var s03PromptMismatch: String = ""
         var message: String = ""
     }
 
@@ -74,12 +103,40 @@ enum CourseRemote {
                   let payload = parseContent(contentObj) else {
                 return EnsureResult(ok: false, message: "课程生成失败")
             }
+            let deleted = (root["deleted_step_indexes"] as? [Any])?.compactMap { $0 as? Int } ?? []
+            let progress = root["progress"] as? [String: Any] ?? [:]
+            let learned = (progress["learned_explains"] as? [Any])?.compactMap { $0 as? String } ?? []
+            let practiced = (progress["practiced_questions"] as? [Any])?.compactMap { $0 as? String } ?? []
+            let answersObj = root["answer_results"] as? [String: Any] ?? [:]
+            var answers: [String: AnswerResultPayload] = [:]
+            for (k, v) in answersObj {
+                guard let item = v as? [String: Any] else { continue }
+                answers[k] = AnswerResultPayload(
+                    correct: item["correct"] as? Bool ?? false,
+                    selectedId: item["selected_id"] as? String ?? "",
+                    wrongIds: (item["wrong_ids"] as? [Any])?.compactMap { $0 as? String } ?? [],
+                    showedAnswer: item["showed_answer"] as? Bool ?? false,
+                    hintUsed: item["hint_used"] as? Int ?? 0,
+                    everWrong: item["ever_wrong"] as? Bool ?? false,
+                    settledCorrect: item["settled_correct"] as? Bool ?? false
+                )
+            }
             return EnsureResult(
                 ok: true,
                 courseId: root["course_id"] as? String ?? "",
                 courseTitle: (root["course_title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? payload.courseTitle,
                 nodeId: root["node_id"] as? String ?? "",
-                content: payload
+                content: payload,
+                accentColor: (root["accent_color"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "#6C5CE7",
+                deletedStepIndexes: deleted,
+                learnedExplains: learned,
+                practicedQuestions: practiced,
+                answerResults: answers,
+                courseXp: progress["course_xp"] as? Int ?? 0,
+                combo: progress["combo"] as? Int ?? 0,
+                maxCombo: progress["max_combo"] as? Int ?? 0,
+                yellowHearts: progress["yellow_hearts"] as? Int ?? 0,
+                s03PromptMismatch: root["s03_prompt_mismatch"] as? String ?? ""
             )
         } catch {
             return EnsureResult(ok: false, message: "课程生成失败")
