@@ -75,6 +75,8 @@ enum AiChatSave {
     /// 保存失败时也能把已 PUT 成功的照片带回界面，下次保存或开始课程不重复上传。
     final class UploadProgress {
         var uploaded: [String: String]
+        /// 本次保存成功写回知识包的标题；没写回则为 nil。
+        var writtenTitle: String? = nil
         init(_ uploaded: [String: String]) { self.uploaded = uploaded }
     }
 
@@ -134,6 +136,8 @@ enum AiChatSave {
         let uploaded: [String: String]
         let allUploaded: Bool
         let firstMaterialId: String
+        /// 本次新建知识包且标题写入成功。复用已有知识包时不写标题，为 false。
+        var titleWritten: Bool = false
     }
 
     /// 分步课程入口：还没有知识包时建包并写入标题，再上传照片；已有 existingPackId 时复用，只补没传成功的照片。
@@ -150,20 +154,23 @@ enum AiChatSave {
         }
         let client = QlutchClient(baseURL: ApiConfig.baseURL)
         var packId = existingPackId
+        var titleWritten = false
         if packId.isEmpty {
+            // 只在新建知识包时写标题；复用已有知识包时不写，避免改掉它当前的标题。
             guard let pack = try? await client.createKnowledgePack(bearer: bearer),
                   (200..<300).contains(pack.statusCode) else {
                 return CoursePackResult(packId: "", uploaded: uploaded, allUploaded: false, firstMaterialId: "")
             }
             packId = pack.body.pack_id
-        }
-        do {
-            try await setPackTitle(packId: packId, title: packName, bearer: bearer)
-        } catch {
-            return CoursePackResult(packId: packId, uploaded: uploaded, allUploaded: false, firstMaterialId: "")
+            do {
+                try await setPackTitle(packId: packId, title: packName, bearer: bearer)
+                titleWritten = true
+            } catch {
+                return CoursePackResult(packId: packId, uploaded: uploaded, allUploaded: false, firstMaterialId: "")
+            }
         }
         let outcome = await uploadMissingPhotos(photoURLs: photoURLs, packId: packId, uploaded: uploaded, bearer: bearer, client: client)
-        return CoursePackResult(packId: packId, uploaded: outcome.uploaded, allUploaded: outcome.allUploaded, firstMaterialId: outcome.firstMaterialId)
+        return CoursePackResult(packId: packId, uploaded: outcome.uploaded, allUploaded: outcome.allUploaded, firstMaterialId: outcome.firstMaterialId, titleWritten: titleWritten)
     }
 
     static func save(
@@ -190,6 +197,7 @@ enum AiChatSave {
                 if packName != existingPackTitle {
                     // 保存面板改了名称：写回这个知识包；没改则保持原标题。
                     try await setPackTitle(packId: usePackId, title: packName, bearer: bearer)
+                    progress?.writtenTitle = packName
                 }
                 let outcome = await uploadMissingPhotos(photoURLs: photoURLs, packId: usePackId, uploaded: uploaded, bearer: bearer, client: client)
                 progress?.uploaded = outcome.uploaded

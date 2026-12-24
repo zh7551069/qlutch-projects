@@ -37,7 +37,7 @@ struct AiChatView: View {
     @State private var preparingCourse = false
     /// 已 PUT 成功的照片：本地 URL 字符串 → material_id。部分成功时 firstMaterialId 保持为空，重试只补没记录的照片。
     @State private var uploadedPhotos: [String: String] = [:]
-    /// 课程准备时写入知识包的标题；记忆模式保存复用该包时用来判断面板名称是否改过。
+    /// 课程准备建出的知识包当前标题；记忆模式保存复用该包时用来判断面板名称是否改过。保存写回标题成功后更新为写回后的名称。
     @State private var preparedPackTitle = ""
 
     private let pageBg = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
@@ -69,10 +69,11 @@ struct AiChatView: View {
                     )
                         .ignoresSafeArea()
                         .zIndex(50)
-                    // 聊天页以 fullScreenCover 呈现，ContentView 的 TopToastHost 在其下方；课程页打开时在这里放同一个已有 TopToastHost，失败胶囊才能显示。
-                    TopToastHost()
-                        .zIndex(60)
                 }
+                // 聊天页（首页导入和注册流程）以 fullScreenCover 呈现，ContentView 的 TopToastHost 在其下方。
+                // 整个聊天页只放一个已有 TopToastHost，落地页失败胶囊和课程页失败胶囊都由它显示，不会叠出两条。
+                TopToastHost()
+                    .zIndex(60)
 
                 VStack(alignment: .leading, spacing: 12) {
                     topBar(scale: scale)
@@ -335,7 +336,8 @@ struct AiChatView: View {
                                 uploadedPhotos = prepared.uploaded
                                 if !prepared.packId.isEmpty {
                                     state.packId = prepared.packId
-                                    if existingPack.isEmpty { preparedPackTitle = name }
+                                    // 只有本次新建且标题写入成功时才记录；复用时不写标题，也不改记录。
+                                    if prepared.titleWritten { preparedPackTitle = name }
                                 }
                                 // 只有这次需要上传的照片全部成功，才把首个 materialId 写入状态。
                                 if prepared.allUploaded && !prepared.firstMaterialId.isEmpty {
@@ -648,6 +650,8 @@ struct AiChatView: View {
             progress: progress
         )
         uploadedPhotos = progress.uploaded
+        // 标题已写回（即使之后上传或建作业失败），比较用的当前标题更新为写回后的名称。
+        if let written = progress.writtenTitle { preparedPackTitle = written }
         guard let result else {
             state = AiChatLogic.onFailed(state)
             return

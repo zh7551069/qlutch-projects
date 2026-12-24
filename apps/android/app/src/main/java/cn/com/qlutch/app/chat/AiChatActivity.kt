@@ -262,6 +262,8 @@ internal fun AiChatScreen(
             Handler(Looper.getMainLooper()).post {
                 saving = false
                 uploadedPhotos = progress.uploaded
+                // 标题已写回（即使之后上传或建作业失败），比较用的当前标题更新为写回后的名称。
+                progress.writtenTitle?.let { preparedPackTitle = it }
                 if (result == null) {
                     state = AiChatLogic.onFailed(state.copy(packName = name))
                 } else {
@@ -1381,7 +1383,10 @@ private fun preparePackAndRecognize(photoPaths: List<String>): PreparedPack? {
 }
 
 /** 保存失败时也能把已 PUT 成功的照片带回界面，下次保存或开始课程不重复上传。 */
-private class UploadProgress(var uploaded: Map<String, String>)
+private class UploadProgress(var uploaded: Map<String, String>) {
+    /** 本次保存成功写回知识包的标题；没写回则为 null。 */
+    var writtenTitle: String? = null
+}
 
 private data class UploadOutcome(
     val uploaded: Map<String, String>,
@@ -1483,6 +1488,7 @@ private fun saveAndImport(
         if (packName != existingPackTitle) {
             // 保存面板改了名称：写回这个知识包；没改则保持原标题。
             if (api.setPackTitle(bearer, packId, packName) !is ApiOutcome.Ok) return null
+            progress?.writtenTitle = packName
         }
         val outcome = uploadMissingPhotos(api, bearer, packId, photoPaths, uploaded)
         uploadedNow = outcome.uploaded
