@@ -70,6 +70,7 @@ struct AiChatView: View {
                         onDeleted: {
                             showCourse = false
                             courseState = nil
+                            state = AiChatLogic.clearCourseSession(state)
                         }
                     )
                         .ignoresSafeArea()

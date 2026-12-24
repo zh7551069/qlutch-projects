@@ -82,6 +82,29 @@ enum AiChatLogic {
     static let blurToast = "照片模糊，请重新拍照或重新选择"
     static let failGenerate = "生成失败，请重试"
     static let deleteConfirm = "删除这段聊天？删除后无法恢复。"
+
+    /// 聊天页入口「删除会话」成功后：清掉这段聊天记录，保留 packId 等以便再次开始课程。
+    static func clearCourseSession(_ state: AiChatState) -> AiChatState {
+        var next = state
+        next.timeline = []
+        next.bubbles = []
+        next.retryCards = []
+        next.landingPinned = false
+        next.importMapReady = false
+        next.jobId = ""
+        next.practiceJobId = ""
+        next.generatedCount = 0
+        next.failedCount = 0
+        next.latestCardTitle = ""
+        next.chapterTitles = []
+        next.pointTitles = [:]
+        next.nodeCardCounts = []
+        next.currentNodeTitle = ""
+        next.nodeIndex = 0
+        next.nodeTotal = 0
+        next.firstMaterialId = ""
+        return next
+    }
     static let recognizeFail = "识别失败，请重试"
 
     private static func appendEntry(_ timeline: [AiChatTimelineEntry], _ kind: AiChatTimelineKind, _ id: String) -> [AiChatTimelineEntry] {

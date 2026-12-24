@@ -244,6 +244,61 @@ struct CourseFlowView: View {
         state = CourseLogic.startCourse(next)
     }
 
+
+    private func answerChoice(_ selectedId: String) async {
+        if accessToken.isEmpty || packId.isEmpty || state.courseId.isEmpty {
+            let next = CourseLogic.selectChoice(state, id: selectedId)
+            if next.screen == .quizCorrectReward {
+                PracticeSound.play("correct")
+            } else if next.screen == .quizWrong {
+                PracticeSound.play("wrong")
+                await PracticeSound.vibrateWrong()
+            }
+            state = next
+            return
+        }
+        let result = await CourseRemote.answer(
+            accessToken: accessToken,
+            packId: packId,
+            courseId: state.courseId,
+            stepIndex: state.stepIndex,
+            questionIndex: state.questionIndex,
+            selectedId: selectedId,
+            showAnswer: false
+        )
+        guard result.ok else {
+            TopToastCenter.shared.showCapsule(result.message.isEmpty ? "答题失败" : result.message)
+            return
+        }
+        if result.correct {
+            PracticeSound.play("correct")
+            if PublicRewardCardFactory.comboBreakpoint(result.combo) {
+                PracticeSound.play("combo")
+            }
+        } else {
+            PracticeSound.play("wrong")
+            await PracticeSound.vibrateWrong()
+        }
+        state = CourseLogic.applyAnswerRemote(
+            state,
+            selectedId: selectedId,
+            correct: result.correct,
+            xpDelta: result.xpDelta,
+            coinsDelta: result.coinsDelta,
+            combo: result.combo,
+            maxCombo: result.maxCombo,
+            courseXp: result.courseXp,
+            focusRemaining: result.focusRemaining,
+            yellowHearts: result.yellowHeartCount,
+            hintRemaining: result.hintRemaining,
+            checkIn: result.checkIn,
+            eggDropped: result.eggDropped,
+            focusExhausted: result.focusExhausted,
+            alreadySettled: result.alreadySettled,
+            showAnswer: false
+        )
+    }
+
     private func deleteCourse() async {
         guard !accessToken.isEmpty, !packId.isEmpty, !state.courseId.isEmpty else { return }
         let result = await CourseRemote.delete(accessToken: accessToken, packId: packId, courseId: state.courseId)
@@ -263,18 +318,137 @@ struct CourseFlowView: View {
             } else {
                 courseShell
             }
+            if state.showStepPicker {
+                stepPickerOverlay
+            }
+            if state.focusExhausted {
+                courseFocusSheet
+            }
             if state.screen == .quizCorrectReward {
-                Color.black.opacity(0.6).ignoresSafeArea().onTapGesture { state = CourseLogic.dismissReward(state) }
-                VStack(spacing: 8 * scale) {
-                    CourseAssetImage(name: "chick").frame(width: 72 * scale, height: 72 * scale)
-                    Text("正确").font(.system(size: 22 * scale, weight: .bold)).foregroundStyle(ink)
-                    HStack(spacing: 4 * scale) {
-                        CourseAssetImage(name: "xp-badge").frame(width: 22 * scale, height: 22 * scale)
-                        Text("+ \(state.lastXpGain)").font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
+                courseRewardOverlay
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var courseRewardOverlay: some View {
+        let spec = PublicRewardCardFactory.fromPracticeSignals(
+            combo: state.rewardCombo,
+            yellowDropped: state.rewardShowCheckIn,
+            checkIn: state.rewardShowCheckIn,
+            eggDropped: state.rewardShowEgg,
+            xpDelta: state.lastXpGain,
+            coinsDelta: state.lastCoinsGain,
+            streakDayCount: state.rewardShowCheckIn ? 1 : nil
+        )
+        if let spec {
+            PublicRewardCardOverlay(spec: spec, reduceMotion: false) {
+                state = CourseLogic.dismissReward(state)
+            }
+        } else {
+            Color.clear.onAppear {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    state = CourseLogic.dismissReward(state)
+                }
+            }
+        }
+    }
+
+
+    private var stepPickerOverlay: some View {
+        ZStack(alignment: .bottom) {
+            Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { state.showStepPicker = false }
+            VStack(alignment: .leading, spacing: 12 * scale) {
+                HStack {
+                    Text("课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink).frame(maxWidth: .infinity)
+                    CircleIconButton(action: { state.showStepPicker = false }) { CircleIconMark(kind: .Close) }
+                }
+                Text("课程").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(muted)
+                Text(state.courseTitle).font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(ink)
+                ScrollView {
+                    VStack(spacing: 8 * scale) {
+                        ForEach(CourseLogic.outlineStepsFor(state), id: \.originalIndex) { step in
+                            let learned = state.learnedExplains.contains("step:\(step.originalIndex)")
+                            let current = step.originalIndex == state.stepIndex
+                            Button {
+                                if current && state.screen == .stepExplain {
+                                    state.showStepPicker = false
+                                } else {
+                                    state = CourseLogic.openStepFromOutline(state, originalIndex: step.originalIndex)
+                                    state.showStepPicker = false
+                                }
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2 * scale) {
+                                        Text("步骤 \(step.index)").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(themeColor)
+                                        Text(step.title).font(.system(size: 15 * scale, weight: .semibold)).foregroundStyle(ink)
+                                    }
+                                    Spacer()
+                                    if learned {
+                                        Text("✓").font(.system(size: 16 * scale, weight: .bold))
+                                            .foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
+                                    } else if !current {
+                                        Image(systemName: "chevron.right").foregroundStyle(muted)
+                                    }
+                                }
+                                .padding(12 * scale)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 14 * scale)
+                                        .fill(learned ? Color(red: 232/255, green: 248/255, blue: 242/255) : (current ? Color(red: 241/255, green: 243/255, blue: 249/255) : Color.white))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 14 * scale)
+                                                .stroke(learned ? Color(red: 0, green: 191/255, blue: 166/255) : (current ? Color.clear : cardLine))
+                                        )
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
-                .padding(24 * scale)
-                .background(RoundedRectangle(cornerRadius: 20 * scale).fill(Color.white))
+                .frame(maxHeight: 420 * scale)
+            }
+            .padding(16 * scale)
+            .background(
+                UnevenRoundedRectangle(cornerRadii: .init(topLeading: 22 * scale, bottomLeading: 0, bottomTrailing: 0, topTrailing: 22 * scale))
+                    .fill(Color.white)
+            )
+        }
+    }
+
+    private var courseFocusSheet: some View {
+        PublicSheet(
+            onDismiss: { state.focusExhausted = false },
+            onClose: { state.focusExhausted = false },
+            title: AnyView(Text(PracticeRules.focusTitle).font(qlutchFont("NotoSansSC-SemiBold", 18)))
+        ) {
+            VStack(spacing: 12) {
+                Text("0").font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(Color(red: 55/255, green: 65/255, blue: 81/255))
+                Text(PracticeRules.cooldown).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color(red: 229/255, green: 231/255, blue: 235/255)).frame(height: 8)
+                    Capsule().fill(Color(red: 248/255, green: 90/255, blue: 90/255)).frame(width: 100, height: 8)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 24)
+                Text("开通VIP，进入无限制专注心模式")
+                    .font(qlutchFont("NotoSansSC-Regular", 12))
+                    .foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                Button(action: { state.focusExhausted = false }) {
+                    Text(PracticeRules.skipCoins)
+                        .font(qlutchFont("NotoSansSC-SemiBold", 14))
+                        .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+                        .frame(maxWidth: .infinity).frame(height: 52)
+                        .background(Capsule().fill(Color.white).overlay(Capsule().stroke(Color(red: 224/255, green: 229/255, blue: 242/255), lineWidth: 1.5)))
+                }
+                .buttonStyle(.plain)
+                Button(action: { state.focusExhausted = false }) {
+                    Text(PracticeRules.openVip)
+                        .font(qlutchFont("NotoSansSC-SemiBold", 14))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity).frame(height: 52)
+                        .background(Capsule().fill(Color(red: 108/255, green: 92/255, blue: 231/255)))
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -399,51 +573,135 @@ struct CourseFlowView: View {
     private var stepExplain: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12 * scale) {
-                Text(CourseLogic.stageLead(state)).font(.system(size: 14 * scale)).foregroundStyle(ink)
-                if !CourseLogic.stageItemsFor(state).isEmpty {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 6 * scale) {
-                        CourseStrokeIcon(paths: [CourseFramePaths.doc], color: theme, size: 14 * scale, strokeUnits: 14)
-                        Text(CourseLogic.stageListTitleFor(state)).font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(theme)
+                if let blocks = state.blocksByStep[state.stepIndex], !blocks.isEmpty {
+                    ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                        explainBlockView(block)
                     }
-                    .padding(.bottom, 10 * scale)
-                    ForEach(Array(CourseLogic.stageItemsFor(state).enumerated()), id: \.element.index) { i, item in
-                        let last = i == CourseLogic.stageItemsFor(state).count - 1
-                        HStack(alignment: .top, spacing: 10 * scale) {
-                            VStack(spacing: 0) {
-                                Text("\(item.index)").font(.system(size: 12 * scale, weight: .bold)).foregroundStyle(.white)
-                                    .frame(width: 24 * scale, height: 24 * scale)
-                                    .background(Circle().fill(theme))
-                                if !last {
-                                    Rectangle().fill(Color(red: 217/255, green: 212/255, blue: 247/255)).frame(width: 2 * scale).frame(maxHeight: .infinity)
+                } else {
+                    Text(CourseLogic.stageLead(state)).font(.system(size: 14 * scale)).foregroundStyle(ink)
+                    if !CourseLogic.stageItemsFor(state).isEmpty {
+                        VStack(alignment: .leading, spacing: 0) {
+                            HStack(spacing: 6 * scale) {
+                                CourseStrokeIcon(paths: [CourseFramePaths.doc], color: theme, size: 14 * scale, strokeUnits: 14)
+                                Text(CourseLogic.stageListTitleFor(state)).font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(theme)
+                            }
+                            .padding(.bottom, 10 * scale)
+                            ForEach(Array(CourseLogic.stageItemsFor(state).enumerated()), id: \.element.index) { i, item in
+                                let last = i == CourseLogic.stageItemsFor(state).count - 1
+                                HStack(alignment: .top, spacing: 10 * scale) {
+                                    VStack(spacing: 0) {
+                                        Text("\(item.index)").font(.system(size: 12 * scale, weight: .bold)).foregroundStyle(.white)
+                                            .frame(width: 24 * scale, height: 24 * scale)
+                                            .background(Circle().fill(theme))
+                                        if !last {
+                                            Rectangle().fill(Color(red: 217/255, green: 212/255, blue: 247/255)).frame(width: 2 * scale).frame(maxHeight: .infinity)
+                                        }
+                                    }
+                                    .frame(width: 24 * scale)
+                                    VStack(alignment: .leading, spacing: 4 * scale) {
+                                        Text(item.title).font(.system(size: 14 * scale, weight: .bold)).underline().foregroundStyle(ink)
+                                        Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                                    }
+                                    .padding(.top, 1)
+                                    .padding(.bottom, last ? 0 : 14 * scale)
+                                    Spacer(minLength: 0)
                                 }
+                                .fixedSize(horizontal: false, vertical: true)
                             }
-                            .frame(width: 24 * scale)
-                            VStack(alignment: .leading, spacing: 4 * scale) {
-                                Text(item.title).font(.system(size: 14 * scale, weight: .bold)).underline().foregroundStyle(ink)
-                                Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
-                            }
-                            .padding(.top, 1)
-                            .padding(.bottom, last ? 0 : 14 * scale)
-                            Spacer(minLength: 0)
                         }
-                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(EdgeInsets(top: 14 * scale, leading: 14 * scale, bottom: 16 * scale, trailing: 14 * scale))
+                        .background(RoundedRectangle(cornerRadius: 16 * scale).fill(lavender))
                     }
-                }
-                .padding(EdgeInsets(top: 14 * scale, leading: 14 * scale, bottom: 16 * scale, trailing: 14 * scale))
-                .background(RoundedRectangle(cornerRadius: 16 * scale).fill(lavender))
-                }
-                if !CourseLogic.stageClosingFor(state).isEmpty {
-                Text(CourseLogic.stageClosingFor(state)).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                    if !CourseLogic.stageClosingFor(state).isEmpty {
+                        Text(CourseLogic.stageClosingFor(state)).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                    }
                 }
                 HStack(spacing: 8 * scale) {
-                    conversationChip("讲解") {}
+                    conversationChip("讲解") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
                     conversationChip("提问") { state = CourseLogic.openAskInput(state) }
-                    conversationChip("更多细节") {}
+                    conversationChip("更多细节") { state = CourseLogic.applyStepFollowup(state, moreDetails: true) }
                 }
             }
             .padding(.horizontal, 16 * scale)
         }
+    }
+
+    @ViewBuilder
+    private func explainBlockView(_ block: CourseRemote.ExplainBlockPayload) -> some View {
+        switch block.type {
+        case "knowledge_point":
+            knowledgePointText(block)
+        case "case":
+            VStack(alignment: .leading, spacing: 8 * scale) {
+                Text(block.title.isEmpty ? "案例" : block.title)
+                    .font(.system(size: 13 * scale, weight: .semibold))
+                    .foregroundStyle(themeColor)
+                if !block.text.isEmpty {
+                    Text(block.text).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                }
+                ForEach(Array(block.items.enumerated()), id: \.offset) { _, item in
+                    Text(item.title).font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
+                    if !item.body.isEmpty {
+                        Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(muted)
+                    }
+                }
+            }
+            .padding(14 * scale)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 14 * scale).fill(Color(red: 245/255, green: 247/255, blue: 251/255)))
+        case "process":
+            VStack(alignment: .leading, spacing: 10 * scale) {
+                if !block.title.isEmpty {
+                    Text(block.title).font(.system(size: 15 * scale, weight: .semibold)).foregroundStyle(ink)
+                }
+                if !block.text.isEmpty {
+                    Text(block.text).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                }
+                ForEach(Array(block.items.enumerated()), id: \.offset) { idx, item in
+                    HStack(alignment: .top, spacing: 10 * scale) {
+                        Text("\(idx + 1)")
+                            .font(.system(size: 12 * scale, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 24 * scale, height: 24 * scale)
+                            .background(Circle().fill(themeColor))
+                        VStack(alignment: .leading, spacing: 2 * scale) {
+                            Text(item.title.isEmpty ? item.body : item.title)
+                                .font(.system(size: 14 * scale, weight: .semibold))
+                                .foregroundStyle(ink)
+                            if !item.title.isEmpty && !item.body.isEmpty {
+                                Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(muted)
+                            }
+                        }
+                    }
+                }
+            }
+        default:
+            if !block.text.isEmpty {
+                Text(block.text).font(.system(size: 15 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+            } else if !block.title.isEmpty {
+                Text(block.title).font(.system(size: 15 * scale)).foregroundStyle(ink)
+            }
+            ForEach(Array(block.items.enumerated()), id: \.offset) { _, item in
+                VStack(alignment: .leading, spacing: 4 * scale) {
+                    Text(item.title).font(.system(size: 15 * scale, weight: .semibold)).underline().foregroundStyle(ink)
+                    if !item.body.isEmpty {
+                        Text(item.body).font(.system(size: 14 * scale)).foregroundStyle(muted)
+                    }
+                }
+            }
+        }
+    }
+
+    private func knowledgePointText(_ block: CourseRemote.ExplainBlockPayload) -> some View {
+        let text = block.text.isEmpty ? block.title : block.text
+        var attributed = AttributedString(text)
+        for frag in block.underlines where !frag.isEmpty {
+            if let range = attributed.range(of: frag) {
+                attributed[range].underlineStyle = .single
+                attributed[range].font = .system(size: 15 * scale, weight: .semibold)
+            }
+        }
+        return Text(attributed).font(.system(size: 15 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
     }
 
     private func conversationChip(_ label: String, action: @escaping () -> Void) -> some View {
@@ -593,7 +851,9 @@ struct CourseFlowView: View {
                         let wrong = state.wrongChoiceIds.contains(choice.id)
                         let correctHighlight = choice.correct && [.quizCorrectReward, .quizExplained, .showAnswer, .explainWhy].contains(state.screen)
                         Button {
-                            if [.quiz, .hint, .quizWrong, .showAnswer, .explainWhy].contains(state.screen) { state = CourseLogic.selectChoice(state, id: choice.id) }
+                            if [.quiz, .hint, .quizWrong].contains(state.screen) && !wrong {
+                                Task { await answerChoice(choice.id) }
+                            }
                         } label: {
                             Text(choice.text).font(.system(size: 14 * scale, weight: .medium)).foregroundStyle(wrong ? wrongText : (correctHighlight ? correctText : ink))
                                 .multilineTextAlignment(.center)

@@ -1148,6 +1148,7 @@ internal fun AiChatScreen(
                     onDeleted = {
                         showCourse = false
                         courseState = null
+                        state = AiChatLogic.clearCourseSession(state)
                     },
                 )
             }

@@ -272,6 +272,65 @@ enum CourseLogic {
         }
         return n
     }
+    static func applyAnswerRemote(
+        _ s: CourseState,
+        selectedId: String,
+        correct: Bool,
+        xpDelta: Int,
+        coinsDelta: Int,
+        combo: Int,
+        maxCombo: Int,
+        courseXp: Int,
+        focusRemaining: Int,
+        yellowHearts: Int,
+        hintRemaining: Int,
+        checkIn: Bool,
+        eggDropped: Bool,
+        focusExhausted: Bool,
+        alreadySettled: Bool,
+        showAnswer: Bool
+    ) -> CourseState {
+        let key = "step:\(s.stepIndex):q:\(s.questionIndex)"
+        var n = s
+        n.practicedQuestions.insert(key)
+        n.courseXp = courseXp
+        n.maxCombo = maxCombo
+        n.hearts = focusRemaining
+        n.yellowHearts = yellowHearts
+        n.hintRemaining = hintRemaining
+        n.keys = hintRemaining
+        n.xp = courseXp
+        n.focusExhausted = focusExhausted
+        n.lastXpGain = xpDelta
+        n.lastCoinsGain = coinsDelta
+        if showAnswer {
+            n.screen = .showAnswer
+            if !selectedId.isEmpty { n.selectedChoiceId = selectedId }
+            n.combo = 0
+            n.rewardCombo = combo
+            n.rewardShowEgg = eggDropped
+            n.rewardShowCheckIn = checkIn
+            return n
+        }
+        if correct {
+            n.screen = .quizCorrectReward
+            n.selectedChoiceId = selectedId
+            n.combo = combo
+            n.rewardCombo = combo
+            n.rewardShowEgg = eggDropped
+            n.rewardShowCheckIn = checkIn
+            return n
+        }
+        n.screen = .quizWrong
+        n.selectedChoiceId = selectedId
+        if !selectedId.isEmpty { n.wrongChoiceIds.insert(selectedId) }
+        n.combo = 0
+        n.rewardCombo = 0
+        n.rewardShowEgg = false
+        n.rewardShowCheckIn = false
+        return n
+    }
+
     static func selectChoice(_ s: CourseState, id: String) -> CourseState {
         guard s.screen == .quiz || s.screen == .hint || s.screen == .showAnswer || s.screen == .explainWhy || s.screen == .quizWrong else { return s }
         // 已点错（粉红）的选项再点无效，不再扣心。

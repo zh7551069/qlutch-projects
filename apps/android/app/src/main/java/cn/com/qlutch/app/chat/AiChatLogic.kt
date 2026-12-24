@@ -452,4 +452,25 @@ internal object AiChatLogic {
      * 删除本身不标记首包引导完成。
      */
     fun deleteGoesHome(fromFlow: Boolean): Boolean = fromFlow
+
+    /** 聊天页入口「删除会话」成功后：清掉这段聊天记录，保留 packId 等以便再次开始课程。 */
+    fun clearCourseSession(state: State): State = state.copy(
+        timeline = emptyList(),
+        bubbles = emptyList(),
+        retryCards = emptyList(),
+        landingPinned = false,
+        importMapReady = false,
+        jobId = "",
+        practiceJobId = "",
+        generatedCount = 0,
+        failedCount = 0,
+        latestCardTitle = "",
+        chapterTitles = emptyList(),
+        pointTitles = emptyMap(),
+        nodeCardCounts = emptyList(),
+        currentNodeTitle = "",
+        nodeIndex = 0,
+        nodeTotal = 0,
+        firstMaterialId = "",
+    )
 }
