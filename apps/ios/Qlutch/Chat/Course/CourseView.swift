@@ -47,6 +47,11 @@ struct CourseFlowView: View {
         .task(id: state.screen) {
             if state.screen == .outlineGenerating {
                 if !accessToken.isEmpty && !packId.isEmpty && state.remoteSteps.isEmpty {
+                        // 上次失败后 loadError 非空，点被隐藏。聊天页再次进入并重新请求时先清掉，请求期间重新播放动效。
+                        // loadError 不在 .task(id:) 里，清空不会取消或重发请求。
+                        if !state.loadError.isEmpty {
+                            state.loadError = ""
+                        }
                         let result = await CourseRemote.ensure(accessToken: accessToken, packId: packId, nodeId: nodeId)
                         if result.ok, let content = result.content {
                             state = CourseLogic.bindContent(state, courseId: result.courseId, nodeId: result.nodeId, content: content)
@@ -76,7 +81,12 @@ struct CourseFlowView: View {
                 CircleIconButton(style: .Ghost, diameter: 28, showEdge: false, iconSize: 16, action: {}) { CircleIconMark(kind: .Edit, tint: muted) }
             }
             if state.screen == .outlineGenerating {
-                Circle().fill(ink).frame(width: 8 * scale, height: 8 * scale)
+                if state.loadError.isEmpty {
+                    // 生成中：原位置的 loading 动效。失败后（loadError 非空）不显示这个点，位置仍占住。
+                    OutlineLoadingDot(scale: scale, color: ink)
+                } else {
+                    Color.clear.frame(width: 8 * scale, height: 8 * scale)
+                }
                 Spacer()
             } else {
                 ScrollView {
@@ -606,4 +616,53 @@ enum CourseCheckImage {
             ctx.strokePath()
         }
     }()
+}
+
+/// 大纲生成中标题下方的 loading 动效：约 1.5 秒一轮，实心圆与实心正五边形来回变形，
+/// 变成五边形时顺时针摆约 65°，回到圆时逆时针摆回；五边形阶段缩到 0.76（密抽帧半径比）。
+/// 用 TimelineView(.animation) 按时间驱动，系统「减少动态效果」开启时仍播放。
+private struct OutlineLoadingDot: View {
+    let scale: CGFloat
+    let color: Color
+    private let period: Double = 1.5
+    private let swingDegrees: Double = 65
+    private let pentagonScale: Double = 0.76
+    private let samples = 180
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            Canvas { context, size in
+                let seconds = timeline.date.timeIntervalSinceReferenceDate
+                let phase = seconds.truncatingRemainder(dividingBy: period) / period
+                // 0 → 圆，0.5 → 五边形，1 → 圆，平滑往返。
+                let morph = (1 - cos(2 * Double.pi * phase)) / 2
+                let circleR = Double(min(size.width, size.height)) / 2
+                let shapeScale = 1 - (1 - pentagonScale) * morph
+                // 屏幕坐标 y 向下，角度增大即顺时针。
+                let rotation = swingDegrees * morph * Double.pi / 180
+                let cx = Double(size.width) / 2
+                let cy = Double(size.height) / 2
+                var path = Path()
+                for i in 0..<samples {
+                    let theta = 2 * Double.pi * Double(i) / Double(samples)
+                    let pent = Self.pentagonRadius(theta - rotation) * circleR
+                    let r = (circleR * (1 - morph) + pent * morph) * shapeScale
+                    let point = CGPoint(x: cx + r * cos(theta), y: cy + r * sin(theta))
+                    if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
+                }
+                path.closeSubpath()
+                context.fill(path, with: .color(color))
+            }
+        }
+        .frame(width: 8 * scale, height: 8 * scale)
+    }
+
+    /// 正五边形（外接圆半径 1，一个顶点朝上）在方向 angle 上的边界半径。
+    private static func pentagonRadius(_ angle: Double) -> Double {
+        let sector = 2 * Double.pi / 5
+        var a = (angle + Double.pi / 2).truncatingRemainder(dividingBy: sector)
+        if a < 0 { a += sector }
+        let local = a - sector / 2
+        return cos(sector / 2) / cos(local)
+    }
 }
