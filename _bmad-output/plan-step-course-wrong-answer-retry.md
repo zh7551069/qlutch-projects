@@ -8,9 +8,9 @@ baseline_revision: '8364c133cba0d8de198e1972ad62e40b09c28852'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context:
   - '/Users/zenghui/Documents/code/qlutch/v1.0.0/产品/提示词 · 照片导入 AI私教分步课程设计（辉确认 · 2026-12-24）.md'
@@ -309,6 +309,14 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+- 2026-12-24 19:46 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `aaa41151170ac63e58592ac74a9cecab8cdbc0fa`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `4c9642c841543eecdc854b0a2377bad295fe8e35` 早于代码提交 `aaa41151170ac63e58592ac74a9cecab8cdbc0fa`。路线 `full`。
+- 路径：答错后两端可以继续选其他选项。再点另一个尚未点错的错误选项仍停在这道题，新选项变粉红，再扣 1 颗爱心，到 0 停在 0。点已粉红的选项无效，不扣心。已点错选项保持粉红，直到本题结束或点左下撤销。点正确选项进入答对奖励，之后关掉奖励再点「继续」。「显示答案」「讲解」之后选项可点，包括未作答时先点这两个按钮。答错后灰色「提示」不能点。右侧重做保持无反应。没有新加「继续」。
+- 图标：Android 课程页 9 处 `CircleIconMark` 补了 `Modifier.fillMaxSize()`，含加载页返回。iOS 图标、公共组件、底部箭头和气泡未改。
+- 必改：无。
+- 建议：无。界面由辉手动测试。
 
 ## Design Notes
 
