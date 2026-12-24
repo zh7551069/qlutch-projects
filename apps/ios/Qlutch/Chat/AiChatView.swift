@@ -33,6 +33,12 @@ struct AiChatView: View {
     /// 课程进度保存在聊天页：关闭课程只收起界面，再点「开始课程」从原进度继续；聊天页不显示进度。
     @State private var courseState: CourseState?
     @State private var courseAccessToken = ""
+    /// 照片导入后还没有知识包时，点「开始课程」先建包并上传材料。准备期间「开始课程」和三张模式卡片都不可点。
+    @State private var preparingCourse = false
+    /// 已 PUT 成功的照片：本地 URL 字符串 → material_id。部分成功时 firstMaterialId 保持为空，重试只补没记录的照片。
+    @State private var uploadedPhotos: [String: String] = [:]
+    /// 课程准备建出的知识包当前标题；记忆模式保存复用该包时用来判断面板名称是否改过。保存写回标题成功后更新为写回后的名称。
+    @State private var preparedPackTitle = ""
 
     private let pageBg = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
     private let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
@@ -64,6 +70,10 @@ struct AiChatView: View {
                         .ignoresSafeArea()
                         .zIndex(50)
                 }
+                // 聊天页（首页导入和注册流程）以 fullScreenCover 呈现，ContentView 的 TopToastHost 在其下方。
+                // 整个聊天页只放一个已有 TopToastHost，落地页失败胶囊和课程页失败胶囊都由它显示，不会叠出两条。
+                TopToastHost()
+                    .zIndex(60)
 
                 VStack(alignment: .leading, spacing: 12) {
                     topBar(scale: scale)
@@ -293,18 +303,51 @@ struct AiChatView: View {
 
     @ViewBuilder private func landingBlock(scale: CGFloat) -> some View {
             let interactive = AiChatLogic.landingInteractive(state)
-            modeButton("记忆模式", "生成题卡", .memory, icon: "ai_chat_mode_memory", scale: scale, enabled: interactive)
-            modeButton("笔记", "生成笔记", .notes, icon: "ai_chat_mode_notes", scale: scale, enabled: interactive)
-            modeButton("分步课程", state.packName.isEmpty ? nil : state.packName, .stepByStep, icon: "ai_chat_mode_step", scale: scale, enabled: interactive)
+            modeButton("记忆模式", "生成题卡", .memory, icon: "ai_chat_mode_memory", scale: scale, enabled: interactive && !preparingCourse)
+            modeButton("笔记", "生成笔记", .notes, icon: "ai_chat_mode_notes", scale: scale, enabled: interactive && !preparingCourse)
+            modeButton("分步课程", state.packName.isEmpty ? nil : state.packName, .stepByStep, icon: "ai_chat_mode_step", scale: scale, enabled: interactive && !preparingCourse)
             if interactive, let label = AiChatLogic.primaryLabel(state.mode) {
-                ActionButton(type: .Primary, label: label, scale: scale, widthPx: nil, action: {
+                ActionButton(type: .Primary, label: label, loading: preparingCourse && state.mode == .stepByStep, scale: scale, widthPx: nil, action: {
                     if AiChatLogic.notesOrStepToast(state.mode) {
                         TopToastCenter.shared.showCapsule(AiChatLogic.toastClosed)
                     } else if state.mode == .stepByStep {
                         courseTitle = state.packName.isEmpty ? state.title : state.packName
-                        Task {
-                            courseAccessToken = await AuthSession.shared.validBearer("")
-                            showCourse = true
+                        if !state.packId.isEmpty && !state.firstMaterialId.isEmpty {
+                            // 已有知识包且材料已全部上传：保持原来的进入方式。
+                            Task {
+                                courseAccessToken = await AuthSession.shared.validBearer("")
+                                showCourse = true
+                            }
+                        } else if !preparingCourse && !saving {
+                            // 还没有知识包，或已建出知识包但材料没传完：先准备，成功后再打开课程。
+                            // 不创建记忆模式导入作业，不改聊天页阶段，不标记首包引导。
+                            preparingCourse = true
+                            let name = state.packName.isEmpty ? "未命名知识包" : state.packName
+                            let existingPack = state.packId
+                            let done = uploadedPhotos
+                            Task {
+                                let prepared = await AiChatSave.prepareCoursePack(
+                                    photoURLs: photoURLs,
+                                    packName: name,
+                                    existingPackId: existingPack,
+                                    uploaded: done
+                                )
+                                preparingCourse = false
+                                uploadedPhotos = prepared.uploaded
+                                if !prepared.packId.isEmpty {
+                                    state.packId = prepared.packId
+                                    // 只有本次新建且标题写入成功时才记录；复用时不写标题，也不改记录。
+                                    if prepared.titleWritten { preparedPackTitle = name }
+                                }
+                                // 只有这次需要上传的照片全部成功，才把首个 materialId 写入状态。
+                                if prepared.allUploaded && !prepared.firstMaterialId.isEmpty {
+                                    state.firstMaterialId = prepared.firstMaterialId
+                                    courseAccessToken = await AuthSession.shared.validBearer("")
+                                    showCourse = true
+                                } else {
+                                    TopToastCenter.shared.showCapsule(AiChatLogic.failGenerate)
+                                }
+                            }
                         }
                     } else {
                         state = AiChatLogic.onStartMemory(state)
@@ -596,12 +639,20 @@ struct AiChatView: View {
         saving = true
         defer { saving = false }
         let name = state.packName.isEmpty ? "未命名知识包" : state.packName
-        guard let result = await AiChatSave.save(
+        let progress = AiChatSave.UploadProgress(uploadedPhotos)
+        let result = await AiChatSave.save(
             photoURLs: photoURLs,
             packName: name,
             existingPackId: state.packId,
-            existingMaterialId: state.firstMaterialId
-        ) else {
+            existingMaterialId: state.firstMaterialId,
+            uploaded: uploadedPhotos,
+            existingPackTitle: preparedPackTitle,
+            progress: progress
+        )
+        uploadedPhotos = progress.uploaded
+        // 标题已写回（即使之后上传或建作业失败），比较用的当前标题更新为写回后的名称。
+        if let written = progress.writtenTitle { preparedPackTitle = written }
+        guard let result else {
             state = AiChatLogic.onFailed(state)
             return
         }

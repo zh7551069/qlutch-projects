@@ -226,6 +226,12 @@ internal fun AiChatScreen(
     var courseTitle by remember { mutableStateOf("") }
     // 课程进度保存在聊天页：关闭课程只收起界面，再点「开始课程」从原进度继续；聊天页不显示进度。
     var courseState by remember { mutableStateOf<cn.com.qlutch.app.chat.course.CourseLogic.State?>(null) }
+    // 照片导入后还没有知识包时，点「开始课程」先建包并上传材料。准备期间「开始课程」和三张模式卡片都不可点。
+    var preparingCourse by remember { mutableStateOf(false) }
+    // 已 PUT 成功的照片：本地路径 → material_id。部分成功时 firstMaterialId 保持为空，重试只补没记录的照片。
+    var uploadedPhotos by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    // 课程准备时写入知识包的标题；记忆模式保存复用该包时用来判断面板名称是否改过。
+    var preparedPackTitle by remember { mutableStateOf("") }
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state.phase) {
         while (state.phase == AiChatLogic.Phase.GeneratingCards) {
@@ -240,15 +246,24 @@ internal fun AiChatScreen(
         val name = state.packName.ifBlank { "未命名知识包" }
         val existingPack = state.packId
         val existingMaterial = state.firstMaterialId
+        val done = uploadedPhotos
+        val knownTitle = preparedPackTitle
+        val progress = UploadProgress(done)
         thread {
             val result = saveAndImport(
                 photoPaths = photoPaths,
                 packName = name,
                 existingPackId = existingPack,
                 existingMaterialId = existingMaterial,
+                uploaded = done,
+                existingPackTitle = knownTitle,
+                progress = progress,
             )
             Handler(Looper.getMainLooper()).post {
                 saving = false
+                uploadedPhotos = progress.uploaded
+                // 标题已写回（即使之后上传或建作业失败），比较用的当前标题更新为写回后的名称。
+                progress.writtenTitle?.let { preparedPackTitle = it }
                 if (result == null) {
                     state = AiChatLogic.onFailed(state.copy(packName = name))
                 } else {
@@ -579,7 +594,7 @@ internal fun AiChatScreen(
                             iconRes = R.drawable.ai_chat_mode_memory,
                             selected = state.mode == AiChatLogic.LearningMode.Memory,
                             scale = scale,
-                            enabled = interactive,
+                            enabled = interactive && !preparingCourse,
                         ) {
                             state = state.copy(mode = AiChatLogic.LearningMode.Memory)
                         }
@@ -589,7 +604,7 @@ internal fun AiChatScreen(
                             iconRes = R.drawable.ai_chat_mode_notes,
                             selected = state.mode == AiChatLogic.LearningMode.Notes,
                             scale = scale,
-                            enabled = interactive,
+                            enabled = interactive && !preparingCourse,
                         ) {
                             state = state.copy(mode = AiChatLogic.LearningMode.Notes)
                             showCapsule(AiChatLogic.TOAST_CLOSED)
@@ -600,7 +615,7 @@ internal fun AiChatScreen(
                             iconRes = R.drawable.ai_chat_mode_step,
                             selected = state.mode == AiChatLogic.LearningMode.StepByStep,
                             scale = scale,
-                            enabled = interactive,
+                            enabled = interactive && !preparingCourse,
                         ) {
                             state = state.copy(mode = AiChatLogic.LearningMode.StepByStep)
                         }
@@ -609,6 +624,7 @@ internal fun AiChatScreen(
                                 ActionButton(
                                     type = ActionButtonType.Primary,
                                     label = label,
+                                    loading = preparingCourse && state.mode == AiChatLogic.LearningMode.StepByStep,
                                     onClick = {
                                         when {
                                             AiChatLogic.notesOrStepToast(state.mode) -> {
@@ -616,7 +632,35 @@ internal fun AiChatScreen(
                                             }
                                             state.mode == AiChatLogic.LearningMode.StepByStep -> {
                                                 courseTitle = state.packName.ifBlank { state.title }
-                                                showCourse = true
+                                                if (state.packId.isNotBlank() && state.firstMaterialId.isNotBlank()) {
+                                                    // 已有知识包且材料已全部上传：保持原来的进入方式。
+                                                    showCourse = true
+                                                } else if (!preparingCourse && !saving) {
+                                                    // 还没有知识包，或已建出知识包但材料没传完：先准备，成功后再打开课程。
+                                                    // 不创建记忆模式导入作业，不改聊天页阶段，不标记首包引导。
+                                                    preparingCourse = true
+                                                    val name = state.packName.ifBlank { "未命名知识包" }
+                                                    val existingPack = state.packId
+                                                    val done = uploadedPhotos
+                                                    thread {
+                                                        val prepared = prepareCoursePack(photoPaths, name, existingPack, done)
+                                                        Handler(Looper.getMainLooper()).post {
+                                                            preparingCourse = false
+                                                            uploadedPhotos = prepared.uploaded
+                                                            if (prepared.packId.isNotBlank()) {
+                                                                state = state.copy(packId = prepared.packId)
+                                                                if (existingPack.isBlank()) preparedPackTitle = name
+                                                            }
+                                                            // 只有这次需要上传的照片全部成功，才写入 firstMaterialId。
+                                                            if (prepared.allUploaded && prepared.firstMaterialId.isNotBlank()) {
+                                                                state = state.copy(firstMaterialId = prepared.firstMaterialId)
+                                                                showCourse = true
+                                                            } else {
+                                                                showCapsule(AiChatLogic.FAIL_GENERATE)
+                                                            }
+                                                        }
+                                                    }
+                                                }
                                             }
                                             else -> {
                                                 state = AiChatLogic.onStartMemory(state)
@@ -1315,7 +1359,12 @@ private fun ModeCard(
 
 private data class PreparedPack(val title: String)
 
-private data class SaveResult(val jobId: String, val packId: String, val materialId: String)
+private data class SaveResult(
+    val jobId: String,
+    val packId: String,
+    val materialId: String,
+    val uploaded: Map<String, String> = emptyMap(),
+)
 
 private fun preparePackAndRecognize(photoPaths: List<String>): PreparedPack? {
     val bearer = AuthSession.currentAccess()
@@ -1333,51 +1382,128 @@ private fun preparePackAndRecognize(photoPaths: List<String>): PreparedPack? {
     return PreparedPack(title = title)
 }
 
+/** 保存失败时也能把已 PUT 成功的照片带回界面，下次保存或开始课程不重复上传。 */
+private class UploadProgress(var uploaded: Map<String, String>) {
+    /** 本次保存成功写回知识包的标题；没写回则为 null。 */
+    var writtenTitle: String? = null
+}
+
+private data class UploadOutcome(
+    val uploaded: Map<String, String>,
+    val allUploaded: Boolean,
+    val firstMaterialId: String,
+)
+
+/**
+ * 按顺序上传还没传成功的照片，跳过 [uploaded] 里已记录的本地路径。
+ * 读不到的照片与原保存导入一样跳过；任一上传失败即停止，allUploaded 为 false。
+ * firstMaterialId 为列表中第一张已成功照片的 material_id；调用方只在 allUploaded 为 true 时写入状态。
+ */
+private fun uploadMissingPhotos(
+    api: HttpIdentityApi,
+    bearer: String,
+    packId: String,
+    photoPaths: List<String>,
+    uploaded: Map<String, String>,
+): UploadOutcome {
+    val done = uploaded.toMutableMap()
+    var all = photoPaths.isNotEmpty()
+    for (path in photoPaths) {
+        if (done.containsKey(path)) continue
+        val f = File(path)
+        val bytes = if (f.exists()) f.readBytes().takeIf { it.isNotEmpty() } else null
+        if (bytes == null) continue
+        val upload = api.createUploadUrl(bearer, packId, "camera", "image/jpeg", bytes.size.toLong(), f.name)
+        if (upload !is ApiOutcome.Ok) {
+            all = false
+            break
+        }
+        val put = api.putMaterial(
+            upload.value.upload_url,
+            upload.value.upload_method,
+            upload.value.upload_headers,
+            bytes,
+        )
+        if (put !is ApiOutcome.Ok) {
+            all = false
+            break
+        }
+        done[path] = upload.value.material_id
+    }
+    val first = photoPaths.firstNotNullOfOrNull { done[it] }.orEmpty()
+    return UploadOutcome(done, all && first.isNotEmpty(), first)
+}
+
+private data class CoursePackResult(
+    val packId: String,
+    val uploaded: Map<String, String>,
+    val allUploaded: Boolean,
+    val firstMaterialId: String,
+)
+
+/**
+ * 分步课程入口：还没有知识包时建包并写入标题，再上传照片；已有 [existingPackId] 时复用，只补没传成功的照片。
+ * 不创建记忆模式导入作业。失败时若知识包已建出仍返回 packId，便于重试复用。
+ */
+private fun prepareCoursePack(
+    photoPaths: List<String>,
+    packName: String,
+    existingPackId: String,
+    uploaded: Map<String, String>,
+): CoursePackResult {
+    val bearer = AuthSession.currentAccess()
+    if (bearer.isBlank()) return CoursePackResult(existingPackId, uploaded, false, "")
+    val api = HttpIdentityApi()
+    var packId = existingPackId
+    if (packId.isBlank()) {
+        val pack = api.createPack(bearer, packName)
+        if (pack !is ApiOutcome.Ok) return CoursePackResult("", uploaded, false, "")
+        packId = pack.value.pack_id
+    }
+    val outcome = uploadMissingPhotos(api, bearer, packId, photoPaths, uploaded)
+    return CoursePackResult(packId, outcome.uploaded, outcome.allUploaded, outcome.firstMaterialId)
+}
+
 private fun saveAndImport(
     photoPaths: List<String>,
     packName: String,
     existingPackId: String = "",
     existingMaterialId: String = "",
+    uploaded: Map<String, String> = emptyMap(),
+    existingPackTitle: String = "",
+    progress: UploadProgress? = null,
 ): SaveResult? {
     val bearer = AuthSession.currentAccess()
     if (bearer.isBlank()) return null
     val api = HttpIdentityApi()
     val packId: String
     val materialId: String
+    var uploadedNow = uploaded
     if (existingPackId.isNotBlank() && existingMaterialId.isNotBlank()) {
         packId = existingPackId
         materialId = existingMaterialId
+    } else if (existingPackId.isNotBlank()) {
+        // 课程准备已建出知识包但材料没传完：复用该包，只补没传成功的照片，不另建知识包。
+        packId = existingPackId
+        if (packName != existingPackTitle) {
+            // 保存面板改了名称：写回这个知识包；没改则保持原标题。
+            if (api.setPackTitle(bearer, packId, packName) !is ApiOutcome.Ok) return null
+            progress?.writtenTitle = packName
+        }
+        val outcome = uploadMissingPhotos(api, bearer, packId, photoPaths, uploaded)
+        uploadedNow = outcome.uploaded
+        progress?.uploaded = uploadedNow
+        if (!outcome.allUploaded) return null
+        materialId = outcome.firstMaterialId
     } else {
         val pack = api.createPack(bearer, packName)
         if (pack !is ApiOutcome.Ok) return null
         packId = pack.value.pack_id
-        val files = photoPaths.mapNotNull { path ->
-            val f = File(path)
-            if (!f.exists()) null else f.readBytes().takeIf { it.isNotEmpty() }?.let { path to it }
-        }
-        if (files.isEmpty()) return null
-        var firstMaterial = ""
-        for ((path, bytes) in files) {
-            val upload = api.createUploadUrl(
-                bearer,
-                packId,
-                "camera",
-                "image/jpeg",
-                bytes.size.toLong(),
-                File(path).name,
-            )
-            if (upload !is ApiOutcome.Ok) return null
-            val put = api.putMaterial(
-                upload.value.upload_url,
-                upload.value.upload_method,
-                upload.value.upload_headers,
-                bytes,
-            )
-            if (put !is ApiOutcome.Ok) return null
-            if (firstMaterial.isEmpty()) firstMaterial = upload.value.material_id
-        }
-        materialId = firstMaterial
-        if (materialId.isEmpty()) return null
+        val outcome = uploadMissingPhotos(api, bearer, packId, photoPaths, emptyMap())
+        uploadedNow = outcome.uploaded
+        progress?.uploaded = uploadedNow
+        if (!outcome.allUploaded) return null
+        materialId = outcome.firstMaterialId
     }
     val job = api.createImport(
         UUID.randomUUID().toString(),
@@ -1387,7 +1513,7 @@ private fun saveAndImport(
         learningMode = "memory",
     )
     if (job !is ApiOutcome.Ok) return null
-    return SaveResult(job.value.job_id, job.value.pack_id, materialId)
+    return SaveResult(job.value.job_id, job.value.pack_id, materialId, uploadedNow)
 }
 
 /** 复用「跳过首包」接口：只把账号首包步骤记为完成（has_first_pack=true），不建包、不建作业；幂等。 */
