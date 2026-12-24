@@ -2,6 +2,9 @@ import SwiftUI
 import UIKit
 
 struct CourseFlowView: View {
+    var accessToken: String = ""
+    var packId: String = ""
+    var nodeId: String = ""
     let courseTitle: String
     let scale: CGFloat
     var onClose: () -> Void
@@ -9,11 +12,14 @@ struct CourseFlowView: View {
     @Binding var state: CourseState
     @FocusState private var askFocused: Bool
 
-    init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void) {
+    init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "") {
         self.courseTitle = courseTitle
         self.scale = scale
         self._state = state
         self.onClose = onClose
+        self.accessToken = accessToken
+        self.packId = packId
+        self.nodeId = nodeId
     }
 
     private let theme = Color(red: 108/255, green: 92/255, blue: 231/255)
@@ -40,8 +46,17 @@ struct CourseFlowView: View {
         }
         .task(id: state.screen) {
             if state.screen == .outlineGenerating {
-                try? await Task.sleep(nanoseconds: 900_000_000)
-                state = CourseLogic.afterOutlineReady(state)
+                if !accessToken.isEmpty && !packId.isEmpty && state.remoteSteps.isEmpty {
+                        let result = await CourseRemote.ensure(accessToken: accessToken, packId: packId, nodeId: nodeId)
+                        if result.ok, let content = result.content {
+                            state = CourseLogic.bindContent(state, courseId: result.courseId, nodeId: result.nodeId, content: content)
+                        } else {
+                            state.loadError = result.message
+                        }
+                    } else {
+                        try? await Task.sleep(nanoseconds: 900_000_000)
+                        state = CourseLogic.afterOutlineReady(state)
+                    }
             } else if state.screen == .courseLoading {
                 try? await Task.sleep(nanoseconds: 700_000_000)
                 state = CourseLogic.afterCourseLoaded(state)
@@ -426,7 +441,7 @@ struct CourseFlowView: View {
                 ActionButton(type: .Primary, label: "继续", scale: scale, widthPx: nil, action: {
                     switch state.screen {
                     case .stepExplain: state = CourseLogic.continueFromExplain(state)
-                    case .quizExplained: state = CourseLogic.openAskFollowup(state)
+                    case .quizExplained: state = CourseLogic.continueAfterQuestion(state)
                     default: break // 帧 11「继续」的点按结果未定义
                     }
                 })
@@ -436,7 +451,7 @@ struct CourseFlowView: View {
                         CourseFilledIcon(path: CourseFramePaths.bubbleDots, color: Color(red: 32/255, green: 36/255, blue: 74/255))
                     }
                 } else {
-                    CircleIconButton(diameter: 36, iconSize: 16, action: { state = CourseLogic.openAskFollowup(state) }) {
+                    CircleIconButton(diameter: 36, iconSize: 16, action: { state = CourseLogic.continueAfterQuestion(state) }) {
                         CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: Color(red: 32/255, green: 36/255, blue: 74/255), size: 16 * scale, strokeUnits: 14)
                     }
                 }

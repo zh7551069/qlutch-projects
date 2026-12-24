@@ -197,6 +197,11 @@ struct PackPage: View {
     @State private var beginLearn = false
     @State private var beginExpanded = false
     @State private var learnMode = LearnMode.memory
+    @State private var showTutorCourse = false
+    @State private var tutorCourseState: CourseState? = nil
+    @State private var tutorNodeId = ""
+    @State private var tutorNodeTitle = ""
+    @State private var learnNodeId = ""
     @State private var nodeBegin = false
     @State private var nodeIdle = true
     @State private var nodeTitle = ""
@@ -255,6 +260,14 @@ struct PackPage: View {
                             if learnMode == .memory {
                                 learnFlowAnimate { nodeBegin = false }
                                 beginPractice()
+                            } else if learnMode == .tutor {
+                                let node = nodes.first(where: { $0.id == learnNodeId }) ?? nodes.first(where: { $0.isCurrent })
+                                guard let node else { showDevNotice(); return }
+                                learnFlowAnimate { nodeBegin = false }
+                                tutorNodeId = node.id
+                                tutorNodeTitle = node.title
+                                tutorCourseState = CourseLogic.initial(courseTitle: node.title)
+                                showTutorCourse = true
                             } else {
                                 showDevNotice()
                             }
@@ -305,7 +318,24 @@ struct PackPage: View {
                     })
                 }
                 if starting && !practice {
-                    PracticeLoadingCover(onLeave: {
+                    
+        if showTutorCourse {
+            CourseFlowView(
+                courseTitle: tutorNodeTitle,
+                scale: scale,
+                state: Binding(
+                    get: { tutorCourseState ?? CourseLogic.initial(courseTitle: tutorNodeTitle) },
+                    set: { tutorCourseState = $0 }
+                ),
+                onClose: { showTutorCourse = false },
+                accessToken: accessToken,
+                packId: packId,
+                nodeId: tutorNodeId
+            )
+            .zIndex(40)
+        }
+
+        PracticeLoadingCover(onLeave: {
                         startTask?.cancel()
                         starting = false
                     })
@@ -674,6 +704,7 @@ struct PackPage: View {
         }
         beginExpanded = false
         learnMode = .memory
+        learnNodeId = node.id
         switch LearnFlowLogic.nodeEntry(crystal: node.crystal, isCurrent: node.isCurrent) {
         case .start:
             nodeIdle = true

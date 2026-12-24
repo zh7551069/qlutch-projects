@@ -344,3 +344,21 @@ CREATE TABLE IF NOT EXISTS practice_reward_settings (
     setting_value JSONB NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Step-by-step AI tutor courses (pack-level chat entry vs knowledge-map node entry).
+-- node_id empty string means the chat-page pack-level course; a non-empty node_id is the map-node course.
+CREATE TABLE IF NOT EXISTS knowledge_step_courses (
+    course_id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    pack_id TEXT NOT NULL,
+    node_id TEXT NOT NULL DEFAULT '',
+    course_title TEXT NOT NULL DEFAULT '',
+    content_json JSONB NOT NULL,
+    ask_log_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS knowledge_step_courses_user_pack_node
+    ON knowledge_step_courses (user_id, pack_id, node_id);
+

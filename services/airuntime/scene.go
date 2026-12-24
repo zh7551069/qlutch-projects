@@ -531,3 +531,85 @@ func (r *Runtime) ChatReply(ctx context.Context, message string) (string, error)
 	}
 	return res.Text, nil
 }
+
+// S03CourseInput asks the model for a full step-course JSON.
+type S03CourseInput struct {
+	PackID       string
+	NodeTitle    string
+	MaterialName string
+	UserText     string
+}
+
+// AskS04Input asks the model for a follow-up reply JSON inside a course step.
+type AskS04Input struct {
+	UserText string
+}
+
+// RunS03Course calls the provider with the S03 system prompt and the caller-built user text.
+func (r *Runtime) RunS03Course(ctx context.Context, in S03CourseInput) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	provider := r.currentProvider()
+	if r == nil || provider == nil {
+		return "", ErrSubclassRequired
+	}
+	template := DefaultS03Prompt
+	if stored, ok := lookupScenePrompt(SceneS03); ok {
+		template = EffectiveS03Prompt(stored)
+	} else if r.prompts != nil {
+		if v := strings.TrimSpace(r.template(SceneS03)); v != "" {
+			template = EffectiveS03Prompt(v)
+		}
+	}
+	res, err := provider.Complete(ctx, ProviderRequest{
+		SceneCode:       SceneS03,
+		Subclass:        SubclassStepCourse,
+		Tier:            TierLight,
+		TemplateVersion: template,
+		Fragment:        []byte(in.UserText),
+		NodeTitle:       in.NodeTitle,
+	})
+	if err != nil {
+		return "", err
+	}
+	out := strings.TrimSpace(res.RawText)
+	if out == "" {
+		out = strings.TrimSpace(res.Text)
+	}
+	return out, nil
+}
+
+// AskS04Followup calls the provider with the S04 system prompt.
+func (r *Runtime) AskS04Followup(ctx context.Context, in AskS04Input) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	provider := r.currentProvider()
+	if r == nil || provider == nil {
+		return "", ErrSubclassRequired
+	}
+	template := DefaultS04Prompt
+	if stored, ok := lookupScenePrompt(SceneS04); ok {
+		template = EffectiveS04Prompt(stored)
+	} else if r.prompts != nil {
+		if v := strings.TrimSpace(r.template(SceneS04)); v != "" {
+			template = EffectiveS04Prompt(v)
+		}
+	}
+	res, err := provider.Complete(ctx, ProviderRequest{
+		SceneCode:       SceneS04,
+		Subclass:        SubclassStepAsk,
+		Tier:            TierLight,
+		TemplateVersion: template,
+		Fragment:        []byte(in.UserText),
+	})
+	if err != nil {
+		return "", err
+	}
+	out := strings.TrimSpace(res.RawText)
+	if out == "" {
+		out = strings.TrimSpace(res.Text)
+	}
+	return out, nil
+}

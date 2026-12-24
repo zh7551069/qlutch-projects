@@ -1097,6 +1097,9 @@ internal fun AiChatScreen(
                     scale = scale,
                     onChange = { courseState = it },
                     onClose = { showCourse = false },
+                    accessToken = AuthSession.currentAccess(),
+                    packId = state.packId,
+                    nodeId = "",
                 )
             }
         }

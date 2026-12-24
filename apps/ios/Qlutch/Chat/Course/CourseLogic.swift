@@ -21,6 +21,13 @@ struct CourseState: Equatable {
     var askDraft: String = ""
     /// 当前题目：同一道题贯穿作答、答错、答对奖励、提示、显示答案与讲解，不随状态换成别帧的样例题。
     var questionId: String = CourseLogic.questionQ07
+    var courseId: String = ""
+    var nodeId: String = ""
+    var questionIndex: Int = 0
+    var eliminatedOptionIds: Set<String> = []
+    var hintLetter: String = ""
+    var loadError: String = ""
+    var remoteSteps: [CourseRemote.CourseStepPayload] = []
 }
 
 enum CourseLogic {
@@ -57,7 +64,40 @@ enum CourseLogic {
     static func afterOutlineReady(_ s: CourseState) -> CourseState { var n = s; n.screen = .outlineDone; return n }
     static func startCourse(_ s: CourseState) -> CourseState { var n = s; n.screen = .courseLoading; return n }
     static func afterCourseLoaded(_ s: CourseState) -> CourseState { var n = s; n.screen = .stepExplain; n.stepIndex = 1; return n }
-    static func continueFromExplain(_ s: CourseState) -> CourseState { var n = s; n.screen = .quiz; n.stepIndex = 5; n.selectedChoiceId = nil; return n }
+    static func continueFromExplain(_ s: CourseState) -> CourseState {
+        if s.remoteSteps.isEmpty {
+            var n = s; n.screen = .quiz; n.stepIndex = 5; n.selectedChoiceId = nil; return n
+        }
+        guard let step = s.remoteSteps.first(where: { $0.index == s.stepIndex }) else { return s }
+        if step.questions.isEmpty { return advanceAfterStep(s) }
+        var n = s; n.screen = .quiz; n.questionIndex = 0; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; return n
+    }
+    static func continueAfterQuestion(_ s: CourseState) -> CourseState {
+        if s.remoteSteps.isEmpty { return openAskFollowup(s) }
+        guard let step = s.remoteSteps.first(where: { $0.index == s.stepIndex }) else { return s }
+        let nextQ = s.questionIndex + 1
+        if nextQ < step.questions.count {
+            var n = s; n.screen = .quiz; n.questionIndex = nextQ; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; return n
+        }
+        return advanceAfterStep(s)
+    }
+    static func advanceAfterStep(_ s: CourseState) -> CourseState {
+        let next = s.stepIndex + 1
+        if s.remoteSteps.contains(where: { $0.index == next }) {
+            var n = s; n.screen = .stepExplain; n.stepIndex = next; n.questionIndex = 0; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; return n
+        }
+        return s
+    }
+    static func bindContent(_ s: CourseState, courseId: String, nodeId: String, content: CourseRemote.CourseContentPayload) -> CourseState {
+        var n = s
+        n.courseId = courseId
+        n.nodeId = nodeId
+        n.remoteSteps = content.steps
+        if !content.courseTitle.isEmpty { n.courseTitle = content.courseTitle }
+        n.screen = .outlineDone
+        n.loadError = ""
+        return n
+    }
     static func selectChoice(_ s: CourseState, id: String) -> CourseState {
         guard s.screen == .quiz || s.screen == .hint || s.screen == .showAnswer || s.screen == .explainWhy else { return s }
         var n = s; n.selectedChoiceId = id

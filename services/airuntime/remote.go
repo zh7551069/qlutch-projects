@@ -80,6 +80,10 @@ func (p *httpProvider) Complete(ctx context.Context, req ProviderRequest) (Provi
 		return p.completeTitle(ctx, req)
 	case req.Subclass == SubclassChat:
 		return p.completeChatPlain(ctx, req)
+	case req.SceneCode == SceneS03 || req.Subclass == SubclassStepCourse:
+		return p.completeS03Course(ctx, req)
+	case req.SceneCode == SceneS04 || req.Subclass == SubclassStepAsk:
+		return p.completeS04Ask(ctx, req)
 	default:
 		return ProviderResponse{}, ErrSubclassRequired
 	}
@@ -800,3 +804,50 @@ func providerBodyDetail(raw []byte) string {
 	}
 	return strings.Join(parts, " ")
 }
+
+func (p *httpProvider) completeS03Course(ctx context.Context, req ProviderRequest) (ProviderResponse, error) {
+	system := strings.TrimSpace(req.TemplateVersion)
+	if system == "" {
+		if stored, ok := lookupScenePrompt(SceneS03); ok {
+			system = EffectiveS03Prompt(stored)
+		} else {
+			system = DefaultS03Prompt
+		}
+	}
+	user := strings.TrimSpace(string(req.Fragment))
+	if user == "" {
+		return ProviderResponse{}, errCall
+	}
+	text, tokens, err := p.completeChat(ctx, p.text, []chatMessage{
+		{Role: "system", Content: system},
+		{Role: "user", Content: user},
+	})
+	if err != nil {
+		return ProviderResponse{}, err
+	}
+	return ProviderResponse{Tokens: tokens, RawText: text, Text: text}, nil
+}
+
+func (p *httpProvider) completeS04Ask(ctx context.Context, req ProviderRequest) (ProviderResponse, error) {
+	system := strings.TrimSpace(req.TemplateVersion)
+	if system == "" {
+		if stored, ok := lookupScenePrompt(SceneS04); ok {
+			system = EffectiveS04Prompt(stored)
+		} else {
+			system = DefaultS04Prompt
+		}
+	}
+	user := strings.TrimSpace(string(req.Fragment))
+	if user == "" {
+		return ProviderResponse{}, errCall
+	}
+	text, tokens, err := p.completeChat(ctx, p.text, []chatMessage{
+		{Role: "system", Content: system},
+		{Role: "user", Content: user},
+	})
+	if err != nil {
+		return ProviderResponse{}, err
+	}
+	return ProviderResponse{Tokens: tokens, RawText: text, Text: text}, nil
+}
+

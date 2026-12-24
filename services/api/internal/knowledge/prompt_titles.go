@@ -11,7 +11,11 @@ func NaturalDisplayTitle(kind, key, storedTitle string) string {
 			return "导入资料生成知识地图"
 		case "S02":
 			return "AI 生成题卡"
-		case "S03", "S04", "S05", "S06":
+		case "S03":
+			return "AI 生成分步课程"
+		case "S04":
+			return "分步课程内追问"
+		case "S05", "S06":
 			return "未使用（" + key + "）"
 		}
 	case "learning_mode":
@@ -35,7 +39,7 @@ func PromptUsageStatus(kind, key string) string {
 	switch kind {
 	case "scene":
 		switch key {
-		case "S01", "S02":
+		case "S01", "S02", "S03", "S04":
 			return "active"
 		default:
 			return "unused"

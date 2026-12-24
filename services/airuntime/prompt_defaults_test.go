@@ -130,3 +130,11 @@ func TestS02PromptSplitsChapterContentIntoPoints(t *testing.T) {
 		t.Fatal("S02 must not skip chapter/section title nodes")
 	}
 }
+
+func TestEffectiveS03S04Prompt(t *testing.T) {
+	if EffectiveS03Prompt("") != DefaultS03Prompt { t.Fatal("empty S03") }
+	if EffectiveS03Prompt(legacyS03Marker) != DefaultS03Prompt { t.Fatal("legacy S03") }
+	if EffectiveS04Prompt(legacyS04Marker) != DefaultS04Prompt { t.Fatal("legacy S04") }
+	custom := "custom S03 body"
+	if EffectiveS03Prompt(custom) != custom { t.Fatal("custom S03") }
+}

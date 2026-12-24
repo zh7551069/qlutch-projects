@@ -55,6 +55,10 @@ func InstallPromptLookups(store promptStore) {
 			return airuntime.EffectiveS01Prompt(item.Body), true
 		case airuntime.SceneS02:
 			return airuntime.EffectiveS02Prompt(item.Body), true
+		case airuntime.SceneS03:
+			return airuntime.EffectiveS03Prompt(item.Body), true
+		case airuntime.SceneS04:
+			return airuntime.EffectiveS04Prompt(item.Body), true
 		default:
 			return item.Body, true
 		}
@@ -85,8 +89,8 @@ func SeedDefaultPromptTemplates(ctx context.Context, store promptStore) error {
 	defaults := []promptTemplate{
 		{ID: "scene-S01", Kind: "scene", Key: "S01", Title: DesiredSeedTitle("scene", "S01"), Body: airuntime.DefaultS01Prompt, BodySource: bodySourceLegacy, UpdatedAt: now},
 		{ID: "scene-S02", Kind: "scene", Key: "S02", Title: DesiredSeedTitle("scene", "S02"), Body: airuntime.DefaultS02Prompt, BodySource: bodySourceLegacy, UpdatedAt: now},
-		{ID: "scene-S03", Kind: "scene", Key: "S03", Title: DesiredSeedTitle("scene", "S03"), Body: "模板 S03。按场景需要填写提示词。", BodySource: bodySourceLegacy, UpdatedAt: now},
-		{ID: "scene-S04", Kind: "scene", Key: "S04", Title: DesiredSeedTitle("scene", "S04"), Body: "模板 S04。按场景需要填写提示词。", BodySource: bodySourceLegacy, UpdatedAt: now},
+		{ID: "scene-S03", Kind: "scene", Key: "S03", Title: DesiredSeedTitle("scene", "S03"), Body: airuntime.DefaultS03Prompt, BodySource: bodySourceLegacy, UpdatedAt: now},
+		{ID: "scene-S04", Kind: "scene", Key: "S04", Title: DesiredSeedTitle("scene", "S04"), Body: airuntime.DefaultS04Prompt, BodySource: bodySourceLegacy, UpdatedAt: now},
 		{ID: "scene-S05", Kind: "scene", Key: "S05", Title: DesiredSeedTitle("scene", "S05"), Body: "模板 S05。按场景需要填写提示词。", BodySource: bodySourceLegacy, UpdatedAt: now},
 		{ID: "scene-S06", Kind: "scene", Key: "S06", Title: DesiredSeedTitle("scene", "S06"), Body: "模板 S06。按场景需要填写提示词。", BodySource: bodySourceLegacy, UpdatedAt: now},
 		{ID: "learn-memory", Kind: "learning_mode", Key: "memory", Title: DesiredSeedTitle("learning_mode", "memory"), Body: "记忆模式专用提示词：在地图与题卡生成时强调可背诵与回忆，保持输出结构化。", BodySource: bodySourceLegacy, UpdatedAt: now},
@@ -110,6 +114,10 @@ func effectiveAdminBody(item promptTemplate) string {
 		return airuntime.EffectiveS01Prompt(item.Body)
 	case "S02":
 		return airuntime.EffectiveS02Prompt(item.Body)
+	case "S03":
+		return airuntime.EffectiveS03Prompt(item.Body)
+	case "S04":
+		return airuntime.EffectiveS04Prompt(item.Body)
 	default:
 		return item.Body
 	}

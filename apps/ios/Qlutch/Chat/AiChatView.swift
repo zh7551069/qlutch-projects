@@ -55,7 +55,10 @@ struct AiChatView: View {
                             get: { courseState ?? CourseLogic.initial(courseTitle: courseTitle) },
                             set: { courseState = $0 }
                         ),
-                        onClose: { showCourse = false }
+                        onClose: { showCourse = false },
+                        accessToken: accessToken,
+                        packId: packId,
+                        nodeId: ""
                     )
                         .ignoresSafeArea()
                         .zIndex(50)
