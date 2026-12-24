@@ -8,9 +8,9 @@ baseline_revision: 'dc2f8bd693d7bcc6502028840f7f62fb3aca0432'
 route: full
 route_source: pinned
 risk: low
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context:
   - '_bmad-output/plan-step-course-loading-dot.md'
@@ -202,6 +202,14 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+- 2026-12-24 23:46 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `db140f74604f8fb78c13f99828f8997ba487a9dc`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `7529af12746155215a301ecb8175f2700dedb284` 早于代码提交 `db140f74604f8fb78c13f99828f8997ba487a9dc`。路线 `full`。
+- 改动：两端课程页四处尺寸从 8 设计像素改为 16。Android `OutlineLoadingDot` 外层和失败后空位，iOS `OutlineLoadingDot` 外层和失败后空位。左边距不变，与课程标题左对齐。动效参数、颜色、失败隐藏、失败后再进入重新播放未改。图标 `pivot = Offset.Zero` 仍在。
+- 必改：无。
+- 建议：无。放大后的外观未在屏幕上核对，界面由辉手动测试。
+
 
 ## Design Notes
 
