@@ -41,6 +41,11 @@ func IsPackAccent(color string) bool {
 var errPackColor = errors.New("pack color")
 
 func pickPackAccent() (string, error) {
+	return PickPackAccent()
+}
+
+// PickPackAccent chooses one of the five pack accent colors at random.
+func PickPackAccent() (string, error) {
 	var buf [1]byte
 	if _, err := rand.Read(buf[:]); err != nil {
 		return "", err

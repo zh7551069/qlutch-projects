@@ -5,9 +5,23 @@ enum CourseScreen: Equatable {
     case outlineGenerating, outlineDone, courseLoading, stepExplain, quiz, quizWrong, quizCorrectReward, quizExplained, askFollowup, askInput, hint, showAnswer, explainWhy
 }
 
-struct CourseOutlineStep: Equatable { let index: Int; let title: String }
+struct CourseOutlineStep: Equatable { let index: Int; let title: String; let originalIndex: Int }
 struct CourseStageItem: Equatable { let index: Int; let title: String; let body: String }
 struct CourseQuizChoice: Equatable { let id: String; let text: String; let correct: Bool }
+
+struct CourseViewedScreen: Equatable {
+    var kind: String
+    var originalStepIndex: Int
+    var questionIndex: Int = 0
+    var screen: CourseScreen = .stepExplain
+}
+
+struct CourseAnswerRecord: Equatable {
+    var correct: Bool = false
+    var selectedId: String = ""
+    var wrongIds: Set<String> = []
+    var settledCorrect: Bool = false
+}
 
 struct CourseState: Equatable {
     var courseTitle: String
@@ -29,21 +43,45 @@ struct CourseState: Equatable {
     var wrongChoiceIds: Set<String> = []
     var hintLetter: String = ""
     var loadError: String = ""
+    var accentColor: String = "#6C5CE7"
+    var deletedOriginalIndexes: Set<Int> = []
+    var learnedExplains: Set<String> = []
+    var practicedQuestions: Set<String> = []
+    var courseXp: Int = 0
+    var combo: Int = 0
+    var maxCombo: Int = 0
+    var yellowHearts: Int = 0
+    var hintRemaining: Int = 5
+    var editingOutline: Bool = false
+    var uncheckedOriginalIndexes: Set<Int> = []
+    var outlineExpanded: Bool = false
+    var showStepPicker: Bool = false
+    var showMoreMenu: Bool = false
+    var showDeleteConfirm: Bool = false
+    var focusExhausted: Bool = false
+    var rewardCombo: Int = 0
+    var rewardShowEgg: Bool = false
+    var rewardShowCheckIn: Bool = false
+    var lastCoinsGain: Int = 0
+    var blocksByStep: [Int: [CourseRemote.ExplainBlockPayload]] = [:]
     var remoteSteps: [CourseRemote.CourseStepPayload] = []
     var askUser: String = ""
     var askLead: String = ""
     var askBullets: [CourseRemote.CourseFollowBulletPayload] = []
     /// 已有一次真实追问/讲解回复；为 true 时空 bullets 表示回复没有要点，不再回落到样例。
     var askReplied: Bool = false
+    var viewedScreens: [CourseViewedScreen] = []
+    var viewPos: Int = -1
+    var answerResults: [String: CourseAnswerRecord] = [:]
 }
 
 enum CourseLogic {
     static let outlineSteps: [CourseOutlineStep] = [
-        .init(index: 1, title: "Badcase 自动化修复流程概览"),
-        .init(index: 2, title: "Badcase 采集与分析"),
-        .init(index: 3, title: "Coding Agentic Loop"),
-        .init(index: 4, title: "持续评估"),
-        .init(index: 5, title: "持续部署"),
+        .init(index: 1, title: "Badcase 自动化修复流程概览", originalIndex: 1),
+        .init(index: 2, title: "Badcase 采集与分析", originalIndex: 2),
+        .init(index: 3, title: "Coding Agentic Loop", originalIndex: 3),
+        .init(index: 4, title: "持续评估", originalIndex: 4),
+        .init(index: 5, title: "持续部署", originalIndex: 5),
     ]
     static let stageItems: [CourseStageItem] = [
         .init(index: 1, title: "Badcase 采集与分析", body: "多渠道收集 Badcase，由 Agent 自动归因分析并创建 issue，人工确认后启动。"),
@@ -53,8 +91,85 @@ enum CourseLogic {
     ]
 
     static func outlineStepsFor(_ s: CourseState) -> [CourseOutlineStep] {
-        if s.remoteSteps.isEmpty { return outlineSteps }
-        return s.remoteSteps.map { CourseOutlineStep(index: $0.index, title: $0.title) }
+        let steps = s.remoteSteps.isEmpty ? outlineSteps.map { ($0.originalIndex, $0.title) } : s.remoteSteps.map { ($0.index, $0.title) }
+        let vis = steps.filter { !s.deletedOriginalIndexes.contains($0.0) }
+        return vis.enumerated().map { CourseOutlineStep(index: $0.offset + 1, title: $0.element.1, originalIndex: $0.element.0) }
+    }
+    static func outlineVisibleSteps(_ s: CourseState) -> [CourseOutlineStep] {
+        let all = outlineStepsFor(s)
+        if s.outlineExpanded { return all }
+        return Array(all.prefix(4))
+    }
+    static func remainingHiddenCount(_ s: CourseState) -> Int {
+        if s.outlineExpanded { return 0 }
+        return max(0, outlineStepsFor(s).count - 4)
+    }
+    static func canStartCourse(_ s: CourseState) -> Bool {
+        let vis = outlineStepsFor(s)
+        if vis.isEmpty { return false }
+        if !s.editingOutline { return true }
+        return vis.contains { !s.uncheckedOriginalIndexes.contains($0.originalIndex) }
+    }
+    static func progressFraction(_ s: CourseState) -> CGFloat {
+        let steps = s.remoteSteps.filter { !s.deletedOriginalIndexes.contains($0.index) }
+        if steps.isEmpty { return 0 }
+        var total = 0
+        var done = 0
+        for step in steps {
+            total += 1
+            if s.learnedExplains.contains("step:\(step.index)") { done += 1 }
+            for qi in step.questions.indices {
+                total += 1
+                if s.practicedQuestions.contains("step:\(step.index):q:\(qi)") { done += 1 }
+            }
+        }
+        return total == 0 ? 0 : CGFloat(done) / CGFloat(total)
+    }
+    static func displayStep(_ s: CourseState) -> Int {
+        let vis = outlineStepsFor(s)
+        return vis.first(where: { $0.originalIndex == s.stepIndex })?.index ?? s.stepIndex
+    }
+    static func openStepFromOutline(_ s: CourseState, originalIndex: Int) -> CourseState {
+        var n = s
+        n.screen = .stepExplain
+        n.stepIndex = originalIndex
+        n.questionIndex = 0
+        n.selectedChoiceId = nil
+        n.wrongChoiceIds = []
+        n.eliminatedOptionIds = []
+        n.hintLetter = ""
+        n.editingOutline = false
+        n.viewedScreens = [
+            CourseViewedScreen(kind: "outline", originalStepIndex: 0, questionIndex: 0, screen: .outlineDone),
+            CourseViewedScreen(kind: "explain", originalStepIndex: originalIndex, questionIndex: 0, screen: .stepExplain),
+        ]
+        n.viewPos = 1
+        return n
+    }
+    static func toggleEditOutline(_ s: CourseState) -> CourseState {
+        var n = s
+        n.editingOutline.toggle()
+        n.uncheckedOriginalIndexes = []
+        return n
+    }
+    static func toggleStepChecked(_ s: CourseState, originalIndex: Int) -> CourseState {
+        guard s.editingOutline else { return s }
+        var n = s
+        if n.uncheckedOriginalIndexes.contains(originalIndex) { n.uncheckedOriginalIndexes.remove(originalIndex) }
+        else { n.uncheckedOriginalIndexes.insert(originalIndex) }
+        return n
+    }
+    static func commitOutlineDeletes(_ s: CourseState) -> CourseState {
+        var n = s
+        n.deletedOriginalIndexes.formUnion(s.uncheckedOriginalIndexes)
+        let vis = outlineStepsFor(n)
+        if vis.isEmpty { return s }
+        n.uncheckedOriginalIndexes = []
+        n.editingOutline = false
+        return n
+    }
+    static func expandOutline(_ s: CourseState) -> CourseState {
+        var n = s; n.outlineExpanded = true; return n
     }
     static func currentStep(_ s: CourseState) -> CourseRemote.CourseStepPayload? {
         s.remoteSteps.first(where: { $0.index == s.stepIndex })
@@ -128,23 +243,107 @@ enum CourseLogic {
     static func initial(courseTitle: String) -> CourseState { CourseState(courseTitle: courseTitle.isEmpty ? "Badcase 自动化修复流程" : courseTitle) }
     static func afterOutlineReady(_ s: CourseState) -> CourseState { var n = s; n.screen = .outlineDone; return n }
     static func startCourse(_ s: CourseState) -> CourseState { var n = s; n.screen = .courseLoading; return n }
-    static func afterCourseLoaded(_ s: CourseState) -> CourseState { var n = s; n.screen = .stepExplain; n.stepIndex = 1; return n }
+    static func afterCourseLoaded(_ s: CourseState) -> CourseState {
+        var n = s
+        n.screen = .stepExplain
+        n.stepIndex = 1
+        n.viewedScreens = [CourseViewedScreen(kind: "explain", originalStepIndex: 1, questionIndex: 0, screen: .stepExplain)]
+        n.viewPos = 0
+        return n
+    }
     static func continueFromExplain(_ s: CourseState) -> CourseState {
-        if s.remoteSteps.isEmpty {
-            var n = s; n.screen = .quiz; n.stepIndex = 5; n.selectedChoiceId = nil; return n
+        var base = s
+        base.learnedExplains.insert("step:\(s.stepIndex)")
+        base = appendViewed(base, CourseViewedScreen(kind: "explain", originalStepIndex: s.stepIndex, questionIndex: 0, screen: .stepExplain))
+        if base.remoteSteps.isEmpty {
+            var n = base; n.screen = .quiz; n.stepIndex = 5; n.selectedChoiceId = nil
+            return recordShownScreen(before: s, after: n)
         }
-        guard let step = s.remoteSteps.first(where: { $0.index == s.stepIndex }) else { return s }
-        if step.questions.isEmpty { return advanceAfterStep(s) }
-        var n = s; n.screen = .quiz; n.questionIndex = 0; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; n.wrongChoiceIds = []; return n
+        guard let step = base.remoteSteps.first(where: { $0.index == base.stepIndex }) else { return base }
+        if step.questions.isEmpty { return recordShownScreen(before: s, after: advanceAfterStep(base)) }
+        var n = base; n.screen = .quiz; n.questionIndex = 0; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; n.wrongChoiceIds = []
+        return recordShownScreen(before: s, after: n)
     }
     static func continueAfterQuestion(_ s: CourseState) -> CourseState {
         if s.remoteSteps.isEmpty { return openAskFollowup(s) }
         guard let step = s.remoteSteps.first(where: { $0.index == s.stepIndex }) else { return s }
         let nextQ = s.questionIndex + 1
+        let advanced: CourseState
         if nextQ < step.questions.count {
-            var n = s; n.screen = .quiz; n.questionIndex = nextQ; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; n.wrongChoiceIds = []; return n
+            var n = s; n.screen = .quiz; n.questionIndex = nextQ; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; n.wrongChoiceIds = []
+            advanced = n
+        } else {
+            advanced = advanceAfterStep(s)
         }
-        return advanceAfterStep(s)
+        return recordShownScreen(before: s, after: advanced)
+    }
+
+    static func canPageBack(_ s: CourseState) -> Bool { !s.viewedScreens.isEmpty && s.viewPos > 0 }
+
+    static func canPageForward(_ s: CourseState) -> Bool {
+        !s.viewedScreens.isEmpty && s.viewPos >= 0 && s.viewPos < s.viewedScreens.count - 1
+    }
+
+    static func pageBack(_ s: CourseState) -> CourseState {
+        guard canPageBack(s) else { return s }
+        let pos = s.viewPos - 1
+        return restoreViewed(s, s.viewedScreens[pos], pos)
+    }
+
+    static func pageForward(_ s: CourseState) -> CourseState {
+        guard canPageForward(s) else { return s }
+        let pos = s.viewPos + 1
+        return restoreViewed(s, s.viewedScreens[pos], pos)
+    }
+
+    private static func appendViewed(_ s: CourseState, _ vs: CourseViewedScreen) -> CourseState {
+        let atLatest = s.viewPos < 0 || s.viewedScreens.isEmpty || s.viewPos == s.viewedScreens.count - 1
+        if !atLatest { return s }
+        var n = s
+        if n.viewedScreens.last != vs { n.viewedScreens.append(vs) }
+        n.viewPos = n.viewedScreens.count - 1
+        return n
+    }
+
+    private static func recordShownScreen(before: CourseState, after: CourseState) -> CourseState {
+        if after.screen == before.screen && after.stepIndex == before.stepIndex && after.questionIndex == before.questionIndex {
+            return after
+        }
+        let kind: String
+        switch after.screen {
+        case .quiz, .quizWrong, .quizCorrectReward, .quizExplained, .hint, .showAnswer, .explainWhy:
+            kind = "quiz"
+        case .outlineDone:
+            kind = "outline"
+        default:
+            kind = "explain"
+        }
+        return appendViewed(after, CourseViewedScreen(kind: kind, originalStepIndex: after.stepIndex, questionIndex: after.questionIndex, screen: after.screen))
+    }
+
+    private static func restoreViewed(_ s: CourseState, _ vs: CourseViewedScreen, _ pos: Int) -> CourseState {
+        var n = s
+        n.viewPos = pos
+        if vs.kind == "outline" {
+            n.screen = .outlineDone
+            return n
+        }
+        n.stepIndex = vs.originalStepIndex
+        n.questionIndex = vs.questionIndex
+        n.eliminatedOptionIds = []
+        if vs.kind == "quiz" {
+            let key = "step:\(vs.originalStepIndex):q:\(vs.questionIndex)"
+            let result = s.answerResults[key]
+            let locked = result?.settledCorrect == true || result?.correct == true
+            n.screen = locked ? .quizExplained : .quiz
+            n.selectedChoiceId = (result?.selectedId.isEmpty == false) ? result?.selectedId : nil
+            n.wrongChoiceIds = result?.wrongIds ?? []
+            return n
+        }
+        n.screen = (vs.screen == .outlineDone || vs.screen == .outlineGenerating) ? .stepExplain : vs.screen
+        n.selectedChoiceId = nil
+        n.wrongChoiceIds = []
+        return n
     }
     static func advanceAfterStep(_ s: CourseState) -> CourseState {
         let next = s.stepIndex + 1
@@ -153,7 +352,7 @@ enum CourseLogic {
         }
         return s
     }
-    static func bindContent(_ s: CourseState, courseId: String, nodeId: String, content: CourseRemote.CourseContentPayload) -> CourseState {
+    static func bindContent(_ s: CourseState, courseId: String, nodeId: String, content: CourseRemote.CourseContentPayload, result: CourseRemote.EnsureResult? = nil) -> CourseState {
         var n = s
         n.courseId = courseId
         n.nodeId = nodeId
@@ -161,8 +360,87 @@ enum CourseLogic {
         if !content.courseTitle.isEmpty { n.courseTitle = content.courseTitle }
         n.screen = .outlineDone
         n.loadError = ""
+        if let r = result {
+            n.accentColor = r.accentColor.isEmpty ? "#6C5CE7" : r.accentColor
+            n.deletedOriginalIndexes = Set(r.deletedStepIndexes)
+            n.learnedExplains = Set(r.learnedExplains)
+            n.practicedQuestions = Set(r.practicedQuestions)
+            n.courseXp = r.courseXp
+            n.xp = r.courseXp
+            n.combo = r.combo
+            n.maxCombo = r.maxCombo
+            n.yellowHearts = r.yellowHearts
+            n.blocksByStep = r.blocksByStep
+            n.hintRemaining = 5
+            n.keys = n.hintRemaining
+        }
         return n
     }
+    static func applyAnswerRemote(
+        _ s: CourseState,
+        selectedId: String,
+        correct: Bool,
+        xpDelta: Int,
+        coinsDelta: Int,
+        combo: Int,
+        maxCombo: Int,
+        courseXp: Int,
+        focusRemaining: Int,
+        yellowHearts: Int,
+        hintRemaining: Int,
+        checkIn: Bool,
+        eggDropped: Bool,
+        focusExhausted: Bool,
+        alreadySettled: Bool,
+        showAnswer: Bool
+    ) -> CourseState {
+        let key = "step:\(s.stepIndex):q:\(s.questionIndex)"
+        var n = s
+        n.practicedQuestions.insert(key)
+        var rec = n.answerResults[key] ?? CourseAnswerRecord()
+        if !correct && !selectedId.isEmpty { rec.wrongIds.insert(selectedId) }
+        rec.correct = correct || rec.correct
+        if !selectedId.isEmpty { rec.selectedId = selectedId }
+        rec.settledCorrect = rec.settledCorrect || correct
+        n.answerResults[key] = rec
+        n.courseXp = courseXp
+        n.maxCombo = maxCombo
+        n.hearts = focusRemaining
+        n.yellowHearts = yellowHearts
+        n.hintRemaining = hintRemaining
+        n.keys = hintRemaining
+        n.xp = courseXp
+        n.focusExhausted = focusExhausted
+        n.lastXpGain = xpDelta
+        n.lastCoinsGain = coinsDelta
+        if showAnswer {
+            n.screen = .showAnswer
+            if !selectedId.isEmpty { n.selectedChoiceId = selectedId }
+            n.combo = 0
+            n.rewardCombo = combo
+            n.rewardShowEgg = eggDropped
+            n.rewardShowCheckIn = checkIn
+            return n
+        }
+        if correct {
+            n.screen = .quizCorrectReward
+            n.selectedChoiceId = selectedId
+            n.combo = combo
+            n.rewardCombo = combo
+            n.rewardShowEgg = eggDropped
+            n.rewardShowCheckIn = checkIn
+            return n
+        }
+        n.screen = .quizWrong
+        n.selectedChoiceId = selectedId
+        if !selectedId.isEmpty { n.wrongChoiceIds.insert(selectedId) }
+        n.combo = 0
+        n.rewardCombo = 0
+        n.rewardShowEgg = false
+        n.rewardShowCheckIn = false
+        return n
+    }
+
     static func selectChoice(_ s: CourseState, id: String) -> CourseState {
         guard s.screen == .quiz || s.screen == .hint || s.screen == .showAnswer || s.screen == .explainWhy || s.screen == .quizWrong else { return s }
         // 已点错（粉红）的选项再点无效，不再扣心。
@@ -314,7 +592,6 @@ enum CourseLogic {
         }
     }
 
-    static func displayStep(_ s: CourseState) -> Int { s.stepIndex }
     static func xpLabel(_ xp: Int) -> String { "+ \(xp)" }
     static func correctChoiceId(for screen: CourseScreen) -> String? { frameMock(screen).choices.first { $0.correct }?.id }
 

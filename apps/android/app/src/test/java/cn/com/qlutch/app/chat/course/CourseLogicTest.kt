@@ -189,4 +189,64 @@ class CourseLogicTest {
         assertTrue(back.wrongChoiceIds.isEmpty())
         assertEquals(wrong.hearts, back.hearts)
     }
+
+    @Test
+    fun progressCountsExplainAndQuestions() {
+        val steps = listOf(
+            CourseLogic.CourseStep(
+                index = 1, title = "s1", explainLead = "l", listTitle = "", items = emptyList(), closing = "",
+                questions = listOf(
+                    CourseLogic.CourseQuestion(
+                        id = "s1q0",
+                        hard = false,
+                        question = "q",
+                        choices = listOf(CourseLogic.QuizChoice("a", "A", true)),
+                        explanation = "",
+                        hintMode = "",
+                        hintRemoveOptionId = "",
+                        hintFirstLetter = "",
+                        hintText = "",
+                    ),
+                ),
+                explainMoreLead = "", explainMoreBullets = emptyList(), moreDetailsLead = "", moreDetailsBullets = emptyList(),
+            ),
+        )
+        val frac0 = CourseLogicExt.progressFraction(steps, emptySet(), emptySet(), emptySet())
+        assertEquals(0f, frac0, 0.001f)
+        val frac1 = CourseLogicExt.progressFraction(steps, emptySet(), setOf("step:1"), emptySet())
+        assertEquals(0.5f, frac1, 0.001f)
+        val frac2 = CourseLogicExt.progressFraction(steps, emptySet(), setOf("step:1"), setOf("step:1:q:0"))
+        assertEquals(1f, frac2, 0.001f)
+    }
+
+    @Test
+    fun lastStepExplainStays() {
+        var s = CourseLogic.afterOutlineReady(CourseLogic.initial("Demo"))
+        s = CourseLogic.afterCourseLoaded(CourseLogic.startCourse(s))
+        repeat(10) {
+            val next = CourseLogic.advanceAfterStep(s)
+            if (next.stepIndex == s.stepIndex && next.screen == s.screen) return@repeat
+            s = next
+        }
+        val stayed = CourseLogic.advanceAfterStep(s)
+        assertEquals(s.stepIndex, stayed.stepIndex)
+    }
+
+    @Test
+    fun progressFractionUsesLearnedAndPracticed() {
+        val steps = listOf(
+            CourseLogic.CourseStep(
+                index = 1, title = "a", explainLead = "l", listTitle = "", items = emptyList(), closing = "",
+                questions = emptyList(),
+                explainMoreLead = "e", explainMoreBullets = emptyList(), moreDetailsLead = "m", moreDetailsBullets = emptyList(),
+            ),
+            CourseLogic.CourseStep(
+                index = 2, title = "b", explainLead = "l", listTitle = "", items = emptyList(), closing = "",
+                questions = emptyList(),
+                explainMoreLead = "e", explainMoreBullets = emptyList(), moreDetailsLead = "m", moreDetailsBullets = emptyList(),
+            ),
+        )
+        val frac = CourseLogicExt.progressFraction(steps, deleted = emptySet(), learned = setOf("step:1"), practiced = emptySet())
+        assertEquals(0.5f, frac, 0.001f)
+    }
 }

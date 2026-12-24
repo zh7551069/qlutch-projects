@@ -560,14 +560,8 @@ func (r *Runtime) RunS03Course(ctx context.Context, in S03CourseInput) (string, 
 	if r == nil || provider == nil {
 		return "", ErrSubclassRequired
 	}
+	// Course generation always uses the upgraded DefaultS03Prompt (plan v0.1.4).
 	template := DefaultS03Prompt
-	if stored, ok := lookupScenePrompt(SceneS03); ok {
-		template = EffectiveS03Prompt(stored)
-	} else if r.prompts != nil {
-		if v := strings.TrimSpace(r.template(SceneS03)); v != "" {
-			template = EffectiveS03Prompt(v)
-		}
-	}
 	res, err := provider.Complete(ctx, ProviderRequest{
 		SceneCode:       SceneS03,
 		Subclass:        SubclassStepCourse,

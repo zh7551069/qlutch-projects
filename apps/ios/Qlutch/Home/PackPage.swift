@@ -266,7 +266,9 @@ struct PackPage: View {
                                 learnFlowAnimate { nodeBegin = false }
                                 tutorNodeId = node.id
                                 tutorNodeTitle = node.title
-                                tutorCourseState = CourseLogic.initial(courseTitle: node.title)
+                                if tutorCourseState == nil {
+                                    tutorCourseState = CourseLogic.initial(courseTitle: node.title)
+                                }
                                 showTutorCourse = true
                             } else {
                                 showDevNotice()
@@ -335,7 +337,12 @@ struct PackPage: View {
                 onClose: { showTutorCourse = false },
                 accessToken: accessToken,
                 packId: packId,
-                nodeId: tutorNodeId
+                nodeId: tutorNodeId,
+                fromChatEntry: false,
+                onDeleted: {
+                    showTutorCourse = false
+                    tutorCourseState = nil
+                }
             )
             .zIndex(40)
         }

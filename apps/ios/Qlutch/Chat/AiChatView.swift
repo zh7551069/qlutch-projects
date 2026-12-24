@@ -65,7 +65,13 @@ struct AiChatView: View {
                         onClose: { showCourse = false },
                         accessToken: courseAccessToken,
                         packId: state.packId,
-                        nodeId: ""
+                        nodeId: "",
+                        fromChatEntry: true,
+                        onDeleted: {
+                            showCourse = false
+                            courseState = nil
+                            state = AiChatLogic.clearCourseSession(state)
+                        }
                     )
                         .ignoresSafeArea()
                         .zIndex(50)

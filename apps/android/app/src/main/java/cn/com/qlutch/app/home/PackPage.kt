@@ -536,7 +536,9 @@ internal fun PackPage(
                             nodeBegin = false
                             tutorNodeId = node.id
                             tutorNodeTitle = node.title.ifBlank { nodeTitle }
-                            tutorCourseState = cn.com.qlutch.app.chat.course.CourseLogic.initial(tutorNodeTitle)
+                            if (tutorCourseState == null) {
+                                tutorCourseState = cn.com.qlutch.app.chat.course.CourseLogic.initial(tutorNodeTitle)
+                            }
                             showTutorCourse = true
                         }
                     } else {
@@ -614,6 +616,11 @@ internal fun PackPage(
                     accessToken = accessToken,
                     packId = packId,
                     nodeId = tutorNodeId,
+                    fromChatEntry = false,
+                    onDeleted = {
+                        showTutorCourse = false
+                        tutorCourseState = null
+                    },
                 )
             }
         }

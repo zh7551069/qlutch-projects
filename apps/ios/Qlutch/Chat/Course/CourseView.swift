@@ -8,11 +8,20 @@ struct CourseFlowView: View {
     let courseTitle: String
     let scale: CGFloat
     var onClose: () -> Void
+    var fromChatEntry: Bool = true
+    var onDeleted: () -> Void = {}
     // 课程进度由聊天页持有，关闭课程不丢进度。
     @Binding var state: CourseState
     @FocusState private var askFocused: Bool
+    @State private var outlineScrollY: CGFloat = 0
+    @State private var explainScrollY: CGFloat = 0
+    @State private var explainTopBarHeight: CGFloat = 0
+    @State private var explainBottomBarHeight: CGFloat = 0
+    @State private var explainAtBottom = false
+    @State private var explainAskDismissed = false
+    private var explainAskShown: Bool { explainAtBottom && !explainAskDismissed }
 
-    init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "") {
+    init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "", fromChatEntry: Bool = true, onDeleted: @escaping () -> Void = {}) {
         self.courseTitle = courseTitle
         self.scale = scale
         self._state = state
@@ -20,6 +29,8 @@ struct CourseFlowView: View {
         self.accessToken = accessToken
         self.packId = packId
         self.nodeId = nodeId
+        self.fromChatEntry = fromChatEntry
+        self.onDeleted = onDeleted
     }
 
     private let theme = Color(red: 108/255, green: 92/255, blue: 231/255)
@@ -35,10 +46,21 @@ struct CourseFlowView: View {
     private let pageGray = Color(red: 243/255, green: 244/255, blue: 248/255)
     private let cardLine = Color(red: 230/255, green: 231/255, blue: 233/255)
 
+    private var themeColor: Color {
+        let hex = state.accentColor.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        var int: UInt64 = 0
+        Scanner(string: hex).scanHexInt64(&int)
+        guard hex.count == 6 else { return theme }
+        let r = Double((int >> 16) & 0xFF) / 255
+        let g = Double((int >> 8) & 0xFF) / 255
+        let b = Double(int & 0xFF) / 255
+        return Color(red: r, green: g, blue: b)
+    }
+
     var body: some View {
-        let purple = ![.outlineGenerating, .outlineDone, .courseLoading, .askFollowup, .askInput].contains(state.screen)
+        let purple = ![.outlineGenerating, .outlineDone, .courseLoading].contains(state.screen)
         ZStack {
-            (purple ? theme : pageGray).ignoresSafeArea()
+            (purple ? themeColor : pageGray).ignoresSafeArea()
             switch state.screen {
             case .outlineGenerating, .outlineDone: outline
             default: lesson
@@ -54,7 +76,7 @@ struct CourseFlowView: View {
                         }
                         let result = await CourseRemote.ensure(accessToken: accessToken, packId: packId, nodeId: nodeId)
                         if result.ok, let content = result.content {
-                            state = CourseLogic.bindContent(state, courseId: result.courseId, nodeId: result.nodeId, content: content)
+                            state = CourseLogic.bindContent(state, courseId: result.courseId, nodeId: result.nodeId, content: content, result: result)
                         } else {
                             state.loadError = result.message
                             // 生成失败：用已有顶部胶囊提示，大纲页的标题和黑点不改，保留返回。
@@ -70,47 +92,371 @@ struct CourseFlowView: View {
     }
 
     private var outline: some View {
-        VStack(alignment: .leading, spacing: 12 * scale) {
-            HStack {
-                CircleIconButton(action: onClose) { CircleIconMark(kind: .Back) }
-                Text("课程内容").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink).frame(maxWidth: .infinity)
-                CircleIconButton(action: {}) { CircleIconMark(kind: .More) }
-            }
-            HStack(alignment: .center, spacing: 8 * scale) {
-                Text(state.courseTitle).font(.system(size: 26 * scale, weight: .bold)).foregroundStyle(ink)
-                CircleIconButton(style: .Ghost, diameter: 28, showEdge: false, iconSize: 16, action: {}) { CircleIconMark(kind: .Edit, tint: muted) }
-            }
-            if state.screen == .outlineGenerating {
-                if state.loadError.isEmpty {
-                    // 生成中：原位置的 loading 动效。失败后（loadError 非空）不显示这个点，位置仍占住。
-                    OutlineLoadingDot(scale: scale, color: ink)
-                } else {
-                    Color.clear.frame(width: 16 * scale, height: 16 * scale)
-                }
-                Spacer()
-            } else {
-                ScrollView {
-                    VStack(spacing: 10 * scale) {
-                        ForEach(CourseLogic.outlineStepsFor(state), id: \.index) { step in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4 * scale) {
-                                    Text("第 \(step.index) 步").font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(theme)
-                                    Text(step.title).font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(muted)
-                            }
-                            .padding(14 * scale)
-                            .background(RoundedRectangle(cornerRadius: 14 * scale).stroke(cardLine).background(RoundedRectangle(cornerRadius: 14 * scale).fill(Color.white)))
+      Group {
+        if state.screen == .outlineGenerating {
+        // 生成中页面与 5bccd908 一致。
+        ZStack(alignment: .topTrailing) {
+            VStack(alignment: .leading, spacing: 12 * scale) {
+                HStack {
+                    let generating = state.screen == .outlineGenerating
+                    CircleIconButton(action: onClose) { CircleIconMark(kind: generating ? .Back : .Close) }
+                    Text(generating ? "课程内容" : "课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink).frame(maxWidth: .infinity)
+                    CircleIconButton(action: {
+                        if !generating {
+                            state.showMoreMenu.toggle()
+                            state.showDeleteConfirm = false
                         }
-                        ActionButton(type: .Secondary, label: "重新生成", scale: scale, widthPx: nil, action: {})
+                    }) { CircleIconMark(kind: .More) }
+                }
+                HStack(alignment: .center, spacing: 8 * scale) {
+                    Text(state.courseTitle).font(.system(size: 26 * scale, weight: .bold)).foregroundStyle(ink)
+                    if state.screen == .outlineGenerating {
+                        // 生成中与 5bccd908 一致：标题旁铅笔空点按，不进入编辑。
+                        CircleIconButton(style: .Ghost, diameter: 28, showEdge: false, iconSize: 16, action: {}) {
+                            CircleIconMark(kind: .Edit, tint: muted)
+                        }
+                    } else {
+                        CircleIconButton(style: .Ghost, diameter: 28, showEdge: false, iconSize: 16, action: {
+                            if state.editingOutline { state.editingOutline = false }
+                            else { state = CourseLogic.toggleEditOutline(state) }
+                        }) {
+                            CircleIconMark(kind: state.editingOutline ? .Close : .Edit, tint: muted)
+                        }
                     }
                 }
-                ActionButton(type: .Primary, label: "开始课程 (\(CourseLogic.outlineStepsFor(state).count) 个步骤)", scale: scale, widthPx: nil, action: { state = CourseLogic.startCourse(state) })
+                if state.screen == .outlineGenerating {
+                    if state.loadError.isEmpty {
+                        OutlineLoadingDot(scale: scale, color: ink)
+                    } else {
+                        Color.clear.frame(width: 16 * scale, height: 16 * scale)
+                    }
+                    Spacer()
+                }
+            }
+            .padding(.horizontal, 16 * scale)
+            .background(Color.white.ignoresSafeArea())
+        }
+        } else {
+        // 章节页（OutlineDone）：课程标题和铅笔放进滚动内容，向上滑进固定页头一带时按 Bridge 帧 02 变淡为 rgb(217,219,224)。
+        let titleFade = Double(min(max(outlineScrollY / (72 * scale), 0), 1))
+        let titleColor = Color(red: (15 + (217 - 15) * titleFade) / 255, green: (23 + (219 - 23) * titleFade) / 255, blue: (42 + (224 - 42) * titleFade) / 255)
+        ZStack(alignment: .topTrailing) {
+            VStack(alignment: .leading, spacing: 12 * scale) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10 * scale) {
+                        Color.clear.frame(height: 52 * scale)
+                        HStack(alignment: .center, spacing: 8 * scale) {
+                            Text(state.courseTitle).font(.system(size: 26 * scale, weight: .bold)).foregroundStyle(titleColor)
+                            CircleIconButton(style: .Ghost, diameter: 28, showEdge: false, iconSize: 16, action: {
+                                if state.editingOutline { state.editingOutline = false }
+                                else { state = CourseLogic.toggleEditOutline(state) }
+                            }) {
+                                CircleIconMark(kind: state.editingOutline ? .Close : .Edit, tint: muted)
+                            }
+                        }
+                        Color.clear.frame(height: 6 * scale)
+                            ForEach(CourseLogic.outlineVisibleSteps(state), id: \.originalIndex) { step in
+                                let checked = !state.uncheckedOriginalIndexes.contains(step.originalIndex)
+                                Button {
+                                    if state.editingOutline {
+                                        state = CourseLogic.toggleStepChecked(state, originalIndex: step.originalIndex)
+                                    } else {
+                                        state = CourseLogic.openStepFromOutline(state, originalIndex: step.originalIndex)
+                                    }
+                                } label: {
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 4 * scale) {
+                                            Text("步骤 \(step.index)").font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(themeColor)
+                                            Text(step.title).font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
+                                        }
+                                        Spacer()
+                                        if state.editingOutline {
+                                            ZStack {
+                                                RoundedRectangle(cornerRadius: 6 * scale)
+                                                    .fill(checked ? themeColor : Color.white)
+                                                    .overlay(RoundedRectangle(cornerRadius: 6 * scale).stroke(checked ? themeColor : cardLine, lineWidth: 1.5))
+                                                    .frame(width: 22 * scale, height: 22 * scale)
+                                                if checked {
+                                                    Text("✓").font(.system(size: 13 * scale, weight: .bold)).foregroundStyle(.white)
+                                                }
+                                            }
+                                        } else {
+                                            Image(systemName: "chevron.right").foregroundStyle(muted)
+                                        }
+                                    }
+                                    .padding(14 * scale)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 14 * scale)
+                                            .stroke(state.editingOutline ? themeColor : cardLine, lineWidth: state.editingOutline ? 2 : 1)
+                                            .background(RoundedRectangle(cornerRadius: 14 * scale).fill(Color.white))
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            if CourseLogic.remainingHiddenCount(state) > 0 {
+                                ActionButton(type: .Secondary, label: "还有 \(CourseLogic.remainingHiddenCount(state)) 步", scale: scale, widthPx: nil, action: {
+                                    state = CourseLogic.expandOutline(state)
+                                })
+                            }
+                            ActionButton(type: .Secondary, label: "重新生成", scale: scale, widthPx: nil, action: {
+                                Task { await regenerateCourse() }
+                            })
+                        }
+                    }
+                .onScrollGeometryChange(for: CGFloat.self) { geo in geo.contentOffset.y + geo.contentInsets.top } action: { _, y in outlineScrollY = y }
+                    ActionButton(
+                        type: .Primary,
+                        label: "开始课程",
+                        enabled: CourseLogic.canStartCourse(state),
+                        scale: scale,
+                        widthPx: nil,
+                        action: { Task { await startCourseTapped() } }
+                    )
+                }
+            }
+            .padding(.horizontal, 16 * scale)
+            .background(Color.white.ignoresSafeArea())
+            VStack(alignment: .leading, spacing: 0) {
+                    HStack {
+                        let generating = state.screen == .outlineGenerating
+                        CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
+                        Text("课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink).frame(maxWidth: .infinity)
+                        CircleIconButton(action: {
+                            if true {
+                                state.showMoreMenu.toggle()
+                                state.showDeleteConfirm = false
+                            }
+                        }) { CircleIconMark(kind: .More) }
+                    }
+            }
+            .padding(.horizontal, 16 * scale)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .background(Color.white.ignoresSafeArea(edges: .top))
+
+
+            if state.showMoreMenu && state.screen != .outlineGenerating {
+                Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { state.showMoreMenu = false }
+                VStack(alignment: .leading, spacing: 0) {
+                    Button {
+                        state.showMoreMenu = false
+                        state.showDeleteConfirm = true
+                    } label: {
+                        HStack {
+                            Text("删除会话").font(.system(size: 15 * scale, weight: .semibold)).foregroundStyle(Color(red: 225/255, green: 29/255, blue: 72/255))
+                            Spacer()
+                            Image(systemName: "trash").foregroundStyle(Color(red: 225/255, green: 29/255, blue: 72/255))
+                        }
+                        .padding(.horizontal, 16 * scale)
+                        .padding(.vertical, 14 * scale)
+                        .frame(minWidth: 160 * scale)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .background(RoundedRectangle(cornerRadius: 14 * scale).fill(Color.white).overlay(RoundedRectangle(cornerRadius: 14 * scale).stroke(cardLine)))
+                .padding(.top, 52 * scale)
+                .padding(.trailing, 16 * scale)
             }
         }
-        .padding(.horizontal, 16 * scale)
-        .background(Color.white.ignoresSafeArea())
+      }
+        .confirmationDialog("删除这个会话？课程内容会一起删除，删除后无法恢复。", isPresented: Binding(
+                get: { state.showDeleteConfirm && state.screen != .outlineGenerating },
+                set: { state.showDeleteConfirm = $0 }
+            ), titleVisibility: .visible) {
+            Button("删除", role: .destructive) { Task { await deleteCourse() } }
+            Button("取消", role: .cancel) {}
+        }
+    }
+
+    private func regenerateCourse() async {
+        guard !accessToken.isEmpty, !packId.isEmpty, !state.courseId.isEmpty else { return }
+        let keepAccent = state.accentColor
+        state.screen = .outlineGenerating
+        state.loadError = ""
+        state.remoteSteps = []
+        state.outlineExpanded = false
+        state.editingOutline = false
+        let result = await CourseRemote.regenerate(accessToken: accessToken, packId: packId, courseId: state.courseId)
+        if result.ok, let content = result.content {
+            var next = CourseLogic.bindContent(state, courseId: result.courseId.isEmpty ? state.courseId : result.courseId, nodeId: result.nodeId.isEmpty ? state.nodeId : result.nodeId, content: content, result: result)
+            next.accentColor = keepAccent.isEmpty ? next.accentColor : keepAccent
+            next.deletedOriginalIndexes = []
+            next.learnedExplains = []
+            next.practicedQuestions = []
+            next.courseXp = 0
+            next.xp = 0
+            state = next
+        } else {
+            state.loadError = result.message.isEmpty ? "生成失败，请重试" : result.message
+            TopToastCenter.shared.showCapsule(AiChatLogic.failGenerate)
+        }
+    }
+
+    private func startCourseTapped() async {
+        guard CourseLogic.canStartCourse(state) else { return }
+        var next = state
+        if state.editingOutline && !state.uncheckedOriginalIndexes.isEmpty {
+            let committed = CourseLogic.commitOutlineDeletes(state)
+            let saved = await CourseRemote.saveDeletedSteps(accessToken: accessToken, packId: packId, courseId: state.courseId, indexes: Array(committed.deletedOriginalIndexes))
+            guard saved.ok else {
+                TopToastCenter.shared.showCapsule("保存失败，请稍后再试")
+                return
+            }
+            next = committed
+        } else if state.editingOutline {
+            next.editingOutline = false
+        }
+        state = CourseLogic.startCourse(next)
+    }
+
+
+
+    private func saveLearnedProgress(_ next: CourseState) async {
+        guard !accessToken.isEmpty, !packId.isEmpty, !next.courseId.isEmpty else { return }
+        // 保存失败不回退已经显示的进度。
+        _ = await CourseRemote.saveProgress(
+            accessToken: accessToken,
+            packId: packId,
+            courseId: next.courseId,
+            learned: Array(next.learnedExplains),
+            practiced: Array(next.practicedQuestions),
+            courseXp: next.courseXp,
+            combo: next.combo,
+            maxCombo: next.maxCombo,
+            yellowHearts: next.yellowHearts
+        )
+    }
+
+    private func requestHint() async {
+        if accessToken.isEmpty || packId.isEmpty || state.courseId.isEmpty {
+            state = CourseLogic.openHint(state)
+            return
+        }
+        let result = await CourseRemote.hint(
+            accessToken: accessToken,
+            packId: packId,
+            courseId: state.courseId,
+            stepIndex: state.stepIndex,
+            questionIndex: state.questionIndex
+        )
+        guard result.ok else {
+            TopToastCenter.shared.showCapsule(result.message.isEmpty ? "提示失败" : result.message)
+            return
+        }
+        PracticeSound.play("hint_reveal")
+        var next = state
+        next.hintRemaining = result.hintRemaining
+        next.keys = result.hintRemaining
+        next.screen = .hint
+        if !result.removeOptionId.isEmpty {
+            next.eliminatedOptionIds.insert(result.removeOptionId)
+        }
+        if !result.answerFirstLetter.isEmpty {
+            next.hintLetter = result.answerFirstLetter
+        }
+        state = next
+    }
+
+    private func requestShowAnswer() async {
+        if accessToken.isEmpty || packId.isEmpty || state.courseId.isEmpty {
+            state = CourseLogic.openShowAnswer(state)
+            return
+        }
+        let result = await CourseRemote.answer(
+            accessToken: accessToken,
+            packId: packId,
+            courseId: state.courseId,
+            stepIndex: state.stepIndex,
+            questionIndex: state.questionIndex,
+            selectedId: "",
+            showAnswer: true
+        )
+        guard result.ok else {
+            TopToastCenter.shared.showCapsule(result.message.isEmpty ? "显示答案失败" : result.message)
+            return
+        }
+        let correctId = CourseLogic.currentQuestion(state).choices.first { $0.correct }?.id ?? ""
+        state = CourseLogic.applyAnswerRemote(
+            state,
+            selectedId: correctId,
+            correct: true,
+            xpDelta: result.xpDelta,
+            coinsDelta: result.coinsDelta,
+            combo: result.combo,
+            maxCombo: result.maxCombo,
+            courseXp: result.courseXp,
+            focusRemaining: result.focusRemaining,
+            yellowHearts: result.yellowHeartCount,
+            hintRemaining: result.hintRemaining,
+            checkIn: result.checkIn,
+            eggDropped: result.eggDropped,
+            focusExhausted: result.focusExhausted,
+            alreadySettled: result.alreadySettled,
+            showAnswer: true
+        )
+    }
+
+    private func answerChoice(_ selectedId: String) async {
+        if accessToken.isEmpty || packId.isEmpty || state.courseId.isEmpty {
+            let next = CourseLogic.selectChoice(state, id: selectedId)
+            if next.screen == .quizCorrectReward {
+                PracticeSound.play("correct")
+            } else if next.screen == .quizWrong {
+                PracticeSound.play("wrong")
+                await PracticeSound.vibrateWrong()
+            }
+            state = next
+            return
+        }
+        let result = await CourseRemote.answer(
+            accessToken: accessToken,
+            packId: packId,
+            courseId: state.courseId,
+            stepIndex: state.stepIndex,
+            questionIndex: state.questionIndex,
+            selectedId: selectedId,
+            showAnswer: false
+        )
+        guard result.ok else {
+            TopToastCenter.shared.showCapsule(result.message.isEmpty ? "答题失败" : result.message)
+            return
+        }
+        if result.correct {
+            PracticeSound.play("correct")
+            if PublicRewardCardFactory.comboBreakpoint(result.combo) {
+                PracticeSound.play("combo")
+            }
+        } else {
+            PracticeSound.play("wrong")
+            await PracticeSound.vibrateWrong()
+        }
+        state = CourseLogic.applyAnswerRemote(
+            state,
+            selectedId: selectedId,
+            correct: result.correct,
+            xpDelta: result.xpDelta,
+            coinsDelta: result.coinsDelta,
+            combo: result.combo,
+            maxCombo: result.maxCombo,
+            courseXp: result.courseXp,
+            focusRemaining: result.focusRemaining,
+            yellowHearts: result.yellowHeartCount,
+            hintRemaining: result.hintRemaining,
+            checkIn: result.checkIn,
+            eggDropped: result.eggDropped,
+            focusExhausted: result.focusExhausted,
+            alreadySettled: result.alreadySettled,
+            showAnswer: false
+        )
+    }
+
+    private func deleteCourse() async {
+        guard !accessToken.isEmpty, !packId.isEmpty, !state.courseId.isEmpty else { return }
+        let result = await CourseRemote.delete(accessToken: accessToken, packId: packId, courseId: state.courseId)
+        if result.ok {
+            onDeleted()
+        } else {
+            TopToastCenter.shared.showCapsule(result.message.isEmpty ? "删除失败" : result.message)
+        }
     }
 
     private var lesson: some View {
@@ -119,28 +465,150 @@ struct CourseFlowView: View {
                 loadingScreen
             } else if CourseLogic.isConversation(state.screen) {
                 conversation
+            } else if state.screen == .stepExplain {
+                explainShell
             } else {
                 courseShell
             }
+            ShareFlowHost()
+            if state.showStepPicker {
+                stepPickerOverlay
+            }
+            if state.focusExhausted {
+                courseFocusSheet
+            }
             if state.screen == .quizCorrectReward {
-                Color.black.opacity(0.6).ignoresSafeArea().onTapGesture { state = CourseLogic.dismissReward(state) }
-                VStack(spacing: 8 * scale) {
-                    CourseAssetImage(name: "chick").frame(width: 72 * scale, height: 72 * scale)
-                    Text("正确").font(.system(size: 22 * scale, weight: .bold)).foregroundStyle(ink)
-                    HStack(spacing: 4 * scale) {
-                        CourseAssetImage(name: "xp-badge").frame(width: 22 * scale, height: 22 * scale)
-                        Text("+ \(state.lastXpGain)").font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
+                courseRewardOverlay
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var courseRewardOverlay: some View {
+        let spec = PublicRewardCardFactory.fromPracticeSignals(
+            combo: state.rewardCombo,
+            yellowDropped: state.rewardShowCheckIn,
+            checkIn: state.rewardShowCheckIn,
+            eggDropped: state.rewardShowEgg,
+            xpDelta: state.lastXpGain,
+            coinsDelta: state.lastCoinsGain,
+            streakDayCount: state.rewardShowCheckIn ? 1 : nil
+        )
+        if let spec {
+            PublicRewardCardOverlay(spec: spec, reduceMotion: false) {
+                state = CourseLogic.dismissReward(state)
+            }
+        } else {
+            Color.clear.onAppear {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    state = CourseLogic.dismissReward(state)
+                }
+            }
+        }
+    }
+
+
+    private var stepPickerOverlay: some View {
+        ZStack(alignment: .bottom) {
+            Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { state.showStepPicker = false }
+            VStack(alignment: .leading, spacing: 12 * scale) {
+                HStack {
+                    Text("课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink).frame(maxWidth: .infinity)
+                    CircleIconButton(action: { state.showStepPicker = false }) { CircleIconMark(kind: .Close) }
+                }
+                Text("课程").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(muted)
+                Text(state.courseTitle).font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(ink)
+                ScrollView {
+                    VStack(spacing: 8 * scale) {
+                        ForEach(CourseLogic.outlineStepsFor(state), id: \.originalIndex) { step in
+                            let learned = state.learnedExplains.contains("step:\(step.originalIndex)")
+                            let current = step.originalIndex == state.stepIndex
+                            Button {
+                                if current && state.screen == .stepExplain {
+                                    state.showStepPicker = false
+                                } else {
+                                    state = CourseLogic.openStepFromOutline(state, originalIndex: step.originalIndex)
+                                    state.showStepPicker = false
+                                }
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2 * scale) {
+                                        Text("步骤 \(step.index)").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(themeColor)
+                                        Text(step.title).font(.system(size: 15 * scale, weight: .semibold)).foregroundStyle(ink)
+                                    }
+                                    Spacer()
+                                    if learned {
+                                        Text("✓").font(.system(size: 16 * scale, weight: .bold))
+                                            .foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
+                                    } else if !current {
+                                        Image(systemName: "chevron.right").foregroundStyle(muted)
+                                    }
+                                }
+                                .padding(12 * scale)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 14 * scale)
+                                        .fill(learned ? Color(red: 232/255, green: 248/255, blue: 242/255) : (current ? Color(red: 241/255, green: 243/255, blue: 249/255) : Color.white))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 14 * scale)
+                                                .stroke(learned ? Color(red: 0, green: 191/255, blue: 166/255) : (current ? Color.clear : cardLine))
+                                        )
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
-                .padding(24 * scale)
-                .background(RoundedRectangle(cornerRadius: 20 * scale).fill(Color.white))
+                .frame(maxHeight: 420 * scale)
+            }
+            .padding(16 * scale)
+            .background(
+                UnevenRoundedRectangle(cornerRadii: .init(topLeading: 22 * scale, bottomLeading: 0, bottomTrailing: 0, topTrailing: 22 * scale))
+                    .fill(Color.white)
+            )
+        }
+    }
+
+    private var courseFocusSheet: some View {
+        PublicSheet(
+            onDismiss: { state.focusExhausted = false },
+            onClose: { state.focusExhausted = false },
+            title: AnyView(Text(PracticeRules.focusTitle).font(qlutchFont("NotoSansSC-SemiBold", 18)))
+        ) {
+            VStack(spacing: 12) {
+                Text("0").font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(Color(red: 55/255, green: 65/255, blue: 81/255))
+                Text(PracticeRules.cooldown).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color(red: 229/255, green: 231/255, blue: 235/255)).frame(height: 8)
+                    Capsule().fill(Color(red: 248/255, green: 90/255, blue: 90/255)).frame(width: 100, height: 8)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 24)
+                Text("开通VIP，进入无限制专注心模式")
+                    .font(qlutchFont("NotoSansSC-Regular", 12))
+                    .foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                Button(action: { state.focusExhausted = false }) {
+                    Text(PracticeRules.skipCoins)
+                        .font(qlutchFont("NotoSansSC-SemiBold", 14))
+                        .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+                        .frame(maxWidth: .infinity).frame(height: 52)
+                        .background(Capsule().fill(Color.white).overlay(Capsule().stroke(Color(red: 224/255, green: 229/255, blue: 242/255), lineWidth: 1.5)))
+                }
+                .buttonStyle(.plain)
+                Button(action: { state.focusExhausted = false }) {
+                    Text(PracticeRules.openVip)
+                        .font(qlutchFont("NotoSansSC-SemiBold", 14))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity).frame(height: 52)
+                        .background(Capsule().fill(Color(red: 108/255, green: 92/255, blue: 231/255)))
+                }
+                .buttonStyle(.plain)
             }
         }
     }
 
     private var courseShell: some View {
         return VStack(spacing: 0) {
-            topBar
+            topBar()
             VStack(spacing: 0) {
                 statsCapsule.padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
                 Group {
@@ -156,48 +624,112 @@ struct CourseFlowView: View {
         }
     }
 
-    /// deliver-v9 帧 05：浅底，返回、「课程内容」、「加载中」、松鼠、转圈、加载条。
+    /// 讲解页：奖励胶囊随内容滚动；内容滑到固定页头下面时，隐藏奖励胶囊，页头改成 Bridge 帧 07 的白色渐变。
+    private var explainShell: some View {
+        // 路径 7「滑到底」：滚动到最大偏移，或内容不超出、底部已经可见，才算滑到底。
+        let scrolled = explainAtBottom
+        return GeometryReader { outer in
+            ZStack(alignment: .top) {
+                VStack(spacing: 0) {
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            Color.clear.frame(height: explainTopBarHeight)
+                            VStack(spacing: 0) {
+                                statsCapsule
+                                    .padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
+                                stepExplain
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(minHeight: max(0, outer.size.height - explainTopBarHeight - explainBottomBarHeight), alignment: .top)
+                            .background(contentBg.clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 22 * scale, bottomLeading: 0, bottomTrailing: 0, topTrailing: 22 * scale))))
+                        }
+                    }
+                    .onScrollGeometryChange(for: Bool.self) { geo in
+                        let offset = geo.contentOffset.y + geo.contentInsets.top
+                        let maxOffset = geo.contentSize.height - geo.containerSize.height + geo.contentInsets.bottom
+                        return maxOffset <= 1 || maxOffset - offset <= 140 * scale
+                    } action: { _, atBottom in
+                        explainAtBottom = atBottom
+                        if !atBottom { explainAskDismissed = false }
+                    }
+                    .onAppear { explainAskDismissed = false }
+                    if !explainAskShown {
+                    bottomBar
+                        .background(contentBg)
+                        .background(GeometryReader { g in Color.clear.onAppear { explainBottomBarHeight = g.size.height }.onChange(of: g.size.height) { _, h in explainBottomBarHeight = h } })
+                }
+                    }
+                if scrolled {
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color.white.opacity(0.92), location: 0),
+                            .init(color: Color.white.opacity(0.86), location: 0.6),
+                            .init(color: Color.white.opacity(0.55), location: 0.82),
+                            .init(color: Color.white.opacity(0), location: 1),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 118 * scale)
+                    .frame(maxWidth: .infinity)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+                }
+                topBar(scrolledUnder: scrolled)
+                    .background(GeometryReader { g in Color.clear.onAppear { explainTopBarHeight = g.size.height }.onChange(of: g.size.height) { _, h in explainTopBarHeight = h } })
+            }
+        }
+    }
+
+    /// 路径 14 课程加载页：新稿未画，沿用新稿已确定的界面。顶部主题色，左上关闭，顶边圆角白色内容区；加载内容保留「加载中」、松鼠、转圈、加载条。不放「步骤 N」、奖励胶囊和进度条。
     private var loadingScreen: some View {
         VStack(spacing: 0) {
             HStack {
-                CircleIconButton(action: onClose) { CircleIconMark(kind: .Back) }
+                CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
                 Spacer()
             }
             .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
-            Spacer().frame(height: 72 * scale)
-            Text("课程内容").font(.system(size: 16 * scale, weight: .medium)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
-            Text("加载中").font(.system(size: 28 * scale, weight: .bold)).kerning(1 * scale).foregroundStyle(ink).padding(.top, 6 * scale)
-            CourseAssetImage(name: "squirrel-body-transparent").frame(width: 140 * scale, height: 140 * scale).padding(.top, 28 * scale)
-            LoadingSpinner(color: theme, size: 36 * scale, lineWidth: 3 * scale).padding(.top, 28 * scale)
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 4 * scale).fill(Color(red: 228/255, green: 232/255, blue: 245/255))
-                RoundedRectangle(cornerRadius: 3 * scale)
-                    .fill(LinearGradient(colors: [Color(red: 139/255, green: 92/255, blue: 246/255), theme], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: 220 * 0.72 * scale)
+            VStack(spacing: 0) {
+                Spacer().frame(height: 72 * scale)
+                Text("加载中").font(.system(size: 28 * scale, weight: .bold)).kerning(1 * scale).foregroundStyle(ink)
+                CourseAssetImage(name: "squirrel-body-transparent").frame(width: 140 * scale, height: 140 * scale).padding(.top, 28 * scale)
+                LoadingSpinner(color: theme, size: 36 * scale, lineWidth: 3 * scale).padding(.top, 28 * scale)
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 4 * scale).fill(Color(red: 228/255, green: 232/255, blue: 245/255))
+                    RoundedRectangle(cornerRadius: 3 * scale)
+                        .fill(LinearGradient(colors: [Color(red: 139/255, green: 92/255, blue: 246/255), theme], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: 220 * 0.72 * scale)
+                }
+                .frame(width: 220 * scale, height: 8 * scale)
+                .padding(.top, 12 * scale)
+                Spacer()
             }
-            .frame(width: 220 * scale, height: 8 * scale)
-            .padding(.top, 12 * scale)
-            Spacer()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(contentBg.clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 22 * scale, bottomLeading: 0, bottomTrailing: 0, topTrailing: 22 * scale))))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(contentBg.ignoresSafeArea())
+        .background(themeColor.ignoresSafeArea())
     }
 
-    private var topBar: some View {
+    private func openCourseShare() {
+        ShareFlowCenter.shared.openPackShare(SharePackRequest(title: state.courseTitle, sheets: "", packId: packId))
+    }
+
+    private func topBar(scrolledUnder: Bool = false) -> some View {
         HStack {
             CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
             Spacer()
             HStack(spacing: 6 * scale) {
                 CourseStrokeIcon(paths: [CourseFramePaths.stack], color: Color(red: 91/255, green: 97/255, blue: 133/255), size: 14 * scale, strokeUnits: 14)
-                Text("第 \(CourseLogic.displayStep(state)) 步").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                Text("步骤 \(CourseLogic.displayStep(state))").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                 Image(systemName: "chevron.down").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
             }
             .padding(.horizontal, 14 * scale).padding(.vertical, 8 * scale)
-            .background(Capsule().fill(Color.white))
-            .overlay(Capsule().stroke(lineColor, lineWidth: 1 * scale))
-            .onTapGesture { /* 步骤下拉点按结果未定义 */ }
+            .background(Capsule().fill(scrolledUnder ? Color(red: 241/255, green: 242/255, blue: 245/255) : Color.white))
+            .overlay(Capsule().stroke(scrolledUnder ? Color.clear : lineColor, lineWidth: 1 * scale))
+            .onTapGesture { state.showStepPicker = true }
             Spacer()
-            CircleIconButton(action: {}) { CircleIconMark(kind: .Share) }
+            CircleIconButton(action: openCourseShare) { CircleIconMark(kind: .Share) }
         }
         .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
     }
@@ -211,7 +743,7 @@ struct CourseFlowView: View {
             Spacer()
             HStack(spacing: 6 * scale) {
                 CourseStrokeIcon(paths: [CourseFramePaths.stack], color: ink2, size: 14 * scale, strokeUnits: 14)
-                Text("第 \(CourseLogic.displayStep(state)) 步").font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(dark)
+                Text("步骤 \(CourseLogic.displayStep(state))").font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(dark)
                 Image(systemName: "chevron.down").font(.system(size: 11 * scale, weight: .semibold)).foregroundStyle(ink2)
             }
             .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
@@ -219,7 +751,7 @@ struct CourseFlowView: View {
             .overlay(Capsule().stroke(lineColor, lineWidth: 1 * scale))
             .onTapGesture { /* 步骤下拉点按结果未定义 */ }
             Spacer()
-            CircleIconButton(action: {}) { CircleIconMark(kind: .Share) }
+            CircleIconButton(action: openCourseShare) { CircleIconMark(kind: .Share) }
         }
         .padding(.horizontal, 12 * scale).padding(.vertical, 4 * scale)
     }
@@ -227,68 +759,183 @@ struct CourseFlowView: View {
     private var lineColor: Color { Color(red: 228/255, green: 232/255, blue: 245/255) }
 
     private var statsCapsule: some View {
-        HStack(spacing: 4 * scale) {
-            CourseAssetImage(name: "key").frame(width: 18 * scale, height: 18 * scale)
-            Text("\(state.keys)").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
-            Spacer().frame(width: 8 * scale)
-            CourseAssetImage(name: "red-heart").frame(width: 18 * scale, height: 18 * scale)
-            Text("\(state.hearts)").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
-            Spacer()
-            CourseAssetImage(name: "xp-badge").frame(width: 20 * scale, height: 20 * scale)
-            Text(CourseLogic.xpLabel(state.xp)).font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
+        let frac = CourseLogic.progressFraction(state)
+        return HStack(spacing: 10 * scale) {
+            HStack(spacing: 4 * scale) {
+                CourseAssetImage(name: "key").frame(width: 18 * scale, height: 18 * scale)
+                Text("\(state.keys)").font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(ink)
+            }
+            HStack(spacing: 4 * scale) {
+                CourseAssetImage(name: "red-heart").frame(width: 18 * scale, height: 18 * scale)
+                Text("\(state.hearts)").font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(ink)
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color(red: 228/255, green: 232/255, blue: 245/255))
+                    Capsule().fill(Color(red: 108/255, green: 92/255, blue: 231/255)).frame(width: max(0, geo.size.width * frac))
+                }
+            }
+            .frame(height: 6 * scale)
+            Text(CourseLogic.xpLabel(state.xp))
+                .font(.system(size: 13 * scale, weight: .semibold))
+                .foregroundStyle(state.xp > 0 ? Color(red: 5/255, green: 150/255, blue: 105/255) : muted)
         }
-        .padding(.horizontal, 14 * scale).padding(.vertical, 8 * scale)
-        .background(Capsule().fill(Color.white))
+        .padding(.horizontal, 12 * scale)
+        .padding(.vertical, 10 * scale)
+        .background(RoundedRectangle(cornerRadius: 18 * scale).fill(Color.white).overlay(RoundedRectangle(cornerRadius: 18 * scale).stroke(cardLine)))
     }
 
+
+
     private var stepExplain: some View {
-        ScrollView {
             VStack(alignment: .leading, spacing: 12 * scale) {
-                Text(CourseLogic.stageLead(state)).font(.system(size: 14 * scale)).foregroundStyle(ink)
-                if !CourseLogic.stageItemsFor(state).isEmpty {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 6 * scale) {
-                        CourseStrokeIcon(paths: [CourseFramePaths.doc], color: theme, size: 14 * scale, strokeUnits: 14)
-                        Text(CourseLogic.stageListTitleFor(state)).font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(theme)
+                if let blocks = state.blocksByStep[state.stepIndex], !blocks.isEmpty {
+                    ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                        explainBlockView(block)
                     }
-                    .padding(.bottom, 10 * scale)
-                    ForEach(Array(CourseLogic.stageItemsFor(state).enumerated()), id: \.element.index) { i, item in
-                        let last = i == CourseLogic.stageItemsFor(state).count - 1
-                        HStack(alignment: .top, spacing: 10 * scale) {
-                            VStack(spacing: 0) {
-                                Text("\(item.index)").font(.system(size: 12 * scale, weight: .bold)).foregroundStyle(.white)
-                                    .frame(width: 24 * scale, height: 24 * scale)
-                                    .background(Circle().fill(theme))
-                                if !last {
-                                    Rectangle().fill(Color(red: 217/255, green: 212/255, blue: 247/255)).frame(width: 2 * scale).frame(maxHeight: .infinity)
+                } else {
+                    Text(CourseLogic.stageLead(state)).font(.system(size: 14 * scale)).foregroundStyle(ink)
+                    if !CourseLogic.stageItemsFor(state).isEmpty {
+                        VStack(alignment: .leading, spacing: 0) {
+                            HStack(spacing: 6 * scale) {
+                                CourseStrokeIcon(paths: [CourseFramePaths.doc], color: theme, size: 14 * scale, strokeUnits: 14)
+                                Text(CourseLogic.stageListTitleFor(state)).font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(theme)
+                            }
+                            .padding(.bottom, 10 * scale)
+                            ForEach(Array(CourseLogic.stageItemsFor(state).enumerated()), id: \.element.index) { i, item in
+                                let last = i == CourseLogic.stageItemsFor(state).count - 1
+                                HStack(alignment: .top, spacing: 10 * scale) {
+                                    VStack(spacing: 0) {
+                                        Text("\(item.index)").font(.system(size: 12 * scale, weight: .bold)).foregroundStyle(.white)
+                                            .frame(width: 24 * scale, height: 24 * scale)
+                                            .background(Circle().fill(theme))
+                                        if !last {
+                                            Rectangle().fill(Color(red: 217/255, green: 212/255, blue: 247/255)).frame(width: 2 * scale).frame(maxHeight: .infinity)
+                                        }
+                                    }
+                                    .frame(width: 24 * scale)
+                                    VStack(alignment: .leading, spacing: 4 * scale) {
+                                        Text(item.title).font(.system(size: 14 * scale, weight: .bold)).underline().foregroundStyle(ink)
+                                        Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                                    }
+                                    .padding(.top, 1)
+                                    .padding(.bottom, last ? 0 : 14 * scale)
+                                    Spacer(minLength: 0)
                                 }
+                                .fixedSize(horizontal: false, vertical: true)
                             }
-                            .frame(width: 24 * scale)
-                            VStack(alignment: .leading, spacing: 4 * scale) {
-                                Text(item.title).font(.system(size: 14 * scale, weight: .bold)).underline().foregroundStyle(ink)
-                                Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
-                            }
-                            .padding(.top, 1)
-                            .padding(.bottom, last ? 0 : 14 * scale)
-                            Spacer(minLength: 0)
                         }
-                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(EdgeInsets(top: 14 * scale, leading: 14 * scale, bottom: 16 * scale, trailing: 14 * scale))
+                        .background(RoundedRectangle(cornerRadius: 16 * scale).fill(lavender))
                     }
-                }
-                .padding(EdgeInsets(top: 14 * scale, leading: 14 * scale, bottom: 16 * scale, trailing: 14 * scale))
-                .background(RoundedRectangle(cornerRadius: 16 * scale).fill(lavender))
-                }
-                if !CourseLogic.stageClosingFor(state).isEmpty {
-                Text(CourseLogic.stageClosingFor(state)).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                    if !CourseLogic.stageClosingFor(state).isEmpty {
+                        Text(CourseLogic.stageClosingFor(state)).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                    }
                 }
                 HStack(spacing: 8 * scale) {
-                    conversationChip("讲解") {}
-                    conversationChip("提问") { state = CourseLogic.openAskInput(state) }
-                    conversationChip("更多细节") {}
+                    conversationChip("讲得简单一点") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
+                    conversationChip("提个问题") { state = CourseLogic.openAskInput(state) }
+                    conversationChip("更多细节") { state = CourseLogic.applyStepFollowup(state, moreDetails: true) }
+                }
+                if explainAskShown {
+                    HStack(spacing: 8 * scale) {
+                        TextField("提个问题…", text: Binding(get: { state.askDraft }, set: { state.askDraft = $0 }))
+                            .font(.system(size: 14 * scale)).foregroundStyle(ink)
+                            .focused($askFocused)
+                            .submitLabel(.send)
+                            .padding(.horizontal, 20 * scale).padding(.vertical, 14 * scale)
+                            .background(Capsule().fill(Color.white))
+                            .overlay(Capsule().stroke(lineColor, lineWidth: 1.5 * scale))
+                            .onSubmit { Task { await sendExplainAsk() } }
+                        CircleIconButton(diameter: 46, iconSize: 22, action: {
+                            askFocused = false
+                            explainAskDismissed = true
+                            state.askDraft = ""
+                        }) { CircleIconMark(kind: .Close) }
+                    }
+                    .onAppear { askFocused = true }
                 }
             }
             .padding(.horizontal, 16 * scale)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func explainBlockView(_ block: CourseRemote.ExplainBlockPayload) -> some View {
+        switch block.type {
+        case "knowledge_point":
+            knowledgePointText(block)
+        case "case":
+            VStack(alignment: .leading, spacing: 8 * scale) {
+                Text(block.title.isEmpty ? "案例" : block.title)
+                    .font(.system(size: 13 * scale, weight: .semibold))
+                    .foregroundStyle(themeColor)
+                if !block.text.isEmpty {
+                    Text(block.text).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                }
+                ForEach(Array(block.items.enumerated()), id: \.offset) { _, item in
+                    Text(item.title).font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
+                    if !item.body.isEmpty {
+                        Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(muted)
+                    }
+                }
+            }
+            .padding(14 * scale)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 14 * scale).fill(Color(red: 245/255, green: 247/255, blue: 251/255)))
+        case "process":
+            VStack(alignment: .leading, spacing: 10 * scale) {
+                if !block.title.isEmpty {
+                    Text(block.title).font(.system(size: 15 * scale, weight: .semibold)).foregroundStyle(ink)
+                }
+                if !block.text.isEmpty {
+                    Text(block.text).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                }
+                ForEach(Array(block.items.enumerated()), id: \.offset) { idx, item in
+                    HStack(alignment: .top, spacing: 10 * scale) {
+                        Text("\(idx + 1)")
+                            .font(.system(size: 12 * scale, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 24 * scale, height: 24 * scale)
+                            .background(Circle().fill(themeColor))
+                        VStack(alignment: .leading, spacing: 2 * scale) {
+                            Text(item.title.isEmpty ? item.body : item.title)
+                                .font(.system(size: 14 * scale, weight: .semibold))
+                                .foregroundStyle(ink)
+                            if !item.title.isEmpty && !item.body.isEmpty {
+                                Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(muted)
+                            }
+                        }
+                    }
+                }
+            }
+        default:
+            if !block.text.isEmpty {
+                Text(block.text).font(.system(size: 15 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+            } else if !block.title.isEmpty {
+                Text(block.title).font(.system(size: 15 * scale)).foregroundStyle(ink)
+            }
+            ForEach(Array(block.items.enumerated()), id: \.offset) { _, item in
+                VStack(alignment: .leading, spacing: 4 * scale) {
+                    Text(item.title).font(.system(size: 15 * scale, weight: .semibold)).underline().foregroundStyle(ink)
+                    if !item.body.isEmpty {
+                        Text(item.body).font(.system(size: 14 * scale)).foregroundStyle(muted)
+                    }
+                }
+            }
         }
+    }
+
+    private func knowledgePointText(_ block: CourseRemote.ExplainBlockPayload) -> some View {
+        let text = block.text.isEmpty ? block.title : block.text
+        var attributed = AttributedString(text)
+        for frag in block.underlines where !frag.isEmpty {
+            if let range = attributed.range(of: frag) {
+                attributed[range].underlineStyle = .single
+                attributed[range].font = .system(size: 15 * scale, weight: .semibold)
+            }
+        }
+        return Text(attributed).font(.system(size: 15 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
     }
 
     private func conversationChip(_ label: String, action: @escaping () -> Void) -> some View {
@@ -296,9 +943,9 @@ struct CourseFlowView: View {
             HStack(spacing: 5 * scale) {
                 if label == "更多细节" {
                     CourseStrokeIcon(paths: [CourseFramePaths.lines], color: Color(red: 91/255, green: 97/255, blue: 133/255), size: 14 * scale, strokeUnits: 14)
-                } else if label == "讲解" {
+                } else if label == "讲解" || label == "讲得简单一点" {
                     CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: Color(red: 32/255, green: 36/255, blue: 74/255), size: 14 * scale, strokeUnits: 14)
-                } else if label == "提问" {
+                } else if label == "提问" || label == "提个问题" {
                     CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: Color(red: 91/255, green: 97/255, blue: 133/255), size: 14 * scale, strokeUnits: 14)
                 }
                 Text(label).font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
@@ -334,7 +981,9 @@ struct CourseFlowView: View {
     private var conversation: some View {
         let input = state.screen == .askInput
         return VStack(spacing: 0) {
-            lightTopBar
+            topBar()
+            VStack(spacing: 0) {
+            statsCapsule.padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12 * scale) {
                     Text(CourseLogic.conversationIntro).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
@@ -369,9 +1018,9 @@ struct CourseFlowView: View {
                         .padding(.top, 6 * scale)
                     }
                     HStack(spacing: 8 * scale) {
-                        conversationChip("讲解") {}
-                        conversationChip("提问") { state = CourseLogic.openAskInput(state) }
-                        conversationChip("更多细节") {}
+                        conversationChip("讲得简单一点") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
+                        conversationChip("提个问题") { state = CourseLogic.openAskInput(state) }
+                        conversationChip("更多细节") { state = CourseLogic.applyStepFollowup(state, moreDetails: true) }
                     }
                 }
                 .padding(.horizontal, 16 * scale).padding(.top, 10 * scale).padding(.bottom, 12 * scale)
@@ -399,10 +1048,31 @@ struct CourseFlowView: View {
                 bottomBar
             }
         }
+            .background(contentBg.clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 22 * scale, bottomLeading: 0, bottomTrailing: 0, topTrailing: 22 * scale))))
+            }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(contentBg.ignoresSafeArea())
+        .background(themeColor.ignoresSafeArea())
     }
 
+
+    @MainActor
+    private func sendExplainAsk() async {
+        let q = state.askDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return }
+        askFocused = false
+        if accessToken.isEmpty || packId.isEmpty || state.courseId.isEmpty {
+            var n = CourseLogic.bindAskReply(state, user: q, lead: "", bullets: [])
+            n.askReplied = false
+            state = n
+            return
+        }
+        let result = await CourseRemote.ask(accessToken: accessToken, packId: packId, courseId: state.courseId, stepIndex: state.stepIndex, question: q)
+        if result.0 {
+            state = CourseLogic.bindAskReply(state, user: q, lead: result.1, bullets: result.2)
+        } else {
+            state = CourseLogic.bindAskReply(state, user: q, lead: "暂时没法回答，请稍后再试。", bullets: [])
+        }
+    }
 
     @MainActor
     private func sendAsk() async {
@@ -427,18 +1097,15 @@ struct CourseFlowView: View {
         let explained = state.screen == .quizExplained
         return ScrollView {
             VStack(alignment: .leading, spacing: 12 * scale) {
-                if mock.hard {
-                    Text("⚠ \(CourseLogic.hardLabel)").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(Color(red: 138/255, green: 90/255, blue: 0))
-                        .padding(.horizontal, 8 * scale).padding(.vertical, 4 * scale)
-                        .background(RoundedRectangle(cornerRadius: 8 * scale).fill(Color(red: 245/255, green: 230/255, blue: 200/255)))
-                }
                 Text(mock.question).font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10 * scale) {
-                    ForEach(mock.choices, id: \.id) { choice in
+                LazyVGrid(columns: [GridItem(.flexible())], spacing: 10 * scale) {
+                    ForEach(mock.choices.filter { !state.eliminatedOptionIds.contains($0.id) }, id: \.id) { choice in
                         let wrong = state.wrongChoiceIds.contains(choice.id)
                         let correctHighlight = choice.correct && [.quizCorrectReward, .quizExplained, .showAnswer, .explainWhy].contains(state.screen)
                         Button {
-                            if [.quiz, .hint, .quizWrong, .showAnswer, .explainWhy].contains(state.screen) { state = CourseLogic.selectChoice(state, id: choice.id) }
+                            if [.quiz, .hint, .quizWrong].contains(state.screen) && !wrong {
+                                Task { await answerChoice(choice.id) }
+                            }
                         } label: {
                             Text(choice.text).font(.system(size: 14 * scale, weight: .medium)).foregroundStyle(wrong ? wrongText : (correctHighlight ? correctText : ink))
                                 .multilineTextAlignment(.center)
@@ -462,8 +1129,8 @@ struct CourseFlowView: View {
                 }
                 if CourseLogic.showsQuizTools(state.screen) {
                     HStack(spacing: 8 * scale) {
-                        quizTool("提示", "key", active: state.screen == .hint, muted: state.screen == .quizWrong) { if state.screen != .quizWrong { state = CourseLogic.openHint(state) } }
-                        quizTool("显示答案", "answer", active: state.screen == .showAnswer) { state = CourseLogic.openShowAnswer(state) }
+                        quizTool("提示", "key", active: state.screen == .hint, muted: state.screen == .quizWrong) { if state.screen != .quizWrong { Task { await requestHint() } } }
+                        quizTool("显示答案", "answer", active: state.screen == .showAnswer) { Task { await requestShowAnswer() } }
                         quizTool("讲解", "explain", active: state.screen == .explainWhy) { state = CourseLogic.openExplainWhy(state) }
                     }
                 }
@@ -488,20 +1155,25 @@ struct CourseFlowView: View {
 
     private var bottomBar: some View {
         HStack(spacing: 0) {
-            if CourseLogic.showsUndo(state.screen) {
-                CircleIconButton(diameter: 36, iconSize: 18, action: { state = CourseLogic.undo(state) }) { BoldArcArrow(left: true) }
+            if CourseLogic.canPageBack(state) {
+                CircleIconButton(diameter: 36, iconSize: 18, action: { state = CourseLogic.pageBack(state) }) { BoldArcArrow(left: true) }
             } else { Color.clear.frame(width: 36 * scale, height: 36 * scale) }
             if CourseLogic.showsContinue(state.screen) {
                 Spacer().frame(width: 12 * scale)
-                ActionButton(type: .Primary, label: "继续", scale: scale, widthPx: nil, action: {
+                ActionButton(type: .Primary, label: state.screen == .stepExplain ? "我明白了" : "继续", scale: scale, widthPx: nil, action: {
                     switch state.screen {
-                    case .stepExplain: state = CourseLogic.continueFromExplain(state)
+                    case .stepExplain:
+                        let next = CourseLogic.continueFromExplain(state)
+                        state = next
+                        Task { await saveLearnedProgress(next) }
                     case .quizExplained: state = CourseLogic.continueAfterQuestion(state)
                     default: break // 帧 11「继续」的点按结果未定义
                     }
                 })
                 Spacer().frame(width: 12 * scale)
-                if state.screen == .stepExplain {
+                if CourseLogic.canPageForward(state) {
+                    CircleIconButton(diameter: 36, iconSize: 18, action: { state = CourseLogic.pageForward(state) }) { BoldArcArrow(left: false) }
+                } else if state.screen == .stepExplain {
                     CircleIconButton(diameter: 36, iconSize: 20, action: { state = CourseLogic.openAskInput(state) }) {
                         CourseFilledIcon(path: CourseFramePaths.bubbleDots, color: Color(red: 32/255, green: 36/255, blue: 74/255))
                     }
@@ -512,8 +1184,8 @@ struct CourseFlowView: View {
                 }
             } else {
                 Spacer()
-                if CourseLogic.showsRedo(state.screen) {
-                    CircleIconButton(diameter: 36, iconSize: 18, action: { /* 重做点按结果未定义 */ }) { BoldArcArrow(left: false) }
+                if CourseLogic.canPageForward(state) {
+                    CircleIconButton(diameter: 36, iconSize: 18, action: { state = CourseLogic.pageForward(state) }) { BoldArcArrow(left: false) }
                 } else { Color.clear.frame(width: 36 * scale, height: 36 * scale) }
             }
         }
