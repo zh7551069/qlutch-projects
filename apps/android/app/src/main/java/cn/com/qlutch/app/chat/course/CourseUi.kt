@@ -1,4 +1,7 @@
 package cn.com.qlutch.app.chat.course
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
 
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
@@ -105,7 +108,7 @@ internal fun CourseFlow(
         when (state.screen) {
             CourseLogic.Screen.OutlineGenerating, CourseLogic.Screen.OutlineDone ->
                 OutlineScreen(state, scale, onClose) { onChange(CourseLogic.startCourse(state)) }
-            else -> LessonScreen(state, scale, onClose) { onChange(it) }
+            else -> LessonScreen(state, scale, onClose, { onChange(it) }, accessToken, packId)
         }
     }
 }
@@ -154,7 +157,7 @@ private fun OutlineScreen(state: CourseLogic.State, scale: Float, onClose: () ->
 }
 
 @Composable
-private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> Unit, onChange: (CourseLogic.State) -> Unit) {
+private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> Unit, onChange: (CourseLogic.State) -> Unit, accessToken: String, packId: String) {
     val d = { px: Float -> designDp(px, scale) }
     val context = LocalContext.current
     fun assetBmp(path: String) = runCatching { context.assets.open(path).use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
@@ -172,7 +175,7 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
     }
     Box(Modifier.fillMaxSize()) {
         if (CourseLogic.isConversation(state.screen)) {
-            ConversationScreen(state, scale, onClose, onChange)
+            ConversationScreen(state, scale, onClose, onChange, accessToken, packId)
         } else {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 CourseTopBar(CourseLogic.displayStep(state), scale, onClose)
@@ -181,7 +184,7 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
                         CourseStatsCapsule(state.keys, state.hearts, state.xp, xpBmp, keyBmp, heartBmp, scale, Modifier.padding(horizontal = d(16f), vertical = d(12f)))
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             when (state.screen) {
-                                CourseLogic.Screen.StepExplain -> StepExplainBody(state, scale)
+                                CourseLogic.Screen.StepExplain -> StepExplainBody(state, scale, onChange)
                                 else -> QuizBody(state, scale, hintBmp, answerBmp, explainBmp, onChange)
                             }
                         }
@@ -294,7 +297,7 @@ internal fun CourseStatsCapsule(keys: Int, hearts: Int, xp: Int, xpBmp: androidx
 }
 
 @Composable
-private fun StepExplainBody(state: CourseLogic.State, scale: Float) {
+private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (CourseLogic.State) -> Unit) {
     val d = { px: Float -> designDp(px, scale) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = d(16f)), verticalArrangement = Arrangement.spacedBy(d(12f))) {
         Text(CourseLogic.stageLead(state), color = Ink, fontSize = (14f * scale).sp)
@@ -323,7 +326,9 @@ private fun StepExplainBody(state: CourseLogic.State, scale: Float) {
         }
         Text(CourseLogic.stageClosingFor(state), color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
         Row(horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-            listOf("讲解", "提问", "更多细节").forEach { label -> ConversationChip(label, scale) }
+            ConversationChip("讲解", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = false)) }
+            ConversationChip("提问", scale) { onChange(CourseLogic.openAskInput(state)) }
+            ConversationChip("更多细节", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = true)) }
         }
         Spacer(Modifier.height(d(24f)))
     }
@@ -371,7 +376,7 @@ private fun AiExplainBlock(text: String, scale: Float) {
 
 /** deliver-v9 帧 11 / 12：浅色顶栏下的追问会话。 */
 @Composable
-private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: () -> Unit, onChange: (CourseLogic.State) -> Unit) {
+private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: () -> Unit, onChange: (CourseLogic.State) -> Unit, accessToken: String, packId: String) {
     val d = { px: Float -> designDp(px, scale) }
     val input = state.screen == CourseLogic.Screen.AskInput
     val focus = remember { FocusRequester() }
@@ -381,7 +386,7 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
             Text(CourseLogic.conversationIntro, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Text(
-                    CourseLogic.conversationUser, color = Ink, fontSize = (14f * scale).sp, fontWeight = FontWeight.Medium,
+                    if (state.askUser.isBlank()) CourseLogic.conversationUser else state.askUser, color = Ink, fontSize = (14f * scale).sp, fontWeight = FontWeight.Medium,
                     modifier = Modifier.widthIn(max = d(280f)).clip(RoundedCornerShape(topStart = d(16f), topEnd = d(16f), bottomEnd = d(4f), bottomStart = d(16f))).background(Color(0xFFEFEBFF)).padding(horizontal = d(14f), vertical = d(10f)),
                 )
             }
@@ -393,9 +398,10 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
                     CourseCopyIcon(scale)
                 }
                 Spacer(Modifier.height(d(8f)))
-                Text(CourseLogic.conversationReplyLead, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
+                Text(if (state.askLead.isBlank()) CourseLogic.conversationReplyLead else state.askLead, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
                 Spacer(Modifier.height(d(14f)))
-                CourseLogic.conversationBullets.forEach { (lead, rest) ->
+                val bullets = if (state.askBullets.isEmpty()) CourseLogic.conversationBullets else state.askBullets
+                bullets.forEach { (lead, rest) ->
                     Row(Modifier.padding(start = d(6f))) {
                         Text("•  ", color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
                         Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(lead) }; append(rest) }, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
@@ -403,11 +409,30 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-                ConversationChip("讲解", scale)
+                ConversationChip("讲解", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = false)) }
                 ConversationChip("提问", scale) { onChange(CourseLogic.openAskInput(state)) }
-                ConversationChip("更多细节", scale)
+                ConversationChip("更多细节", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = true)) }
             }
             Spacer(Modifier.height(d(12f)))
+        }
+        val scope = rememberCoroutineScope()
+        fun sendAsk() {
+            val q = state.askDraft.trim()
+            if (q.isEmpty()) return
+            if (accessToken.isBlank() || packId.isBlank() || state.courseId.isBlank()) {
+                onChange(CourseLogic.bindAskReply(state, q, CourseLogic.conversationReplyLead, CourseLogic.conversationBullets))
+                return
+            }
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    CourseRemote.ask(accessToken, packId, state.courseId, state.stepIndex, q)
+                }
+                if (result.ok) {
+                    onChange(CourseLogic.bindAskReply(state, q, result.lead, result.bullets))
+                } else {
+                    onChange(CourseLogic.bindAskReply(state, q, "暂时没法回答，请稍后再试。", emptyList()))
+                }
+            }
         }
         if (input) {
             LaunchedEffect(Unit) { focus.requestFocus() }
@@ -425,7 +450,7 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
                         },
                     )
                 }
-                CircleIconButton(onClick = { onChange(CourseLogic.closeAskInput(state)) }, scale = scale, diameter = 36f, iconSize = 16f) { CircleIconMark(CircleIconKind.Close, tint = Muted) }
+                CircleIconButton(onClick = { if (state.askDraft.isBlank()) onChange(CourseLogic.closeAskInput(state)) else sendAsk() }, scale = scale, diameter = 36f, iconSize = 16f) { CircleIconMark(CircleIconKind.Close, tint = Muted) }
             }
         } else {
             CourseBottomBar(state, scale, onChange)

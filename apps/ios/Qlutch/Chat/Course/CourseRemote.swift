@@ -10,27 +10,46 @@ enum CourseRemote {
         var message: String = ""
     }
 
-    struct CourseContentPayload {
+    struct CourseContentPayload: Equatable {
         var courseTitle: String
         var steps: [CourseStepPayload]
     }
 
-    struct CourseStepPayload {
+    struct CourseListItemPayload: Equatable {
+        var index: Int
+        var title: String
+        var body: String
+    }
+
+    struct CourseChoicePayload: Equatable {
+        var id: String
+        var text: String
+        var correct: Bool
+    }
+
+    struct CourseFollowBulletPayload: Equatable {
+        var lead: String
+        var text: String
+    }
+
+    struct CourseStepPayload: Equatable {
         var index: Int
         var title: String
         var explainLead: String
         var listTitle: String
-        var items: [(Int, String, String)]
+        var items: [CourseListItemPayload]
         var closing: String
         var questions: [CourseQuestionPayload]
         var explainMoreLead: String
+        var explainMoreBullets: [CourseFollowBulletPayload]
         var moreDetailsLead: String
+        var moreDetailsBullets: [CourseFollowBulletPayload]
     }
 
-    struct CourseQuestionPayload {
+    struct CourseQuestionPayload: Equatable {
         var id: String
         var question: String
-        var choices: [(String, String, Bool)]
+        var choices: [CourseChoicePayload]
         var explanation: String
         var hintMode: String
         var hintRemoveOptionId: String
@@ -67,7 +86,7 @@ enum CourseRemote {
         }
     }
 
-    static func ask(accessToken: String, packId: String, courseId: String, stepIndex: Int, question: String) async -> (Bool, String, [(String, String)]) {
+    static func ask(accessToken: String, packId: String, courseId: String, stepIndex: Int, question: String) async -> (Bool, String, [CourseFollowBulletPayload]) {
         guard let p = packId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
               let c = courseId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else {
             return (false, "", [])
@@ -85,10 +104,10 @@ enum CourseRemote {
                   let lead = root["lead"] as? String, !lead.isEmpty else {
                 return (false, "", [])
             }
-            var bullets: [(String, String)] = []
+            var bullets: [CourseFollowBulletPayload] = []
             if let arr = root["bullets"] as? [[String: Any]] {
                 for o in arr {
-                    bullets.append((o["lead"] as? String ?? "", o["text"] as? String ?? ""))
+                    bullets.append(CourseFollowBulletPayload(lead: o["lead"] as? String ?? "", text: o["text"] as? String ?? ""))
                 }
             }
             return (true, lead, bullets)
@@ -102,10 +121,14 @@ enum CourseRemote {
         var steps: [CourseStepPayload] = []
         for (i, s) in stepsArr.enumerated() {
             let explain = s["explain"] as? [String: Any] ?? [:]
-            var items: [(Int, String, String)] = []
+            var items: [CourseListItemPayload] = []
             if let arr = explain["items"] as? [[String: Any]] {
                 for (j, it) in arr.enumerated() {
-                    items.append((it["index"] as? Int ?? j + 1, it["title"] as? String ?? "", it["body"] as? String ?? ""))
+                    items.append(CourseListItemPayload(
+                        index: it["index"] as? Int ?? j + 1,
+                        title: it["title"] as? String ?? "",
+                        body: it["body"] as? String ?? ""
+                    ))
                 }
             }
             var qs: [CourseQuestionPayload] = []
@@ -113,16 +136,17 @@ enum CourseRemote {
                 for (j, q) in qarr.enumerated() {
                     let correctIds = q["correct_option_ids"] as? [String] ?? []
                     let correct = correctIds.first ?? ""
-                    var choices: [(String, String, Bool)] = []
+                    var choices: [CourseChoicePayload] = []
                     if let carr = q["choices"] as? [[String: Any]] {
                         for c in carr {
                             let id = c["option_id"] as? String ?? ""
-                            choices.append((id, c["text"] as? String ?? "", id == correct))
+                            choices.append(CourseChoicePayload(id: id, text: c["text"] as? String ?? "", correct: id == correct))
                         }
                     }
                     let hint = q["hint"] as? [String: Any] ?? [:]
+                    let stepIndex = s["index"] as? Int ?? i + 1
                     qs.append(CourseQuestionPayload(
-                        id: "s\(s["index"] as? Int ?? i + 1)-q\(j)",
+                        id: "s\(stepIndex)-q\(j)",
                         question: q["question"] as? String ?? "",
                         choices: choices,
                         explanation: q["explanation"] as? String ?? "",
@@ -135,6 +159,15 @@ enum CourseRemote {
             let follow = s["followups"] as? [String: Any] ?? [:]
             let em = follow["explain_more"] as? [String: Any] ?? [:]
             let md = follow["more_details"] as? [String: Any] ?? [:]
+            func bullets(_ o: [String: Any]) -> [CourseFollowBulletPayload] {
+                var out: [CourseFollowBulletPayload] = []
+                if let arr = o["bullets"] as? [[String: Any]] {
+                    for b in arr {
+                        out.append(CourseFollowBulletPayload(lead: b["lead"] as? String ?? "", text: b["text"] as? String ?? ""))
+                    }
+                }
+                return out
+            }
             steps.append(CourseStepPayload(
                 index: s["index"] as? Int ?? i + 1,
                 title: s["title"] as? String ?? "",
@@ -144,7 +177,9 @@ enum CourseRemote {
                 closing: explain["closing"] as? String ?? "",
                 questions: qs,
                 explainMoreLead: em["lead"] as? String ?? "",
-                moreDetailsLead: md["lead"] as? String ?? ""
+                explainMoreBullets: bullets(em),
+                moreDetailsLead: md["lead"] as? String ?? "",
+                moreDetailsBullets: bullets(md)
             ))
         }
         return CourseContentPayload(courseTitle: obj["course_title"] as? String ?? "", steps: steps)

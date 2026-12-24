@@ -261,7 +261,7 @@ struct PackPage: View {
                                 learnFlowAnimate { nodeBegin = false }
                                 beginPractice()
                             } else if learnMode == .tutor {
-                                let node = nodes.first(where: { $0.id == learnNodeId }) ?? nodes.first(where: { $0.isCurrent })
+                                let node = snap.nodes.first(where: { $0.id == learnNodeId }) ?? snap.nodes.first(where: { $0.isCurrent })
                                 guard let node else { showDevNotice(); return }
                                 learnFlowAnimate { nodeBegin = false }
                                 tutorNodeId = node.id

@@ -65,6 +65,7 @@ internal object CourseLogic {
         val questionIndex: Int = 0,
         val eliminatedOptionIds: Set<String> = emptySet(),
         val hintLetter: String = "",
+        val askUser: String = "",
         val askLead: String = "",
         val askBullets: List<Pair<String, String>> = emptyList(),
         val loadError: String = "",
@@ -191,6 +192,35 @@ internal object CourseLogic {
     fun bindLoadError(state: State, message: String): State =
         state.copy(loadError = message.ifBlank { "课程生成失败" }, screen = Screen.OutlineGenerating)
 
+
+
+    fun bindAskReply(state: State, user: String, lead: String, bullets: List<Pair<String, String>>): State =
+        state.copy(
+            askUser = user,
+            askLead = lead,
+            askBullets = bullets,
+            askDraft = "",
+            screen = Screen.AskFollowup,
+        )
+
+    fun applyStepFollowup(state: State, moreDetails: Boolean): State {
+        val step = currentStep(state) ?: return openAskFollowup(state)
+        return if (moreDetails) {
+            state.copy(
+                askUser = moreDetailPrompt,
+                askLead = step.moreDetailsLead.ifBlank { conversationReplyLead },
+                askBullets = step.moreDetailsBullets.ifEmpty { conversationBullets },
+                screen = Screen.AskFollowup,
+            )
+        } else {
+            state.copy(
+                askUser = "讲解",
+                askLead = step.explainMoreLead.ifBlank { conversationReplyLead },
+                askBullets = step.explainMoreBullets.ifEmpty { conversationBullets },
+                screen = Screen.AskFollowup,
+            )
+        }
+    }
 
     fun selectChoice(state: State, id: String): State {
         if (state.screen != Screen.Quiz && state.screen != Screen.Hint &&

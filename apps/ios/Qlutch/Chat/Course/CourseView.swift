@@ -81,7 +81,7 @@ struct CourseFlowView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 10 * scale) {
-                        ForEach(CourseLogic.outlineSteps, id: \.index) { step in
+                        ForEach(CourseLogic.outlineStepsFor(state), id: \.index) { step in
                             HStack {
                                 VStack(alignment: .leading, spacing: 4 * scale) {
                                     Text("第 \(step.index) 步").font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(theme)
@@ -96,7 +96,7 @@ struct CourseFlowView: View {
                         ActionButton(type: .Secondary, label: "重新生成", scale: scale, widthPx: nil, action: {})
                     }
                 }
-                ActionButton(type: .Primary, label: "开始课程 (\(CourseLogic.outlineSteps.count) 个步骤)", scale: scale, widthPx: nil, action: { state = CourseLogic.startCourse(state) })
+                ActionButton(type: .Primary, label: "开始课程 (\(CourseLogic.outlineStepsFor(state).count) 个步骤)", scale: scale, widthPx: nil, action: { state = CourseLogic.startCourse(state) })
             }
         }
         .padding(.horizontal, 16 * scale)
@@ -234,15 +234,15 @@ struct CourseFlowView: View {
     private var stepExplain: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12 * scale) {
-                Text("整个流程有 4 个真实阶段：").font(.system(size: 14 * scale)).foregroundStyle(ink)
+                Text(CourseLogic.stageLead(state)).font(.system(size: 14 * scale)).foregroundStyle(ink)
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 6 * scale) {
                         CourseStrokeIcon(paths: [CourseFramePaths.doc], color: theme, size: 14 * scale, strokeUnits: 14)
                         Text("Badcase 自动化修复四阶段").font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(theme)
                     }
                     .padding(.bottom, 10 * scale)
-                    ForEach(Array(CourseLogic.stageItems.enumerated()), id: \.element.index) { i, item in
-                        let last = i == CourseLogic.stageItems.count - 1
+                    ForEach(Array(CourseLogic.stageItemsFor(state).enumerated()), id: \.element.index) { i, item in
+                        let last = i == CourseLogic.stageItemsFor(state).count - 1
                         HStack(alignment: .top, spacing: 10 * scale) {
                             VStack(spacing: 0) {
                                 Text("\(item.index)").font(.system(size: 12 * scale, weight: .bold)).foregroundStyle(.white)
@@ -266,9 +266,11 @@ struct CourseFlowView: View {
                 }
                 .padding(EdgeInsets(top: 14 * scale, leading: 14 * scale, bottom: 16 * scale, trailing: 14 * scale))
                 .background(RoundedRectangle(cornerRadius: 16 * scale).fill(lavender))
-                Text(CourseLogic.stageClosing).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                Text(CourseLogic.stageClosingFor(state)).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
                 HStack(spacing: 8 * scale) {
-                    ForEach(["讲解", "提问", "更多细节"], id: \.self) { label in conversationChip(label) {} }
+                    conversationChip("讲解") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
+                    conversationChip("提问") { state = CourseLogic.openAskInput(state) }
+                    conversationChip("更多细节") { state = CourseLogic.applyStepFollowup(state, moreDetails: true) }
                 }
             }
             .padding(.horizontal, 16 * scale)
@@ -324,28 +326,38 @@ struct CourseFlowView: View {
                     Text(CourseLogic.conversationIntro).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
                     HStack {
                         Spacer(minLength: 40 * scale)
-                        Text(CourseLogic.conversationUser).font(.system(size: 14 * scale, weight: .medium)).foregroundStyle(ink)
+                        Text(state.askUser.isEmpty ? CourseLogic.conversationUser : state.askUser).font(.system(size: 14 * scale, weight: .medium)).foregroundStyle(ink)
                             .padding(.horizontal, 14 * scale).padding(.vertical, 10 * scale)
                             .background(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 16 * scale, bottomLeading: 16 * scale, bottomTrailing: 4 * scale, topTrailing: 16 * scale)).fill(Color(red: 239/255, green: 235/255, blue: 1)))
                     }
                     VStack(alignment: .leading, spacing: 8 * scale) {
                         aiWho(copy: true)
-                        Text(CourseLogic.conversationReplyLead).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                        Text(state.askLead.isEmpty ? CourseLogic.conversationReplyLead : state.askLead).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
                         VStack(alignment: .leading, spacing: 2 * scale) {
-                            ForEach(CourseLogic.conversationBullets, id: \.0) { bullet in
-                                HStack(alignment: .top, spacing: 6 * scale) {
-                                    Text("•").font(.system(size: 14 * scale)).foregroundStyle(ink)
-                                    (Text(bullet.0).fontWeight(.bold) + Text(bullet.1)).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                            if state.askBullets.isEmpty {
+                                ForEach(CourseLogic.conversationBullets, id: \.0) { bullet in
+                                    HStack(alignment: .top, spacing: 6 * scale) {
+                                        Text("•").font(.system(size: 14 * scale)).foregroundStyle(ink)
+                                        (Text(bullet.0).fontWeight(.bold) + Text(bullet.1)).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                                    }
+                                    .padding(.leading, 6 * scale)
                                 }
-                                .padding(.leading, 6 * scale)
+                            } else {
+                                ForEach(Array(state.askBullets.enumerated()), id: \.offset) { _, bullet in
+                                    HStack(alignment: .top, spacing: 6 * scale) {
+                                        Text("•").font(.system(size: 14 * scale)).foregroundStyle(ink)
+                                        (Text(bullet.lead).fontWeight(.bold) + Text(bullet.text)).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                                    }
+                                    .padding(.leading, 6 * scale)
+                                }
                             }
                         }
                         .padding(.top, 6 * scale)
                     }
                     HStack(spacing: 8 * scale) {
-                        conversationChip("讲解") {}
+                        conversationChip("讲解") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
                         conversationChip("提问") { state = CourseLogic.openAskInput(state) }
-                        conversationChip("更多细节") {}
+                        conversationChip("更多细节") { state = CourseLogic.applyStepFollowup(state, moreDetails: true) }
                     }
                 }
                 .padding(.horizontal, 16 * scale).padding(.top, 10 * scale).padding(.bottom, 12 * scale)
@@ -358,7 +370,14 @@ struct CourseFlowView: View {
                         .padding(.horizontal, 14 * scale).padding(.vertical, 10 * scale)
                         .background(Capsule().fill(Color.white))
                         .overlay(Capsule().stroke(lineColor, lineWidth: 1 * scale))
-                    CircleIconButton(diameter: 36, iconSize: 16, action: { state = CourseLogic.closeAskInput(state) }) { CircleIconMark(kind: .Close, tint: muted) }
+                        .onSubmit { Task { await sendAsk() } }
+                    CircleIconButton(diameter: 36, iconSize: 16, action: {
+                        if state.askDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            state = CourseLogic.closeAskInput(state)
+                        } else {
+                            Task { await sendAsk() }
+                        }
+                    }) { CircleIconMark(kind: .Close, tint: muted) }
                 }
                 .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
                 .onAppear { askFocused = true }
@@ -368,6 +387,23 @@ struct CourseFlowView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(contentBg.ignoresSafeArea())
+    }
+
+
+    @MainActor
+    private func sendAsk() async {
+        let q = state.askDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return }
+        if accessToken.isEmpty || packId.isEmpty || state.courseId.isEmpty {
+            state = CourseLogic.bindAskReply(state, user: q, lead: CourseLogic.conversationReplyLead, bullets: CourseLogic.conversationBullets.map { CourseRemote.CourseFollowBulletPayload(lead: $0.0, text: $0.1) })
+            return
+        }
+        let result = await CourseRemote.ask(accessToken: accessToken, packId: packId, courseId: state.courseId, stepIndex: state.stepIndex, question: q)
+        if result.0 {
+            state = CourseLogic.bindAskReply(state, user: q, lead: result.1, bullets: result.2)
+        } else {
+            state = CourseLogic.bindAskReply(state, user: q, lead: "暂时没法回答，请稍后再试。", bullets: [])
+        }
     }
 
     private var quizBody: some View {
