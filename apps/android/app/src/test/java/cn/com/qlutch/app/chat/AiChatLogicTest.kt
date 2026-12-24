@@ -11,7 +11,7 @@ class AiChatLogicTest {
     fun primaryLabels() {
         assertEquals("开始记忆", AiChatLogic.primaryLabel(AiChatLogic.LearningMode.Memory))
         assertEquals("生成笔记", AiChatLogic.primaryLabel(AiChatLogic.LearningMode.Notes))
-        assertNull(AiChatLogic.primaryLabel(AiChatLogic.LearningMode.StepByStep))
+        assertEquals("开始课程", AiChatLogic.primaryLabel(AiChatLogic.LearningMode.StepByStep))
     }
 
     @Test
@@ -40,6 +40,7 @@ class AiChatLogicTest {
         state = AiChatLogic.onMapReady(state)
         assertEquals(AiChatLogic.Phase.MapReady, state.phase)
         assertTrue(AiChatLogic.notesOrStepToast(AiChatLogic.LearningMode.Notes))
+        assertFalse(AiChatLogic.notesOrStepToast(AiChatLogic.LearningMode.StepByStep))
     }
 
     @Test

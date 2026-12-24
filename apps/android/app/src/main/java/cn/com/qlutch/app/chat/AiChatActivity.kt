@@ -1,5 +1,7 @@
 package cn.com.qlutch.app.chat
 
+import cn.com.qlutch.app.chat.course.CourseFlow
+
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -220,6 +222,10 @@ internal fun AiChatScreen(
     var generationShownAtMs by remember { mutableStateOf<Long?>(null) }
     var stopRequested by remember { mutableStateOf(false) }
     var stopping by remember { mutableStateOf(false) }
+    var showCourse by remember { mutableStateOf(false) }
+    var courseTitle by remember { mutableStateOf("") }
+    // 课程进度保存在聊天页：关闭课程只收起界面，再点「开始课程」从原进度继续；聊天页不显示进度。
+    var courseState by remember { mutableStateOf<cn.com.qlutch.app.chat.course.CourseLogic.State?>(null) }
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state.phase) {
         while (state.phase == AiChatLogic.Phase.GeneratingCards) {
@@ -589,7 +595,7 @@ internal fun AiChatScreen(
                             showCapsule(AiChatLogic.TOAST_CLOSED)
                         }
                         ModeCard(
-                            title = "逐步讲解",
+                            title = "分步课程",
                             subtitle = state.packName.ifBlank { null },
                             iconRes = R.drawable.ai_chat_mode_step,
                             selected = state.mode == AiChatLogic.LearningMode.StepByStep,
@@ -597,7 +603,6 @@ internal fun AiChatScreen(
                             enabled = interactive,
                         ) {
                             state = state.copy(mode = AiChatLogic.LearningMode.StepByStep)
-                            showCapsule(AiChatLogic.TOAST_CLOSED)
                         }
                         if (interactive) {
                             AiChatLogic.primaryLabel(state.mode)?.let { label ->
@@ -605,10 +610,17 @@ internal fun AiChatScreen(
                                     type = ActionButtonType.Primary,
                                     label = label,
                                     onClick = {
-                                        if (AiChatLogic.notesOrStepToast(state.mode)) {
-                                            showCapsule(AiChatLogic.TOAST_CLOSED)
-                                        } else {
-                                            state = AiChatLogic.onStartMemory(state)
+                                        when {
+                                            AiChatLogic.notesOrStepToast(state.mode) -> {
+                                                showCapsule(AiChatLogic.TOAST_CLOSED)
+                                            }
+                                            state.mode == AiChatLogic.LearningMode.StepByStep -> {
+                                                courseTitle = state.packName.ifBlank { state.title }
+                                                showCourse = true
+                                            }
+                                            else -> {
+                                                state = AiChatLogic.onStartMemory(state)
+                                            }
                                         }
                                     },
                                     scale = scale,
@@ -1071,6 +1083,21 @@ internal fun AiChatScreen(
                         CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize())
                     }
                 }
+            }
+        }
+
+        if (showCourse) {
+            Dialog(
+                onDismissRequest = { showCourse = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+            ) {
+                val current = courseState ?: cn.com.qlutch.app.chat.course.CourseLogic.initial(courseTitle)
+                CourseFlow(
+                    state = current,
+                    scale = scale,
+                    onChange = { courseState = it },
+                    onClose = { showCourse = false },
+                )
             }
         }
     }
