@@ -198,7 +198,12 @@ private fun OutlineScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(state.courseTitle, color = Ink, fontSize = (26f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(d(8f)))
-                if (state.screen != CourseLogic.Screen.OutlineGenerating) {
+                if (state.screen == CourseLogic.Screen.OutlineGenerating) {
+                    // 生成中与 5bccd908 一致：标题旁铅笔空点按，不进入编辑。
+                    CircleIconButton(onClick = {}, scale = scale, diameter = 28f, iconSize = 16f, showEdge = false, style = CircleIconStyle.Ghost) {
+                        CircleIconMark(CircleIconKind.Edit, Modifier.fillMaxSize(), tint = Muted)
+                    }
+                } else {
                     CircleIconButton(
                         onClick = {
                             if (state.editingOutline) onChange(state.copy(editingOutline = false))

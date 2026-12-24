@@ -100,7 +100,12 @@ struct CourseFlowView: View {
                 }
                 HStack(alignment: .center, spacing: 8 * scale) {
                     Text(state.courseTitle).font(.system(size: 26 * scale, weight: .bold)).foregroundStyle(ink)
-                    if state.screen != .outlineGenerating {
+                    if state.screen == .outlineGenerating {
+                        // 生成中与 5bccd908 一致：标题旁铅笔空点按，不进入编辑。
+                        CircleIconButton(style: .Ghost, diameter: 28, showEdge: false, iconSize: 16, action: {}) {
+                            CircleIconMark(kind: .Edit, tint: muted)
+                        }
+                    } else {
                         CircleIconButton(style: .Ghost, diameter: 28, showEdge: false, iconSize: 16, action: {
                             if state.editingOutline { state.editingOutline = false }
                             else { state = CourseLogic.toggleEditOutline(state) }
