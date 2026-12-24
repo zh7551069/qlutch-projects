@@ -8,9 +8,9 @@ baseline_revision: '7f21e6c5ce542894decf58e98ac8fb1d10e5f198'
 route: full
 route_source: pinned
 risk: low
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context:
   - '/Users/zenghui/Documents/code/qlutch/v1.0.0/设计/任务过程/AI私教分步课程-20261224/deliver-v9/'
@@ -219,6 +219,14 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+- 2026-12-24 22:55 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `32db70cf03e314245e5afedc058ed25fa7efabeb` 和补丁提交 `51114243b0887515db17b89821ca54a496b6a97a`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `164b6c5bc9ef30c8d1409a7b16d8c3df3e9b8e8f` 早于代码提交 `32db70cf03e314245e5afedc058ed25fa7efabeb`，补丁 `51114243b0887515db17b89821ca54a496b6a97a` 在代码之后单独提交。路线 `full`。
+- 改动：两端课程页在大纲生成中、`loadError` 为空时，于标题下方原 8 设计像素位置播放私有 `OutlineLoadingDot`。约 1.5 秒一轮，实心圆与实心正五边形来回变形；变成五边形时顺时针摆 65°，回到圆时摆回；五边形阶段缩到 0.76。颜色 `Ink`。失败后 `loadError` 非空时不画这个点，原位置留空。聊天页失败后再进入、重新请求前清掉 `loadError`，请求期间重新播放动效；再次失败重新写入错误并隐藏。图标 `pivot = Offset.Zero` 仍在。公共组件、入口和课程逻辑未改。
+- 必改：无。
+- 建议：无。动效外观未在屏幕上核对，界面由辉手动测试。
+
 
 ## Design Notes
 
