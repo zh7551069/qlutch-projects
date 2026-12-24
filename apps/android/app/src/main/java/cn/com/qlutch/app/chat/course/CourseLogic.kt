@@ -52,7 +52,7 @@ internal object CourseLogic {
         StageItem(
             1,
             "Badcase 采集与分析",
-            "多渠道 Badcase 采集，Agent 自动根因分析、建单，人工确认后再进入自动化。",
+            "多渠道收集 Badcase，由 Agent 自动归因分析并创建 issue，人工确认后启动。",
         ),
         StageItem(
             2,
@@ -62,12 +62,12 @@ internal object CourseLogic {
         StageItem(
             3,
             "持续评估",
-            "发布前与灰度测试，输出门禁决策摘要报告。",
+            "预发测试、灰度测试，由门禁决策汇总报告。",
         ),
         StageItem(
             4,
             "持续部署",
-            "代码 PR、灰度、监控、生产发布；异常时人工介入。",
+            "代码 PR、灰度发布、监控与生产部署，异常时提示人工介入。",
         ),
     )
 
@@ -110,7 +110,7 @@ internal object CourseLogic {
         ) {
             return state
         }
-        val correct = id == correctChoiceId
+        val correct = frameMock(state.screen).choices.any { it.id == id && it.correct }
         return if (correct) {
             state.copy(
                 screen = Screen.QuizCorrectReward,
@@ -139,7 +139,7 @@ internal object CourseLogic {
     fun openHint(state: State): State = state.copy(screen = Screen.Hint)
 
     fun openShowAnswer(state: State): State =
-        state.copy(screen = Screen.ShowAnswer, selectedChoiceId = correctChoiceId)
+        state.copy(screen = Screen.ShowAnswer, selectedChoiceId = correctChoiceIdFor(Screen.ShowAnswer))
 
     fun openExplainWhy(state: State): State = state.copy(screen = Screen.ExplainWhy)
 
@@ -170,4 +170,87 @@ internal object CourseLogic {
 
     fun showsSquareTrail(screen: Screen): Boolean =
         screen == Screen.QuizExplained || screen == Screen.AskFollowup
+
+    const val stageClosing =
+        "贯穿全程的是 ADS：它通过 PPL 编排全流程自动化任务，并提供发布、环境、测试与监控等底层技能。"
+
+    /** 每个课程状态对应 deliver-v9 一帧的静态 mock（步骤、统计、题目）。 */
+    data class FrameMock(
+        val step: Int,
+        val keys: Int,
+        val hearts: Int,
+        val xp: Int,
+        val hard: Boolean,
+        val question: String,
+        val choices: List<QuizChoice>,
+        val wrongChoiceId: String? = null,
+    )
+
+    private val quiz07Mock = FrameMock(5, 5, 15, 0, true, quizQuestion, quizChoices)
+    private val quiz08Mock = FrameMock(
+        2, 5, 14, 0, false,
+        "在 Badcase 的自动化归因分析流程中，哪个步骤在完成前需要人工确认，以防止误判的 Badcase 浪费后续修复资源？",
+        listOf(
+            QuizChoice("a", "跟踪 issue 状态", false),
+            QuizChoice("b", "自动化分析", false),
+            QuizChoice("c", "创建 issue", true),
+            QuizChoice("d", "主动获取 Badcase", false),
+        ),
+        wrongChoiceId = "a",
+    )
+    private val channelsQuestion = "Badcase 可以从哪些渠道流入系统？"
+    private val channelsChoices = listOf(
+        QuizChoice("a", "仅测试报告", false),
+        QuizChoice("b", "线上反馈和测试报告", true),
+        QuizChoice("c", "仅线上反馈", false),
+        QuizChoice("d", "仅内部评审", false),
+    )
+    private val quiz10Mock = FrameMock(
+        5, 5, 7, 220, true,
+        "在发布流程中，Agent 自动完成了代码合并、灰度流量开启和生产发布确认。哪一步操作违背了流程中人工负责的原则？",
+        listOf(
+            QuizChoice("a", "灰度环境更新", false),
+            QuizChoice("b", "灰度流量开启", false),
+            QuizChoice("c", "生产发布确认", true),
+            QuizChoice("d", "代码合并", false),
+        ),
+    )
+
+    fun frameMock(screen: Screen): FrameMock = when (screen) {
+        Screen.QuizWrong -> quiz08Mock
+        Screen.QuizCorrectReward -> FrameMock(2, 5, 15, 10, false, channelsQuestion, channelsChoices)
+        Screen.Hint, Screen.ShowAnswer, Screen.ExplainWhy -> FrameMock(2, 5, 15, 0, false, channelsQuestion, channelsChoices)
+        Screen.QuizExplained -> quiz10Mock
+        Screen.StepExplain -> FrameMock(1, 5, 15, 0, false, "", emptyList())
+        Screen.AskFollowup, Screen.AskInput -> FrameMock(5, 5, 15, 0, false, "", emptyList())
+        else -> quiz07Mock
+    }
+
+    fun displayStep(state: State): Int = if (state.screen == Screen.StepExplain) state.stepIndex else frameMock(state.screen).step
+    fun displayHearts(screen: Screen): Int = frameMock(screen).hearts
+    fun displayXp(screen: Screen): Int = frameMock(screen).xp
+    fun xpLabel(xp: Int): String = "+ " + xp
+
+    fun correctChoiceIdFor(screen: Screen): String? = frameMock(screen).choices.firstOrNull { it.correct }?.id
+
+    const val explainedBody =
+        "发布流程把人工确认留在最后一道关口。代码合并和灰度流量开启可以由 Agent 自动完成；生产发布确认必须由人把关，Agent 代替确认就违背了人工负责的原则。"
+    const val channelsExplainBody =
+        "Badcase 会从线上反馈和测试报告多个渠道流入系统，而不是单一来源。只看测试报告或只看线上反馈都会漏掉另一类问题。"
+
+    const val conversationIntro = "通过这种「先试水、后推广」的方式，我们把线上故障的风险降到了最低！还有哪个环节让你觉得好奇吗？ ✨"
+    const val conversationUser = "像给5岁孩子一样讲解"
+    const val conversationReplyLead = "把新软件放出来的时候，不能一下子让所有小朋友都玩。万一有大怪兽（Bug）怎么办？所以我们要分三步走："
+    val conversationBullets = listOf(
+        "试玩一下下（灰度发布）" to "：先只让 5% 的流量去玩新游戏。",
+        "旁边观察（监控报警）" to "：发现不对就马上停下来。",
+        "大家一起玩（生产发布）" to "：确认没问题后再全量开放。",
+    )
+    const val askPlaceholder = "提问..."
+
+    fun isConversation(screen: Screen): Boolean = screen == Screen.AskFollowup || screen == Screen.AskInput
+    fun showsContinue(screen: Screen): Boolean = screen == Screen.StepExplain || screen == Screen.QuizExplained || screen == Screen.AskFollowup
+    fun showsQuizTools(screen: Screen): Boolean = screen in setOf(
+        Screen.Quiz, Screen.QuizWrong, Screen.QuizCorrectReward, Screen.Hint, Screen.ShowAnswer, Screen.ExplainWhy,
+    )
 }

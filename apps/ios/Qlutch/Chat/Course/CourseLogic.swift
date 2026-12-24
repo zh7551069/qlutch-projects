@@ -30,10 +30,10 @@ enum CourseLogic {
         .init(index: 5, title: "持续部署"),
     ]
     static let stageItems: [CourseStageItem] = [
-        .init(index: 1, title: "Badcase 采集与分析", body: "多渠道 Badcase 采集，Agent 自动根因分析、建单，人工确认后再进入自动化。"),
+        .init(index: 1, title: "Badcase 采集与分析", body: "多渠道收集 Badcase，由 Agent 自动归因分析并创建 issue，人工确认后启动。"),
         .init(index: 2, title: "Coding Agentic Loop", body: "Agent Team 设计修复方案、编码、部署测试环境并自测。"),
-        .init(index: 3, title: "持续评估", body: "发布前与灰度测试，输出门禁决策摘要报告。"),
-        .init(index: 4, title: "持续部署", body: "代码 PR、灰度、监控、生产发布；异常时人工介入。"),
+        .init(index: 3, title: "持续评估", body: "预发测试、灰度测试，由门禁决策汇总报告。"),
+        .init(index: 4, title: "持续部署", body: "代码 PR、灰度发布、监控与生产部署，异常时提示人工介入。"),
     ]
     static let quizQuestion = "灰度发布期间，监控发现新版本错误率明显上升。按照流程设计，下一步应该怎么做？"
     static let quizChoices: [CourseQuizChoice] = [
@@ -59,7 +59,7 @@ enum CourseLogic {
     static func selectChoice(_ s: CourseState, id: String) -> CourseState {
         guard s.screen == .quiz || s.screen == .hint || s.screen == .showAnswer || s.screen == .explainWhy else { return s }
         var n = s; n.selectedChoiceId = id
-        if id == correctChoiceId { n.screen = .quizCorrectReward; n.lastXpGain = 10; n.xp += 10 }
+        if frameMock(s.screen).choices.contains(where: { $0.id == id && $0.correct }) { n.screen = .quizCorrectReward; n.lastXpGain = 10; n.xp += 10 }
         else { n.screen = .quizWrong; n.hearts = max(0, n.hearts - 1) }
         return n
     }
@@ -68,7 +68,7 @@ enum CourseLogic {
     static func openAskInput(_ s: CourseState) -> CourseState { var n = s; n.screen = .askInput; return n }
     static func closeAskInput(_ s: CourseState) -> CourseState { var n = s; n.screen = .askFollowup; n.askDraft = ""; return n }
     static func openHint(_ s: CourseState) -> CourseState { var n = s; n.screen = .hint; return n }
-    static func openShowAnswer(_ s: CourseState) -> CourseState { var n = s; n.screen = .showAnswer; n.selectedChoiceId = correctChoiceId; return n }
+    static func openShowAnswer(_ s: CourseState) -> CourseState { var n = s; n.screen = .showAnswer; n.selectedChoiceId = correctChoiceId(for: .showAnswer); return n }
     static func openExplainWhy(_ s: CourseState) -> CourseState { var n = s; n.screen = .explainWhy; return n }
     static func undo(_ s: CourseState) -> CourseState {
         var n = s
@@ -88,5 +88,83 @@ enum CourseLogic {
     }
     static func showsChatBubble(_ screen: CourseScreen) -> Bool { screen == .stepExplain }
     static func showsSquareTrail(_ screen: CourseScreen) -> Bool { screen == .quizExplained || screen == .askFollowup }
-}
 
+    static let stageClosing = "贯穿全程的是 ADS：它通过 PPL 编排全流程自动化任务，并提供发布、环境、测试与监控等底层技能。"
+
+    /// 每个课程状态对应 deliver-v9 一帧的静态 mock（步骤、统计、题目）。
+    struct FrameMock: Equatable {
+        let step: Int
+        let keys: Int
+        let hearts: Int
+        let xp: Int
+        let hard: Bool
+        let question: String
+        let choices: [CourseQuizChoice]
+        var wrongChoiceId: String? = nil
+    }
+
+    static let quiz07Mock = FrameMock(step: 5, keys: 5, hearts: 15, xp: 0, hard: true, question: quizQuestion, choices: quizChoices)
+    static let quiz08Mock = FrameMock(
+        step: 2, keys: 5, hearts: 14, xp: 0, hard: false,
+        question: "在 Badcase 的自动化归因分析流程中，哪个步骤在完成前需要人工确认，以防止误判的 Badcase 浪费后续修复资源？",
+        choices: [
+            .init(id: "a", text: "跟踪 issue 状态", correct: false),
+            .init(id: "b", text: "自动化分析", correct: false),
+            .init(id: "c", text: "创建 issue", correct: true),
+            .init(id: "d", text: "主动获取 Badcase", correct: false),
+        ],
+        wrongChoiceId: "a"
+    )
+    static let channelsQuestion = "Badcase 可以从哪些渠道流入系统？"
+    static let channelsChoices: [CourseQuizChoice] = [
+        .init(id: "a", text: "仅测试报告", correct: false),
+        .init(id: "b", text: "线上反馈和测试报告", correct: true),
+        .init(id: "c", text: "仅线上反馈", correct: false),
+        .init(id: "d", text: "仅内部评审", correct: false),
+    ]
+    static let quiz10Mock = FrameMock(
+        step: 5, keys: 5, hearts: 7, xp: 220, hard: true,
+        question: "在发布流程中，Agent 自动完成了代码合并、灰度流量开启和生产发布确认。哪一步操作违背了流程中人工负责的原则？",
+        choices: [
+            .init(id: "a", text: "灰度环境更新", correct: false),
+            .init(id: "b", text: "灰度流量开启", correct: false),
+            .init(id: "c", text: "生产发布确认", correct: true),
+            .init(id: "d", text: "代码合并", correct: false),
+        ]
+    )
+
+    static func frameMock(_ screen: CourseScreen) -> FrameMock {
+        switch screen {
+        case .quizWrong: return quiz08Mock
+        case .quizCorrectReward: return FrameMock(step: 2, keys: 5, hearts: 15, xp: 10, hard: false, question: channelsQuestion, choices: channelsChoices)
+        case .hint, .showAnswer, .explainWhy: return FrameMock(step: 2, keys: 5, hearts: 15, xp: 0, hard: false, question: channelsQuestion, choices: channelsChoices)
+        case .quizExplained: return quiz10Mock
+        case .stepExplain: return FrameMock(step: 1, keys: 5, hearts: 15, xp: 0, hard: false, question: "", choices: [])
+        case .askFollowup, .askInput: return FrameMock(step: 5, keys: 5, hearts: 15, xp: 0, hard: false, question: "", choices: [])
+        default: return quiz07Mock
+        }
+    }
+
+    static func displayStep(_ s: CourseState) -> Int { s.screen == .stepExplain ? s.stepIndex : frameMock(s.screen).step }
+    static func xpLabel(_ xp: Int) -> String { "+ \(xp)" }
+    static func correctChoiceId(for screen: CourseScreen) -> String? { frameMock(screen).choices.first { $0.correct }?.id }
+
+    static let explainedBody = "发布流程把人工确认留在最后一道关口。代码合并和灰度流量开启可以由 Agent 自动完成；生产发布确认必须由人把关，Agent 代替确认就违背了人工负责的原则。"
+    static let channelsExplainBody = "Badcase 会从线上反馈和测试报告多个渠道流入系统，而不是单一来源。只看测试报告或只看线上反馈都会漏掉另一类问题。"
+
+    static let conversationIntro = "通过这种「先试水、后推广」的方式，我们把线上故障的风险降到了最低！还有哪个环节让你觉得好奇吗？ ✨"
+    static let conversationUser = "像给5岁孩子一样讲解"
+    static let conversationReplyLead = "把新软件放出来的时候，不能一下子让所有小朋友都玩。万一有大怪兽（Bug）怎么办？所以我们要分三步走："
+    static let conversationBullets: [(String, String)] = [
+        ("试玩一下下（灰度发布）", "：先只让 5% 的流量去玩新游戏。"),
+        ("旁边观察（监控报警）", "：发现不对就马上停下来。"),
+        ("大家一起玩（生产发布）", "：确认没问题后再全量开放。"),
+    ]
+    static let askPlaceholder = "提问..."
+
+    static func isConversation(_ screen: CourseScreen) -> Bool { screen == .askFollowup || screen == .askInput }
+    static func showsContinue(_ screen: CourseScreen) -> Bool { screen == .stepExplain || screen == .quizExplained || screen == .askFollowup }
+    static func showsQuizTools(_ screen: CourseScreen) -> Bool {
+        [.quiz, .quizWrong, .quizCorrectReward, .hint, .showAnswer, .explainWhy].contains(screen)
+    }
+}

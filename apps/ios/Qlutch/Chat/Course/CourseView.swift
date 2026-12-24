@@ -7,6 +7,7 @@ struct CourseFlowView: View {
     var onClose: () -> Void
     // 课程进度由聊天页持有，关闭课程不丢进度。
     @Binding var state: CourseState
+    @FocusState private var askFocused: Bool
 
     init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void) {
         self.courseTitle = courseTitle
@@ -28,7 +29,7 @@ struct CourseFlowView: View {
     private let cardLine = Color(red: 230/255, green: 231/255, blue: 233/255)
 
     var body: some View {
-        let purple = state.screen != .outlineGenerating && state.screen != .outlineDone
+        let purple = ![.outlineGenerating, .outlineDone, .courseLoading, .askFollowup, .askInput].contains(state.screen)
         ZStack {
             (purple ? theme : pageGray).ignoresSafeArea()
             switch state.screen {
@@ -88,22 +89,12 @@ struct CourseFlowView: View {
 
     private var lesson: some View {
         ZStack {
-            VStack(spacing: 0) {
-                topBar
-                VStack(spacing: 0) {
-                    statsCapsule.padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
-                    Group {
-                        switch state.screen {
-                        case .courseLoading: Text("加载课程…").foregroundStyle(muted).frame(maxWidth: .infinity, maxHeight: .infinity)
-                        case .stepExplain: stepExplain
-                        case .askInput: askInput
-                        default: quizBody
-                        }
-                    }
-                    bottomBar
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(contentBg.clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 22 * scale, bottomLeading: 0, bottomTrailing: 0, topTrailing: 22 * scale))))
+            if state.screen == .courseLoading {
+                loadingScreen
+            } else if CourseLogic.isConversation(state.screen) {
+                conversation
+            } else {
+                courseShell
             }
             if state.screen == .quizCorrectReward {
                 Color.black.opacity(0.6).ignoresSafeArea().onTapGesture { state = CourseLogic.dismissReward(state) }
@@ -121,32 +112,102 @@ struct CourseFlowView: View {
         }
     }
 
+    private var courseShell: some View {
+        let mock = CourseLogic.frameMock(state.screen)
+        return VStack(spacing: 0) {
+            topBar
+            VStack(spacing: 0) {
+                statsCapsule(mock).padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
+                Group {
+                    switch state.screen {
+                    case .stepExplain: stepExplain
+                    default: quizBody
+                    }
+                }
+                bottomBar
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(contentBg.clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 22 * scale, bottomLeading: 0, bottomTrailing: 0, topTrailing: 22 * scale))))
+        }
+    }
+
+    /// deliver-v9 帧 05：浅底，返回、「课程内容」、「加载中」、松鼠、转圈、加载条。
+    private var loadingScreen: some View {
+        VStack(spacing: 0) {
+            HStack {
+                CircleIconButton(action: onClose) { CircleIconMark(kind: .Back) }
+                Spacer()
+            }
+            .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
+            Spacer().frame(height: 72 * scale)
+            Text("课程内容").font(.system(size: 16 * scale, weight: .medium)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
+            Text("加载中").font(.system(size: 28 * scale, weight: .bold)).kerning(1 * scale).foregroundStyle(ink).padding(.top, 6 * scale)
+            CourseAssetImage(name: "squirrel-body-transparent").frame(width: 140 * scale, height: 140 * scale).padding(.top, 28 * scale)
+            LoadingSpinner(color: theme, size: 36 * scale, lineWidth: 3 * scale).padding(.top, 28 * scale)
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 4 * scale).fill(Color(red: 228/255, green: 232/255, blue: 245/255))
+                RoundedRectangle(cornerRadius: 3 * scale)
+                    .fill(LinearGradient(colors: [Color(red: 139/255, green: 92/255, blue: 246/255), theme], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: 220 * 0.72 * scale)
+            }
+            .frame(width: 220 * scale, height: 8 * scale)
+            .padding(.top, 12 * scale)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(contentBg.ignoresSafeArea())
+    }
+
     private var topBar: some View {
         HStack {
             CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
             Spacer()
             HStack(spacing: 4 * scale) {
-                Text("第 \(state.stepIndex) 步").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(.white)
+                Text("第 \(CourseLogic.displayStep(state)) 步").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(.white)
                 Image(systemName: "chevron.down").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(.white)
             }
             .padding(.horizontal, 14 * scale).padding(.vertical, 8 * scale)
             .background(Capsule().fill(Color.white.opacity(0.22)))
+            .onTapGesture { /* 步骤下拉点按结果未定义 */ }
             Spacer()
             CircleIconButton(action: {}) { CircleIconMark(kind: .Share) }
         }
         .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
     }
 
-    private var statsCapsule: some View {
+    /// deliver-v9 帧 11/12 浅色顶栏：关闭、白底描边「第 5 步」、分享。
+    private var lightTopBar: some View {
+        let dark = Color(red: 32/255, green: 36/255, blue: 74/255)
+        let ink2 = Color(red: 91/255, green: 97/255, blue: 133/255)
+        return HStack {
+            CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
+            Spacer()
+            HStack(spacing: 6 * scale) {
+                Text("第 \(CourseLogic.displayStep(state)) 步").font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(dark)
+                Image(systemName: "chevron.down").font(.system(size: 11 * scale, weight: .semibold)).foregroundStyle(ink2)
+            }
+            .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
+            .background(Capsule().fill(Color.white))
+            .overlay(Capsule().stroke(lineColor, lineWidth: 1 * scale))
+            .onTapGesture { /* 步骤下拉点按结果未定义 */ }
+            Spacer()
+            CircleIconButton(action: {}) { CircleIconMark(kind: .Share) }
+        }
+        .padding(.horizontal, 12 * scale).padding(.vertical, 4 * scale)
+    }
+
+    private var lineColor: Color { Color(red: 228/255, green: 232/255, blue: 245/255) }
+
+    private func statsCapsule(_ mock: CourseLogic.FrameMock) -> some View {
         HStack(spacing: 4 * scale) {
             CourseAssetImage(name: "key").frame(width: 18 * scale, height: 18 * scale)
-            Text("\(state.keys)").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
+            Text("\(mock.keys)").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
             Spacer().frame(width: 8 * scale)
             CourseAssetImage(name: "red-heart").frame(width: 18 * scale, height: 18 * scale)
-            Text("\(state.hearts)").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
+            Text("\(mock.hearts)").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
             Spacer()
             CourseAssetImage(name: "xp-badge").frame(width: 20 * scale, height: 20 * scale)
-            Text("\(state.xp)").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
+            Text(CourseLogic.xpLabel(mock.xp)).font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
         }
         .padding(.horizontal, 14 * scale).padding(.vertical, 8 * scale)
         .background(Capsule().fill(Color.white))
@@ -155,95 +216,167 @@ struct CourseFlowView: View {
     private var stepExplain: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12 * scale) {
-                Text("整个流程有 4 个真实阶段：").font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
-                VStack(alignment: .leading, spacing: 12 * scale) {
-                    Text("Badcase 自动化修复四阶段").font(.system(size: 15 * scale, weight: .bold)).foregroundStyle(ink)
-                    ForEach(CourseLogic.stageItems, id: \.index) { item in
-                        HStack(alignment: .top, spacing: 8 * scale) {
-                            Text("\(item.index).").font(.system(size: 14 * scale, weight: .bold)).foregroundStyle(theme)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.title).font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
-                                Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(muted)
+                Text("整个流程有 4 个真实阶段：").font(.system(size: 14 * scale)).foregroundStyle(ink)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Badcase 自动化修复四阶段").font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(ink)
+                        .padding(.bottom, 10 * scale)
+                    ForEach(Array(CourseLogic.stageItems.enumerated()), id: \.element.index) { i, item in
+                        let last = i == CourseLogic.stageItems.count - 1
+                        HStack(alignment: .top, spacing: 10 * scale) {
+                            VStack(spacing: 0) {
+                                Text("\(item.index)").font(.system(size: 12 * scale, weight: .bold)).foregroundStyle(.white)
+                                    .frame(width: 24 * scale, height: 24 * scale)
+                                    .background(Circle().fill(theme))
+                                if !last {
+                                    Rectangle().fill(Color(red: 217/255, green: 212/255, blue: 247/255)).frame(width: 2 * scale).frame(maxHeight: .infinity)
+                                }
                             }
+                            .frame(width: 24 * scale)
+                            VStack(alignment: .leading, spacing: 4 * scale) {
+                                Text(item.title).font(.system(size: 14 * scale, weight: .bold)).underline().foregroundStyle(ink)
+                                Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                            }
+                            .padding(.top, 1)
+                            .padding(.bottom, last ? 0 : 14 * scale)
+                            Spacer(minLength: 0)
                         }
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .padding(14 * scale).background(RoundedRectangle(cornerRadius: 16 * scale).fill(lavender))
-                Text("流程通过 ADS 跑通，ADS 用 PPL 编排全流程自动化任务，并提供发布、环境、测试与监控能力。").font(.system(size: 14 * scale)).foregroundStyle(ink)
+                .padding(EdgeInsets(top: 14 * scale, leading: 14 * scale, bottom: 16 * scale, trailing: 14 * scale))
+                .background(RoundedRectangle(cornerRadius: 16 * scale).fill(lavender))
+                Text(CourseLogic.stageClosing).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
                 HStack(spacing: 8 * scale) {
-                    ForEach(["讲解", "提问", "更多细节"], id: \.self) { label in
-                        Text(label).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(theme)
-                            .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
-                            .overlay(Capsule().stroke(theme.opacity(0.35)))
-                    }
+                    ForEach(["讲解", "提问", "更多细节"], id: \.self) { label in conversationChip(label) {} }
                 }
             }
             .padding(.horizontal, 16 * scale)
         }
     }
 
-    private var askInput: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12 * scale) {
-                Text(CourseLogic.explainBody).font(.system(size: 15 * scale)).foregroundStyle(ink)
-                HStack(spacing: 8 * scale) {
-                    ForEach(["讲解", "提问", "更多细节"], id: \.self) { label in
-                        Text(label).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(theme)
-                            .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
-                            .overlay(Capsule().stroke(theme.opacity(0.35)))
+    private func conversationChip(_ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label).font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
+                .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
+                .background(Capsule().fill(Color.white))
+                .overlay(Capsule().stroke(lineColor, lineWidth: 1 * scale))
+        }.buttonStyle(.plain)
+    }
+
+    private var aiWho: some View {
+        HStack(spacing: 8 * scale) {
+            Image("ai_chat_avatar").resizable().scaledToFill().frame(width: 24 * scale, height: 24 * scale).clipShape(Circle())
+            Text("Qlutch AI").font(.system(size: 14 * scale, weight: .bold)).foregroundStyle(ink)
+            Spacer()
+        }
+    }
+
+    /// deliver-v9 帧 10 / 15 的 Qlutch AI 讲解块。
+    private func aiExplainBlock(_ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 8 * scale) {
+            aiWho
+            Text(text).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+        }
+        .padding(.top, 2 * scale)
+    }
+
+    /// deliver-v9 帧 11 / 12：浅色顶栏下的追问会话。
+    private var conversation: some View {
+        let input = state.screen == .askInput
+        return VStack(spacing: 0) {
+            lightTopBar
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12 * scale) {
+                    Text(CourseLogic.conversationIntro).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                    HStack {
+                        Spacer(minLength: 40 * scale)
+                        Text(CourseLogic.conversationUser).font(.system(size: 14 * scale, weight: .medium)).foregroundStyle(ink)
+                            .padding(.horizontal, 14 * scale).padding(.vertical, 10 * scale)
+                            .background(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 16 * scale, bottomLeading: 16 * scale, bottomTrailing: 4 * scale, topTrailing: 16 * scale)).fill(Color(red: 239/255, green: 235/255, blue: 1)))
+                    }
+                    VStack(alignment: .leading, spacing: 8 * scale) {
+                        aiWho
+                        Text(CourseLogic.conversationReplyLead).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                        VStack(alignment: .leading, spacing: 2 * scale) {
+                            ForEach(CourseLogic.conversationBullets, id: \.0) { bullet in
+                                HStack(alignment: .top, spacing: 6 * scale) {
+                                    Text("•").font(.system(size: 14 * scale)).foregroundStyle(ink)
+                                    (Text(bullet.0).fontWeight(.bold) + Text(bullet.1)).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                                }
+                                .padding(.leading, 6 * scale)
+                            }
+                        }
+                        .padding(.top, 6 * scale)
+                    }
+                    HStack(spacing: 8 * scale) {
+                        conversationChip("讲解") {}
+                        conversationChip("提问") { state = CourseLogic.openAskInput(state) }
+                        conversationChip("更多细节") {}
                     }
                 }
-                HStack {
-                    TextField("想问什么…", text: Binding(get: { state.askDraft }, set: { state.askDraft = $0 }))
-                    CircleIconButton(style: .Ghost, diameter: 32, showEdge: false, iconSize: 16, action: { state = CourseLogic.closeAskInput(state) }) { CircleIconMark(kind: .Close, tint: muted) }
-                }
-                .padding(.horizontal, 10 * scale).padding(.vertical, 4 * scale)
-                .background(RoundedRectangle(cornerRadius: 14 * scale).fill(pageGray))
+                .padding(.horizontal, 16 * scale).padding(.top, 10 * scale).padding(.bottom, 12 * scale)
             }
-            .padding(.horizontal, 16 * scale)
+            if input {
+                HStack(spacing: 8 * scale) {
+                    TextField(CourseLogic.askPlaceholder, text: Binding(get: { state.askDraft }, set: { state.askDraft = $0 }))
+                        .font(.system(size: 14 * scale)).foregroundStyle(ink)
+                        .focused($askFocused)
+                        .padding(.horizontal, 14 * scale).padding(.vertical, 10 * scale)
+                        .background(Capsule().fill(Color.white))
+                        .overlay(Capsule().stroke(lineColor, lineWidth: 1 * scale))
+                    CircleIconButton(diameter: 36, iconSize: 16, action: { state = CourseLogic.closeAskInput(state) }) { CircleIconMark(kind: .Close, tint: muted) }
+                }
+                .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
+                .onAppear { askFocused = true }
+            } else {
+                bottomBar
+            }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(contentBg.ignoresSafeArea())
     }
 
     private var quizBody: some View {
-        ScrollView {
+        let mock = CourseLogic.frameMock(state.screen)
+        let explained = state.screen == .quizExplained
+        return ScrollView {
             VStack(alignment: .leading, spacing: 12 * scale) {
-                Text("⚠ \(CourseLogic.hardLabel)").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(Color(red: 138/255, green: 90/255, blue: 0))
-                    .padding(.horizontal, 8 * scale).padding(.vertical, 4 * scale)
-                    .background(RoundedRectangle(cornerRadius: 8 * scale).fill(Color(red: 245/255, green: 230/255, blue: 200/255)))
-                Text(CourseLogic.quizQuestion).font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink)
+                if mock.hard {
+                    Text("⚠ \(CourseLogic.hardLabel)").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(Color(red: 138/255, green: 90/255, blue: 0))
+                        .padding(.horizontal, 8 * scale).padding(.vertical, 4 * scale)
+                        .background(RoundedRectangle(cornerRadius: 8 * scale).fill(Color(red: 245/255, green: 230/255, blue: 200/255)))
+                }
+                Text(mock.question).font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10 * scale) {
-                    ForEach(CourseLogic.quizChoices, id: \.id) { choice in
-                        let selected = state.selectedChoiceId == choice.id
-                        let wrong = state.screen == .quizWrong && selected
-                        let correctHighlight = choice.correct && [.quizCorrectReward, .quizExplained, .showAnswer, .askFollowup, .explainWhy].contains(state.screen)
+                    ForEach(mock.choices, id: \.id) { choice in
+                        let wrong = state.screen == .quizWrong && choice.id == mock.wrongChoiceId
+                        let correctHighlight = choice.correct && [.quizCorrectReward, .quizExplained, .showAnswer, .explainWhy].contains(state.screen)
                         Button {
                             if state.screen == .quiz || state.screen == .hint { state = CourseLogic.selectChoice(state, id: choice.id) }
                         } label: {
-                            Text(choice.text).font(.system(size: 14 * scale)).foregroundStyle(wrong ? wrongText : ink)
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(14 * scale)
+                            Text(choice.text).font(.system(size: 14 * scale, weight: .medium)).foregroundStyle(wrong ? wrongText : ink)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity).padding(14 * scale)
                                 .background(RoundedRectangle(cornerRadius: 14 * scale).fill(wrong ? wrongFill : (correctHighlight ? correctFill : Color.white)))
-                                .overlay(RoundedRectangle(cornerRadius: 14 * scale).stroke(wrong ? Color.clear : (correctHighlight ? correctStroke : cardLine), lineWidth: 1.5 * scale))
+                                .overlay(RoundedRectangle(cornerRadius: 14 * scale).stroke(wrong ? wrongFill : (correctHighlight ? correctStroke : cardLine), lineWidth: 1.5 * scale))
                         }
                         .buttonStyle(.plain)
                     }
                 }
-                if state.screen == .hint { Text(CourseLogic.hintBody).font(.system(size: 14 * scale)).foregroundStyle(muted) }
-                if [.explainWhy, .quizExplained, .askFollowup].contains(state.screen) { Text(CourseLogic.explainBody).font(.system(size: 14 * scale)).foregroundStyle(ink) }
-                if state.screen == .askFollowup {
-                    Text(CourseLogic.followupReply).font(.system(size: 14 * scale)).foregroundStyle(ink)
+                if explained {
+                    aiExplainBlock(CourseLogic.explainedBody)
                     HStack {
                         Spacer()
-                        Button { state = CourseLogic.openAskInput(state) } label: {
-                            Text(CourseLogic.moreDetailPrompt).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(theme)
-                                .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
-                                .overlay(Capsule().stroke(theme.opacity(0.35)))
-                        }.buttonStyle(.plain)
+                        conversationChip(CourseLogic.moreDetailPrompt) { state = CourseLogic.openAskInput(state) }
                     }
                 }
-                HStack(spacing: 8 * scale) {
-                    quizTool("提示", "key") { state = CourseLogic.openHint(state) }
-                    quizTool("显示答案", "answer") { state = CourseLogic.openShowAnswer(state) }
-                    quizTool("讲解", "explain") { state = CourseLogic.openExplainWhy(state) }
+                if state.screen == .explainWhy { aiExplainBlock(CourseLogic.channelsExplainBody) }
+                if CourseLogic.showsQuizTools(state.screen) {
+                    HStack(spacing: 8 * scale) {
+                        quizTool("提示", "key", active: state.screen == .hint, muted: state.screen == .quizWrong) { state = CourseLogic.openHint(state) }
+                        quizTool("显示答案", "answer", active: state.screen == .showAnswer) { state = CourseLogic.openShowAnswer(state) }
+                        quizTool("讲解", "explain", active: state.screen == .explainWhy) { state = CourseLogic.openExplainWhy(state) }
+                    }
                 }
             }
             .padding(.horizontal, 16 * scale)
@@ -251,40 +384,53 @@ struct CourseFlowView: View {
         }
     }
 
-    private func quizTool(_ label: String, _ icon: String, action: @escaping () -> Void) -> some View {
+    private func quizTool(_ label: String, _ icon: String, active: Bool = false, muted: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 4 * scale) {
                 CourseAssetImage(name: icon).frame(width: 18 * scale, height: 18 * scale)
-                Text(label).font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(ink).lineLimit(1)
+                Text(label).font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(active ? theme : ink).lineLimit(1)
             }
             .frame(maxWidth: .infinity).frame(height: 44 * scale)
-            .background(Capsule().stroke(cardLine).background(Capsule().fill(Color.white)))
+            .background(Capsule().fill(active ? Color(red: 239/255, green: 235/255, blue: 1) : Color.white))
+            .overlay(Capsule().stroke(active ? theme : cardLine, lineWidth: 1.5 * scale))
+            .opacity(muted ? 0.4 : 1)
         }.buttonStyle(.plain)
     }
 
     private var bottomBar: some View {
-        HStack {
+        HStack(spacing: 0) {
             if CourseLogic.showsUndo(state.screen) {
                 CircleIconButton(diameter: 36, iconSize: 18, action: { state = CourseLogic.undo(state) }) { BoldArcArrow(left: true) }
             } else { Color.clear.frame(width: 36 * scale, height: 36 * scale) }
-            if state.screen == .stepExplain {
-                ActionButton(type: .Primary, label: "继续", scale: scale, widthPx: nil, action: { state = CourseLogic.continueFromExplain(state) })
-                CircleIconButton(diameter: 36, iconSize: 18, action: { state = CourseLogic.openAskInput(state) }) {
-                    PhosphorIconView(icon: .chatCircle, tint: .black)
-                }
-            } else {
-                Spacer()
-                if CourseLogic.showsSquareTrail(state.screen) {
+            if CourseLogic.showsContinue(state.screen) {
+                Spacer().frame(width: 12 * scale)
+                ActionButton(type: .Primary, label: "继续", scale: scale, widthPx: nil, action: {
+                    switch state.screen {
+                    case .stepExplain: state = CourseLogic.continueFromExplain(state)
+                    case .quizExplained: state = CourseLogic.openAskFollowup(state)
+                    default: break // 帧 11「继续」的点按结果未定义
+                    }
+                })
+                Spacer().frame(width: 12 * scale)
+                if state.screen == .stepExplain {
+                    CircleIconButton(diameter: 36, iconSize: 18, action: { state = CourseLogic.openAskInput(state) }) {
+                        PhosphorIconView(icon: .chatCircle, tint: .black)
+                    }
+                } else {
                     RoundedRectangle(cornerRadius: 10 * scale).stroke(cardLine, lineWidth: 1.5 * scale)
                         .frame(width: 36 * scale, height: 36 * scale)
                         .onTapGesture { state = CourseLogic.openAskFollowup(state) }
-                } else if CourseLogic.showsRedo(state.screen) {
+                }
+            } else {
+                Spacer()
+                if CourseLogic.showsRedo(state.screen) {
                     CircleIconButton(diameter: 36, iconSize: 18, action: { /* 重做点按结果未定义 */ }) { BoldArcArrow(left: false) }
                 } else { Color.clear.frame(width: 36 * scale, height: 36 * scale) }
             }
         }
         .padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
     }
+
 }
 
 private struct BoldArcArrow: View {
