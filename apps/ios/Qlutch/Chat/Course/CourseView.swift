@@ -88,9 +88,15 @@ struct CourseFlowView: View {
         ZStack(alignment: .topTrailing) {
             VStack(alignment: .leading, spacing: 12 * scale) {
                 HStack {
-                    CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
-                    Text("课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink).frame(maxWidth: .infinity)
-                    CircleIconButton(action: { state.showMoreMenu.toggle(); state.showDeleteConfirm = false }) { CircleIconMark(kind: .More) }
+                    let generating = state.screen == .outlineGenerating
+                    CircleIconButton(action: onClose) { CircleIconMark(kind: generating ? .Back : .Close) }
+                    Text(generating ? "课程内容" : "课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink).frame(maxWidth: .infinity)
+                    CircleIconButton(action: {
+                        if !generating {
+                            state.showMoreMenu.toggle()
+                            state.showDeleteConfirm = false
+                        }
+                    }) { CircleIconMark(kind: .More) }
                 }
                 HStack(alignment: .center, spacing: 8 * scale) {
                     Text(state.courseTitle).font(.system(size: 26 * scale, weight: .bold)).foregroundStyle(ink)
@@ -174,7 +180,7 @@ struct CourseFlowView: View {
             .padding(.horizontal, 16 * scale)
             .background(Color.white.ignoresSafeArea())
 
-            if state.showMoreMenu {
+            if state.showMoreMenu && state.screen != .outlineGenerating {
                 Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { state.showMoreMenu = false }
                 VStack(alignment: .leading, spacing: 0) {
                     Button {
@@ -197,7 +203,10 @@ struct CourseFlowView: View {
                 .padding(.trailing, 16 * scale)
             }
         }
-        .confirmationDialog("删除这个会话？课程内容会一起删除，删除后无法恢复。", isPresented: $state.showDeleteConfirm, titleVisibility: .visible) {
+        .confirmationDialog("删除这个会话？课程内容会一起删除，删除后无法恢复。", isPresented: Binding(
+                get: { state.showDeleteConfirm && state.screen != .outlineGenerating },
+                set: { state.showDeleteConfirm = $0 }
+            ), titleVisibility: .visible) {
             Button("删除", role: .destructive) { Task { await deleteCourse() } }
             Button("取消", role: .cancel) {}
         }

@@ -180,13 +180,16 @@ private fun OutlineScreen(
     val canStart = CourseLogic.canStartCourse(state) && !starting && !regenerating && !deleting
     Box(Modifier.fillMaxSize().background(Color.White)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = d(16f))) {
+            val generating = state.screen == CourseLogic.Screen.OutlineGenerating
             Row(Modifier.fillMaxWidth().padding(vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
                 CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) {
-                    CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize())
+                    CircleIconMark(if (generating) CircleIconKind.Back else CircleIconKind.Close, Modifier.fillMaxSize())
                 }
-                Text("课程", Modifier.weight(1f), color = Ink, fontSize = (17f * scale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                Text(if (generating) "课程内容" else "课程", Modifier.weight(1f), color = Ink, fontSize = (17f * scale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 CircleIconButton(
-                    onClick = { onChange(state.copy(showMoreMenu = !state.showMoreMenu, showDeleteConfirm = false)) },
+                    onClick = {
+                        if (!generating) onChange(state.copy(showMoreMenu = !state.showMoreMenu, showDeleteConfirm = false))
+                    },
                     scale = scale,
                     diameter = 36f,
                     iconSize = 18f,
@@ -354,7 +357,7 @@ private fun OutlineScreen(
                 )
             }
         }
-        if (state.showMoreMenu) {
+        if (state.showMoreMenu && state.screen != CourseLogic.Screen.OutlineGenerating) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -388,7 +391,7 @@ private fun OutlineScreen(
                 }
             }
         }
-        if (state.showDeleteConfirm) {
+        if (state.showDeleteConfirm && state.screen != CourseLogic.Screen.OutlineGenerating) {
             Dialog(onDismissRequest = { onChange(state.copy(showDeleteConfirm = false)) }) {
                 Column(
                     Modifier
