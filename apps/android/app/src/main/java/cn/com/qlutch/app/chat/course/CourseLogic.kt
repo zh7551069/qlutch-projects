@@ -23,6 +23,25 @@ internal object CourseLogic {
 
     data class OutlineStep(val index: Int, val title: String)
 
+    data class CourseContent(
+        val courseTitle: String,
+        val steps: List<CourseStep>,
+    )
+
+    data class CourseStep(
+        val index: Int,
+        val title: String,
+        val explainLead: String,
+        val listTitle: String,
+        val items: List<StageItem>,
+        val closing: String,
+        val questions: List<CourseQuestion>,
+        val explainMoreLead: String,
+        val explainMoreBullets: List<Pair<String, String>>,
+        val moreDetailsLead: String,
+        val moreDetailsBullets: List<Pair<String, String>>,
+    )
+
     data class StageItem(val index: Int, val title: String, val body: String)
 
     data class QuizChoice(val id: String, val text: String, val correct: Boolean)
@@ -40,7 +59,41 @@ internal object CourseLogic {
         val askDraft: String = "",
         /** 当前题目：同一道题贯穿作答、答错、答对奖励、提示、显示答案与讲解，不随状态换成别帧的样例题。 */
         val questionId: String = QUESTION_Q07,
+        val courseId: String = "",
+        val nodeId: String = "",
+        val content: CourseContent? = null,
+        val questionIndex: Int = 0,
+        val eliminatedOptionIds: Set<String> = emptySet(),
+        val hintLetter: String = "",
+        val askUser: String = "",
+        val askLead: String = "",
+        val askBullets: List<Pair<String, String>> = emptyList(),
+        /** 已有一次真实追问/讲解回复；为 true 时空 bullets 不再回落到样例。 */
+        val askReplied: Boolean = false,
+        val loadError: String = "",
     )
+
+    fun outlineStepsFor(state: State): List<OutlineStep> =
+        state.content?.steps?.map { OutlineStep(it.index, it.title) } ?: outlineSteps
+
+    fun currentStep(state: State): CourseStep? =
+        state.content?.steps?.firstOrNull { it.index == state.stepIndex }
+
+    fun stageLead(state: State): String =
+        if (state.content != null) currentStep(state)?.explainLead.orEmpty()
+        else "先从整体上看，Badcase 自动化修复被拆成几个连续阶段。"
+
+    fun stageItemsFor(state: State): List<StageItem> =
+        if (state.content != null) currentStep(state)?.items.orEmpty() else stageItems
+
+    fun stageListTitleFor(state: State): String {
+        if (state.content == null) return "Badcase 自动化修复四阶段"
+        val step = currentStep(state)
+        return step?.listTitle?.takeIf { it.isNotBlank() } ?: step?.title.orEmpty()
+    }
+
+    fun stageClosingFor(state: State): String =
+        if (state.content != null) currentStep(state)?.closing.orEmpty() else stageClosing
 
     val outlineSteps = listOf(
         OutlineStep(1, "Badcase 自动化修复流程概览"),
@@ -99,12 +152,87 @@ internal object CourseLogic {
     fun afterCourseLoaded(state: State): State =
         state.copy(screen = Screen.StepExplain, stepIndex = 1)
 
-    fun continueFromExplain(state: State): State =
-        state.copy(
-            screen = Screen.Quiz,
-            stepIndex = 5,
-            selectedChoiceId = null,
+    fun continueFromExplain(state: State): State {
+        val content = state.content
+        if (content == null) {
+            return state.copy(screen = Screen.Quiz, stepIndex = 5, selectedChoiceId = null)
+        }
+        val step = content.steps.firstOrNull { it.index == state.stepIndex } ?: return state
+        return if (step.questions.isNotEmpty()) {
+            state.copy(screen = Screen.Quiz, questionIndex = 0, selectedChoiceId = null, eliminatedOptionIds = emptySet(), hintLetter = "")
+        } else {
+            advanceAfterStep(state)
+        }
+    }
+
+    fun continueAfterQuestion(state: State): State {
+        val content = state.content ?: return openAskFollowup(state)
+        val step = content.steps.firstOrNull { it.index == state.stepIndex } ?: return state
+        val nextQ = state.questionIndex + 1
+        return if (nextQ < step.questions.size) {
+            state.copy(screen = Screen.Quiz, questionIndex = nextQ, selectedChoiceId = null, eliminatedOptionIds = emptySet(), hintLetter = "")
+        } else {
+            advanceAfterStep(state)
+        }
+    }
+
+    fun advanceAfterStep(state: State): State {
+        val content = state.content ?: return state
+        val next = state.stepIndex + 1
+        return if (content.steps.any { it.index == next }) {
+            state.copy(screen = Screen.StepExplain, stepIndex = next, questionIndex = 0, selectedChoiceId = null, eliminatedOptionIds = emptySet(), hintLetter = "")
+        } else {
+            state
+        }
+    }
+
+    fun bindContent(state: State, courseId: String, nodeId: String, content: CourseContent): State {
+        val title = content.courseTitle.ifBlank { state.courseTitle }
+        return state.copy(
+            courseId = courseId,
+            nodeId = nodeId,
+            content = content,
+            courseTitle = title,
+            screen = Screen.OutlineDone,
+            loadError = "",
         )
+    }
+
+    fun bindLoadError(state: State, message: String): State =
+        state.copy(loadError = message.ifBlank { "课程生成失败" }, screen = Screen.OutlineGenerating)
+
+
+
+    fun bindAskReply(state: State, user: String, lead: String, bullets: List<Pair<String, String>>): State =
+        state.copy(
+            askUser = user,
+            askLead = lead,
+            askBullets = bullets,
+            askReplied = true,
+            askDraft = "",
+            screen = Screen.AskFollowup,
+        )
+
+    fun applyStepFollowup(state: State, moreDetails: Boolean): State {
+        val step = currentStep(state) ?: return openAskFollowup(state)
+        return if (moreDetails) {
+            state.copy(
+                askUser = moreDetailPrompt,
+                askLead = step.moreDetailsLead,
+                askBullets = step.moreDetailsBullets,
+                askReplied = true,
+                screen = Screen.AskFollowup,
+            )
+        } else {
+            state.copy(
+                askUser = "讲解",
+                askLead = step.explainMoreLead,
+                askBullets = step.explainMoreBullets,
+                askReplied = true,
+                screen = Screen.AskFollowup,
+            )
+        }
+    }
 
     fun selectChoice(state: State, id: String): State {
         if (state.screen != Screen.Quiz && state.screen != Screen.Hint &&
@@ -138,7 +266,18 @@ internal object CourseLogic {
 
     fun closeAskInput(state: State): State = state.copy(screen = Screen.AskFollowup, askDraft = "")
 
-    fun openHint(state: State): State = state.copy(screen = Screen.Hint)
+    fun openHint(state: State): State {
+        val q = currentQuestion(state)
+        return when (q.hintMode) {
+            "remove_option" -> state.copy(
+                screen = Screen.Hint,
+                eliminatedOptionIds = if (q.hintRemoveOptionId.isNotBlank()) setOf(q.hintRemoveOptionId) else state.eliminatedOptionIds,
+            )
+            "first_letter" -> state.copy(screen = Screen.Hint, hintLetter = q.hintFirstLetter)
+            else -> state.copy(screen = Screen.Hint)
+        }
+    }
+
 
     fun openShowAnswer(state: State): State =
         state.copy(screen = Screen.ShowAnswer, selectedChoiceId = currentQuestion(state).choices.firstOrNull { it.correct }?.id)
@@ -152,7 +291,7 @@ internal object CourseLogic {
             screen = Screen.Quiz,
             selectedChoiceId = null,
         )
-        Screen.Quiz -> state.copy(screen = Screen.StepExplain, stepIndex = 1)
+        Screen.Quiz -> state.copy(screen = Screen.StepExplain)
         else -> state
     }
 
@@ -188,6 +327,10 @@ internal object CourseLogic {
         val question: String,
         val choices: List<QuizChoice>,
         val explanation: String,
+        val hintMode: String = "",
+        val hintRemoveOptionId: String = "",
+        val hintFirstLetter: String = "",
+        val hintText: String = "",
     )
 
     /** 各帧样例题的静态 mock。帧 10 的样例题与帧 07 同为「困难」；讲解文案取自各帧。 */
@@ -200,7 +343,20 @@ internal object CourseLogic {
         )
     }
 
-    fun currentQuestion(state: State): CourseQuestion = questions[state.questionId] ?: questions.getValue(QUESTION_Q07)
+    fun currentQuestion(state: State): CourseQuestion {
+        val content = state.content
+        if (content != null) {
+            val step = content.steps.firstOrNull { it.index == state.stepIndex }
+            val list = step?.questions.orEmpty()
+            if (list.isNotEmpty()) {
+                val q = list.getOrElse(state.questionIndex) { list.first() }
+                val filtered = if (state.eliminatedOptionIds.isEmpty()) q.choices else q.choices.filterNot { it.id in state.eliminatedOptionIds }
+                return q.copy(choices = filtered.ifEmpty { q.choices }, hard = false)
+            }
+        }
+        return questions[state.questionId] ?: questions.getValue(QUESTION_Q07)
+    }
+
 
     /** 每个课程状态对应 deliver-v9 一帧的静态 mock（仅作各帧样例记录；实时流程的题目、爱心与经验取自会话状态）。 */
     data class FrameMock(

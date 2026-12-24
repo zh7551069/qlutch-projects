@@ -40,6 +40,7 @@ type postgresStore struct {
 	pidem     string
 	prompts    string
 	promptVers string
+	pcourses   string
 }
 
 // OpenPostgres migrates knowledge tables into schema and returns a store.
@@ -75,6 +76,7 @@ func OpenPostgres(ctx context.Context, pool *pgxpool.Pool, schema string) (Store
 		pfocus:    ident + ".knowledge_practice_focus",
 		pidem:     ident + ".knowledge_practice_idem",
 		prompts:    ident + ".prompt_templates",
+		pcourses:   ident+".knowledge_step_courses",
 		promptVers: ident + ".prompt_template_versions",
 	}
 	if err := store.migrate(ctx, ident); err != nil {

@@ -32,6 +32,7 @@ struct AiChatView: View {
     @State private var courseTitle = ""
     /// 课程进度保存在聊天页：关闭课程只收起界面，再点「开始课程」从原进度继续；聊天页不显示进度。
     @State private var courseState: CourseState?
+    @State private var courseAccessToken = ""
 
     private let pageBg = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
     private let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
@@ -55,7 +56,10 @@ struct AiChatView: View {
                             get: { courseState ?? CourseLogic.initial(courseTitle: courseTitle) },
                             set: { courseState = $0 }
                         ),
-                        onClose: { showCourse = false }
+                        onClose: { showCourse = false },
+                        accessToken: courseAccessToken,
+                        packId: state.packId,
+                        nodeId: ""
                     )
                         .ignoresSafeArea()
                         .zIndex(50)
@@ -298,7 +302,10 @@ struct AiChatView: View {
                         TopToastCenter.shared.showCapsule(AiChatLogic.toastClosed)
                     } else if state.mode == .stepByStep {
                         courseTitle = state.packName.isEmpty ? state.title : state.packName
-                        showCourse = true
+                        Task {
+                            courseAccessToken = await AuthSession.shared.validBearer("")
+                            showCourse = true
+                        }
                     } else {
                         state = AiChatLogic.onStartMemory(state)
                     }

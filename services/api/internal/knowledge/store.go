@@ -1,6 +1,7 @@
 package knowledge
 
 import (
+	"encoding/json"
 	"context"
 	"errors"
 	"time"
@@ -156,6 +157,9 @@ type Store interface {
 	ListPromptVersions(ctx context.Context, templateID string) ([]promptTemplateVersion, error)
 	GetPromptVersion(ctx context.Context, templateID string, versionNo int) (promptTemplateVersion, bool, error)
 	SyncPromptNaturalTitles(ctx context.Context) error
+	FindStepCourse(ctx context.Context, userID, packID, nodeID string) (*stepCourseRow, error)
+	UpsertStepCourse(ctx context.Context, row stepCourseRow) error
+	UpdateStepCourseAskLog(ctx context.Context, courseID string, askLog json.RawMessage, updatedAt time.Time) error
 }
 
 // Blobs is an S3-compatible object store. Implementations must not log secrets or object bytes.

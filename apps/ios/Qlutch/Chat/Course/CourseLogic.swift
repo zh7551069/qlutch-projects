@@ -21,6 +21,18 @@ struct CourseState: Equatable {
     var askDraft: String = ""
     /// 当前题目：同一道题贯穿作答、答错、答对奖励、提示、显示答案与讲解，不随状态换成别帧的样例题。
     var questionId: String = CourseLogic.questionQ07
+    var courseId: String = ""
+    var nodeId: String = ""
+    var questionIndex: Int = 0
+    var eliminatedOptionIds: Set<String> = []
+    var hintLetter: String = ""
+    var loadError: String = ""
+    var remoteSteps: [CourseRemote.CourseStepPayload] = []
+    var askUser: String = ""
+    var askLead: String = ""
+    var askBullets: [CourseRemote.CourseFollowBulletPayload] = []
+    /// 已有一次真实追问/讲解回复；为 true 时空 bullets 表示回复没有要点，不再回落到样例。
+    var askReplied: Bool = false
 }
 
 enum CourseLogic {
@@ -37,6 +49,64 @@ enum CourseLogic {
         .init(index: 3, title: "持续评估", body: "预发测试、灰度测试，由门禁决策汇总报告。"),
         .init(index: 4, title: "持续部署", body: "代码 PR、灰度发布、监控与生产部署，异常时提示人工介入。"),
     ]
+
+    static func outlineStepsFor(_ s: CourseState) -> [CourseOutlineStep] {
+        if s.remoteSteps.isEmpty { return outlineSteps }
+        return s.remoteSteps.map { CourseOutlineStep(index: $0.index, title: $0.title) }
+    }
+    static func currentStep(_ s: CourseState) -> CourseRemote.CourseStepPayload? {
+        s.remoteSteps.first(where: { $0.index == s.stepIndex })
+    }
+    static func stageLead(_ s: CourseState) -> String {
+        if !s.remoteSteps.isEmpty { return currentStep(s)?.explainLead ?? "" }
+        return "先从整体上看，Badcase 自动化修复被拆成几个连续阶段。"
+    }
+    static func stageItemsFor(_ s: CourseState) -> [CourseStageItem] {
+        let items = currentStep(s)?.items ?? []
+        if !s.remoteSteps.isEmpty {
+            return items.map { CourseStageItem(index: $0.index, title: $0.title, body: $0.body) }
+        }
+        if items.isEmpty { return stageItems }
+        return items.map { CourseStageItem(index: $0.index, title: $0.title, body: $0.body) }
+    }
+    static func stageListTitleFor(_ s: CourseState) -> String {
+        guard !s.remoteSteps.isEmpty else { return "Badcase 自动化修复四阶段" }
+        let step = currentStep(s)
+        let listTitle = step?.listTitle ?? ""
+        if !listTitle.isEmpty { return listTitle }
+        return step?.title ?? ""
+    }
+    static func stageClosingFor(_ s: CourseState) -> String {
+        if !s.remoteSteps.isEmpty { return currentStep(s)?.closing ?? "" }
+        return stageClosing
+    }
+    static func bindAskReply(_ s: CourseState, user: String, lead: String, bullets: [CourseRemote.CourseFollowBulletPayload]) -> CourseState {
+        var n = s
+        n.askUser = user
+        n.askLead = lead
+        n.askBullets = bullets
+        n.askReplied = true
+        n.askDraft = ""
+        n.screen = .askFollowup
+        return n
+    }
+    static func applyStepFollowup(_ s: CourseState, moreDetails: Bool) -> CourseState {
+        guard let step = currentStep(s) else { return openAskFollowup(s) }
+        var n = s
+        if moreDetails {
+            n.askUser = moreDetailPrompt
+            n.askLead = step.moreDetailsLead
+            n.askBullets = step.moreDetailsBullets
+        } else {
+            n.askUser = "讲解"
+            n.askLead = step.explainMoreLead
+            n.askBullets = step.explainMoreBullets
+        }
+        n.askReplied = true
+        n.screen = .askFollowup
+        return n
+    }
+
     static let quizQuestion = "灰度发布期间，监控发现新版本错误率明显上升。按照流程设计，下一步应该怎么做？"
     static let quizChoices: [CourseQuizChoice] = [
         .init(id: "a", text: "立即全量发布到生产", correct: false),
@@ -57,7 +127,40 @@ enum CourseLogic {
     static func afterOutlineReady(_ s: CourseState) -> CourseState { var n = s; n.screen = .outlineDone; return n }
     static func startCourse(_ s: CourseState) -> CourseState { var n = s; n.screen = .courseLoading; return n }
     static func afterCourseLoaded(_ s: CourseState) -> CourseState { var n = s; n.screen = .stepExplain; n.stepIndex = 1; return n }
-    static func continueFromExplain(_ s: CourseState) -> CourseState { var n = s; n.screen = .quiz; n.stepIndex = 5; n.selectedChoiceId = nil; return n }
+    static func continueFromExplain(_ s: CourseState) -> CourseState {
+        if s.remoteSteps.isEmpty {
+            var n = s; n.screen = .quiz; n.stepIndex = 5; n.selectedChoiceId = nil; return n
+        }
+        guard let step = s.remoteSteps.first(where: { $0.index == s.stepIndex }) else { return s }
+        if step.questions.isEmpty { return advanceAfterStep(s) }
+        var n = s; n.screen = .quiz; n.questionIndex = 0; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; return n
+    }
+    static func continueAfterQuestion(_ s: CourseState) -> CourseState {
+        if s.remoteSteps.isEmpty { return openAskFollowup(s) }
+        guard let step = s.remoteSteps.first(where: { $0.index == s.stepIndex }) else { return s }
+        let nextQ = s.questionIndex + 1
+        if nextQ < step.questions.count {
+            var n = s; n.screen = .quiz; n.questionIndex = nextQ; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; return n
+        }
+        return advanceAfterStep(s)
+    }
+    static func advanceAfterStep(_ s: CourseState) -> CourseState {
+        let next = s.stepIndex + 1
+        if s.remoteSteps.contains(where: { $0.index == next }) {
+            var n = s; n.screen = .stepExplain; n.stepIndex = next; n.questionIndex = 0; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; return n
+        }
+        return s
+    }
+    static func bindContent(_ s: CourseState, courseId: String, nodeId: String, content: CourseRemote.CourseContentPayload) -> CourseState {
+        var n = s
+        n.courseId = courseId
+        n.nodeId = nodeId
+        n.remoteSteps = content.steps
+        if !content.courseTitle.isEmpty { n.courseTitle = content.courseTitle }
+        n.screen = .outlineDone
+        n.loadError = ""
+        return n
+    }
     static func selectChoice(_ s: CourseState, id: String) -> CourseState {
         guard s.screen == .quiz || s.screen == .hint || s.screen == .showAnswer || s.screen == .explainWhy else { return s }
         var n = s; n.selectedChoiceId = id
@@ -69,7 +172,21 @@ enum CourseLogic {
     static func openAskFollowup(_ s: CourseState) -> CourseState { var n = s; n.screen = .askFollowup; return n }
     static func openAskInput(_ s: CourseState) -> CourseState { var n = s; n.screen = .askInput; return n }
     static func closeAskInput(_ s: CourseState) -> CourseState { var n = s; n.screen = .askFollowup; n.askDraft = ""; return n }
-    static func openHint(_ s: CourseState) -> CourseState { var n = s; n.screen = .hint; return n }
+    static func openHint(_ s: CourseState) -> CourseState {
+        var n = s
+        let q = currentQuestion(s)
+        switch q.hintMode {
+        case "remove_option":
+            n.screen = .hint
+            if !q.hintRemoveOptionId.isEmpty { n.eliminatedOptionIds = [q.hintRemoveOptionId] }
+        case "first_letter":
+            n.screen = .hint
+            n.hintLetter = q.hintFirstLetter
+        default:
+            n.screen = .hint
+        }
+        return n
+    }
     static func openShowAnswer(_ s: CourseState) -> CourseState { var n = s; n.screen = .showAnswer; n.selectedChoiceId = currentQuestion(s).choices.first { $0.correct }?.id; return n }
     static func openExplainWhy(_ s: CourseState) -> CourseState { var n = s; n.screen = .explainWhy; return n }
     static func undo(_ s: CourseState) -> CourseState {
@@ -77,7 +194,7 @@ enum CourseLogic {
         switch s.screen {
         case .quizWrong, .hint, .showAnswer, .explainWhy, .quizExplained, .askFollowup, .askInput, .quizCorrectReward:
             n.screen = .quiz; n.selectedChoiceId = nil
-        case .quiz: n.screen = .stepExplain; n.stepIndex = 1
+        case .quiz: n.screen = .stepExplain
         default: break
         }
         return n
@@ -105,6 +222,9 @@ enum CourseLogic {
         let question: String
         let choices: [CourseQuizChoice]
         let explanation: String
+        var hintMode: String = ""
+        var hintRemoveOptionId: String = ""
+        var hintFirstLetter: String = ""
     }
 
     static let questions: [String: CourseQuestion] = [
@@ -114,7 +234,27 @@ enum CourseLogic {
         questionQ10: CourseQuestion(id: questionQ10, hard: true, question: quiz10Mock.question, choices: quiz10Mock.choices, explanation: explainedBody),
     ]
 
-    static func currentQuestion(_ s: CourseState) -> CourseQuestion { questions[s.questionId] ?? questions[questionQ07]! }
+    static func currentQuestion(_ s: CourseState) -> CourseQuestion {
+        if let step = currentStep(s), !step.questions.isEmpty {
+            let idx = min(max(s.questionIndex, 0), step.questions.count - 1)
+            let q = step.questions[idx]
+            let choices = q.choices
+                .filter { s.eliminatedOptionIds.isEmpty || !s.eliminatedOptionIds.contains($0.id) }
+                .map { CourseQuizChoice(id: $0.id, text: $0.text, correct: $0.correct) }
+            let finalChoices = choices.isEmpty ? q.choices.map { CourseQuizChoice(id: $0.id, text: $0.text, correct: $0.correct) } : choices
+            return CourseQuestion(
+                id: q.id,
+                hard: false,
+                question: q.question,
+                choices: finalChoices,
+                explanation: q.explanation,
+                hintMode: q.hintMode,
+                hintRemoveOptionId: q.hintRemoveOptionId,
+                hintFirstLetter: q.hintFirstLetter
+            )
+        }
+        return questions[s.questionId] ?? questions[questionQ07]!
+    }
 
     /// 每个课程状态对应 deliver-v9 一帧的静态 mock（仅作各帧样例记录；实时流程的题目、爱心与经验取自会话状态）。
     struct FrameMock: Equatable {

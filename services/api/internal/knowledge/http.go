@@ -26,6 +26,8 @@ func Mount(mux *http.ServeMux, svc *Service) {
 	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/title", h.setPackTitle)
 	mux.HandleFunc("POST /v1/knowledge/recognize-title", h.recognizeTitle)
 	mux.HandleFunc("POST /v1/knowledge/ai-chat/reply", h.aiChatReply)
+	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/step-courses", h.ensureStepCourse)
+	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/step-courses/{course_id}/asks", h.askStepCourse)
 	mux.HandleFunc("POST /v1/knowledge/materials/upload-url", h.uploadURL)
 	mux.HandleFunc("POST /v1/knowledge/imports", h.importJob)
 	mux.HandleFunc("GET /v1/knowledge/jobs/{id}", h.job)
@@ -434,3 +436,24 @@ func (h *Handler) aiChatReply(w http.ResponseWriter, r *http.Request) {
 	h.finish(w, r, h.svc.AiChatReply(r.Context(), bearerToken(r), raw))
 }
 
+
+
+func (h *Handler) ensureStepCourse(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		NodeID string `json:"node_id"`
+	}
+	raw, err := readBody(r)
+	if err == nil && len(raw) > 0 {
+		_ = json.Unmarshal(raw, &req)
+	}
+	h.finish(w, r, h.svc.EnsureStepCourse(r.Context(), bearerToken(r), r.PathValue("pack_id"), req.NodeID))
+}
+
+func (h *Handler) askStepCourse(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.AskStepCourse(r.Context(), bearerToken(r), r.PathValue("pack_id"), r.PathValue("course_id"), raw))
+}

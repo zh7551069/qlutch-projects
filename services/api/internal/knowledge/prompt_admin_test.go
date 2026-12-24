@@ -175,7 +175,7 @@ func TestNaturalDisplayTitle(t *testing.T) {
 	if NaturalDisplayTitle("learning_mode", "memory", "记忆模式") != "记忆模式补充要求" {
 		t.Fatal("memory title")
 	}
-	if PromptUsageStatus("scene", "S03") != "unused" {
-		t.Fatal("S03 unused")
+	if PromptUsageStatus("scene", "S03") != "active" {
+		t.Fatal("S03 active")
 	}
 }

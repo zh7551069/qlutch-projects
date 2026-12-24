@@ -11,6 +11,10 @@ const (
 	SceneS01 = "S01"
 	// SceneS02 is background prefetch of a small question batch.
 	SceneS02 = "S02"
+	// SceneS03 generates a full step-by-step tutor course.
+	SceneS03 = "S03"
+	// SceneS04 answers a custom question inside a step course.
+	SceneS04 = "S04"
 
 	// SubclassOCR is image recognition. Paste notes must not use it.
 	SubclassOCR = "S01-OCR"
@@ -27,6 +31,8 @@ const (
 	TierRecognize   = "识别"
 	SubclassChat    = "chat"
 	SubclassTitle   = "title"
+	SubclassStepCourse = "step-course"
+	SubclassStepAsk    = "step-ask"
 	TierStandard    = "标准"
 	CallerLearner   = "learner"
 	templateS01     = "s01-map.v1"

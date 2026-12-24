@@ -196,10 +196,15 @@ internal fun PackPage(
     var practice by remember { mutableStateOf(false) }
     var beginExpanded by remember { mutableStateOf(false) }
     var learnMode by remember { mutableStateOf(LearnMode.Memory) }
+    var showTutorCourse by remember { mutableStateOf(false) }
+    var tutorCourseState by remember { mutableStateOf<cn.com.qlutch.app.chat.course.CourseLogic.State?>(null) }
+    var tutorNodeId by remember { mutableStateOf("") }
+    var tutorNodeTitle by remember { mutableStateOf("") }
     var nodeBegin by remember { mutableStateOf(false) }
     var nodeProgress by remember { mutableStateOf<Int?>(null) }
     var nodeIdle by remember { mutableStateOf(true) }
     var nodeTitle by remember { mutableStateOf("") }
+    var learnNodeId by remember { mutableStateOf("") }
     var pointPick by remember { mutableStateOf(false) }
     var cardsExpanded by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
@@ -320,6 +325,7 @@ internal fun PackPage(
                 nodeIdle = true
                 nodeProgress = node.progress
                 nodeTitle = node.title
+                learnNodeId = node.id
                 learnFlowHaptics(haptics)
                 nodeBegin = true
             }
@@ -327,6 +333,7 @@ internal fun PackPage(
                 nodeIdle = false
                 nodeProgress = node.progress
                 nodeTitle = node.title
+                learnNodeId = node.id
                 learnFlowHaptics(haptics)
                 nodeBegin = true
             }
@@ -521,6 +528,17 @@ internal fun PackPage(
                     if (learnMode == LearnMode.Memory) {
                         nodeBegin = false
                         beginPractice()
+                    } else if (learnMode == LearnMode.Tutor) {
+                        val node = snap.nodes.firstOrNull { it.id == learnNodeId } ?: snap.nodes.firstOrNull { it.isCurrent }
+                        if (node == null) {
+                            showDev()
+                        } else {
+                            nodeBegin = false
+                            tutorNodeId = node.id
+                            tutorNodeTitle = node.title.ifBlank { nodeTitle }
+                            tutorCourseState = cn.com.qlutch.app.chat.course.CourseLogic.initial(tutorNodeTitle)
+                            showTutorCourse = true
+                        }
                     } else {
                         showDev()
                     }
@@ -576,10 +594,28 @@ internal fun PackPage(
             })
         }
         if (starting && !practice) {
+            
             PracticeLoadingCover(onLeave = {
                 startGeneration += 1
                 starting = false
             })
+        }
+        if (showTutorCourse) {
+            androidx.compose.ui.window.Dialog(
+                onDismissRequest = { showTutorCourse = false },
+                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+            ) {
+                val current = tutorCourseState ?: cn.com.qlutch.app.chat.course.CourseLogic.initial(tutorNodeTitle)
+                cn.com.qlutch.app.chat.course.CourseFlow(
+                    state = current,
+                    scale = scale,
+                    onChange = { tutorCourseState = it },
+                    onClose = { showTutorCourse = false },
+                    accessToken = accessToken,
+                    packId = packId,
+                    nodeId = tutorNodeId,
+                )
+            }
         }
     }
 }

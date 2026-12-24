@@ -29,6 +29,7 @@ type memoryStore struct {
 	prompts      map[string]promptTemplate
 	rewardSettings map[string][]byte
 	promptVers   map[string]promptTemplateVersion
+	stepCourses map[string]stepCourseRow
 }
 
 func newMemoryStore() *memoryStore {
