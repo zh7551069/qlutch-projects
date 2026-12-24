@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -559,7 +560,7 @@ private fun BoldArrowIcon(left: Boolean) {
     Canvas(Modifier.fillMaxSize()) {
         val s = size.minDimension / 256f
         translate(left = (size.width - 256f * s) / 2f, top = (size.height - 256f * s) / 2f) {
-            scale(scaleX = s, scaleY = s) {
+            scale(scaleX = s, scaleY = s, pivot = Offset.Zero) {
                 drawPath(path = vectorPath, color = Color.Black)
             }
         }
@@ -584,7 +585,7 @@ private fun CourseStrokeIcon(pathData: String, color: Color, sizePx: Float, stro
     Canvas(Modifier.size(designDp(sizePx, scale))) {
         val s = size.minDimension / 256f
         translate(left = (size.width - 256f * s) / 2f, top = (size.height - 256f * s) / 2f) {
-            scale(scaleX = s, scaleY = s) {
+            scale(scaleX = s, scaleY = s, pivot = Offset.Zero) {
                 paths.forEach { drawPath(it, color, style = Stroke(width = strokeUnits, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
             }
         }
@@ -597,7 +598,7 @@ private fun CourseFilledIcon(pathData: String, color: Color) {
     Canvas(Modifier.fillMaxSize()) {
         val s = size.minDimension / 256f
         translate(left = (size.width - 256f * s) / 2f, top = (size.height - 256f * s) / 2f) {
-            scale(scaleX = s, scaleY = s) { drawPath(p, color) }
+            scale(scaleX = s, scaleY = s, pivot = Offset.Zero) { drawPath(p, color) }
         }
     }
 }
