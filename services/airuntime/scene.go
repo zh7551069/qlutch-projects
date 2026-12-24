@@ -538,6 +538,9 @@ type S03CourseInput struct {
 	NodeTitle    string
 	MaterialName string
 	UserText     string
+	// Materials are the pack's imported materials; images are sent to the
+	// model as signed URLs or bytes, text materials also appear in UserText.
+	Materials []S02Material
 }
 
 // AskS04Input asks the model for a follow-up reply JSON inside a course step.
@@ -569,6 +572,7 @@ func (r *Runtime) RunS03Course(ctx context.Context, in S03CourseInput) (string, 
 		TemplateVersion: template,
 		Fragment:        []byte(in.UserText),
 		NodeTitle:       in.NodeTitle,
+		Materials:       in.Materials,
 	})
 	if err != nil {
 		return "", err

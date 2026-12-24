@@ -68,6 +68,8 @@ internal object CourseLogic {
         val askUser: String = "",
         val askLead: String = "",
         val askBullets: List<Pair<String, String>> = emptyList(),
+        /** 已有一次真实追问/讲解回复；为 true 时空 bullets 不再回落到样例。 */
+        val askReplied: Boolean = false,
         val loadError: String = "",
     )
 
@@ -82,6 +84,12 @@ internal object CourseLogic {
 
     fun stageItemsFor(state: State): List<StageItem> =
         currentStep(state)?.items?.takeIf { it.isNotEmpty() } ?: stageItems
+
+    fun stageListTitleFor(state: State): String {
+        if (state.content == null) return "Badcase 自动化修复四阶段"
+        val step = currentStep(state)
+        return step?.listTitle?.takeIf { it.isNotBlank() } ?: step?.title.orEmpty()
+    }
 
     fun stageClosingFor(state: State): String =
         currentStep(state)?.closing?.takeIf { it.isNotBlank() } ?: stageClosing
@@ -199,6 +207,7 @@ internal object CourseLogic {
             askUser = user,
             askLead = lead,
             askBullets = bullets,
+            askReplied = true,
             askDraft = "",
             screen = Screen.AskFollowup,
         )
@@ -208,15 +217,17 @@ internal object CourseLogic {
         return if (moreDetails) {
             state.copy(
                 askUser = moreDetailPrompt,
-                askLead = step.moreDetailsLead.ifBlank { conversationReplyLead },
-                askBullets = step.moreDetailsBullets.ifEmpty { conversationBullets },
+                askLead = step.moreDetailsLead,
+                askBullets = step.moreDetailsBullets,
+                askReplied = true,
                 screen = Screen.AskFollowup,
             )
         } else {
             state.copy(
                 askUser = "讲解",
-                askLead = step.explainMoreLead.ifBlank { conversationReplyLead },
-                askBullets = step.explainMoreBullets.ifEmpty { conversationBullets },
+                askLead = step.explainMoreLead,
+                askBullets = step.explainMoreBullets,
+                askReplied = true,
                 screen = Screen.AskFollowup,
             )
         }

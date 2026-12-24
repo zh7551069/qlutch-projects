@@ -595,6 +595,11 @@ internal fun PackPage(
         }
         if (starting && !practice) {
             
+            PracticeLoadingCover(onLeave = {
+                startGeneration += 1
+                starting = false
+            })
+        }
         if (showTutorCourse) {
             androidx.compose.ui.window.Dialog(
                 onDismissRequest = { showTutorCourse = false },
@@ -611,12 +616,6 @@ internal fun PackPage(
                     nodeId = tutorNodeId,
                 )
             }
-        }
-
-            PracticeLoadingCover(onLeave = {
-                startGeneration += 1
-                starting = false
-            })
         }
     }
 }

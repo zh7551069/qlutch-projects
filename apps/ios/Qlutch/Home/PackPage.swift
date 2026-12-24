@@ -319,6 +319,11 @@ struct PackPage: View {
                 }
                 if starting && !practice {
                     
+        PracticeLoadingCover(onLeave: {
+                        startTask?.cancel()
+                        starting = false
+                    })
+                }
         if showTutorCourse {
             CourseFlowView(
                 courseTitle: tutorNodeTitle,
@@ -335,11 +340,6 @@ struct PackPage: View {
             .zIndex(40)
         }
 
-        PracticeLoadingCover(onLeave: {
-                        startTask?.cancel()
-                        starting = false
-                    })
-                }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }

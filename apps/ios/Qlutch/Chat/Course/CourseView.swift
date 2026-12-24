@@ -238,7 +238,7 @@ struct CourseFlowView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 6 * scale) {
                         CourseStrokeIcon(paths: [CourseFramePaths.doc], color: theme, size: 14 * scale, strokeUnits: 14)
-                        Text("Badcase 自动化修复四阶段").font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(theme)
+                        Text(CourseLogic.stageListTitleFor(state)).font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(theme)
                     }
                     .padding(.bottom, 10 * scale)
                     ForEach(Array(CourseLogic.stageItemsFor(state).enumerated()), id: \.element.index) { i, item in
@@ -332,9 +332,9 @@ struct CourseFlowView: View {
                     }
                     VStack(alignment: .leading, spacing: 8 * scale) {
                         aiWho(copy: true)
-                        Text(state.askLead.isEmpty ? CourseLogic.conversationReplyLead : state.askLead).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                        Text(state.askReplied ? state.askLead : CourseLogic.conversationReplyLead).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
                         VStack(alignment: .leading, spacing: 2 * scale) {
-                            if state.askBullets.isEmpty {
+                            if !state.askReplied {
                                 ForEach(CourseLogic.conversationBullets, id: \.0) { bullet in
                                     HStack(alignment: .top, spacing: 6 * scale) {
                                         Text("•").font(.system(size: 14 * scale)).foregroundStyle(ink)
@@ -395,7 +395,9 @@ struct CourseFlowView: View {
         let q = state.askDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return }
         if accessToken.isEmpty || packId.isEmpty || state.courseId.isEmpty {
-            state = CourseLogic.bindAskReply(state, user: q, lead: CourseLogic.conversationReplyLead, bullets: CourseLogic.conversationBullets.map { CourseRemote.CourseFollowBulletPayload(lead: $0.0, text: $0.1) })
+            var n = CourseLogic.bindAskReply(state, user: q, lead: "", bullets: [])
+            n.askReplied = false
+            state = n
             return
         }
         let result = await CourseRemote.ask(accessToken: accessToken, packId: packId, courseId: state.courseId, stepIndex: state.stepIndex, question: q)
@@ -487,7 +489,7 @@ struct CourseFlowView: View {
                         CourseFilledIcon(path: CourseFramePaths.bubbleDots, color: Color(red: 32/255, green: 36/255, blue: 74/255))
                     }
                 } else {
-                    CircleIconButton(diameter: 36, iconSize: 16, action: { state = CourseLogic.continueAfterQuestion(state) }) {
+                    CircleIconButton(diameter: 36, iconSize: 16, action: { state = CourseLogic.openAskFollowup(state) }) {
                         CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: Color(red: 32/255, green: 36/255, blue: 74/255), size: 16 * scale, strokeUnits: 14)
                     }
                 }

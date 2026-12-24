@@ -31,6 +31,8 @@ struct CourseState: Equatable {
     var askUser: String = ""
     var askLead: String = ""
     var askBullets: [CourseRemote.CourseFollowBulletPayload] = []
+    /// 已有一次真实追问/讲解回复；为 true 时空 bullets 表示回复没有要点，不再回落到样例。
+    var askReplied: Bool = false
 }
 
 enum CourseLogic {
@@ -64,6 +66,13 @@ enum CourseLogic {
         if items.isEmpty { return stageItems }
         return items.map { CourseStageItem(index: $0.index, title: $0.title, body: $0.body) }
     }
+    static func stageListTitleFor(_ s: CourseState) -> String {
+        guard !s.remoteSteps.isEmpty else { return "Badcase 自动化修复四阶段" }
+        let step = currentStep(s)
+        let listTitle = step?.listTitle ?? ""
+        if !listTitle.isEmpty { return listTitle }
+        return step?.title ?? ""
+    }
     static func stageClosingFor(_ s: CourseState) -> String {
         let closing = currentStep(s)?.closing ?? ""
         return closing.isEmpty ? stageClosing : closing
@@ -73,6 +82,7 @@ enum CourseLogic {
         n.askUser = user
         n.askLead = lead
         n.askBullets = bullets
+        n.askReplied = true
         n.askDraft = ""
         n.screen = .askFollowup
         return n
@@ -82,13 +92,14 @@ enum CourseLogic {
         var n = s
         if moreDetails {
             n.askUser = moreDetailPrompt
-            n.askLead = step.moreDetailsLead.isEmpty ? conversationReplyLead : step.moreDetailsLead
+            n.askLead = step.moreDetailsLead
             n.askBullets = step.moreDetailsBullets
         } else {
             n.askUser = "讲解"
-            n.askLead = step.explainMoreLead.isEmpty ? conversationReplyLead : step.explainMoreLead
+            n.askLead = step.explainMoreLead
             n.askBullets = step.explainMoreBullets
         }
+        n.askReplied = true
         n.screen = .askFollowup
         return n
     }

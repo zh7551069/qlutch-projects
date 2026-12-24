@@ -818,14 +818,53 @@ func (p *httpProvider) completeS03Course(ctx context.Context, req ProviderReques
 	if user == "" {
 		return ProviderResponse{}, errCall
 	}
-	text, tokens, err := p.completeChat(ctx, p.text, []chatMessage{
-		{Role: "system", Content: system},
-		{Role: "user", Content: user},
-	})
+	var imageParts []any
+	tokens := 0
+	for _, material := range req.Materials {
+		switch mediaKind(material.ContentType) {
+		case mediaImage:
+			if len(material.Body) == 0 && strings.TrimSpace(material.URL) == "" {
+				continue
+			}
+			imageParts = append(imageParts, imagePart{Type: "image_url", ImageURL: imageURL{URL: chatImageURL(material.Body, material.URL)}})
+		case mediaAudio:
+			if len(material.Body) == 0 {
+				continue
+			}
+			if exceedsShortAudioLimit(material.Body) {
+				return ProviderResponse{}, errShortAudio
+			}
+			transcript, asrTokens, err := p.transcribeAudio(ctx, material.Body)
+			if err != nil {
+				return ProviderResponse{}, err
+			}
+			tokens += asrTokens
+			if strings.TrimSpace(transcript) != "" {
+				user += "\n音频转写：\n" + transcript
+			}
+		}
+	}
+	models := p.text
+	var messages []chatMessage
+	if len(imageParts) > 0 {
+		content := []any{map[string]string{"type": "text", "text": user}}
+		content = append(content, imageParts...)
+		messages = []chatMessage{
+			{Role: "system", Content: system},
+			{Role: "user", Content: content},
+		}
+		models = p.ocr
+	} else {
+		messages = []chatMessage{
+			{Role: "system", Content: system},
+			{Role: "user", Content: user},
+		}
+	}
+	text, chatTokens, err := p.completeChat(ctx, models, messages)
 	if err != nil {
 		return ProviderResponse{}, err
 	}
-	return ProviderResponse{Tokens: tokens, RawText: text, Text: text}, nil
+	return ProviderResponse{Tokens: tokens + chatTokens, RawText: text, Text: text}, nil
 }
 
 func (p *httpProvider) completeS04Ask(ctx context.Context, req ProviderRequest) (ProviderResponse, error) {

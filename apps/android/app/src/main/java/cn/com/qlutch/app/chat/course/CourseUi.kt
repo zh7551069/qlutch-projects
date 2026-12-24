@@ -304,7 +304,7 @@ private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (C
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(d(16f))).background(Lavender).padding(start = d(14f), end = d(14f), top = d(14f), bottom = d(16f))) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(6f))) {
                 CourseStrokeIcon(CourseFramePaths.DOC, Theme, 14f, 14f, scale)
-                Text("Badcase 自动化修复四阶段", color = Theme, fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)
+                Text(CourseLogic.stageListTitleFor(state), color = Theme, fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(d(10f)))
             CourseLogic.stageItemsFor(state).forEachIndexed { i, item ->
@@ -398,9 +398,9 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
                     CourseCopyIcon(scale)
                 }
                 Spacer(Modifier.height(d(8f)))
-                Text(if (state.askLead.isBlank()) CourseLogic.conversationReplyLead else state.askLead, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
+                Text(if (state.askReplied) state.askLead else CourseLogic.conversationReplyLead, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
                 Spacer(Modifier.height(d(14f)))
-                val bullets = if (state.askBullets.isEmpty()) CourseLogic.conversationBullets else state.askBullets
+                val bullets = if (state.askReplied) state.askBullets else CourseLogic.conversationBullets
                 bullets.forEach { (lead, rest) ->
                     Row(Modifier.padding(start = d(6f))) {
                         Text("•  ", color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
@@ -420,7 +420,7 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
             val q = state.askDraft.trim()
             if (q.isEmpty()) return
             if (accessToken.isBlank() || packId.isBlank() || state.courseId.isBlank()) {
-                onChange(CourseLogic.bindAskReply(state, q, CourseLogic.conversationReplyLead, CourseLogic.conversationBullets))
+                onChange(CourseLogic.bindAskReply(state, q, "", emptyList()).copy(askReplied = false))
                 return
             }
             scope.launch {

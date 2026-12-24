@@ -3,6 +3,7 @@ package knowledge
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"time"
 
@@ -249,7 +250,7 @@ func (s *Service) generateStepCourse(ctx context.Context, pack *pack, nodeID str
 	if s.runtime == nil {
 		return stepCourseContent{}, codeErr("COURSE_RUNTIME_UNAVAILABLE")
 	}
-	userText, buildErr := s.buildS03UserText(ctx, pack, nodeID)
+	userText, materials, buildErr := s.buildS03UserText(ctx, pack, nodeID)
 	if buildErr != nil {
 		return stepCourseContent{}, buildErr
 	}
@@ -268,6 +269,7 @@ func (s *Service) generateStepCourse(ctx context.Context, pack *pack, nodeID str
 		NodeTitle:    nodeTitle,
 		MaterialName: pack.Title,
 		UserText:     userText,
+		Materials:    materials,
 	})
 	if err != nil {
 		return stepCourseContent{}, codeErr("COURSE_GENERATE_FAILED")
@@ -292,7 +294,12 @@ type errString string
 
 func (e errString) Error() string { return string(e) }
 
-func (s *Service) buildS03UserText(ctx context.Context, pack *pack, nodeID string) (string, *Error) {
+// buildS03UserText builds the S03 user text (pack name, node restriction, text
+// materials) and returns the imported materials so images reach the model as
+// signed URLs or bytes, the same way practice generation passes them.
+// A node course uses the pack's imported materials and is limited to that node
+// by the restriction text; it is never generated from the node title alone.
+func (s *Service) buildS03UserText(ctx context.Context, pack *pack, nodeID string) (string, []airuntime.S02Material, *Error) {
 	var b strings.Builder
 	name := strings.TrimSpace(pack.Title)
 	if name != "" {
@@ -300,16 +307,17 @@ func (s *Service) buildS03UserText(ctx context.Context, pack *pack, nodeID strin
 		b.WriteString(name)
 		b.WriteByte('\n')
 	}
-	materialID := ""
 	if nodeID != "" {
 		nodes, _ := s.store.MapNodes(ctx, pack.ID)
-		title := nodeID
+		title := ""
 		for _, n := range nodes {
 			if n.ID == nodeID {
 				title = n.Title
-				materialID = n.MaterialID
 				break
 			}
+		}
+		if strings.TrimSpace(title) == "" {
+			return "", nil, codeErr("COURSE_MATERIAL_INSUFFICIENT")
 		}
 		b.WriteString("限定知识点：")
 		b.WriteString(title)
@@ -317,58 +325,54 @@ func (s *Service) buildS03UserText(ctx context.Context, pack *pack, nodeID strin
 		b.WriteString("只讲解与该知识点相关的材料内容，不要扩成整包课程。")
 		b.WriteByte('\n')
 	}
+	// 知识点课程同样使用知识包全部已导入材料，由上面的限定文字约束只讲该知识点。
+	mats, err := s.practiceMaterialsForNode(ctx, pack.ID, "")
+	if err != nil {
+		return "", nil, codeErr("INTERNAL")
+	}
+	usable := make([]airuntime.S02Material, 0, len(mats))
+	images := 0
+	var texts []string
+	for _, sm := range mats {
+		if strings.HasPrefix(sm.ContentType, "image/") {
+			if len(sm.Body) == 0 && strings.TrimSpace(sm.URL) == "" {
+				continue
+			}
+			images++
+			usable = append(usable, sm)
+			continue
+		}
+		if len(sm.Body) == 0 {
+			continue
+		}
+		usable = append(usable, sm)
+		if !strings.HasPrefix(sm.ContentType, "audio/") {
+			texts = append(texts, string(sm.Body))
+		}
+	}
+	if images == 0 && len(texts) == 0 && !hasAudio(usable) {
+		return "", nil, codeErr("COURSE_MATERIAL_INSUFFICIENT")
+	}
 	b.WriteString("导入材料：")
 	b.WriteByte('\n')
-	mats, err := s.practiceMaterialsForNode(ctx, pack.ID, materialID)
-	if err != nil {
-		return "", codeErr("INTERNAL")
+	if images > 0 {
+		b.WriteString(fmt.Sprintf("图片材料见下方附图，共 %d 张，按上传顺序排列。", images))
+		b.WriteByte('\n')
 	}
-	wrote := false
-	for _, sm := range mats {
-		if len(sm.Body) == 0 {
-			if strings.TrimSpace(sm.URL) != "" {
-				wrote = true
-				b.WriteString("[材料文件 ")
-				b.WriteString(sm.ContentType)
-				b.WriteString("]")
-				b.WriteByte('\n')
-			}
-			continue
-		}
-		if strings.HasPrefix(sm.ContentType, "image/") {
-			wrote = true
-			b.WriteString("[图片材料已导入，请依据可见内容讲解]")
-			b.WriteByte('\n')
-			continue
-		}
-		wrote = true
-		b.Write(sm.Body)
+	for _, txt := range texts {
+		b.WriteString(txt)
 		b.WriteString("\n\n")
 	}
-	if !wrote && materialID != "" {
-		mats, err = s.practiceMaterialsForNode(ctx, pack.ID, "")
-		if err != nil {
-			return "", codeErr("INTERNAL")
-		}
-		for _, sm := range mats {
-			if len(sm.Body) == 0 {
-				continue
-			}
-			if strings.HasPrefix(sm.ContentType, "image/") {
-				wrote = true
-				b.WriteString("[图片材料已导入，请依据可见内容讲解]")
-				b.WriteByte('\n')
-				continue
-			}
-			wrote = true
-			b.Write(sm.Body)
-			b.WriteString("\n\n")
+	return b.String(), usable, nil
+}
+
+func hasAudio(mats []airuntime.S02Material) bool {
+	for _, m := range mats {
+		if strings.HasPrefix(m.ContentType, "audio/") && len(m.Body) > 0 {
+			return true
 		}
 	}
-	if !wrote {
-		return "", codeErr("COURSE_MATERIAL_INSUFFICIENT")
-	}
-	return b.String(), nil
+	return false
 }
 
 func buildS04UserText(content stepCourseContent, step stepCourseStep, question string) string {
