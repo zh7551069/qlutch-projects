@@ -681,31 +681,34 @@ struct CourseFlowView: View {
         }
     }
 
-    /// deliver-v9 帧 05：浅底，返回、「课程内容」、「加载中」、松鼠、转圈、加载条。
+    /// 路径 14 课程加载页：新稿未画，沿用新稿已确定的界面。顶部主题色，左上关闭，顶边圆角白色内容区；加载内容保留「加载中」、松鼠、转圈、加载条。不放「步骤 N」、奖励胶囊和进度条。
     private var loadingScreen: some View {
         VStack(spacing: 0) {
             HStack {
-                CircleIconButton(action: onClose) { CircleIconMark(kind: .Back) }
+                CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
                 Spacer()
             }
             .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
-            Spacer().frame(height: 72 * scale)
-            Text("课程内容").font(.system(size: 16 * scale, weight: .medium)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
-            Text("加载中").font(.system(size: 28 * scale, weight: .bold)).kerning(1 * scale).foregroundStyle(ink).padding(.top, 6 * scale)
-            CourseAssetImage(name: "squirrel-body-transparent").frame(width: 140 * scale, height: 140 * scale).padding(.top, 28 * scale)
-            LoadingSpinner(color: theme, size: 36 * scale, lineWidth: 3 * scale).padding(.top, 28 * scale)
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 4 * scale).fill(Color(red: 228/255, green: 232/255, blue: 245/255))
-                RoundedRectangle(cornerRadius: 3 * scale)
-                    .fill(LinearGradient(colors: [Color(red: 139/255, green: 92/255, blue: 246/255), theme], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: 220 * 0.72 * scale)
+            VStack(spacing: 0) {
+                Spacer().frame(height: 72 * scale)
+                Text("加载中").font(.system(size: 28 * scale, weight: .bold)).kerning(1 * scale).foregroundStyle(ink)
+                CourseAssetImage(name: "squirrel-body-transparent").frame(width: 140 * scale, height: 140 * scale).padding(.top, 28 * scale)
+                LoadingSpinner(color: theme, size: 36 * scale, lineWidth: 3 * scale).padding(.top, 28 * scale)
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 4 * scale).fill(Color(red: 228/255, green: 232/255, blue: 245/255))
+                    RoundedRectangle(cornerRadius: 3 * scale)
+                        .fill(LinearGradient(colors: [Color(red: 139/255, green: 92/255, blue: 246/255), theme], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: 220 * 0.72 * scale)
+                }
+                .frame(width: 220 * scale, height: 8 * scale)
+                .padding(.top, 12 * scale)
+                Spacer()
             }
-            .frame(width: 220 * scale, height: 8 * scale)
-            .padding(.top, 12 * scale)
-            Spacer()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(contentBg.clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 22 * scale, bottomLeading: 0, bottomTrailing: 0, topTrailing: 22 * scale))))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(contentBg.ignoresSafeArea())
+        .background(themeColor.ignoresSafeArea())
     }
 
     private func openCourseShare() {

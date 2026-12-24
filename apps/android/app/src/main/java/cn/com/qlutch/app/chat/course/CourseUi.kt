@@ -518,7 +518,7 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
     val explainBmp = remember { assetBmp("practice/icons/explain.png") }
     val squirrelBmp = remember { assetBmp("course/squirrel-body-transparent.png") }
     if (state.screen == CourseLogic.Screen.CourseLoading) {
-        CourseLoadingScreen(scale, squirrelBmp, onClose)
+        CourseLoadingScreen(scale, squirrelBmp, themeColor(state), onClose)
         return
     }
     Box(Modifier.fillMaxSize()) {
@@ -717,31 +717,38 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
 }
 
 
-/** deliver-v9 帧 05：浅底，返回、「课程内容」、「加载中」、松鼠、转圈、加载条。 */
+/** 路径 14 课程加载页：新稿未画，沿用新稿已确定的界面。顶部主题色，左上关闭，顶边圆角白色内容区；加载内容保留「加载中」、松鼠、转圈、加载条。不放「步骤 N」、奖励胶囊和进度条。 */
 @Composable
-private fun CourseLoadingScreen(scale: Float, squirrel: androidx.compose.ui.graphics.ImageBitmap?, onBack: () -> Unit) {
+private fun CourseLoadingScreen(scale: Float, squirrel: androidx.compose.ui.graphics.ImageBitmap?, accent: Color, onClose: () -> Unit) {
     val d = { px: Float -> designDp(px, scale) }
-    Column(Modifier.fillMaxSize().background(ContentBg).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = d(12f), vertical = d(8f))) {
-            CircleIconButton(onClick = onBack, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Back, Modifier.fillMaxSize()) }
+    Column(Modifier.fillMaxSize().background(accent).statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = d(12f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
+            CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize()) }
         }
-        Spacer(Modifier.height(d(72f)))
-        Text("课程内容", Modifier.fillMaxWidth(), color = Color(0xFF5B6185), fontSize = (16f * scale).sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(d(6f)))
-        Text("加载中", Modifier.fillMaxWidth(), color = Ink, fontSize = (28f * scale).sp, fontWeight = FontWeight.Bold, letterSpacing = (1f * scale).sp, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(d(28f)))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            if (squirrel != null) Image(squirrel, null, Modifier.size(d(140f)), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-            else Spacer(Modifier.size(d(140f)))
-        }
-        Spacer(Modifier.height(d(28f)))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            LoadingSpinner(color = Theme, size = d(36f), strokeWidth = d(3f))
-        }
-        Spacer(Modifier.height(d(12f)))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Box(Modifier.width(d(220f)).height(d(8f)).clip(RoundedCornerShape(d(4f))).background(Color(0xFFE4E8F5))) {
-                Box(Modifier.fillMaxWidth(0.72f).fillMaxHeight().clip(RoundedCornerShape(d(3f))).background(Brush.horizontalGradient(listOf(Color(0xFF8B5CF6), Color(0xFF6C5CE7)))))
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = d(22f), topEnd = d(22f)))
+                .background(ContentBg)
+                .navigationBarsPadding(),
+        ) {
+            Spacer(Modifier.height(d(72f)))
+            Text("加载中", Modifier.fillMaxWidth(), color = Ink, fontSize = (28f * scale).sp, fontWeight = FontWeight.Bold, letterSpacing = (1f * scale).sp, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(d(28f)))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                if (squirrel != null) Image(squirrel, null, Modifier.size(d(140f)), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+                else Spacer(Modifier.size(d(140f)))
+            }
+            Spacer(Modifier.height(d(28f)))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                LoadingSpinner(color = Theme, size = d(36f), strokeWidth = d(3f))
+            }
+            Spacer(Modifier.height(d(12f)))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(d(220f)).height(d(8f)).clip(RoundedCornerShape(d(4f))).background(Color(0xFFE4E8F5))) {
+                    Box(Modifier.fillMaxWidth(0.72f).fillMaxHeight().clip(RoundedCornerShape(d(3f))).background(Brush.horizontalGradient(listOf(Color(0xFF8B5CF6), Color(0xFF6C5CE7)))))
+                }
             }
         }
     }
