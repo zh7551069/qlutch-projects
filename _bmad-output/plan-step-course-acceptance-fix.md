@@ -8,9 +8,9 @@ baseline_revision: '66f84bcb52682ff8774f5f89fc0a2ca45bd41773'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context:
   - '/Users/zenghui/Documents/code/qlutch/v1.0.0/产品/变更条 · 分步课程验收修复与生成日志（v0.2.0 · 2026-12-25）.md'
@@ -262,6 +262,15 @@ iOS：
 - 2026-12-25 Asia/Shanghai · 产品经理PRD 核对未通过计划 md5 7482359086d9e09acec8ad5acf00fd0c。写入两条已定口径：进入 07 后离开底部回到首屏，三个追问按钮和输入框一起收起；讲解页奖励胶囊起始在主题色区域、白色内容区上方，并随内容滚动，不固定。共用胶囊的经验徽章移到经验数前，练习页和追问页可以一起改；把胶囊挪出白色内容区只限讲解页。两条开放问题已移除。上一版备份 `plan-step-course-acceptance-fix.md.bak-74823590`。
 
 ## Review Triage Log
+
+- 2026-12-25 11:32 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `1ffae27e05004927a4009305956a0595a6b7a220`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `12494d1c05f68ea9a638fb3e2b76c0129451e2c4` 早于第一笔代码提交 `d1c14284b47b65f8a46bfdecb1717b97045ff576`。其后修正提交 `1ffae27e`。路线 `full`。
+- 改动：上一轮退回的两处已改。Android 未滑到底时步骤胶囊改为白底，文字、路线形图标和下箭头改为 `#0F172A`。两端把三个追问按钮和输入框拆开：三个追问按钮只在停在底部时显示；输入框只在停在底部且没有被关闭时显示。关闭输入框后底部恢复「我明白了」和右侧消息按钮，仍停在底部时三个追问按钮留下。
+- 前一轮已核对：不满一屏保持首屏，真正滑到底才进入 07，奖励胶囊在白色内容区上方并随正文滚动，经验徽章在经验数前，流程和案例样式，iOS 下划线两种写法，生成失败日志区分四种原因。
+- 必改：无。
+- 建议：无。界面由辉手动测试。本轮不合 main，不部署，不打包，不装真机。
+
 
 ## Design Notes
 
