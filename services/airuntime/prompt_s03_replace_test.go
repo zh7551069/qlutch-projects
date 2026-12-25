@@ -46,3 +46,52 @@ func TestEffectiveS03PromptUpgradesPreReplacementCurrentDefault(t *testing.T) {
 		t.Fatal("new default stays the new default")
 	}
 }
+
+func TestDefaultS03PromptHintIsObjectExample(t *testing.T) {
+	if strings.Contains(DefaultS03Prompt, `"questions": [],`) {
+		t.Fatal("DefaultS03Prompt output example still has empty questions")
+	}
+	if strings.Contains(DefaultS03Prompt, "- hint 只给方向，不直接给答案。mode 只能是 remove_option 或 first_letter。") {
+		t.Fatal("DefaultS03Prompt still uses the hint sentence that does not say hint is an object")
+	}
+	for _, want := range []string{
+		"hint 是对象，不是字符串",
+		"hint 对象有四个字段：mode、remove_option_id、answer_first_letter、text",
+		"mode 放在 hint 里面，不要写在题目上",
+		"mode 只能是 remove_option 或 first_letter",
+		"7. 每道题的 hint 是对象，不是字符串。hint 里的 mode 只能是 remove_option 或 first_letter，mode 不写在题目上。",
+		"8. 每道题正好 4 个选项",
+		"9. 课程标题、步骤、讲解、题目和追问都能在材料中找到依据。",
+		"10. 只输出了一个 JSON 对象。",
+	} {
+		if !strings.Contains(DefaultS03Prompt, want) {
+			t.Fatalf("DefaultS03Prompt missing %q", want)
+		}
+	}
+	example := `      "questions": [
+        {
+          "hard": false,
+          "question": "题干",
+          "choices": [
+            {"option_id": "a", "text": "选项A"},
+            {"option_id": "b", "text": "选项B"},
+            {"option_id": "c", "text": "选项C"},
+            {"option_id": "d", "text": "选项D"}
+          ],
+          "correct_option_ids": ["b"],
+          "hint": {
+            "mode": "remove_option",
+            "remove_option_id": "a",
+            "answer_first_letter": "",
+            "text": "方向提示"
+          },
+          "explanation": "讲解文字"
+        }
+      ],`
+	if !strings.Contains(DefaultS03Prompt, example) {
+		t.Fatal("DefaultS03Prompt output example does not contain the hint object question")
+	}
+	if !strings.Contains(example, `"hint": {`) || strings.Contains(example, `"hint": "`) {
+		t.Fatal("question example hint must be an object")
+	}
+}
