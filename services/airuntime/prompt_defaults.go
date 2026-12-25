@@ -465,7 +465,7 @@ const DefaultS03Prompt = `你是分步课程的授课老师。请根据用户提
 
 blocks 的 type：
 - objective：本步目标。text 用一两句说明学完这一步能判断或做到什么。
-- knowledge_point：知识要点。text 是正文。underlines 只列出需要加下划线的片段，不要整段划线。没有可划片段时 underlines 为 []。underlines[].text 必须从该块 text 原样摘取，不要改写成另一种说法。
+- knowledge_point：知识要点。text 是正文。underlines 是数组，只列出需要加下划线的片段，不要整段划线。underlines 的每一项是对象 {"text": "..."}，不是字符串。没有可划片段时 underlines 仍为空数组。underlines[].text 必须从该块 text 原样摘取，不要改写成另一种说法。
 - definition：定义。title 是术语，text 是材料里的定义。
 - cause：原因。title 可空。text 写材料里的原因及其结果。
 - case：案例。title 为「案例」，或材料里的案例小标题。text 是案例正文。
@@ -568,7 +568,7 @@ blocks 的 type：
 【输出前自检】
 1. skip_reason 不为空时，course_title 为空字符串，steps 为空数组。
 2. steps 的 index 从 1 开始连续编号。每一步 title 非空，explain.lead 非空，blocks 非空。blocks 里的模块都按材料按需出现，不要求必须有 knowledge_point。
-3. 每块都有 type。knowledge_point 的 underlines 只包含该块正文中的片段。underlines[].text 必须从该块 text 原样摘取，不要改写成另一种说法。
+3. 每块都有 type。knowledge_point 的 underlines 是数组，每一项是带 text 的对象，不是字符串。没有片段时 underlines 仍为空数组。underlines 只包含该块正文中的片段。underlines[].text 必须从该块 text 原样摘取，不要改写成另一种说法。
 4. objective 若出现，位于 blocks 开头。summary 若出现，位于 blocks 最后。
 5. 没有材料依据的模块没有出现。
 6. 整节课程至少有一道选择题。
