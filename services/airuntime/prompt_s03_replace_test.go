@@ -125,3 +125,26 @@ func TestDefaultS03PromptFollowupBulletsAreObjectExample(t *testing.T) {
 		t.Fatal("DefaultS03Prompt output example still has empty more_details bullets")
 	}
 }
+
+func TestDefaultS03PromptUnderlinesAreObject(t *testing.T) {
+	for _, want := range []string{
+		"- knowledge_point：知识要点。text 是正文。underlines 是数组，只列出需要加下划线的片段，不要整段划线。underlines 的每一项是对象 {\"text\": \"...\"}，不是字符串。没有可划片段时 underlines 仍为空数组。underlines[].text 必须从该块 text 原样摘取，不要改写成另一种说法。",
+		"3. 每块都有 type。knowledge_point 的 underlines 是数组，每一项是带 text 的对象，不是字符串。没有片段时 underlines 仍为空数组。underlines 只包含该块正文中的片段。underlines[].text 必须从该块 text 原样摘取，不要改写成另一种说法。",
+		"7. 每道题的 hint 是对象，不是字符串。hint 里的 mode 只能是 remove_option 或 first_letter，mode 不写在题目上。",
+		"9. 每一步的 followups.explain_more.bullets 和 followups.more_details.bullets 是数组。每一项是对象，不是字符串，对象有 lead 和 text。没有要点时 bullets 为空数组。两条回复的 lead 都非空。",
+	} {
+		if !strings.Contains(DefaultS03Prompt, want) {
+			t.Fatalf("DefaultS03Prompt missing %q", want)
+		}
+	}
+	if strings.Contains(DefaultS03Prompt, "- knowledge_point：知识要点。text 是正文。underlines 只列出需要加下划线的片段，不要整段划线。没有可划片段时 underlines 为 []。") {
+		t.Fatal("DefaultS03Prompt still uses the underline sentence that does not say each item is an object")
+	}
+	example := "{\"type\": \"knowledge_point\", \"text\": \"知识要点正文\", \"underlines\": [{\"text\": \"要点片段\"}]}"
+	if !strings.Contains(DefaultS03Prompt, example) {
+		t.Fatal("DefaultS03Prompt output example does not keep object underlines")
+	}
+	if strings.Contains(DefaultS03Prompt, "\"underlines\": [\"") {
+		t.Fatal("DefaultS03Prompt output example has string underlines")
+	}
+}
