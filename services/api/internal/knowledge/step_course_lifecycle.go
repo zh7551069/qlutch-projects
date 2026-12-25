@@ -479,7 +479,7 @@ func (s *Service) maybeUpgradeS03Inventory(ctx context.Context) {
 		return
 	}
 	body := strings.TrimSpace(item.Body)
-	if body == "" || strings.Contains(body, airuntime.LegacyS03Marker()) || body == airuntime.PreviousDefaultS03Prompt() {
+	if body == "" || strings.Contains(body, airuntime.LegacyS03Marker()) || body == airuntime.PreviousDefaultS03Prompt() || body == airuntime.PreReplacementCurrentDefaultS03Prompt() {
 		if body != "" && body != airuntime.DefaultS03Prompt {
 			verNo, verr := s.store.NextPromptVersionNo(ctx, item.ID)
 			if verr == nil {
@@ -506,7 +506,7 @@ func (s *Service) s03InventoryMismatch(ctx context.Context) string {
 		return ""
 	}
 	body := strings.TrimSpace(item.Body)
-	if body == "" || strings.Contains(body, airuntime.LegacyS03Marker()) || body == airuntime.PreviousDefaultS03Prompt() || body == airuntime.DefaultS03Prompt {
+	if body == "" || strings.Contains(body, airuntime.LegacyS03Marker()) || body == airuntime.PreviousDefaultS03Prompt() || body == airuntime.PreReplacementCurrentDefaultS03Prompt() || body == strings.TrimSpace(airuntime.DefaultS03Prompt) {
 		return ""
 	}
 	return "S03 inventory body differs from previous default; left unchanged; generation still uses upgraded DefaultS03Prompt"

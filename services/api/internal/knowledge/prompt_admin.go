@@ -48,6 +48,10 @@ func InstallPromptLookups(store promptStore) {
 			return "", false
 		}
 		if item.BodySource == bodySourceManaged {
+			// A managed row whose body is still the pre-replacement S03 default is shown as the new default.
+			if scene == airuntime.SceneS03 && strings.TrimSpace(item.Body) == airuntime.PreReplacementCurrentDefaultS03Prompt() {
+				return airuntime.DefaultS03Prompt, true
+			}
 			return item.Body, true
 		}
 		switch scene {
@@ -107,6 +111,10 @@ func SeedDefaultPromptTemplates(ctx context.Context, store promptStore) error {
 
 func effectiveAdminBody(item promptTemplate) string {
 	if item.BodySource == bodySourceManaged {
+		// A managed S03 row whose body is still the pre-replacement default is shown as the new default.
+		if item.Kind == "scene" && item.Key == "S03" && strings.TrimSpace(item.Body) == airuntime.PreReplacementCurrentDefaultS03Prompt() {
+			return airuntime.DefaultS03Prompt
+		}
 		return item.Body
 	}
 	switch item.Key {
@@ -187,6 +195,36 @@ func saveManagedPrompt(ctx context.Context, store promptStore, id, title, body, 
 	return toPromptDTO(ctx, store, item), nil
 }
 
+// upgradeS03InventoryOnAdminRead rewrites an S03 inventory body that is still the
+// pre-replacement current default (including a managed row) to the new DefaultS03Prompt.
+// Custom bodies are left unchanged.
+func upgradeS03InventoryOnAdminRead(ctx context.Context, store promptStore) {
+	item, ok, err := store.FindPromptTemplate(ctx, "scene", airuntime.SceneS03)
+	if err != nil || !ok {
+		return
+	}
+	body := strings.TrimSpace(item.Body)
+	if body != airuntime.PreReplacementCurrentDefaultS03Prompt() {
+		return
+	}
+	verNo, verr := store.NextPromptVersionNo(ctx, item.ID)
+	if verr == nil {
+		_ = store.InsertPromptVersion(ctx, promptTemplateVersion{
+			VersionID:  newPromptVersionID(item.ID, verNo),
+			TemplateID: item.ID,
+			VersionNo:  verNo,
+			Title:      item.Title + " (pre-replacement default upgrade)",
+			Body:       body,
+			Source:     "step_course_prompt_replace_upgrade",
+			CreatedAt:  time.Now().UTC(),
+		})
+	}
+	item.Body = airuntime.DefaultS03Prompt
+	item.BodySource = "default"
+	item.UpdatedAt = time.Now().UTC()
+	_ = store.UpsertPromptTemplate(ctx, item)
+}
+
 // MountPromptAdmin registers A35 prompt template read/write/version routes.
 // Note: these routes currently have no auth middleware (same as before this change).
 func MountPromptAdmin(mux *http.ServeMux, store promptStore) {
@@ -194,6 +232,7 @@ func MountPromptAdmin(mux *http.ServeMux, store promptStore) {
 		return
 	}
 	mux.HandleFunc("GET /v1/admin/prompt-templates", func(w http.ResponseWriter, r *http.Request) {
+		upgradeS03InventoryOnAdminRead(r.Context(), store)
 		items, err := store.ListPromptTemplates(r.Context())
 		if err != nil {
 			writeJSON(w, http.StatusInternalServerError, []byte(`{"error":{"code":"INTERNAL"}}`))
