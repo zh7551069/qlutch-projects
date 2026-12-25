@@ -500,7 +500,14 @@ enum CourseRemote {
                     type: b["type"] as? String ?? "",
                     text: b["text"] as? String ?? "",
                     title: b["title"] as? String ?? "",
-                    underlines: (b["underlines"] as? [Any])?.compactMap { $0 as? String } ?? [],
+                    underlines: ((b["underlines"] as? [Any]) ?? []).compactMap { item -> String? in
+                        if let s = item as? String { return s }
+                        if let obj = item as? [String: Any] {
+                            let t = obj["text"] as? String ?? ""
+                            return t.isEmpty ? nil : t
+                        }
+                        return nil
+                    },
                     items: items
                 ))
             }

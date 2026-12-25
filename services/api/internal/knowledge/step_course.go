@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -344,6 +345,7 @@ func (s *Service) generateStepCourse(ctx context.Context, pack *pack, nodeID str
 			}
 		}
 	}
+	started := time.Now()
 	raw, err := s.runtime.RunS03Course(ctx, airuntime.S03CourseInput{
 		PackID:       pack.ID,
 		NodeTitle:    nodeTitle,
@@ -351,14 +353,35 @@ func (s *Service) generateStepCourse(ctx context.Context, pack *pack, nodeID str
 		UserText:     userText,
 		Materials:    materials,
 	})
+	durationMs := time.Since(started).Milliseconds()
 	if err != nil {
+		slog.Error("step course generation failed",
+			"stage", "model_error",
+			"error", err.Error(),
+			"pack_id", pack.ID,
+			"node_id", nodeID,
+			"duration_ms", durationMs,
+		)
 		return stepCourseContent{}, codeErr("COURSE_GENERATE_FAILED")
 	}
-	content, ok := parseAndValidateStepCourse(raw)
-	if !ok {
+	parsed := parseAndValidateStepCourseDetailed(raw)
+	if !parsed.OK {
+		attrs := []any{
+			"stage", parsed.Stage,
+			"pack_id", pack.ID,
+			"node_id", nodeID,
+			"duration_ms", durationMs,
+		}
+		if parsed.Detail != "" {
+			attrs = append(attrs, "validation_item", parsed.Detail)
+		}
+		if parsed.Excerpt != "" {
+			attrs = append(attrs, "raw_excerpt", parsed.Excerpt)
+		}
+		slog.Error("step course generation failed", attrs...)
 		return stepCourseContent{}, codeErr("COURSE_GENERATE_FAILED")
 	}
-	return content, nil
+	return parsed.Content, nil
 }
 
 func (s *Service) runtimeAskS04(ctx context.Context, userText string, materials []airuntime.S02Material) (string, error) {
@@ -538,88 +561,13 @@ func findStep(steps []stepCourseStep, index int) *stepCourseStep {
 }
 
 func parseAndValidateStepCourse(raw string) (stepCourseContent, bool) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return stepCourseContent{}, false
-	}
-	if strings.HasPrefix(raw, "```") {
-		raw = strings.TrimPrefix(raw, "```json")
-		raw = strings.TrimPrefix(raw, "```")
-		if i := strings.LastIndex(raw, "```"); i >= 0 {
-			raw = raw[:i]
-		}
-		raw = strings.TrimSpace(raw)
-	}
-	var content stepCourseContent
-	if err := json.Unmarshal([]byte(raw), &content); err != nil {
-		start := strings.Index(raw, "{")
-		end := strings.LastIndex(raw, "}")
-		if start < 0 || end <= start {
-			return stepCourseContent{}, false
-		}
-		if err := json.Unmarshal([]byte(raw[start:end+1]), &content); err != nil {
-			return stepCourseContent{}, false
-		}
-	}
-	if strings.TrimSpace(content.SkipReason) != "" {
-		content.CourseTitle = ""
-		content.Steps = nil
-		return content, true
-	}
-	if !validateStepCourseSelfCheck(content) {
-		return stepCourseContent{}, false
-	}
-	return content, true
+	r := parseAndValidateStepCourseDetailed(raw)
+	return r.Content, r.OK
 }
 
 func validateStepCourseSelfCheck(c stepCourseContent) bool {
-	if len(c.Steps) == 0 {
-		return false
-	}
-	questionCount := 0
-	for i, step := range c.Steps {
-		if step.Index != i+1 {
-			return false
-		}
-		if strings.TrimSpace(step.Title) == "" || strings.TrimSpace(step.Explain.Lead) == "" {
-			return false
-		}
-		if strings.TrimSpace(step.Followups.ExplainMore.Lead) == "" || strings.TrimSpace(step.Followups.MoreDetails.Lead) == "" {
-			return false
-		}
-		for _, q := range step.Questions {
-			questionCount++
-			if len(q.Choices) != 4 || len(q.CorrectOptionIDs) != 1 || strings.TrimSpace(q.Explanation) == "" {
-				return false
-			}
-			ids := map[string]bool{}
-			for _, ch := range q.Choices {
-				ids[ch.OptionID] = true
-			}
-			for _, want := range []string{"a", "b", "c", "d"} {
-				if !ids[want] {
-					return false
-				}
-			}
-			correct := q.CorrectOptionIDs[0]
-			if !ids[correct] {
-				return false
-			}
-			mode := strings.TrimSpace(q.Hint.Mode)
-			if mode != "remove_option" && mode != "first_letter" {
-				return false
-			}
-			if mode == "remove_option" {
-				if q.Hint.RemoveOptionID == "" || q.Hint.RemoveOptionID == correct || !ids[q.Hint.RemoveOptionID] {
-					return false
-				}
-			}
-			if mode == "first_letter" && strings.TrimSpace(q.Hint.AnswerFirstLetter) == "" {
-				return false
-			}
-		}
-	}
-	return questionCount >= 1
+	_, ok := validateStepCourseSelfCheckDetail(c)
+	return ok
 }
 
 func parseStepCourseAskReply(raw string) (stepCourseAskReply, bool) {
