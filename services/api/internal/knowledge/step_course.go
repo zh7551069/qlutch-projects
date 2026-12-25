@@ -355,29 +355,17 @@ func (s *Service) generateStepCourse(ctx context.Context, pack *pack, nodeID str
 	})
 	durationMs := time.Since(started).Milliseconds()
 	if err != nil {
-		slog.Error("step course generation failed",
-			"stage", "model_error",
-			"error", err.Error(),
-			"pack_id", pack.ID,
-			"node_id", nodeID,
-			"duration_ms", durationMs,
-		)
+		slog.Error("step course generation failed", stepCourseFailureAttrs(
+			"model_error", pack.ID, nodeID, durationMs, "", "", "", err.Error(), false,
+		)...)
 		return stepCourseContent{}, codeErr("COURSE_GENERATE_FAILED")
 	}
 	parsed := parseAndValidateStepCourseDetailed(raw)
 	if !parsed.OK {
-		attrs := []any{
-			"stage", parsed.Stage,
-			"pack_id", pack.ID,
-			"node_id", nodeID,
-			"duration_ms", durationMs,
-		}
-		if parsed.Detail != "" {
-			attrs = append(attrs, "validation_item", parsed.Detail)
-		}
-		if parsed.Excerpt != "" {
-			attrs = append(attrs, "raw_excerpt", parsed.Excerpt)
-		}
+		saveFile := parsed.Stage == "json_parse" || parsed.Stage == "validation"
+		attrs := stepCourseFailureAttrs(
+			parsed.Stage, pack.ID, nodeID, durationMs, parsed.Detail, parsed.Excerpt, raw, "", saveFile,
+		)
 		slog.Error("step course generation failed", attrs...)
 		return stepCourseContent{}, codeErr("COURSE_GENERATE_FAILED")
 	}
