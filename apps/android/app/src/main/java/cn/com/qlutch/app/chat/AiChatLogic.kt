@@ -160,21 +160,31 @@ internal object AiChatLogic {
         }
     }
 
+    /** Pin the learning-method block as soon as title recognition starts. */
+    fun beginTitleRecognition(state: State): State =
+        withLandingEntry(state.copy(landingPinned = true))
+
     fun afterFirstThought(
         state: State,
         packName: String,
         packId: String = state.packId,
         firstMaterialId: String = state.firstMaterialId,
-    ): State =
-        withLandingEntry(
+    ): State {
+        // Title return must not close an already-open save sheet or later phases.
+        val nextPhase = when (state.phase) {
+            Phase.ThinkingFirst, Phase.Landing -> Phase.Landing
+            else -> state.phase
+        }
+        return withLandingEntry(
             state.copy(
-                phase = Phase.Landing,
+                phase = nextPhase,
                 landingPinned = true,
                 packName = packName.ifBlank { state.packName },
                 packId = packId.ifBlank { state.packId },
                 firstMaterialId = firstMaterialId.ifBlank { state.firstMaterialId },
             ),
         )
+    }
 
     fun onStartMemory(state: State): State {
         if (state.mode != LearningMode.Memory) return state
@@ -434,7 +444,13 @@ internal object AiChatLogic {
     fun showLandingBlock(state: State): Boolean =
         state.landingPinned || state.phase == Phase.Landing || state.phase == Phase.SaveSheet
 
-    fun landingInteractive(state: State): Boolean = state.phase == Phase.Landing
+    fun landingInteractive(state: State): Boolean =
+        state.phase == Phase.Landing ||
+            (state.landingPinned && state.phase == Phase.ThinkingFirst)
+
+    /** Title recognition still running and summary not yet written. */
+    fun titleSummaryPending(state: State, recognizing: Boolean): Boolean =
+        recognizing && state.packName.isBlank() && state.phase != Phase.Failed
 
     /**
      * 变更条 v0.1.0（2026-12-18）：注册拍照进入的 AI 聊天页，保存成功即完成首包引导。

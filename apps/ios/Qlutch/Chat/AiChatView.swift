@@ -86,7 +86,7 @@ struct AiChatView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12) {
                             if !photoURLs.isEmpty { userPhotoMessage }
-                            avatarHeader
+                            avatarHeader(scale: scale)
                             // Rows follow the order they appeared (state.timeline): history stays in place,
                             // a retry card is appended at the end, and content after a retry goes below it.
                             ForEach(Array(state.timeline.enumerated()), id: \.offset) { _, entry in
@@ -252,9 +252,10 @@ struct AiChatView: View {
         }
     }
 
-    private var avatarHeader: some View {
-        // 与 Android AiChatAvatarHeader 一致：识别 / 思考中时，加载圈在头像行下方。
-        let thinking = state.phase == .thinkingFirst || recognizing || state.composerThinking || state.bubbles.contains(where: { $0.thinking })
+    private func avatarHeader(scale: CGFloat) -> some View {
+        // 学习方式尚未出现、标题识别仍在进行时，头像下方放课程圆与五边形 loading。
+        let titlePending = AiChatLogic.titleSummaryPending(state, recognizing: recognizing)
+        let waiting = titlePending && !AiChatLogic.showLandingBlock(state)
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Image("ai_chat_avatar")
@@ -265,8 +266,8 @@ struct AiChatView: View {
                 Text("Qlutch AI").font(.system(size: 14, weight: .semibold)).foregroundStyle(ink)
                 Spacer()
             }
-            if thinking {
-                LoadingSpinner(color: ink, size: 22)
+            if waiting {
+                PublicMorphLoading(scale: scale, color: ink)
                     .padding(.leading, 7)
             }
         }
@@ -286,16 +287,16 @@ struct AiChatView: View {
             }
         case .bubble:
             if let bubble = state.bubbles.first(where: { $0.id == entry.id }) {
-                bubbleView(bubble)
+                bubbleView(bubble, scale: scale)
             }
         }
     }
 
-    private func bubbleView(_ bubble: AiChatBubble) -> some View {
+    private func bubbleView(_ bubble: AiChatBubble, scale: CGFloat) -> some View {
         HStack {
             if bubble.fromUser { Spacer(minLength: 40) }
             if bubble.thinking {
-                LoadingSpinner(color: ink, size: 20)
+                PublicMorphLoading(scale: scale, color: ink)
             } else {
                 Text(bubble.text)
                     .padding(12)
@@ -361,14 +362,16 @@ struct AiChatView: View {
                 })
                 .frame(maxWidth: .infinity)
             }
-            if !state.packName.isEmpty {
+            if AiChatLogic.titleSummaryPending(state, recognizing: recognizing) && AiChatLogic.showLandingBlock(state) {
+                PublicMorphLoading(scale: scale, color: ink)
+            } else if !state.packName.isEmpty {
                 shareNoteRow(state.packName, scale: scale)
             }
     }
 
     @ViewBuilder private func generationBlock(scale: CGFloat) -> some View {
         if state.phase == .generatingCards {
-            avatarHeader
+            avatarHeader(scale: scale)
             Text("我们来学习 \(state.packName)！").font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
             // 思考过程卡：外层白色圆角卡片，内嵌灰色圆角框承载动态主标题、思考明细与题卡数量。
             VStack(alignment: .leading, spacing: 10) {
@@ -633,6 +636,7 @@ struct AiChatView: View {
     private func recognizeOnEnter() async {
         recognizing = true
         defer { recognizing = false }
+        state = AiChatLogic.beginTitleRecognition(state)
         guard let prepared = await AiChatSave.prepareAndRecognize(photoURLs: photoURLs) else {
             TopToastCenter.shared.showCapsule(AiChatLogic.recognizeFail)
             state = AiChatLogic.onFailed(state)

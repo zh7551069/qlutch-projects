@@ -75,6 +75,7 @@ import cn.com.qlutch.app.flow.ApiOutcome
 import cn.com.qlutch.app.flow.HttpIdentityApi
 import cn.com.qlutch.app.home.PackNodeView
 import cn.com.qlutch.app.ui.ActionButton
+import cn.com.qlutch.app.ui.PublicMorphLoading
 import cn.com.qlutch.app.ui.ActionButtonType
 import cn.com.qlutch.app.ui.CircleIconButton
 import cn.com.qlutch.app.ui.designDp
@@ -90,7 +91,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.gestures.detectTransformGestures
-import cn.com.qlutch.app.ui.LoadingSpinner
 import cn.com.qlutch.app.ui.PackMenuPositionProvider
 import cn.com.qlutch.app.ui.PublicIcon
 import cn.com.qlutch.app.ui.PublicIconMark
@@ -292,7 +292,11 @@ internal fun AiChatScreen(
             retrying = true
         }
         recognizing = true
-        state = if (fromRetry) AiChatLogic.onRetry(state) else state
+        state = if (fromRetry) {
+            AiChatLogic.onRetry(state)
+        } else {
+            AiChatLogic.beginTitleRecognition(state)
+        }
         thread {
             val prepared = preparePackAndRecognize(photoPaths)
             Handler(Looper.getMainLooper()).post {
@@ -574,11 +578,10 @@ internal fun AiChatScreen(
                     }
                 }
 
+                val titlePending = AiChatLogic.titleSummaryPending(state, recognizing)
                 AiChatAvatarHeader(
-                    thinking = state.phase == AiChatLogic.Phase.ThinkingFirst ||
-                        recognizing ||
-                        composerThinking ||
-                        state.bubbles.any { it.thinking },
+                    waiting = titlePending && !AiChatLogic.showLandingBlock(state),
+                    scale = scale,
                 )
 
                 // Rows follow the order they appeared (state.timeline): history stays in place,
@@ -673,7 +676,9 @@ internal fun AiChatScreen(
                                 )
                             }
                         }
-                        if (state.packName.isNotBlank()) {
+                        if (AiChatLogic.titleSummaryPending(state, recognizing) && AiChatLogic.showLandingBlock(state)) {
+                            PublicMorphLoading(scale = scale)
+                        } else if (state.packName.isNotBlank()) {
                             ShareNoteRow(state.packName, scale)
                         }
                             }
@@ -681,7 +686,7 @@ internal fun AiChatScreen(
 
                         AiChatLogic.TimelineKind.Generation -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             if (state.phase == AiChatLogic.Phase.GeneratingCards) {
-                        AiChatAvatarHeader(thinking = false)
+                        AiChatAvatarHeader(waiting = false, scale = scale)
                         Text(
                             "我们来学习 " + state.packName + "！",
                             color = Ink,
@@ -841,7 +846,7 @@ internal fun AiChatScreen(
                         val align = if (bubble.fromUser) Alignment.End else Alignment.Start
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = align) {
                             if (bubble.thinking) {
-                                LoadingSpinner(color = Ink, size = 20.dp)
+                                PublicMorphLoading(scale = scale)
                             } else {
                                 Text(
                                     bubble.text,
@@ -1157,7 +1162,7 @@ internal fun AiChatScreen(
 }
 
 @Composable
-private fun AiChatAvatarHeader(thinking: Boolean) {
+private fun AiChatAvatarHeader(waiting: Boolean, scale: Float) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Image(
@@ -1168,8 +1173,8 @@ private fun AiChatAvatarHeader(thinking: Boolean) {
             )
             Text("Qlutch AI", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
-        if (thinking) {
-            LoadingSpinner(color = Ink, size = 22.dp, modifier = Modifier.padding(start = 7.dp))
+        if (waiting) {
+            PublicMorphLoading(scale = scale, modifier = Modifier.padding(start = 7.dp))
         }
     }
 }
