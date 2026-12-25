@@ -8,9 +8,9 @@ baseline_revision: 'bbe73b9311d885b4e7edf25f10d3871bc58fd54d'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -413,6 +413,14 @@ M 237.621 71.034 C 250.941 98.896 253.471 130.705 244.719 160.321 C 235.967 189.
 ## Plan Change Log
 
 ## Review Triage Log
+
+- 2026-12-25 18:36 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `6f7ad000c76a82583d8433b04bbac733184a42fd` 与修复提交 `8e1e536ae7ec5e2aa6312cad4b25c48854db95ab`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `47963f397214fe49dab51fd6a8d383bc4e65800d` 的父提交是 `bbe73b9311d885b4e7edf25f10d3871bc58fd54d`，只含计划文件，md5 `cc75f66b02f0a3cd3f766245f2c442b6`。代码提交的父提交是计划提交。修复提交的父提交是代码提交，只改 `apps/ios/Qlutch/Chat/Course/CourseView.swift`。路线 `full`。
+- 改动：两端「本步目标」改为完整 Phosphor Regular target。没有上一页时去掉左侧占位，「我明白了」向左加宽，出现返回后按 240 毫秒收缩。答题后提示、显示答案、讲解保留，答错时提示仍淡化且不可点。未作答也显示继续，跳过不记对错。新生成的最后一步至少一道练习题；旧课最后一步没有题时停在讲解并提示「这一步没有练习题」。练习可生成单选、多选和判断。课程练习题干前显示题型徽章，答题卡不传徽章。iOS 课程练习判断题传入 `trueFalseIsTrue: choice.text == "正确" || choice.id == "opt_right"`，「正确」显示对勾，「错误」显示叉，与 Android 课程练习同一规则。
+- 必改：无。
+- 建议：无。
+
 
 ## Design Notes
 
