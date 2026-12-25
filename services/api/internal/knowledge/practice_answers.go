@@ -614,7 +614,7 @@ func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practi
 			"egg_dropped":    eggDropped,
 		},
 	}
-	if checkInJustNow || comboTierHit(session.Combo) || eggDropped {
+	if correct && action != "reveal" {
 		out["streak_day_count"] = streakDayCountForAnswerResponse(wallet, s.practiceDay())
 	}
 	if ledgers != nil {

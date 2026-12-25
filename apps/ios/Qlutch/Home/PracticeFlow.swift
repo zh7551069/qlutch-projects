@@ -1897,7 +1897,9 @@ struct PracticeFlow: View {
             lastXpDelta = answer.experience_delta
             if answer.experience_delta > 0 { sessionXpEarned += answer.experience_delta }
             lastCoinsDelta = answer.coins_delta
-            lastStreakDayCount = rewards.streakDayCount ?? answer.streak_day_count.map { Int($0) }
+            if let incomingStreak = rewards.streakDayCount ?? answer.streak_day_count.map({ Int($0) }) {
+                lastStreakDayCount = incomingStreak
+            }
             if local == nil {
                 let optionOk = answer.option_verdicts.first(where: { $0.option_id == optionId })?.is_correct == true
                 if optionOk || answer.correct {

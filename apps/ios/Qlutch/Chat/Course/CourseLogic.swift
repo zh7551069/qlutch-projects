@@ -62,6 +62,10 @@ struct CourseState: Equatable {
     var rewardCombo: Int = 0
     var rewardShowEgg: Bool = false
     var rewardShowCheckIn: Bool = false
+    var rewardYellowDropped: Bool = false
+    var rewardStreakDayCount: Int? = nil
+    var rewardSettlementReady: Bool = false
+    var rewardAwaitingSettlement: Bool = false
     var lastCoinsGain: Int = 0
     var blocksByStep: [Int: [CourseRemote.ExplainBlockPayload]] = [:]
     var remoteSteps: [CourseRemote.CourseStepPayload] = []
@@ -387,6 +391,9 @@ enum CourseLogic {
             n.rewardCombo = 0
             n.rewardShowEgg = false
             n.rewardShowCheckIn = false
+            n.rewardYellowDropped = false
+            n.rewardSettlementReady = false
+            n.rewardAwaitingSettlement = false
             return n
         }
         n.screen = .quizWrong
@@ -419,7 +426,9 @@ enum CourseLogic {
         hintRemaining: Int,
         checkIn: Bool,
         eggDropped: Bool,
-        focusExhausted: Bool
+        focusExhausted: Bool,
+        yellowDropped: Bool = false,
+        streakDayCount: Int? = nil
     ) -> CourseState {
         var n = latest
         n.courseXp = courseXp
@@ -444,6 +453,10 @@ enum CourseLogic {
             n.rewardCombo = combo
             n.rewardShowEgg = eggDropped
             n.rewardShowCheckIn = checkIn
+            n.rewardYellowDropped = yellowDropped
+            if let streakDayCount { n.rewardStreakDayCount = streakDayCount }
+            n.rewardSettlementReady = true
+            n.rewardAwaitingSettlement = false
             n.combo = combo
         } else {
             n.lastXpGain = 0
@@ -451,6 +464,9 @@ enum CourseLogic {
             n.rewardCombo = 0
             n.rewardShowEgg = false
             n.rewardShowCheckIn = false
+            n.rewardYellowDropped = false
+            n.rewardSettlementReady = false
+            n.rewardAwaitingSettlement = false
             n.combo = 0
         }
         return n
