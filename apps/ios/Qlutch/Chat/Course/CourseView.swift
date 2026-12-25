@@ -19,10 +19,10 @@ struct CourseFlowView: View {
     @State private var explainBottomBarHeight: CGFloat = 0
     @State private var explainAtBottom = false
     @State private var explainRawAtBottom = false
-    @State private var explainAskDismissed = false
+    @State private var explainUnderHeader = false
+    @State private var explainAskOpen = false
     @State private var explainUserScrolling = false
     @State private var explainScrollPosition = ScrollPosition()
-    private var explainAskShown: Bool { explainAtBottom && !explainAskDismissed }
     private var explainChipsShown: Bool { explainAtBottom }
 
     init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "", fromChatEntry: Bool = true, onDeleted: @escaping () -> Void = {}) {
@@ -613,14 +613,9 @@ struct CourseFlowView: View {
     private var courseShell: some View {
         return VStack(spacing: 0) {
             topBar()
+            statsCapsule.padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
             VStack(spacing: 0) {
-                statsCapsule.padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
-                Group {
-                    switch state.screen {
-                    case .stepExplain: stepExplain
-                    default: quizBody
-                    }
-                }
+                quizBody
                 bottomBar
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -628,18 +623,21 @@ struct CourseFlowView: View {
         }
     }
 
-    /// 讲解页：奖励胶囊随内容滚动；内容滑到固定页头下面时，隐藏奖励胶囊，页头改成 Bridge 帧 07 的白色渐变。
+    /// 讲解页：奖励胶囊随内容滚动。滚到固定页头下用知识包详情首页渐变；真正滑到底才出追问按钮并隐藏奖励。
     private var explainShell: some View {
-        // 真正滑到底：内容可以滚动，并且滚动位置停在底部。不满一屏保持首屏；离开底部回到首屏。
-        let scrolled = explainAtBottom
+        let pageHeaderBg = Color(red: 249/255, green: 250/255, blue: 252/255)
         return GeometryReader { outer in
             ZStack(alignment: .top) {
                 VStack(spacing: 0) {
                     ScrollView {
                         VStack(spacing: 0) {
                             Color.clear.frame(height: explainTopBarHeight)
-                            statsCapsule
-                                .padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
+                            if !explainAtBottom {
+                                statsCapsule
+                                    .padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
+                            } else {
+                                Color.clear.frame(height: 12 * scale)
+                            }
                             VStack(spacing: 0) {
                                 stepExplain
                             }
@@ -648,58 +646,47 @@ struct CourseFlowView: View {
                             .background(contentBg.clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 22 * scale, bottomLeading: 0, bottomTrailing: 0, topTrailing: 22 * scale))))
                         }
                     }
-                    .onScrollGeometryChange(for: Bool.self) { geo in
+                    .onScrollGeometryChange(for: Int.self) { geo in
                         let offset = geo.contentOffset.y + geo.contentInsets.top
                         let maxOffset = geo.contentSize.height - geo.containerSize.height + geo.contentInsets.bottom
-                        return maxOffset > 1 && maxOffset - offset <= 1
-                    } action: { _, atBottom in
+                        let atBottom = maxOffset > 1 && maxOffset - offset <= 1
+                        let underHeader = offset > 1
+                        return (atBottom ? 1 : 0) | (underHeader ? 2 : 0)
+                    } action: { _, flags in
+                        let atBottom = (flags & 1) != 0
+                        explainUnderHeader = (flags & 2) != 0
                         explainRawAtBottom = atBottom
-                        // 关闭输入框后底栏回来会缩短可视区域，滚动位置可能暂时不再贴底。这不是用户向上滑开，仍算停在底部。
                         if atBottom {
                             explainAtBottom = true
-                        } else if explainUserScrolling || !explainAskDismissed {
+                        } else if explainUserScrolling {
                             explainAtBottom = false
                         }
-                        if !explainAtBottom { explainAskDismissed = false }
                     }
                     .onScrollPhaseChange { oldPhase, phase in
                         let userScrolling = phase == .interacting || phase == .tracking || phase == .decelerating
                         explainUserScrolling = userScrolling
                         if phase == .idle && oldPhase != .idle && !explainRawAtBottom {
                             explainAtBottom = false
-                            explainAskDismissed = false
                         }
                     }
-                    .onAppear { explainAskDismissed = false }
+                    .onAppear { explainAskOpen = false }
+                    .onChange(of: state.stepIndex) { _, _ in explainAskOpen = false }
                     .scrollPosition($explainScrollPosition)
-                    .onChange(of: explainAskDismissed) { _, dismissed in
-                        if dismissed {
-                            DispatchQueue.main.async {
-                                explainScrollPosition.scrollTo(edge: .bottom)
-                            }
+                    Group {
+                        if explainAskOpen {
+                            explainAskBar
+                                .background(contentBg)
+                                .background(GeometryReader { g in Color.clear.onAppear { explainBottomBarHeight = g.size.height }.onChange(of: g.size.height) { _, h in explainBottomBarHeight = h } })
+                        } else {
+                            bottomBar
+                                .background(contentBg)
+                                .background(GeometryReader { g in Color.clear.onAppear { explainBottomBarHeight = g.size.height }.onChange(of: g.size.height) { _, h in explainBottomBarHeight = h } })
                         }
                     }
-                    if !explainAskShown {
-                    bottomBar
-                        .background(contentBg)
-                        .background(GeometryReader { g in Color.clear.onAppear {
-                            explainBottomBarHeight = g.size.height
-                            if explainAskDismissed {
-                                DispatchQueue.main.async {
-                                    explainScrollPosition.scrollTo(edge: .bottom)
-                                }
-                            }
-                        }.onChange(of: g.size.height) { _, h in explainBottomBarHeight = h } })
                 }
-                    }
-                if scrolled {
+                if explainUnderHeader {
                     LinearGradient(
-                        stops: [
-                            .init(color: Color.white.opacity(0.92), location: 0),
-                            .init(color: Color.white.opacity(0.86), location: 0.6),
-                            .init(color: Color.white.opacity(0.55), location: 0.82),
-                            .init(color: Color.white.opacity(0), location: 1),
-                        ],
+                        colors: [pageHeaderBg, pageHeaderBg.opacity(0)],
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -708,10 +695,30 @@ struct CourseFlowView: View {
                     .ignoresSafeArea(edges: .top)
                     .allowsHitTesting(false)
                 }
-                topBar(scrolledUnder: scrolled)
+                topBar(scrolledUnder: explainUnderHeader)
                     .background(GeometryReader { g in Color.clear.onAppear { explainTopBarHeight = g.size.height }.onChange(of: g.size.height) { _, h in explainTopBarHeight = h } })
             }
         }
+    }
+
+    private var explainAskBar: some View {
+        HStack(spacing: 8 * scale) {
+            TextField("提个问题…", text: Binding(get: { state.askDraft }, set: { state.askDraft = $0 }))
+                .font(.system(size: 14 * scale)).foregroundStyle(ink)
+                .focused($askFocused)
+                .submitLabel(.send)
+                .padding(.horizontal, 20 * scale).padding(.vertical, 14 * scale)
+                .background(Capsule().fill(Color.white))
+                .overlay(Capsule().stroke(lineColor, lineWidth: 1.5 * scale))
+                .onSubmit { Task { await sendExplainAsk() } }
+            CircleIconButton(diameter: 46, iconSize: 22, action: {
+                askFocused = false
+                explainAskOpen = false
+                state.askDraft = ""
+            }) { CircleIconMark(kind: .Close) }
+        }
+        .padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
+        .onAppear { askFocused = true }
     }
 
     /// 路径 14 课程加载页：新稿未画，沿用新稿已确定的界面。顶部主题色，左上关闭，顶边圆角白色内容区；加载内容保留「加载中」、松鼠、转圈、加载条。不放「步骤 N」、奖励胶囊和进度条。
@@ -836,29 +843,10 @@ struct CourseFlowView: View {
                 if explainChipsShown {
                     HStack(spacing: 8 * scale) {
                         conversationChip("讲得简单一点") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
-                        conversationChip("提个问题") { state = CourseLogic.openAskInput(state) }
+                        conversationChip("提个问题") { explainAskOpen = true }
                         conversationChip("更多细节") { state = CourseLogic.applyStepFollowup(state, moreDetails: true) }
                     }
                     .padding(.horizontal, 16 * scale)
-                }
-                if explainAskShown {
-                    HStack(spacing: 8 * scale) {
-                        TextField("提个问题…", text: Binding(get: { state.askDraft }, set: { state.askDraft = $0 }))
-                            .font(.system(size: 14 * scale)).foregroundStyle(ink)
-                            .focused($askFocused)
-                            .submitLabel(.send)
-                            .padding(.horizontal, 20 * scale).padding(.vertical, 14 * scale)
-                            .background(Capsule().fill(Color.white))
-                            .overlay(Capsule().stroke(lineColor, lineWidth: 1.5 * scale))
-                            .onSubmit { Task { await sendExplainAsk() } }
-                        CircleIconButton(diameter: 46, iconSize: 22, action: {
-                            askFocused = false
-                            explainAskDismissed = true
-                            state.askDraft = ""
-                        }) { CircleIconMark(kind: .Close) }
-                    }
-                    .padding(.horizontal, 16 * scale)
-                    .onAppear { askFocused = true }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1020,29 +1008,72 @@ struct CourseFlowView: View {
 
     private var quizBody: some View {
         let mock = CourseLogic.currentQuestion(state)
-        let explained = state.screen == .quizExplained
+        let visible = mock.choices.filter { !state.eliminatedOptionIds.contains($0.id) }
+        let options: [PublicQuestionOptionUi] = visible.enumerated().map { index, choice in
+            let wrong = state.wrongChoiceIds.contains(choice.id)
+            let correctHighlight = choice.correct && [.quizCorrectReward, .quizExplained, .showAnswer, .explainWhy].contains(state.screen)
+            let selected = choice.id == state.selectedChoiceId && state.screen != .quizWrong
+            let bg: Color = {
+                if wrong { return PublicQuestionTone.wrongBg }
+                if correctHighlight || (selected && state.screen == .quizCorrectReward) { return PublicQuestionTone.correctBg }
+                if selected { return PublicQuestionTone.brandSoft }
+                return PublicQuestionTone.optionBg
+            }()
+            let textColor: Color = {
+                if wrong { return PublicQuestionTone.wrong }
+                if correctHighlight { return PublicQuestionTone.correct }
+                return PublicQuestionTone.ink
+            }()
+            let clickable = [.quiz, .hint, .quizWrong].contains(state.screen) && !wrong
+            return PublicQuestionOptionUi(
+                id: choice.id,
+                text: choice.text,
+                letter: Character(UnicodeScalar(65 + index)!),
+                background: bg,
+                contentColor: textColor,
+                enabled: clickable,
+                showCorrectMark: correctHighlight,
+                showWrongMark: wrong
+            )
+        }
+        func courseToolIcon(_ name: String) -> UIImage? {
+            UIImage(named: "PracticeRun/" + name)
+                ?? UIImage(named: "PracticeRun/icons/" + name)
+                ?? UIImage(contentsOfFile: Bundle.main.path(forResource: name, ofType: "png", inDirectory: "PracticeRun/icons") ?? "")
+        }
+        let tools: [PublicQuestionToolUi] = CourseLogic.showsQuizTools(state.screen) ? [
+            PublicQuestionToolUi(id: "hint", label: "提示", icon: courseToolIcon("key"), active: state.screen == .hint, muted: state.screen == .quizWrong, enabled: state.screen != .quizWrong),
+            PublicQuestionToolUi(id: "answer", label: "显示答案", icon: courseToolIcon("answer"), active: state.screen == .showAnswer),
+            PublicQuestionToolUi(id: "explain", label: "讲解", icon: courseToolIcon("explain"), active: state.screen == .explainWhy),
+        ] : []
         return ScrollView {
             VStack(alignment: .leading, spacing: 12 * scale) {
-                Text(mock.question).font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
-                LazyVGrid(columns: [GridItem(.flexible())], spacing: 10 * scale) {
-                    ForEach(mock.choices.filter { !state.eliminatedOptionIds.contains($0.id) }, id: \.id) { choice in
-                        let wrong = state.wrongChoiceIds.contains(choice.id)
-                        let correctHighlight = choice.correct && [.quizCorrectReward, .quizExplained, .showAnswer, .explainWhy].contains(state.screen)
-                        Button {
-                            if [.quiz, .hint, .quizWrong].contains(state.screen) && !wrong {
-                                Task { await answerChoice(choice.id) }
-                            }
-                        } label: {
-                            Text(choice.text).font(.system(size: 14 * scale, weight: .medium)).foregroundStyle(wrong ? wrongText : (correctHighlight ? correctText : ink))
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity).padding(14 * scale)
-                                .background(RoundedRectangle(cornerRadius: 14 * scale).fill(wrong ? wrongFill : (correctHighlight ? correctFill : Color.white)))
-                                .overlay(RoundedRectangle(cornerRadius: 14 * scale).stroke(wrong ? wrongFill : (correctHighlight ? correctStroke : cardLine), lineWidth: 1.5 * scale))
+                PublicQuestionCardBody(
+                    stem: mock.question,
+                    options: options,
+                    tools: tools,
+                    scale: scale,
+                    toolsLayout: .singleRow,
+                    onOptionClick: { id in
+                        if let choice = mock.choices.first(where: { $0.id == id }),
+                           [.quiz, .hint, .quizWrong].contains(state.screen),
+                           !state.wrongChoiceIds.contains(choice.id) {
+                            Task { await answerChoice(choice.id) }
                         }
-                        .buttonStyle(.plain)
+                    },
+                    onToolClick: { id in
+                        switch id {
+                        case "hint":
+                            if state.screen != .quizWrong { Task { await requestHint() } }
+                        case "answer":
+                            Task { await requestShowAnswer() }
+                        case "explain":
+                            state = CourseLogic.openExplainWhy(state)
+                        default: break
+                        }
                     }
-                }
-                if explained {
+                )
+                if state.screen == .quizExplained {
                     aiExplainBlock(mock.explanation)
                     HStack {
                         Spacer()
@@ -1053,19 +1084,11 @@ struct CourseFlowView: View {
                 if state.screen == .hint && !state.hintLetter.isEmpty {
                     Text("正确答案首字母：\(state.hintLetter)").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(theme)
                 }
-                if CourseLogic.showsQuizTools(state.screen) {
-                    HStack(spacing: 8 * scale) {
-                        quizTool("提示", "key", active: state.screen == .hint, muted: state.screen == .quizWrong) { if state.screen != .quizWrong { Task { await requestHint() } } }
-                        quizTool("显示答案", "answer", active: state.screen == .showAnswer) { Task { await requestShowAnswer() } }
-                        quizTool("讲解", "explain", active: state.screen == .explainWhy) { state = CourseLogic.openExplainWhy(state) }
-                    }
-                }
             }
             .padding(.horizontal, 16 * scale)
             .padding(.bottom, 80 * scale)
         }
     }
-
     private func quizTool(_ label: String, _ icon: String, active: Bool = false, muted: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 4 * scale) {
@@ -1100,7 +1123,7 @@ struct CourseFlowView: View {
                 if CourseLogic.canPageForward(state) {
                     CircleIconButton(diameter: 36, iconSize: 18, action: { state = CourseLogic.pageForward(state) }) { BoldArcArrow(left: false) }
                 } else if state.screen == .stepExplain {
-                    CircleIconButton(diameter: 36, iconSize: 20, action: { state = CourseLogic.openAskInput(state) }) {
+                    CircleIconButton(diameter: 36, iconSize: 20, action: { explainAskOpen = true }) {
                         CourseFilledIcon(path: CourseFramePaths.bubbleDots, color: Color(red: 32/255, green: 36/255, blue: 74/255))
                     }
                 } else {

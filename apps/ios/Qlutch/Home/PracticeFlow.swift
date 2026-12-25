@@ -846,9 +846,9 @@ struct PracticeFlow: View {
                 PackMoreDots(tint: Color(red: 32/255, green: 36/255, blue: 74/255), dot: 3.8 * scale, pitch: 5.9 * scale)
                     .frame(width: 28 * scale, height: 28 * scale)
             }
-            Text(PracticeRules.displayStem(card.stem, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
-            if let hint, !hint.isEmpty { Text(hint).foregroundStyle(.secondary) }
             if !showOptions && !browsing {
+                Text(PracticeRules.displayStem(card.stem, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
+                if let hint, !hint.isEmpty { Text(hint).foregroundStyle(.secondary) }
                 VStack(spacing: 0) {
                     VStack(spacing: 14 * scale) {
                         RecallThinkMark(scale: scale)
@@ -868,22 +868,43 @@ struct PracticeFlow: View {
                     let isTrueFalse = card.type == PracticeCardTypeTrueFalse
                     let userChose = judged?.action == PracticeAnswerActionJudge && shownVerdicts.contains(where: { $0.selected })
                     let trueFalseCenter = isTrueFalse && (revealMode || !userChose)
-                    ForEach(Array(card.options.enumerated()), id: \.element.option_id) { index, option in
+                    let questionOptions: [PublicQuestionOptionUi] = card.options.enumerated().map { index, option in
                         let verdict = shownVerdicts.first(where: { $0.option_id == option.option_id })
                         let elim = eliminated.contains(option.option_id)
-                        PracticeOptionRow(
-                            index: index,
-                            label: PracticeRules.displayOption(option.text, pointTitle: nodeTitle),
-                            rawText: option.text,
+                        let letterCorrect = verdict?.is_correct == true && (verdict?.selected == true || revealMode)
+                        let letterWrong = verdict?.selected == true && verdict?.is_correct == false
+                        let label = PracticeRules.displayOption(option.text, pointTitle: nodeTitle)
+                        let labelColor: Color = {
+                            if letterCorrect { return PublicQuestionTone.correct }
+                            if letterWrong { return PublicQuestionTone.wrong }
+                            return PublicQuestionTone.ink
+                        }()
+                        return PublicQuestionOptionUi(
+                            id: option.option_id,
+                            text: label,
+                            letter: isTrueFalse ? nil : Character(UnicodeScalar(65 + index)!),
+                            background: optionColor(option.option_id, verdict, elim, isTrueFalse: isTrueFalse, revealMode: revealMode),
+                            contentColor: labelColor,
+                            enabled: false,
+                            opacity: elim ? 0.45 : 1,
+                            showCorrectMark: !elim && letterCorrect,
+                            showWrongMark: !elim && letterWrong,
                             isTrueFalse: isTrueFalse,
                             trueFalseCenter: trueFalseCenter,
-                            verdict: verdict,
-                            revealMode: revealMode,
-                            eliminated: elim,
-                            background: optionColor(option.option_id, verdict, elim, isTrueFalse: isTrueFalse, revealMode: revealMode),
-                            scale: scale
+                            trueFalseIsTrue: label == "正确" || option.text.contains("正确")
                         )
                     }
+                    PublicQuestionCardBody(
+                        stem: PracticeRules.displayStem(card.stem, pointTitle: nodeTitle),
+                        options: questionOptions,
+                        tools: [],
+                        scale: scale,
+                        hintText: hint,
+                        toolsLayout: .twoByTwo,
+                        compact: hinted,
+                        onOptionClick: { _ in },
+                        onToolClick: { _ in }
+                    )
             }
         }
         .padding(16 * scale)
@@ -1007,9 +1028,9 @@ struct PracticeFlow: View {
                                     .presentationBackground(.clear)
                             }
                         }
-                        Text(PracticeRules.displayStem(card.stem, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
-                        if let hint = hints[card.card_id] { Text(hint).foregroundStyle(.secondary) }
                         if !showOptions && !browsing {
+                            Text(PracticeRules.displayStem(card.stem, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
+                            if let hint = hints[card.card_id] { Text(hint).foregroundStyle(.secondary) }
                             VStack(spacing: 0) {
                                 VStack(spacing: 14 * scale) {
                                     RecallThinkMark(scale: scale)
@@ -1026,51 +1047,65 @@ struct PracticeFlow: View {
                             .overlay(RoundedRectangle(cornerRadius: 24 * scale).stroke(Color(red: 228/255, green: 232/255, blue: 245/255), lineWidth: 1 * scale))
                         } else {
                             let shownVerdicts = judged?.card_id == card.card_id ? (judged?.option_verdicts ?? []) : (card.option_verdicts ?? [])
-                                let revealMode = judged?.action == PracticeAnswerActionReveal
-                                let isTrueFalse = card.type == PracticeCardTypeTrueFalse
-                                let userChose = !selected.isEmpty || (judged?.action == PracticeAnswerActionJudge && shownVerdicts.contains(where: { $0.selected }))
-                                // 判断题：展示答案/未作答 → 语义勾叉+文案居中；用户选择后 → 左对齐 + 右侧结果标。
-                                let trueFalseCenter = isTrueFalse && (revealMode || !userChose)
-                                ForEach(Array(card.options.enumerated()), id: \.element.option_id) { index, option in
-                                    let verdict = shownVerdicts.first(where: { $0.option_id == option.option_id })
-                                    let elim = eliminated[card.card_id]?.contains(option.option_id) == true
-                                    let picked = verdict?.selected == true
-                                    let multi = card.type == PracticeCardTypeMultipleChoice
-                                    Button {
-                                        Task { await toggle(option.option_id, card) }
-                                    } label: {
-                                        PracticeOptionRow(
-                                            index: index,
-                                            label: PracticeRules.displayOption(option.text, pointTitle: nodeTitle),
-                                            rawText: option.text,
-                                            isTrueFalse: isTrueFalse,
-                                            trueFalseCenter: trueFalseCenter,
-                                            verdict: verdict,
-                                            revealMode: revealMode,
-                                            eliminated: elim,
-                                            background: optionColor(option.option_id, verdict, elim, isTrueFalse: isTrueFalse, revealMode: revealMode),
-                                            scale: scale
-                                        )
+                            let revealMode = judged?.action == PracticeAnswerActionReveal
+                            let isTrueFalse = card.type == PracticeCardTypeTrueFalse
+                            let userChose = !selected.isEmpty || (judged?.action == PracticeAnswerActionJudge && shownVerdicts.contains(where: { $0.selected }))
+                            let trueFalseCenter = isTrueFalse && (revealMode || !userChose)
+                            let multi = card.type == PracticeCardTypeMultipleChoice
+                            let questionOptions: [PublicQuestionOptionUi] = card.options.enumerated().map { index, option in
+                                let verdict = shownVerdicts.first(where: { $0.option_id == option.option_id })
+                                let elim = eliminated[card.card_id]?.contains(option.option_id) == true
+                                let picked = verdict?.selected == true
+                                let letterCorrect = verdict?.is_correct == true && (verdict?.selected == true || revealMode)
+                                let letterWrong = verdict?.selected == true && verdict?.is_correct == false
+                                let label = PracticeRules.displayOption(option.text, pointTitle: nodeTitle)
+                                let labelColor: Color = {
+                                    if letterCorrect { return PublicQuestionTone.correct }
+                                    if letterWrong { return PublicQuestionTone.wrong }
+                                    return PublicQuestionTone.ink
+                                }()
+                                let clickable = !(browsing || elim || picked || busy || (stay && !multi))
+                                return PublicQuestionOptionUi(
+                                    id: option.option_id,
+                                    text: label,
+                                    letter: isTrueFalse ? nil : Character(UnicodeScalar(65 + index)!),
+                                    background: optionColor(option.option_id, verdict, elim, isTrueFalse: isTrueFalse, revealMode: revealMode),
+                                    contentColor: labelColor,
+                                    enabled: clickable,
+                                    opacity: elim ? 0.45 : 1,
+                                    showCorrectMark: !elim && letterCorrect,
+                                    showWrongMark: !elim && letterWrong,
+                                    isTrueFalse: isTrueFalse,
+                                    trueFalseCenter: trueFalseCenter,
+                                    trueFalseIsTrue: label == "正确" || option.text.contains("正确")
+                                )
+                            }
+                            let questionTools: [PublicQuestionToolUi] = (showOptions || browsing) ? [
+                                PublicQuestionToolUi(id: "hint", label: PracticeRules.hint, icon: icons.key),
+                                PublicQuestionToolUi(id: "answer", label: PracticeRules.answer, icon: icons.answer),
+                                PublicQuestionToolUi(id: "solution", label: PracticeRules.solution, icon: icons.explain),
+                                PublicQuestionToolUi(id: "askFriend", label: PracticeRules.askFriend, icon: icons.askFriend),
+                            ] : []
+                            PublicQuestionCardBody(
+                                stem: PracticeRules.displayStem(card.stem, pointTitle: nodeTitle),
+                                options: questionOptions,
+                                tools: questionTools,
+                                scale: scale,
+                                hintText: hints[card.card_id],
+                                toolsLayout: .twoByTwo,
+                                compact: hinted,
+                                onOptionClick: { id in Task { await toggle(id, card) } },
+                                onToolClick: { id in
+                                    switch id {
+                                    case "hint": Task { await askHint(session, card) }
+                                    case "answer": Task { await reveal(session, card) }
+                                    case "solution": Task { await openSolution(session, card) }
+                                    case "askFriend": TopToastCenter.shared.showCapsule(PracticeRules.comingSoon)
+                                    default: break
                                     }
-                                    .buttonStyle(.plain)
-                                    .disabled(browsing || elim || picked || busy || (stay && !multi))
                                 }
+                            )
                         }
-                    if showOptions || browsing {
-                        VStack(spacing: (hinted ? 6 : 10) * scale) {
-                            HStack(spacing: 10 * scale) {
-                                tool(PracticeRules.hint, icon: icons.key, scale: scale) { Task { await askHint(session, card) } }
-                                tool(PracticeRules.answer, icon: icons.answer, scale: scale) { Task { await reveal(session, card) } }
-                            }
-                            HStack(spacing: 10 * scale) {
-                                tool(PracticeRules.solution, icon: icons.explain, scale: scale) { Task { await openSolution(session, card) } }
-                                tool(PracticeRules.askFriend, icon: icons.askFriend, scale: scale) {
-                                    TopToastCenter.shared.showCapsule(PracticeRules.comingSoon)
-                                }
-                            }
-                        }
-                        .padding(.top, hinted ? 0 : 4 * scale)
-                    }
                     }
                     .padding(16 * scale)
                     .frame(maxWidth: .infinity, alignment: .leading)

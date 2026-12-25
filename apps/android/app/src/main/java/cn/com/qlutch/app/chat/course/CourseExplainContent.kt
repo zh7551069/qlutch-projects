@@ -102,7 +102,9 @@ internal fun CourseExplainContent(
                 fontWeight = FontWeight.Bold,
                 lineHeight = (36f * scale).sp,
                 letterSpacing = (-0.2f * scale).sp,
-                modifier = Modifier.widthIn(max = d(350f)),
+                modifier = Modifier
+                    .padding(top = d(24f))
+                    .widthIn(max = d(350f)),
             )
         }
         if (CourseExplainContentLogic.usesLegacyFallback(blocks)) {

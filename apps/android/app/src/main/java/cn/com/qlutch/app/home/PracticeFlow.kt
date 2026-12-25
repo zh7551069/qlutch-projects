@@ -94,6 +94,11 @@ import cn.com.qlutch.app.R
 import cn.com.qlutch.app.ui.PublicRewardCardSpec
 import cn.com.qlutch.app.ui.PublicRewardCardOverlay
 import cn.com.qlutch.app.ui.PublicRewardCardFactory
+import cn.com.qlutch.app.ui.PublicQuestionCardBody
+import cn.com.qlutch.app.ui.PublicQuestionOptionUi
+import cn.com.qlutch.app.ui.PublicQuestionToolUi
+import cn.com.qlutch.app.ui.PublicQuestionToolsLayout
+import cn.com.qlutch.app.ui.PublicQuestionTone
 import cn.com.qlutch.app.ui.ActionButtonType
 import cn.com.qlutch.app.ui.ActionButton
 import cn.com.qlutch.app.splash.ReduceMotion
@@ -1548,9 +1553,9 @@ val typeLabel = when {
                         }
                     }
                 }
-                Text(PracticeRules.displayStem(card.stem, pointTitle), color = ink, fontFamily = semi, fontSize = spx(20f))
-                if (!hint.isNullOrBlank()) Text(hint, color = muted, fontFamily = regular, fontSize = spx(14f))
                 if (!showOptions && !browsing) {
+                    Text(PracticeRules.displayStem(card.stem, pointTitle), color = ink, fontFamily = semi, fontSize = spx(20f))
+                    if (!hint.isNullOrBlank()) Text(hint, color = muted, fontFamily = regular, fontSize = spx(14f))
                     val thinkShape = RoundedCornerShape(d(24f))
                     Column(
                         Modifier.fillMaxWidth().clip(thinkShape).background(Color.White).border(d(1f), Color(0xFFE4E8F5), thinkShape),
@@ -1576,17 +1581,16 @@ val typeLabel = when {
                     val isTrueFalse = card.type == "true_false"
                     val revealMode = judged?.action == "reveal"
                     val userChose = selected.isNotEmpty() || (judged?.action == "judge" && shownVerdicts.any { it.selected })
-                    // 判断题：展示答案/未作选 → 居中；用户选择后 → 左齐 + 右结果标。
                     val trueFalseCenter = isTrueFalse && (revealMode || !userChose)
-                    card.options.forEachIndexed { index, option ->
+                    val questionOptions = card.options.mapIndexed { index, option ->
                         val verdict = shownVerdicts.firstOrNull { it.option_id == option.option_id }
                         val eliminatedOpt = option.option_id in eliminatedIds
                         val bg = when {
                             eliminatedOpt -> Color(0xFFE8EAF2)
-                            verdict?.is_correct == true && (verdict.selected || revealMode || !isTrueFalse) -> correctBg
-                            verdict?.selected == true && verdict.is_correct == false -> wrongBg
-                            option.option_id in selected -> brandSoft
-                            else -> optionBg
+                            verdict?.is_correct == true && (verdict.selected || revealMode || !isTrueFalse) -> PublicQuestionTone.correctBg
+                            verdict?.selected == true && verdict.is_correct == false -> PublicQuestionTone.wrongBg
+                            option.option_id in selected -> PublicQuestionTone.brandSoft
+                            else -> PublicQuestionTone.optionBg
                         }
                         val picked = verdict?.selected == true
                         val stayLocked = card.type != "multiple_choice" && judged?.card_id == card.card_id && judged.stay_on_card == true
@@ -1594,72 +1598,52 @@ val typeLabel = when {
                         val letterCorrect = verdict?.is_correct == true && (verdict.selected || revealMode)
                         val letterWrong = verdict?.selected == true && verdict.is_correct == false
                         val labelColor = when {
-                            letterCorrect -> Color(0xFF10B981)
-                            letterWrong -> Color(0xFFEF4444)
-                            else -> ink
+                            letterCorrect -> PublicQuestionTone.correct
+                            letterWrong -> PublicQuestionTone.wrong
+                            else -> PublicQuestionTone.ink
                         }
                         val label = PracticeRules.displayOption(option.text, pointTitle)
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = d(64f))
-                                .clip(RoundedCornerShape(d(16f)))
-                                .background(bg)
-                                .then(if (clickableOpt) Modifier.clickable { onToggle(option.option_id) } else Modifier)
-                                .alpha(if (eliminatedOpt) 0.45f else 1f)
-                                .padding(horizontal = d(16f), vertical = d(14f)),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = if (trueFalseCenter) Arrangement.Center else Arrangement.spacedBy(d(12f)),
-                        ) {
-                            if (isTrueFalse) {
-                                // 左：选项自带勾/叉语义图标 + 文案；附件 6/7 为灰紫色，不随对错变色。
-                                val leadingOk = label == "正确" || option.text.contains("正确")
-                                val leadingInk = Color(0xFF6D72A0)
-                                val trueFalseInk = Color(0xFF5B5F7A)
-                                Canvas(Modifier.size(d(18f))) {
-                                    if (leadingOk) {
-                                        val w = size.width; val h = size.height
-                                        val path = Path().apply {
-                                            moveTo(w * 0.12f, h * 0.52f)
-                                            lineTo(w * 0.40f, h * 0.78f)
-                                            lineTo(w * 0.88f, h * 0.22f)
-                                        }
-                                        drawPath(path, leadingInk, style = Stroke(width = size.width * 0.12f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                                    } else {
-                                        drawLine(leadingInk, Offset(size.width * 0.18f, size.height * 0.18f), Offset(size.width * 0.82f, size.height * 0.82f), strokeWidth = size.width * 0.12f, cap = StrokeCap.Round)
-                                        drawLine(leadingInk, Offset(size.width * 0.82f, size.height * 0.18f), Offset(size.width * 0.18f, size.height * 0.82f), strokeWidth = size.width * 0.12f, cap = StrokeCap.Round)
-                                    }
-                                }
-                                Text(label, color = trueFalseInk, fontFamily = semi, fontSize = spx(16f))
-                                if (!trueFalseCenter) {
-                                    Spacer(Modifier.weight(1f))
-                                    if (!eliminatedOpt) {
-                                        if (letterCorrect) OptionVerdictMark(correct = true, size = d(24f))
-                                        else if (letterWrong) OptionVerdictMark(correct = false, size = d(24f))
-                                    }
-                                }
-                            } else {
-                                Text(('A' + index).toString(), color = labelColor, fontFamily = semi, fontSize = spx(15f))
-                                Text(label, color = labelColor, fontFamily = regular, fontSize = spx(14f), modifier = Modifier.weight(1f))
-                                if (!eliminatedOpt) {
-                                    if (letterCorrect) OptionVerdictMark(correct = true, size = d(24f))
-                                    else if (letterWrong) OptionVerdictMark(correct = false, size = d(24f))
-                                }
+                        PublicQuestionOptionUi(
+                            id = option.option_id,
+                            text = label,
+                            letter = if (isTrueFalse) null else ('A' + index),
+                            background = bg,
+                            contentColor = labelColor,
+                            enabled = clickableOpt,
+                            alpha = if (eliminatedOpt) 0.45f else 1f,
+                            showCorrectMark = !eliminatedOpt && letterCorrect,
+                            showWrongMark = !eliminatedOpt && letterWrong,
+                            isTrueFalse = isTrueFalse,
+                            trueFalseCenter = trueFalseCenter,
+                            trueFalseIsTrue = label == "正确" || option.text.contains("正确"),
+                        )
+                    }
+                    val questionTools = if (showOptions) {
+                        listOf(
+                            PublicQuestionToolUi(id = "hint", label = "提示", icon = icons.key),
+                            PublicQuestionToolUi(id = "answer", label = "答案", icon = icons.answer),
+                            PublicQuestionToolUi(id = "solution", label = "解答", icon = icons.explain),
+                            PublicQuestionToolUi(id = "askFriend", label = "求助好友", icon = icons.askFriend),
+                        )
+                    } else emptyList()
+                    PublicQuestionCardBody(
+                        stem = PracticeRules.displayStem(card.stem, pointTitle),
+                        options = questionOptions,
+                        tools = questionTools,
+                        scale = scale,
+                        hintText = hint,
+                        toolsLayout = PublicQuestionToolsLayout.TwoByTwo,
+                        compact = hinted,
+                        onOptionClick = { onToggle(it) },
+                        onToolClick = { id ->
+                            when (id) {
+                                "hint" -> onHint()
+                                "answer" -> onReveal()
+                                "solution" -> onSolution()
+                                "askFriend" -> onAskFriend()
                             }
-                        }
-                    }
-                }
-                if (showOptions) {
-                    Column(Modifier.fillMaxWidth().padding(top = if (hinted) 0.dp else d(4f)), verticalArrangement = Arrangement.spacedBy(if (hinted) d(6f) else d(10f))) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
-                            Tool("提示", scale, Modifier.weight(1f), icons.key, onHint)
-                            Tool("答案", scale, Modifier.weight(1f), icons.answer, onReveal)
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(d(10f))) {
-                            Tool("解答", scale, Modifier.weight(1f), icons.explain, onSolution)
-                            Tool("求助好友", scale, Modifier.weight(1f), icons.askFriend, onAskFriend)
-                        }
-                    }
+                        },
+                    )
                 }
                 }
                 } // Box cover
