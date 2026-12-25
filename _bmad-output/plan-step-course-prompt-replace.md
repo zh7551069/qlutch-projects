@@ -8,9 +8,9 @@ baseline_revision: '434454f844ac02bbe77e5bde7e1a043d04c2d982'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context:
   - '/Users/zenghui/Documents/code/qlutch/v1.0.0/产品/变更条 · 分步课程内容区公共组件与提示词一起做（v0.1.0 · 2026-12-25）.md'
@@ -167,6 +167,13 @@ status 保持 draft。review 留空，评审结论由产品经理核对后填写
 - 2026-12-25 Asia/Shanghai · 按辉 12:06「一起吧」补写提示词替换计划。未提交。不改已提交计划 `434454f8`。
 
 ## Review Triage Log
+
+- 2026-12-25 12:28 Asia/Shanghai · 产品经理PRD 评审，针对提示词代码提交 `5fd9856a6664c6b5b190a9096e4438dafb16a1e8`，并与内容区代码提交 `f6f5e3f3c91e98b3f5eb23fea2e69bbc0403e570` 一起核对。不是全栈自己对照。
+- 结论：通过。
+- 顺序：补充计划提交 `8ae037a7896d809995a5f1c5308525b893bdce7e` 早于提示词代码。提示词代码的父提交是该补充计划。路线 `full`。
+- 改动：`DefaultS03Prompt` 与确认样式 v0.3.1 第 3 节一致。库存仍等于替换前默认提示词的记录会换成新提示词。自定义正文保留。已有未删除课程返回已存内容，不因替换而重新生成。内容区提交没有再改 services。
+- 必改：无。
+- 建议：无。界面由辉手动测试。本轮不合 main，不部署，不打包，不装真机。
 
 ## Verification
 

@@ -8,9 +8,9 @@ baseline_revision: '2893f2b329ef0dad040e1d39537304ce3a77291f'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context:
   - '/Users/zenghui/Documents/code/qlutch/v1.0.0/产品/设计 · 分步课程章节讲解内容区模板与生成提示词（确认样式 v0.3.0 · 2026-12-25）.md'
@@ -312,6 +312,13 @@ iOS：
 - 2026-12-25 Asia/Shanghai · 按辉 11:58 已定的两项改计划：沿用的知识要点、案例、流程改成这版 Bridge 01 到 03 的字号；讲解正文左右边距改为 20，模块宽 350。两项写入约束、对照表、路径 4、路径 5 和验收标准。开放问题已清空。上一版备份 `plan-step-course-content-modules.md.bak-206e5988`。
 
 ## Review Triage Log
+
+- 2026-12-25 12:28 Asia/Shanghai · 产品经理PRD 评审，针对内容区代码提交 `f6f5e3f3c91e98b3f5eb23fea2e69bbc0403e570`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `434454f844ac02bbe77e5bde7e1a043d04c2d982` 早于内容区代码。提示词计划 `8ae037a7896d809995a5f1c5308525b893bdce7e` 和提示词代码 `5fd9856a6664c6b5b190a9096e4438dafb16a1e8` 在内容区代码之前。内容区提交的父提交是提示词代码。路线 `full`。
+- 改动：讲解页正文改为调用内容区公共组件，传入该步标题和 blocks。讲解正文左右边距 20。追问按钮和输入框仍在讲解页，左右边距 16。11 种模块按落库顺序渲染。案例用打开的书，流程用带序号列表。blocks 为空走旧课程回退。未知类型保持原来的正文和 items 回退。
+- 必改：无。
+- 建议：对比模块两列下面到「差别：」的间距，两端都是 14，样式说明写的是 12。不挡这次核对。界面由辉手动测试。本轮不合 main，不部署，不打包，不装真机。
 
 ## Design Notes
 
