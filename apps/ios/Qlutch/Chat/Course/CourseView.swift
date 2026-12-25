@@ -13,6 +13,7 @@ struct CourseFlowView: View {
     // 课程进度由聊天页持有，关闭课程不丢进度。
     @Binding var state: CourseState
     @FocusState private var askFocused: Bool
+    @State private var pendingAnswerKey: String? = nil
     @State private var outlineScrollY: CGFloat = 0
     @State private var explainScrollY: CGFloat = 0
     @State private var explainTopBarHeight: CGFloat = 0
@@ -400,6 +401,8 @@ struct CourseFlowView: View {
     }
 
     private func answerChoice(_ selectedId: String) async {
+        let answerKey = "step:\(state.stepIndex):q:\(state.questionIndex)"
+        if pendingAnswerKey == answerKey { return }
         if accessToken.isEmpty || packId.isEmpty || state.courseId.isEmpty {
             let next = CourseLogic.selectChoice(state, id: selectedId)
             if next.screen == .quizCorrectReward {
@@ -411,32 +414,45 @@ struct CourseFlowView: View {
             state = next
             return
         }
-        let result = await CourseRemote.answer(
-            accessToken: accessToken,
-            packId: packId,
-            courseId: state.courseId,
-            stepIndex: state.stepIndex,
-            questionIndex: state.questionIndex,
-            selectedId: selectedId,
-            showAnswer: false
-        )
-        guard result.ok else {
-            TopToastCenter.shared.showCapsule(result.message.isEmpty ? "答题失败" : result.message)
-            return
-        }
-        if result.correct {
+        let shown = CourseLogic.applyLocalAnswerFeedback(state, id: selectedId)
+        if shown == state { return }
+        let localCorrect = shown.screen == .quizCorrectReward
+        if localCorrect {
             PracticeSound.play("correct")
-            if PublicRewardCardFactory.comboBreakpoint(result.combo) {
-                PracticeSound.play("combo")
-            }
         } else {
             PracticeSound.play("wrong")
             await PracticeSound.vibrateWrong()
         }
-        state = CourseLogic.applyAnswerRemote(
-            state,
+        let sentStep = state.stepIndex
+        let sentQuestion = state.questionIndex
+        let sentCourse = state.courseId
+        state = shown
+        pendingAnswerKey = answerKey
+        let result = await CourseRemote.answer(
+            accessToken: accessToken,
+            packId: packId,
+            courseId: sentCourse,
+            stepIndex: sentStep,
+            questionIndex: sentQuestion,
             selectedId: selectedId,
-            correct: result.correct,
+            showAnswer: false
+        )
+        if pendingAnswerKey == answerKey { pendingAnswerKey = nil }
+        guard result.ok else {
+            TopToastCenter.shared.showCapsule(result.message.isEmpty ? "答题失败" : result.message)
+            return
+        }
+        let stillOnQuestion = state.stepIndex == sentStep && state.questionIndex == sentQuestion &&
+            [.quiz, .quizWrong, .quizCorrectReward, .quizExplained, .hint, .showAnswer, .explainWhy].contains(state.screen)
+        if stillOnQuestion && localCorrect && PublicRewardCardFactory.comboBreakpoint(result.combo) {
+            PracticeSound.play("combo")
+        }
+        state = CourseLogic.applyAnswerSettlement(
+            state,
+            stepIndex: sentStep,
+            questionIndex: sentQuestion,
+            selectedId: selectedId,
+            correct: localCorrect,
             xpDelta: result.xpDelta,
             coinsDelta: result.coinsDelta,
             combo: result.combo,
@@ -447,9 +463,7 @@ struct CourseFlowView: View {
             hintRemaining: result.hintRemaining,
             checkIn: result.checkIn,
             eggDropped: result.eggDropped,
-            focusExhausted: result.focusExhausted,
-            alreadySettled: result.alreadySettled,
-            showAnswer: false
+            focusExhausted: result.focusExhausted
         )
     }
 
@@ -1086,6 +1100,7 @@ struct CourseFlowView: View {
                 }
             }
             .padding(.horizontal, 16 * scale)
+            .padding(.top, 24 * scale)
             .padding(.bottom, 80 * scale)
         }
     }

@@ -257,11 +257,13 @@ enum CourseLogic {
         base = appendViewed(base, CourseViewedScreen(kind: "explain", originalStepIndex: s.stepIndex, questionIndex: 0, screen: .stepExplain))
         if base.remoteSteps.isEmpty {
             var n = base; n.screen = .quiz; n.stepIndex = 5; n.selectedChoiceId = nil
+            n = restoreAnsweredQuestion(n)
             return recordShownScreen(before: s, after: n)
         }
         guard let step = base.remoteSteps.first(where: { $0.index == base.stepIndex }) else { return base }
         if step.questions.isEmpty { return recordShownScreen(before: s, after: advanceAfterStep(base)) }
         var n = base; n.screen = .quiz; n.questionIndex = 0; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; n.wrongChoiceIds = []
+        n = restoreAnsweredQuestion(n)
         return recordShownScreen(before: s, after: n)
     }
     static func continueAfterQuestion(_ s: CourseState) -> CourseState {
@@ -271,7 +273,7 @@ enum CourseLogic {
         let advanced: CourseState
         if nextQ < step.questions.count {
             var n = s; n.screen = .quiz; n.questionIndex = nextQ; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; n.wrongChoiceIds = []
-            advanced = n
+            advanced = restoreAnsweredQuestion(n)
         } else {
             advanced = advanceAfterStep(s)
         }
@@ -319,6 +321,110 @@ enum CourseLogic {
             kind = "explain"
         }
         return appendViewed(after, CourseViewedScreen(kind: kind, originalStepIndex: after.stepIndex, questionIndex: after.questionIndex, screen: after.screen))
+    }
+
+
+    private static func restoreAnsweredQuestion(_ s: CourseState) -> CourseState {
+        let key = "step:\(s.stepIndex):q:\(s.questionIndex)"
+        guard let result = s.answerResults[key] else { return s }
+        var n = s
+        let locked = result.settledCorrect || result.correct
+        n.screen = locked ? .quizExplained : .quiz
+        n.selectedChoiceId = result.selectedId.isEmpty ? nil : result.selectedId
+        n.wrongChoiceIds = result.wrongIds
+        n.eliminatedOptionIds = []
+        n.hintLetter = ""
+        return n
+    }
+
+    private static func recordLocalAnswer(_ s: CourseState, id: String, correct: Bool) -> CourseState {
+        let key = "step:\(s.stepIndex):q:\(s.questionIndex)"
+        var n = s
+        var rec = n.answerResults[key] ?? CourseAnswerRecord()
+        if !correct && !id.isEmpty { rec.wrongIds.insert(id) }
+        rec.correct = correct || rec.correct
+        if !id.isEmpty { rec.selectedId = id }
+        rec.settledCorrect = rec.settledCorrect || correct
+        n.answerResults[key] = rec
+        n.practicedQuestions.insert(key)
+        return n
+    }
+
+    private static func quizScreen(_ screen: CourseScreen) -> Bool {
+        [.quiz, .quizWrong, .quizCorrectReward, .quizExplained, .hint, .showAnswer, .explainWhy].contains(screen)
+    }
+
+    static func applyLocalAnswerFeedback(_ s: CourseState, id: String) -> CourseState {
+        guard s.screen == .quiz || s.screen == .hint || s.screen == .showAnswer || s.screen == .explainWhy || s.screen == .quizWrong else { return s }
+        guard !s.wrongChoiceIds.contains(id) else { return s }
+        let correct = currentQuestion(s).choices.contains(where: { $0.id == id && $0.correct })
+        var n = s
+        n.selectedChoiceId = id
+        if correct {
+            n.screen = .quizCorrectReward
+            n.lastXpGain = 0
+            n.lastCoinsGain = 0
+            n.rewardCombo = 0
+            n.rewardShowEgg = false
+            n.rewardShowCheckIn = false
+        } else {
+            n.screen = .quizWrong
+            n.wrongChoiceIds.insert(id)
+        }
+        return recordLocalAnswer(n, id: id, correct: correct)
+    }
+
+    static func applyAnswerSettlement(
+        _ latest: CourseState,
+        stepIndex: Int,
+        questionIndex: Int,
+        selectedId: String,
+        correct: Bool,
+        xpDelta: Int,
+        coinsDelta: Int,
+        combo: Int,
+        maxCombo: Int,
+        courseXp: Int,
+        focusRemaining: Int,
+        yellowHearts: Int,
+        hintRemaining: Int,
+        checkIn: Bool,
+        eggDropped: Bool,
+        focusExhausted: Bool
+    ) -> CourseState {
+        var n = latest
+        n.courseXp = courseXp
+        n.maxCombo = maxCombo
+        n.hearts = focusRemaining
+        n.yellowHearts = yellowHearts
+        n.hintRemaining = hintRemaining
+        n.keys = hintRemaining
+        n.xp = courseXp
+        n.focusExhausted = focusExhausted
+        n.combo = correct ? combo : 0
+        let onQuestion = latest.stepIndex == stepIndex && latest.questionIndex == questionIndex && quizScreen(latest.screen)
+        if !onQuestion { return n }
+        let key = "step:\(stepIndex):q:\(questionIndex)"
+        let recorded = latest.answerResults[key]
+        let localCorrect = recorded.map { $0.settledCorrect || $0.correct } ?? correct
+        if localCorrect {
+            n.screen = .quizCorrectReward
+            if !selectedId.isEmpty { n.selectedChoiceId = selectedId }
+            n.lastXpGain = xpDelta
+            n.lastCoinsGain = coinsDelta
+            n.rewardCombo = combo
+            n.rewardShowEgg = eggDropped
+            n.rewardShowCheckIn = checkIn
+            n.combo = combo
+        } else {
+            n.lastXpGain = 0
+            n.lastCoinsGain = 0
+            n.rewardCombo = 0
+            n.rewardShowEgg = false
+            n.rewardShowCheckIn = false
+            n.combo = 0
+        }
+        return n
     }
 
     private static func restoreViewed(_ s: CourseState, _ vs: CourseViewedScreen, _ pos: Int) -> CourseState {
@@ -373,6 +479,16 @@ enum CourseLogic {
             n.blocksByStep = r.blocksByStep
             n.hintRemaining = 5
             n.keys = n.hintRemaining
+            var mapped: [String: CourseAnswerRecord] = [:]
+            for (key, value) in r.answerResults {
+                mapped[key] = CourseAnswerRecord(
+                    correct: value.correct,
+                    selectedId: value.selectedId,
+                    wrongIds: Set(value.wrongIds),
+                    settledCorrect: value.settledCorrect
+                )
+            }
+            n.answerResults = mapped
         }
         return n
     }
@@ -446,8 +562,10 @@ enum CourseLogic {
         // 已点错（粉红）的选项再点无效，不再扣心。
         guard !s.wrongChoiceIds.contains(id) else { return s }
         var n = s; n.selectedChoiceId = id
-        if currentQuestion(s).choices.contains(where: { $0.id == id && $0.correct }) { n.screen = .quizCorrectReward; n.lastXpGain = 10; n.xp += 10 }
+        let correct = currentQuestion(s).choices.contains(where: { $0.id == id && $0.correct })
+        if correct { n.screen = .quizCorrectReward; n.lastXpGain = 10; n.xp += 10 }
         else { n.screen = .quizWrong; n.hearts = max(0, n.hearts - 1); n.wrongChoiceIds.insert(id) }
+        n = recordLocalAnswer(n, id: id, correct: correct)
         return n
     }
     static func dismissReward(_ s: CourseState) -> CourseState { guard s.screen == .quizCorrectReward else { return s }; var n = s; n.screen = .quizExplained; return n }

@@ -366,9 +366,25 @@ internal object CourseLogic {
         if (step == null) {
             // Mock / no content: keep legacy path into quiz (frame quiz uses step 5).
             return recordQuizView(
+                restoreAnsweredQuestion(
+                    base.copy(
+                        screen = Screen.Quiz,
+                        stepIndex = 5,
+                        questionIndex = 0,
+                        selectedChoiceId = null,
+                        wrongChoiceIds = emptySet(),
+                        eliminatedOptionIds = emptySet(),
+                        hintLetter = "",
+                    ),
+                ),
+            )
+        }
+        return if (step.questions.isEmpty()) {
+            recordShownScreen(state, advanceAfterExplainOnly(base))
+        } else {
+            val next = restoreAnsweredQuestion(
                 base.copy(
                     screen = Screen.Quiz,
-                    stepIndex = 5,
                     questionIndex = 0,
                     selectedChoiceId = null,
                     wrongChoiceIds = emptySet(),
@@ -376,19 +392,131 @@ internal object CourseLogic {
                     hintLetter = "",
                 ),
             )
-        }
-        return if (step.questions.isEmpty()) {
-            recordShownScreen(state, advanceAfterExplainOnly(base))
-        } else {
-            val next = base.copy(
-                screen = Screen.Quiz,
-                questionIndex = 0,
-                selectedChoiceId = null,
-                wrongChoiceIds = emptySet(),
-                eliminatedOptionIds = emptySet(),
-                hintLetter = "",
-            )
             recordQuizView(next)
+        }
+    }
+
+
+    /** 进入已做题时按 answerResults 恢复，判定与 restoreViewed 的 quiz 分支一致。没有记录则保持未作答。 */
+    private fun restoreAnsweredQuestion(state: State): State {
+        val key = CourseLogicExt.questionKey(state.stepIndex, state.questionIndex)
+        val result = state.answerResults[key] ?: return state
+        val lockedCorrect = result.settledCorrect || result.correct
+        return state.copy(
+            screen = if (lockedCorrect) Screen.QuizExplained else Screen.Quiz,
+            selectedChoiceId = result.selectedId.ifBlank { null },
+            wrongChoiceIds = result.wrongIds,
+            eliminatedOptionIds = emptySet(),
+            hintLetter = "",
+        )
+    }
+
+    private fun quizScreen(screen: Screen): Boolean = screen in setOf(
+        Screen.Quiz, Screen.QuizWrong, Screen.QuizCorrectReward, Screen.QuizExplained,
+        Screen.Hint, Screen.ShowAnswer, Screen.ExplainWhy,
+    )
+
+    /** 点选当下按本地 correct 显示对错，并写入 answerResults。不改红心、经验和奖励，奖励等结算返回。 */
+    fun applyLocalAnswerFeedback(state: State, id: String): State {
+        if (state.screen != Screen.Quiz && state.screen != Screen.Hint &&
+            state.screen != Screen.ShowAnswer && state.screen != Screen.ExplainWhy &&
+            state.screen != Screen.QuizWrong
+        ) {
+            return state
+        }
+        if (id in state.wrongChoiceIds) return state
+        val correct = currentQuestion(state).choices.any { it.id == id && it.correct }
+        val key = CourseLogicExt.questionKey(state.stepIndex, state.questionIndex)
+        val prev = state.answerResults[key] ?: CourseLogicExt.AnswerResult()
+        val wrongIds = if (!correct && id.isNotBlank()) prev.wrongIds + id else prev.wrongIds
+        val updated = prev.copy(
+            correct = correct || prev.correct,
+            selectedId = if (id.isNotBlank()) id else prev.selectedId,
+            wrongIds = wrongIds,
+            everWrong = prev.everWrong || !correct,
+            settledCorrect = prev.settledCorrect || correct,
+        )
+        val practiced = state.practicedQuestions + key
+        return if (correct) {
+            state.copy(
+                screen = Screen.QuizCorrectReward,
+                selectedChoiceId = id,
+                practicedQuestions = practiced,
+                answerResults = state.answerResults + (key to updated),
+                lastXpGain = 0,
+                lastCoinsGain = 0,
+                rewardCombo = 0,
+                rewardShowEgg = false,
+                rewardShowCheckIn = false,
+            )
+        } else {
+            state.copy(
+                screen = Screen.QuizWrong,
+                selectedChoiceId = id,
+                wrongChoiceIds = state.wrongChoiceIds + id,
+                practicedQuestions = practiced,
+                answerResults = state.answerResults + (key to updated),
+            )
+        }
+    }
+
+    /** 结算返回只写结算数据。仍停在发出请求的那道题时，才补上奖励展示；已经离开的页面不改。 */
+    fun applyAnswerSettlement(
+        latest: State,
+        stepIndex: Int,
+        questionIndex: Int,
+        selectedId: String,
+        correct: Boolean,
+        xpDelta: Int,
+        coinsDelta: Int,
+        combo: Int,
+        maxCombo: Int,
+        courseXp: Int,
+        focusRemaining: Int,
+        yellowHearts: Int,
+        hintRemaining: Int,
+        checkIn: Boolean,
+        eggDropped: Boolean,
+        focusExhausted: Boolean,
+    ): State {
+        val totals = latest.copy(
+            courseXp = courseXp,
+            maxCombo = maxCombo,
+            hearts = focusRemaining,
+            yellowHearts = yellowHearts,
+            hintRemaining = hintRemaining,
+            keys = hintRemaining,
+            xp = courseXp,
+            focusExhausted = focusExhausted,
+            combo = if (correct) combo else 0,
+        )
+        val onQuestion = latest.stepIndex == stepIndex &&
+            latest.questionIndex == questionIndex &&
+            quizScreen(latest.screen)
+        if (!onQuestion) return totals
+        val key = CourseLogicExt.questionKey(stepIndex, questionIndex)
+        val recorded = latest.answerResults[key]
+        val localCorrect = if (recorded != null) recorded.settledCorrect || recorded.correct else correct
+        return if (localCorrect) {
+            totals.copy(
+                screen = Screen.QuizCorrectReward,
+                selectedChoiceId = if (selectedId.isNotBlank()) selectedId else totals.selectedChoiceId,
+                lastXpGain = xpDelta,
+                lastCoinsGain = coinsDelta,
+                rewardCombo = combo,
+                rewardShowEgg = eggDropped,
+                rewardShowCheckIn = checkIn,
+                combo = combo,
+            )
+        } else {
+            totals.copy(
+                lastXpGain = 0,
+                lastCoinsGain = 0,
+                rewardCombo = 0,
+                rewardShowEgg = false,
+                rewardShowCheckIn = false,
+                combo = 0,
+            )
         }
     }
 
@@ -415,7 +543,9 @@ internal object CourseLogic {
         val step = content.steps.firstOrNull { it.index == state.stepIndex } ?: return state
         val nextQ = state.questionIndex + 1
         val advanced = if (nextQ < step.questions.size) {
-            state.copy(screen = Screen.Quiz, questionIndex = nextQ, selectedChoiceId = null, eliminatedOptionIds = emptySet(), hintLetter = "", wrongChoiceIds = emptySet())
+            restoreAnsweredQuestion(
+                state.copy(screen = Screen.Quiz, questionIndex = nextQ, selectedChoiceId = null, eliminatedOptionIds = emptySet(), hintLetter = "", wrongChoiceIds = emptySet()),
+            )
         } else {
             advanceAfterStep(state)
         }
@@ -635,12 +765,25 @@ internal object CourseLogic {
         // 已点错（粉红）的选项再点无效，不再扣心。
         if (id in state.wrongChoiceIds) return state
         val correct = currentQuestion(state).choices.any { it.id == id && it.correct }
+        val key = CourseLogicExt.questionKey(state.stepIndex, state.questionIndex)
+        val prev = state.answerResults[key] ?: CourseLogicExt.AnswerResult()
+        val wrongIds = if (!correct && id.isNotBlank()) prev.wrongIds + id else prev.wrongIds
+        val updated = prev.copy(
+            correct = correct || prev.correct,
+            selectedId = if (id.isNotBlank()) id else prev.selectedId,
+            wrongIds = wrongIds,
+            everWrong = prev.everWrong || !correct,
+            settledCorrect = prev.settledCorrect || correct,
+        )
+        val recorded = state.answerResults + (key to updated)
         return if (correct) {
             state.copy(
                 screen = Screen.QuizCorrectReward,
                 selectedChoiceId = id,
                 lastXpGain = 10,
                 xp = state.xp + 10,
+                practicedQuestions = state.practicedQuestions + key,
+                answerResults = recorded,
             )
         } else {
             state.copy(
@@ -648,6 +791,8 @@ internal object CourseLogic {
                 selectedChoiceId = id,
                 hearts = (state.hearts - 1).coerceAtLeast(0),
                 wrongChoiceIds = state.wrongChoiceIds + id,
+                practicedQuestions = state.practicedQuestions + key,
+                answerResults = recorded,
             )
         }
     }
