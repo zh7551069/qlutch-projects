@@ -513,6 +513,7 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
     val xpBmp = remember { assetBmp("practice/icons/xp-badge.png") }
     val keyBmp = remember { assetBmp("practice/icons/key.png") }
     val heartBmp = remember { assetBmp("practice/icons/red-heart.png") }
+    val pendingAnswerKey = remember { mutableStateOf<String?>(null) }
     val hintBmp = remember { assetBmp("practice/icons/key.png") }
     val answerBmp = remember { assetBmp("practice/icons/answer.png") }
     val explainBmp = remember { assetBmp("practice/icons/explain.png") }
@@ -718,7 +719,7 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
                     Modifier.padding(horizontal = d(16f), vertical = d(12f)),
                 )
                 Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(topStart = d(22f), topEnd = d(22f))).background(ContentBg)) {
-                    QuizBody(state, scale, hintBmp, answerBmp, explainBmp, accessToken, packId, onChange)
+                    QuizBody(state, scale, hintBmp, answerBmp, explainBmp, accessToken, packId, onChange, pendingAnswerKey)
                 }
                 Box(Modifier.fillMaxWidth().background(ContentBg)) {
                     CourseBottomBar(state, scale, onChange, accessToken, packId)
@@ -1082,10 +1083,13 @@ private fun QuizBody(
     accessToken: String,
     packId: String,
     onChange: (CourseLogic.State) -> Unit,
+    pendingAnswerKey: androidx.compose.runtime.MutableState<String?>,
 ) {
     val d = { px: Float -> designDp(px, scale) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val latestState = rememberUpdatedState(state)
+    val latestOnChange = rememberUpdatedState(onChange)
     val mock = CourseLogic.currentQuestion(state)
     val visibleChoices = mock.choices.filter { it.id !in state.eliminatedOptionIds }
     val options = visibleChoices.mapIndexed { index, choice ->
@@ -1146,7 +1150,7 @@ private fun QuizBody(
     } else {
         emptyList()
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = d(16f)), verticalArrangement = Arrangement.spacedBy(d(12f))) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = d(16f), end = d(16f), top = d(24f)), verticalArrangement = Arrangement.spacedBy(d(12f))) {
         cn.com.qlutch.app.ui.PublicQuestionCardBody(
             stem = mock.question,
             options = options,
@@ -1156,46 +1160,83 @@ private fun QuizBody(
             onOptionClick = { choiceId ->
                 val choice = mock.choices.firstOrNull { it.id == choiceId }
                 if (choice != null) {
+                    val answerKey = "step:" + state.stepIndex + ":q:" + state.questionIndex
+                    if (pendingAnswerKey.value == answerKey) {
+                        return@PublicQuestionCardBody
+                    }
                     if (accessToken.isBlank() || packId.isBlank() || state.courseId.isBlank()) {
-                        onChange(CourseLogic.selectChoice(state, choice.id))
-                    } else {
-                        scope.launch {
-                            val result = withContext(Dispatchers.IO) {
-                                CourseRemote.answer(accessToken, packId, state.courseId, state.stepIndex, state.questionIndex, choice.id, false)
-                            }
-                            if (!result.ok) {
-                                cn.com.qlutch.app.ui.showCapsule(result.message.ifBlank { "答题失败" })
-                                return@launch
-                            }
-                            if (result.correct) {
+                        val next = CourseLogic.selectChoice(state, choice.id)
+                        if (next != state) {
+                            if (next.screen == CourseLogic.Screen.QuizCorrectReward) {
                                 cn.com.qlutch.app.home.PracticeSound.play(context, "correct")
-                                if (cn.com.qlutch.app.ui.PublicRewardCardFactory.comboBreakpoint(result.combo)) {
-                                    cn.com.qlutch.app.home.PracticeSound.play(context, "combo")
-                                }
-                            } else {
+                            } else if (next.screen == CourseLogic.Screen.QuizWrong) {
                                 cn.com.qlutch.app.home.PracticeSound.play(context, "wrong")
                                 cn.com.qlutch.app.home.PracticeSound.vibrateWrong(context)
                             }
-                            onChange(
-                                CourseLogic.applyAnswerRemote(
-                                    state = state,
-                                    selectedId = choice.id,
-                                    correct = result.correct,
-                                    xpDelta = result.xpDelta,
-                                    coinsDelta = result.coinsDelta,
-                                    combo = result.combo,
-                                    maxCombo = result.maxCombo,
-                                    courseXp = result.courseXp,
-                                    focusRemaining = result.focusRemaining,
-                                    yellowHearts = result.yellowHeartCount,
-                                    hintRemaining = result.hintRemaining,
-                                    checkIn = result.checkIn,
-                                    eggDropped = result.eggDropped,
-                                    focusExhausted = result.focusExhausted,
-                                    alreadySettled = result.alreadySettled,
-                                    showAnswer = false,
-                                ),
-                            )
+                        }
+                        onChange(next)
+                    } else {
+                        val shown = CourseLogic.applyLocalAnswerFeedback(state, choice.id)
+                        if (shown == state) return@PublicQuestionCardBody
+                        val localCorrect = shown.screen == CourseLogic.Screen.QuizCorrectReward
+                        if (localCorrect) {
+                            cn.com.qlutch.app.home.PracticeSound.play(context, "correct")
+                        } else {
+                            cn.com.qlutch.app.home.PracticeSound.play(context, "wrong")
+                            cn.com.qlutch.app.home.PracticeSound.vibrateWrong(context)
+                        }
+                        onChange(shown)
+                        val sentStep = state.stepIndex
+                        val sentQuestion = state.questionIndex
+                        val sentCourse = state.courseId
+                        val sentChoice = choice.id
+                        pendingAnswerKey.value = answerKey
+                        scope.launch {
+                            try {
+                                val result = withContext(Dispatchers.IO) {
+                                    CourseRemote.answer(accessToken, packId, sentCourse, sentStep, sentQuestion, sentChoice, false)
+                                }
+                                if (!result.ok) {
+                                    cn.com.qlutch.app.ui.showCapsule(result.message.ifBlank { "答题失败" })
+                                    return@launch
+                                }
+                                val latest = latestState.value
+                                val stillOnQuestion = latest.stepIndex == sentStep && latest.questionIndex == sentQuestion &&
+                                    latest.screen in setOf(
+                                        CourseLogic.Screen.Quiz,
+                                        CourseLogic.Screen.QuizWrong,
+                                        CourseLogic.Screen.QuizCorrectReward,
+                                        CourseLogic.Screen.QuizExplained,
+                                        CourseLogic.Screen.Hint,
+                                        CourseLogic.Screen.ShowAnswer,
+                                        CourseLogic.Screen.ExplainWhy,
+                                    )
+                                if (stillOnQuestion && localCorrect && cn.com.qlutch.app.ui.PublicRewardCardFactory.comboBreakpoint(result.combo)) {
+                                    cn.com.qlutch.app.home.PracticeSound.play(context, "combo")
+                                }
+                                latestOnChange.value(
+                                    CourseLogic.applyAnswerSettlement(
+                                        latest = latest,
+                                        stepIndex = sentStep,
+                                        questionIndex = sentQuestion,
+                                        selectedId = sentChoice,
+                                        correct = localCorrect,
+                                        xpDelta = result.xpDelta,
+                                        coinsDelta = result.coinsDelta,
+                                        combo = result.combo,
+                                        maxCombo = result.maxCombo,
+                                        courseXp = result.courseXp,
+                                        focusRemaining = result.focusRemaining,
+                                        yellowHearts = result.yellowHeartCount,
+                                        hintRemaining = result.hintRemaining,
+                                        checkIn = result.checkIn,
+                                        eggDropped = result.eggDropped,
+                                        focusExhausted = result.focusExhausted,
+                                    ),
+                                )
+                            } finally {
+                                if (pendingAnswerKey.value == answerKey) pendingAnswerKey.value = null
+                            }
                         }
                     }
                 }

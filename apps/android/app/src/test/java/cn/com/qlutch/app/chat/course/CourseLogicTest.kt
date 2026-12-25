@@ -283,5 +283,92 @@ class CourseLogicTest {
         assertTrue(CourseExplainContentLogic.usesLegacyFallback(emptyList<Any>()))
         assertFalse(CourseExplainContentLogic.usesLegacyFallback(listOf("x")))
     }
+
+    @Test
+    fun continueFromExplainRestoresAnsweredQuestion() {
+        var s = CourseLogic.afterCourseLoaded(CourseLogic.startCourse(CourseLogic.afterOutlineReady(CourseLogic.initial("Demo"))))
+        s = CourseLogic.continueFromExplain(s)
+        val key = "step:" + s.stepIndex + ":q:" + s.questionIndex
+        val answered = s.copy(
+            screen = CourseLogic.Screen.StepExplain,
+            selectedChoiceId = null,
+            wrongChoiceIds = emptySet(),
+            answerResults = mapOf(
+                key to CourseLogicExt.AnswerResult(
+                    correct = true,
+                    selectedId = CourseLogic.correctChoiceId,
+                    settledCorrect = true,
+                ),
+            ),
+        )
+        val restored = CourseLogic.continueFromExplain(answered)
+        assertEquals(CourseLogic.Screen.QuizExplained, restored.screen)
+        assertEquals(CourseLogic.correctChoiceId, restored.selectedChoiceId)
+        assertEquals(answered.answerResults, restored.answerResults)
+        assertEquals(answered.hearts, restored.hearts)
+        assertEquals(answered.xp, restored.xp)
+    }
+
+    @Test
+    fun continueAfterQuestionRestoresNextAnsweredQuestion() {
+        var s = CourseLogic.continueFromExplain(
+            CourseLogic.afterCourseLoaded(CourseLogic.startCourse(CourseLogic.afterOutlineReady(CourseLogic.initial("Demo")))),
+        )
+        val step = CourseLogic.CourseStep(
+            index = s.stepIndex,
+            title = "步骤",
+            explainLead = "",
+            listTitle = "",
+            items = emptyList(),
+            closing = "",
+            questions = listOf(
+                CourseLogic.CourseQuestion("q0", false, "第一题", listOf(CourseLogic.QuizChoice("a", "A", true)), ""),
+                CourseLogic.CourseQuestion("q1", false, "第二题", listOf(CourseLogic.QuizChoice("b", "B", false), CourseLogic.QuizChoice("c", "C", true)), ""),
+            ),
+            explainMoreLead = "",
+            explainMoreBullets = emptyList(),
+            moreDetailsLead = "",
+            moreDetailsBullets = emptyList(),
+        )
+        val nextKey = "step:" + s.stepIndex + ":q:1"
+        s = s.copy(
+            content = CourseLogic.CourseContent("Demo", listOf(step)),
+            screen = CourseLogic.Screen.QuizExplained,
+            questionIndex = 0,
+            answerResults = mapOf(
+                nextKey to CourseLogicExt.AnswerResult(
+                    correct = false,
+                    selectedId = "b",
+                    wrongIds = setOf("b"),
+                ),
+            ),
+        )
+        val next = CourseLogic.continueAfterQuestion(s)
+        assertEquals(1, next.questionIndex)
+        assertEquals(CourseLogic.Screen.Quiz, next.screen)
+        assertEquals("b", next.selectedChoiceId)
+        assertEquals(setOf("b"), next.wrongChoiceIds)
+        assertEquals(s.answerResults, next.answerResults)
+    }
+
+    @Test
+    fun localAnswerFeedbackRecordsWithoutChangingHeartsOrXp() {
+        val start = CourseLogic.continueFromExplain(
+            CourseLogic.afterCourseLoaded(CourseLogic.startCourse(CourseLogic.afterOutlineReady(CourseLogic.initial("Demo")))),
+        )
+        val wrong = CourseLogic.applyLocalAnswerFeedback(start, "a")
+        assertEquals(CourseLogic.Screen.QuizWrong, wrong.screen)
+        assertEquals(start.hearts, wrong.hearts)
+        assertEquals(start.xp, wrong.xp)
+        val key = "step:" + start.stepIndex + ":q:" + start.questionIndex
+        assertEquals("a", wrong.answerResults[key]?.selectedId)
+        assertTrue(wrong.answerResults[key]?.wrongIds?.contains("a") == true)
+        val right = CourseLogic.applyLocalAnswerFeedback(start, CourseLogic.correctChoiceId)
+        assertEquals(CourseLogic.Screen.QuizCorrectReward, right.screen)
+        assertEquals(start.hearts, right.hearts)
+        assertEquals(start.xp, right.xp)
+        assertEquals(0, right.rewardCombo)
+        assertTrue(right.answerResults[key]?.correct == true)
+    }
 }
 
