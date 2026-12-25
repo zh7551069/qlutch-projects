@@ -823,56 +823,23 @@ struct CourseFlowView: View {
 
     private var stepExplain: some View {
             VStack(alignment: .leading, spacing: 12 * scale) {
-                if let blocks = state.blocksByStep[state.stepIndex], !blocks.isEmpty {
-                    ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                        explainBlockView(block)
-                    }
-                } else {
-                    Text(CourseLogic.stageLead(state)).font(.system(size: 14 * scale)).foregroundStyle(ink)
-                    if !CourseLogic.stageItemsFor(state).isEmpty {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 6 * scale) {
-                                CourseStrokeIcon(paths: [CourseFramePaths.doc], color: theme, size: 14 * scale, strokeUnits: 14)
-                                Text(CourseLogic.stageListTitleFor(state)).font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(theme)
-                            }
-                            .padding(.bottom, 10 * scale)
-                            ForEach(Array(CourseLogic.stageItemsFor(state).enumerated()), id: \.element.index) { i, item in
-                                let last = i == CourseLogic.stageItemsFor(state).count - 1
-                                HStack(alignment: .top, spacing: 10 * scale) {
-                                    VStack(spacing: 0) {
-                                        Text("\(item.index)").font(.system(size: 12 * scale, weight: .bold)).foregroundStyle(.white)
-                                            .frame(width: 24 * scale, height: 24 * scale)
-                                            .background(Circle().fill(theme))
-                                        if !last {
-                                            Rectangle().fill(Color(red: 217/255, green: 212/255, blue: 247/255)).frame(width: 2 * scale).frame(maxHeight: .infinity)
-                                        }
-                                    }
-                                    .frame(width: 24 * scale)
-                                    VStack(alignment: .leading, spacing: 4 * scale) {
-                                        Text(item.title).font(.system(size: 14 * scale, weight: .bold)).underline().foregroundStyle(ink)
-                                        Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
-                                    }
-                                    .padding(.top, 1)
-                                    .padding(.bottom, last ? 0 : 14 * scale)
-                                    Spacer(minLength: 0)
-                                }
-                                .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        .padding(EdgeInsets(top: 14 * scale, leading: 14 * scale, bottom: 16 * scale, trailing: 14 * scale))
-                        .background(RoundedRectangle(cornerRadius: 16 * scale).fill(lavender))
-                    }
-                    if !CourseLogic.stageClosingFor(state).isEmpty {
-                        Text(CourseLogic.stageClosingFor(state)).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
-                    }
-                }
+                CourseExplainContent(
+                    stepTitle: CourseLogic.currentStep(state)?.title ?? "",
+                    blocks: state.blocksByStep[state.stepIndex] ?? [],
+                    legacyLead: CourseLogic.stageLead(state),
+                    legacyListTitle: CourseLogic.stageListTitleFor(state),
+                    legacyItems: CourseLogic.stageItemsFor(state),
+                    legacyClosing: CourseLogic.stageClosingFor(state),
+                    scale: scale,
+                    theme: theme
+                )
                 if explainChipsShown {
                     HStack(spacing: 8 * scale) {
                         conversationChip("讲得简单一点") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
                         conversationChip("提个问题") { state = CourseLogic.openAskInput(state) }
                         conversationChip("更多细节") { state = CourseLogic.applyStepFollowup(state, moreDetails: true) }
                     }
-                    
+                    .padding(.horizontal, 16 * scale)
                 }
                 if explainAskShown {
                     HStack(spacing: 8 * scale) {
@@ -890,122 +857,11 @@ struct CourseFlowView: View {
                             state.askDraft = ""
                         }) { CircleIconMark(kind: .Close) }
                     }
+                    .padding(.horizontal, 16 * scale)
                     .onAppear { askFocused = true }
                 }
             }
-            .padding(.horizontal, 16 * scale)
             .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder
-    private func explainBlockView(_ block: CourseRemote.ExplainBlockPayload) -> some View {
-        switch block.type {
-        case "knowledge_point":
-            knowledgePointText(block)
-        case "case":
-            let caseBlue = Color(red: 37/255, green: 99/255, blue: 235/255)
-            let caseBg = Color(red: 239/255, green: 246/255, blue: 255/255)
-            VStack(alignment: .leading, spacing: 8 * scale) {
-                HStack(spacing: 10 * scale) {
-                    ZStack {
-                        Circle().fill(caseBlue).frame(width: 30 * scale, height: 30 * scale)
-                        CourseStrokeIcon(paths: [CourseFramePaths.doc], color: .white, size: 14 * scale, strokeUnits: 14)
-                    }
-                    Text(block.title.isEmpty ? "案例" : block.title)
-                        .font(.system(size: 15 * scale, weight: .bold))
-                        .foregroundStyle(caseBlue)
-                }
-                if !block.text.isEmpty {
-                    Text(block.text).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale).padding(.leading, 40 * scale)
-                }
-                ForEach(Array(block.items.enumerated()), id: \.offset) { _, item in
-                    VStack(alignment: .leading, spacing: 2 * scale) {
-                        Text(item.title).font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
-                        if !item.body.isEmpty {
-                            Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(muted)
-                        }
-                    }
-                    .padding(.leading, 40 * scale)
-                }
-            }
-            .padding(18 * scale)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 22 * scale).fill(caseBg))
-        case "process":
-            let processPurple = Color(red: 124/255, green: 58/255, blue: 237/255)
-            let processBg = Color(red: 245/255, green: 243/255, blue: 255/255)
-            let processLine = Color(red: 221/255, green: 214/255, blue: 254/255)
-            VStack(alignment: .leading, spacing: 10 * scale) {
-                if !block.title.isEmpty {
-                    HStack(spacing: 10 * scale) {
-                        ZStack {
-                            Circle().fill(processPurple).frame(width: 30 * scale, height: 30 * scale)
-                            CourseStrokeIcon(paths: [CourseFramePaths.stack], color: .white, size: 14 * scale, strokeUnits: 14)
-                        }
-                        Text(block.title).font(.system(size: 15 * scale, weight: .bold)).foregroundStyle(processPurple)
-                    }
-                }
-                if !block.text.isEmpty {
-                    Text(block.text).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
-                }
-                ForEach(Array(block.items.enumerated()), id: \.offset) { idx, item in
-                    let last = idx == block.items.count - 1
-                    HStack(alignment: .top, spacing: 14 * scale) {
-                        VStack(spacing: 0) {
-                            Text("\(idx + 1)")
-                                .font(.system(size: 12 * scale, weight: .bold))
-                                .foregroundStyle(.white)
-                                .frame(width: 28 * scale, height: 28 * scale)
-                                .background(Circle().fill(processPurple))
-                            if !last {
-                                Rectangle().fill(processLine).frame(width: 2 * scale, height: 36 * scale)
-                            }
-                        }
-                        .frame(width: 28 * scale)
-                        VStack(alignment: .leading, spacing: 4 * scale) {
-                            Text(item.title.isEmpty ? item.body : item.title)
-                                .font(.system(size: 14 * scale, weight: .bold))
-                                .underline()
-                                .foregroundStyle(ink)
-                            if !item.title.isEmpty && !item.body.isEmpty {
-                                Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(muted)
-                            }
-                        }
-                        .padding(.bottom, last ? 0 : 14 * scale)
-                        Spacer(minLength: 0)
-                    }
-                }
-            }
-            .padding(18 * scale)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 22 * scale).fill(processBg))
-                default:
-            if !block.text.isEmpty {
-                Text(block.text).font(.system(size: 15 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
-            } else if !block.title.isEmpty {
-                Text(block.title).font(.system(size: 15 * scale)).foregroundStyle(ink)
-            }
-            ForEach(Array(block.items.enumerated()), id: \.offset) { _, item in
-                VStack(alignment: .leading, spacing: 4 * scale) {
-                    Text(item.title).font(.system(size: 15 * scale, weight: .semibold)).underline().foregroundStyle(ink)
-                    if !item.body.isEmpty {
-                        Text(item.body).font(.system(size: 14 * scale)).foregroundStyle(muted)
-                    }
-                }
-            }
-        }
-    }
-
-    private func knowledgePointText(_ block: CourseRemote.ExplainBlockPayload) -> some View {
-        let text = block.text.isEmpty ? block.title : block.text
-        var attributed = AttributedString(text)
-        for frag in block.underlines where !frag.isEmpty {
-            if let range = attributed.range(of: frag) {
-                attributed[range].underlineStyle = .single
-                attributed[range].font = .system(size: 15 * scale, weight: .semibold)
-            }
-        }
-        return Text(attributed).font(.system(size: 15 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
     }
 
     private func conversationChip(_ label: String, action: @escaping () -> Void) -> some View {
@@ -1308,7 +1164,7 @@ enum CourseFramePaths {
     static let check = "M 48 136 L 96 184 L 208 72"
 }
 
-private struct CourseStrokeIcon: View {
+struct CourseStrokeIcon: View {
     let paths: [String]
     let color: Color
     let size: CGFloat
@@ -1327,7 +1183,7 @@ private struct CourseStrokeIcon: View {
     }
 }
 
-private struct CourseFilledIcon: View {
+struct CourseFilledIcon: View {
     let path: String
     let color: Color
     var body: some View {

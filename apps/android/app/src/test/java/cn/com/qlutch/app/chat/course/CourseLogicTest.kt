@@ -249,4 +249,39 @@ class CourseLogicTest {
         val frac = CourseLogicExt.progressFraction(steps, deleted = emptySet(), learned = setOf("step:1"), practiced = emptySet())
         assertEquals(0.5f, frac, 0.001f)
     }
+
+
+    @Test
+    fun displayTitleUsesModuleNameWhenEmpty() {
+        assertEquals("原因", CourseExplainContentLogic.displayTitle("cause", ""))
+        assertEquals("例题", CourseExplainContentLogic.displayTitle("worked_example", ""))
+        assertEquals("对比", CourseExplainContentLogic.displayTitle("comparison", ""))
+        assertEquals("常见错误", CourseExplainContentLogic.displayTitle("misconception", ""))
+        assertEquals("材料小标题", CourseExplainContentLogic.displayTitle("cause", "材料小标题"))
+    }
+
+    @Test
+    fun comparisonKeepsTwoColumnItemsWithoutPadding() {
+        val items = listOf(
+            CourseLogic.StageItem(1, "左", "左文"),
+            CourseLogic.StageItem(2, "右", "右文"),
+        )
+        val cols = CourseExplainContentLogic.comparisonColumns(items)
+        assertEquals(2, cols.size)
+        assertEquals("左", cols[0].title)
+        assertEquals("右", cols[1].title)
+        val one = CourseExplainContentLogic.comparisonColumns(listOf(CourseLogic.StageItem(1, "仅一列", "正文")))
+        assertEquals(1, one.size)
+        assertEquals(0, CourseExplainContentLogic.comparisonColumns(emptyList()).size)
+    }
+
+    @Test
+    fun unknownTypeAndLegacyFallbackFlags() {
+        assertFalse(CourseExplainContentLogic.isKnownType("mystery_block"))
+        assertTrue(CourseExplainContentLogic.isKnownType("knowledge_point"))
+        assertTrue(CourseExplainContentLogic.isKnownType("objective"))
+        assertTrue(CourseExplainContentLogic.usesLegacyFallback(emptyList<Any>()))
+        assertFalse(CourseExplainContentLogic.usesLegacyFallback(listOf("x")))
+    }
 }
+
