@@ -233,7 +233,7 @@ private fun OutlineScreen(
             }
             if (state.screen == CourseLogic.Screen.OutlineGenerating) {
                 Spacer(Modifier.height(d(12f)))
-                if (state.loadError.isBlank()) OutlineLoadingDot(scale) else Spacer(Modifier.size(d(16f)))
+                if (state.loadError.isBlank()) PublicMorphLoading(scale = scale) else Spacer(Modifier.size(d(16f)))
                 Spacer(Modifier.weight(1f))
             }
         }
@@ -1346,22 +1346,6 @@ private fun CourseCopyIcon(scale: Float) {
     CourseStrokeIcon(CourseFramePaths.COPY_FRONT, Color(0xFF9298BC), 14f, 14f, scale, extraPath = CourseFramePaths.COPY_BACK)
 }
 
-// 大纲生成中标题下方的 loading 动效参数：约 1.5 秒一轮，圆与正五边形来回变形，
-// 变成五边形时顺时针摆约 65°，回到圆时逆时针摆回；五边形阶段缩到 0.76（密抽帧半径比）。
-private const val OUTLINE_DOT_PERIOD_MS = 1500
-private const val OUTLINE_DOT_SWING_DEG = 65f
-private const val OUTLINE_DOT_PENTAGON_SCALE = 0.76f
-private const val OUTLINE_DOT_SAMPLES = 180
-
-/** 正五边形（外接圆半径 1，一个顶点朝上）在方向 angle 上的边界半径。 */
-private fun pentagonRadius(angle: Float): Float {
-    val sector = (2.0 * Math.PI / 5.0).toFloat()
-    var a = angle + (Math.PI / 2.0).toFloat()
-    a = ((a % sector) + sector) % sector
-    val local = a - sector / 2f
-    return kotlin.math.cos(sector / 2f) / kotlin.math.cos(local)
-}
-
 @Composable
 private fun CourseStepPickerSheet(state: CourseLogic.State, scale: Float, onChange: (CourseLogic.State) -> Unit) {
     val d = { px: Float -> designDp(px, scale) }
@@ -1436,37 +1420,3 @@ private fun CourseStepPickerSheet(state: CourseLogic.State, scale: Float, onChan
     }
 }
 
-@Composable
-private fun OutlineLoadingDot(scale: Float) {
-    // 用帧时间驱动，不受系统动画时长缩放（减少动态效果）影响，始终播放。
-    var elapsedMs by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) {
-        val start = withFrameNanos { it }
-        while (true) {
-            val now = withFrameNanos { it }
-            elapsedMs = (now - start) / 1_000_000L
-        }
-    }
-    val phase = (elapsedMs % OUTLINE_DOT_PERIOD_MS).toFloat() / OUTLINE_DOT_PERIOD_MS
-    // 0 → 圆，0.5 → 五边形，1 → 圆，平滑往返。
-    val morph = (1f - kotlin.math.cos(2.0 * Math.PI * phase).toFloat()) / 2f
-    Canvas(Modifier.size(designDp(16f, scale))) {
-        val circleR = size.minDimension / 2f
-        val shapeScale = 1f - (1f - OUTLINE_DOT_PENTAGON_SCALE) * morph
-        // 屏幕坐标 y 向下，角度增大即顺时针。
-        val rotation = Math.toRadians((OUTLINE_DOT_SWING_DEG * morph).toDouble()).toFloat()
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val path = androidx.compose.ui.graphics.Path()
-        for (i in 0 until OUTLINE_DOT_SAMPLES) {
-            val theta = (2.0 * Math.PI * i / OUTLINE_DOT_SAMPLES).toFloat()
-            val pent = pentagonRadius(theta - rotation) * circleR
-            val r = (circleR * (1f - morph) + pent * morph) * shapeScale
-            val x = cx + r * kotlin.math.cos(theta)
-            val y = cy + r * kotlin.math.sin(theta)
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        path.close()
-        drawPath(path, Ink)
-    }
-}

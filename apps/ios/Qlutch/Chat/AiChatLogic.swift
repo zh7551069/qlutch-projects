@@ -195,9 +195,22 @@ enum AiChatLogic {
         return "已生成 " + String(cards) + " 张题卡"
     }
 
+    /// Pin the learning-method block as soon as title recognition starts.
+    static func beginTitleRecognition(_ state: AiChatState) -> AiChatState {
+        var next = state
+        next.landingPinned = true
+        return withLandingEntry(next)
+    }
+
     static func afterFirstThought(_ state: AiChatState, packName: String, packId: String = "", firstMaterialId: String = "") -> AiChatState {
         var next = state
-        next.phase = .landing
+        // Title return must not close an already-open save sheet or later phases.
+        switch state.phase {
+        case .thinkingFirst, .landing:
+            next.phase = .landing
+        default:
+            break
+        }
         next.landingPinned = true
         if !packName.isEmpty { next.packName = packName }
         if !packId.isEmpty { next.packId = packId }
@@ -451,7 +464,12 @@ enum AiChatLogic {
     }
 
     static func landingInteractive(_ state: AiChatState) -> Bool {
-        state.phase == .landing
+        state.phase == .landing || (state.landingPinned && state.phase == .thinkingFirst)
+    }
+
+    /// Title recognition still running and summary not yet written.
+    static func titleSummaryPending(_ state: AiChatState, recognizing: Bool) -> Bool {
+        recognizing && state.packName.isEmpty && state.phase != .failed
     }
 
     static func notesOrStepToast(_ mode: AiChatMode) -> Bool {

@@ -340,4 +340,38 @@ class AiChatLogicTest {
         assertNull(AiChatLogic.parseCreatedAtMs(null))
         assertNull(AiChatLogic.parseCreatedAtMs("not-a-time"))
     }
+
+    @Test
+    fun beginTitleRecognitionPinsLandingBeforeTitle() {
+        var state = AiChatLogic.State()
+        assertFalse(AiChatLogic.showLandingBlock(state))
+        state = AiChatLogic.beginTitleRecognition(state)
+        assertTrue(AiChatLogic.showLandingBlock(state))
+        assertTrue(AiChatLogic.landingInteractive(state))
+        assertEquals(AiChatLogic.Phase.ThinkingFirst, state.phase)
+        assertTrue(AiChatLogic.titleSummaryPending(state, recognizing = true))
+    }
+
+    @Test
+    fun afterFirstThoughtKeepsSaveSheetOpen() {
+        var state = AiChatLogic.beginTitleRecognition(AiChatLogic.State())
+        state = state.copy(mode = AiChatLogic.LearningMode.Memory)
+        state = AiChatLogic.onStartMemory(state)
+        assertEquals(AiChatLogic.Phase.SaveSheet, state.phase)
+        state = AiChatLogic.afterFirstThought(state, "材料A")
+        assertEquals(AiChatLogic.Phase.SaveSheet, state.phase)
+        assertEquals("材料A", state.packName)
+        assertFalse(AiChatLogic.titleSummaryPending(state, recognizing = false))
+    }
+
+    @Test
+    fun titleFailureClearsSummaryPendingAndKeepsRetryCard() {
+        var state = AiChatLogic.beginTitleRecognition(AiChatLogic.State())
+        assertTrue(AiChatLogic.titleSummaryPending(state, recognizing = true))
+        state = AiChatLogic.onFailed(state)
+        assertFalse(AiChatLogic.titleSummaryPending(state, recognizing = false))
+        assertTrue(AiChatLogic.showLandingBlock(state))
+        assertEquals(1, state.retryCards.size)
+        assertTrue(state.retryCards.single().enabled)
+    }
 }
