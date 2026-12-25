@@ -8,9 +8,9 @@ baseline_revision: '64557ccea4884c69273d6561dc8a5db4ea95408d'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -297,6 +297,16 @@ risk 为 medium：题卡抽成公共组件时，若把答题卡的求助好友�
 ## Plan Change Log
 
 ## Review Triage Log
+
+- 2026-12-25 16:20 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `a99c8b2e1526618d87cea32a4677cbe2ab2034b7`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `1db24b41611bc087a5f2700c033c7f6dccdb9fcb` 的父提交是 origin/main `64557ccea4884c69273d6561dc8a5db4ea95408d`，只含计划文件，md5 `7891708ee7928d2dcbc24dfc27f8196f`。代码提交的父提交是计划提交。路线 `full`。
+- 改动：两端讲解主标题上边距 24，左右仍 20。讲解内容滚离顶部后，页头用 `#F9FAFC` 到透明的自上而下渐变，首屏不铺。练习奖励胶囊在主题色区域、白色内容区上方。新增题卡公共组件，答题卡和课程练习都调用；求助好友只由答题卡传入。讲解页输入框改为底部固定行，只由消息按钮或底部「提个问题」打开，滑到底只出三个追问按钮。
+- 未改：练习底部翻页和「继续」。答题卡「先想后看选项」在显示选项前仍用原来的思考卡。计分、音效、奖励卡、红心规则未改。
+- 核对：对照变更条 v0.1.0 和已通过的计划。全栈回报 Android `compileDebugKotlin`、`CourseLogicTest` 和 iOS `xcodebuild` 通过。
+- 必改：无。
+- 建议：答题卡下方按钮描边由 1 变为 1.5，图标由 20 变为 18，跟课程练习按钮同一套。Android 翻卡封面仍用原来的题干和选项绘制，没有改调用公共组件。这两处不挡这次交付。
+
 
 ## Design Notes
 
