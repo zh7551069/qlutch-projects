@@ -61,8 +61,8 @@ func TestDefaultS03PromptHintIsObjectExample(t *testing.T) {
 		"mode 只能是 remove_option 或 first_letter",
 		"7. 每道题的 hint 是对象，不是字符串。hint 里的 mode 只能是 remove_option 或 first_letter，mode 不写在题目上。",
 		"8. 每道题正好 4 个选项",
-		"9. 课程标题、步骤、讲解、题目和追问都能在材料中找到依据。",
-		"10. 只输出了一个 JSON 对象。",
+		"10. 课程标题、步骤、讲解、题目和追问都能在材料中找到依据。",
+		"11. 只输出了一个 JSON 对象。",
 	} {
 		if !strings.Contains(DefaultS03Prompt, want) {
 			t.Fatalf("DefaultS03Prompt missing %q", want)
@@ -93,5 +93,35 @@ func TestDefaultS03PromptHintIsObjectExample(t *testing.T) {
 	}
 	if !strings.Contains(example, `"hint": {`) || strings.Contains(example, `"hint": "`) {
 		t.Fatal("question example hint must be an object")
+	}
+}
+
+func TestDefaultS03PromptFollowupBulletsAreObjectExample(t *testing.T) {
+	for _, want := range []string{
+		"- 每条回复有 lead（开头段，不能为空）和 bullets（要点列表）。",
+		"- bullets 是数组。每一项是对象，不是字符串。对象有两个字段：lead 和 text。",
+		"- 没有要点时 bullets 为空数组。",
+		"9. 每一步的 followups.explain_more.bullets 和 followups.more_details.bullets 是数组。每一项是对象，不是字符串，对象有 lead 和 text。没有要点时 bullets 为空数组。两条回复的 lead 都非空。",
+		"7. 每道题的 hint 是对象，不是字符串。hint 里的 mode 只能是 remove_option 或 first_letter，mode 不写在题目上。",
+	} {
+		if !strings.Contains(DefaultS03Prompt, want) {
+			t.Fatalf("DefaultS03Prompt missing %q", want)
+		}
+	}
+	if strings.Contains(DefaultS03Prompt, "- 每条有非空 lead，和 bullets 数组。") {
+		t.Fatal("DefaultS03Prompt still uses the followup sentence that does not say each bullets item is an object")
+	}
+	example := `      "followups": {
+        "explain_more": {"lead": "回复开头", "bullets": [{"lead": "要点", "text": "说明"}]},
+        "more_details": {"lead": "回复开头", "bullets": [{"lead": "要点", "text": "说明"}]}
+      }`
+	if !strings.Contains(DefaultS03Prompt, example) {
+		t.Fatal("DefaultS03Prompt output example does not contain object bullets for explain_more and more_details")
+	}
+	if strings.Contains(DefaultS03Prompt, `"explain_more": {"lead": "回复开头", "bullets": []}`) {
+		t.Fatal("DefaultS03Prompt output example still has empty explain_more bullets")
+	}
+	if strings.Contains(DefaultS03Prompt, `"more_details": {"lead": "回复开头", "bullets": []}`) {
+		t.Fatal("DefaultS03Prompt output example still has empty more_details bullets")
 	}
 }
