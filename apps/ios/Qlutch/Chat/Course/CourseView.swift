@@ -18,8 +18,12 @@ struct CourseFlowView: View {
     @State private var explainTopBarHeight: CGFloat = 0
     @State private var explainBottomBarHeight: CGFloat = 0
     @State private var explainAtBottom = false
+    @State private var explainRawAtBottom = false
     @State private var explainAskDismissed = false
+    @State private var explainUserScrolling = false
+    @State private var explainScrollPosition = ScrollPosition()
     private var explainAskShown: Bool { explainAtBottom && !explainAskDismissed }
+    private var explainChipsShown: Bool { explainAtBottom }
 
     init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "", fromChatEntry: Bool = true, onDeleted: @escaping () -> Void = {}) {
         self.courseTitle = courseTitle
@@ -649,14 +653,43 @@ struct CourseFlowView: View {
                         let maxOffset = geo.contentSize.height - geo.containerSize.height + geo.contentInsets.bottom
                         return maxOffset > 1 && maxOffset - offset <= 1
                     } action: { _, atBottom in
-                        explainAtBottom = atBottom
-                        if !atBottom { explainAskDismissed = false }
+                        explainRawAtBottom = atBottom
+                        // 关闭输入框后底栏回来会缩短可视区域，滚动位置可能暂时不再贴底。这不是用户向上滑开，仍算停在底部。
+                        if atBottom {
+                            explainAtBottom = true
+                        } else if explainUserScrolling || !explainAskDismissed {
+                            explainAtBottom = false
+                        }
+                        if !explainAtBottom { explainAskDismissed = false }
+                    }
+                    .onScrollPhaseChange { oldPhase, phase in
+                        let userScrolling = phase == .interacting || phase == .tracking || phase == .decelerating
+                        explainUserScrolling = userScrolling
+                        if phase == .idle && oldPhase != .idle && !explainRawAtBottom {
+                            explainAtBottom = false
+                            explainAskDismissed = false
+                        }
                     }
                     .onAppear { explainAskDismissed = false }
+                    .scrollPosition($explainScrollPosition)
+                    .onChange(of: explainAskDismissed) { _, dismissed in
+                        if dismissed {
+                            DispatchQueue.main.async {
+                                explainScrollPosition.scrollTo(edge: .bottom)
+                            }
+                        }
+                    }
                     if !explainAskShown {
                     bottomBar
                         .background(contentBg)
-                        .background(GeometryReader { g in Color.clear.onAppear { explainBottomBarHeight = g.size.height }.onChange(of: g.size.height) { _, h in explainBottomBarHeight = h } })
+                        .background(GeometryReader { g in Color.clear.onAppear {
+                            explainBottomBarHeight = g.size.height
+                            if explainAskDismissed {
+                                DispatchQueue.main.async {
+                                    explainScrollPosition.scrollTo(edge: .bottom)
+                                }
+                            }
+                        }.onChange(of: g.size.height) { _, h in explainBottomBarHeight = h } })
                 }
                     }
                 if scrolled {
@@ -833,13 +866,15 @@ struct CourseFlowView: View {
                         Text(CourseLogic.stageClosingFor(state)).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
                     }
                 }
-                if explainAskShown {
+                if explainChipsShown {
                     HStack(spacing: 8 * scale) {
                         conversationChip("讲得简单一点") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
                         conversationChip("提个问题") { state = CourseLogic.openAskInput(state) }
                         conversationChip("更多细节") { state = CourseLogic.applyStepFollowup(state, moreDetails: true) }
                     }
                     
+                }
+                if explainAskShown {
                     HStack(spacing: 8 * scale) {
                         TextField("提个问题…", text: Binding(get: { state.askDraft }, set: { state.askDraft = $0 }))
                             .font(.system(size: 14 * scale)).foregroundStyle(ink)

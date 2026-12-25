@@ -528,9 +528,20 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
             // 讲解页：奖励胶囊随内容滚动；内容滑到固定页头下面时，隐藏奖励胶囊，页头改成 Bridge 帧 07 的白色渐变和深色步骤胶囊。
             val explainScroll = rememberScrollState()
             // 真正滑到底：内容可以滚动，并且滚动位置停在底部。不满一屏保持首屏。
-            val explainScrolled = explainScroll.maxValue > 0 && explainScroll.maxValue - explainScroll.value <= 1f
+            val explainRawAtBottom = explainScroll.maxValue > 0 && explainScroll.maxValue - explainScroll.value <= 1f
             var explainAskDismissed by remember(state.stepIndex) { mutableStateOf(false) }
+            // 关闭输入框后底栏回来会缩短可视区域，滚动位置可能暂时不再贴底。这不是用户向上滑开，仍算停在底部。
+            var explainScrolled by remember(state.stepIndex) { mutableStateOf(false) }
+            val explainScrollInProgress = explainScroll.isScrollInProgress
+            LaunchedEffect(explainRawAtBottom, explainScrollInProgress, explainAskDismissed) {
+                if (explainRawAtBottom) {
+                    explainScrolled = true
+                } else if (explainScrollInProgress || !explainAskDismissed) {
+                    explainScrolled = false
+                }
+            }
             LaunchedEffect(explainScrolled) { if (!explainScrolled) explainAskDismissed = false }
+            val explainChipsShown = explainScrolled
             val explainAskShown = explainScrolled && !explainAskDismissed
             val explainAskScope = rememberCoroutineScope()
             val explainKeyboard = LocalSoftwareKeyboardController.current
@@ -583,6 +594,7 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
                             ) {
                                 StepExplainBody(
                                     state, scale, onChange,
+                                    showAskChips = explainChipsShown,
                                     showAskInput = explainAskShown,
                                     onSendAsk = { sendExplainAsk() },
                                     onCloseAsk = {
@@ -762,13 +774,13 @@ private fun CourseTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit, onSt
         Row(
             Modifier
                 .clip(RoundedCornerShape(999.dp))
-                .background(if (scrolledUnder) Color(0xFFF1F2F5) else Color.White.copy(alpha = 0.22f))
+                .background(if (scrolledUnder) Color(0xFFF1F2F5) else Color.White)
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onStepClick)
                 .padding(horizontal = d(12f), vertical = d(8f)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(d(6f)),
         ) {
-            val stepTint = if (scrolledUnder) Ink else Color.White
+            val stepTint = Ink
             Box(Modifier.size(d(16f))) { CourseFilledIcon(CourseFramePaths.ROUTE, stepTint) }
             Text("步骤 " + stepIndex, color = stepTint, fontSize = (14f * scale).sp, fontWeight = FontWeight.SemiBold)
             Canvas(Modifier.size(d(14f))) { drawPhosphor(PhosphorIcon.CaretDown, stepTint) }
@@ -840,7 +852,7 @@ private fun CourseStatsCapsule(
     }
 }
 @Composable
-private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (CourseLogic.State) -> Unit, showAskInput: Boolean = false, onSendAsk: () -> Unit = {}, onCloseAsk: () -> Unit = {}) {
+private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (CourseLogic.State) -> Unit, showAskChips: Boolean = false, showAskInput: Boolean = false, onSendAsk: () -> Unit = {}, onCloseAsk: () -> Unit = {}) {
     val d = { px: Float -> designDp(px, scale) }
     val blocks = state.blocksByStep[state.stepIndex].orEmpty()
     Column(Modifier.fillMaxWidth().padding(horizontal = d(16f)), verticalArrangement = Arrangement.spacedBy(d(12f))) {
@@ -886,14 +898,15 @@ private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (C
             val closing = CourseLogic.stageClosingFor(state)
             if (closing.isNotBlank()) Text(closing, color = Ink, fontSize = (15f * scale).sp, lineHeight = (24f * scale).sp)
         }
-        if (showAskInput) {
+        if (showAskChips) {
             Spacer(Modifier.height(d(8f)))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                 ConversationChip("讲得简单一点", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = false)) }
                 ConversationChip("提个问题", scale) { onChange(CourseLogic.openAskInput(state)) }
                 ConversationChip("更多细节", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = true)) }
             }
-
+        }
+        if (showAskInput) {
             val askFocus = remember { FocusRequester() }
             LaunchedEffect(Unit) { runCatching { askFocus.requestFocus() } }
             Row(Modifier.fillMaxWidth().imePadding(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
