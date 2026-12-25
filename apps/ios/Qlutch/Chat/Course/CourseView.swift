@@ -411,7 +411,10 @@ struct CourseFlowView: View {
                 PracticeSound.play("wrong")
                 await PracticeSound.vibrateWrong()
             }
-            state = next
+            var offline = next
+            offline.rewardAwaitingSettlement = false
+            offline.rewardSettlementReady = false
+            state = offline
             return
         }
         let beforeAnswer = state
@@ -429,7 +432,15 @@ struct CourseFlowView: View {
         let sentStep = state.stepIndex
         let sentQuestion = state.questionIndex
         let sentCourse = state.courseId
-        state = shown
+        var shownReward = shown
+        if shown.screen == .quizCorrectReward {
+            shownReward.rewardAwaitingSettlement = true
+            shownReward.rewardSettlementReady = false
+        } else {
+            shownReward.rewardAwaitingSettlement = false
+            shownReward.rewardSettlementReady = false
+        }
+        state = shownReward
         if !CourseLogic.shouldSettleAnswer(shown) {
             return
         }
@@ -446,6 +457,8 @@ struct CourseFlowView: View {
         if pendingAnswerKey == answerKey { pendingAnswerKey = nil }
         guard result.ok else {
             TopToastCenter.shared.showCapsule(result.message.isEmpty ? "答题失败" : result.message)
+            state.rewardAwaitingSettlement = false
+            state.rewardSettlementReady = false
             return
         }
         let stillOnQuestion = state.stepIndex == sentStep && state.questionIndex == sentQuestion &&
@@ -469,7 +482,9 @@ struct CourseFlowView: View {
             hintRemaining: result.hintRemaining,
             checkIn: result.checkIn,
             eggDropped: result.eggDropped,
-            focusExhausted: result.focusExhausted
+            focusExhausted: result.focusExhausted,
+            yellowDropped: result.yellowDropped,
+            streakDayCount: result.streakDayCount
         )
     }
 
@@ -509,23 +524,36 @@ struct CourseFlowView: View {
 
     @ViewBuilder
     private var courseRewardOverlay: some View {
-        let spec = PublicRewardCardFactory.fromPracticeSignals(
-            combo: state.rewardCombo,
-            yellowDropped: state.rewardShowCheckIn,
-            checkIn: state.rewardShowCheckIn,
-            eggDropped: state.rewardShowEgg,
-            xpDelta: state.lastXpGain,
-            coinsDelta: state.lastCoinsGain,
-            streakDayCount: state.rewardShowCheckIn ? 1 : nil
-        )
-        if let spec {
-            PublicRewardCardOverlay(spec: spec, reduceMotion: false) {
-                state = CourseLogic.dismissReward(state)
-            }
-        } else {
+        if state.rewardAwaitingSettlement {
+            // 结算成功前不出小鸡或小蓝鲸，也不提前关掉答对奖励屏。
+            Color.clear
+        } else if !state.rewardSettlementReady {
             Color.clear.onAppear {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    if !state.rewardAwaitingSettlement && !state.rewardSettlementReady {
+                        state = CourseLogic.dismissReward(state)
+                    }
+                }
+            }
+        } else {
+            let spec = PublicRewardCardFactory.fromPracticeSignals(
+                combo: state.rewardCombo,
+                yellowDropped: state.rewardYellowDropped,
+                checkIn: state.rewardShowCheckIn,
+                eggDropped: state.rewardShowEgg,
+                xpDelta: state.lastXpGain,
+                coinsDelta: state.lastCoinsGain,
+                streakDayCount: state.rewardStreakDayCount
+            )
+            if let spec {
+                PublicRewardCardOverlay(spec: spec, reduceMotion: false) {
                     state = CourseLogic.dismissReward(state)
+                }
+            } else {
+                Color.clear.onAppear {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        state = CourseLogic.dismissReward(state)
+                    }
                 }
             }
         }

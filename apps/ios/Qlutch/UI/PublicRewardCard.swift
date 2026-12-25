@@ -68,7 +68,9 @@ enum PublicRewardCardFactory {
     ) -> PublicRewardCardSpec? {
         let showEgg = eggDropped
         let showCombo = !showEgg && comboBreakpoint(combo)
-        let showCheckIn = !showEgg && !showCombo && (checkIn || yellowDropped)
+        // 调用方只在答对时调用。没有今日蛋、也没有连命中档时，普通答对出小鸡或小蓝鲸。
+        // 黄心只决定叠层和页头，不决定是否出打卡卡。
+        let showCheckIn = !showEgg && !showCombo
         guard showEgg || showCombo || showCheckIn else { return nil }
 
         let headerTheme: PublicRewardHeaderTheme? = {

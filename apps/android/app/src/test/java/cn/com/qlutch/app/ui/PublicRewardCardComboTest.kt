@@ -29,7 +29,9 @@ class PublicRewardCardComboTest {
     fun twoComboNoLongerShowsCard() {
         assertFalse(PublicRewardCardFactory.comboBreakpoint(2))
         assertNull(PublicRewardCardFactory.comboMultiplierLabel(2))
-        assertNull(spec(2))
+        val s = spec(2, streak = 1)!!
+        assertEquals("practice/chick.png", s.iconAsset)
+        assertEquals("+1 天", s.dayLabel)
     }
 
     @Test
@@ -48,7 +50,7 @@ class PublicRewardCardComboTest {
         assertEquals("practice/octopus.png", spec(5)!!.iconAsset)
         assertEquals("5x", spec(35)!!.multiplierLabel)
         assertEquals("practice/demon.png", spec(35)!!.iconAsset)
-        assertNull(spec(36))
+        assertEquals("practice/chick.png", spec(36, streak = 1)!!.iconAsset)
     }
 
     @Test
@@ -79,7 +81,14 @@ class PublicRewardCardComboTest {
         val yellow = spec(0, yellow = true, streak = 1)!!
         assertEquals("今日打卡", yellow.headerTitle)
         assertEquals(PublicRewardHeaderTheme.YELLOW, yellow.headerTheme)
-        assertNull(spec(0))
+        val ordinary = spec(0, streak = 1)!!
+        assertEquals("practice/chick.png", ordinary.iconAsset)
+        assertEquals("+1 天", ordinary.dayLabel)
+        assertFalse(ordinary.headerVisible)
+        val whale = spec(1, streak = 3)!!
+        assertEquals("practice/whale.png", whale.iconAsset)
+        assertEquals("+3 天", whale.dayLabel)
+        assertFalse(whale.headerVisible)
     }
 
     @Test

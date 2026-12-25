@@ -46,6 +46,8 @@ internal data class CourseAnswerRemoteResult(
     val hintRemaining: Int = 0,
     val checkIn: Boolean = false,
     val eggDropped: Boolean = false,
+    val yellowDropped: Boolean = false,
+    val streakDayCount: Int? = null,
     val focusExhausted: Boolean = false,
     val message: String = "",
 )
@@ -179,6 +181,8 @@ internal object CourseRemote {
                 hintRemaining = root.optInt("hint_remaining_today"),
                 checkIn = root.optBoolean("check_in"),
                 eggDropped = root.optBoolean("egg_dropped"),
+                yellowDropped = root.optBoolean("yellow_dropped"),
+                streakDayCount = if (root.has("streak_day_count") && !root.isNull("streak_day_count")) root.getInt("streak_day_count") else null,
                 focusExhausted = root.optBoolean("focus_exhausted"),
             )
         }.getOrElse { CourseAnswerRemoteResult(false, status, message = "答题解析失败") }

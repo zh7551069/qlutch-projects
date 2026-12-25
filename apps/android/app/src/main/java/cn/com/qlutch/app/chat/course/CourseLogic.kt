@@ -96,6 +96,10 @@ internal object CourseLogic {
         val rewardCombo: Int = 0,
         val rewardShowEgg: Boolean = false,
         val rewardShowCheckIn: Boolean = false,
+        val rewardYellowDropped: Boolean = false,
+        val rewardStreakDayCount: Int? = null,
+        val rewardSettlementReady: Boolean = false,
+        val rewardAwaitingSettlement: Boolean = false,
         val lastCoinsGain: Int = 0,
         val blocksByStep: Map<Int, List<CourseLogicExt.ExplainBlock>> = emptyMap(),
     )
@@ -467,6 +471,9 @@ internal object CourseLogic {
                 rewardCombo = 0,
                 rewardShowEgg = false,
                 rewardShowCheckIn = false,
+                rewardYellowDropped = false,
+                rewardSettlementReady = false,
+                rewardAwaitingSettlement = false,
             )
             else -> state.copy(
                 screen = Screen.QuizWrong,
@@ -505,6 +512,8 @@ internal object CourseLogic {
         checkIn: Boolean,
         eggDropped: Boolean,
         focusExhausted: Boolean,
+        yellowDropped: Boolean = false,
+        streakDayCount: Int? = null,
     ): State {
         val totals = latest.copy(
             courseXp = courseXp,
@@ -533,6 +542,10 @@ internal object CourseLogic {
                 rewardCombo = combo,
                 rewardShowEgg = eggDropped,
                 rewardShowCheckIn = checkIn,
+                rewardYellowDropped = yellowDropped,
+                rewardStreakDayCount = streakDayCount ?: totals.rewardStreakDayCount,
+                rewardSettlementReady = true,
+                rewardAwaitingSettlement = false,
                 combo = combo,
             )
         } else {
@@ -542,6 +555,9 @@ internal object CourseLogic {
                 rewardCombo = 0,
                 rewardShowEgg = false,
                 rewardShowCheckIn = false,
+                rewardYellowDropped = false,
+                rewardSettlementReady = false,
+                rewardAwaitingSettlement = false,
                 combo = 0,
             )
         }

@@ -577,7 +577,10 @@ internal fun PracticeFlow(
                                 lastXpDelta = answer.experience_delta.toInt()
                                 if (answer.experience_delta > 0L) sessionXpEarned += answer.experience_delta.toInt()
                                 lastCoinsDelta = answer.coins_delta.toInt()
-                                lastStreakDayCount = rewards.streakDayCount ?: answer.streak_day_count?.toInt()
+                                val incomingStreak = rewards.streakDayCount ?: answer.streak_day_count?.toInt()
+                                if (incomingStreak != null) {
+                                    lastStreakDayCount = incomingStreak
+                                }
                                 if (local == null) {
                                     val optionOk = answer.option_verdicts.firstOrNull { it.option_id == id }?.is_correct == true
                                     if (optionOk || answer.correct) {

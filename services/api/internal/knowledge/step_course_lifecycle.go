@@ -338,6 +338,9 @@ func (s *Service) AnswerStepCourseQuestion(ctx context.Context, accessToken, pac
 	out["focus_remaining"] = wallet.Focus
 	out["yellow_heart_count"] = progress.YellowHearts
 	out["hint_remaining_today"] = s.hintRemainingToday(ctx, account.UserID)
+	if isCorrect {
+		out["streak_day_count"] = streakDayCountForAnswerResponse(wallet, day)
+	}
 	out["answer_results"] = results
 	out["progress"] = progress
 	body, _ := json.Marshal(out)

@@ -732,26 +732,34 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
             CourseStepPickerSheet(state, scale, onChange)
         }
         if (state.screen == CourseLogic.Screen.QuizCorrectReward) {
-            val yellowDropped = state.rewardShowCheckIn
-            val spec = cn.com.qlutch.app.ui.PublicRewardCardFactory.fromPracticeSignals(
-                combo = state.rewardCombo,
-                yellowDropped = yellowDropped,
-                checkIn = state.rewardShowCheckIn,
-                eggDropped = state.rewardShowEgg,
-                xpDelta = state.lastXpGain,
-                coinsDelta = state.lastCoinsGain,
-                streakDayCount = if (state.rewardShowCheckIn) 1 else null,
-            )
-            if (spec != null) {
-                cn.com.qlutch.app.ui.PublicRewardCardOverlay(
-                    spec = spec,
-                    reduceMotion = false,
-                    onFinished = { onChange(CourseLogic.dismissReward(state)) },
-                )
-            } else {
-                LaunchedEffect(Unit) {
+            if (state.rewardAwaitingSettlement) {
+                // 结算成功前不出小鸡或小蓝鲸，也不提前关掉答对奖励屏。
+            } else if (!state.rewardSettlementReady) {
+                LaunchedEffect(state.rewardAwaitingSettlement, state.rewardSettlementReady) {
                     delay(600)
                     onChange(CourseLogic.dismissReward(state))
+                }
+            } else {
+                val spec = cn.com.qlutch.app.ui.PublicRewardCardFactory.fromPracticeSignals(
+                    combo = state.rewardCombo,
+                    yellowDropped = state.rewardYellowDropped,
+                    checkIn = state.rewardShowCheckIn,
+                    eggDropped = state.rewardShowEgg,
+                    xpDelta = state.lastXpGain,
+                    coinsDelta = state.lastCoinsGain,
+                    streakDayCount = state.rewardStreakDayCount,
+                )
+                if (spec != null) {
+                    cn.com.qlutch.app.ui.PublicRewardCardOverlay(
+                        spec = spec,
+                        reduceMotion = false,
+                        onFinished = { onChange(CourseLogic.dismissReward(state)) },
+                    )
+                } else {
+                    LaunchedEffect(Unit) {
+                        delay(600)
+                        onChange(CourseLogic.dismissReward(state))
+                    }
                 }
             }
         }
@@ -1198,7 +1206,7 @@ private fun QuizBody(
                                 cn.com.qlutch.app.home.PracticeSound.vibrateWrong(context)
                             }
                         }
-                        onChange(next)
+                        onChange(next.copy(rewardAwaitingSettlement = false, rewardSettlementReady = false))
                     } else {
                         val shown = CourseLogic.applyLocalAnswerFeedback(state, choice.id)
                         if (shown == state) return@PublicQuestionCardBody
@@ -1212,7 +1220,13 @@ private fun QuizBody(
                                 cn.com.qlutch.app.home.PracticeSound.vibrateWrong(context)
                             }
                         }
-                        onChange(shown)
+                        onChange(
+                            if (shown.screen == CourseLogic.Screen.QuizCorrectReward) {
+                                shown.copy(rewardAwaitingSettlement = true, rewardSettlementReady = false)
+                            } else {
+                                shown.copy(rewardAwaitingSettlement = false, rewardSettlementReady = false)
+                            },
+                        )
                         if (!CourseLogic.shouldSettleAnswer(shown)) return@PublicQuestionCardBody
                         val sentStep = state.stepIndex
                         val sentQuestion = state.questionIndex
@@ -1226,6 +1240,10 @@ private fun QuizBody(
                                 }
                                 if (!result.ok) {
                                     cn.com.qlutch.app.ui.showCapsule(result.message.ifBlank { "答题失败" })
+                                    val failed = latestState.value
+                                    latestOnChange.value(
+                                        failed.copy(rewardAwaitingSettlement = false, rewardSettlementReady = false),
+                                    )
                                     return@launch
                                 }
                                 val latest = latestState.value
@@ -1260,6 +1278,8 @@ private fun QuizBody(
                                         checkIn = result.checkIn,
                                         eggDropped = result.eggDropped,
                                         focusExhausted = result.focusExhausted,
+                                        yellowDropped = result.yellowDropped,
+                                        streakDayCount = result.streakDayCount,
                                     ),
                                 )
                             } finally {

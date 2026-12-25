@@ -267,6 +267,8 @@ enum CourseRemote {
         var hintRemaining: Int = 0
         var checkIn: Bool = false
         var eggDropped: Bool = false
+        var yellowDropped: Bool = false
+        var streakDayCount: Int? = nil
         var focusExhausted: Bool = false
         var message: String = ""
     }
@@ -408,6 +410,12 @@ enum CourseRemote {
                 hintRemaining: root["hint_remaining_today"] as? Int ?? 0,
                 checkIn: root["check_in"] as? Bool ?? false,
                 eggDropped: root["egg_dropped"] as? Bool ?? false,
+                yellowDropped: root["yellow_dropped"] as? Bool ?? false,
+                streakDayCount: {
+                    if let n = root["streak_day_count"] as? Int { return n }
+                    if let n = root["streak_day_count"] as? NSNumber { return n.intValue }
+                    return nil
+                }(),
                 focusExhausted: root["focus_exhausted"] as? Bool ?? false
             )
         } catch {
