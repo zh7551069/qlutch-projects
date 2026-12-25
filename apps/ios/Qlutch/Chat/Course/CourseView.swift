@@ -1068,7 +1068,8 @@ struct CourseFlowView: View {
                 showCorrectMark: correctHighlight,
                 showWrongMark: wrong,
                 isTrueFalse: isTrueFalse,
-                trueFalseCenter: trueFalseCenter
+                trueFalseCenter: trueFalseCenter,
+                trueFalseIsTrue: choice.text == "正确" || choice.id == "opt_right"
             )
         }
         func courseToolIcon(_ name: String) -> UIImage? {
