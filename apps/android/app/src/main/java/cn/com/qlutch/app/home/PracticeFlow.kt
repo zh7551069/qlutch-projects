@@ -94,6 +94,7 @@ import cn.com.qlutch.app.R
 import cn.com.qlutch.app.ui.PublicRewardCardSpec
 import cn.com.qlutch.app.ui.PublicRewardCardOverlay
 import cn.com.qlutch.app.ui.PublicRewardCardFactory
+import cn.com.qlutch.app.ui.RewardDayTextPending
 import cn.com.qlutch.app.ui.PublicQuestionCardBody
 import cn.com.qlutch.app.ui.PublicQuestionOptionUi
 import cn.com.qlutch.app.ui.PublicQuestionToolUi
@@ -241,6 +242,8 @@ internal fun PracticeFlow(
     var sessionXpEarned by remember { mutableIntStateOf(opened.experience.toInt()) }
     var lastCoinsDelta by remember { mutableIntStateOf(0) }
     var lastStreakDayCount by remember { mutableStateOf<Int?>(null) }
+    var lastPracticeDay by remember { mutableStateOf("") }
+    var lastStreakDayTextShown by remember { mutableStateOf(false) }
     var motion by remember { mutableStateOf<PracticeMotionKind?>(null) }
     var successHeld by remember { mutableStateOf(false) }
     var elapsed by remember { mutableLongStateOf(PracticeRules.activeElapsedBase(opened.elapsed_ms)) }
@@ -361,6 +364,16 @@ internal fun PracticeFlow(
     }
 
     LaunchedEffect(Unit) { PracticeSound.ensure(context) }
+    LaunchedEffect(accessToken) {
+        while (true) {
+            val day = RewardDayTextPending.pendingDay(context, accessToken)
+            if (day.isNotEmpty()) {
+                val ok = withContext(Dispatchers.IO) { PracticeRemote.confirmRewardDayTextShown(accessToken, day) }
+                if (ok) RewardDayTextPending.clear(context, accessToken, day)
+            }
+            delay(3000)
+        }
+    }
     LaunchedEffect(accessToken) {
         val loaded = withContext(Dispatchers.IO) { PracticeRemote.wallet(accessToken) }
         if (loaded is PracticeResult.Ready) {
@@ -581,6 +594,10 @@ internal fun PracticeFlow(
                                 if (incomingStreak != null) {
                                     lastStreakDayCount = incomingStreak
                                 }
+                                if (rewards.practiceDay.isNotEmpty()) {
+                                    lastPracticeDay = rewards.practiceDay
+                                }
+                                lastStreakDayTextShown = rewards.streakDayTextShown
                                 if (local == null) {
                                     val optionOk = answer.option_verdicts.firstOrNull { it.option_id == id }?.is_correct == true
                                     if (optionOk || answer.correct) {
@@ -606,6 +623,9 @@ internal fun PracticeFlow(
                                     val combo = answer.combo.toInt()
                                     if (PublicRewardCardFactory.comboBreakpoint(combo)) PracticeSound.play(context, "combo")
                                     val yellowDropped = rewards.yellowDropped || (answer.yellow_heart_count ?: 0L).toInt() > prevYellow
+                                    val practiceDay = rewards.practiceDay.ifEmpty { lastPracticeDay }
+                                    val dayTextAlreadyShown = rewards.streakDayTextShown ||
+                                        RewardDayTextPending.has(context, accessToken, practiceDay)
                                     val spec = PublicRewardCardFactory.fromPracticeSignals(
                                         combo = combo,
                                         yellowDropped = yellowDropped,
@@ -614,11 +634,24 @@ internal fun PracticeFlow(
                                         xpDelta = lastXpDelta,
                                         coinsDelta = lastCoinsDelta,
                                         streakDayCount = lastStreakDayCount,
+                                        dayTextAlreadyShown = dayTextAlreadyShown,
                                     )
                                     if (spec != null) {
                                         rewardSpec = spec
                                         rewardOpen = true
                                         motion = null
+                                        val isCheckInCard = !eggDropped && !PublicRewardCardFactory.comboBreakpoint(combo)
+                                        if (isCheckInCard && practiceDay.isNotEmpty()) {
+                                            if (!dayTextAlreadyShown) {
+                                                RewardDayTextPending.save(context, accessToken, practiceDay)
+                                            }
+                                            scope.launch {
+                                                val ok = withContext(Dispatchers.IO) {
+                                                    PracticeRemote.confirmRewardDayTextShown(accessToken, practiceDay)
+                                                }
+                                                if (ok) RewardDayTextPending.clear(context, accessToken, practiceDay)
+                                            }
+                                        }
                                     }
                                 }
                                 focusOpen = answer.session_status == "focus_exhausted"

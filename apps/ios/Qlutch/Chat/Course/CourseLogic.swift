@@ -64,6 +64,8 @@ struct CourseState: Equatable {
     var rewardShowCheckIn: Bool = false
     var rewardYellowDropped: Bool = false
     var rewardStreakDayCount: Int? = nil
+    var rewardPracticeDay: String = ""
+    var rewardStreakDayTextShown: Bool = false
     var rewardSettlementReady: Bool = false
     var rewardAwaitingSettlement: Bool = false
     var lastCoinsGain: Int = 0
@@ -428,7 +430,9 @@ enum CourseLogic {
         eggDropped: Bool,
         focusExhausted: Bool,
         yellowDropped: Bool = false,
-        streakDayCount: Int? = nil
+        streakDayCount: Int? = nil,
+        practiceDay: String = "",
+        streakDayTextShown: Bool = false
     ) -> CourseState {
         var n = latest
         n.courseXp = courseXp
@@ -455,6 +459,14 @@ enum CourseLogic {
             n.rewardShowCheckIn = checkIn
             n.rewardYellowDropped = yellowDropped
             if let streakDayCount { n.rewardStreakDayCount = streakDayCount }
+            // 换了 UTC 练习日时，用这一次回包的已展示标记，不能把上一天的 true 粘过来。
+            // 同一天后续结算若没带回标记，仍保留当天已经看到的已展示。
+            if !practiceDay.isEmpty && practiceDay != n.rewardPracticeDay {
+                n.rewardStreakDayTextShown = streakDayTextShown
+            } else {
+                n.rewardStreakDayTextShown = streakDayTextShown || n.rewardStreakDayTextShown
+            }
+            if !practiceDay.isEmpty { n.rewardPracticeDay = practiceDay }
             n.rewardSettlementReady = true
             n.rewardAwaitingSettlement = false
             n.combo = combo

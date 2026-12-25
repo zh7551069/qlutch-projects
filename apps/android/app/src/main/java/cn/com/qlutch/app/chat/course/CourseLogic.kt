@@ -98,6 +98,8 @@ internal object CourseLogic {
         val rewardShowCheckIn: Boolean = false,
         val rewardYellowDropped: Boolean = false,
         val rewardStreakDayCount: Int? = null,
+        val rewardPracticeDay: String = "",
+        val rewardStreakDayTextShown: Boolean = false,
         val rewardSettlementReady: Boolean = false,
         val rewardAwaitingSettlement: Boolean = false,
         val lastCoinsGain: Int = 0,
@@ -514,6 +516,8 @@ internal object CourseLogic {
         focusExhausted: Boolean,
         yellowDropped: Boolean = false,
         streakDayCount: Int? = null,
+        practiceDay: String = "",
+        streakDayTextShown: Boolean = false,
     ): State {
         val totals = latest.copy(
             courseXp = courseXp,
@@ -544,6 +548,14 @@ internal object CourseLogic {
                 rewardShowCheckIn = checkIn,
                 rewardYellowDropped = yellowDropped,
                 rewardStreakDayCount = streakDayCount ?: totals.rewardStreakDayCount,
+                rewardPracticeDay = practiceDay.ifEmpty { totals.rewardPracticeDay },
+                // 换了 UTC 练习日时，用这一次回包的已展示标记，不能把上一天的 true 粘过来。
+                // 同一天后续结算若没带回标记，仍保留当天已经看到的已展示。
+                rewardStreakDayTextShown = if (practiceDay.isNotEmpty() && practiceDay != totals.rewardPracticeDay) {
+                    streakDayTextShown
+                } else {
+                    streakDayTextShown || totals.rewardStreakDayTextShown
+                },
                 rewardSettlementReady = true,
                 rewardAwaitingSettlement = false,
                 combo = combo,

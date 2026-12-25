@@ -461,6 +461,7 @@ internal object PublicRewardCardFactory {
         xpDelta: Int,
         coinsDelta: Int,
         streakDayCount: Int?,
+        dayTextAlreadyShown: Boolean = false,
     ): PublicRewardCardSpec? {
         val showEgg = eggDropped
         val showCombo = !showEgg && comboBreakpoint(combo)
@@ -502,7 +503,7 @@ internal object PublicRewardCardFactory {
             )
             else -> PublicRewardCardSpec(
                 iconAsset = streakIcon(streakDayCount),
-                dayLabel = streakDayLabel(streakDayCount),
+                dayLabel = if (dayTextAlreadyShown) "回答正确" else streakDayLabel(streakDayCount),
                 xpDelta = xpDelta,
                 coinsDelta = coinsDelta,
                 showYellowChip = yellowDropped,

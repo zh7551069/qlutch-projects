@@ -62,6 +62,7 @@ func Mount(mux *http.ServeMux, svc *Service) {
 	mux.HandleFunc("GET /v1/economy/wallet", h.economyWallet)
 	mux.HandleFunc("GET /v1/economy/monsters", h.economyMonsters)
 	mux.HandleFunc("POST /v1/economy/egg/hatch", h.economyEggHatch)
+	mux.HandleFunc("POST /v1/economy/reward-day-text-shown", h.confirmRewardDayTextShown)
 	mux.HandleFunc("POST /v1/economy/shop/hint-packs", h.shopHintPacks)
 	mux.HandleFunc("POST /v1/economy/shop/blue-hearts", h.shopBlueHearts)
 	mux.HandleFunc("POST /v1/economy/shop/unlimited", h.shopUnlimited)
@@ -385,6 +386,14 @@ func (h *Handler) economyMonsters(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) economyEggHatch(w http.ResponseWriter, r *http.Request) {
 	h.finish(w, r, h.svc.HatchEgg(r.Context(), bearerToken(r)))
+}
+
+func (h *Handler) confirmRewardDayTextShown(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		return
+	}
+	h.finish(w, r, h.svc.ConfirmRewardDayTextShown(r.Context(), bearerToken(r), raw))
 }
 
 func (h *Handler) economyWallet(w http.ResponseWriter, r *http.Request) {

@@ -406,6 +406,14 @@ enum PracticeRemote {
         return message(call?.data ?? Data())
     }
 
+    static func confirmRewardDayTextShown(accessToken: String, practiceDay: String) async -> Bool {
+        guard !accessToken.isEmpty, !practiceDay.isEmpty else { return false }
+        let body = try? JSONSerialization.data(withJSONObject: ["practice_day": practiceDay])
+        let call = await send("POST", "/v1/economy/reward-day-text-shown", body, accessToken, nil)
+        guard let call else { return false }
+        return (200...299).contains(call.status)
+    }
+
     private static func failure(_ data: Data) -> PracticeRemoteFailure {
         let body = (try? JSONDecoder().decode(PracticeFailure.self, from: data))?.error
         return PracticeRemoteFailure(message: body?.message ?? "服务暂时不可用", code: body?.code ?? "")
@@ -462,6 +470,8 @@ private struct PracticeRewardFlags {
     var comboHit3 = false
     var eggDropped = false
     var streakDayCount: Int? = nil
+    var practiceDay = ""
+    var streakDayTextShown = false
 
     static func parse(from data: Data) -> PracticeRewardFlags {
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return PracticeRewardFlags() }
@@ -479,7 +489,9 @@ private struct PracticeRewardFlags {
             yellowDropped: flags["yellow_dropped"] as? Bool ?? false,
             comboHit3: flags["combo_hit_3"] as? Bool ?? false,
             eggDropped: flags["egg_dropped"] as? Bool ?? false,
-            streakDayCount: streak
+            streakDayCount: streak,
+            practiceDay: obj["practice_day"] as? String ?? "",
+            streakDayTextShown: obj["streak_day_text_shown"] as? Bool ?? false
         )
     }
 }
@@ -630,6 +642,8 @@ struct PracticeFlow: View {
     @State private var sessionXpEarned = 0
     @State private var lastCoinsDelta = 0
     @State private var lastStreakDayCount: Int? = nil
+    @State private var lastPracticeDay = ""
+    @State private var lastStreakDayTextShown = false
     @State private var motion: PracticeMotionKind? = nil
     @State private var successHeld = false
     // 答题用时只在提交时读取、不在界面展示；放在非观察对象里，避免每秒 +1000 触发整页 body 重算。
@@ -692,6 +706,14 @@ struct PracticeFlow: View {
             await boot()
             await loadWallet()
             await loadPackTheme()
+            while !Task.isCancelled {
+                let day = RewardDayTextPending.pendingDay(accountKey: accessToken)
+                if !day.isEmpty {
+                    let ok = await PracticeRemote.confirmRewardDayTextShown(accessToken: accessToken, practiceDay: day)
+                    if ok { RewardDayTextPending.clear(accountKey: accessToken, practiceDay: day) }
+                }
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+            }
         }
         .task(id: phase) { await animate() }
         .task(id: "\(phase)-\(ticking)") { await tickElapsed() }
@@ -1900,6 +1922,10 @@ struct PracticeFlow: View {
             if let incomingStreak = rewards.streakDayCount ?? answer.streak_day_count.map({ Int($0) }) {
                 lastStreakDayCount = incomingStreak
             }
+            if !rewards.practiceDay.isEmpty {
+                lastPracticeDay = rewards.practiceDay
+            }
+            lastStreakDayTextShown = rewards.streakDayTextShown
             if local == nil {
                 let optionOk = answer.option_verdicts.first(where: { $0.option_id == optionId })?.is_correct == true
                 if optionOk || answer.correct {
@@ -1926,6 +1952,9 @@ struct PracticeFlow: View {
                 if (answer.yellow_heart_count ?? 0) > prevYellow || rewards.yellowDropped { motion = .yellowHeart }
                 let yellowDropped = rewards.yellowDropped || (answer.yellow_heart_count ?? 0) > prevYellow
                 let eggDropped = rewards.eggDropped
+                let practiceDay = rewards.practiceDay.isEmpty ? lastPracticeDay : rewards.practiceDay
+                let dayTextAlreadyShown = rewards.streakDayTextShown ||
+                    RewardDayTextPending.has(accountKey: accessToken, practiceDay: practiceDay)
                 if let spec = PublicRewardCardFactory.fromPracticeSignals(
                     combo: combo,
                     yellowDropped: yellowDropped,
@@ -1933,11 +1962,22 @@ struct PracticeFlow: View {
                     eggDropped: eggDropped,
                     xpDelta: lastXpDelta,
                     coinsDelta: lastCoinsDelta,
-                    streakDayCount: lastStreakDayCount
+                    streakDayCount: lastStreakDayCount,
+                    dayTextAlreadyShown: dayTextAlreadyShown
                 ) {
                     rewardSpec = spec
                     rewardOpen = true
                     motion = nil
+                    let isCheckInCard = !eggDropped && !PublicRewardCardFactory.comboBreakpoint(combo)
+                    if isCheckInCard && !practiceDay.isEmpty {
+                        if !dayTextAlreadyShown {
+                            RewardDayTextPending.save(accountKey: accessToken, practiceDay: practiceDay)
+                        }
+                        Task {
+                            let ok = await PracticeRemote.confirmRewardDayTextShown(accessToken: accessToken, practiceDay: practiceDay)
+                            if ok { RewardDayTextPending.clear(accountKey: accessToken, practiceDay: practiceDay) }
+                        }
+                    }
                 }
             }
             focusOpen = answer.session_status == PracticeSessionStatusFocusExhausted

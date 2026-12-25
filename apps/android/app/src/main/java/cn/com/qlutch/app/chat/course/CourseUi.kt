@@ -520,6 +520,18 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
     val answerBmp = remember { assetBmp("practice/icons/answer.png") }
     val explainBmp = remember { assetBmp("practice/icons/explain.png") }
     val squirrelBmp = remember { assetBmp("course/squirrel-body-transparent.png") }
+    LaunchedEffect(accessToken) {
+        while (true) {
+            val day = cn.com.qlutch.app.ui.RewardDayTextPending.pendingDay(context, accessToken)
+            if (day.isNotEmpty()) {
+                val ok = withContext(Dispatchers.IO) {
+                    CourseRemote.confirmRewardDayTextShown(accessToken, day)
+                }
+                if (ok) cn.com.qlutch.app.ui.RewardDayTextPending.clear(context, accessToken, day)
+            }
+            delay(3000)
+        }
+    }
     if (state.screen == CourseLogic.Screen.CourseLoading) {
         CourseLoadingScreen(scale, squirrelBmp, themeColor(state), onClose)
         return
@@ -740,6 +752,9 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
                     onChange(CourseLogic.dismissReward(state))
                 }
             } else {
+                val practiceDay = state.rewardPracticeDay
+                val dayTextAlreadyShown = state.rewardStreakDayTextShown ||
+                    cn.com.qlutch.app.ui.RewardDayTextPending.has(context, accessToken, practiceDay)
                 val spec = cn.com.qlutch.app.ui.PublicRewardCardFactory.fromPracticeSignals(
                     combo = state.rewardCombo,
                     yellowDropped = state.rewardYellowDropped,
@@ -748,8 +763,22 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
                     xpDelta = state.lastXpGain,
                     coinsDelta = state.lastCoinsGain,
                     streakDayCount = state.rewardStreakDayCount,
+                    dayTextAlreadyShown = dayTextAlreadyShown,
                 )
                 if (spec != null) {
+                    val isCheckInCard = !state.rewardShowEgg &&
+                        !cn.com.qlutch.app.ui.PublicRewardCardFactory.comboBreakpoint(state.rewardCombo)
+                    if (isCheckInCard && practiceDay.isNotEmpty()) {
+                        if (!dayTextAlreadyShown) {
+                            cn.com.qlutch.app.ui.RewardDayTextPending.save(context, accessToken, practiceDay)
+                        }
+                        LaunchedEffect(practiceDay, accessToken, state.rewardCombo, state.rewardShowEgg) {
+                            val ok = withContext(Dispatchers.IO) {
+                                CourseRemote.confirmRewardDayTextShown(accessToken, practiceDay)
+                            }
+                            if (ok) cn.com.qlutch.app.ui.RewardDayTextPending.clear(context, accessToken, practiceDay)
+                        }
+                    }
                     cn.com.qlutch.app.ui.PublicRewardCardOverlay(
                         spec = spec,
                         reduceMotion = false,
@@ -1280,6 +1309,8 @@ private fun QuizBody(
                                         focusExhausted = result.focusExhausted,
                                         yellowDropped = result.yellowDropped,
                                         streakDayCount = result.streakDayCount,
+                                        practiceDay = result.practiceDay,
+                                        streakDayTextShown = result.streakDayTextShown,
                                     ),
                                 )
                             } finally {

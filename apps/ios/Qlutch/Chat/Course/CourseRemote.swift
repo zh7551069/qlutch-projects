@@ -269,6 +269,8 @@ enum CourseRemote {
         var eggDropped: Bool = false
         var yellowDropped: Bool = false
         var streakDayCount: Int? = nil
+        var practiceDay: String = ""
+        var streakDayTextShown: Bool = false
         var focusExhausted: Bool = false
         var message: String = ""
     }
@@ -416,10 +418,29 @@ enum CourseRemote {
                     if let n = root["streak_day_count"] as? NSNumber { return n.intValue }
                     return nil
                 }(),
+                practiceDay: root["practice_day"] as? String ?? "",
+                streakDayTextShown: root["streak_day_text_shown"] as? Bool ?? false,
                 focusExhausted: root["focus_exhausted"] as? Bool ?? false
             )
         } catch {
             return AnswerRemoteResult(ok: false, message: "答题失败")
+        }
+    }
+
+    static func confirmRewardDayTextShown(accessToken: String, practiceDay: String) async -> Bool {
+        guard !accessToken.isEmpty, !practiceDay.isEmpty else { return false }
+        var url = ApiConfig.baseURL.appendingPathComponent("v1/economy/reward-day-text-shown")
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["practice_day": practiceDay])
+        do {
+            let (_, resp) = try await URLSession.shared.data(for: req)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            return (200...299).contains(code)
+        } catch {
+            return false
         }
     }
 
