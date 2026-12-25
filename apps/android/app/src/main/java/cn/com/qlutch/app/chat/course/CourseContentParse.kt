@@ -38,6 +38,11 @@ internal object CourseContentParse {
                     choices.add(CourseLogic.QuizChoice(id, c.optString("text"), id in correctIds))
                 }
                 val hint = q.optJSONObject("hint") ?: JSONObject()
+                val rawType = q.optString("card_type").ifBlank { q.optString("type") }
+                val cardType = when (rawType) {
+                    "multiple_choice", "true_false", "single_choice" -> rawType
+                    else -> "single_choice"
+                }
                 questions.add(
                     CourseLogic.CourseQuestion(
                         id = "s" + index + "q" + j,
@@ -49,6 +54,7 @@ internal object CourseContentParse {
                         hintRemoveOptionId = hint.optString("remove_option_id"),
                         hintFirstLetter = hint.optString("answer_first_letter"),
                         hintText = hint.optString("text"),
+                        cardType = cardType,
                     ),
                 )
             }

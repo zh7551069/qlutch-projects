@@ -482,8 +482,11 @@ blocks 的 type：
 - explain.closing：有 summary 时用小结正文，否则为空字符串。
 
 【步骤选择题】
-- 每一步的 questions 检查这一步讲解里出现过的内容。某一步可以没有题目。整节课程至少有一道选择题。
-- 每道题是四个选项的单选题，只有一个正确选项。
+- 每一步的 questions 检查这一步讲解里出现过的内容。中间某一步可以没有题目；最后一步必须至少有一道练习题。整节课程至少有一道选择题。
+- 题型可以是单选、多选或判断。每道题必须带 card_type，取值只能是 single_choice、multiple_choice 或 true_false。题干正文不要写「单选题」「多选题」「判断题」这类题型字样。
+- 单选题：正好 4 个选项，option_id 为 a、b、c、d；correct_option_ids 只有 1 个。
+- 多选题：正好 4 个选项，option_id 为 a、b、c、d；correct_option_ids 有 2 到 3 个正确项。
+- 判断题：正好 2 个选项，option_id 为 a、b，文案分别是「正确」「错误」；correct_option_ids 只有 1 个。
 - 题干不出现正确选项的文字或同义复述。
 - 干扰项来自同一材料中相近但不符合题干的说法。
 - hint：「提示」使用。hint 是对象，不是字符串。按已确认口径，提示给方向，不直接给答案：去掉一个错误选项，或露出正确答案的首字母。
@@ -537,6 +540,7 @@ blocks 的 type：
       "questions": [
         {
           "hard": false,
+          "card_type": "single_choice",
           "question": "题干",
           "choices": [
             {"option_id": "a", "text": "选项A"},
@@ -571,9 +575,9 @@ blocks 的 type：
 3. 每块都有 type。knowledge_point 的 underlines 是数组，每一项是带 text 的对象，不是字符串。没有片段时 underlines 仍为空数组。underlines 只包含该块正文中的片段。underlines[].text 必须从该块 text 原样摘取，不要改写成另一种说法。
 4. objective 若出现，位于 blocks 开头。summary 若出现，位于 blocks 最后。
 5. 没有材料依据的模块没有出现。
-6. 整节课程至少有一道选择题。
+6. 整节课程至少有一道选择题。最后一步的 questions 不能为空。
 7. 每道题的 hint 是对象，不是字符串。hint 里的 mode 只能是 remove_option 或 first_letter，mode 不写在题目上。remove_option 时 remove_option_id 是一个错误选项，且不是正确选项。first_letter 时 answer_first_letter 是正确选项的第一个字或字母。text 没有说出答案。
-8. 每道题正好 4 个选项，option_id 为 a、b、c、d；correct_option_ids 只有 1 个，且在 choices 中。
+8. 每道题带 card_type（single_choice / multiple_choice / true_false）。单选：4 选项 a–d，correct_option_ids 1 个。多选：4 选项 a–d，correct_option_ids 2–3 个。判断：2 选项 a=正确、b=错误，correct_option_ids 1 个。题干不含题型字样。
 9. 每一步的 followups.explain_more.bullets 和 followups.more_details.bullets 是数组。每一项是对象，不是字符串，对象有 lead 和 text。没有要点时 bullets 为空数组。两条回复的 lead 都非空。
 10. 课程标题、步骤、讲解、题目和追问都能在材料中找到依据。
 11. 输出是合法 JSON。每个值都是 JSON 字面量，没有字符串后的方法调用。

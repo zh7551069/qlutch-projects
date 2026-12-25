@@ -357,22 +357,51 @@ enum CourseLogic {
     static func applyLocalAnswerFeedback(_ s: CourseState, id: String) -> CourseState {
         guard s.screen == .quiz || s.screen == .hint || s.screen == .showAnswer || s.screen == .explainWhy || s.screen == .quizWrong else { return s }
         guard !s.wrongChoiceIds.contains(id) else { return s }
-        let correct = currentQuestion(s).choices.contains(where: { $0.id == id && $0.correct })
+        let q = currentQuestion(s)
+        let multi = q.cardType == "multiple_choice"
+        let correctIds = Set(q.choices.filter { $0.correct }.map { $0.id })
+        let optionCorrect = correctIds.contains(id)
+        let key = "step:\(s.stepIndex):q:\(s.questionIndex)"
+        var prev = s.answerResults[key] ?? CourseAnswerRecord()
+        var priorSelected = Set(prev.selectedId.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
+        if optionCorrect { priorSelected.insert(id) }
+        let selectedIds: Set<String> = multi ? priorSelected : [id]
+        if !optionCorrect && !id.isEmpty { prev.wrongIds.insert(id) }
+        let multiComplete = multi && !correctIds.isEmpty && correctIds.isSubset(of: selectedIds)
+        let settledNow = multi ? multiComplete : optionCorrect
+        prev.correct = settledNow || prev.correct
+        prev.selectedId = multi ? selectedIds.sorted().joined(separator: ",") : id
+        prev.settledCorrect = prev.settledCorrect || settledNow
         var n = s
         n.selectedChoiceId = id
-        if correct {
+        n.answerResults[key] = prev
+        n.practicedQuestions.insert(key)
+        if multi && optionCorrect && !multiComplete {
+            n.screen = .quiz
+            return n
+        }
+        if settledNow {
             n.screen = .quizCorrectReward
             n.lastXpGain = 0
             n.lastCoinsGain = 0
             n.rewardCombo = 0
             n.rewardShowEgg = false
             n.rewardShowCheckIn = false
-        } else {
-            n.screen = .quizWrong
-            n.wrongChoiceIds.insert(id)
+            return n
         }
-        return recordLocalAnswer(n, id: id, correct: correct)
+        n.screen = .quizWrong
+        n.wrongChoiceIds.insert(id)
+        return n
     }
+
+    static func shouldSettleAnswer(_ afterLocal: CourseState) -> Bool {
+        afterLocal.screen == .quizCorrectReward || afterLocal.screen == .quizWrong
+    }
+
+    static func isMultiPartialCorrect(before: CourseState, after: CourseState) -> Bool {
+        currentQuestion(before).cardType == "multiple_choice" && after.screen == .quiz
+    }
+
 
     static func applyAnswerSettlement(
         _ latest: CourseState,
@@ -452,12 +481,22 @@ enum CourseLogic {
         return n
     }
     static func advanceAfterStep(_ s: CourseState) -> CourseState {
-        let next = s.stepIndex + 1
-        if s.remoteSteps.contains(where: { $0.index == next }) {
-            var n = s; n.screen = .stepExplain; n.stepIndex = next; n.questionIndex = 0; n.selectedChoiceId = nil; n.eliminatedOptionIds = []; n.hintLetter = ""; n.wrongChoiceIds = []; return n
+        let vis = s.remoteSteps.filter { !s.deletedOriginalIndexes.contains($0.index) }
+        guard let idx = vis.firstIndex(where: { $0.index == s.stepIndex }), idx < vis.count - 1 else {
+            return s
         }
-        return s
+        let nextStep = vis[idx + 1]
+        var n = s
+        n.screen = .stepExplain
+        n.stepIndex = nextStep.index
+        n.questionIndex = 0
+        n.selectedChoiceId = nil
+        n.eliminatedOptionIds = []
+        n.hintLetter = ""
+        n.wrongChoiceIds = []
+        return n
     }
+
     static func bindContent(_ s: CourseState, courseId: String, nodeId: String, content: CourseRemote.CourseContentPayload, result: CourseRemote.EnsureResult? = nil) -> CourseState {
         var n = s
         n.courseId = courseId
@@ -558,14 +597,15 @@ enum CourseLogic {
     }
 
     static func selectChoice(_ s: CourseState, id: String) -> CourseState {
-        guard s.screen == .quiz || s.screen == .hint || s.screen == .showAnswer || s.screen == .explainWhy || s.screen == .quizWrong else { return s }
-        // 已点错（粉红）的选项再点无效，不再扣心。
-        guard !s.wrongChoiceIds.contains(id) else { return s }
-        var n = s; n.selectedChoiceId = id
-        let correct = currentQuestion(s).choices.contains(where: { $0.id == id && $0.correct })
-        if correct { n.screen = .quizCorrectReward; n.lastXpGain = 10; n.xp += 10 }
-        else { n.screen = .quizWrong; n.hearts = max(0, n.hearts - 1); n.wrongChoiceIds.insert(id) }
-        n = recordLocalAnswer(n, id: id, correct: correct)
+        let after = applyLocalAnswerFeedback(s, id: id)
+        guard after != s else { return s }
+        var n = after
+        if after.screen == .quizCorrectReward {
+            n.lastXpGain = 10
+            n.xp += 10
+        } else if after.screen == .quizWrong {
+            n.hearts = max(0, n.hearts - 1)
+        }
         return n
     }
     static func dismissReward(_ s: CourseState) -> CourseState { guard s.screen == .quizCorrectReward else { return s }; var n = s; n.screen = .quizExplained; return n }
@@ -625,6 +665,7 @@ enum CourseLogic {
         var hintMode: String = ""
         var hintRemoveOptionId: String = ""
         var hintFirstLetter: String = ""
+        var cardType: String = "single_choice"
     }
 
     static let questions: [String: CourseQuestion] = [
@@ -650,7 +691,8 @@ enum CourseLogic {
                 explanation: q.explanation,
                 hintMode: q.hintMode,
                 hintRemoveOptionId: q.hintRemoveOptionId,
-                hintFirstLetter: q.hintFirstLetter
+                hintFirstLetter: q.hintFirstLetter,
+                cardType: q.cardType
             )
         }
         return questions[s.questionId] ?? questions[questionQ07]!
@@ -727,8 +769,27 @@ enum CourseLogic {
     static let askPlaceholder = "提问..."
 
     static func isConversation(_ screen: CourseScreen) -> Bool { screen == .askFollowup || screen == .askInput }
-    static func showsContinue(_ screen: CourseScreen) -> Bool { screen == .stepExplain || screen == .quizExplained || screen == .askFollowup }
+    static func showsContinue(_ screen: CourseScreen) -> Bool {
+        [.stepExplain, .quiz, .hint, .quizWrong, .showAnswer, .explainWhy, .quizExplained, .askFollowup].contains(screen)
+    }
     static func showsQuizTools(_ screen: CourseScreen) -> Bool {
-        [.quiz, .quizWrong, .quizCorrectReward, .hint, .showAnswer, .explainWhy].contains(screen)
+        [.quiz, .quizWrong, .quizCorrectReward, .quizExplained, .hint, .showAnswer, .explainWhy].contains(screen)
+    }
+
+    static func continueOrSkipQuestion(_ s: CourseState) -> CourseState { continueAfterQuestion(s) }
+
+    static func typeLabel(_ cardType: String) -> String {
+        switch cardType {
+        case "multiple_choice": return "多选题"
+        case "true_false": return "判断题"
+        default: return "单选题"
+        }
+    }
+
+    static func stayedOnExplainWithoutQuestions(before: CourseState, after: CourseState) -> Bool {
+        guard before.screen == .stepExplain, after.screen == .stepExplain, before.stepIndex == after.stepIndex else { return false }
+        guard let step = currentStep(after) else { return false }
+        return step.questions.isEmpty
     }
 }
+

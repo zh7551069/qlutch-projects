@@ -30,6 +30,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.text.KeyboardActions
@@ -1091,16 +1093,32 @@ private fun QuizBody(
     val latestState = rememberUpdatedState(state)
     val latestOnChange = rememberUpdatedState(onChange)
     val mock = CourseLogic.currentQuestion(state)
+    val isTrueFalse = mock.cardType == "true_false"
+    val multi = mock.cardType == "multiple_choice"
+    val key = CourseLogicExt.questionKey(state.stepIndex, state.questionIndex)
+    val multiSelected = state.answerResults[key]?.selectedId
+        ?.split(",")
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+        ?.toSet()
+        .orEmpty()
     val visibleChoices = mock.choices.filter { it.id !in state.eliminatedOptionIds }
+    val userChose = state.selectedChoiceId != null || multiSelected.isNotEmpty() || state.wrongChoiceIds.isNotEmpty()
+    val trueFalseCenter = isTrueFalse && (state.screen == CourseLogic.Screen.ShowAnswer || !userChose)
     val options = visibleChoices.mapIndexed { index, choice ->
         val wrong = choice.id in state.wrongChoiceIds
-        val correctHighlight = choice.correct && state.screen in setOf(
+        val multiPickedCorrect = multi && choice.id in multiSelected && choice.correct
+        val correctHighlight = (choice.correct && state.screen in setOf(
             CourseLogic.Screen.QuizCorrectReward,
             CourseLogic.Screen.QuizExplained,
             CourseLogic.Screen.ShowAnswer,
             CourseLogic.Screen.ExplainWhy,
-        )
-        val selected = choice.id == state.selectedChoiceId && state.screen != CourseLogic.Screen.QuizWrong
+        )) || multiPickedCorrect
+        val selected = if (multi) {
+            choice.id in multiSelected || choice.id == state.selectedChoiceId
+        } else {
+            choice.id == state.selectedChoiceId && state.screen != CourseLogic.Screen.QuizWrong
+        }
         val bg = when {
             wrong -> cn.com.qlutch.app.ui.PublicQuestionTone.wrongBg
             correctHighlight || (selected && state.screen == CourseLogic.Screen.QuizCorrectReward) -> cn.com.qlutch.app.ui.PublicQuestionTone.correctBg
@@ -1110,18 +1128,22 @@ private fun QuizBody(
         val textColor = when {
             wrong -> cn.com.qlutch.app.ui.PublicQuestionTone.wrong
             correctHighlight -> cn.com.qlutch.app.ui.PublicQuestionTone.correct
+            isTrueFalse -> cn.com.qlutch.app.ui.PublicQuestionTone.trueFalseInk
             else -> cn.com.qlutch.app.ui.PublicQuestionTone.ink
         }
-        val clickable = state.screen in setOf(CourseLogic.Screen.Quiz, CourseLogic.Screen.Hint, CourseLogic.Screen.QuizWrong) && !wrong
+        val clickable = state.screen in setOf(CourseLogic.Screen.Quiz, CourseLogic.Screen.Hint, CourseLogic.Screen.QuizWrong) && !wrong && !(multi && choice.id in multiSelected)
         cn.com.qlutch.app.ui.PublicQuestionOptionUi(
             id = choice.id,
             text = choice.text,
-            letter = ('A' + index),
+            letter = if (isTrueFalse) null else ('A' + index),
             background = bg,
             contentColor = textColor,
             enabled = clickable,
             showCorrectMark = correctHighlight,
             showWrongMark = wrong,
+            isTrueFalse = isTrueFalse,
+            trueFalseCenter = trueFalseCenter,
+            trueFalseIsTrue = choice.text == "正确" || choice.id == "opt_right",
         )
     }
     val tools = if (CourseLogic.showsQuizTools(state.screen)) {
@@ -1157,6 +1179,8 @@ private fun QuizBody(
             tools = tools,
             scale = scale,
             toolsLayout = cn.com.qlutch.app.ui.PublicQuestionToolsLayout.SingleRow,
+            typeBadge = CourseLogic.typeLabel(mock.cardType),
+            typeBadgeColor = themeColor(state),
             onOptionClick = { choiceId ->
                 val choice = mock.choices.firstOrNull { it.id == choiceId }
                 if (choice != null) {
@@ -1179,13 +1203,17 @@ private fun QuizBody(
                         val shown = CourseLogic.applyLocalAnswerFeedback(state, choice.id)
                         if (shown == state) return@PublicQuestionCardBody
                         val localCorrect = shown.screen == CourseLogic.Screen.QuizCorrectReward
-                        if (localCorrect) {
-                            cn.com.qlutch.app.home.PracticeSound.play(context, "correct")
-                        } else {
-                            cn.com.qlutch.app.home.PracticeSound.play(context, "wrong")
-                            cn.com.qlutch.app.home.PracticeSound.vibrateWrong(context)
+                        val multiPartial = CourseLogic.isMultiPartialCorrect(state, shown)
+                        when {
+                            multiPartial -> cn.com.qlutch.app.home.PracticeSound.play(context, "multi_partial")
+                            localCorrect -> cn.com.qlutch.app.home.PracticeSound.play(context, "correct")
+                            shown.screen == CourseLogic.Screen.QuizWrong -> {
+                                cn.com.qlutch.app.home.PracticeSound.play(context, "wrong")
+                                cn.com.qlutch.app.home.PracticeSound.vibrateWrong(context)
+                            }
                         }
                         onChange(shown)
+                        if (!CourseLogic.shouldSettleAnswer(shown)) return@PublicQuestionCardBody
                         val sentStep = state.stepIndex
                         val sentQuestion = state.questionIndex
                         val sentCourse = state.courseId
@@ -1326,12 +1354,19 @@ private fun QuizTool(label: String, icon: androidx.compose.ui.graphics.ImageBitm
 @Composable
 private fun CourseBottomBar(state: CourseLogic.State, scale: Float, onChange: (CourseLogic.State) -> Unit, accessToken: String = "", packId: String = "", onExplainAskOpen: (() -> Unit)? = null) {
     val d = { px: Float -> designDp(px, scale) }
-    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = d(16f), vertical = d(12f)), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = d(16f), vertical = d(12f))
+            .animateContentSize(animationSpec = tween(durationMillis = 240)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         if (CourseLogic.canPageBack(state)) {
             CircleIconButton(onClick = { onChange(CourseLogic.pageBack(state)) }, scale = scale, diameter = 36f, iconSize = 18f) { BoldArrowIcon(left = true) }
-        } else Spacer(Modifier.size(d(36f)))
+            if (CourseLogic.showsContinue(state.screen)) Spacer(Modifier.width(d(12f)))
+        }
         if (CourseLogic.showsContinue(state.screen)) {
-            Spacer(Modifier.width(d(12f)))
             ActionButton(
                 type = ActionButtonType.Primary,
                 label = if (state.screen == CourseLogic.Screen.StepExplain) "我明白了" else "继续",
@@ -1341,6 +1376,9 @@ private fun CourseBottomBar(state: CourseLogic.State, scale: Float, onChange: (C
                         CourseLogic.Screen.StepExplain -> run {
                     val next = CourseLogic.continueFromExplain(state)
                     onChange(next)
+                    if (CourseLogic.stayedOnExplainWithoutQuestions(state, next)) {
+                        cn.com.qlutch.app.ui.showCapsule("这一步没有练习题")
+                    }
                     if (accessToken.isNotBlank() && packId.isNotBlank() && next.courseId.isNotBlank()) {
                         kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
                             CourseRemote.saveProgress(
@@ -1357,7 +1395,10 @@ private fun CourseBottomBar(state: CourseLogic.State, scale: Float, onChange: (C
                         }
                     }
                 }
-                        CourseLogic.Screen.QuizExplained, CourseLogic.Screen.AskFollowup -> onChange(CourseLogic.continueAfterQuestion(state))
+                        CourseLogic.Screen.QuizExplained, CourseLogic.Screen.AskFollowup,
+                        CourseLogic.Screen.Quiz, CourseLogic.Screen.Hint, CourseLogic.Screen.QuizWrong,
+                        CourseLogic.Screen.ShowAnswer, CourseLogic.Screen.ExplainWhy ->
+                            onChange(CourseLogic.continueOrSkipQuestion(state))
                         else -> Unit
                     }
                 },
