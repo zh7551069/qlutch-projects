@@ -48,6 +48,8 @@ internal data class CourseAnswerRemoteResult(
     val eggDropped: Boolean = false,
     val yellowDropped: Boolean = false,
     val streakDayCount: Int? = null,
+    val practiceDay: String = "",
+    val streakDayTextShown: Boolean = false,
     val focusExhausted: Boolean = false,
     val message: String = "",
 )
@@ -183,6 +185,8 @@ internal object CourseRemote {
                 eggDropped = root.optBoolean("egg_dropped"),
                 yellowDropped = root.optBoolean("yellow_dropped"),
                 streakDayCount = if (root.has("streak_day_count") && !root.isNull("streak_day_count")) root.getInt("streak_day_count") else null,
+                practiceDay = root.optString("practice_day", ""),
+                streakDayTextShown = root.optBoolean("streak_day_text_shown"),
                 focusExhausted = root.optBoolean("focus_exhausted"),
             )
         }.getOrElse { CourseAnswerRemoteResult(false, status, message = "答题解析失败") }
@@ -261,6 +265,13 @@ internal object CourseRemote {
         val out = linkedSetOf<String>()
         for (i in 0 until arr.length()) out.add(arr.optString(i))
         return out
+    }
+
+    fun confirmRewardDayTextShown(token: String, practiceDay: String): Boolean {
+        if (token.isBlank() || practiceDay.isBlank()) return false
+        val body = JSONObject().put("practice_day", practiceDay).toString()
+        val (status, _) = request("POST", "/v1/economy/reward-day-text-shown", body, token)
+        return status in 200..299
     }
 
     private fun encode(value: String): String =

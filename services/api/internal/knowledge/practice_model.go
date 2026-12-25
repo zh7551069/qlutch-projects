@@ -174,6 +174,8 @@ type economyWallet struct {
 	FirstAnswerDay     string    `json:"first_answer_day,omitempty"`
 	CheckInRewardDay   string    `json:"check_in_reward_day,omitempty"`
 	CheckInStreakCount int       `json:"check_in_streak_count,omitempty"`
+	// StreakDayTextShownDay is the UTC practice day when a chick/whale day-count card was confirmed as shown.
+	StreakDayTextShownDay string `json:"streak_day_text_shown_day,omitempty"`
 	SignupDay          string    `json:"signup_day,omitempty"`
 	// Version is compared on write so a stale snapshot cannot overwrite a newer wallet.
 	Version int `json:"version"`

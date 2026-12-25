@@ -71,6 +71,16 @@ struct CourseFlowView: View {
             default: lesson
             }
         }
+        .task(id: accessToken) {
+            while !Task.isCancelled {
+                let day = RewardDayTextPending.pendingDay(accountKey: accessToken)
+                if !day.isEmpty {
+                    let ok = await CourseRemote.confirmRewardDayTextShown(accessToken: accessToken, practiceDay: day)
+                    if ok { RewardDayTextPending.clear(accountKey: accessToken, practiceDay: day) }
+                }
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+            }
+        }
         .task(id: state.screen) {
             if state.screen == .outlineGenerating {
                 if !accessToken.isEmpty && !packId.isEmpty && state.remoteSteps.isEmpty {
@@ -484,7 +494,9 @@ struct CourseFlowView: View {
             eggDropped: result.eggDropped,
             focusExhausted: result.focusExhausted,
             yellowDropped: result.yellowDropped,
-            streakDayCount: result.streakDayCount
+            streakDayCount: result.streakDayCount,
+            practiceDay: result.practiceDay,
+            streakDayTextShown: result.streakDayTextShown
         )
     }
 
@@ -536,6 +548,9 @@ struct CourseFlowView: View {
                 }
             }
         } else {
+            let practiceDay = state.rewardPracticeDay
+            let dayTextAlreadyShown = state.rewardStreakDayTextShown ||
+                RewardDayTextPending.has(accountKey: accessToken, practiceDay: practiceDay)
             let spec = PublicRewardCardFactory.fromPracticeSignals(
                 combo: state.rewardCombo,
                 yellowDropped: state.rewardYellowDropped,
@@ -543,11 +558,21 @@ struct CourseFlowView: View {
                 eggDropped: state.rewardShowEgg,
                 xpDelta: state.lastXpGain,
                 coinsDelta: state.lastCoinsGain,
-                streakDayCount: state.rewardStreakDayCount
+                streakDayCount: state.rewardStreakDayCount,
+                dayTextAlreadyShown: dayTextAlreadyShown
             )
             if let spec {
                 PublicRewardCardOverlay(spec: spec, reduceMotion: false) {
                     state = CourseLogic.dismissReward(state)
+                }
+                .task(id: "\(practiceDay)-\(accessToken)-\(state.rewardCombo)-\(state.rewardShowEgg)") {
+                    let isCheckInCard = !state.rewardShowEgg && !PublicRewardCardFactory.comboBreakpoint(state.rewardCombo)
+                    guard isCheckInCard, !practiceDay.isEmpty else { return }
+                    if !dayTextAlreadyShown {
+                        RewardDayTextPending.save(accountKey: accessToken, practiceDay: practiceDay)
+                    }
+                    let ok = await CourseRemote.confirmRewardDayTextShown(accessToken: accessToken, practiceDay: practiceDay)
+                    if ok { RewardDayTextPending.clear(accountKey: accessToken, practiceDay: practiceDay) }
                 }
             } else {
                 Color.clear.onAppear {

@@ -119,4 +119,54 @@ class PublicRewardCardComboTest {
         assertTrue(androidCard.contains("DEFAULT"))
         assertTrue(androidCard.contains("eggDropped"))
     }
+
+    @Test
+    fun dayTextAlreadyShownUsesCorrectCopy() {
+        val first = PublicRewardCardFactory.fromPracticeSignals(
+            combo = 0,
+            yellowDropped = false,
+            checkIn = true,
+            eggDropped = false,
+            xpDelta = 10,
+            coinsDelta = 1,
+            streakDayCount = 3,
+            dayTextAlreadyShown = false,
+        )!!
+        assertEquals("+3 天", first.dayLabel)
+        assertEquals("practice/whale.png", first.iconAsset)
+        val later = PublicRewardCardFactory.fromPracticeSignals(
+            combo = 1,
+            yellowDropped = false,
+            checkIn = true,
+            eggDropped = false,
+            xpDelta = 10,
+            coinsDelta = 1,
+            streakDayCount = 3,
+            dayTextAlreadyShown = true,
+        )!!
+        assertEquals("回答正确", later.dayLabel)
+        assertEquals("practice/whale.png", later.iconAsset)
+        val egg = PublicRewardCardFactory.fromPracticeSignals(
+            combo = 0,
+            yellowDropped = false,
+            checkIn = false,
+            eggDropped = true,
+            xpDelta = 10,
+            coinsDelta = 1,
+            streakDayCount = 3,
+            dayTextAlreadyShown = true,
+        )!!
+        assertEquals("+1 颗", egg.dayLabel)
+        val combo = PublicRewardCardFactory.fromPracticeSignals(
+            combo = 3,
+            yellowDropped = false,
+            checkIn = false,
+            eggDropped = false,
+            xpDelta = 10,
+            coinsDelta = 1,
+            streakDayCount = 3,
+            dayTextAlreadyShown = true,
+        )!!
+        assertEquals("", combo.dayLabel)
+    }
 }

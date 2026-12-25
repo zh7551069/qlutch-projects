@@ -615,7 +615,10 @@ func (s *Service) answerViewV2(account identity.AccountSnapshot, session *practi
 		},
 	}
 	if correct && action != "reveal" {
-		out["streak_day_count"] = streakDayCountForAnswerResponse(wallet, s.practiceDay())
+		practiceDay := s.practiceDay()
+		out["streak_day_count"] = streakDayCountForAnswerResponse(wallet, practiceDay)
+		out["practice_day"] = practiceDay
+		out["streak_day_text_shown"] = streakDayTextShown(wallet, practiceDay)
 	}
 	if ledgers != nil {
 		out["ledger_entries"] = ledgers

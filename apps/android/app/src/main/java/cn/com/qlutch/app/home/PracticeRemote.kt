@@ -122,6 +122,8 @@ internal object PracticeRemote {
                         parsed.streak_day_count != null -> parsed.streak_day_count.toInt()
                         else -> null
                     },
+                    practiceDay = root.optString("practice_day", ""),
+                    streakDayTextShown = root.optBoolean("streak_day_text_shown"),
                 )
             }.getOrDefault(PracticeRewardFlags(checkIn = false, yellowDropped = false, comboHit3 = parsed.combo_hit_3))
             PracticeResult.Ready(parsed, flags)
@@ -339,6 +341,18 @@ internal object PracticeRemote {
         }
     }
 
+    fun confirmRewardDayTextShown(accessToken: String, practiceDay: String): Boolean {
+        if (accessToken.isEmpty() || practiceDay.isEmpty()) return false
+        val call = request(
+            "POST",
+            "/v1/economy/reward-day-text-shown",
+            JSONObject().put("practice_day", practiceDay).toString(),
+            accessToken,
+            null,
+        )
+        return call.status in 200..299
+    }
+
     private fun message(text: String): String {
         return runCatching { JSONObject(text).getJSONObject("error").getString("message") }.getOrDefault("服务暂时不可用")
     }
@@ -358,6 +372,8 @@ internal data class PracticeRewardFlags(
     val comboHit3: Boolean = false,
     val eggDropped: Boolean = false,
     val streakDayCount: Int? = null,
+    val practiceDay: String = "",
+    val streakDayTextShown: Boolean = false,
 )
 
 internal sealed class PracticeResult<out T> {

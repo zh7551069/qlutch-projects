@@ -64,7 +64,8 @@ enum PublicRewardCardFactory {
         eggDropped: Bool = false,
         xpDelta: Int,
         coinsDelta: Int,
-        streakDayCount: Int?
+        streakDayCount: Int?,
+        dayTextAlreadyShown: Bool = false
     ) -> PublicRewardCardSpec? {
         let showEgg = eggDropped
         let showCombo = !showEgg && comboBreakpoint(combo)
@@ -109,7 +110,7 @@ enum PublicRewardCardFactory {
         }
         return PublicRewardCardSpec(
             iconAsset: streakIcon(streakDayCount),
-            dayLabel: streakDayLabel(streakDayCount),
+            dayLabel: dayTextAlreadyShown ? "回答正确" : streakDayLabel(streakDayCount),
             xpDelta: xpDelta,
             coinsDelta: coinsDelta,
             showYellowChip: yellowDropped,
