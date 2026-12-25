@@ -486,7 +486,12 @@ blocks 的 type：
 - 每道题是四个选项的单选题，只有一个正确选项。
 - 题干不出现正确选项的文字或同义复述。
 - 干扰项来自同一材料中相近但不符合题干的说法。
-- hint 只给方向，不直接给答案。mode 只能是 remove_option 或 first_letter。
+- hint：「提示」使用。hint 是对象，不是字符串。按已确认口径，提示给方向，不直接给答案：去掉一个错误选项，或露出正确答案的首字母。
+  - hint 对象有四个字段：mode、remove_option_id、answer_first_letter、text。
+  - mode 放在 hint 里面，不要写在题目上。mode 只能是 remove_option 或 first_letter。
+  - mode 为 "remove_option" 时，remove_option_id 填一个错误选项的 option_id，answer_first_letter 为空字符串。
+  - mode 为 "first_letter" 时，answer_first_letter 填正确选项文字的第一个字或字母，remove_option_id 为空字符串。
+  - text 是一句不说出答案、也不复述正确选项文字的方向提示。
 - explanation 说明为什么正确，并指出依据材料中的哪一点。
 - hard 一律为 false。
 
@@ -527,7 +532,26 @@ blocks 的 type：
           {"type": "summary", "text": "本步小结"}
         ]
       },
-      "questions": [],
+      "questions": [
+        {
+          "hard": false,
+          "question": "题干",
+          "choices": [
+            {"option_id": "a", "text": "选项A"},
+            {"option_id": "b", "text": "选项B"},
+            {"option_id": "c", "text": "选项C"},
+            {"option_id": "d", "text": "选项D"}
+          ],
+          "correct_option_ids": ["b"],
+          "hint": {
+            "mode": "remove_option",
+            "remove_option_id": "a",
+            "answer_first_letter": "",
+            "text": "方向提示"
+          },
+          "explanation": "讲解文字"
+        }
+      ],
       "followups": {
         "explain_more": {"lead": "回复开头", "bullets": []},
         "more_details": {"lead": "回复开头", "bullets": []}
@@ -546,9 +570,10 @@ blocks 的 type：
 4. objective 若出现，位于 blocks 开头。summary 若出现，位于 blocks 最后。
 5. 没有材料依据的模块没有出现。
 6. 整节课程至少有一道选择题。
-7. 每道题正好 4 个选项，option_id 为 a、b、c、d；correct_option_ids 只有 1 个，且在 choices 中。
-8. 课程标题、步骤、讲解、题目和追问都能在材料中找到依据。
-9. 只输出了一个 JSON 对象。
+7. 每道题的 hint 是对象，不是字符串。hint 里的 mode 只能是 remove_option 或 first_letter，mode 不写在题目上。remove_option 时 remove_option_id 是一个错误选项，且不是正确选项。first_letter 时 answer_first_letter 是正确选项的第一个字或字母。text 没有说出答案。
+8. 每道题正好 4 个选项，option_id 为 a、b、c、d；correct_option_ids 只有 1 个，且在 choices 中。
+9. 课程标题、步骤、讲解、题目和追问都能在材料中找到依据。
+10. 只输出了一个 JSON 对象。
 `
 
 // DefaultS04Prompt answers a custom question inside a step course (prompt B).
