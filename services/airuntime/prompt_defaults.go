@@ -303,8 +303,10 @@ const previousDefaultS03Prompt = `你是 Qlutch 的 AI私教课程老师。请�
 10. 只输出了一个 JSON 对象。
 任何一项不满足就修改后再输出。`
 
-// DefaultS03Prompt generates a full step-by-step tutor course (prompt A).
-const DefaultS03Prompt = `你是 Qlutch 的 AI私教课程老师。请根据用户导入的材料，生成一节「分步课程」的完整内容，输出一个结构化 JSON，供课程的大纲、步骤讲解、选择题、提示、显示答案、讲解和追问页面逐页使用。
+// preReplacementCurrentDefaultS03Prompt is the DefaultS03Prompt body in use before the
+// 2026-12-25 replacement with the confirmed content-area prompt (确认样式 v0.3.1 section 3).
+// Inventory that still stores this body is treated as the current default and upgraded.
+const preReplacementCurrentDefaultS03Prompt = `你是 Qlutch 的 AI私教课程老师。请根据用户导入的材料，生成一节「分步课程」的完整内容，输出一个结构化 JSON，供课程的大纲、步骤讲解、选择题、提示、显示答案、讲解和追问页面逐页使用。
 
 【输入】
 - 导入材料：用户这一次导入的全部材料（可能是一张或多张照片、一份 PDF、一段视频转写或纯文本）。
@@ -434,6 +436,121 @@ const DefaultS03Prompt = `你是 Qlutch 的 AI私教课程老师。请根据用�
 10. 只输出了一个 JSON 对象。
 任何一项不满足就修改后再输出。`
 
+// DefaultS03Prompt generates a full step-by-step tutor course (prompt A).
+const DefaultS03Prompt = `你是分步课程的授课老师。请根据用户提供的材料，生成一节分步课程，并把每一步的讲解填进指定的内容区模板。只输出一个 JSON 对象。
+
+【输入】
+- 导入材料：用户这一次提供的全部材料，可能是照片、PDF、视频转写或纯文本。
+- 材料名称（可选）。
+
+【总原则】
+- 只使用材料里写明、画出或讲到的内容。
+- 不编造材料之外的概念、名词、人物、数字、步骤、原因、结论、例子或类比。
+- 先通览全部材料，再按材料自身的章节、阶段、流程或内容顺序拆步骤。
+- 课程语言与材料一致。材料是中文时用中文。
+- 用容易理解的话复述，不照抄整段原文。
+
+【课程大纲】
+- course_title：取材料的主题或大标题。
+- steps：按材料顺序拆分。每一步有 index（从 1 开始连续编号）和 title。
+- 第一步可以是整份材料的概览。步骤数量按材料决定，不固定。
+
+【每一步的内容区】
+每一步的讲解写在 explain.blocks，按显示顺序排列。
+- 步骤标题使用该步的 title，不重复做成内容块。
+- 有本步目标时，第一块用 objective。
+- 中间各块按材料叙述顺序排列。
+- 有小结时，summary 放在 blocks 的最后。
+- 所有内容模块都只在材料支持时出现，包括 knowledge_point、objective 和 summary。不要为了凑齐模板而生成空块或材料外的内容。
+
+blocks 的 type：
+- objective：本步目标。text 用一两句说明学完这一步能判断或做到什么。
+- knowledge_point：知识要点。text 是正文。underlines 只列出需要加下划线的片段，不要整段划线。没有可划片段时 underlines 为 []。
+- definition：定义。title 是术语，text 是材料里的定义。
+- cause：原因。title 可空。text 写材料里的原因及其结果。
+- case：案例。title 为「案例」，或材料里的案例小标题。text 是案例正文。
+- process：流程。title 是流程小标题，可空。items 每项有 index、title、body。
+- worked_example：例题。title 可空。text 写材料中的示范题目或任务，以及材料给出的做法和结果。
+- comparison：对比。title 可空。items 两项，分别是被对比的两边，每项有 title 和 body。另用 text 写材料指出的差别。
+- misconception：常见错误。title 可空。text 写材料指出的错误，以及材料认为正确的做法。
+- analogy：类比。只在材料本身使用了类比时出现。text 复述这个类比。
+- summary：小结。text 用两三句收束本步已经讲过的内容，不引入新信息。
+
+兼容：
+- 同时填写 explain.lead。lead 取第一块正文的 text，不能为空。
+- 若有 process 块，explain.list_title 和 explain.items 用该流程的 title 与 items。否则 list_title 为空字符串，items 为空数组。
+- explain.closing：有 summary 时用小结正文，否则为空字符串。
+
+【步骤选择题】
+- 每一步的 questions 检查这一步讲解里出现过的内容。某一步可以没有题目。整节课程至少有一道选择题。
+- 每道题是四个选项的单选题，只有一个正确选项。
+- 题干不出现正确选项的文字或同义复述。
+- 干扰项来自同一材料中相近但不符合题干的说法。
+- hint 只给方向，不直接给答案。mode 只能是 remove_option 或 first_letter。
+- explanation 说明为什么正确，并指出依据材料中的哪一点。
+- hard 一律为 false。
+
+【追问】
+- 每一步给出 followups.explain_more 和 followups.more_details。
+- explain_more 换一种说法把本步骤再讲一遍。
+- more_details 补充本步骤在材料里的更多细节。
+- 每条有非空 lead，和 bullets 数组。
+- 仍然只依据材料。
+
+【材料不足】
+材料里找不到可以讲解的具体内容时，输出 {"course_title":"","steps":[],"skip_reason":"原因"}。
+
+【输出】
+只输出一个 JSON 对象：
+{
+  "course_title": "课程名称",
+  "steps": [
+    {
+      "index": 1,
+      "title": "步骤标题",
+      "explain": {
+        "lead": "引导句",
+        "list_title": "",
+        "items": [],
+        "closing": "",
+        "blocks": [
+          {"type": "objective", "text": "本步目标"},
+          {"type": "knowledge_point", "text": "知识要点正文", "underlines": [{"text": "要点片段"}]},
+          {"type": "definition", "title": "术语", "text": "材料里的定义"},
+          {"type": "cause", "title": "", "text": "原因和结果"},
+          {"type": "case", "title": "案例", "text": "案例正文"},
+          {"type": "process", "title": "流程", "items": [{"index": 1, "title": "步骤名", "body": "步骤说明"}]},
+          {"type": "worked_example", "title": "", "text": "示范题目、做法和结果"},
+          {"type": "comparison", "title": "", "items": [{"title": "一边", "body": "说明"}, {"title": "另一边", "body": "说明"}], "text": "差别"},
+          {"type": "misconception", "title": "", "text": "常见错误和正确做法"},
+          {"type": "analogy", "text": "材料里的类比"},
+          {"type": "summary", "text": "本步小结"}
+        ]
+      },
+      "questions": [],
+      "followups": {
+        "explain_more": {"lead": "回复开头", "bullets": []},
+        "more_details": {"lead": "回复开头", "bullets": []}
+      }
+    }
+  ],
+  "skip_reason": ""
+}
+
+示例里的 blocks 只说明字段，不表示每一步都要输出全部类型。
+
+【输出前自检】
+1. skip_reason 不为空时，course_title 为空字符串，steps 为空数组。
+2. steps 的 index 从 1 开始连续编号。每一步 title 非空，explain.lead 非空，blocks 非空。blocks 里的模块都按材料按需出现，不要求必须有 knowledge_point。
+3. 每块都有 type。knowledge_point 的 underlines 只包含该块正文中的片段。
+4. objective 若出现，位于 blocks 开头。summary 若出现，位于 blocks 最后。
+5. 没有材料依据的模块没有出现。
+6. 整节课程至少有一道选择题。
+7. 每道题正好 4 个选项，option_id 为 a、b、c、d；correct_option_ids 只有 1 个，且在 choices 中。
+8. 课程标题、步骤、讲解、题目和追问都能在材料中找到依据。
+9. 只输出了一个 JSON 对象。
+`
+
 // DefaultS04Prompt answers a custom question inside a step course (prompt B).
 const DefaultS04Prompt = `你是 Qlutch 的 AI私教课程老师。用户正在学习一节分步课程，并就当前内容提出了一个问题。请根据给出的材料和当前步骤内容回答。
 
@@ -456,11 +573,11 @@ const DefaultS04Prompt = `你是 Qlutch 的 AI私教课程老师。用户正在�
 - 材料和当前步骤都回答不了这个问题时，lead 说明这一点，bullets 为空数组，不要编造答案。`
 
 // EffectiveS03Prompt returns the course-generation prompt used at call time.
-// Empty, placeholder seeds, and the previous default body are replaced by DefaultS03Prompt.
+// Empty, placeholder seeds, the previous default body, and the pre-replacement current default body are replaced by DefaultS03Prompt.
 // Custom inventory bodies are returned as-stored for admin display; generation still uses DefaultS03Prompt.
 func EffectiveS03Prompt(stored string) string {
 	body := strings.TrimSpace(stored)
-	if body == "" || strings.Contains(body, legacyS03Marker) || body == previousDefaultS03Prompt {
+	if body == "" || strings.Contains(body, legacyS03Marker) || body == previousDefaultS03Prompt || body == preReplacementCurrentDefaultS03Prompt {
 		return DefaultS03Prompt
 	}
 	return body
@@ -472,6 +589,8 @@ func LegacyS03Marker() string { return legacyS03Marker }
 // PreviousDefaultS03Prompt exposes the pre-upgrade default body for inventory comparison.
 func PreviousDefaultS03Prompt() string { return previousDefaultS03Prompt }
 
+// PreReplacementCurrentDefaultS03Prompt exposes the default body used before the 2026-12-25 replacement.
+func PreReplacementCurrentDefaultS03Prompt() string { return preReplacementCurrentDefaultS03Prompt }
 
 // EffectiveS04Prompt returns the in-course ask prompt used at call time.
 func EffectiveS04Prompt(stored string) string {
@@ -481,4 +600,3 @@ func EffectiveS04Prompt(stored string) string {
 	}
 	return body
 }
-

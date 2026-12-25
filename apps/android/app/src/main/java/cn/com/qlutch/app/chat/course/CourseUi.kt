@@ -855,52 +855,19 @@ private fun CourseStatsCapsule(
 private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (CourseLogic.State) -> Unit, showAskChips: Boolean = false, showAskInput: Boolean = false, onSendAsk: () -> Unit = {}, onCloseAsk: () -> Unit = {}) {
     val d = { px: Float -> designDp(px, scale) }
     val blocks = state.blocksByStep[state.stepIndex].orEmpty()
-    Column(Modifier.fillMaxWidth().padding(horizontal = d(16f)), verticalArrangement = Arrangement.spacedBy(d(12f))) {
-        if (blocks.isNotEmpty()) {
-            blocks.forEach { block ->
-                when (block.type) {
-                    "knowledge_point" -> KnowledgePointBlock(block, scale)
-                    "case" -> CaseBlock(block, scale, themeColor(state))
-                    "process" -> ProcessBlock(block, scale, themeColor(state))
-                    else -> {
-                        val text = block.text.ifBlank { block.title }
-                        if (text.isNotBlank()) {
-                            Text(text, color = Ink, fontSize = (15f * scale).sp, lineHeight = (24f * scale).sp)
-                        }
-                        block.items.forEach { item ->
-                            Column(Modifier.fillMaxWidth().padding(vertical = d(4f))) {
-                                Text(item.title, color = Ink, fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
-                                if (item.body.isNotBlank()) {
-                                    Spacer(Modifier.height(d(4f)))
-                                    Text(item.body, color = Muted, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            val lead = CourseLogic.stageLead(state)
-            if (lead.isNotBlank()) Text(lead, color = Ink, fontSize = (15f * scale).sp, lineHeight = (24f * scale).sp)
-            val listTitle = CourseLogic.stageListTitleFor(state)
-            if (listTitle.isNotBlank()) {
-                Text(listTitle, color = Ink, fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold)
-            }
-            CourseLogic.stageItemsFor(state).forEach { item ->
-                Column(Modifier.fillMaxWidth().padding(vertical = d(4f))) {
-                    Text(item.title, color = Ink, fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
-                    if (item.body.isNotBlank()) {
-                        Spacer(Modifier.height(d(4f)))
-                        Text(item.body, color = Muted, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
-                    }
-                }
-            }
-            val closing = CourseLogic.stageClosingFor(state)
-            if (closing.isNotBlank()) Text(closing, color = Ink, fontSize = (15f * scale).sp, lineHeight = (24f * scale).sp)
-        }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(d(12f))) {
+        CourseExplainContent(
+            stepTitle = CourseLogic.currentStep(state)?.title.orEmpty(),
+            blocks = blocks,
+            legacyLead = CourseLogic.stageLead(state),
+            legacyListTitle = CourseLogic.stageListTitleFor(state),
+            legacyItems = CourseLogic.stageItemsFor(state),
+            legacyClosing = CourseLogic.stageClosingFor(state),
+            scale = scale,
+        )
         if (showAskChips) {
             Spacer(Modifier.height(d(8f)))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = d(16f)), horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                 ConversationChip("讲得简单一点", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = false)) }
                 ConversationChip("提个问题", scale) { onChange(CourseLogic.openAskInput(state)) }
                 ConversationChip("更多细节", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = true)) }
@@ -909,7 +876,7 @@ private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (C
         if (showAskInput) {
             val askFocus = remember { FocusRequester() }
             LaunchedEffect(Unit) { runCatching { askFocus.requestFocus() } }
-            Row(Modifier.fillMaxWidth().imePadding(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = d(16f)).imePadding(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                 BasicTextField(
                     value = state.askDraft,
                     onValueChange = { onChange(state.copy(askDraft = it)) },
@@ -932,134 +899,6 @@ private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (C
     }
 }
 
-@Composable
-private fun KnowledgePointBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
-    val text = block.text.ifBlank { block.title }
-    if (text.isBlank()) return
-    val annotated = buildAnnotatedString {
-        if (block.underlines.isEmpty()) {
-            append(text)
-            return@buildAnnotatedString
-        }
-        var cursor = 0
-        val lowers = block.underlines.filter { it.isNotBlank() }
-        while (cursor < text.length) {
-            var nextAt = -1
-            var nextFrag = ""
-            for (frag in lowers) {
-                val at = text.indexOf(frag, cursor)
-                if (at >= 0 && (nextAt < 0 || at < nextAt)) {
-                    nextAt = at
-                    nextFrag = frag
-                }
-            }
-            if (nextAt < 0) {
-                append(text.substring(cursor))
-                break
-            }
-            if (nextAt > cursor) append(text.substring(cursor, nextAt))
-            withStyle(SpanStyle(textDecoration = TextDecoration.Underline, fontWeight = FontWeight.SemiBold)) {
-                append(nextFrag)
-            }
-            cursor = nextAt + nextFrag.length
-        }
-    }
-    Text(annotated, color = Ink, fontSize = (15f * scale).sp, lineHeight = (24f * scale).sp)
-}
-
-@Composable
-private fun CaseBlock(block: CourseLogicExt.ExplainBlock, scale: Float, accent: Color) {
-    val d = { px: Float -> designDp(px, scale) }
-    val caseBlue = Color(0xFF2563EB)
-    val caseBg = Color(0xFFEFF6FF)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(d(22f)))
-            .background(caseBg)
-            .padding(d(18f)),
-        verticalArrangement = Arrangement.spacedBy(d(8f)),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(10f))) {
-            Box(
-                Modifier.size(d(30f)).clip(CircleShape).background(caseBlue),
-                contentAlignment = Alignment.Center,
-            ) {
-                CourseStrokeIcon(CourseFramePaths.DOC, Color.White, 18f, 14f, scale)
-            }
-            Text(if (block.title.isNotBlank()) block.title else "案例", color = caseBlue, fontSize = (15f * scale).sp, fontWeight = FontWeight.Bold)
-        }
-        if (block.text.isNotBlank()) {
-            Text(block.text, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp, modifier = Modifier.padding(start = d(40f)))
-        }
-        block.items.forEach { item ->
-            Column(Modifier.padding(start = d(40f))) {
-                Text(item.title, color = Ink, fontSize = (14f * scale).sp, fontWeight = FontWeight.SemiBold)
-                if (item.body.isNotBlank()) Text(item.body, color = Muted, fontSize = (13f * scale).sp, lineHeight = (20f * scale).sp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProcessBlock(block: CourseLogicExt.ExplainBlock, scale: Float, accent: Color) {
-    val d = { px: Float -> designDp(px, scale) }
-    val processPurple = Color(0xFF7C3AED)
-    val processBg = Color(0xFFF5F3FF)
-    val processLine = Color(0xFFDDD6FE)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(d(22f)))
-            .background(processBg)
-            .padding(d(18f)),
-        verticalArrangement = Arrangement.spacedBy(d(10f)),
-    ) {
-        if (block.title.isNotBlank()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(10f))) {
-                Box(
-                    Modifier.size(d(30f)).clip(CircleShape).background(processPurple),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CourseStrokeIcon(CourseFramePaths.STACK, Color.White, 14f, 14f, scale)
-                }
-                Text(block.title, color = processPurple, fontSize = (15f * scale).sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        if (block.text.isNotBlank()) {
-            Text(block.text, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
-        }
-        block.items.forEachIndexed { idx, item ->
-            val last = idx == block.items.lastIndex
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(d(14f))) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(d(28f))) {
-                    Box(
-                        Modifier.size(d(28f)).clip(CircleShape).background(processPurple),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text((idx + 1).toString(), color = Color.White, fontSize = (12f * scale).sp, fontWeight = FontWeight.Bold)
-                    }
-                    if (!last) {
-                        Box(Modifier.width(d(2f)).height(d(36f)).background(processLine))
-                    }
-                }
-                Column(Modifier.weight(1f).padding(bottom = if (last) 0.dp else d(14f))) {
-                    Text(
-                        item.title.ifBlank { item.body },
-                        color = Ink,
-                        fontSize = (14f * scale).sp,
-                        fontWeight = FontWeight.Bold,
-                        textDecoration = TextDecoration.Underline,
-                    )
-                    if (item.title.isNotBlank() && item.body.isNotBlank()) {
-                        Spacer(Modifier.height(d(2f)))
-                        Text(item.body, color = Muted, fontSize = (13f * scale).sp, lineHeight = (20f * scale).sp)
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun ConversationChip(label: String, scale: Float, onClick: (() -> Unit)? = null) {
