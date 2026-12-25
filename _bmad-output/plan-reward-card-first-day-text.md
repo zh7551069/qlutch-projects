@@ -8,9 +8,9 @@ baseline_revision: '09682b348e9b1ef9abc8fc019d63fc41758108b3'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -440,3 +440,11 @@ iOS `apps/ios/Qlutch/Chat/Course/CourseView.swift` 第 527–546 行同样：等
 
 ## Review Triage Log
 
+
+- 2026-12-25 21:28 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `ce0fa01df003c311733935efcb7f9c5e1da35773` 与修复提交 `8874bc56f2023d9d49a13f6d7362b3b083a88918`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `12f5ea151ca5cb70792fe8434b5e2c360fc8928a` 的父提交是 `09682b348e9b1ef9abc8fc019d63fc41758108b3`，只含计划文件，md5 `e256fc5757918b17b47d7a9a50b289cc`。代码提交的父提交是计划提交。修复提交的父提交是代码提交。路线 `full`。
+- 改动：同一账号同一 UTC 练习日，第一张实际出现的小鸡或小蓝鲸仍显示天数，之后写「回答正确」。连命中正文仍空，今日蛋仍「+1 颗」，这两类不发确认。服务端按账号记录已展示的 UTC 练习日，只在确认接口写入。迟到的更早出现日确认不把已记下的更新一天改回去。本机未确认副本绑定本次登录 storageKey 和出现时的 UTC 练习日。确认失败且页面仍开着时，答题页和课程练习每 3 秒重试。课程答对回包原先把服务器本地日历日写成 `practice_day`，修复后改为 `practiceDay()` 的 UTC 日，`streak_day_text_shown` 也按这个 UTC 日判断。第 212 行原有本地经济日未改。
+- 核对：`go test -count=1 ./internal/knowledge/` 通过，含 `TestCourseCorrectResponseUsesUTCPracticeDay` 和迟到确认不回退更新一天。Android `PublicRewardCardComboTest` 8 个，0 失败；`:app:compileDebugKotlin` 通过。iOS Debug 模拟器编译通过。未做界面自测。
+- 必改：无。
+- 建议：无。
