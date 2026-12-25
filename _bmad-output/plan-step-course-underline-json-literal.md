@@ -8,9 +8,9 @@ baseline_revision: '94b1f96e78870966f7a37738d39c460f69498f8b'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -257,6 +257,15 @@ hint 自检第 7 条、bullets 自检第 9 条不改。
 ## Plan Change Log
 
 ## Review Triage Log
+
+- 2026-12-25 15:13 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `d377968da2da972fbd490e46343d5248f9b4e10e`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `31de231b167352e2b87c84d86a0c1f5cfe3935ed` 的父提交是 origin/main `94b1f96e78870966f7a37738d39c460f69498f8b`，只含计划文件，md5 `bd1caedf96f5bd08cdb53b736a41cb45`。代码提交的父提交是计划提交。路线 `full`。
+- 改动：`DefaultS03Prompt` 写明每个值都必须是 JSON 字面量，字符串后面不得跟 `.replace` 等方法调用。underlines[].text 必须从该块 text 原样摘取。输出前自检补了合法 JSON 检查，原来的结尾顺延为第 12 条。测试 `TestDefaultS03PromptHintIsObjectExample` 只把期望编号从 11 改成 12，检查的句子没变。
+- 未改：hint 和 bullets 的说明、示例、自检，解析判定，失败日志，客户端。没有做字段值转码。解析器不执行也不剥掉表达式。
+- 核对：`go test ./...`（airuntime）、`go test ./internal/knowledge/`、`services/api` 与 `services/airuntime` 的 `go build ./...` 通过。
+- 必改：无。
+- 建议：无。
 
 ## Design Notes
 
