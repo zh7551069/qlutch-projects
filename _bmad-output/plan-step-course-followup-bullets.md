@@ -8,9 +8,9 @@ baseline_revision: 'b4df76bf0617aaba522277a47457309a46100254'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -277,6 +277,15 @@ risk 为 medium：提示词写偏时，新生成或重新生成仍可能把 bull
 ## Plan Change Log
 
 ## Review Triage Log
+
+- 2026-12-25 14:46 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `86c4c13301f498d91b3ae5d7a9946ca5a907d644`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `873db54aa669d6f66d4a64f29bd4d3273e730ec6` 的父提交是 origin/main `b4df76bf0617aaba522277a47457309a46100254`，只含计划文件，md5 `86a8810092b8b76898c039915e3a13df`。代码提交的父提交是计划提交，只含 `services/airuntime/prompt_defaults.go` 和 `services/airuntime/prompt_s03_replace_test.go`。路线 `full`。
+- 改动：`DefaultS03Prompt` 写明追问 bullets 是数组，每一项是对象，不是字符串，对象有 lead 和 text；没有要点时为空数组。输出示例的 explain_more 和 more_details 的 bullets 都是 `[{"lead": "要点", "text": "说明"}]`。输出前自检补了 bullets 对象检查。
+- 未改：hint 正文、`stepCourseFollowBullet`、解析判定、失败日志、客户端、S04 和库存升级。服务端没有改成接受字符串 bullets。
+- 核对：`go test ./...`（airuntime）、`go test ./internal/knowledge/`、`go build ./...` 通过。
+- 必改：无。
+- 建议：无。
 
 ## Design Notes
 
