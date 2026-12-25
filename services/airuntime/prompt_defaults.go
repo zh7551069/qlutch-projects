@@ -499,7 +499,9 @@ blocks 的 type：
 - 每一步给出 followups.explain_more 和 followups.more_details。
 - explain_more 换一种说法把本步骤再讲一遍。
 - more_details 补充本步骤在材料里的更多细节。
-- 每条有非空 lead，和 bullets 数组。
+- 每条回复有 lead（开头段，不能为空）和 bullets（要点列表）。
+- bullets 是数组。每一项是对象，不是字符串。对象有两个字段：lead 和 text。
+- 没有要点时 bullets 为空数组。
 - 仍然只依据材料。
 
 【材料不足】
@@ -553,8 +555,8 @@ blocks 的 type：
         }
       ],
       "followups": {
-        "explain_more": {"lead": "回复开头", "bullets": []},
-        "more_details": {"lead": "回复开头", "bullets": []}
+        "explain_more": {"lead": "回复开头", "bullets": [{"lead": "要点", "text": "说明"}]},
+        "more_details": {"lead": "回复开头", "bullets": [{"lead": "要点", "text": "说明"}]}
       }
     }
   ],
@@ -572,8 +574,9 @@ blocks 的 type：
 6. 整节课程至少有一道选择题。
 7. 每道题的 hint 是对象，不是字符串。hint 里的 mode 只能是 remove_option 或 first_letter，mode 不写在题目上。remove_option 时 remove_option_id 是一个错误选项，且不是正确选项。first_letter 时 answer_first_letter 是正确选项的第一个字或字母。text 没有说出答案。
 8. 每道题正好 4 个选项，option_id 为 a、b、c、d；correct_option_ids 只有 1 个，且在 choices 中。
-9. 课程标题、步骤、讲解、题目和追问都能在材料中找到依据。
-10. 只输出了一个 JSON 对象。
+9. 每一步的 followups.explain_more.bullets 和 followups.more_details.bullets 是数组。每一项是对象，不是字符串，对象有 lead 和 text。没有要点时 bullets 为空数组。两条回复的 lead 都非空。
+10. 课程标题、步骤、讲解、题目和追问都能在材料中找到依据。
+11. 只输出了一个 JSON 对象。
 `
 
 // DefaultS04Prompt answers a custom question inside a step course (prompt B).
