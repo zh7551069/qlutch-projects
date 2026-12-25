@@ -69,6 +69,7 @@ struct CourseExplainContent: View {
                     .tracking(-0.2 * scale)
                     .lineSpacing(10 * scale)
                     .frame(maxWidth: 350 * scale, alignment: .leading)
+                    .padding(.top, 24 * scale)
             }
             if CourseExplainContentLogic.usesLegacyFallback(blocks: blocks) {
                 legacyFallback
