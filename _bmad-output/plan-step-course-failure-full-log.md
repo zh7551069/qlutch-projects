@@ -8,9 +8,9 @@ baseline_revision: 'a5b66c744f9f0d73f6ac2a5952a7576ec62c9ecc'
 route: full
 route_source: pinned
 risk: low
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context:
   - '_bmad-output/plan-step-course-acceptance-fix.md'
@@ -196,6 +196,14 @@ hint 提取：
 ## Plan Change Log
 
 ## Review Triage Log
+
+- 2026-12-25 13:56 Asia/Shanghai · 产品经理PRD 评审，针对日志代码提交 `b4a18dfe26d520c3cee2836d9c1d1f2e17905920`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `58ff4fbd37dc97dabddece8d1f8d5a050a438083` 的父提交是 origin/main `a5b66c744f9f0d73f6ac2a5952a7576ec62c9ecc`，只含计划文件。代码提交的父提交是计划提交，只含三个服务端文件。路线 `full`。
+- 改动：`json_parse` 和 `validation` 失败时，模型返回原样写入 `/opt/qlutch/log/step-course-failures/`，不截断。日志行保留原字段，并增加 `raw_len`、`raw_file`、`raw_complete`、`hints`、`hints_scan_complete`。写文件失败时记 `raw_file_error`，并把完整返回写入 `raw`。hint 按 JSON 记号从原文提取，字符串 hint 记为 string。不改生成逻辑、提示词、解析判定和客户端 `COURSE_GENERATE_FAILED`。
+- 必改：无。
+- 建议：无。这是服务端日志，只重新打包 App 不会生效。13:35:24 那次的完整返回没有保存，事后补不回来。本轮不合 main，不部署，不打包，不装真机。
+
 
 ## Design Notes
 
