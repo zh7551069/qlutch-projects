@@ -8,9 +8,9 @@ baseline_revision: '4f713fb71d0b6174aebc72d6e72d555a3264fd45'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -227,6 +227,14 @@ risk 为 medium：点选后若仍用点击时捕获的旧状态回写结算，�
 ## Plan Change Log
 
 ## Review Triage Log
+
+- 2026-12-25 17:03 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `8b5e595cc26e8c1052d90916773a6abd75c008ab`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `d8df04ca3aef7aefe93a65158f81541c13eb9630` 的父提交是 `4f713fb71d0b6174aebc72d6e72d555a3264fd45`，只含计划文件，md5 `43331ee20b9e9487087cfbb69d9a013c`。代码提交的父提交是计划提交。路线 `full`。
+- 改动：练习页内容列上边距 24，左右仍 16。没有改 `PublicQuestionCardBody`，没有改答题卡。`continueFromExplain` 和 `continueAfterQuestion` 进入已做题时按 `answerResults` 恢复，判定对齐 `restoreViewed`。点选后先按本地 correct 显示对错并播放对应音效，再发结算请求。返回后只更新结算数据，并核对仍是发出请求的那道题。结算失败保留本地结果，提示「答题失败」。iOS `bindContent` 已写入保存的 `answerResults`。
+- 必改：无。
+- 建议：本地答对会先进入 `QuizCorrectReward`，奖励字段为空时约 600 毫秒后进入答对讲解。若结算在这之后才返回，且仍停在这道题，会再次进入 `QuizCorrectReward`。有奖励卡时这是结算后出现奖励；没有奖励卡时会再停约 600 毫秒。对错高亮和音效已经在点选当下出现，不挡这次核对。
+
 
 ## Design Notes
 
