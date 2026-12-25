@@ -8,9 +8,9 @@ baseline_revision: '64557ccea4884c69273d6561dc8a5db4ea95408d'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -296,6 +296,16 @@ AI 聊天页圆形 loading：
 ## Plan Change Log
 
 ## Review Triage Log
+
+- 2026-12-25 16:16 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `db7a314279ed525478913928aadb62a0c25b7bd1`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `27b73b06a3891ffb13269ee545cab41714e22a56` 的父提交是 `64557ccea4884c69273d6561dc8a5db4ea95408d`，只含计划文件，md5 `f806fc892cc6ebd78f4d666300a37ce3`。代码提交的父提交是计划提交。路线 `full`。
+- 改动：课程标题下方的圆与五边形 loading 抽成 `PublicMorphLoading`，课程页继续调用，周期 1.5 秒、摆动 65°、五边形阶段 0.76、外层 16、颜色 Ink。标题识别开始就钉住学习方式。学习方式出现前若仍在等标题，头像下方用这个组件。学习方式出现后，标题未回且材料名为空时，主按钮下方显示它；标题回来后换成摘要。失败阶段不显示。输入框等待时回复位置用这个组件，头像下方不再包含输入框思考。标题返回时，只有思考或落地阶段回到落地，已打开的保存面板或更后阶段不改回去。
+- 未改：按钮内部转圈，课程加载页松鼠旁的圆形转圈。
+- 核对：对照变更条 v0.1.0 和已通过的计划。学习方式一开始就出现时，头像下方 loading 可以不出现，这是计划里已接受的首帧情况。全栈回报 Android 编译、`AiChatLogicTest` 和 iOS 模拟器目标编译通过。
+- 必改：无。
+- 建议：本分支基于 `64557cce`。origin/main 已是讲解与练习页验收的 `1016155d`。合入时 `CourseUi.kt` 和 `CourseView.swift` 会冲突，必须保留已合入的讲解页和练习页改动，只叠上 loading 公共组件替换。讲解与练习页的内测部署和打包完成前，先不合这条。
+
 
 ## Design Notes
 
