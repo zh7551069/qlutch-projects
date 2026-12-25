@@ -8,9 +8,9 @@ baseline_revision: '5e1a6728a3b2318dfaeacaf76c7a0b40da4edd3c'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -326,3 +326,13 @@ Android `CourseRemote.kt` 第 180–181 行、iOS `CourseRemote.swift` 第 409�
 ## Verification
 
 - 实现后运行奖励卡相关单元测试，以及 Android `compileDebugKotlin`、iOS 编译。本步不跑界面自测。
+
+## Review Triage Log
+
+- 2026-12-25 19:48 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `784746e978c445d96edb2f8fdffa077083540ff2`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `25d811ca16a48f97ae190b69d386deadad97021d` 的父提交是 `5e1a6728a3b2318dfaeacaf76c7a0b40da4edd3c`，只含计划文件，md5 `1396e199c439bff4115e44acc07869c5`。代码提交的父提交是计划提交。路线 `full`。
+- 改动：两端奖励卡工厂在没有今日蛋、没有连命中档时，普通答对出小鸡或小蓝鲸。答题页仍只在答对时出卡。答题页和课程练习的每次答对回包返回当前 `streak_day_count`；回包缺少该字段时，不把已有天数覆盖成 null。课程两端读取 `yellow_dropped`，不再把打卡当成黄心。课程在结算成功前不出卡，也不提前关掉答对奖励屏；没有结算请求的本地答对和结算失败不出卡。点「显示答案」仍停在显示答案屏，不出奖励卡。
+- 核对：`go test -count=1 ./internal/knowledge/` 通过。Android `PublicRewardCardComboTest` 7 个、`CourseLogicTest` 27 个，0 失败；`compileDebugKotlin` 通过。iOS Debug 模拟器产物时间 19:42，晚于相关源文件，产物含 `rewardAwaitingSettlement`、`rewardSettlementReady`、`rewardYellowDropped`、`rewardStreakDayCount`。未做界面自测。
+- 必改：无。
+- 建议：无。
