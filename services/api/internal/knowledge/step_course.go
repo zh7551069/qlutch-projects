@@ -94,6 +94,7 @@ type stepCourseListItem struct {
 
 type stepCourseQuestion struct {
 	Hard             bool               `json:"hard"`
+	CardType         string             `json:"card_type"`
 	Question         string             `json:"question"`
 	Choices          []stepCourseChoice `json:"choices"`
 	CorrectOptionIDs []string           `json:"correct_option_ids"`

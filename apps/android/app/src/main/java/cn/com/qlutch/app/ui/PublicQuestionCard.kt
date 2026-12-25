@@ -108,6 +108,9 @@ internal fun PublicQuestionCardBody(
     hintText: String? = null,
     toolsLayout: PublicQuestionToolsLayout = PublicQuestionToolsLayout.SingleRow,
     compact: Boolean = false,
+    /** 题干前的题型徽章。null 或空串时不显示。答题卡页面不传。 */
+    typeBadge: String? = null,
+    typeBadgeColor: Color = questionTheme,
     onOptionClick: (String) -> Unit,
     onToolClick: (String) -> Unit,
 ) {
@@ -116,6 +119,18 @@ internal fun PublicQuestionCardBody(
         modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(if (compact) d(4f) else d(12f)),
     ) {
+        if (!typeBadge.isNullOrBlank()) {
+            Text(
+                typeBadge,
+                color = Color.White,
+                fontFamily = questionSemi,
+                fontSize = (11f * scale).sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(d(6f)))
+                    .background(typeBadgeColor)
+                    .padding(horizontal = d(8f), vertical = d(3f)),
+            )
+        }
         Text(
             stem,
             color = questionInk,

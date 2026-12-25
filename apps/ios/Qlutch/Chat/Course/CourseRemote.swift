@@ -83,6 +83,7 @@ enum CourseRemote {
         var hintMode: String
         var hintRemoveOptionId: String
         var hintFirstLetter: String
+        var cardType: String = "single_choice"
     }
 
     static func ensure(accessToken: String, packId: String, nodeId: String) async -> EnsureResult {
@@ -192,13 +193,20 @@ enum CourseRemote {
             var qs: [CourseQuestionPayload] = []
             if let qarr = s["questions"] as? [[String: Any]] {
                 for (j, q) in qarr.enumerated() {
-                    let correctIds = q["correct_option_ids"] as? [String] ?? []
-                    let correct = correctIds.first ?? ""
+                    let correctIds = Set(q["correct_option_ids"] as? [String] ?? [])
+                    let rawType = (q["card_type"] as? String) ?? (q["type"] as? String) ?? ""
+                    let cardType: String = {
+                        switch rawType {
+                        case "multiple_choice", "multi": return "multiple_choice"
+                        case "true_false", "truefalse", "judge": return "true_false"
+                        default: return "single_choice"
+                        }
+                    }()
                     var choices: [CourseChoicePayload] = []
                     if let carr = q["choices"] as? [[String: Any]] {
                         for c in carr {
                             let id = c["option_id"] as? String ?? ""
-                            choices.append(CourseChoicePayload(id: id, text: c["text"] as? String ?? "", correct: id == correct))
+                            choices.append(CourseChoicePayload(id: id, text: c["text"] as? String ?? "", correct: correctIds.contains(id)))
                         }
                     }
                     let hint = q["hint"] as? [String: Any] ?? [:]
@@ -210,7 +218,8 @@ enum CourseRemote {
                         explanation: q["explanation"] as? String ?? "",
                         hintMode: hint["mode"] as? String ?? "",
                         hintRemoveOptionId: hint["remove_option_id"] as? String ?? "",
-                        hintFirstLetter: hint["answer_first_letter"] as? String ?? ""
+                        hintFirstLetter: hint["answer_first_letter"] as? String ?? "",
+                        cardType: cardType
                     ))
                 }
             }

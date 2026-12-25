@@ -56,6 +56,19 @@ func parseAndValidateStepCourseDetailed(raw string) stepCourseParseResult {
 	return stepCourseParseResult{Content: content, OK: true}
 }
 
+func normalizeStepCourseCardType(raw string) string {
+	switch strings.TrimSpace(raw) {
+	case "", "single_choice", "single":
+		return "single_choice"
+	case "multiple_choice", "multi":
+		return "multiple_choice"
+	case "true_false", "truefalse", "judge":
+		return "true_false"
+	default:
+		return strings.TrimSpace(raw)
+	}
+}
+
 func validateStepCourseSelfCheckDetail(c stepCourseContent) (string, bool) {
 	if len(c.Steps) == 0 {
 		return "steps_empty", false
@@ -73,28 +86,65 @@ func validateStepCourseSelfCheckDetail(c stepCourseContent) (string, bool) {
 		}
 		for qi, q := range step.Questions {
 			questionCount++
-			if len(q.Choices) != 4 || len(q.CorrectOptionIDs) != 1 || strings.TrimSpace(q.Explanation) == "" {
+			if strings.TrimSpace(q.Explanation) == "" {
 				return fmt.Sprintf("question_shape_invalid:step_%d_q_%d", i+1, qi), false
 			}
+			cardType := normalizeStepCourseCardType(q.CardType)
 			ids := map[string]bool{}
 			for _, ch := range q.Choices {
 				ids[ch.OptionID] = true
 			}
-			for _, want := range []string{"a", "b", "c", "d"} {
-				if !ids[want] {
+			switch cardType {
+			case "single_choice":
+				if len(q.Choices) != 4 || len(q.CorrectOptionIDs) != 1 {
+					return fmt.Sprintf("question_shape_invalid:step_%d_q_%d", i+1, qi), false
+				}
+				for _, want := range []string{"a", "b", "c", "d"} {
+					if !ids[want] {
+						return fmt.Sprintf("question_option_ids_invalid:step_%d_q_%d", i+1, qi), false
+					}
+				}
+			case "multiple_choice":
+				if len(q.Choices) != 4 || len(q.CorrectOptionIDs) < 2 || len(q.CorrectOptionIDs) > 3 {
+					return fmt.Sprintf("question_shape_invalid:step_%d_q_%d", i+1, qi), false
+				}
+				for _, want := range []string{"a", "b", "c", "d"} {
+					if !ids[want] {
+						return fmt.Sprintf("question_option_ids_invalid:step_%d_q_%d", i+1, qi), false
+					}
+				}
+			case "true_false":
+				if len(q.Choices) != 2 || len(q.CorrectOptionIDs) != 1 {
+					return fmt.Sprintf("question_shape_invalid:step_%d_q_%d", i+1, qi), false
+				}
+				if !ids["a"] || !ids["b"] {
 					return fmt.Sprintf("question_option_ids_invalid:step_%d_q_%d", i+1, qi), false
 				}
+				texts := map[string]string{}
+				for _, ch := range q.Choices {
+					texts[ch.OptionID] = strings.TrimSpace(ch.Text)
+				}
+				if texts["a"] != "正确" || texts["b"] != "错误" {
+					return fmt.Sprintf("question_true_false_labels_invalid:step_%d_q_%d", i+1, qi), false
+				}
+			default:
+				return fmt.Sprintf("question_card_type_invalid:step_%d_q_%d", i+1, qi), false
 			}
-			correct := q.CorrectOptionIDs[0]
-			if !ids[correct] {
-				return fmt.Sprintf("question_correct_id_missing:step_%d_q_%d", i+1, qi), false
+			for _, correct := range q.CorrectOptionIDs {
+				if !ids[correct] {
+					return fmt.Sprintf("question_correct_id_missing:step_%d_q_%d", i+1, qi), false
+				}
 			}
 			mode := strings.TrimSpace(q.Hint.Mode)
 			if mode != "remove_option" && mode != "first_letter" {
 				return fmt.Sprintf("question_hint_mode_invalid:step_%d_q_%d", i+1, qi), false
 			}
 			if mode == "remove_option" {
-				if q.Hint.RemoveOptionID == "" || q.Hint.RemoveOptionID == correct || !ids[q.Hint.RemoveOptionID] {
+				correctSet := map[string]bool{}
+				for _, id := range q.CorrectOptionIDs {
+					correctSet[id] = true
+				}
+				if q.Hint.RemoveOptionID == "" || correctSet[q.Hint.RemoveOptionID] || !ids[q.Hint.RemoveOptionID] {
 					return fmt.Sprintf("question_hint_remove_invalid:step_%d_q_%d", i+1, qi), false
 				}
 			}
@@ -105,6 +155,10 @@ func validateStepCourseSelfCheckDetail(c stepCourseContent) (string, bool) {
 	}
 	if questionCount < 1 {
 		return "questions_empty", false
+	}
+	last := c.Steps[len(c.Steps)-1]
+	if len(last.Questions) < 1 {
+		return "last_step_questions_empty", false
 	}
 	return "", true
 }

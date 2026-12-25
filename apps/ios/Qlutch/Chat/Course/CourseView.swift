@@ -414,10 +414,13 @@ struct CourseFlowView: View {
             state = next
             return
         }
+        let beforeAnswer = state
         let shown = CourseLogic.applyLocalAnswerFeedback(state, id: selectedId)
         if shown == state { return }
         let localCorrect = shown.screen == .quizCorrectReward
-        if localCorrect {
+        if CourseLogic.isMultiPartialCorrect(before: beforeAnswer, after: shown) {
+            PracticeSound.play("multi_partial")
+        } else if localCorrect {
             PracticeSound.play("correct")
         } else {
             PracticeSound.play("wrong")
@@ -427,6 +430,9 @@ struct CourseFlowView: View {
         let sentQuestion = state.questionIndex
         let sentCourse = state.courseId
         state = shown
+        if !CourseLogic.shouldSettleAnswer(shown) {
+            return
+        }
         pendingAnswerKey = answerKey
         let result = await CourseRemote.answer(
             accessToken: accessToken,
@@ -1022,11 +1028,23 @@ struct CourseFlowView: View {
 
     private var quizBody: some View {
         let mock = CourseLogic.currentQuestion(state)
+        let isTrueFalse = mock.cardType == "true_false"
+        let multi = mock.cardType == "multiple_choice"
+        let answerKey = "step:\(state.stepIndex):q:\(state.questionIndex)"
+        let multiSelected: Set<String> = {
+            let raw = state.answerResults[answerKey]?.selectedId ?? ""
+            return Set(raw.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
+        }()
         let visible = mock.choices.filter { !state.eliminatedOptionIds.contains($0.id) }
+        let userChose = state.selectedChoiceId != nil || !multiSelected.isEmpty || !state.wrongChoiceIds.isEmpty
+        let trueFalseCenter = isTrueFalse && (state.screen == .showAnswer || !userChose)
         let options: [PublicQuestionOptionUi] = visible.enumerated().map { index, choice in
             let wrong = state.wrongChoiceIds.contains(choice.id)
-            let correctHighlight = choice.correct && [.quizCorrectReward, .quizExplained, .showAnswer, .explainWhy].contains(state.screen)
-            let selected = choice.id == state.selectedChoiceId && state.screen != .quizWrong
+            let multiPickedCorrect = multi && multiSelected.contains(choice.id) && choice.correct
+            let correctHighlight = (choice.correct && [.quizCorrectReward, .quizExplained, .showAnswer, .explainWhy].contains(state.screen)) || multiPickedCorrect
+            let selected = multi
+                ? (multiSelected.contains(choice.id) || choice.id == state.selectedChoiceId)
+                : (choice.id == state.selectedChoiceId && state.screen != .quizWrong)
             let bg: Color = {
                 if wrong { return PublicQuestionTone.wrongBg }
                 if correctHighlight || (selected && state.screen == .quizCorrectReward) { return PublicQuestionTone.correctBg }
@@ -1036,18 +1054,22 @@ struct CourseFlowView: View {
             let textColor: Color = {
                 if wrong { return PublicQuestionTone.wrong }
                 if correctHighlight { return PublicQuestionTone.correct }
+                if isTrueFalse { return PublicQuestionTone.trueFalseInk }
                 return PublicQuestionTone.ink
             }()
             let clickable = [.quiz, .hint, .quizWrong].contains(state.screen) && !wrong
             return PublicQuestionOptionUi(
                 id: choice.id,
                 text: choice.text,
-                letter: Character(UnicodeScalar(65 + index)!),
+                letter: isTrueFalse ? nil : Character(UnicodeScalar(65 + index)!),
                 background: bg,
                 contentColor: textColor,
                 enabled: clickable,
                 showCorrectMark: correctHighlight,
-                showWrongMark: wrong
+                showWrongMark: wrong,
+                isTrueFalse: isTrueFalse,
+                trueFalseCenter: trueFalseCenter,
+                trueFalseIsTrue: choice.text == "正确" || choice.id == "opt_right"
             )
         }
         func courseToolIcon(_ name: String) -> UIImage? {
@@ -1068,6 +1090,8 @@ struct CourseFlowView: View {
                     tools: tools,
                     scale: scale,
                     toolsLayout: .singleRow,
+                    typeBadge: CourseLogic.typeLabel(mock.cardType),
+                    typeBadgeColor: theme,
                     onOptionClick: { id in
                         if let choice = mock.choices.first(where: { $0.id == id }),
                            [.quiz, .hint, .quizWrong].contains(state.screen),
@@ -1121,17 +1145,27 @@ struct CourseFlowView: View {
         HStack(spacing: 0) {
             if CourseLogic.canPageBack(state) {
                 CircleIconButton(diameter: 36, iconSize: 18, action: { state = CourseLogic.pageBack(state) }) { BoldArcArrow(left: true) }
-            } else { Color.clear.frame(width: 36 * scale, height: 36 * scale) }
+                if CourseLogic.showsContinue(state.screen) {
+                    Spacer().frame(width: 12 * scale)
+                }
+            }
             if CourseLogic.showsContinue(state.screen) {
-                Spacer().frame(width: 12 * scale)
                 ActionButton(type: .Primary, label: state.screen == .stepExplain ? "我明白了" : "继续", scale: scale, widthPx: nil, action: {
                     switch state.screen {
                     case .stepExplain:
-                        let next = CourseLogic.continueFromExplain(state)
+                        let before = state
+                        let next = CourseLogic.continueFromExplain(before)
                         state = next
+                        if CourseLogic.stayedOnExplainWithoutQuestions(before: before, after: next) {
+                            TopToastCenter.shared.showCapsule("这一步没有练习题")
+                        }
                         Task { await saveLearnedProgress(next) }
-                    case .quizExplained: state = CourseLogic.continueAfterQuestion(state)
-                    default: break // 帧 11「继续」的点按结果未定义
+                    case .quizExplained:
+                        state = CourseLogic.continueAfterQuestion(state)
+                    case .quiz, .hint, .quizWrong, .showAnswer, .explainWhy:
+                        state = CourseLogic.continueOrSkipQuestion(state)
+                    default:
+                        break
                     }
                 })
                 Spacer().frame(width: 12 * scale)
@@ -1154,6 +1188,7 @@ struct CourseFlowView: View {
             }
         }
         .padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
+        .animation(.easeInOut(duration: 0.24), value: CourseLogic.canPageBack(state))
     }
 
 }

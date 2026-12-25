@@ -57,11 +57,22 @@ struct PublicQuestionCardBody: View {
     var hintText: String? = nil
     var toolsLayout: PublicQuestionToolsLayout = .singleRow
     var compact: Bool = false
+    /// 题干前的题型徽章。nil 或空串时不显示。答题卡页面不传。
+    var typeBadge: String? = nil
+    var typeBadgeColor: Color = PublicQuestionTone.theme
     let onOptionClick: (String) -> Void
     let onToolClick: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: (compact ? 4 : 12) * scale) {
+            if let typeBadge, !typeBadge.isEmpty {
+                Text(typeBadge)
+                    .font(qlutchFont("NotoSansSC-SemiBold", 11 * scale))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 8 * scale)
+                    .padding(.vertical, 3 * scale)
+                    .background(typeBadgeColor, in: RoundedRectangle(cornerRadius: 6 * scale))
+            }
             Text(stem)
                 .font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
                 .foregroundStyle(PublicQuestionTone.ink)

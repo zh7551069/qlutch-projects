@@ -416,7 +416,8 @@ internal object CourseLogic {
         Screen.Hint, Screen.ShowAnswer, Screen.ExplainWhy,
     )
 
-    /** 点选当下按本地 correct 显示对错，并写入 answerResults。不改红心、经验和奖励，奖励等结算返回。 */
+    /** 点选当下按本地 correct 显示对错，并写入 answerResults。不改红心、经验和奖励，奖励等结算返回。
+     *  多选：点中正确项但未选全时留在本题，不进入已答对；选全正确项才进入答对。 */
     fun applyLocalAnswerFeedback(state: State, id: String): State {
         if (state.screen != Screen.Quiz && state.screen != Screen.Hint &&
             state.screen != Screen.ShowAnswer && state.screen != Screen.ExplainWhy &&
@@ -425,20 +426,38 @@ internal object CourseLogic {
             return state
         }
         if (id in state.wrongChoiceIds) return state
-        val correct = currentQuestion(state).choices.any { it.id == id && it.correct }
+        val q = currentQuestion(state)
+        val multi = q.cardType == "multiple_choice"
+        val correctIds = q.choices.filter { it.correct }.map { it.id }.toSet()
+        val optionCorrect = id in correctIds
         val key = CourseLogicExt.questionKey(state.stepIndex, state.questionIndex)
         val prev = state.answerResults[key] ?: CourseLogicExt.AnswerResult()
-        val wrongIds = if (!correct && id.isNotBlank()) prev.wrongIds + id else prev.wrongIds
+        val priorSelected = if (multi) {
+            prev.selectedId.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toMutableSet()
+        } else {
+            mutableSetOf()
+        }
+        if (optionCorrect) priorSelected.add(id)
+        val selectedIds: Set<String> = if (multi) priorSelected else setOf(id)
+        val wrongIds = if (!optionCorrect && id.isNotBlank()) prev.wrongIds + id else prev.wrongIds
+        val multiComplete = multi && correctIds.isNotEmpty() && selectedIds.containsAll(correctIds)
+        val settledNow = if (multi) multiComplete else optionCorrect
         val updated = prev.copy(
-            correct = correct || prev.correct,
-            selectedId = if (id.isNotBlank()) id else prev.selectedId,
+            correct = settledNow || prev.correct,
+            selectedId = if (multi) selectedIds.joinToString(",") else id,
             wrongIds = wrongIds,
-            everWrong = prev.everWrong || !correct,
-            settledCorrect = prev.settledCorrect || correct,
+            everWrong = prev.everWrong || !optionCorrect,
+            settledCorrect = prev.settledCorrect || settledNow,
         )
         val practiced = state.practicedQuestions + key
-        return if (correct) {
-            state.copy(
+        return when {
+            multi && optionCorrect && !multiComplete -> state.copy(
+                screen = Screen.Quiz,
+                selectedChoiceId = id,
+                practicedQuestions = practiced,
+                answerResults = state.answerResults + (key to updated),
+            )
+            settledNow -> state.copy(
                 screen = Screen.QuizCorrectReward,
                 selectedChoiceId = id,
                 practicedQuestions = practiced,
@@ -449,8 +468,7 @@ internal object CourseLogic {
                 rewardShowEgg = false,
                 rewardShowCheckIn = false,
             )
-        } else {
-            state.copy(
+            else -> state.copy(
                 screen = Screen.QuizWrong,
                 selectedChoiceId = id,
                 wrongChoiceIds = state.wrongChoiceIds + id,
@@ -458,6 +476,15 @@ internal object CourseLogic {
                 answerResults = state.answerResults + (key to updated),
             )
         }
+    }
+
+    /** 本次点选是否需要立刻发结算。多选未选全正确项时不发。 */
+    fun shouldSettleAnswer(afterLocal: State): Boolean =
+        afterLocal.screen == Screen.QuizCorrectReward || afterLocal.screen == Screen.QuizWrong
+
+    fun isMultiPartialCorrect(before: State, after: State): Boolean {
+        val q = currentQuestion(before)
+        return q.cardType == "multiple_choice" && after.screen == Screen.Quiz
     }
 
     /** 结算返回只写结算数据。仍停在发出请求的那道题时，才补上奖励展示；已经离开的页面不改。 */
@@ -756,46 +783,15 @@ internal object CourseLogic {
     }
 
     fun selectChoice(state: State, id: String): State {
-        if (state.screen != Screen.Quiz && state.screen != Screen.Hint &&
-            state.screen != Screen.ShowAnswer && state.screen != Screen.ExplainWhy &&
-            state.screen != Screen.QuizWrong
-        ) {
-            return state
-        }
-        // 已点错（粉红）的选项再点无效，不再扣心。
-        if (id in state.wrongChoiceIds) return state
-        val correct = currentQuestion(state).choices.any { it.id == id && it.correct }
-        val key = CourseLogicExt.questionKey(state.stepIndex, state.questionIndex)
-        val prev = state.answerResults[key] ?: CourseLogicExt.AnswerResult()
-        val wrongIds = if (!correct && id.isNotBlank()) prev.wrongIds + id else prev.wrongIds
-        val updated = prev.copy(
-            correct = correct || prev.correct,
-            selectedId = if (id.isNotBlank()) id else prev.selectedId,
-            wrongIds = wrongIds,
-            everWrong = prev.everWrong || !correct,
-            settledCorrect = prev.settledCorrect || correct,
-        )
-        val recorded = state.answerResults + (key to updated)
-        return if (correct) {
-            state.copy(
-                screen = Screen.QuizCorrectReward,
-                selectedChoiceId = id,
-                lastXpGain = 10,
-                xp = state.xp + 10,
-                practicedQuestions = state.practicedQuestions + key,
-                answerResults = recorded,
-            )
-        } else {
-            state.copy(
-                screen = Screen.QuizWrong,
-                selectedChoiceId = id,
-                hearts = (state.hearts - 1).coerceAtLeast(0),
-                wrongChoiceIds = state.wrongChoiceIds + id,
-                practicedQuestions = state.practicedQuestions + key,
-                answerResults = recorded,
-            )
+        val after = applyLocalAnswerFeedback(state, id)
+        if (after == state) return state
+        return when (after.screen) {
+            Screen.QuizCorrectReward -> after.copy(lastXpGain = 10, xp = after.xp + 10)
+            Screen.QuizWrong -> after.copy(hearts = (after.hearts - 1).coerceAtLeast(0))
+            else -> after
         }
     }
+
 
     fun dismissReward(state: State): State =
         if (state.screen == Screen.QuizCorrectReward) state.copy(screen = Screen.QuizExplained) else state
@@ -882,6 +878,8 @@ internal object CourseLogic {
         val hintRemoveOptionId: String = "",
         val hintFirstLetter: String = "",
         val hintText: String = "",
+        /** single_choice | multiple_choice | true_false；旧课程缺省按单选。 */
+        val cardType: String = "single_choice",
     )
 
     /** 各帧样例题的静态 mock。帧 10 的样例题与帧 07 同为「困难」；讲解文案取自各帧。 */
@@ -997,8 +995,45 @@ internal object CourseLogic {
     const val askPlaceholder = "提问..."
 
     fun isConversation(screen: Screen): Boolean = screen == Screen.AskFollowup || screen == Screen.AskInput
-    fun showsContinue(screen: Screen): Boolean = screen == Screen.StepExplain || screen == Screen.QuizExplained || screen == Screen.AskFollowup
-    fun showsQuizTools(screen: Screen): Boolean = screen in setOf(
-        Screen.Quiz, Screen.QuizWrong, Screen.QuizCorrectReward, Screen.Hint, Screen.ShowAnswer, Screen.ExplainWhy,
+    fun showsContinue(screen: Screen): Boolean = screen in setOf(
+        Screen.StepExplain,
+        Screen.Quiz,
+        Screen.Hint,
+        Screen.QuizWrong,
+        Screen.ShowAnswer,
+        Screen.ExplainWhy,
+        Screen.QuizExplained,
+        Screen.AskFollowup,
     )
+    fun showsQuizTools(screen: Screen): Boolean = screen in setOf(
+        Screen.Quiz, Screen.QuizWrong, Screen.QuizCorrectReward, Screen.QuizExplained, Screen.Hint, Screen.ShowAnswer, Screen.ExplainWhy,
+    )
+
+    /** 未作答、答错、显示答案后的跳过或推进。不把跳过写成答对。最后一屏时 advanceAfterStep / 下一题逻辑会留在当前题。 */
+    fun continueOrSkipQuestion(state: State): State = continueAfterQuestion(state)
+
+    fun typeLabel(cardType: String): String = when (cardType) {
+        "multiple_choice" -> "多选题"
+        "true_false" -> "判断题"
+        else -> "单选题"
+    }
+
+    fun isLastCourseScreen(state: State): Boolean {
+        val vis = state.content?.steps?.filter { it.index !in state.deletedOriginalIndexes }.orEmpty()
+        if (vis.isEmpty()) return true
+        val step = vis.firstOrNull { it.index == state.stepIndex } ?: return true
+        val stepIdx = vis.indexOf(step)
+        val lastStep = stepIdx >= vis.lastIndex
+        if (!lastStep) return false
+        if (state.screen == Screen.StepExplain) return step.questions.isEmpty()
+        return state.questionIndex >= step.questions.lastIndex
+    }
+
+    /** 讲解点「我明白了」后若仍停在同一步讲解，说明这一步没有练习题可进。 */
+    fun stayedOnExplainWithoutQuestions(before: State, after: State): Boolean {
+        if (before.screen != Screen.StepExplain || after.screen != Screen.StepExplain) return false
+        if (before.stepIndex != after.stepIndex) return false
+        val step = currentStep(after) ?: return false
+        return step.questions.isEmpty()
+    }
 }

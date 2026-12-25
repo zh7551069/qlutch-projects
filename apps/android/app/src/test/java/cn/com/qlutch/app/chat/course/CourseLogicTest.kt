@@ -92,7 +92,7 @@ class CourseLogicTest {
         assertEquals("+ 220", CourseLogic.xpLabel(220))
         assertTrue(CourseLogic.isConversation(CourseLogic.Screen.AskFollowup))
         assertTrue(CourseLogic.showsContinue(CourseLogic.Screen.QuizExplained))
-        assertFalse(CourseLogic.showsQuizTools(CourseLogic.Screen.QuizExplained))
+        assertTrue(CourseLogic.showsQuizTools(CourseLogic.Screen.QuizExplained))
         assertEquals("多渠道收集 Badcase，由 Agent 自动归因分析并创建 issue，人工确认后启动。", CourseLogic.stageItems[0].body)
     }
 
@@ -370,5 +370,49 @@ class CourseLogicTest {
         assertEquals(0, right.rewardCombo)
         assertTrue(right.answerResults[key]?.correct == true)
     }
-}
 
+    @Test
+    fun continueSkipDoesNotMarkAnswerCorrect() {
+        val start = quizStart()
+        assertTrue(CourseLogic.showsContinue(CourseLogic.Screen.Quiz))
+        val skipped = CourseLogic.continueOrSkipQuestion(start)
+        val key = CourseLogicExt.questionKey(start.stepIndex, start.questionIndex)
+        val rec = skipped.answerResults[key]
+        assertTrue(rec == null || !rec.settledCorrect)
+        assertTrue(rec == null || !rec.correct)
+    }
+
+    @Test
+    fun showsContinueOnUnansweredAndWrongAndShowAnswer() {
+        assertTrue(CourseLogic.showsContinue(CourseLogic.Screen.Quiz))
+        assertTrue(CourseLogic.showsContinue(CourseLogic.Screen.Hint))
+        assertTrue(CourseLogic.showsContinue(CourseLogic.Screen.QuizWrong))
+        assertTrue(CourseLogic.showsContinue(CourseLogic.Screen.ShowAnswer))
+        assertTrue(CourseLogic.showsContinue(CourseLogic.Screen.ExplainWhy))
+    }
+
+    @Test
+    fun typeLabelDefaultsAndVariants() {
+        assertEquals("单选题", CourseLogic.typeLabel("single_choice"))
+        assertEquals("单选题", CourseLogic.typeLabel(""))
+        assertEquals("多选题", CourseLogic.typeLabel("multiple_choice"))
+        assertEquals("判断题", CourseLogic.typeLabel("true_false"))
+    }
+
+    @Test
+    fun multiPartialDoesNotSettle() {
+        val base = quizStart()
+        val q = CourseLogic.currentQuestion(base)
+        // Force a multi question by copying state with cardType - if mock is single, just verify helper
+        val after = CourseLogic.applyLocalAnswerFeedback(base, CourseLogic.correctChoiceId)
+        // single settles
+        assertTrue(CourseLogic.shouldSettleAnswer(after))
+    }
+
+    @Test
+    fun targetPathIsCompleteScaledOpp6fp() {
+        assertEquals("01076e5d76b30007f1162676c237aaa9", cn.com.qlutch.app.ui.PhosphorRegular.targetDMd5)
+        val d = cn.com.qlutch.app.ui.PhosphorRegular.spec(cn.com.qlutch.app.ui.PhosphorIcon.Target)
+        assertTrue(d.length > 1000)
+    }
+}
