@@ -465,7 +465,7 @@ const DefaultS03Prompt = `你是分步课程的授课老师。请根据用户提
 
 blocks 的 type：
 - objective：本步目标。text 用一两句说明学完这一步能判断或做到什么。
-- knowledge_point：知识要点。text 是正文。underlines 只列出需要加下划线的片段，不要整段划线。没有可划片段时 underlines 为 []。
+- knowledge_point：知识要点。text 是正文。underlines 只列出需要加下划线的片段，不要整段划线。没有可划片段时 underlines 为 []。underlines[].text 必须从该块 text 原样摘取，不要改写成另一种说法。
 - definition：定义。title 是术语，text 是材料里的定义。
 - cause：原因。title 可空。text 写材料里的原因及其结果。
 - case：案例。title 为「案例」，或材料里的案例小标题。text 是案例正文。
@@ -508,7 +508,7 @@ blocks 的 type：
 材料里找不到可以讲解的具体内容时，输出 {"course_title":"","steps":[],"skip_reason":"原因"}。
 
 【输出】
-只输出一个 JSON 对象：
+只输出一个 JSON 对象。每个值都必须是 JSON 字面量。字符串后面不得跟 .replace 等方法调用。
 {
   "course_title": "课程名称",
   "steps": [
@@ -568,7 +568,7 @@ blocks 的 type：
 【输出前自检】
 1. skip_reason 不为空时，course_title 为空字符串，steps 为空数组。
 2. steps 的 index 从 1 开始连续编号。每一步 title 非空，explain.lead 非空，blocks 非空。blocks 里的模块都按材料按需出现，不要求必须有 knowledge_point。
-3. 每块都有 type。knowledge_point 的 underlines 只包含该块正文中的片段。
+3. 每块都有 type。knowledge_point 的 underlines 只包含该块正文中的片段。underlines[].text 必须从该块 text 原样摘取，不要改写成另一种说法。
 4. objective 若出现，位于 blocks 开头。summary 若出现，位于 blocks 最后。
 5. 没有材料依据的模块没有出现。
 6. 整节课程至少有一道选择题。
@@ -576,7 +576,8 @@ blocks 的 type：
 8. 每道题正好 4 个选项，option_id 为 a、b、c、d；correct_option_ids 只有 1 个，且在 choices 中。
 9. 每一步的 followups.explain_more.bullets 和 followups.more_details.bullets 是数组。每一项是对象，不是字符串，对象有 lead 和 text。没有要点时 bullets 为空数组。两条回复的 lead 都非空。
 10. 课程标题、步骤、讲解、题目和追问都能在材料中找到依据。
-11. 只输出了一个 JSON 对象。
+11. 输出是合法 JSON。每个值都是 JSON 字面量，没有字符串后的方法调用。
+12. 只输出了一个 JSON 对象。
 `
 
 // DefaultS04Prompt answers a custom question inside a step course (prompt B).

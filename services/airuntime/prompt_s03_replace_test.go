@@ -62,7 +62,7 @@ func TestDefaultS03PromptHintIsObjectExample(t *testing.T) {
 		"7. 每道题的 hint 是对象，不是字符串。hint 里的 mode 只能是 remove_option 或 first_letter，mode 不写在题目上。",
 		"8. 每道题正好 4 个选项",
 		"10. 课程标题、步骤、讲解、题目和追问都能在材料中找到依据。",
-		"11. 只输出了一个 JSON 对象。",
+		"12. 只输出了一个 JSON 对象。",
 	} {
 		if !strings.Contains(DefaultS03Prompt, want) {
 			t.Fatalf("DefaultS03Prompt missing %q", want)
