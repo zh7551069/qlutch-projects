@@ -340,8 +340,9 @@ func (s *Service) AnswerStepCourseQuestion(ctx context.Context, accessToken, pac
 	out["hint_remaining_today"] = s.hintRemainingToday(ctx, account.UserID)
 	if isCorrect {
 		out["streak_day_count"] = streakDayCountForAnswerResponse(wallet, day)
-		out["practice_day"] = day
-		out["streak_day_text_shown"] = streakDayTextShown(wallet, day)
+		practiceDay := s.practiceDay()
+		out["practice_day"] = practiceDay
+		out["streak_day_text_shown"] = streakDayTextShown(wallet, practiceDay)
 	}
 	out["answer_results"] = results
 	out["progress"] = progress
