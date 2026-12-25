@@ -527,11 +527,21 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
         } else if (state.screen == CourseLogic.Screen.StepExplain) {
             // 讲解页：奖励胶囊随内容滚动；内容滑到固定页头下面时，隐藏奖励胶囊，页头改成 Bridge 帧 07 的白色渐变和深色步骤胶囊。
             val explainScroll = rememberScrollState()
-            // 路径 7「滑到底」：滚动到最大偏移，或内容不超出、底部已经可见，才算滑到底。
-            val explainBottomSlack = with(androidx.compose.ui.platform.LocalDensity.current) { d(140f).toPx() }
-            val explainScrolled = explainScroll.maxValue == 0 || explainScroll.maxValue - explainScroll.value <= explainBottomSlack
+            // 真正滑到底：内容可以滚动，并且滚动位置停在底部。不满一屏保持首屏。
+            val explainRawAtBottom = explainScroll.maxValue > 0 && explainScroll.maxValue - explainScroll.value <= 1f
             var explainAskDismissed by remember(state.stepIndex) { mutableStateOf(false) }
+            // 关闭输入框后底栏回来会缩短可视区域，滚动位置可能暂时不再贴底。这不是用户向上滑开，仍算停在底部。
+            var explainScrolled by remember(state.stepIndex) { mutableStateOf(false) }
+            val explainScrollInProgress = explainScroll.isScrollInProgress
+            LaunchedEffect(explainRawAtBottom, explainScrollInProgress, explainAskDismissed) {
+                if (explainRawAtBottom) {
+                    explainScrolled = true
+                } else if (explainScrollInProgress || !explainAskDismissed) {
+                    explainScrolled = false
+                }
+            }
             LaunchedEffect(explainScrolled) { if (!explainScrolled) explainAskDismissed = false }
+            val explainChipsShown = explainScrolled
             val explainAskShown = explainScrolled && !explainAskDismissed
             val explainAskScope = rememberCoroutineScope()
             val explainKeyboard = LocalSoftwareKeyboardController.current
@@ -564,6 +574,17 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
                         val viewport = maxHeight
                         Column(Modifier.fillMaxSize().verticalScroll(explainScroll)) {
                             Spacer(Modifier.height(topBarDp))
+                            CourseStatsCapsule(
+                                state.keys,
+                                state.hearts,
+                                state.xp,
+                                CourseLogic.progressFraction(state),
+                                xpBmp,
+                                keyBmp,
+                                heartBmp,
+                                scale,
+                                Modifier.padding(horizontal = d(16f), vertical = d(12f)),
+                            )
                             Column(
                                 Modifier
                                     .fillMaxWidth()
@@ -571,19 +592,9 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
                                     .clip(RoundedCornerShape(topStart = d(22f), topEnd = d(22f)))
                                     .background(ContentBg),
                             ) {
-                                CourseStatsCapsule(
-                                    state.keys,
-                                    state.hearts,
-                                    state.xp,
-                                    CourseLogic.progressFraction(state),
-                                    xpBmp,
-                                    keyBmp,
-                                    heartBmp,
-                                    scale,
-                                    Modifier.padding(horizontal = d(16f), vertical = d(12f)),
-                                )
                                 StepExplainBody(
                                     state, scale, onChange,
+                                    showAskChips = explainChipsShown,
                                     showAskInput = explainAskShown,
                                     onSendAsk = { sendExplainAsk() },
                                     onCloseAsk = {
@@ -763,14 +774,14 @@ private fun CourseTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit, onSt
         Row(
             Modifier
                 .clip(RoundedCornerShape(999.dp))
-                .background(if (scrolledUnder) Color(0xFFF1F2F5) else Color.White.copy(alpha = 0.22f))
+                .background(if (scrolledUnder) Color(0xFFF1F2F5) else Color.White)
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onStepClick)
                 .padding(horizontal = d(12f), vertical = d(8f)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(d(6f)),
         ) {
-            val stepTint = if (scrolledUnder) Ink else Color.White
-            Canvas(Modifier.size(d(16f))) { drawPhosphor(PhosphorIcon.List, stepTint) }
+            val stepTint = Ink
+            Box(Modifier.size(d(16f))) { CourseFilledIcon(CourseFramePaths.ROUTE, stepTint) }
             Text("步骤 " + stepIndex, color = stepTint, fontSize = (14f * scale).sp, fontWeight = FontWeight.SemiBold)
             Canvas(Modifier.size(d(14f))) { drawPhosphor(PhosphorIcon.CaretDown, stepTint) }
         }
@@ -831,17 +842,17 @@ private fun CourseStatsCapsule(
         Box(Modifier.weight(1f).height(d(6f)).clip(RoundedCornerShape(d(3f))).background(Color(0xFFE4E8F5))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(frac).clip(RoundedCornerShape(d(3f))).background(Color(0xFF6C5CE7)))
         }
+        if (xpBmp != null) Image(xpBmp, null, Modifier.size(d(18f)))
         Text(
             CourseLogic.xpLabel(xp),
             color = if (xp > 0) Color(0xFF059669) else Muted,
             fontSize = (13f * scale).sp,
             fontWeight = FontWeight.SemiBold,
         )
-        if (xpBmp != null) Image(xpBmp, null, Modifier.size(d(18f)))
     }
 }
 @Composable
-private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (CourseLogic.State) -> Unit, showAskInput: Boolean = false, onSendAsk: () -> Unit = {}, onCloseAsk: () -> Unit = {}) {
+private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (CourseLogic.State) -> Unit, showAskChips: Boolean = false, showAskInput: Boolean = false, onSendAsk: () -> Unit = {}, onCloseAsk: () -> Unit = {}) {
     val d = { px: Float -> designDp(px, scale) }
     val blocks = state.blocksByStep[state.stepIndex].orEmpty()
     Column(Modifier.fillMaxWidth().padding(horizontal = d(16f)), verticalArrangement = Arrangement.spacedBy(d(12f))) {
@@ -887,11 +898,13 @@ private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (C
             val closing = CourseLogic.stageClosingFor(state)
             if (closing.isNotBlank()) Text(closing, color = Ink, fontSize = (15f * scale).sp, lineHeight = (24f * scale).sp)
         }
-        Spacer(Modifier.height(d(8f)))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-            ConversationChip("讲得简单一点", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = false)) }
-            ConversationChip("提个问题", scale) { onChange(CourseLogic.openAskInput(state)) }
-            ConversationChip("更多细节", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = true)) }
+        if (showAskChips) {
+            Spacer(Modifier.height(d(8f)))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+                ConversationChip("讲得简单一点", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = false)) }
+                ConversationChip("提个问题", scale) { onChange(CourseLogic.openAskInput(state)) }
+                ConversationChip("更多细节", scale) { onChange(CourseLogic.applyStepFollowup(state, moreDetails = true)) }
+            }
         }
         if (showAskInput) {
             val askFocus = remember { FocusRequester() }
@@ -957,21 +970,33 @@ private fun KnowledgePointBlock(block: CourseLogicExt.ExplainBlock, scale: Float
 @Composable
 private fun CaseBlock(block: CourseLogicExt.ExplainBlock, scale: Float, accent: Color) {
     val d = { px: Float -> designDp(px, scale) }
+    val caseBlue = Color(0xFF2563EB)
+    val caseBg = Color(0xFFEFF6FF)
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(d(14f)))
-            .background(Color(0xFFF5F7FB))
-            .padding(d(14f)),
+            .clip(RoundedCornerShape(d(22f)))
+            .background(caseBg)
+            .padding(d(18f)),
         verticalArrangement = Arrangement.spacedBy(d(8f)),
     ) {
-        Text(if (block.title.isNotBlank()) block.title else "案例", color = accent, fontSize = (13f * scale).sp, fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(10f))) {
+            Box(
+                Modifier.size(d(30f)).clip(CircleShape).background(caseBlue),
+                contentAlignment = Alignment.Center,
+            ) {
+                CourseStrokeIcon(CourseFramePaths.DOC, Color.White, 18f, 14f, scale)
+            }
+            Text(if (block.title.isNotBlank()) block.title else "案例", color = caseBlue, fontSize = (15f * scale).sp, fontWeight = FontWeight.Bold)
+        }
         if (block.text.isNotBlank()) {
-            Text(block.text, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
+            Text(block.text, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp, modifier = Modifier.padding(start = d(40f)))
         }
         block.items.forEach { item ->
-            Text(item.title, color = Ink, fontSize = (14f * scale).sp, fontWeight = FontWeight.SemiBold)
-            if (item.body.isNotBlank()) Text(item.body, color = Muted, fontSize = (13f * scale).sp, lineHeight = (20f * scale).sp)
+            Column(Modifier.padding(start = d(40f))) {
+                Text(item.title, color = Ink, fontSize = (14f * scale).sp, fontWeight = FontWeight.SemiBold)
+                if (item.body.isNotBlank()) Text(item.body, color = Muted, fontSize = (13f * scale).sp, lineHeight = (20f * scale).sp)
+            }
         }
     }
 }
@@ -979,23 +1004,53 @@ private fun CaseBlock(block: CourseLogicExt.ExplainBlock, scale: Float, accent: 
 @Composable
 private fun ProcessBlock(block: CourseLogicExt.ExplainBlock, scale: Float, accent: Color) {
     val d = { px: Float -> designDp(px, scale) }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(d(10f))) {
+    val processPurple = Color(0xFF7C3AED)
+    val processBg = Color(0xFFF5F3FF)
+    val processLine = Color(0xFFDDD6FE)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(d(22f)))
+            .background(processBg)
+            .padding(d(18f)),
+        verticalArrangement = Arrangement.spacedBy(d(10f)),
+    ) {
         if (block.title.isNotBlank()) {
-            Text(block.title, color = Ink, fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(10f))) {
+                Box(
+                    Modifier.size(d(30f)).clip(CircleShape).background(processPurple),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CourseStrokeIcon(CourseFramePaths.STACK, Color.White, 14f, 14f, scale)
+                }
+                Text(block.title, color = processPurple, fontSize = (15f * scale).sp, fontWeight = FontWeight.Bold)
+            }
         }
         if (block.text.isNotBlank()) {
             Text(block.text, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
         }
         block.items.forEachIndexed { idx, item ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(d(10f))) {
-                Box(
-                    Modifier.size(d(24f)).clip(CircleShape).background(accent),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text((idx + 1).toString(), color = Color.White, fontSize = (12f * scale).sp, fontWeight = FontWeight.Bold)
+            val last = idx == block.items.lastIndex
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(d(14f))) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(d(28f))) {
+                    Box(
+                        Modifier.size(d(28f)).clip(CircleShape).background(processPurple),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text((idx + 1).toString(), color = Color.White, fontSize = (12f * scale).sp, fontWeight = FontWeight.Bold)
+                    }
+                    if (!last) {
+                        Box(Modifier.width(d(2f)).height(d(36f)).background(processLine))
+                    }
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(item.title.ifBlank { item.body }, color = Ink, fontSize = (14f * scale).sp, fontWeight = FontWeight.SemiBold)
+                Column(Modifier.weight(1f).padding(bottom = if (last) 0.dp else d(14f))) {
+                    Text(
+                        item.title.ifBlank { item.body },
+                        color = Ink,
+                        fontSize = (14f * scale).sp,
+                        fontWeight = FontWeight.Bold,
+                        textDecoration = TextDecoration.Underline,
+                    )
                     if (item.title.isNotBlank() && item.body.isNotBlank()) {
                         Spacer(Modifier.height(d(2f)))
                         Text(item.body, color = Muted, fontSize = (13f * scale).sp, lineHeight = (20f * scale).sp)
@@ -1416,6 +1471,7 @@ internal object CourseFramePaths {
     const val BUBBLE_SQUARE = "M 48 56 L 208 56 C 216.837 56 224 63.1634 224 72 L 224 160 C 224 168.837 216.837 176 208 176 L 96 176 L 56 208 L 56 72 C 56 63.1634 63.1634 56 72 56 Z"
     const val BUBBLE_DOTS = "M 140 128 C 140 134.627 134.627 140 128 140 C 121.373 140 116 134.627 116 128 C 116 121.373 121.373 116 128 116 C 134.627 116 140 121.373 140 128 Z M 84 116 C 77.3726 116 72 121.373 72 128 C 72 134.627 77.3726 140 84 140 C 90.6274 140 96 134.627 96 128 C 96 121.373 90.6274 116 84 116 Z M 172 116 C 165.373 116 160 121.373 160 128 C 160 134.627 165.373 140 172 140 C 178.627 140 184 134.627 184 128 C 184 121.373 178.627 116 172 116 Z M 232 128 C 232.008 164.523 212.857 198.373 181.547 217.178 C 150.237 235.983 111.358 236.986 79.12 219.82 L 45.07 231.17 C 39.3201 233.088 32.9804 231.591 28.6945 227.305 C 24.4086 223.02 22.9125 216.68 24.83 210.93 L 36.18 176.88 C 15.8586 138.673 21.3199 91.8754 49.893 59.3747 C 78.466 26.874 124.179 15.4633 164.674 30.7234 C 205.169 45.9836 231.982 84.7251 232 128 Z M 216 128 C 215.989 91.0031 192.84 57.9635 158.069 45.3217 C 123.299 32.6799 84.3352 43.1359 60.5654 71.4867 C 36.7956 99.8375 33.2968 140.028 51.81 172.06 C 52.9568 174.045 53.1971 176.426 52.47 178.6 L 40 216 L 77.4 203.53 C 78.2146 203.252 79.0693 203.11 79.93 203.11 C 81.335 203.112 82.7146 203.485 83.93 204.19 C 111.158 219.944 144.725 219.965 171.974 204.246 C 199.222 188.526 216.007 159.457 216 128 Z"
     const val DOC = "M 64 40 L 154 40 L 192 78 L 192 216 C 192 220.418 188.418 224 184 224 L 64 224 C 59.5817 224 56 220.418 56 216 L 56 48 C 56 43.5817 59.5817 40 64 40 Z M 152 40 L 152 80 L 192 80"
+    const val ROUTE = "M 207.06 156.24 C 198.71 156.24 190.60 159.02 184.01 164.13 C 177.40 169.24 172.69 176.39 170.59 184.47 H 56.47 C 46.49 184.47 36.91 180.50 29.85 173.44 C 22.79 166.38 18.82 156.81 18.82 146.82 C 18.82 136.84 22.79 127.26 29.85 120.20 C 36.91 113.14 46.49 109.18 56.47 109.18 H 169.41 C 181.89 109.18 193.86 104.22 202.69 95.39 C 211.51 86.57 216.47 74.60 216.47 62.12 C 216.47 49.64 211.51 37.67 202.69 28.84 C 193.86 20.02 181.89 15.06 169.41 15.06 H 56.47 C 53.97 15.06 51.58 16.05 49.82 17.82 C 48.05 19.58 47.06 21.97 47.06 24.47 C 47.06 26.97 48.05 29.36 49.82 31.13 C 51.58 32.89 53.97 33.88 56.47 33.88 H 169.41 C 176.90 33.88 184.08 36.86 189.38 42.15 C 194.67 47.45 197.65 54.63 197.65 62.12 C 197.65 69.61 194.67 76.79 189.38 82.08 C 184.08 87.38 176.90 90.35 169.41 90.35 H 56.47 C 41.49 90.35 27.13 96.30 16.54 106.89 C 5.95 117.48 0.00 131.85 0.00 146.82 C 0.00 161.80 5.95 176.16 16.54 186.76 C 27.13 197.34 41.49 203.29 56.47 203.29 H 170.59 C 172.35 210.11 175.98 216.30 181.08 221.15 C 186.18 226.01 192.54 229.33 199.44 230.75 C 206.33 232.18 213.49 231.63 220.09 229.19 C 226.70 226.75 232.48 222.51 236.80 216.94 C 241.11 211.38 243.78 204.72 244.49 197.71 C 245.21 190.71 243.95 183.64 240.85 177.32 C 237.75 171.00 232.94 165.67 226.97 161.94 C 221.00 158.22 214.10 156.24 207.06 156.24 Z M 207.06 212.71 C 203.34 212.71 199.70 211.60 196.60 209.53 C 193.51 207.47 191.09 204.53 189.67 201.09 C 188.24 197.65 187.87 193.86 188.60 190.21 C 189.32 186.56 191.12 183.20 193.75 180.57 C 196.38 177.94 199.74 176.15 203.39 175.42 C 207.04 174.69 210.82 175.07 214.26 176.49 C 217.70 177.92 220.64 180.33 222.71 183.42 C 224.78 186.52 225.88 190.16 225.88 193.88 C 225.88 198.87 223.90 203.66 220.37 207.19 C 216.84 210.72 212.05 212.71 207.06 212.71 Z"
     const val LINES = "M 64 64 L 192 64 M 64 128 L 192 128 M 64 192 L 144 192"
     const val COPY_BACK = "M 64 184 L 52 184 C 45.3726 184 40 178.627 40 172 L 40 44 C 40 37.3726 45.3726 32 52 32 L 180 32 C 186.627 32 192 37.3726 192 44 L 192 56"
     const val COPY_FRONT = "M 84 72 L 180 72 C 186.627 72 192 77.3726 192 84 L 192 200 C 192 206.627 186.627 212 180 212 L 84 212 C 77.3726 212 72 206.627 72 200 L 72 84 C 72 77.3726 77.3726 72 84 72 Z"

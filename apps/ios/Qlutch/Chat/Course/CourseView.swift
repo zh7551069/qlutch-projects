@@ -18,8 +18,12 @@ struct CourseFlowView: View {
     @State private var explainTopBarHeight: CGFloat = 0
     @State private var explainBottomBarHeight: CGFloat = 0
     @State private var explainAtBottom = false
+    @State private var explainRawAtBottom = false
     @State private var explainAskDismissed = false
+    @State private var explainUserScrolling = false
+    @State private var explainScrollPosition = ScrollPosition()
     private var explainAskShown: Bool { explainAtBottom && !explainAskDismissed }
+    private var explainChipsShown: Bool { explainAtBottom }
 
     init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "", fromChatEntry: Bool = true, onDeleted: @escaping () -> Void = {}) {
         self.courseTitle = courseTitle
@@ -626,7 +630,7 @@ struct CourseFlowView: View {
 
     /// 讲解页：奖励胶囊随内容滚动；内容滑到固定页头下面时，隐藏奖励胶囊，页头改成 Bridge 帧 07 的白色渐变。
     private var explainShell: some View {
-        // 路径 7「滑到底」：滚动到最大偏移，或内容不超出、底部已经可见，才算滑到底。
+        // 真正滑到底：内容可以滚动，并且滚动位置停在底部。不满一屏保持首屏；离开底部回到首屏。
         let scrolled = explainAtBottom
         return GeometryReader { outer in
             ZStack(alignment: .top) {
@@ -634,9 +638,9 @@ struct CourseFlowView: View {
                     ScrollView {
                         VStack(spacing: 0) {
                             Color.clear.frame(height: explainTopBarHeight)
+                            statsCapsule
+                                .padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
                             VStack(spacing: 0) {
-                                statsCapsule
-                                    .padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
                                 stepExplain
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -647,16 +651,45 @@ struct CourseFlowView: View {
                     .onScrollGeometryChange(for: Bool.self) { geo in
                         let offset = geo.contentOffset.y + geo.contentInsets.top
                         let maxOffset = geo.contentSize.height - geo.containerSize.height + geo.contentInsets.bottom
-                        return maxOffset <= 1 || maxOffset - offset <= 140 * scale
+                        return maxOffset > 1 && maxOffset - offset <= 1
                     } action: { _, atBottom in
-                        explainAtBottom = atBottom
-                        if !atBottom { explainAskDismissed = false }
+                        explainRawAtBottom = atBottom
+                        // 关闭输入框后底栏回来会缩短可视区域，滚动位置可能暂时不再贴底。这不是用户向上滑开，仍算停在底部。
+                        if atBottom {
+                            explainAtBottom = true
+                        } else if explainUserScrolling || !explainAskDismissed {
+                            explainAtBottom = false
+                        }
+                        if !explainAtBottom { explainAskDismissed = false }
+                    }
+                    .onScrollPhaseChange { oldPhase, phase in
+                        let userScrolling = phase == .interacting || phase == .tracking || phase == .decelerating
+                        explainUserScrolling = userScrolling
+                        if phase == .idle && oldPhase != .idle && !explainRawAtBottom {
+                            explainAtBottom = false
+                            explainAskDismissed = false
+                        }
                     }
                     .onAppear { explainAskDismissed = false }
+                    .scrollPosition($explainScrollPosition)
+                    .onChange(of: explainAskDismissed) { _, dismissed in
+                        if dismissed {
+                            DispatchQueue.main.async {
+                                explainScrollPosition.scrollTo(edge: .bottom)
+                            }
+                        }
+                    }
                     if !explainAskShown {
                     bottomBar
                         .background(contentBg)
-                        .background(GeometryReader { g in Color.clear.onAppear { explainBottomBarHeight = g.size.height }.onChange(of: g.size.height) { _, h in explainBottomBarHeight = h } })
+                        .background(GeometryReader { g in Color.clear.onAppear {
+                            explainBottomBarHeight = g.size.height
+                            if explainAskDismissed {
+                                DispatchQueue.main.async {
+                                    explainScrollPosition.scrollTo(edge: .bottom)
+                                }
+                            }
+                        }.onChange(of: g.size.height) { _, h in explainBottomBarHeight = h } })
                 }
                     }
                 if scrolled {
@@ -720,7 +753,7 @@ struct CourseFlowView: View {
             CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
             Spacer()
             HStack(spacing: 6 * scale) {
-                CourseStrokeIcon(paths: [CourseFramePaths.stack], color: Color(red: 91/255, green: 97/255, blue: 133/255), size: 14 * scale, strokeUnits: 14)
+                CourseFilledIcon(path: CourseFramePaths.route, color: Color(red: 15/255, green: 23/255, blue: 42/255)).frame(width: 16 * scale, height: 16 * scale)
                 Text("步骤 \(CourseLogic.displayStep(state))").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                 Image(systemName: "chevron.down").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
             }
@@ -776,6 +809,7 @@ struct CourseFlowView: View {
                 }
             }
             .frame(height: 6 * scale)
+            CourseAssetImage(name: "xp-badge").frame(width: 18 * scale, height: 18 * scale)
             Text(CourseLogic.xpLabel(state.xp))
                 .font(.system(size: 13 * scale, weight: .semibold))
                 .foregroundStyle(state.xp > 0 ? Color(red: 5/255, green: 150/255, blue: 105/255) : muted)
@@ -832,10 +866,13 @@ struct CourseFlowView: View {
                         Text(CourseLogic.stageClosingFor(state)).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
                     }
                 }
-                HStack(spacing: 8 * scale) {
-                    conversationChip("讲得简单一点") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
-                    conversationChip("提个问题") { state = CourseLogic.openAskInput(state) }
-                    conversationChip("更多细节") { state = CourseLogic.applyStepFollowup(state, moreDetails: true) }
+                if explainChipsShown {
+                    HStack(spacing: 8 * scale) {
+                        conversationChip("讲得简单一点") { state = CourseLogic.applyStepFollowup(state, moreDetails: false) }
+                        conversationChip("提个问题") { state = CourseLogic.openAskInput(state) }
+                        conversationChip("更多细节") { state = CourseLogic.applyStepFollowup(state, moreDetails: true) }
+                    }
+                    
                 }
                 if explainAskShown {
                     HStack(spacing: 8 * scale) {
@@ -866,50 +903,83 @@ struct CourseFlowView: View {
         case "knowledge_point":
             knowledgePointText(block)
         case "case":
+            let caseBlue = Color(red: 37/255, green: 99/255, blue: 235/255)
+            let caseBg = Color(red: 239/255, green: 246/255, blue: 255/255)
             VStack(alignment: .leading, spacing: 8 * scale) {
-                Text(block.title.isEmpty ? "案例" : block.title)
-                    .font(.system(size: 13 * scale, weight: .semibold))
-                    .foregroundStyle(themeColor)
+                HStack(spacing: 10 * scale) {
+                    ZStack {
+                        Circle().fill(caseBlue).frame(width: 30 * scale, height: 30 * scale)
+                        CourseStrokeIcon(paths: [CourseFramePaths.doc], color: .white, size: 14 * scale, strokeUnits: 14)
+                    }
+                    Text(block.title.isEmpty ? "案例" : block.title)
+                        .font(.system(size: 15 * scale, weight: .bold))
+                        .foregroundStyle(caseBlue)
+                }
                 if !block.text.isEmpty {
-                    Text(block.text).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                    Text(block.text).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale).padding(.leading, 40 * scale)
                 }
                 ForEach(Array(block.items.enumerated()), id: \.offset) { _, item in
-                    Text(item.title).font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
-                    if !item.body.isEmpty {
-                        Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(muted)
+                    VStack(alignment: .leading, spacing: 2 * scale) {
+                        Text(item.title).font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(ink)
+                        if !item.body.isEmpty {
+                            Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(muted)
+                        }
                     }
+                    .padding(.leading, 40 * scale)
                 }
             }
-            .padding(14 * scale)
+            .padding(18 * scale)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 14 * scale).fill(Color(red: 245/255, green: 247/255, blue: 251/255)))
+            .background(RoundedRectangle(cornerRadius: 22 * scale).fill(caseBg))
         case "process":
+            let processPurple = Color(red: 124/255, green: 58/255, blue: 237/255)
+            let processBg = Color(red: 245/255, green: 243/255, blue: 255/255)
+            let processLine = Color(red: 221/255, green: 214/255, blue: 254/255)
             VStack(alignment: .leading, spacing: 10 * scale) {
                 if !block.title.isEmpty {
-                    Text(block.title).font(.system(size: 15 * scale, weight: .semibold)).foregroundStyle(ink)
+                    HStack(spacing: 10 * scale) {
+                        ZStack {
+                            Circle().fill(processPurple).frame(width: 30 * scale, height: 30 * scale)
+                            CourseStrokeIcon(paths: [CourseFramePaths.stack], color: .white, size: 14 * scale, strokeUnits: 14)
+                        }
+                        Text(block.title).font(.system(size: 15 * scale, weight: .bold)).foregroundStyle(processPurple)
+                    }
                 }
                 if !block.text.isEmpty {
                     Text(block.text).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
                 }
                 ForEach(Array(block.items.enumerated()), id: \.offset) { idx, item in
-                    HStack(alignment: .top, spacing: 10 * scale) {
-                        Text("\(idx + 1)")
-                            .font(.system(size: 12 * scale, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 24 * scale, height: 24 * scale)
-                            .background(Circle().fill(themeColor))
-                        VStack(alignment: .leading, spacing: 2 * scale) {
+                    let last = idx == block.items.count - 1
+                    HStack(alignment: .top, spacing: 14 * scale) {
+                        VStack(spacing: 0) {
+                            Text("\(idx + 1)")
+                                .font(.system(size: 12 * scale, weight: .bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 28 * scale, height: 28 * scale)
+                                .background(Circle().fill(processPurple))
+                            if !last {
+                                Rectangle().fill(processLine).frame(width: 2 * scale, height: 36 * scale)
+                            }
+                        }
+                        .frame(width: 28 * scale)
+                        VStack(alignment: .leading, spacing: 4 * scale) {
                             Text(item.title.isEmpty ? item.body : item.title)
-                                .font(.system(size: 14 * scale, weight: .semibold))
+                                .font(.system(size: 14 * scale, weight: .bold))
+                                .underline()
                                 .foregroundStyle(ink)
                             if !item.title.isEmpty && !item.body.isEmpty {
                                 Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(muted)
                             }
                         }
+                        .padding(.bottom, last ? 0 : 14 * scale)
+                        Spacer(minLength: 0)
                     }
                 }
             }
-        default:
+            .padding(18 * scale)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 22 * scale).fill(processBg))
+                default:
             if !block.text.isEmpty {
                 Text(block.text).font(.system(size: 15 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
             } else if !block.title.isEmpty {
@@ -1231,6 +1301,7 @@ enum CourseFramePaths {
     static let bubbleSquare = "M 48 56 L 208 56 C 216.837 56 224 63.1634 224 72 L 224 160 C 224 168.837 216.837 176 208 176 L 96 176 L 56 208 L 56 72 C 56 63.1634 63.1634 56 72 56 Z"
     static let bubbleDots = "M 140 128 C 140 134.627 134.627 140 128 140 C 121.373 140 116 134.627 116 128 C 116 121.373 121.373 116 128 116 C 134.627 116 140 121.373 140 128 Z M 84 116 C 77.3726 116 72 121.373 72 128 C 72 134.627 77.3726 140 84 140 C 90.6274 140 96 134.627 96 128 C 96 121.373 90.6274 116 84 116 Z M 172 116 C 165.373 116 160 121.373 160 128 C 160 134.627 165.373 140 172 140 C 178.627 140 184 134.627 184 128 C 184 121.373 178.627 116 172 116 Z M 232 128 C 232.008 164.523 212.857 198.373 181.547 217.178 C 150.237 235.983 111.358 236.986 79.12 219.82 L 45.07 231.17 C 39.3201 233.088 32.9804 231.591 28.6945 227.305 C 24.4086 223.02 22.9125 216.68 24.83 210.93 L 36.18 176.88 C 15.8586 138.673 21.3199 91.8754 49.893 59.3747 C 78.466 26.874 124.179 15.4633 164.674 30.7234 C 205.169 45.9836 231.982 84.7251 232 128 Z M 216 128 C 215.989 91.0031 192.84 57.9635 158.069 45.3217 C 123.299 32.6799 84.3352 43.1359 60.5654 71.4867 C 36.7956 99.8375 33.2968 140.028 51.81 172.06 C 52.9568 174.045 53.1971 176.426 52.47 178.6 L 40 216 L 77.4 203.53 C 78.2146 203.252 79.0693 203.11 79.93 203.11 C 81.335 203.112 82.7146 203.485 83.93 204.19 C 111.158 219.944 144.725 219.965 171.974 204.246 C 199.222 188.526 216.007 159.457 216 128 Z"
     static let doc = "M 64 40 L 154 40 L 192 78 L 192 216 C 192 220.418 188.418 224 184 224 L 64 224 C 59.5817 224 56 220.418 56 216 L 56 48 C 56 43.5817 59.5817 40 64 40 Z M 152 40 L 152 80 L 192 80"
+    static let route = "M 207.06 156.24 C 198.71 156.24 190.60 159.02 184.01 164.13 C 177.40 169.24 172.69 176.39 170.59 184.47 H 56.47 C 46.49 184.47 36.91 180.50 29.85 173.44 C 22.79 166.38 18.82 156.81 18.82 146.82 C 18.82 136.84 22.79 127.26 29.85 120.20 C 36.91 113.14 46.49 109.18 56.47 109.18 H 169.41 C 181.89 109.18 193.86 104.22 202.69 95.39 C 211.51 86.57 216.47 74.60 216.47 62.12 C 216.47 49.64 211.51 37.67 202.69 28.84 C 193.86 20.02 181.89 15.06 169.41 15.06 H 56.47 C 53.97 15.06 51.58 16.05 49.82 17.82 C 48.05 19.58 47.06 21.97 47.06 24.47 C 47.06 26.97 48.05 29.36 49.82 31.13 C 51.58 32.89 53.97 33.88 56.47 33.88 H 169.41 C 176.90 33.88 184.08 36.86 189.38 42.15 C 194.67 47.45 197.65 54.63 197.65 62.12 C 197.65 69.61 194.67 76.79 189.38 82.08 C 184.08 87.38 176.90 90.35 169.41 90.35 H 56.47 C 41.49 90.35 27.13 96.30 16.54 106.89 C 5.95 117.48 0.00 131.85 0.00 146.82 C 0.00 161.80 5.95 176.16 16.54 186.76 C 27.13 197.34 41.49 203.29 56.47 203.29 H 170.59 C 172.35 210.11 175.98 216.30 181.08 221.15 C 186.18 226.01 192.54 229.33 199.44 230.75 C 206.33 232.18 213.49 231.63 220.09 229.19 C 226.70 226.75 232.48 222.51 236.80 216.94 C 241.11 211.38 243.78 204.72 244.49 197.71 C 245.21 190.71 243.95 183.64 240.85 177.32 C 237.75 171.00 232.94 165.67 226.97 161.94 C 221.00 158.22 214.10 156.24 207.06 156.24 Z M 207.06 212.71 C 203.34 212.71 199.70 211.60 196.60 209.53 C 193.51 207.47 191.09 204.53 189.67 201.09 C 188.24 197.65 187.87 193.86 188.60 190.21 C 189.32 186.56 191.12 183.20 193.75 180.57 C 196.38 177.94 199.74 176.15 203.39 175.42 C 207.04 174.69 210.82 175.07 214.26 176.49 C 217.70 177.92 220.64 180.33 222.71 183.42 C 224.78 186.52 225.88 190.16 225.88 193.88 C 225.88 198.87 223.90 203.66 220.37 207.19 C 216.84 210.72 212.05 212.71 207.06 212.71 Z"
     static let lines = "M 64 64 L 192 64 M 64 128 L 192 128 M 64 192 L 144 192"
     static let copyBack = "M 64 184 L 52 184 C 45.3726 184 40 178.627 40 172 L 40 44 C 40 37.3726 45.3726 32 52 32 L 180 32 C 186.627 32 192 37.3726 192 44 L 192 56"
     static let copyFront = "M 84 72 L 180 72 C 186.627 72 192 77.3726 192 84 L 192 200 C 192 206.627 186.627 212 180 212 L 84 212 C 77.3726 212 72 206.627 72 200 L 72 84 C 72 77.3726 77.3726 72 84 72 Z"
