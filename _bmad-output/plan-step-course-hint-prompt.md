@@ -8,9 +8,9 @@ baseline_revision: '5f45ad0546766e7ef05ab298ff2d1ad0d02a355b'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -295,6 +295,15 @@ risk 为 medium：提示词写偏时，新生成或重新生成仍可能把 hint
 ## Plan Change Log
 
 ## Review Triage Log
+
+- 2026-12-25 14:13 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `78a99da82d6e5d375e008613e869922e0b32ad34`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `3b2a0efe9e7e27f393baede7ea73705157d0242b` 的父提交是 origin/main `5f45ad0546766e7ef05ab298ff2d1ad0d02a355b`，只含计划文件，md5 `525591d6fe9dce6e07a0046c3515047c`。代码提交的父提交是计划提交，只含 `services/airuntime/prompt_defaults.go` 和 `services/airuntime/prompt_s03_replace_test.go`。路线 `full`。
+- 改动：`DefaultS03Prompt` 写明 hint 是对象，字段为 mode、remove_option_id、answer_first_letter、text，mode 放在 hint 里面，不要写在题目上。输出示例的 questions 含 hint 对象。输出前自检补了 hint 是对象、mode 在 hint 内。
+- 未改：`stepCourseHint`、解析判定、失败日志、客户端。服务端没有改成接受字符串 hint。
+- 核对：`go test ./...`（airuntime）、`go test ./internal/knowledge/`、`go build ./...` 通过。
+- 必改：无。
+- 建议：无。
 
 ## Design Notes
 
