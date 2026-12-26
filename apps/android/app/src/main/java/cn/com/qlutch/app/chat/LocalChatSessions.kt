@@ -97,6 +97,7 @@ object LocalChatSessions {
         snapshotJson: String,
         title: String = "",
         packId: String = "",
+        touchActivity: Boolean = true,
         now: Long = System.currentTimeMillis(),
     ) {
         if (userId.isBlank() || sessionId.isBlank()) return
@@ -109,7 +110,7 @@ object LocalChatSessions {
                     else -> it.title
                 },
                 packId = packId.ifBlank { it.packId },
-                lastActivityAt = now,
+                lastActivityAt = if (touchActivity) now else it.lastActivityAt,
             )
         })
     }

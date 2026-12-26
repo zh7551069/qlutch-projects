@@ -241,6 +241,7 @@ internal fun AiChatScreen(
     var chatSessionId by remember { mutableStateOf(initialSessionId) }
     var importSessionKey by remember { mutableStateOf("") }
     var restoredFromSession by remember { mutableStateOf(false) }
+    var suppressSessionPersist by remember { mutableStateOf(initialSessionId.isNotBlank()) }
     LaunchedEffect(initialSessionId) {
         if (initialSessionId.isBlank() || restoredFromSession) return@LaunchedEffect
         val stored = LocalChatSessions.get(context, sessionUserId, initialSessionId) ?: return@LaunchedEffect
@@ -270,6 +271,10 @@ internal fun AiChatScreen(
     LaunchedEffect(state, chatSessionId, restoredFromSession) {
         if (chatSessionId.isBlank()) return@LaunchedEffect
         if (initialSessionId.isNotBlank() && !restoredFromSession) return@LaunchedEffect
+        if (suppressSessionPersist) {
+            suppressSessionPersist = false
+            return@LaunchedEffect
+        }
         LocalChatSessions.saveSnapshot(
             context = context,
             userId = sessionUserId,
@@ -277,6 +282,7 @@ internal fun AiChatScreen(
             snapshotJson = LocalChatSessions.encodeState(state),
             title = state.title.ifBlank { state.packName },
             packId = state.packId,
+            touchActivity = true,
         )
     }
     // 照片导入后还没有知识包时，点「开始课程」先建包并上传材料。准备期间「开始课程」和三张模式卡片都不可点。

@@ -97,6 +97,7 @@ enum LocalChatSessions {
         snapshotJson: String,
         title: String = "",
         packId: String = "",
+        touchActivity: Bool = true,
         now: TimeInterval = Date().timeIntervalSince1970
     ) {
         guard !userId.isEmpty, !sessionId.isEmpty else { return }
@@ -105,7 +106,7 @@ enum LocalChatSessions {
         rows[idx].snapshotJson = snapshotJson
         if !title.isEmpty && title != "对话" { rows[idx].title = title }
         if !packId.isEmpty { rows[idx].packId = packId }
-        rows[idx].lastActivityAt = now
+        if touchActivity { rows[idx].lastActivityAt = now }
         save(userId: userId, rows: rows)
     }
 

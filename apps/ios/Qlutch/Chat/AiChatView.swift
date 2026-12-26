@@ -39,6 +39,7 @@ struct AiChatView: View {
     @State private var chatSessionId = ""
     @State private var importSessionKey = ""
     @State private var restoredFromSession = false
+    @State private var suppressSessionPersist = false
     @State private var sessionUserId = ""
     /// 已 PUT 成功的照片：本地 URL 字符串 → material_id。部分成功时 firstMaterialId 保持为空，重试只补没记录的照片。
     @State private var uploadedPhotos: [String: String] = [:]
@@ -199,6 +200,7 @@ struct AiChatView: View {
                     recognizing = false
                 }
                 restoredFromSession = true
+                suppressSessionPersist = true
             } else if initialSessionId.isEmpty {
                 await recognizeOnEnter()
             }
@@ -782,6 +784,10 @@ struct AiChatView: View {
     private func persistSnapshot() {
         guard !chatSessionId.isEmpty else { return }
         if !initialSessionId.isEmpty && !restoredFromSession { return }
+        if suppressSessionPersist {
+            suppressSessionPersist = false
+            return
+        }
         let uid = sessionUserId.isEmpty ? AuthSession.shared.storageKey() : sessionUserId
         let title = state.packName.isEmpty ? state.title : state.packName
         LocalChatSessions.saveSnapshot(
@@ -789,7 +795,8 @@ struct AiChatView: View {
             sessionId: chatSessionId,
             snapshotJson: LocalChatSessions.encodeState(state),
             title: title,
-            packId: state.packId
+            packId: state.packId,
+            touchActivity: true
         )
     }
 
