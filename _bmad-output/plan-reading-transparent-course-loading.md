@@ -292,3 +292,6 @@ worktree /Users/zenghui/Documents/code/qlutch-worktrees/reading-transparent-cour
 
 ## Review
 
+- 结论：通过。代码提交 6001daeac3d24fe440c11bb3004469bdaefa8f69，父提交为计划提交 4cf1634dff8491a20d478e8c44e892192ff7fdda。计划提交只含本计划文件。只改 Android 和 iOS，鸿蒙 reading_2s.gif 仍是 md5 681cab961700fa5138eb5485a97baba3。
+- 必改：无。
+- 建议：原 GIF 第 13、37 帧时长是 80ms，一轮 2000ms。新 WebP 的 48 帧都是 40ms，一轮 1920ms。计划写的是「帧间隔保持现在的 40ms」，这次不退回。Android 按文件时长播放，一轮大约快 80ms。iOS 按 0.04 秒取帧，不受这两处 80ms 影响。若要保留原来两处 80ms，另开变更。界面效果以辉真机为准。
