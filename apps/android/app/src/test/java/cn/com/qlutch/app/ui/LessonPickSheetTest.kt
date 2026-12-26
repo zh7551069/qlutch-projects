@@ -174,7 +174,7 @@ class LessonPickSheetTest {
         assertTrue(iosRoot.contains("pendingImport = .note"))
         assertTrue(iosRoot.contains("pendingImport = .video"))
         assertTrue(iosRoot.contains("resume: StudyResumeLogic.resume(HomeV1Cache.shared.peek(accessToken)?.presentation),"))
-        assertTrue(iosRoot.contains("onResume: { item in\n                        // 点「继续学」卡片：收起弹框，打开对应知识包详情。\n                        lessonPickOpen = false\n                        if !item.packId.isEmpty {\n                            autoStartPractice = false\n                            openPointPickOnArrive = false\n                            returnToPackPick = false\n                            openedPack = item.packId\n                        }\n                    }"))
+        assertTrue(iosRoot.contains("onResume: { item in\n                        // 点「继续学」卡片：收起弹框，打开对应知识包详情。\n                        lessonPickOpen = false\n                        if !item.packId.isEmpty {\n                            autoStartPractice = false\n                            openPointPickOnArrive = false\n                            returnToPackPick = false\n                            openedPack = item.packId\n                            NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)\n                        }\n                    }"))
         assertTrue(iosRoot.contains("showDevNotice()"))
         val iosHome = repoFile("apps/ios/Qlutch/Home/HomeV1Screen.swift").readText()
         assertTrue(iosHome.contains("var pendingImport: ImportEntry? = nil"))
