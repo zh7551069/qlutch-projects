@@ -295,101 +295,104 @@ private fun Shell(accessToken: String) {
                 )
             }
         }
-        if (!openedPack.isNullOrEmpty() && accessToken.isNotEmpty()) {
-            PackPage(
-                accessToken = accessToken,
-                packId = openedPack.orEmpty(),
-                onLeave = {
-                    openedPack = null
-                    openPointPickOnArrive = false
-                    autoStartPractice = false
-                    returnToPackPick = false
-                },
-                onGoHome = {
-                    openedPack = null
-                    selected = 0
-                },
-                onAuthExpired = onAuthExpired,
-                autoOpenPointPick = openPointPickOnArrive,
-                onAutoOpenPointPickConsumed = { openPointPickOnArrive = false },
-                autoStartPractice = autoStartPractice,
-                onAutoStartPracticeConsumed = { autoStartPractice = false },
-                onPointPickBack = if (returnToPackPick) {
-                    {
-                        openedPack = null
-                        packPickOpen = true
-                        returnToPackPick = false
-                    }
-                } else {
-                    null
-                },
-            )
-        } else if (selected == 0) {
-            Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                HomeV1Screen(
+        // 深链知识包详情画在前面。linked 显示期间不要再画首页或其他 Tab，否则会盖住详情。
+        if (linked.isNullOrEmpty()) {
+            if (!openedPack.isNullOrEmpty() && accessToken.isNotEmpty()) {
+                PackPage(
                     accessToken = accessToken,
-                    expandResetToken = homeExpandReset,
-                    bottomInset = bottomInset,
-                    onDrawerChange = { homeDrawer = it },
-                    onImportChange = { homeImport = it },
-                    onSchoolChange = { homeSchool = it },
-                    onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },
-                    onOpenStreakCalendar = { streakCalendarOpen = true },
-                    onOpenPack = openPack,
-                    onContinuePractice = { id ->
-                        if (id.isNotEmpty()) {
-                            autoStartPractice = true
-                            openedPack = id
-                        }
+                    packId = openedPack.orEmpty(),
+                    onLeave = {
+                        openedPack = null
+                        openPointPickOnArrive = false
+                        autoStartPractice = false
+                        returnToPackPick = false
                     },
-                    onContinueCourse = { packId, courseId, nodeId ->
-                        if (packId.isNotEmpty() && courseId.isNotEmpty()) {
-                            openedCoursePackId = packId
-                            openedCourseNodeId = nodeId
-                            homeCourseState = CourseLogic.State(courseTitle = "", screen = CourseLogic.Screen.OutlineGenerating)
-                        }
-                    },
-                    onOpenChatSession = { sessionId ->
-                        if (sessionId.isNotEmpty()) {
-                            homeExpandReset += 1
-                            context.startActivity(
-                                cn.com.qlutch.app.chat.AiChatActivity.intent(
-                                    context,
-                                    sessionId = sessionId,
-                                )
-                            )
-                        }
-                    },
-                    onOpenSettings = {
-                        selected = 4
-                        openMeSettingsToken += 1
+                    onGoHome = {
+                        openedPack = null
+                        selected = 0
                     },
                     onAuthExpired = onAuthExpired,
-                    pendingImport = pendingImport,
-                    onPendingImportConsumed = { pendingImport = null },
-                    // 首页圆钮提到壳层、画在底部 Tab 渐变遮罩之上，这里不再重复画页面内悬浮球。
-                    showFab = false,
-                    onRecordingChange = { homeRecording = it },
+                    autoOpenPointPick = openPointPickOnArrive,
+                    onAutoOpenPointPickConsumed = { openPointPickOnArrive = false },
+                    autoStartPractice = autoStartPractice,
+                    onAutoStartPracticeConsumed = { autoStartPractice = false },
+                    onPointPickBack = if (returnToPackPick) {
+                        {
+                            openedPack = null
+                            packPickOpen = true
+                            returnToPackPick = false
+                        }
+                    } else {
+                        null
+                    },
                 )
+            } else if (selected == 0) {
+                Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                    HomeV1Screen(
+                        accessToken = accessToken,
+                        expandResetToken = homeExpandReset,
+                        bottomInset = bottomInset,
+                        onDrawerChange = { homeDrawer = it },
+                        onImportChange = { homeImport = it },
+                        onSchoolChange = { homeSchool = it },
+                        onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },
+                        onOpenStreakCalendar = { streakCalendarOpen = true },
+                        onOpenPack = openPack,
+                        onContinuePractice = { id ->
+                            if (id.isNotEmpty()) {
+                                autoStartPractice = true
+                                openedPack = id
+                            }
+                        },
+                        onContinueCourse = { packId, courseId, nodeId ->
+                            if (packId.isNotEmpty() && courseId.isNotEmpty()) {
+                                openedCoursePackId = packId
+                                openedCourseNodeId = nodeId
+                                homeCourseState = CourseLogic.State(courseTitle = "", screen = CourseLogic.Screen.OutlineGenerating)
+                            }
+                        },
+                        onOpenChatSession = { sessionId ->
+                            if (sessionId.isNotEmpty()) {
+                                homeExpandReset += 1
+                                context.startActivity(
+                                    cn.com.qlutch.app.chat.AiChatActivity.intent(
+                                        context,
+                                        sessionId = sessionId,
+                                    )
+                                )
+                            }
+                        },
+                        onOpenSettings = {
+                            selected = 4
+                            openMeSettingsToken += 1
+                        },
+                        onAuthExpired = onAuthExpired,
+                        pendingImport = pendingImport,
+                        onPendingImportConsumed = { pendingImport = null },
+                        // 首页圆钮提到壳层、画在底部 Tab 渐变遮罩之上，这里不再重复画页面内悬浮球。
+                        showFab = false,
+                        onRecordingChange = { homeRecording = it },
+                    )
+                }
+            } else if (selected == 1) {
+                LiveHomePage(accessToken, bottomInset, onAuthExpired)
+            } else if (selected == 4) {
+                MeHomePage(
+                    accessToken = accessToken,
+                    bottomInset = bottomInset,
+                    versionName = BuildConfig.VERSION_NAME,
+                    versionCode = BuildConfig.VERSION_CODE.toString(),
+                    onDockHidden = { hideDock = it },
+                    onAuthExpired = onAuthExpired,
+                    onLogout = onLogout,
+                    openSettingsToken = openMeSettingsToken,
+                    onBackToHome = { selected = 0 },
+                )
+            } else if (selected == 2) {
+                PackHomePage(bottomInset, accessToken, onLive = { selected = 1 }, onOpenPack = openPack, onAuthExpired = onAuthExpired)
+            } else if (selected == 3) {
+                FriendsPage(bottomInset, accessToken, onLive = { selected = 1 }, onAuthExpired = onAuthExpired)
             }
-        } else if (selected == 1) {
-            LiveHomePage(accessToken, bottomInset, onAuthExpired)
-        } else if (selected == 4) {
-            MeHomePage(
-                accessToken = accessToken,
-                bottomInset = bottomInset,
-                versionName = BuildConfig.VERSION_NAME,
-                versionCode = BuildConfig.VERSION_CODE.toString(),
-                onDockHidden = { hideDock = it },
-                onAuthExpired = onAuthExpired,
-                onLogout = onLogout,
-                openSettingsToken = openMeSettingsToken,
-                onBackToHome = { selected = 0 },
-            )
-        } else if (selected == 2) {
-            PackHomePage(bottomInset, accessToken, onLive = { selected = 1 }, onOpenPack = openPack, onAuthExpired = onAuthExpired)
-        } else if (selected == 3) {
-            FriendsPage(bottomInset, accessToken, onLive = { selected = 1 }, onAuthExpired = onAuthExpired)
         }
         
         if (streakCalendarOpen) {

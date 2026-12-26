@@ -447,6 +447,7 @@ struct AiChatView: View {
                     if AiChatLogic.notesOrStepToast(state.mode) {
                         TopToastCenter.shared.showCapsule(AiChatLogic.toastClosed)
                     } else if state.mode == .stepByStep {
+                        rememberSessionOnStart("course")
                         courseTitle = state.packName.isEmpty ? state.title : state.packName
                         if !state.packId.isEmpty && !state.firstMaterialId.isEmpty {
                             // 已有知识包且材料已全部上传：保持原来的进入方式。
@@ -486,6 +487,7 @@ struct AiChatView: View {
                             }
                         }
                     } else {
+                        rememberSessionOnStart("memory")
                         state = AiChatLogic.onStartMemory(state)
                     }
                 })
@@ -616,29 +618,6 @@ struct AiChatView: View {
             state.mode = mode
             if AiChatLogic.notesOrStepToast(mode) {
                 TopToastCenter.shared.showCapsule(AiChatLogic.toastClosed)
-            }
-            let sessionMode: String? = {
-                switch mode {
-                case .memory: return "memory"
-                case .stepByStep: return "course"
-                case .notes: return nil
-                }
-            }()
-            if let sessionMode {
-                if importSessionKey.isEmpty {
-                    importSessionKey = "import_\(Int(Date().timeIntervalSince1970))_\(photoURLs.count)"
-                }
-                let titleSeed = sessionListTitle()
-                if let created = LocalChatSessions.ensureForImport(
-                    userId: sessionUserId.isEmpty ? AuthSession.shared.storageKey() : sessionUserId,
-                    importKey: importSessionKey,
-                    mode: sessionMode,
-                    title: titleSeed,
-                    packId: state.packId
-                ) {
-                    chatSessionId = created.id
-                    persistSnapshot()
-                }
             }
         } label: {
             HStack(spacing: 14 * scale) {
@@ -782,6 +761,26 @@ struct AiChatView: View {
             .font(.system(size: 15 * scale))
             .foregroundStyle(ink)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+
+    private func rememberSessionOnStart(_ sessionMode: String) {
+        // 从列表恢复的会话若没有 importKey，沿用已有 chatSessionId，不另建。
+        if !chatSessionId.isEmpty && importSessionKey.isEmpty { return }
+        if importSessionKey.isEmpty {
+            importSessionKey = "import_\(Int(Date().timeIntervalSince1970))_\(photoURLs.count)"
+        }
+        let titleSeed = sessionListTitle()
+        if let created = LocalChatSessions.ensureForImport(
+            userId: sessionUserId.isEmpty ? AuthSession.shared.storageKey() : sessionUserId,
+            importKey: importSessionKey,
+            mode: sessionMode,
+            title: titleSeed,
+            packId: state.packId
+        ) {
+            chatSessionId = created.id
+            persistSnapshot()
         }
     }
 
