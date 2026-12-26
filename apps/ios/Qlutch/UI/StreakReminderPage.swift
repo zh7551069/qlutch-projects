@@ -34,9 +34,14 @@ struct StreakReminderPage: View {
                     .padding(.horizontal, 16 * scale)
                 Spacer(minLength: 0)
                 Button(action: onShare) {
-                    Text("分享连胜")
-                        .font(.system(size: 16 * scale, weight: .bold))
-                        .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                    HStack(spacing: 8 * scale) {
+                        Image("streak_share_icon")
+                            .resizable().scaledToFit()
+                            .frame(width: 24 * scale, height: 24 * scale)
+                        Text("分享连胜")
+                            .font(.system(size: 16 * scale, weight: .bold))
+                            .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                    }
                         .frame(maxWidth: .infinity)
                         .frame(height: 52 * scale)
                         .background(Color.white)

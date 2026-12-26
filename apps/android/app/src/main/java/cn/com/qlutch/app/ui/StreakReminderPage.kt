@@ -67,7 +67,19 @@ internal fun StreakReminderPage(
             Spacer(Modifier.height(d(20f)))
             StreakWeekStrip(days = weekDays, practiceDay = practiceDay, scale = scale)
             Spacer(Modifier.weight(1f))
-            ActionButton(type = ActionButtonType.Secondary, label = "分享连胜", onClick = onShare, scale = scale, widthPx = 358f, heightPx = 52f, modifier = Modifier.fillMaxWidth())
+            ActionButton(
+                type = ActionButtonType.Secondary,
+                label = "分享连胜",
+                onClick = onShare,
+                scale = scale,
+                widthPx = 358f,
+                heightPx = 52f,
+                iconSize = 24f,
+                modifier = Modifier.fillMaxWidth(),
+                icon = {
+                    Image(painterResource(R.drawable.streak_share_icon), null, Modifier.size(d(24f)), contentScale = ContentScale.Fit)
+                },
+            )
             Spacer(Modifier.height(d(12f)))
             ActionButton(type = ActionButtonType.Primary, label = "继续", onClick = onContinue, scale = scale, widthPx = 358f, heightPx = 52f, modifier = Modifier.fillMaxWidth())
         }
