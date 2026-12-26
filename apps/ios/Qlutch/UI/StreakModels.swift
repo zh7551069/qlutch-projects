@@ -73,6 +73,7 @@ struct StreakGetResult {
 
 enum StreakRemote {
     static func get(accessToken: String, month: String? = nil, roundId: String? = nil) async -> StreakGetResult? {
+        let token = await AuthSession.shared.validBearer(accessToken)
         var path = "v1/economy/streak"
         var parts: [String] = []
         if let month, !month.isEmpty { parts.append("month=\(month.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? month)") }
@@ -84,7 +85,7 @@ enum StreakRemote {
             request = URLRequest(url: url)
         }
         request.httpMethod = "GET"
-        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
@@ -95,20 +96,22 @@ enum StreakRemote {
     }
 
     static func ackUpgrade(accessToken: String, roundId: String) async {
+        let token = await AuthSession.shared.validBearer(accessToken)
         guard let url = URL(string: ApiConfig.baseURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/v1/economy/streak/ack-upgrade") else { return }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONSerialization.data(withJSONObject: ["round_id": roundId])
         _ = try? await URLSession.shared.data(for: request)
     }
 
     static func repair(accessToken: String, day: String) async -> (Bool, String?) {
+        let token = await AuthSession.shared.validBearer(accessToken)
         guard let url = URL(string: ApiConfig.baseURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/v1/economy/streak/repair") else { return (false, "network") }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONSerialization.data(withJSONObject: ["day": day])
         do {

@@ -343,6 +343,10 @@ private fun Shell(accessToken: String) {
                     },
                     onTapMissedDay = { day ->
                         scope.launch {
+                            if ((streakSnapshot?.repairInventory ?: 0) <= 0) {
+                                cn.com.qlutch.app.ui.TopToastCenter.show("修复道具库存为0，请到商城购买", cn.com.qlutch.app.ui.TopToastKind.Warning)
+                                return@launch
+                            }
                             val (ok, reason) = withContext(Dispatchers.IO) { cn.com.qlutch.app.ui.StreakRemote.repair(accessToken, day) }
                             when {
                                 ok -> {

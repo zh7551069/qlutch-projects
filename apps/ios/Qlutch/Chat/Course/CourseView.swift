@@ -73,6 +73,7 @@ struct CourseFlowView: View {
                     streakCount: snap.streakCount,
                     tier: snap.pendingUpgradeTier.isEmpty ? snap.currentTier : snap.pendingUpgradeTier,
                     weekDays: StreakCalendarLayout.utcWeekDays(days: snap.days, practiceDay: snap.practiceDay),
+                    practiceDay: snap.practiceDay,
                     onContinue: {
                         Task { await StreakRemote.ackUpgrade(accessToken: accessToken, roundId: state.courseId) }
                         streakReminderSnap = nil

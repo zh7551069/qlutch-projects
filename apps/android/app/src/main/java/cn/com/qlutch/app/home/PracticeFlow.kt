@@ -929,7 +929,21 @@ internal fun PracticeFlow(
             PracticePhase.MonsterEgg -> MonsterEggPage(
                 remainingQuestions = eggRemaining,
                 holdingEgg = true,
-                onClose = onLeave,
+                onClose = {
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                        val roundId = session?.session_id.orEmpty()
+                        val got = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            cn.com.qlutch.app.ui.StreakRemote.get(accessToken, roundId = roundId)
+                        }
+                        val snap = got?.snapshot
+                        if (cn.com.qlutch.app.ui.StreakCalendarLayout.shouldShowReminder(snap, roundId)) {
+                            streakReminderSnap = snap
+                            phase = PracticePhase.StreakReminder
+                        } else {
+                            onLeave()
+                        }
+                    }
+                },
                 onContinue = {
                     kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
                         val roundId = session?.session_id.orEmpty()
@@ -955,6 +969,7 @@ internal fun PracticeFlow(
                         streakCount = snap.streakCount,
                         tier = snap.pendingUpgradeTier.ifBlank { snap.currentTier },
                         weekDays = cn.com.qlutch.app.ui.StreakCalendarLayout.utcWeekDays(snap.days, snap.practiceDay),
+                        practiceDay = snap.practiceDay,
                         onContinue = {
                             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
                                 cn.com.qlutch.app.ui.StreakRemote.ackUpgrade(accessToken, session?.session_id.orEmpty())
@@ -974,7 +989,14 @@ internal fun PracticeFlow(
                 accessToken = accessToken,
                 reduceMotion = reduceMotion,
                 icons = icons,
-                onClose = { onLeave() },
+                onClose = {
+                    // Path 18 / AC27: close leaves original way; if this round dropped egg, monster egg first. Close does not decide reminder.
+                    if (sessionEggDropped) {
+                        phase = PracticePhase.MonsterEgg
+                    } else {
+                        onLeave()
+                    }
+                },
                 onContinue = {
                     if (sessionEggDropped) {
                         phase = PracticePhase.MonsterEgg

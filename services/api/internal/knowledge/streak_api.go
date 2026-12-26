@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"time"
 
 )
 
@@ -29,9 +30,23 @@ func (s *Service) GetStreak(ctx context.Context, accessToken string, month, roun
 	if month == "" {
 		month = day[:7]
 	}
-	days, err := monthDaysUTC(month)
+	monthOnly, err := monthDaysUTC(month)
 	if err != nil {
 		return Result{Err: codeErr("INVALID_ARGUMENT")}
+	}
+	days := monthOnly
+	// Prepend leading previous-month pad days (Sunday-start) with actual wallet state.
+	if len(monthOnly) > 0 {
+		first, perr := time.ParseInLocation("2006-01-02", monthOnly[0], time.UTC)
+		if perr == nil {
+			pad := int(first.Weekday())
+			padded := make([]string, 0, len(monthOnly)+pad)
+			for i := pad; i > 0; i-- {
+				padded = append(padded, first.AddDate(0, 0, -i).Format("2006-01-02"))
+			}
+			padded = append(padded, monthOnly...)
+			days = padded
+		}
 	}
 	outDays := make([]map[string]any, 0, len(days))
 	for _, d := range days {

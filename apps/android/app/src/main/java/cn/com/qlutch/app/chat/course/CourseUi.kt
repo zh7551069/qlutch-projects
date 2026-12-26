@@ -119,6 +119,7 @@ internal fun CourseFlow(
             streakCount = snap.streakCount,
             tier = snap.pendingUpgradeTier.ifBlank { snap.currentTier },
             weekDays = cn.com.qlutch.app.ui.StreakCalendarLayout.utcWeekDays(snap.days, snap.practiceDay),
+            practiceDay = snap.practiceDay,
             onContinue = {
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
                     cn.com.qlutch.app.ui.StreakRemote.ackUpgrade(accessToken, state.courseId)

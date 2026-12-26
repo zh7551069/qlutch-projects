@@ -156,3 +156,37 @@ func TestBreakKeepsPreBreakCount(t *testing.T) {
 		t.Fatalf("display count zeroed: %d", displayStreakCount(w))
 	}
 }
+
+
+func TestUpgradeProgressUsesNextThreshold(t *testing.T) {
+	// gold min=10, sapphire min=20 -> progress is questions/20, not (q-10)/10
+	p := upgradeProgress("gold", 12)
+	if p < 0.59 || p > 0.61 {
+		t.Fatalf("progress=%v want ~0.6", p)
+	}
+}
+
+func TestRepairRecountsContiguousSegment(t *testing.T) {
+	w := &economyWallet{RepairInventory: 1, CheckInStreakCount: 3}
+	ensureDailyStreakMap(w)
+	w.DailyStreak["2026-12-17"] = streakDayRecord{Kind: streakKindStreak, Tier: "basic", Questions: 3}
+	w.DailyStreak["2026-12-18"] = streakDayRecord{Kind: streakKindStreak, Tier: "basic", Questions: 3}
+	w.CheckInRewardDay = "2026-12-18"
+	w.CheckInStreakCount = 2
+	settleMissedStreakDays(w, "2026-12-20") // freeze or break 19
+	// Force a broken gap on 19 without freeze
+	w.FreezeInventory = 0
+	w.DailyStreak["2026-12-19"] = streakDayRecord{Kind: streakKindNone}
+	w.StreakBrokenPending = true
+	w.RepairInventory = 1
+	ok, reason := applyStreakRepair(w, "2026-12-19", "2026-12-20")
+	if !ok {
+		t.Fatalf("repair failed: %s", reason)
+	}
+	if w.CheckInStreakCount < 3 {
+		t.Fatalf("recount=%d want >=3", w.CheckInStreakCount)
+	}
+	if w.DailyStreak["2026-12-19"].Kind != streakKindRepair {
+		t.Fatalf("kind=%s", w.DailyStreak["2026-12-19"].Kind)
+	}
+}

@@ -243,6 +243,10 @@ struct RootView: View {
                         },
                         onTapMissedDay: { day in
                             Task {
+                                if (streakSnapshot?.repairInventory ?? 0) <= 0 {
+                                    await MainActor.run { TopToastCenter.shared.showCapsule("修复道具库存为0，请到商城购买") }
+                                    return
+                                }
                                 let (ok, reason) = await StreakRemote.repair(accessToken: accessToken, day: day)
                                 if ok, let refreshed = await StreakRemote.get(accessToken: accessToken) {
                                     let key = StreakLocalCache.userKey(from: accessToken)

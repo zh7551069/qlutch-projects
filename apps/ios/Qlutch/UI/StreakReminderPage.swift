@@ -5,35 +5,63 @@ struct StreakReminderPage: View {
     let streakCount: Int
     let tier: String
     let weekDays: [StreakDayItem]
+    let practiceDay: String
     let onContinue: () -> Void
     var onShare: () -> Void = {}
 
     var body: some View {
         GeometryReader { geo in
-            let scale = min(geo.size.width, 430) / 390
-            VStack(spacing: 16 * scale) {
+            let scale = min(min(geo.size.width, 430) / 390, 430.0 / 390.0)
+            VStack(spacing: 0) {
                 Text("\(streakCount) 天连胜！")
                     .font(.system(size: 34 * scale, weight: .heavy))
                     .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
-                HStack(spacing: 8 * scale) {
-                    Image(StreakTierName.imageName(tier)).resizable().scaledToFit().frame(width: 40 * scale, height: 40 * scale)
-                    Text(StreakTierName.zh(tier)).font(.system(size: 20 * scale, weight: .semibold))
-                }
-                StreakWeekStrip(days: weekDays)
-                Spacer()
-                Image("streak_squirrel").resizable().scaledToFit().frame(width: 180 * scale, height: 180 * scale)
-                Button(action: onContinue) {
-                    Text("继续").frame(maxWidth: .infinity).padding(.vertical, 14 * scale)
-                }
-                .buttonStyle(.borderedProminent)
+                    .padding(.top, 72 * scale)
+                Image(StreakTierName.imageName(tier))
+                    .resizable().scaledToFit()
+                    .frame(width: 56 * scale, height: 56 * scale)
+                    .padding(.top, 16 * scale)
+                Text(StreakTierName.zh(tier))
+                    .font(.system(size: 15 * scale, weight: .bold))
+                    .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+                    .padding(.top, 8 * scale)
+                Image("streak_squirrel")
+                    .resizable().scaledToFit()
+                    .frame(width: 220 * scale, height: 280 * scale)
+                    .padding(.top, 20 * scale)
+                StreakWeekStrip(days: weekDays, practiceDay: practiceDay)
+                    .padding(.top, 20 * scale)
+                    .padding(.horizontal, 16 * scale)
+                Spacer(minLength: 0)
                 Button(action: onShare) {
-                    Text("分享连胜").frame(maxWidth: .infinity).padding(.vertical, 14 * scale)
+                    Text("分享连胜")
+                        .font(.system(size: 16 * scale, weight: .bold))
+                        .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52 * scale)
+                        .background(Color.white)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 26 * scale)
+                                .stroke(Color(red: 228/255, green: 232/255, blue: 245/255), lineWidth: 1.5)
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 26 * scale))
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.plain)
+                .padding(.horizontal, 16 * scale)
+                Button(action: onContinue) {
+                    Text("继续")
+                        .font(.system(size: 16 * scale, weight: .bold))
+                        .foregroundStyle(Color.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52 * scale)
+                        .background(Color(red: 15/255, green: 23/255, blue: 42/255))
+                        .clipShape(RoundedRectangle(cornerRadius: 26 * scale))
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 16 * scale)
+                .padding(.top, 12 * scale)
+                .padding(.bottom, 40 * scale)
             }
-            .padding(.horizontal, 16 * scale)
-            .padding(.top, 72 * scale)
-            .padding(.bottom, 40 * scale)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.white)
         }
@@ -42,9 +70,11 @@ struct StreakReminderPage: View {
 
 struct StreakWeekStrip: View {
     let days: [StreakDayItem]
+    let practiceDay: String
     private let lavender = Color(red: 244/255, green: 232/255, blue: 255/255)
     private let grayCircle = Color(red: 241/255, green: 245/255, blue: 249/255)
     private let grayNum = Color(red: 120/255, green: 130/255, blue: 148/255)
+    private let orangeDot = Color(red: 255/255, green: 138/255, blue: 61/255)
 
     var body: some View {
         let week = Array(days.prefix(7))
@@ -71,14 +101,25 @@ struct StreakWeekStrip: View {
                         ForEach(Array(week.enumerated()), id: \.offset) { _, day in
                             ZStack {
                                 switch day.kind {
-                                case "streak", "repair":
-                                    Image(StreakTierName.imageName(day.tier.isEmpty ? "basic" : day.tier)).resizable().scaledToFit().frame(width: 28, height: 28)
+                                case "streak":
+                                    Image(StreakTierName.imageName(day.tier.isEmpty ? "basic" : day.tier))
+                                        .resizable().scaledToFit().frame(width: 28, height: 28)
+                                case "repair":
+                                    ZStack(alignment: .bottomTrailing) {
+                                        Image(StreakTierName.imageName(day.tier.isEmpty ? "basic" : day.tier))
+                                            .resizable().scaledToFit().frame(width: 28, height: 28)
+                                        Image("streak_repair_hammer")
+                                            .resizable().scaledToFit().frame(width: 16, height: 16)
+                                    }
+                                    .frame(width: 32, height: 32)
                                 case "freeze":
                                     Image("streak_ice").resizable().scaledToFit().frame(width: 28, height: 28)
                                 default:
                                     ZStack {
                                         Circle().fill(grayCircle).frame(width: 36, height: 36)
-                                        Text(dayNumber(day.day)).font(.system(size: 12, weight: .bold)).foregroundStyle(grayNum)
+                                        Text(dayNumber(day.day))
+                                            .font(.system(size: 12, weight: .bold))
+                                            .foregroundStyle(grayNum)
                                     }
                                 }
                             }
@@ -88,9 +129,25 @@ struct StreakWeekStrip: View {
                             Color.clear.frame(maxWidth: .infinity, minHeight: 48, maxHeight: 48)
                         }
                     }
+                    HStack(spacing: 0) {
+                        ForEach(Array(week.enumerated()), id: \.offset) { _, day in
+                            Group {
+                                if day.day == practiceDay {
+                                    Circle().fill(orangeDot).frame(width: 6, height: 6)
+                                } else {
+                                    Color.clear.frame(width: 6, height: 6)
+                                }
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        ForEach(0..<(7 - week.count), id: \.self) { _ in
+                            Color.clear.frame(maxWidth: .infinity)
+                        }
+                    }
+                    .offset(y: 52)
                 }
             }
-            .frame(height: 48)
+            .frame(height: 68)
         }
     }
 

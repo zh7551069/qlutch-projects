@@ -318,30 +318,21 @@ func questionsToNextTier(tier string, questionsToday int) int {
 }
 
 func upgradeProgress(tier string, questionsToday int) float64 {
+	// Progress = today's question count / next-tier threshold (not gap within the tier band).
+	nextMin := 0
 	if tier == "" {
-		min := streakTierMin("basic")
-		if min <= 0 {
-			return 0
-		}
-		p := float64(questionsToday) / float64(min)
-		if p > 1 {
+		nextMin = streakTierMin("basic")
+	} else {
+		next, min := nextStreakTier(tier)
+		if next == "" {
 			return 1
 		}
-		if p < 0 {
-			return 0
-		}
-		return p
+		nextMin = min
 	}
-	next, min := nextStreakTier(tier)
-	if next == "" {
-		return 1
-	}
-	curMin := streakTierMin(tier)
-	span := min - curMin
-	if span <= 0 {
+	if nextMin <= 0 {
 		return 0
 	}
-	p := float64(questionsToday-curMin) / float64(span)
+	p := float64(questionsToday) / float64(nextMin)
 	if p > 1 {
 		return 1
 	}
@@ -349,6 +340,37 @@ func upgradeProgress(tier string, questionsToday int) float64 {
 		return 0
 	}
 	return p
+}
+
+// recountCheckInStreakCount walks the latest contiguous streak/freeze/repair segment
+// ending at lastContinuousStreakDay and sets CheckInStreakCount to that length.
+// Freeze and repair days each count as 1.
+func recountCheckInStreakCount(wallet *economyWallet) {
+	if wallet == nil {
+		return
+	}
+	last := lastContinuousStreakDay(wallet)
+	if last == "" {
+		return
+	}
+	count := 0
+	d := last
+	for {
+		rec, ok := wallet.DailyStreak[d]
+		if !ok || (rec.Kind != streakKindStreak && rec.Kind != streakKindFreeze && rec.Kind != streakKindRepair) {
+			break
+		}
+		count++
+		prev, err := previousPracticeDay(d)
+		if err != nil {
+			break
+		}
+		d = prev
+	}
+	if count > 0 {
+		wallet.CheckInStreakCount = count
+		wallet.CheckInRewardDay = last
+	}
 }
 
 // displayStreakCount is the title number: current streak days, keeping the pre-break
@@ -390,11 +412,8 @@ func applyStreakRepair(wallet *economyWallet, day, today string) (ok bool, reaso
 	tier := rec.Tier
 	q := rec.Questions
 	upsertStreakDay(wallet, day, q, tier, streakKindRepair)
-	// Recount streak from contiguous run if reconnecting.
-	wallet.CheckInStreakCount++
-	if day > wallet.CheckInRewardDay {
-		wallet.CheckInRewardDay = day
-	}
+	// Reconnect: recount title days from the reconnected contiguous segment.
+	recountCheckInStreakCount(wallet)
 	wallet.StreakBrokenPending = false
 	return true, ""
 }

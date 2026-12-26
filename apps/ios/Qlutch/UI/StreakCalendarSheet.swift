@@ -18,11 +18,11 @@ struct StreakCalendarSheet: View {
         PublicSheet(
             onDismiss: onDismiss,
             onClose: onDismiss,
-            title: AnyView(Text("连胜").font(.system(size: 28, weight: .heavy))),
+            title: AnyView(Color.clear.frame(height: 0)),
             footer: AnyView(
-                VStack(spacing: 10) {
-                    Button(action: onGoLearn) { Text(goLabel).frame(maxWidth: .infinity).padding(.vertical, 14) }.buttonStyle(.borderedProminent)
+                VStack(spacing: 12) {
                     Button(action: onShare) { Text("分享连胜").frame(maxWidth: .infinity).padding(.vertical, 14) }.buttonStyle(.bordered)
+                    Button(action: onGoLearn) { Text(goLabel).frame(maxWidth: .infinity).padding(.vertical, 14) }.buttonStyle(.borderedProminent)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -30,19 +30,35 @@ struct StreakCalendarSheet: View {
         ) {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
-                    Text("\(snapshot.streakCount) 天")
-                        .font(.system(size: 34, weight: .heavy))
-                    Spacer()
                     inventory(icon: "streak_ice", count: snapshot.freezeInventory)
+                    Spacer()
                     inventory(icon: "streak_wrench", count: snapshot.repairInventory)
                 }
-                StreakMonthGrid(days: snapshot.days, practiceDay: snapshot.practiceDay, onTapMissedDay: onTapMissedDay)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(snapshot.streakCount) 天")
+                        .font(.system(size: 34, weight: .heavy))
+                    Text("连胜")
+                        .font(.system(size: 28, weight: .heavy))
+                }
                 if snapshot.upgradeCard.visible {
                     StreakUpgradeReminderCard(card: snapshot.upgradeCard)
                 }
+                Text(monthLabel(snapshot.month))
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color(red: 100/255, green: 116/255, blue: 139/255))
+                StreakMonthGrid(days: snapshot.days, practiceDay: snapshot.practiceDay, onTapMissedDay: onTapMissedDay)
             }
             .padding(.bottom, 8)
         }
+    }
+
+
+    private func monthLabel(_ month: String) -> String {
+        guard month.count >= 7 else { return month }
+        let y = String(month.prefix(4))
+        let mRaw = String(month.suffix(2))
+        let m = mRaw.trimmingCharacters(in: CharacterSet(charactersIn: "0"))
+        return y + "年" + (m.isEmpty ? mRaw : m) + "月"
     }
 
     private func inventory(icon: String, count: Int) -> some View {
@@ -59,28 +75,38 @@ struct StreakCalendarSheet: View {
 struct StreakUpgradeReminderCard: View {
     let card: StreakUpgradeCard
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        HStack {
             HStack(spacing: 8) {
                 Image(StreakTierName.imageName(card.currentTier)).resizable().scaledToFit().frame(width: 36, height: 36)
-                Text(StreakTierName.zh(card.currentTier)).font(.system(size: 18, weight: .semibold))
+                Text(StreakTierName.zh(card.currentTier)).font(.system(size: 15, weight: .bold))
                 if !card.isMax && !card.nextTier.isEmpty {
-                    Text("→").foregroundStyle(.secondary)
-                    Image(StreakTierName.imageName(card.nextTier)).resizable().scaledToFit().frame(width: 36, height: 36)
-                    Text(StreakTierName.zh(card.nextTier)).font(.system(size: 18, weight: .semibold))
+                    Text("→").foregroundStyle(Color(red: 148/255, green: 163/255, blue: 184/255))
                 }
             }
+            Spacer()
             if card.isMax {
-                Text("已到最高等级").foregroundStyle(.secondary)
-            } else {
-                Text("还差 \(card.questionsToNext) 题").foregroundStyle(.secondary)
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color(red: 226/255, green: 232/255, blue: 240/255))
-                        Capsule().fill(Color(red: 139/255, green: 92/255, blue: 246/255))
-                            .frame(width: geo.size.width * CGFloat(min(max(card.progress, 0), 1)))
+                Text("已到最高等级").font(.system(size: 14)).foregroundStyle(Color(red: 100/255, green: 116/255, blue: 139/255))
+            } else if !card.nextTier.isEmpty {
+                HStack(spacing: 10) {
+                    ZStack {
+                        Circle()
+                            .stroke(Color(red: 226/255, green: 232/255, blue: 240/255), lineWidth: 6)
+                            .frame(width: 52, height: 52)
+                        Circle()
+                            .trim(from: 0, to: CGFloat(min(max(card.progress, 0), 1)))
+                            .stroke(Color(red: 139/255, green: 92/255, blue: 246/255), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .frame(width: 52, height: 52)
+                        Text("还差 \(card.questionsToNext) 题")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Color(red: 100/255, green: 116/255, blue: 139/255))
+                            .multilineTextAlignment(.center)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Image(StreakTierName.imageName(card.nextTier)).resizable().scaledToFit().frame(width: 28, height: 28)
+                        Text("升到" + StreakTierName.zh(card.nextTier)).font(.system(size: 13, weight: .semibold))
                     }
                 }
-                .frame(height: 10)
             }
         }
         .padding(16)
@@ -145,7 +171,7 @@ struct StreakMonthGrid: View {
 
     @ViewBuilder private func dayCell(key: String?, byDay: [String: StreakDayItem], monthKeys: Set<String>) -> some View {
         let item = key.flatMap { byDay[$0] }
-        let isPad = key.map { !monthKeys.contains($0) } ?? false
+        let isPad = key.map { !monthKeys.contains($0) } ?? false // pad days from API keep real kind via byDay
         ZStack {
             if let item {
                 switch item.kind {
