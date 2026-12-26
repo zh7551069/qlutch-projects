@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -80,7 +82,7 @@ internal fun StreakCalendarSheet(
                     iconSize = 22f,
                     modifier = Modifier.fillMaxWidth(),
                     icon = {
-                        Image(painterResource(R.drawable.streak_share_icon), null, Modifier.width(29.dp).height(22.dp), contentScale = ContentScale.Fit)
+                        Image(painterResource(R.drawable.streak_share_icon), null, Modifier.requiredWidth(29.dp).requiredHeight(22.dp), contentScale = ContentScale.Fit)
                     },
                 )
             }

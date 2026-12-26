@@ -1,5 +1,6 @@
 package cn.com.qlutch.app.ui
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,7 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import cn.com.qlutch.app.R
 
-/** Static streak reminder page. Share entry kept; no share component. No animation. */
+/** Streak reminder page. Share entry kept; no share component. Middle squirrel is the looping jump animation. */
 @Composable
 internal fun StreakReminderPage(
     streakCount: Int,
@@ -58,12 +70,7 @@ internal fun StreakReminderPage(
             Spacer(Modifier.height(d(8f)))
             Text(StreakTier.zh(tier), color = Color(0xFF0F172A), fontSize = (15f * scale).sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(d(20f)))
-            Image(
-                painterResource(R.drawable.streak_squirrel),
-                null,
-                Modifier.width(d(220f)).height(d(280f)),
-                contentScale = ContentScale.Fit,
-            )
+            StreakJumpAnimation(scale)
             Spacer(Modifier.height(d(20f)))
             StreakWeekStrip(days = weekDays, practiceDay = practiceDay, scale = scale)
             Spacer(Modifier.weight(1f))
@@ -182,4 +189,51 @@ internal fun StreakWeekStrip(days: List<StreakDayItem>, practiceDay: String, sca
             }
         }
     }
+}
+
+@Composable
+private fun StreakJumpAnimation(scale: Float) {
+    fun d(px: Float) = designDp(px, scale)
+    val context = LocalContext.current
+    var frames by remember { mutableStateOf<List<androidx.compose.ui.graphics.ImageBitmap>>(emptyList()) }
+    var index by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        frames = withContext(Dispatchers.IO) { loadStreakJumpFrames(context) }
+        index = 0
+    }
+    LaunchedEffect(frames) {
+        if (frames.isEmpty()) return@LaunchedEffect
+        while (true) {
+            delay(40)
+            index = (index + 1) % frames.size
+        }
+    }
+    Box(
+        Modifier.width(d(220f)).height(d(280f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        val frame = frames.getOrNull(index)
+        if (frame != null) {
+            Image(
+                bitmap = frame,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit,
+            )
+        }
+    }
+}
+
+private fun loadStreakJumpFrames(context: android.content.Context): List<androidx.compose.ui.graphics.ImageBitmap> {
+    val options = BitmapFactory.Options().apply {
+        inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
+        inSampleSize = 2
+    }
+    val frames = (1..50).mapNotNull { i ->
+        val name = "streak-jump/frame-%03d.png".format(i)
+        runCatching {
+            context.assets.open(name).use { BitmapFactory.decodeStream(it, null, options) }
+        }.getOrNull()?.asImageBitmap()
+    }
+    return if (frames.size == 50) frames else emptyList()
 }

@@ -1,6 +1,7 @@
+import UIKit
 import SwiftUI
 
-/// Static streak reminder page. Share entry only; no animation.
+/// Streak reminder page. Share entry only. Middle squirrel is the looping jump animation.
 struct StreakReminderPage: View {
     let streakCount: Int
     let tier: String
@@ -25,9 +26,7 @@ struct StreakReminderPage: View {
                     .font(.system(size: 15 * scale, weight: .bold))
                     .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
                     .padding(.top, 8 * scale)
-                Image("streak_squirrel")
-                    .resizable().scaledToFit()
-                    .frame(width: 220 * scale, height: 280 * scale)
+                StreakJumpAnimation(scale: scale)
                     .padding(.top, 20 * scale)
                 StreakWeekStrip(days: weekDays, practiceDay: practiceDay)
                     .padding(.top, 20 * scale)
@@ -159,5 +158,62 @@ struct StreakWeekStrip: View {
     private func dayNumber(_ day: String) -> String {
         let n = String(day.suffix(2)).trimmingCharacters(in: CharacterSet(charactersIn: "0"))
         return n.isEmpty ? String(day.suffix(2)) : n
+    }
+}
+
+private struct StreakJumpAnimation: View {
+    let scale: CGFloat
+    @State private var frames: [UIImage] = []
+    @State private var index = 0
+
+    var body: some View {
+        Group {
+            if frames.indices.contains(index) {
+                Image(uiImage: frames[index])
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                Color.clear
+            }
+        }
+        .frame(width: 220 * scale, height: 280 * scale)
+        .task {
+            let loaded = await Task.detached(priority: .userInitiated) {
+                StreakJumpFrames.load()
+            }.value
+            frames = loaded
+            index = 0
+            guard !loaded.isEmpty else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 40_000_000)
+                if Task.isCancelled { break }
+                index = (index + 1) % loaded.count
+            }
+        }
+    }
+}
+
+private enum StreakJumpFrames {
+    static func load() -> [UIImage] {
+        let frames = (1...50).compactMap { i -> UIImage? in
+            let name = String(format: "frame-%03d", i)
+            let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "StreakJump")
+                ?? Bundle.main.url(forResource: name, withExtension: "png")
+            guard let url else { return nil }
+            return thumbnail(url)
+        }
+        return frames.count == 50 ? frames : []
+    }
+
+    private static func thumbnail(_ url: URL) -> UIImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 840,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return UIImage(cgImage: cg)
     }
 }
