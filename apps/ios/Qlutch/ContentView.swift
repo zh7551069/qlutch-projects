@@ -292,53 +292,6 @@ struct RootView: View {
                 )
             }
             
-            if streakCalendarOpen {
-                Color.clear.onAppear {
-                    Task {
-                        let key = StreakLocalCache.userKey(from: accessToken)
-                        if let cached = StreakLocalCache.load(userKey: key) { await MainActor.run { streakSnapshot = cached } }
-                        if let remote = await StreakRemote.get(accessToken: accessToken) {
-                            StreakLocalCache.save(userKey: key, data: remote.raw)
-                            await MainActor.run { streakSnapshot = remote.snapshot }
-                        } else if streakSnapshot == nil {
-                            await MainActor.run {
-                                TopToastCenter.shared.showCapsule("网络异常，请重试")
-                                streakCalendarOpen = false
-                            }
-                        }
-                    }
-                }
-                if let snap = streakSnapshot {
-                    StreakCalendarSheet(
-                        snapshot: snap,
-                        onDismiss: { streakCalendarOpen = false; streakSnapshot = nil },
-                        onGoLearn: {
-                            streakCalendarOpen = false
-                            streakSnapshot = nil
-                            tab = .home
-                            beginOpen = true
-                        },
-                        onTapMissedDay: { day in
-                            Task {
-                                if (streakSnapshot?.repairInventory ?? 0) <= 0 {
-                                    await MainActor.run { TopToastCenter.shared.showCapsule("修复道具库存为0，请到商城购买") }
-                                    return
-                                }
-                                let (ok, reason) = await StreakRemote.repair(accessToken: accessToken, day: day)
-                                if ok, let refreshed = await StreakRemote.get(accessToken: accessToken) {
-                                    let key = StreakLocalCache.userKey(from: accessToken)
-                                    StreakLocalCache.save(userKey: key, data: refreshed.raw)
-                                    await MainActor.run { streakSnapshot = refreshed.snapshot }
-                                } else if reason == "empty" {
-                                    await MainActor.run { TopToastCenter.shared.showCapsule("修复道具库存为0，请到商城购买") }
-                                } else {
-                                    await MainActor.run { TopToastCenter.shared.showCapsule("网络异常、请重试") }
-                                }
-                            }
-                        }
-                    )
-                }
-            }
             if beginOpen && tab == .home && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil {
                 LearnModeSheet(
                     mode: learnMode,
@@ -467,6 +420,57 @@ struct RootView: View {
             }
             ShareFlowHost()
                 .zIndex(9)
+            // 连胜日历画在底部 Tab 和右下角圆钮之后，弹框盖住这两处；zIndex 高于其它壳层弹层。
+            Group {
+            if streakCalendarOpen {
+                Color.clear.onAppear {
+                    Task {
+                        let key = StreakLocalCache.userKey(from: accessToken)
+                        if let cached = StreakLocalCache.load(userKey: key) { await MainActor.run { streakSnapshot = cached } }
+                        if let remote = await StreakRemote.get(accessToken: accessToken) {
+                            StreakLocalCache.save(userKey: key, data: remote.raw)
+                            await MainActor.run { streakSnapshot = remote.snapshot }
+                        } else if streakSnapshot == nil {
+                            await MainActor.run {
+                                TopToastCenter.shared.showCapsule("网络异常，请重试")
+                                streakCalendarOpen = false
+                            }
+                        }
+                    }
+                }
+                if let snap = streakSnapshot {
+                    StreakCalendarSheet(
+                        snapshot: snap,
+                        onDismiss: { streakCalendarOpen = false; streakSnapshot = nil },
+                        onGoLearn: {
+                            streakCalendarOpen = false
+                            streakSnapshot = nil
+                            tab = .home
+                            beginOpen = true
+                        },
+                        onTapMissedDay: { day in
+                            Task {
+                                if (streakSnapshot?.repairInventory ?? 0) <= 0 {
+                                    await MainActor.run { TopToastCenter.shared.showCapsule("修复道具库存为0，请到商城购买") }
+                                    return
+                                }
+                                let (ok, reason) = await StreakRemote.repair(accessToken: accessToken, day: day)
+                                if ok, let refreshed = await StreakRemote.get(accessToken: accessToken) {
+                                    let key = StreakLocalCache.userKey(from: accessToken)
+                                    StreakLocalCache.save(userKey: key, data: refreshed.raw)
+                                    await MainActor.run { streakSnapshot = refreshed.snapshot }
+                                } else if reason == "empty" {
+                                    await MainActor.run { TopToastCenter.shared.showCapsule("修复道具库存为0，请到商城购买") }
+                                } else {
+                                    await MainActor.run { TopToastCenter.shared.showCapsule("网络异常、请重试") }
+                                }
+                            }
+                        }
+                    )
+                }
+            }
+            }
+            .zIndex(10)
         }
         .onChange(of: tab) { _, next in
             if next != .home {

@@ -133,10 +133,45 @@ internal object AiChatLogic {
         )
     }
 
-    fun primaryLabel(mode: LearningMode): String? = when (mode) {
-        LearningMode.Memory -> "开始记忆"
+    fun primaryLabel(mode: LearningMode): String? = primaryLabel(mode, memoryGenerated = false, courseGenerated = false)
+
+    /** 当前模式已经生成过时，主按钮改为「重新生成」。笔记仍是「生成笔记」。 */
+    fun primaryLabel(mode: LearningMode, memoryGenerated: Boolean, courseGenerated: Boolean): String? = when (mode) {
+        LearningMode.Memory -> if (memoryGenerated) "重新生成" else "开始记忆"
         LearningMode.Notes -> "生成笔记"
-        LearningMode.StepByStep -> "开始课程"
+        LearningMode.StepByStep -> if (courseGenerated) "重新生成" else "开始课程"
+    }
+
+    /** 题卡已经生成完成（地图就绪），或时间线里已有生成行且当前已到地图。生成中不算完成。 */
+    fun memoryGenerated(state: State): Boolean =
+        state.phase == Phase.MapReady ||
+            (state.timeline.any { it.kind == TimelineKind.Generation } && state.phase != Phase.GeneratingCards && state.phase != Phase.Failed)
+
+    fun courseGenerated(state: State, storedCourse: Boolean = false): Boolean =
+        storedCourse || state.timeline.any { it.kind == TimelineKind.CourseCard }
+
+    /** AI 消息（含等待中的 loading 和「生成失败，请重试」）上方显示小松鼠和「Qlutch AI」。用户消息不显示。 */
+    fun showsAiMarker(fromUser: Boolean): Boolean = !fromUser
+
+    private val versionSuffix = Regex("""_V(\d+)$""")
+
+    fun versionBaseName(name: String): String {
+        val trimmed = name.trim().ifBlank { "未命名知识包" }
+        return versionSuffix.replace(trimmed, "").ifBlank { trimmed }
+    }
+
+    /** 同一基础名称已有的最大序号加 1。基础名称去掉末尾「_V数字」后再比较。 */
+    fun nextVersionName(currentName: String, existingNames: Collection<String>): String {
+        val base = versionBaseName(currentName)
+        var max = 0
+        existingNames.forEach { raw ->
+            val name = raw.trim()
+            if (versionBaseName(name) != base) return@forEach
+            val match = versionSuffix.find(name)
+            val n = match?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+            if (n > max) max = n
+        }
+        return base + "_V" + (max + 1)
     }
 
     data class Progress(val cards: Int, val failed: Int, val latest: String, val complete: Boolean)
@@ -452,7 +487,8 @@ internal object AiChatLogic {
 
     fun landingInteractive(state: State): Boolean =
         state.phase == Phase.Landing ||
-            (state.landingPinned && state.phase == Phase.ThinkingFirst)
+            (state.landingPinned && state.phase == Phase.ThinkingFirst) ||
+            (state.landingPinned && (state.phase == Phase.MapReady || state.phase == Phase.GeneratingCards || state.phase == Phase.Failed))
 
     /** Title recognition still running and summary not yet written. */
     fun titleSummaryPending(state: State, recognizing: Boolean): Boolean =

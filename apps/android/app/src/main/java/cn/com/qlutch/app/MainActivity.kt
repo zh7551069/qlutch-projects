@@ -395,56 +395,6 @@ private fun Shell(accessToken: String) {
             }
         }
         
-        if (streakCalendarOpen) {
-            LaunchedEffect(accessToken, streakCalendarOpen) {
-                if (!streakCalendarOpen) return@LaunchedEffect
-                val key = cn.com.qlutch.app.ui.StreakLocalCache.userKeyFromToken(accessToken)
-                val cached = cn.com.qlutch.app.ui.StreakLocalCache.load(context, key)
-                if (cached != null) streakSnapshot = cached
-                val remote = withContext(Dispatchers.IO) { cn.com.qlutch.app.ui.StreakRemote.get(accessToken) }
-                if (remote != null) {
-                    cn.com.qlutch.app.ui.StreakLocalCache.save(context, key, remote.raw)
-                    streakSnapshot = remote.snapshot
-                } else if (cached == null) {
-                    cn.com.qlutch.app.ui.showCapsule("网络异常，请重试")
-                    streakCalendarOpen = false
-                }
-            }
-            streakSnapshot?.let { snap ->
-                cn.com.qlutch.app.ui.StreakCalendarSheet(
-                    snapshot = snap,
-                    onDismiss = { streakCalendarOpen = false; streakSnapshot = null },
-                    onShare = {},
-                    onGoLearn = {
-                        streakCalendarOpen = false
-                        streakSnapshot = null
-                        selected = 0
-                        beginOpen = true
-                    },
-                    onTapMissedDay = { day ->
-                        scope.launch {
-                            if ((streakSnapshot?.repairInventory ?: 0) <= 0) {
-                                cn.com.qlutch.app.ui.TopToastCenter.show("修复道具库存为0，请到商城购买", cn.com.qlutch.app.ui.TopToastKind.Warning)
-                                return@launch
-                            }
-                            val (ok, reason) = withContext(Dispatchers.IO) { cn.com.qlutch.app.ui.StreakRemote.repair(accessToken, day) }
-                            when {
-                                ok -> {
-                                    val refreshed = withContext(Dispatchers.IO) { cn.com.qlutch.app.ui.StreakRemote.get(accessToken) }
-                                    if (refreshed != null) {
-                                        val cacheKey = cn.com.qlutch.app.ui.StreakLocalCache.userKeyFromToken(accessToken)
-                                        cn.com.qlutch.app.ui.StreakLocalCache.save(context, cacheKey, refreshed.raw)
-                                        streakSnapshot = refreshed.snapshot
-                                    }
-                                }
-                                reason == "empty" -> cn.com.qlutch.app.ui.TopToastCenter.show("修复道具库存为0，请到商城购买", cn.com.qlutch.app.ui.TopToastKind.Warning)
-                                else -> cn.com.qlutch.app.ui.TopToastCenter.show("网络异常、请重试", cn.com.qlutch.app.ui.TopToastKind.Warning)
-                            }
-                        }
-                    },
-                )
-            }
-        }
 
 AnimatedVisibility(
             modifier = Modifier.zIndex(3f),
@@ -549,6 +499,59 @@ AnimatedVisibility(
             )
         }
         ShareFlowHost()
+        // 连胜日历画在底部 Tab 和右下角圆钮之后，弹框盖住这两处；zIndex 高于其它壳层弹层。
+        Box(Modifier.zIndex(10f)) {
+            if (streakCalendarOpen) {
+                LaunchedEffect(accessToken, streakCalendarOpen) {
+                    if (!streakCalendarOpen) return@LaunchedEffect
+                    val key = cn.com.qlutch.app.ui.StreakLocalCache.userKeyFromToken(accessToken)
+                    val cached = cn.com.qlutch.app.ui.StreakLocalCache.load(context, key)
+                    if (cached != null) streakSnapshot = cached
+                    val remote = withContext(Dispatchers.IO) { cn.com.qlutch.app.ui.StreakRemote.get(accessToken) }
+                    if (remote != null) {
+                        cn.com.qlutch.app.ui.StreakLocalCache.save(context, key, remote.raw)
+                        streakSnapshot = remote.snapshot
+                    } else if (cached == null) {
+                        cn.com.qlutch.app.ui.showCapsule("网络异常，请重试")
+                        streakCalendarOpen = false
+                    }
+                }
+                streakSnapshot?.let { snap ->
+                    cn.com.qlutch.app.ui.StreakCalendarSheet(
+                        snapshot = snap,
+                        onDismiss = { streakCalendarOpen = false; streakSnapshot = null },
+                        onShare = {},
+                        onGoLearn = {
+                            streakCalendarOpen = false
+                            streakSnapshot = null
+                            selected = 0
+                            beginOpen = true
+                        },
+                        onTapMissedDay = { day ->
+                            scope.launch {
+                                if ((streakSnapshot?.repairInventory ?: 0) <= 0) {
+                                    cn.com.qlutch.app.ui.TopToastCenter.show("修复道具库存为0，请到商城购买", cn.com.qlutch.app.ui.TopToastKind.Warning)
+                                    return@launch
+                                }
+                                val (ok, reason) = withContext(Dispatchers.IO) { cn.com.qlutch.app.ui.StreakRemote.repair(accessToken, day) }
+                                when {
+                                    ok -> {
+                                        val refreshed = withContext(Dispatchers.IO) { cn.com.qlutch.app.ui.StreakRemote.get(accessToken) }
+                                        if (refreshed != null) {
+                                            val cacheKey = cn.com.qlutch.app.ui.StreakLocalCache.userKeyFromToken(accessToken)
+                                            cn.com.qlutch.app.ui.StreakLocalCache.save(context, cacheKey, refreshed.raw)
+                                            streakSnapshot = refreshed.snapshot
+                                        }
+                                    }
+                                    reason == "empty" -> cn.com.qlutch.app.ui.TopToastCenter.show("修复道具库存为0，请到商城购买", cn.com.qlutch.app.ui.TopToastKind.Warning)
+                                    else -> cn.com.qlutch.app.ui.TopToastCenter.show("网络异常、请重试", cn.com.qlutch.app.ui.TopToastKind.Warning)
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 
