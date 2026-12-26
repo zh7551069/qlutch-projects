@@ -162,7 +162,7 @@ private data class AnsweredPracticeRow(
     val answerText: String,
 )
 
-private enum class PracticePhase { Loading, Failed, Question, Result, Solution, MonsterEgg }
+private enum class PracticePhase { Loading, Failed, Question, Result, Solution, MonsterEgg, StreakReminder }
 
 @Composable
 // t599u：开局请求在知识包页完成，成功后把已拿到的 session 传进来，这里不再 POST 开局，直接进答题。
@@ -197,6 +197,7 @@ internal fun PracticeFlow(
     val packTheme = cn.com.qlutch.app.shell.ShellRules.barColor(packThemeHex.ifBlank { "#6C5CE7" })
     var settingsOpen by remember { mutableStateOf(false) }
     var phase by remember { mutableStateOf(PracticePhase.Question) }
+    var streakReminderSnap by remember { mutableStateOf<cn.com.qlutch.app.ui.StreakSnapshot?>(null) }
     var failure by remember { mutableStateOf("") }
     var session by remember { mutableStateOf<PracticeSession?>(opened) }
     val openedIndex = opened.cards.indexOfFirst { it.card_id == opened.current_card_id }.coerceAtLeast(0)
@@ -928,9 +929,57 @@ internal fun PracticeFlow(
             PracticePhase.MonsterEgg -> MonsterEggPage(
                 remainingQuestions = eggRemaining,
                 holdingEgg = true,
-                onClose = onLeave,
-                onContinue = onLeave,
+                onClose = {
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                        val roundId = session?.session_id.orEmpty()
+                        val got = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            cn.com.qlutch.app.ui.StreakRemote.get(accessToken, roundId = roundId)
+                        }
+                        val snap = got?.snapshot
+                        if (cn.com.qlutch.app.ui.StreakCalendarLayout.shouldShowReminder(snap, roundId)) {
+                            streakReminderSnap = snap
+                            phase = PracticePhase.StreakReminder
+                        } else {
+                            onLeave()
+                        }
+                    }
+                },
+                onContinue = {
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                        val roundId = session?.session_id.orEmpty()
+                        val got = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            cn.com.qlutch.app.ui.StreakRemote.get(accessToken, roundId = roundId)
+                        }
+                        val snap = got?.snapshot
+                        if (cn.com.qlutch.app.ui.StreakCalendarLayout.shouldShowReminder(snap, roundId)) {
+                            streakReminderSnap = snap
+                            phase = PracticePhase.StreakReminder
+                        } else {
+                            onLeave()
+                        }
+                    }
+                },
             )
+            PracticePhase.StreakReminder -> {
+                val snap = streakReminderSnap
+                if (snap == null) {
+                    onLeave()
+                } else {
+                    cn.com.qlutch.app.ui.StreakReminderPage(
+                        streakCount = snap.streakCount,
+                        tier = snap.pendingUpgradeTier.ifBlank { snap.currentTier },
+                        weekDays = cn.com.qlutch.app.ui.StreakCalendarLayout.utcWeekDays(snap.days, snap.practiceDay),
+                        practiceDay = snap.practiceDay,
+                        onContinue = {
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                                cn.com.qlutch.app.ui.StreakRemote.ackUpgrade(accessToken, session?.session_id.orEmpty())
+                            }
+                            onLeave()
+                        },
+                        onShare = {},
+                    )
+                }
+            }
             PracticePhase.Result -> ResultPage(
                 result = result,
                 sessionXpEarned = sessionXpEarned,
@@ -940,8 +989,33 @@ internal fun PracticeFlow(
                 accessToken = accessToken,
                 reduceMotion = reduceMotion,
                 icons = icons,
-                onLeave = {
-                    if (sessionEggDropped) phase = PracticePhase.MonsterEgg else onLeave()
+                onClose = {
+                    // Path 18 / AC27: close leaves original way; if this round dropped egg, monster egg first. Close does not decide reminder.
+                    if (sessionEggDropped) {
+                        phase = PracticePhase.MonsterEgg
+                    } else {
+                        onLeave()
+                    }
+                },
+                onContinue = {
+                    if (sessionEggDropped) {
+                        phase = PracticePhase.MonsterEgg
+                    } else {
+                        // Reminder only after Continue, and only when this round upgraded.
+                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                            val roundId = session?.session_id.orEmpty()
+                            val got = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                cn.com.qlutch.app.ui.StreakRemote.get(accessToken, roundId = roundId)
+                            }
+                            val snap = got?.snapshot
+                            if (cn.com.qlutch.app.ui.StreakCalendarLayout.shouldShowReminder(snap, roundId)) {
+                                streakReminderSnap = snap
+                                phase = PracticePhase.StreakReminder
+                            } else {
+                                onLeave()
+                            }
+                        }
+                    }
                 },
                 onPendingMode = { TopToastCenter.show("即将开放", TopToastKind.Warning) },
                 onStartSuccessCelebration = { celebrateIfPassed(result) },
@@ -1725,7 +1799,8 @@ private fun ResultPage(
     accessToken: String,
     reduceMotion: Boolean,
     icons: PracticeIcons,
-    onLeave: () -> Unit,
+    onClose: () -> Unit,
+    onContinue: () -> Unit,
     onPendingMode: () -> Unit,
     onStartSuccessCelebration: () -> Unit,
     onExplain: (AnsweredPracticeRow) -> Unit,
@@ -1741,7 +1816,7 @@ private fun ResultPage(
         val titleInk = Color(0xFF1C1F33)
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Box(Modifier.fillMaxWidth().height(d(48f))) {
-                CircleButton(onLeave, close = true, size = d(36f), modifier = Modifier.align(Alignment.CenterStart).padding(start = d(16f)))
+                CircleButton(onClose, close = true, size = d(36f), modifier = Modifier.align(Alignment.CenterStart).padding(start = d(16f)))
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 Column(
@@ -1820,7 +1895,7 @@ private fun ResultPage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     ActionButton(type = ActionButtonType.Secondary, label = "用这套卡组挑战好友", onClick = onPendingMode, scale = scale, widthPx = 358f, heightPx = 50f, iconSize = 22f, icon = icons.modeChallenge?.let { bmp -> { Image(bmp, contentDescription = null, modifier = Modifier.size(d(22f)), contentScale = ContentScale.Fit) } }, modifier = Modifier.fillMaxWidth())
-                    ActionButton(type = ActionButtonType.Primary, label = PracticeRules.CONTINUE, onClick = onLeave, scale = scale, widthPx = 358f, heightPx = 50f, modifier = Modifier.fillMaxWidth())
+                    ActionButton(type = ActionButtonType.Primary, label = PracticeRules.CONTINUE, onClick = onContinue, scale = scale, widthPx = 358f, heightPx = 50f, modifier = Modifier.fillMaxWidth())
                 }
             }
         }

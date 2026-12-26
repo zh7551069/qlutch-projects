@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.Dp
@@ -90,6 +92,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import dev.qlutch.contract.CatalogPack
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
@@ -155,6 +158,8 @@ private fun Shell(accessToken: String) {
     var selectedPackId by remember { mutableStateOf<String?>(null) }
     var catalogPacks by remember { mutableStateOf<List<CatalogPack>>(emptyList()) }
     var learnMode by remember { mutableStateOf(LearnMode.Memory) }
+    var streakCalendarOpen by remember { mutableStateOf(false) }
+    var streakSnapshot by remember { mutableStateOf<cn.com.qlutch.app.ui.StreakSnapshot?>(null) }
     var openPointPickOnArrive by remember { mutableStateOf(false) }
     var autoStartPractice by remember { mutableStateOf(false) }
     var returnToPackPick by remember { mutableStateOf(false) }
@@ -165,6 +170,7 @@ private fun Shell(accessToken: String) {
     var hideDock by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val onAuthExpired: (String) -> Unit = { message ->
         if (!leaving) {
             leaving = true
@@ -230,7 +236,16 @@ private fun Shell(accessToken: String) {
     ShareFlowCenter.accessToken = accessToken
     Box(Modifier.fillMaxSize().background(colorResource(R.color.page_background))) {
         if (!linked.isNullOrEmpty() && accessToken.isNotEmpty()) {
-            PackPage(accessToken, linked, onLeave = { PackLink.clear() }, onAuthExpired = onAuthExpired)
+            PackPage(
+                accessToken,
+                linked,
+                onLeave = { PackLink.clear() },
+                onGoHome = {
+                    PackLink.clear()
+                    selected = 0
+                },
+                onAuthExpired = onAuthExpired,
+            )
         } else if (!openedPack.isNullOrEmpty() && accessToken.isNotEmpty()) {
             PackPage(
                 accessToken = accessToken,
@@ -240,6 +255,10 @@ private fun Shell(accessToken: String) {
                     openPointPickOnArrive = false
                     autoStartPractice = false
                     returnToPackPick = false
+                },
+                onGoHome = {
+                    openedPack = null
+                    selected = 0
                 },
                 onAuthExpired = onAuthExpired,
                 autoOpenPointPick = openPointPickOnArrive,
@@ -265,6 +284,7 @@ private fun Shell(accessToken: String) {
                     onImportChange = { homeImport = it },
                     onSchoolChange = { homeSchool = it },
                     onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },
+                    onOpenStreakCalendar = { streakCalendarOpen = true },
                     onOpenPack = openPack,
                     onContinuePractice = { id ->
                         if (id.isNotEmpty()) {
@@ -303,7 +323,59 @@ private fun Shell(accessToken: String) {
         } else if (selected == 3) {
             FriendsPage(bottomInset, accessToken, onLive = { selected = 1 }, onAuthExpired = onAuthExpired)
         }
-        AnimatedVisibility(
+        
+        if (streakCalendarOpen) {
+            LaunchedEffect(accessToken, streakCalendarOpen) {
+                if (!streakCalendarOpen) return@LaunchedEffect
+                val key = cn.com.qlutch.app.ui.StreakLocalCache.userKeyFromToken(accessToken)
+                val cached = cn.com.qlutch.app.ui.StreakLocalCache.load(context, key)
+                if (cached != null) streakSnapshot = cached
+                val remote = withContext(Dispatchers.IO) { cn.com.qlutch.app.ui.StreakRemote.get(accessToken) }
+                if (remote != null) {
+                    cn.com.qlutch.app.ui.StreakLocalCache.save(context, key, remote.raw)
+                    streakSnapshot = remote.snapshot
+                } else if (cached == null) {
+                    cn.com.qlutch.app.ui.showCapsule("网络异常，请重试")
+                    streakCalendarOpen = false
+                }
+            }
+            streakSnapshot?.let { snap ->
+                cn.com.qlutch.app.ui.StreakCalendarSheet(
+                    snapshot = snap,
+                    onDismiss = { streakCalendarOpen = false; streakSnapshot = null },
+                    onShare = {},
+                    onGoLearn = {
+                        streakCalendarOpen = false
+                        streakSnapshot = null
+                        selected = 0
+                        beginOpen = true
+                    },
+                    onTapMissedDay = { day ->
+                        scope.launch {
+                            if ((streakSnapshot?.repairInventory ?: 0) <= 0) {
+                                cn.com.qlutch.app.ui.TopToastCenter.show("修复道具库存为0，请到商城购买", cn.com.qlutch.app.ui.TopToastKind.Warning)
+                                return@launch
+                            }
+                            val (ok, reason) = withContext(Dispatchers.IO) { cn.com.qlutch.app.ui.StreakRemote.repair(accessToken, day) }
+                            when {
+                                ok -> {
+                                    val refreshed = withContext(Dispatchers.IO) { cn.com.qlutch.app.ui.StreakRemote.get(accessToken) }
+                                    if (refreshed != null) {
+                                        val cacheKey = cn.com.qlutch.app.ui.StreakLocalCache.userKeyFromToken(accessToken)
+                                        cn.com.qlutch.app.ui.StreakLocalCache.save(context, cacheKey, refreshed.raw)
+                                        streakSnapshot = refreshed.snapshot
+                                    }
+                                }
+                                reason == "empty" -> cn.com.qlutch.app.ui.TopToastCenter.show("修复道具库存为0，请到商城购买", cn.com.qlutch.app.ui.TopToastKind.Warning)
+                                else -> cn.com.qlutch.app.ui.TopToastCenter.show("网络异常、请重试", cn.com.qlutch.app.ui.TopToastKind.Warning)
+                            }
+                        }
+                    },
+                )
+            }
+        }
+
+AnimatedVisibility(
             modifier = Modifier.zIndex(3f),
             visible = beginOpen && selected == 0 && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty(),
             enter = slideInVertically(tween(300)) { it } + fadeIn(tween(300)),

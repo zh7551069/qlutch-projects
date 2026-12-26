@@ -47,6 +47,7 @@ internal object CourseLogic {
     data class QuizChoice(val id: String, val text: String, val correct: Boolean)
 
     data class State(
+        val courseFinished: Boolean = false,
         val courseTitle: String,
         val screen: Screen = Screen.OutlineGenerating,
         val stepIndex: Int = 1,
@@ -586,7 +587,7 @@ internal object CourseLogic {
         val vis = state.content?.steps?.filter { it.index !in state.deletedOriginalIndexes }.orEmpty()
         val idx = vis.indexOfFirst { it.index == state.stepIndex }
         if (idx < 0 || idx >= vis.lastIndex) {
-            return state.copy(screen = Screen.StepExplain) // stay
+            return state.copy(courseFinished = true)
         }
         val nextStep = vis[idx + 1]
         return state.copy(screen = Screen.StepExplain, stepIndex = nextStep.index, questionIndex = 0)
@@ -612,8 +613,8 @@ internal object CourseLogic {
         if (vis.isEmpty()) return state
         val idx = vis.indexOfFirst { it.index == state.stepIndex }
         if (idx < 0 || idx >= vis.lastIndex) {
-            // Last step finished — stay on current page (plan path 10).
-            return state
+            // Last step finished — leave (home / streak reminder). Path 6/7.
+            return state.copy(courseFinished = true)
         }
         val nextStep = vis[idx + 1]
         return state.copy(

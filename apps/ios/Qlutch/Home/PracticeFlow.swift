@@ -509,7 +509,7 @@ private struct AnsweredPracticeRow: Identifiable {
     let answerText: String
 }
 
-private enum PracticePhase { case loading, failed, question, result, solution, monsterEgg }
+private enum PracticePhase { case loading, failed, question, result, solution, monsterEgg, streakReminder }
 
 struct PracticeFlow: View {
     let accessToken: String
@@ -626,6 +626,7 @@ struct PracticeFlow: View {
     @State private var rewardOpen = false
     @State private var rewardSpec: PublicRewardCardSpec? = nil
     @State private var sessionEggDropped = false
+    @State private var streakReminderSnap: StreakSnapshot? = nil
     @State private var eggRemaining = 10
     @State private var progressAnswered = 0
     @State private var pendingAfterReward: (() -> Void)? = nil
@@ -684,7 +685,50 @@ struct PracticeFlow: View {
                 case .failed: failedPage
                 case .question: questionPage(scale: scale)
                 case .result: resultPage(scale: scale)
-                case .monsterEgg: MonsterEggPage(remainingQuestions: eggRemaining, holdingEgg: true, onClose: onLeave, onContinue: onLeave)
+                case .monsterEgg: MonsterEggPage(remainingQuestions: eggRemaining, holdingEgg: true, onClose: {
+                    Task {
+                        let roundId = session?.session_id ?? ""
+                        let got = await StreakRemote.get(accessToken: accessToken, roundId: roundId)
+                        let snap = got?.snapshot
+                        if StreakCalendarLayout.shouldShowReminder(snapshot: snap, roundId: roundId) {
+                            await MainActor.run {
+                                streakReminderSnap = snap
+                                phase = .streakReminder
+                            }
+                        } else {
+                            await MainActor.run { onLeave() }
+                        }
+                    }
+                }, onContinue: {
+                    Task {
+                        let roundId = session?.session_id ?? ""
+                        let got = await StreakRemote.get(accessToken: accessToken, roundId: roundId)
+                        let snap = got?.snapshot
+                        if StreakCalendarLayout.shouldShowReminder(snapshot: snap, roundId: roundId) {
+                            await MainActor.run {
+                                streakReminderSnap = snap
+                                phase = .streakReminder
+                            }
+                        } else {
+                            await MainActor.run { onLeave() }
+                        }
+                    }
+                })
+                case .streakReminder:
+                    if let snap = streakReminderSnap {
+                        StreakReminderPage(
+                            streakCount: snap.streakCount,
+                            tier: snap.pendingUpgradeTier.isEmpty ? snap.currentTier : snap.pendingUpgradeTier,
+                            weekDays: StreakCalendarLayout.utcWeekDays(days: snap.days, practiceDay: snap.practiceDay),
+                            practiceDay: snap.practiceDay,
+                            onContinue: {
+                                Task { await StreakRemote.ackUpgrade(accessToken: accessToken, roundId: session?.session_id ?? "") }
+                                onLeave()
+                            }
+                        )
+                    } else {
+                        Color.clear.onAppear { onLeave() }
+                    }
                 case .solution: solutionPage(scale: scale)
                 }
                 if focusOpen { focusSheet }
@@ -1296,7 +1340,21 @@ struct PracticeFlow: View {
                     if let img = icons.modeChallenge { Image(uiImage: img).resizable().scaledToFit() }
                 }
                 ActionButton(type: .Primary, label: PracticeRules.continueTitle, scale: scale, heightPx: 50, action: {
-                    if sessionEggDropped { phase = .monsterEgg } else { onLeave() }
+                    if sessionEggDropped { phase = .monsterEgg } else {
+                    Task {
+                        let roundId = session?.session_id ?? ""
+                        let got = await StreakRemote.get(accessToken: accessToken, roundId: roundId)
+                        let snap = got?.snapshot
+                        if StreakCalendarLayout.shouldShowReminder(snapshot: snap, roundId: roundId) {
+                            await MainActor.run {
+                                streakReminderSnap = snap
+                                phase = .streakReminder
+                            }
+                        } else {
+                            await MainActor.run { onLeave() }
+                        }
+                    }
+                }
                 })
             }
             .padding(.horizontal, 24 * scale)
@@ -1306,7 +1364,14 @@ struct PracticeFlow: View {
             .background(LinearGradient(colors: [page.opacity(0), page, page], startPoint: .top, endPoint: .bottom))
             VStack {
                 HStack {
-                    Button(action: { if sessionEggDropped { phase = .monsterEgg } else { onLeave() } }) {
+                    Button(action: {
+                        // Path 18 / AC27: close leaves original way; egg first if dropped. Close does not decide reminder.
+                        if sessionEggDropped {
+                            phase = .monsterEgg
+                        } else {
+                            onLeave()
+                        }
+                    }) {
                         Text("×").font(qlutchFont("NotoSansSC-SemiBold", 22 * scale))
                             .frame(width: 36 * scale, height: 36 * scale)
                             .background(.white, in: Circle())

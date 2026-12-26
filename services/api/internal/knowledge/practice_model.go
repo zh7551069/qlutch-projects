@@ -161,6 +161,13 @@ type practiceIdem struct {
 	Key     string
 }
 
+// streakDayRecord is one UTC practice day's streak state in the wallet JSON.
+type streakDayRecord struct {
+	Questions int    `json:"questions"`
+	Tier      string `json:"tier,omitempty"`
+	Kind      string `json:"kind"` // streak | freeze | repair | none
+}
+
 type economyWallet struct {
 	UserID             string    `json:"user_id"`
 	XPTotal            int       `json:"xp_total"`
@@ -186,6 +193,23 @@ type economyWallet struct {
 	QuestionsDay   string `json:"questions_day,omitempty"`
 	QuestionsToday int    `json:"questions_today,omitempty"`
 	StreakTier     string `json:"streak_tier,omitempty"`
+	// DailyStreak maps UTC practice day (YYYY-MM-DD) to that day's streak record.
+	// Only days after this feature ships are recorded; older days stay absent.
+	DailyStreak map[string]streakDayRecord `json:"daily_streak,omitempty"`
+	// FreezeInventory is auto-granted once when a streak first starts, and again when
+	// a broken streak restarts. More freezes come from the shop (out of scope).
+	FreezeInventory int `json:"freeze_inventory,omitempty"`
+	// RepairInventory is shop-only; stays 0 until shop ships.
+	RepairInventory int `json:"repair_inventory,omitempty"`
+	EverStartedStreak bool `json:"ever_started_streak,omitempty"`
+	// StreakBrokenPending is set when a miss with no freeze breaks the streak.
+	// Cleared when the account restarts a streak day. Used to grant the restart freeze.
+	StreakBrokenPending bool `json:"streak_broken_pending,omitempty"`
+	// StreakSettledThrough is the last UTC day settleMissedStreakDays has processed (inclusive).
+	StreakSettledThrough string `json:"streak_settled_through,omitempty"`
+	// PendingUpgradeTier / RoundID: highest tier crossed in the current round, for the reminder page.
+	PendingUpgradeTier    string `json:"pending_upgrade_tier,omitempty"`
+	PendingUpgradeRoundID string `json:"pending_upgrade_round_id,omitempty"`
 	// Catch-of-the-day (今日蛋) quiz drop state. Shop eggs are out of scope.
 	CatchEggState           string `json:"catch_egg_state,omitempty"`
 	CatchEggRarity          string `json:"catch_egg_rarity,omitempty"`

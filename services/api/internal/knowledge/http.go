@@ -60,6 +60,9 @@ func Mount(mux *http.ServeMux, svc *Service) {
 	mux.HandleFunc("GET /v1/knowledge/practice-sessions/{session_id}/result", h.practiceResult)
 	mux.HandleFunc("POST /v1/knowledge/practice-sessions/{session_id}/focus-skips", h.practiceFocusSkip)
 	mux.HandleFunc("GET /v1/economy/wallet", h.economyWallet)
+	mux.HandleFunc("GET /v1/economy/streak", h.economyStreak)
+	mux.HandleFunc("POST /v1/economy/streak/ack-upgrade", h.economyStreakAckUpgrade)
+	mux.HandleFunc("POST /v1/economy/streak/repair", h.economyStreakRepair)
 	mux.HandleFunc("GET /v1/economy/monsters", h.economyMonsters)
 	mux.HandleFunc("POST /v1/economy/egg/hatch", h.economyEggHatch)
 	mux.HandleFunc("POST /v1/economy/reward-day-text-shown", h.confirmRewardDayTextShown)
@@ -394,6 +397,29 @@ func (h *Handler) confirmRewardDayTextShown(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	h.finish(w, r, h.svc.ConfirmRewardDayTextShown(r.Context(), bearerToken(r), raw))
+}
+
+
+func (h *Handler) economyStreak(w http.ResponseWriter, r *http.Request) {
+	month := r.URL.Query().Get("month")
+	roundID := r.URL.Query().Get("round_id")
+	h.finish(w, r, h.svc.GetStreak(r.Context(), bearerToken(r), month, roundID))
+}
+
+func (h *Handler) economyStreakAckUpgrade(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		return
+	}
+	h.finish(w, r, h.svc.AckStreakUpgrade(r.Context(), bearerToken(r), raw))
+}
+
+func (h *Handler) economyStreakRepair(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		return
+	}
+	h.finish(w, r, h.svc.UseStreakRepair(r.Context(), bearerToken(r), raw))
 }
 
 func (h *Handler) economyWallet(w http.ResponseWriter, r *http.Request) {

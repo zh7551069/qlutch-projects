@@ -97,7 +97,40 @@ internal fun CourseFlow(
     nodeId: String = "",
     fromChatEntry: Boolean = true,
     onDeleted: () -> Unit = onClose,
+    onFinishedGoHome: () -> Unit = onClose,
 ) {
+    var streakReminder by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<cn.com.qlutch.app.ui.StreakSnapshot?>(null) }
+    androidx.compose.runtime.LaunchedEffect(state.courseFinished) {
+        // courseFinished is set only after the last-screen Continue / 我明白了 tap.
+        if (!state.courseFinished) return@LaunchedEffect
+        val roundId = state.courseId
+        val got = withContext(kotlinx.coroutines.Dispatchers.IO) {
+            cn.com.qlutch.app.ui.StreakRemote.get(accessToken, roundId = roundId)
+        }
+        val snap = got?.snapshot
+        if (cn.com.qlutch.app.ui.StreakCalendarLayout.shouldShowReminder(snap, roundId)) {
+            streakReminder = snap
+        } else {
+            onFinishedGoHome()
+        }
+    }
+    streakReminder?.let { snap ->
+        cn.com.qlutch.app.ui.StreakReminderPage(
+            streakCount = snap.streakCount,
+            tier = snap.pendingUpgradeTier.ifBlank { snap.currentTier },
+            weekDays = cn.com.qlutch.app.ui.StreakCalendarLayout.utcWeekDays(snap.days, snap.practiceDay),
+            practiceDay = snap.practiceDay,
+            onContinue = {
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    cn.com.qlutch.app.ui.StreakRemote.ackUpgrade(accessToken, state.courseId)
+                }
+                onFinishedGoHome()
+            },
+            onShare = {},
+        )
+        return
+    }
+
     LaunchedEffect(state.screen, packId, nodeId, accessToken) {
         when (state.screen) {
             CourseLogic.Screen.OutlineGenerating -> {

@@ -10,6 +10,8 @@ struct CourseFlowView: View {
     var onClose: () -> Void
     var fromChatEntry: Bool = true
     var onDeleted: () -> Void = {}
+    var onFinishedGoHome: (() -> Void)? = nil
+    @State private var streakReminderSnap: StreakSnapshot? = nil
     // 课程进度由聊天页持有，关闭课程不丢进度。
     @Binding var state: CourseState
     @FocusState private var askFocused: Bool
@@ -26,7 +28,7 @@ struct CourseFlowView: View {
     @State private var explainScrollPosition = ScrollPosition()
     private var explainChipsShown: Bool { explainAtBottom }
 
-    init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "", fromChatEntry: Bool = true, onDeleted: @escaping () -> Void = {}) {
+    init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "", fromChatEntry: Bool = true, onDeleted: @escaping () -> Void = {}, onFinishedGoHome: (() -> Void)? = nil) {
         self.courseTitle = courseTitle
         self.scale = scale
         self._state = state
@@ -36,6 +38,7 @@ struct CourseFlowView: View {
         self.nodeId = nodeId
         self.fromChatEntry = fromChatEntry
         self.onDeleted = onDeleted
+        self.onFinishedGoHome = onFinishedGoHome
     }
 
     private let theme = Color(red: 108/255, green: 92/255, blue: 231/255)
@@ -63,6 +66,40 @@ struct CourseFlowView: View {
     }
 
     var body: some View {
+        ZStack {
+            courseMainBody
+            if let snap = streakReminderSnap {
+                StreakReminderPage(
+                    streakCount: snap.streakCount,
+                    tier: snap.pendingUpgradeTier.isEmpty ? snap.currentTier : snap.pendingUpgradeTier,
+                    weekDays: StreakCalendarLayout.utcWeekDays(days: snap.days, practiceDay: snap.practiceDay),
+                    practiceDay: snap.practiceDay,
+                    onContinue: {
+                        Task { await StreakRemote.ackUpgrade(accessToken: accessToken, roundId: state.courseId) }
+                        streakReminderSnap = nil
+                        (onFinishedGoHome ?? onClose)()
+                    }
+                )
+                .background(Color.white.ignoresSafeArea())
+            }
+        }
+        .onChange(of: state.courseFinished) { _, finished in
+            // courseFinished flips only after last-screen Continue.
+            guard finished else { return }
+            Task {
+                let roundId = state.courseId
+                let got = await StreakRemote.get(accessToken: accessToken, roundId: roundId)
+                let snap = got?.snapshot
+                if StreakCalendarLayout.shouldShowReminder(snapshot: snap, roundId: roundId) {
+                    await MainActor.run { streakReminderSnap = snap }
+                } else {
+                    await MainActor.run { (onFinishedGoHome ?? onClose)() }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var courseMainBody: some View {
         let purple = ![.outlineGenerating, .outlineDone, .courseLoading].contains(state.screen)
         ZStack {
             (purple ? themeColor : pageGray).ignoresSafeArea()

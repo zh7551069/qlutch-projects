@@ -183,6 +183,7 @@ internal fun PackPage(
     autoStartPractice: Boolean = false,
     onAutoStartPracticeConsumed: () -> Unit = {},
     onPointPickBack: (() -> Unit)? = null,
+    onGoHome: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(PackTab.PATH) }
@@ -617,6 +618,10 @@ internal fun PackPage(
                     packId = packId,
                     nodeId = tutorNodeId,
                     fromChatEntry = false,
+                    onFinishedGoHome = {
+                        showTutorCourse = false
+                        onGoHome()
+                    },
                     onDeleted = {
                         showTutorCourse = false
                         tutorCourseState = null

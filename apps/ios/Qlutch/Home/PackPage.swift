@@ -171,6 +171,7 @@ struct PackPage: View {
     let accessToken: String
     let packId: String
     let onLeave: () -> Void
+    var onGoHome: () -> Void = {}
     var autoOpenPointPick: Bool = false
     var onAutoOpenPointPickConsumed: () -> Void = {}
     var autoStartPractice: Bool = false
@@ -342,7 +343,8 @@ struct PackPage: View {
                 onDeleted: {
                     showTutorCourse = false
                     tutorCourseState = nil
-                }
+                },
+                onFinishedGoHome: { showTutorCourse = false; onGoHome() }
             )
             .zIndex(40)
         }

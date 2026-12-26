@@ -71,6 +71,10 @@ struct AiChatView: View {
                             showCourse = false
                             courseState = nil
                             state = AiChatLogic.clearCourseSession(state)
+                        },
+                        onFinishedGoHome: {
+                            showCourse = false
+                            onGoHome()
                         }
                     )
                         .ignoresSafeArea()

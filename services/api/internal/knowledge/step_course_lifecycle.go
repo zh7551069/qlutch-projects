@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/zh7551069/qlutch-projects/services/airuntime"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/identity"
@@ -209,7 +208,7 @@ func (s *Service) AnswerStepCourseQuestion(ctx context.Context, accessToken, pac
 		return Result{Status: 200, Body: body}
 	}
 
-	day := s.now().In(time.Local).Format("2006-01-02")
+	day := s.practiceDay()
 	wallet, werr := s.loadWallet(ctx, account.UserID, day, account)
 	if werr != nil {
 		return Result{Err: codeErr("INTERNAL")}
@@ -290,7 +289,7 @@ func (s *Service) AnswerStepCourseQuestion(ctx context.Context, accessToken, pac
 		prev.SettledCorrect = true
 		prev.SelectedID = req.SelectedID
 		markPracticed(&progress, key)
-		if noteQuestionForStreak(wallet, day) {
+		if noteQuestionForStreak(wallet, day, found.ID) {
 			out["check_in"] = true
 		}
 		if noteAnsweredForCatch(wallet, day, found.ID) {
@@ -311,7 +310,7 @@ func (s *Service) AnswerStepCourseQuestion(ctx context.Context, accessToken, pac
 				return Result{Err: heartErr}
 			}
 		}
-		if noteQuestionForStreak(wallet, day) {
+		if noteQuestionForStreak(wallet, day, found.ID) {
 			out["check_in"] = true
 		}
 		if noteAnsweredForCatch(wallet, day, found.ID) {

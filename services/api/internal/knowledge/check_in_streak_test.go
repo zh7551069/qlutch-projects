@@ -10,13 +10,13 @@ func TestStreakTierName(t *testing.T) {
 
 func TestNoteQuestionForStreakEarnsADayAtTwoCorrect(t *testing.T) {
 	wallet := &economyWallet{}
-	if noteQuestionForStreak(wallet, "2026-12-18") {
+	if noteQuestionForStreak(wallet, "2026-12-18", "round-test") {
 		t.Fatal("first correct is not a streak day")
 	}
-	if !noteQuestionForStreak(wallet, "2026-12-18") || wallet.CheckInStreakCount != 1 || wallet.StreakTier != "basic" {
+	if !noteQuestionForStreak(wallet, "2026-12-18", "round-test") || wallet.CheckInStreakCount != 1 || wallet.StreakTier != "basic" {
 		t.Fatalf("second correct = %+v", wallet)
 	}
-	if noteQuestionForStreak(wallet, "2026-12-18") {
+	if noteQuestionForStreak(wallet, "2026-12-18", "round-test") {
 		t.Fatal("same day must not earn another streak day")
 	}
 	if wallet.StreakTier != "basic" || wallet.QuestionsToday != 3 {

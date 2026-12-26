@@ -15,7 +15,7 @@ func TestSameCardCountsOnceTowardStreakAndEgg(t *testing.T) {
 		t.Fatal("fresh card must not be counted")
 	}
 	rt.CountedForDay = true
-	if !noteQuestionForStreak(wallet, day) && wallet.QuestionsToday != 1 {
+	if !noteQuestionForStreak(wallet, day, "round-test") && wallet.QuestionsToday != 1 {
 		// noteQuestionForStreak returns whether basic streak day crossed; still must increment
 	}
 	if wallet.QuestionsToday != 1 {

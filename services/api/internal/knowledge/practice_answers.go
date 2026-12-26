@@ -298,7 +298,7 @@ func (s *Service) handleJudge(ctx context.Context, account identity.AccountSnaps
 	}
 	if answeredForDay {
 		rt.CountedForDay = true
-		if noteQuestionForStreak(wallet, day) {
+		if noteQuestionForStreak(wallet, day, session.ID) {
 			session.CheckIn = true
 			checkInJustNow = true
 		}
@@ -360,7 +360,7 @@ func (s *Service) handleReveal(ctx context.Context, account identity.AccountSnap
 	// 点「答案」计入当天连胜题量与今日蛋进度；若本卡已因答错计过则不再加。
 	if !rt.CountedForDay {
 		rt.CountedForDay = true
-		if noteQuestionForStreak(wallet, day) {
+		if noteQuestionForStreak(wallet, day, session.ID) {
 			session.CheckIn = true
 			checkInJustNow = true
 		}

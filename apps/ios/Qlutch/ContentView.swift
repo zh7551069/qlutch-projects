@@ -64,6 +64,13 @@ struct RootView: View {
                             UIApplication.shared.open(url)
                         }
                     }
+                },
+                onGoHome: {
+                    // Home-tab AI chat: course last screen / reminder continue returns to first bottom tab.
+                    showAiChat = false
+                    self.packId = nil
+                    openedPack = nil
+                    tab = .home
                 }
             )
         }
@@ -124,6 +131,8 @@ struct RootView: View {
     @State private var autoStartPractice = false
     @State private var returnToPackPick = false
     @State private var learnMode = LearnMode.memory
+    @State private var streakCalendarOpen = false
+    @State private var streakSnapshot: StreakSnapshot? = nil
     @State private var hidesDock = false
     @State private var tabContentWidth: CGFloat = 390
     @State private var tabSafeBottom: CGFloat = 0
@@ -143,6 +152,7 @@ struct RootView: View {
                         onImportChange: { homeImport = $0 },
                         onSchoolChange: { homeSchool = $0 },
                         onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); learnFlowAnimate { beginOpen = true } } },
+                        onOpenStreakCalendar: { streakCalendarOpen = true },
                         onOpenPack: { id in
                             if !id.isEmpty {
                                 // 普通进详情不得沿用「接着学」残留的 autoStart，否则会直接进答题页。
@@ -185,7 +195,16 @@ struct RootView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             if let packId, !accessToken.isEmpty {
-                PackPage(accessToken: accessToken, packId: packId, onLeave: { self.packId = nil })
+                PackPage(
+                    accessToken: accessToken,
+                    packId: packId,
+                    onLeave: { self.packId = nil },
+                    onGoHome: {
+                        self.packId = nil
+                        openedPack = nil
+                        tab = .home
+                    }
+                )
             } else if let openedPack, !accessToken.isEmpty {
                 PackPage(
                     accessToken: accessToken,
@@ -195,6 +214,10 @@ struct RootView: View {
                         openPointPickOnArrive = false
                         autoStartPractice = false
                         returnToPackPick = false
+                    },
+                    onGoHome: {
+                        self.openedPack = nil
+                        tab = .home
                     },
                     autoOpenPointPick: openPointPickOnArrive,
                     onAutoOpenPointPickConsumed: { openPointPickOnArrive = false },
@@ -206,6 +229,54 @@ struct RootView: View {
                         returnToPackPick = false
                     } : nil
                 )
+            }
+            
+            if streakCalendarOpen {
+                Color.clear.onAppear {
+                    Task {
+                        let key = StreakLocalCache.userKey(from: accessToken)
+                        if let cached = StreakLocalCache.load(userKey: key) { await MainActor.run { streakSnapshot = cached } }
+                        if let remote = await StreakRemote.get(accessToken: accessToken) {
+                            StreakLocalCache.save(userKey: key, data: remote.raw)
+                            await MainActor.run { streakSnapshot = remote.snapshot }
+                        } else if streakSnapshot == nil {
+                            await MainActor.run {
+                                TopToastCenter.shared.showCapsule("网络异常，请重试")
+                                streakCalendarOpen = false
+                            }
+                        }
+                    }
+                }
+                if let snap = streakSnapshot {
+                    StreakCalendarSheet(
+                        snapshot: snap,
+                        onDismiss: { streakCalendarOpen = false; streakSnapshot = nil },
+                        onGoLearn: {
+                            streakCalendarOpen = false
+                            streakSnapshot = nil
+                            tab = .home
+                            beginOpen = true
+                        },
+                        onTapMissedDay: { day in
+                            Task {
+                                if (streakSnapshot?.repairInventory ?? 0) <= 0 {
+                                    await MainActor.run { TopToastCenter.shared.showCapsule("修复道具库存为0，请到商城购买") }
+                                    return
+                                }
+                                let (ok, reason) = await StreakRemote.repair(accessToken: accessToken, day: day)
+                                if ok, let refreshed = await StreakRemote.get(accessToken: accessToken) {
+                                    let key = StreakLocalCache.userKey(from: accessToken)
+                                    StreakLocalCache.save(userKey: key, data: refreshed.raw)
+                                    await MainActor.run { streakSnapshot = refreshed.snapshot }
+                                } else if reason == "empty" {
+                                    await MainActor.run { TopToastCenter.shared.showCapsule("修复道具库存为0，请到商城购买") }
+                                } else {
+                                    await MainActor.run { TopToastCenter.shared.showCapsule("网络异常、请重试") }
+                                }
+                            }
+                        }
+                    )
+                }
             }
             if beginOpen && tab == .home && !homeSchool && (packId == nil || accessToken.isEmpty) && openedPack == nil {
                 LearnModeSheet(
