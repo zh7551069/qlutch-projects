@@ -404,18 +404,9 @@ struct AiChatView: View {
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: { }) {
-                Circle()
-                    .fill(Color.white)
-                    .frame(width: 36 * scale, height: 36 * scale)
-                    .overlay(
-                        Image(systemName: "square.and.arrow.up")
-                            .font(.system(size: 14 * scale))
-                            .foregroundStyle(ink)
-                    )
-                    .shadow(color: Color.black.opacity(0.08), radius: 4, y: 2)
+            CircleIconButton(scale: scale, action: { }) {
+                CircleIconMark(kind: .Share)
             }
-            .buttonStyle(.plain)
         }
         .padding(.horizontal, 14 * scale)
         .padding(.vertical, 12 * scale)

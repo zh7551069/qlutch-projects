@@ -1874,18 +1874,11 @@ private fun SessionCourseCard(
     ) {
         cn.com.qlutch.app.ui.FacetedProgressRing(size = (52f * scale).dp, progress = progress, showsLabel = true)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy((2f * scale).dp)) {
-            Text(title, color = Color(0xFF20244A), fontSize = (16f * scale).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text("分步课程", color = Color(0xFF8B90B2), fontSize = (13f * scale).sp)
+            Text(title, color = Color(0xFF20244A), fontSize = (16f * scale).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
-        Box(
-            Modifier
-                .size((36f * scale).dp)
-                .clip(CircleShape)
-                .background(Color(0xFFF3F4FA))
-                .clickable(onClick = onShare),
-            contentAlignment = Alignment.Center,
-        ) {
-            cn.com.qlutch.app.ui.PublicIconMark(cn.com.qlutch.app.ui.PublicIcon.Share, Modifier.size((18f * scale).dp))
+        CircleIconButton(onClick = onShare, scale = scale) {
+            CircleIconMark(CircleIconKind.Share, Modifier.fillMaxSize())
         }
     }
 }
