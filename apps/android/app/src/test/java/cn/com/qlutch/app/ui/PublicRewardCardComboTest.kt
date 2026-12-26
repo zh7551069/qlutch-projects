@@ -169,4 +169,31 @@ class PublicRewardCardComboTest {
         )!!
         assertEquals("", combo.dayLabel)
     }
+
+    @Test
+    fun streakArtGetsBorderAndShadowOnlyForChickAndWhale() {
+        assertTrue(isStreakRewardArt("practice/chick.png"))
+        assertTrue(isStreakRewardArt("practice/whale.png"))
+        assertTrue(isStreakRewardArt("PracticeRun/chick.png"))
+        assertFalse(isStreakRewardArt("practice/dino-egg.png"))
+        assertFalse(isStreakRewardArt("practice/octopus.png"))
+        assertFalse(isStreakRewardArt("practice/demon.png"))
+    }
+
+    @Test
+    fun artSlotMovesBodyUpWithoutCoveringChickOrDemon() {
+        val chick = rewardArtSlotHeight("practice/chick.png")
+        val whale = rewardArtSlotHeight("practice/whale.png")
+        val egg = rewardArtSlotHeight("practice/dino-egg.png")
+        val octopus = rewardArtSlotHeight("practice/octopus.png")
+        val demon = rewardArtSlotHeight("practice/demon.png")
+        assertTrue(chick > 122.1f)
+        assertTrue(whale > 105.24f)
+        assertTrue(whale < chick)
+        assertTrue(chick < 148f)
+        assertTrue(egg < 156f)
+        assertTrue(octopus < 156f)
+        assertTrue(demon >= 148f)
+        assertEquals(156f, rewardArtSlotHeight("practice/unknown.png"))
+    }
 }

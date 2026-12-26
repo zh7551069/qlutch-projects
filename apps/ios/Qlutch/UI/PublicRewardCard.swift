@@ -248,6 +248,28 @@ struct PublicRewardCardOverlay: View {
     }
 }
 
+/// 小鸡或小蓝鲸插画。今日蛋和连命中不是这两张。
+func isStreakRewardArt(_ iconAsset: String) -> Bool {
+    let name = iconAsset.split(separator: "/").last.map(String.init) ?? iconAsset
+    return name == "chick.png" || name == "whale.png"
+}
+
+/// 插画槽高度。槽底到下一行的布局间距收进这个高度，使可见插画底部到正文的空白接近附件1。
+/// 只裁插画框底部的白边，不改插画文件。未知素材保持原来的 148 + 8。
+func rewardArtSlotHeight(_ iconAsset: String) -> CGFloat {
+    let name = iconAsset.split(separator: "/").last.map(String.init) ?? iconAsset
+    let visibleBottom: CGFloat
+    switch name {
+    case "chick.png": visibleBottom = 122.1
+    case "whale.png": visibleBottom = 105.24
+    case "dino-egg.png": visibleBottom = 140.2
+    case "octopus.png": visibleBottom = 125.6
+    case "demon.png": visibleBottom = 148
+    default: return 156
+    }
+    return visibleBottom + 6
+}
+
 private struct PublicRewardCardBody: View {
     let artName: String
     let dayLabel: String
@@ -260,17 +282,22 @@ private struct PublicRewardCardBody: View {
     var bordered: Bool = false
 
     var body: some View {
-        VStack(spacing: 8 * scale) {
+        let streakCard = isStreakRewardArt(artName)
+        let artSlotHeight = rewardArtSlotHeight(artName)
+        VStack(spacing: 0) {
             if let ui = UIImage(named: artName) ?? loadAssetImage(artName) {
                 Image(uiImage: ui)
                     .resizable()
                     .scaledToFit()
                     .frame(width: 148 * scale, height: 148 * scale)
+                    .frame(width: 148 * scale, height: artSlotHeight * scale, alignment: .top)
+                    .clipped()
             }
             if !dayLabel.isEmpty {
                 Text(dayLabel)
                     .font(qlutchFont("NotoSansSC-SemiBold", 28 * scale))
                     .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+                Spacer().frame(height: 13 * scale)
             }
             HStack(spacing: 8 * scale) {
                 if xpDelta != 0 {
@@ -289,8 +316,24 @@ private struct PublicRewardCardBody: View {
         .background(Color.white, in: RoundedRectangle(cornerRadius: cornerRadius * scale, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: cornerRadius * scale, style: .continuous)
-                .strokeBorder(bordered ? Color(red: 224/255, green: 229/255, blue: 242/255) : Color.clear, lineWidth: 1 * scale)
+                .strokeBorder(borderColor(streakCard: streakCard), lineWidth: (streakCard || bordered) ? 1 * scale : 0)
         )
+        .shadow(
+            color: streakCard ? Color.black.opacity(0.10) : Color.clear,
+            radius: streakCard ? 8 * scale : 0,
+            x: 0,
+            y: streakCard ? 3 * scale : 0
+        )
+    }
+
+    private func borderColor(streakCard: Bool) -> Color {
+        if streakCard {
+            return Color(red: 236/255, green: 236/255, blue: 236/255)
+        }
+        if bordered {
+            return Color(red: 224/255, green: 229/255, blue: 242/255)
+        }
+        return Color.clear
     }
 
     private func chip(_ text: String, _ bg: Color, _ scale: CGFloat) -> some View {
