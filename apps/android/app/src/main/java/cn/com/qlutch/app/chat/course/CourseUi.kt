@@ -4,6 +4,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.graphics.drawable.Animatable
+import android.graphics.drawable.AnimatedImageDrawable
+import android.widget.ImageView
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
@@ -552,7 +558,6 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
     val hintBmp = remember { assetBmp("practice/icons/key.png") }
     val answerBmp = remember { assetBmp("practice/icons/answer.png") }
     val explainBmp = remember { assetBmp("practice/icons/explain.png") }
-    val squirrelBmp = remember { assetBmp("course/squirrel-body-transparent.png") }
     LaunchedEffect(accessToken) {
         while (true) {
             val day = cn.com.qlutch.app.ui.RewardDayTextPending.pendingDay(context, accessToken)
@@ -566,7 +571,7 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
         }
     }
     if (state.screen == CourseLogic.Screen.CourseLoading) {
-        CourseLoadingScreen(scale, squirrelBmp, themeColor(state), onClose)
+        CourseLoadingScreen(scale, themeColor(state), onClose)
         return
     }
     Box(Modifier.fillMaxSize()) {
@@ -837,9 +842,32 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
 }
 
 
+@Composable
+private fun CourseReadingAnimation(modifier: Modifier) {
+    val context = LocalContext.current
+    AndroidView(
+        modifier = modifier,
+        factory = { viewContext ->
+            ImageView(viewContext).apply {
+                scaleType = ImageView.ScaleType.FIT_XY
+                val source = ImageDecoder.createSource(context.resources, R.raw.reading_2s)
+                val drawable = ImageDecoder.decodeDrawable(source)
+                if (drawable is AnimatedImageDrawable) {
+                    drawable.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
+                }
+                setImageDrawable(drawable)
+                (drawable as? Animatable)?.start()
+            }
+        },
+        onRelease = { view ->
+            (view.drawable as? Animatable)?.stop()
+        },
+    )
+}
+
 /** 路径 14 课程加载页：新稿未画，沿用新稿已确定的界面。顶部主题色，左上关闭，顶边圆角白色内容区；加载内容保留「加载中」、松鼠、转圈、加载条。不放「步骤 N」、奖励胶囊和进度条。 */
 @Composable
-private fun CourseLoadingScreen(scale: Float, squirrel: androidx.compose.ui.graphics.ImageBitmap?, accent: Color, onClose: () -> Unit) {
+private fun CourseLoadingScreen(scale: Float, accent: Color, onClose: () -> Unit) {
     val d = { px: Float -> designDp(px, scale) }
     Column(Modifier.fillMaxSize().background(accent).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = d(12f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
@@ -857,8 +885,21 @@ private fun CourseLoadingScreen(scale: Float, squirrel: androidx.compose.ui.grap
             Text("加载中", Modifier.fillMaxWidth(), color = Ink, fontSize = (28f * scale).sp, fontWeight = FontWeight.Bold, letterSpacing = (1f * scale).sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(d(28f)))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                if (squirrel != null) Image(squirrel, null, Modifier.size(d(140f)), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-                else Spacer(Modifier.size(d(140f)))
+                // 原 140 框只保留位置。显示时裁到 x 33..532、y 262..755，可见高度对齐奔跑静图 122.032。
+                val readingRatio = 122.032f / 486f
+                Box(Modifier.size(d(140f)), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .size(d(500f * readingRatio), d(494f * readingRatio))
+                            .clipToBounds(),
+                    ) {
+                        CourseReadingAnimation(
+                            Modifier
+                                .requiredSize(d(540f * readingRatio), d(960f * readingRatio))
+                                .offset(x = d(-33f * readingRatio), y = d(-262f * readingRatio)),
+                        )
+                    }
+                }
             }
             Spacer(Modifier.height(d(28f)))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

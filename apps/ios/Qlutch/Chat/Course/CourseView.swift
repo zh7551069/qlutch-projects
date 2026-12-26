@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import ImageIO
 
 struct CourseFlowView: View {
     var accessToken: String = ""
@@ -842,7 +843,9 @@ struct CourseFlowView: View {
             VStack(spacing: 0) {
                 Spacer().frame(height: 72 * scale)
                 Text("加载中").font(.system(size: 28 * scale, weight: .bold)).kerning(1 * scale).foregroundStyle(ink)
-                CourseAssetImage(name: "squirrel-body-transparent").frame(width: 140 * scale, height: 140 * scale).padding(.top, 28 * scale)
+                CourseReadingAnimation(scale: scale)
+                    .frame(width: 140 * scale, height: 140 * scale)
+                    .padding(.top, 28 * scale)
                 LoadingSpinner(color: theme, size: 36 * scale, lineWidth: 3 * scale).padding(.top, 28 * scale)
                 ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: 4 * scale).fill(Color(red: 228/255, green: 232/255, blue: 245/255))
@@ -1296,6 +1299,56 @@ private struct BoldArcArrow: View {
             path = path.applying(CGAffineTransform(translationX: dx, y: dy))
             ctx.fill(path, with: .color(.black))
         }
+    }
+}
+
+
+/// 课程加载页中间的透明看书动画。只在这一页裁掉透明外边，共享动画仍是 540×960。
+private struct CourseReadingAnimation: View {
+    let scale: CGFloat
+    @State private var image = UIImage()
+    @State private var source: CGImageSource?
+    @State private var count = 1
+    @State private var started = Date()
+    @State private var running = false
+
+    var body: some View {
+        let ratio = 122.032 / 486.0
+        let cropW = 500.0 * ratio * scale
+        let cropH = 494.0 * ratio * scale
+        let fullW = 540.0 * ratio * scale
+        let fullH = 960.0 * ratio * scale
+        ZStack {
+            ZStack(alignment: .topLeading) {
+                Image(uiImage: image)
+                    .resizable()
+                    .frame(width: fullW, height: fullH)
+                    .offset(x: -33.0 * ratio * scale, y: -262.0 * ratio * scale)
+            }
+            .frame(width: cropW, height: cropH, alignment: .topLeading)
+            .clipped()
+        }
+        .frame(width: 140 * scale, height: 140 * scale)
+        .onAppear {
+            guard let url = bundleURL("reading_2s", "webp"),
+                  let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return }
+            source = src
+            count = max(1, CGImageSourceGetCount(src))
+            started = Date()
+            running = true
+            tick()
+        }
+        .onDisappear { running = false }
+    }
+
+    private func tick() {
+        guard running, let source else { return }
+        let elapsed = Date().timeIntervalSince(started)
+        let index = Int(elapsed / 0.04) % count
+        if let cg = CGImageSourceCreateImageAtIndex(source, index, nil) {
+            image = UIImage(cgImage: cg)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) { tick() }
     }
 }
 

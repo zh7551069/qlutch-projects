@@ -333,7 +333,7 @@ class WelcomeBehaviorTest {
         }
         // 欢迎动画仍是 PNG 序列；res/raw/reading_2s.gif 是答题加载动画（8d13038），不属于欢迎页。
         assertTrue(moduleFile("src/main/res").walk().none { it.extension.equals("gif", ignoreCase = true) && it.name != "reading_2s.gif" })
-        assertTrue(moduleFile("src/main/res").walk().none { it.extension.equals("webp", ignoreCase = true) })
+        assertTrue(moduleFile("src/main/res").walk().none { it.extension.equals("webp", ignoreCase = true) && it.name != "reading_2s.webp" })
     }
 
     @Test
