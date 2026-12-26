@@ -24,6 +24,7 @@ struct HomeV1Screen: View {
     var showFab = true
     /// 录音页打开时上报壳层，让提到壳层的首页圆钮隐藏（不再盖在录音页上）。
     var onRecordingChange: (Bool) -> Void = { _ in }
+    var expandResetToken: Int = 0
 
     @State private var live = HomeRules.unavailable()
     @State private var expandContinue = false
@@ -50,7 +51,8 @@ struct HomeV1Screen: View {
         pendingImport: ImportEntry? = nil,
         onPendingImportConsumed: @escaping () -> Void = {},
         showFab: Bool = true,
-        onRecordingChange: @escaping (Bool) -> Void = { _ in }
+        onRecordingChange: @escaping (Bool) -> Void = { _ in },
+        expandResetToken: Int = 0
     ) {
         self.accessToken = accessToken
         self.onDrawerChange = onDrawerChange
@@ -67,6 +69,7 @@ struct HomeV1Screen: View {
         self.onPendingImportConsumed = onPendingImportConsumed
         self.showFab = showFab
         self.onRecordingChange = onRecordingChange
+        self.expandResetToken = expandResetToken
         // 切 tab 回来页面会被重建：先用进程内缓存同步回填上次快照（不再弹骨架屏），同时在后台照常发请求静态刷新。
         let cached = HomeV1Cache.shared.peek(accessToken)
         _live = State(initialValue: cached?.presentation ?? HomeRules.unavailable())
@@ -151,6 +154,12 @@ struct HomeV1Screen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: accessToken) { await load() }
+        .onReceive(NotificationCenter.default.publisher(for: .qlutchResetHomeExpand)) { _ in
+            expandContinue = false
+            expandChallenge = false
+            expandHot = false
+            expandTalks = false
+        }
         .onChange(of: drawer) { _, open in onDrawerChange(open) }
         .onChange(of: importEntry) { _, entry in onImportChange(entry != nil) }
         .onChange(of: schoolOpen) { _, open in onSchoolChange(open) }

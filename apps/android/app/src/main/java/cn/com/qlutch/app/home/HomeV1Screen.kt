@@ -161,6 +161,7 @@ internal fun HomeV1Screen(
     onPendingImportConsumed: () -> Unit = {},
     showFab: Boolean = true,
     onRecordingChange: (Boolean) -> Unit = {},
+    expandResetToken: Int = 0,
 ) {
     val context = LocalContext.current
     val screen = LocalConfiguration.current.screenWidthDp.toFloat()
@@ -191,6 +192,13 @@ internal fun HomeV1Screen(
     var expandChallenge by remember { mutableStateOf(false) }
     var expandHot by remember { mutableStateOf(false) }
     var expandTalks by remember { mutableStateOf(false) }
+    LaunchedEffect(expandResetToken) {
+        if (expandResetToken == 0) return@LaunchedEffect
+        expandContinue = false
+        expandChallenge = false
+        expandHot = false
+        expandTalks = false
+    }
     // 外部（首页右下「选择课程」弹框选了来源）请求打开导入弹层：落到已有的 ImportSheetHost 入口。
     LaunchedEffect(pendingImport) {
         val request = pendingImport ?: return@LaunchedEffect
@@ -585,7 +593,13 @@ internal fun HomeV1Screen(
                     recording = KnownPack(id, title)
                     importEntry = null
                 },
-                onOpenAiChat = { paths -> context.startActivity(AiChatActivity.intent(context, photoPaths = paths)) },
+                onOpenAiChat = { paths ->
+                    expandContinue = false
+                    expandChallenge = false
+                    expandHot = false
+                    expandTalks = false
+                    context.startActivity(AiChatActivity.intent(context, photoPaths = paths))
+                },
                 onOpenMining = { jobId, packId, materialId ->
                     importEntry = null
                     miningError = ""

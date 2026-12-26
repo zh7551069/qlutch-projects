@@ -172,6 +172,12 @@ private fun Shell(accessToken: String) {
     fun showDevNotice() { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pendingDev) }
     var openedPack by remember { mutableStateOf<String?>(null) }
     var openedCoursePackId by remember { mutableStateOf<String?>(null) }
+    var homeExpandReset by remember { mutableStateOf(0) }
+    LaunchedEffect(openedPack, openedCoursePackId, selected) {
+        if (!openedPack.isNullOrEmpty() || !openedCoursePackId.isNullOrEmpty() || selected != 0) {
+            homeExpandReset += 1
+        }
+    }
     var openedCourseNodeId by remember { mutableStateOf("") }
     var homeCourseState by remember { mutableStateOf(CourseLogic.State(courseTitle = "", screen = CourseLogic.Screen.OutlineGenerating)) }
     var hideDock by remember { mutableStateOf(false) }
@@ -322,6 +328,7 @@ private fun Shell(accessToken: String) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 HomeV1Screen(
                     accessToken = accessToken,
+                    expandResetToken = homeExpandReset,
                     bottomInset = bottomInset,
                     onDrawerChange = { homeDrawer = it },
                     onImportChange = { homeImport = it },
@@ -344,6 +351,7 @@ private fun Shell(accessToken: String) {
                     },
                     onOpenChatSession = { sessionId ->
                         if (sessionId.isNotEmpty()) {
+                            homeExpandReset += 1
                             context.startActivity(
                                 cn.com.qlutch.app.chat.AiChatActivity.intent(
                                     context,

@@ -241,17 +241,20 @@ internal fun AiChatScreen(
     var chatSessionId by remember { mutableStateOf(initialSessionId) }
     var importSessionKey by remember { mutableStateOf("") }
     var restoredFromSession by remember { mutableStateOf(false) }
+    var storedCourseProgress by remember { mutableStateOf(0) }
     var suppressSessionPersist by remember { mutableStateOf(initialSessionId.isNotBlank()) }
     LaunchedEffect(initialSessionId) {
         if (initialSessionId.isBlank() || restoredFromSession) return@LaunchedEffect
         val stored = LocalChatSessions.get(context, sessionUserId, initialSessionId) ?: return@LaunchedEffect
         chatSessionId = stored.id
         importSessionKey = stored.importKey
+        storedCourseProgress = stored.courseProgress.coerceIn(0, 100)
         val restored = LocalChatSessions.decodeState(stored.snapshotJson)
         if (restored != null) {
             state = restored
             recognizing = false
             if (stored.courseTitle.isNotBlank()) courseTitle = stored.courseTitle
+            storedCourseProgress = stored.courseProgress.coerceIn(0, 100)
             if (stored.hasCourseCard && stored.courseId.isNotBlank()) {
                 state = AiChatLogic.withCourseCard(state, stored.courseId)
             }
@@ -291,15 +294,24 @@ internal fun AiChatScreen(
     var uploadedPhotos by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     // 课程准备时写入知识包的标题；记忆模式保存复用该包时用来判断面板名称是否改过。
     var preparedPackTitle by remember { mutableStateOf("") }
-    LaunchedEffect(courseState?.courseId, chatSessionId) {
+    LaunchedEffect(
+        courseState?.courseId,
+        chatSessionId,
+        courseState?.learnedExplains,
+        courseState?.practicedQuestions,
+        courseState?.deletedOriginalIndexes,
+        courseState?.content,
+    ) {
         val cid = courseState?.courseId.orEmpty()
         if (cid.isBlank() || chatSessionId.isBlank()) return@LaunchedEffect
+        if (courseState?.content == null) return@LaunchedEffect
         val frac = courseState?.let {
             cn.com.qlutch.app.chat.course.CourseLogicExt.progressFraction(
                 it.content?.steps.orEmpty(), it.deletedOriginalIndexes, it.learnedExplains, it.practicedQuestions,
             )
         } ?: 0f
         val pct = (frac * 100f).toInt().coerceIn(0, 100)
+        storedCourseProgress = pct
         val title = courseTitle.ifBlank { state.packName }.ifBlank { courseState?.courseTitle.orEmpty() }
         LocalChatSessions.attachCourseCard(
             context = context,
@@ -674,15 +686,20 @@ internal fun AiChatScreen(
                         AiChatLogic.TimelineKind.CourseCard -> {
                             SessionCourseCard(
                                 title = courseTitle.ifBlank { state.packName }.ifBlank { "分步课程" },
-                                progress = ((courseState?.let { st ->
-                                    val frac = cn.com.qlutch.app.chat.course.CourseLogicExt.progressFraction(
-                                        st.content?.steps.orEmpty(),
-                                        st.deletedOriginalIndexes,
-                                        st.learnedExplains,
-                                        st.practicedQuestions,
-                                    )
-                                    (frac * 100f).toInt()
-                                }) ?: 0).coerceIn(0, 100),
+                                progress = run {
+                                    val st = courseState
+                                    if (st?.content != null) {
+                                        val frac = cn.com.qlutch.app.chat.course.CourseLogicExt.progressFraction(
+                                            st.content?.steps.orEmpty(),
+                                            st.deletedOriginalIndexes,
+                                            st.learnedExplains,
+                                            st.practicedQuestions,
+                                        )
+                                        (frac * 100f).toInt().coerceIn(0, 100)
+                                    } else {
+                                        storedCourseProgress.coerceIn(0, 100)
+                                    }
+                                },
                                 scale = scale,
                                 onOpen = { showCourse = true },
                                 onShare = { },

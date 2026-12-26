@@ -39,6 +39,7 @@ struct AiChatView: View {
     @State private var chatSessionId = ""
     @State private var importSessionKey = ""
     @State private var restoredFromSession = false
+    @State private var storedCourseProgress = 0
     @State private var suppressSessionPersist = false
     @State private var sessionUserId = ""
     /// 已 PUT 成功的照片：本地 URL 字符串 → material_id。部分成功时 firstMaterialId 保持为空，重试只补没记录的照片。
@@ -180,10 +181,12 @@ struct AiChatView: View {
                 if let stored = LocalChatSessions.get(userId: sessionUserId, sessionId: initialSessionId) {
                     chatSessionId = stored.id
                     importSessionKey = stored.importKey
+                    storedCourseProgress = max(0, min(100, stored.courseProgress))
                     if let restored = LocalChatSessions.decodeState(stored.snapshotJson) {
                         state = restored
                         recognizing = false
                         if !stored.courseTitle.isEmpty { courseTitle = stored.courseTitle }
+                        storedCourseProgress = max(0, min(100, stored.courseProgress))
                         if stored.hasCourseCard && !stored.courseId.isEmpty {
                             state = AiChatLogic.withCourseCard(state, courseId: stored.courseId)
                         }
@@ -212,11 +215,14 @@ struct AiChatView: View {
         .onChange(of: state.retryCards.count) { _, _ in persistSnapshot() }
         .onChange(of: state.packId) { _, _ in persistSnapshot() }
         .onChange(of: state.landingPinned) { _, _ in persistSnapshot() }
-        .onChange(of: courseState?.courseId) { _, cid in
-            guard let cid, !cid.isEmpty, !chatSessionId.isEmpty else { return }
+        .onChange(of: courseState) { _, _ in
+            guard let st = courseState, !st.courseId.isEmpty, !chatSessionId.isEmpty else { return }
+            guard !st.remoteSteps.isEmpty else { return }
+            let cid = st.courseId
             let title = courseTitle.isEmpty ? (state.packName.isEmpty ? state.title : state.packName) : courseTitle
-            let frac = courseState.map { CourseLogic.progressFraction($0) } ?? 0
+            let frac = CourseLogic.progressFraction(st)
             let pct = max(0, min(100, Int(frac * 100)))
+            storedCourseProgress = pct
             LocalChatSessions.attachCourseCard(
                 userId: sessionUserId.isEmpty ? AuthSession.shared.storageKey() : sessionUserId,
                 sessionId: chatSessionId,
@@ -375,9 +381,11 @@ struct AiChatView: View {
     private func sessionCourseCard(scale: CGFloat) -> some View {
         let title = courseTitle.isEmpty ? (state.packName.isEmpty ? "分步课程" : state.packName) : courseTitle
         let progress: Int = {
-            guard let st = courseState else { return 0 }
-            let frac = CourseLogic.progressFraction(st)
-            return max(0, min(100, Int(frac * 100)))
+            if let st = courseState, !st.remoteSteps.isEmpty {
+                let frac = CourseLogic.progressFraction(st)
+                return max(0, min(100, Int(frac * 100)))
+            }
+            return max(0, min(100, storedCourseProgress))
         }()
         return HStack(spacing: 12 * scale) {
             FacetedProgressRing(size: 56 * scale, progress: progress)
