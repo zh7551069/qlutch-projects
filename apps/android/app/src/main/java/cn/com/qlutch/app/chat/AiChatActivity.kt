@@ -726,24 +726,6 @@ internal fun AiChatScreen(
                             enabled = interactive && !preparingCourse,
                         ) {
                             state = state.copy(mode = AiChatLogic.LearningMode.Memory)
-                            if (importSessionKey.isBlank()) {
-                                importSessionKey = "imp_" + System.currentTimeMillis()
-                            }
-                            val title = LocalChatSessions.listTitle(
-                                recognizedTitle = state.packName,
-                                packName = preparedPackTitle,
-                                courseName = courseState?.content?.courseTitle?.takeIf { it.isNotBlank() } ?: courseTitle,
-                                courseMode = false,
-                            )
-                            val created = LocalChatSessions.ensureForImport(
-                                context = context,
-                                userId = sessionUserId,
-                                importKey = importSessionKey,
-                                mode = "memory",
-                                title = title,
-                                packId = state.packId,
-                            )
-                            if (created != null) chatSessionId = created.id
                         }
                         ModeCard(
                             title = "笔记",
@@ -765,24 +747,6 @@ internal fun AiChatScreen(
                             enabled = interactive && !preparingCourse,
                         ) {
                             state = state.copy(mode = AiChatLogic.LearningMode.StepByStep)
-                            if (importSessionKey.isBlank()) {
-                                importSessionKey = "imp_" + System.currentTimeMillis()
-                            }
-                            val title = LocalChatSessions.listTitle(
-                                recognizedTitle = state.packName,
-                                packName = preparedPackTitle,
-                                courseName = courseState?.content?.courseTitle?.takeIf { it.isNotBlank() } ?: courseTitle,
-                                courseMode = true,
-                            )
-                            val created = LocalChatSessions.ensureForImport(
-                                context = context,
-                                userId = sessionUserId,
-                                importKey = importSessionKey,
-                                mode = "course",
-                                title = title,
-                                packId = state.packId,
-                            )
-                            if (created != null) chatSessionId = created.id
                         }
                         if (interactive) {
                             AiChatLogic.primaryLabel(state.mode)?.let { label ->
@@ -791,11 +755,34 @@ internal fun AiChatScreen(
                                     label = label,
                                     loading = preparingCourse && state.mode == AiChatLogic.LearningMode.StepByStep,
                                     onClick = {
+                                        fun rememberSessionOnStart(sessionMode: String) {
+                                            // 从列表恢复的会话若没有 importKey，沿用已有 chatSessionId，不另建。
+                                            if (chatSessionId.isNotBlank() && importSessionKey.isBlank()) return
+                                            if (importSessionKey.isBlank()) {
+                                                importSessionKey = "imp_" + System.currentTimeMillis()
+                                            }
+                                            val title = LocalChatSessions.listTitle(
+                                                recognizedTitle = state.packName,
+                                                packName = preparedPackTitle,
+                                                courseName = courseState?.content?.courseTitle?.takeIf { it.isNotBlank() } ?: courseTitle,
+                                                courseMode = sessionMode == "course",
+                                            )
+                                            val created = LocalChatSessions.ensureForImport(
+                                                context = context,
+                                                userId = sessionUserId,
+                                                importKey = importSessionKey,
+                                                mode = sessionMode,
+                                                title = title,
+                                                packId = state.packId,
+                                            )
+                                            if (created != null) chatSessionId = created.id
+                                        }
                                         when {
                                             AiChatLogic.notesOrStepToast(state.mode) -> {
                                                 showCapsule(AiChatLogic.TOAST_CLOSED)
                                             }
                                             state.mode == AiChatLogic.LearningMode.StepByStep -> {
+                                                rememberSessionOnStart("course")
                                                 courseTitle = state.packName.ifBlank { state.title }
                                                 if (state.packId.isNotBlank() && state.firstMaterialId.isNotBlank()) {
                                                     // 已有知识包且材料已全部上传：保持原来的进入方式。
@@ -828,6 +815,7 @@ internal fun AiChatScreen(
                                                 }
                                             }
                                             else -> {
+                                                rememberSessionOnStart("memory")
                                                 state = AiChatLogic.onStartMemory(state)
                                             }
                                         }
