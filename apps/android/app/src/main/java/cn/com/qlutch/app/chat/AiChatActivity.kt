@@ -271,6 +271,8 @@ internal fun AiChatScreen(
         }
         restoredFromSession = true
     }
+    // 课程准备时写入知识包的标题；记忆模式保存复用该包时用来判断面板名称是否改过。
+    var preparedPackTitle by remember { mutableStateOf("") }
     LaunchedEffect(state, chatSessionId, restoredFromSession) {
         if (chatSessionId.isBlank()) return@LaunchedEffect
         if (initialSessionId.isNotBlank() && !restoredFromSession) return@LaunchedEffect
@@ -283,7 +285,12 @@ internal fun AiChatScreen(
             userId = sessionUserId,
             sessionId = chatSessionId,
             snapshotJson = LocalChatSessions.encodeState(state),
-            title = state.title.ifBlank { state.packName },
+            title = LocalChatSessions.listTitle(
+                recognizedTitle = state.packName,
+                packName = preparedPackTitle,
+                courseName = courseState?.content?.courseTitle?.takeIf { it.isNotBlank() } ?: courseTitle,
+                courseMode = state.mode == AiChatLogic.LearningMode.StepByStep,
+            ),
             packId = state.packId,
             touchActivity = true,
         )
@@ -292,8 +299,6 @@ internal fun AiChatScreen(
     var preparingCourse by remember { mutableStateOf(false) }
     // 已 PUT 成功的照片：本地路径 → material_id。部分成功时 firstMaterialId 保持为空，重试只补没记录的照片。
     var uploadedPhotos by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    // 课程准备时写入知识包的标题；记忆模式保存复用该包时用来判断面板名称是否改过。
-    var preparedPackTitle by remember { mutableStateOf("") }
     LaunchedEffect(
         courseState?.courseId,
         chatSessionId,
@@ -312,19 +317,23 @@ internal fun AiChatScreen(
         } ?: 0f
         val pct = (frac * 100f).toInt().coerceIn(0, 100)
         storedCourseProgress = pct
-        val title = courseTitle.ifBlank { state.packName }.ifBlank { courseState?.courseTitle.orEmpty() }
+        val courseName = courseState?.content?.courseTitle?.takeIf { it.isNotBlank() } ?: courseTitle
+        val title = LocalChatSessions.listTitle(
+            recognizedTitle = state.packName,
+            packName = preparedPackTitle,
+            courseName = courseName,
+            courseMode = state.mode == AiChatLogic.LearningMode.StepByStep,
+        )
         LocalChatSessions.attachCourseCard(
             context = context,
             userId = sessionUserId,
             sessionId = chatSessionId,
             courseId = cid,
-            courseTitle = title,
+            courseTitle = courseName,
             progress = pct,
         )
         state = AiChatLogic.withCourseCard(state, cid)
-        if (title.isNotBlank()) {
-            LocalChatSessions.updateTitle(context, sessionUserId, chatSessionId, title)
-        }
+        LocalChatSessions.updateTitle(context, sessionUserId, chatSessionId, title)
     }
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state.phase) {
@@ -720,7 +729,12 @@ internal fun AiChatScreen(
                             if (importSessionKey.isBlank()) {
                                 importSessionKey = "imp_" + System.currentTimeMillis()
                             }
-                            val title = state.title.ifBlank { state.packName }.ifBlank { "对话" }
+                            val title = LocalChatSessions.listTitle(
+                                recognizedTitle = state.packName,
+                                packName = preparedPackTitle,
+                                courseName = courseState?.content?.courseTitle?.takeIf { it.isNotBlank() } ?: courseTitle,
+                                courseMode = false,
+                            )
                             val created = LocalChatSessions.ensureForImport(
                                 context = context,
                                 userId = sessionUserId,
@@ -754,7 +768,12 @@ internal fun AiChatScreen(
                             if (importSessionKey.isBlank()) {
                                 importSessionKey = "imp_" + System.currentTimeMillis()
                             }
-                            val title = state.packName.ifBlank { state.title }.ifBlank { "对话" }
+                            val title = LocalChatSessions.listTitle(
+                                recognizedTitle = state.packName,
+                                packName = preparedPackTitle,
+                                courseName = courseState?.content?.courseTitle?.takeIf { it.isNotBlank() } ?: courseTitle,
+                                courseMode = true,
+                            )
                             val created = LocalChatSessions.ensureForImport(
                                 context = context,
                                 userId = sessionUserId,

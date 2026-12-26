@@ -219,7 +219,14 @@ struct AiChatView: View {
             guard let st = courseState, !st.courseId.isEmpty, !chatSessionId.isEmpty else { return }
             guard !st.remoteSteps.isEmpty else { return }
             let cid = st.courseId
-            let title = courseTitle.isEmpty ? (state.packName.isEmpty ? state.title : state.packName) : courseTitle
+            let contentCourse = st.remoteSteps.isEmpty ? "" : st.courseTitle
+            let courseName = contentCourse.isEmpty ? courseTitle : contentCourse
+            let title = LocalChatSessions.listTitle(
+                recognizedTitle: state.packName,
+                packName: preparedPackTitle,
+                courseName: courseName,
+                courseMode: state.mode == .stepByStep
+            )
             let frac = CourseLogic.progressFraction(st)
             let pct = max(0, min(100, Int(frac * 100)))
             storedCourseProgress = pct
@@ -227,17 +234,15 @@ struct AiChatView: View {
                 userId: sessionUserId.isEmpty ? AuthSession.shared.storageKey() : sessionUserId,
                 sessionId: chatSessionId,
                 courseId: cid,
-                courseTitle: title,
+                courseTitle: courseName,
                 progress: pct
             )
             state = AiChatLogic.withCourseCard(state, courseId: cid)
-            if !title.isEmpty {
-                LocalChatSessions.updateTitle(
-                    userId: sessionUserId.isEmpty ? AuthSession.shared.storageKey() : sessionUserId,
-                    sessionId: chatSessionId,
-                    title: title
-                )
-            }
+            LocalChatSessions.updateTitle(
+                userId: sessionUserId.isEmpty ? AuthSession.shared.storageKey() : sessionUserId,
+                sessionId: chatSessionId,
+                title: title
+            )
             persistSnapshot()
         }
         .confirmationDialog(AiChatLogic.deleteConfirm, isPresented: $showDelete, titleVisibility: .visible) {
@@ -632,7 +637,7 @@ struct AiChatView: View {
                 if importSessionKey.isEmpty {
                     importSessionKey = "import_\(Int(Date().timeIntervalSince1970))_\(photoURLs.count)"
                 }
-                let titleSeed = state.packName.isEmpty ? (state.title.isEmpty || state.title == "Qlutch AI" ? "对话" : state.title) : state.packName
+                let titleSeed = sessionListTitle()
                 if let created = LocalChatSessions.ensureForImport(
                     userId: sessionUserId.isEmpty ? AuthSession.shared.storageKey() : sessionUserId,
                     importKey: importSessionKey,
@@ -789,6 +794,17 @@ struct AiChatView: View {
         }
     }
 
+    private func sessionListTitle() -> String {
+        let contentCourse = (courseState?.remoteSteps.isEmpty == false) ? (courseState?.courseTitle ?? "") : ""
+        let courseName = contentCourse.isEmpty ? courseTitle : contentCourse
+        return LocalChatSessions.listTitle(
+            recognizedTitle: state.packName,
+            packName: preparedPackTitle,
+            courseName: courseName,
+            courseMode: state.mode == .stepByStep
+        )
+    }
+
     private func persistSnapshot() {
         guard !chatSessionId.isEmpty else { return }
         if !initialSessionId.isEmpty && !restoredFromSession { return }
@@ -797,7 +813,7 @@ struct AiChatView: View {
             return
         }
         let uid = sessionUserId.isEmpty ? AuthSession.shared.storageKey() : sessionUserId
-        let title = state.packName.isEmpty ? state.title : state.packName
+        let title = sessionListTitle()
         LocalChatSessions.saveSnapshot(
             userId: uid,
             sessionId: chatSessionId,

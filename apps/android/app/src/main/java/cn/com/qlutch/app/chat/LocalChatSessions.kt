@@ -39,6 +39,36 @@ object LocalChatSessions {
         list(context, userId).firstOrNull { it.id == sessionId }
 
     /** One photo import creates at most one session; switching mode or retapping keeps it. */
+
+    fun listTitle(
+        recognizedTitle: String,
+        packName: String,
+        courseName: String,
+        courseMode: Boolean,
+    ): String {
+        fun clean(value: String): String {
+            val trimmed = value.trim()
+            return if (trimmed.isEmpty() || trimmed == "Qlutch AI" || trimmed == "对话") "" else trimmed
+        }
+        val recognized = clean(recognizedTitle)
+        if (recognized.isNotEmpty()) return recognized
+        fun cleanName(value: String): String {
+            val cleaned = clean(value)
+            return if (cleaned == "未命名知识包") "" else cleaned
+        }
+        val pack = cleanName(packName)
+        val course = cleanName(courseName)
+        if (pack.isNotEmpty() && course.isNotEmpty()) return if (courseMode) course else pack
+        if (pack.isNotEmpty()) return pack
+        if (course.isNotEmpty()) return course
+        return "对话"
+    }
+
+    private fun usableTitle(title: String): String {
+        val trimmed = title.trim()
+        return if (trimmed.isEmpty() || trimmed == "Qlutch AI" || trimmed == "对话") "" else trimmed
+    }
+
     fun ensureForImport(
         context: Context,
         userId: String,
@@ -64,7 +94,7 @@ object LocalChatSessions {
         }
         val created = LocalChatSession(
             id = "ses_" + now + "_" + (existing.size + 1),
-            title = title.ifBlank { "对话" },
+            title = usableTitle(title).ifBlank { "对话" },
             mode = mode,
             packId = packId,
             lastActivityAt = now,
@@ -83,10 +113,10 @@ object LocalChatSessions {
     }
 
     fun updateTitle(context: Context, userId: String, sessionId: String, title: String) {
-        if (userId.isBlank() || sessionId.isBlank() || title.isBlank()) return
+        if (userId.isBlank() || sessionId.isBlank() || usableTitle(title).isEmpty()) return
         val rows = list(context, userId)
         saveAll(context, userId, rows.map {
-            if (it.id == sessionId) it.copy(title = title) else it
+            if (it.id == sessionId) it.copy(title = usableTitle(title)) else it
         })
     }
 
@@ -106,7 +136,8 @@ object LocalChatSessions {
             if (it.id != sessionId) it else it.copy(
                 snapshotJson = snapshotJson,
                 title = when {
-                    title.isNotBlank() && title != "对话" -> title
+                    usableTitle(title).isNotEmpty() -> usableTitle(title)
+                    usableTitle(it.title).isEmpty() -> "对话"
                     else -> it.title
                 },
                 packId = packId.ifBlank { it.packId },
@@ -135,9 +166,9 @@ object LocalChatSessions {
                 courseProgress = progress.coerceIn(0, 100),
                 hasCourseCard = true,
                 title = when {
-                    it.title.isNotBlank() && it.title != "对话" -> it.title
-                    courseTitle.isNotBlank() -> courseTitle
-                    else -> it.title
+                    usableTitle(it.title).isNotEmpty() -> usableTitle(it.title)
+                    usableTitle(courseTitle).isNotEmpty() -> usableTitle(courseTitle)
+                    else -> "对话"
                 },
                 lastActivityAt = now,
             )
@@ -254,8 +285,10 @@ object LocalChatSessions {
     }
 
     private fun resolveTitle(incoming: String, current: String): String {
-        if (incoming.isNotBlank() && incoming != "对话") return incoming
-        if (current.isNotBlank()) return current
+        val next = usableTitle(incoming)
+        if (next.isNotEmpty()) return next
+        val kept = usableTitle(current)
+        if (kept.isNotEmpty()) return kept
         return "对话"
     }
 
@@ -291,7 +324,7 @@ object LocalChatSessions {
             out.add(
                 LocalChatSession(
                     id = o.optString("id"),
-                    title = o.optString("title").ifBlank { "对话" },
+                    title = usableTitle(o.optString("title")).ifBlank { "对话" },
                     mode = o.optString("mode"),
                     packId = o.optString("packId"),
                     courseId = o.optString("courseId"),

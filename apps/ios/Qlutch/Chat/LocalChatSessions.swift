@@ -51,11 +51,47 @@ enum LocalChatSessions {
         guard !userId.isEmpty,
               let data = UserDefaults.standard.data(forKey: prefix + userId),
               let rows = try? JSONDecoder().decode([LocalChatSession].self, from: data) else { return [] }
-        return rows.sorted { $0.lastActivityAt > $1.lastActivityAt }
+        return rows.map { row in
+            var next = row
+            if usableTitle(next.title).isEmpty { next.title = "对话" }
+            return next
+        }.sorted { $0.lastActivityAt > $1.lastActivityAt }
     }
 
     static func get(userId: String, sessionId: String) -> LocalChatSession? {
         list(userId: userId).first { $0.id == sessionId }
+    }
+
+
+    static func listTitle(
+        recognizedTitle: String,
+        packName: String,
+        courseName: String,
+        courseMode: Bool
+    ) -> String {
+        func clean(_ value: String) -> String {
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty || trimmed == "Qlutch AI" || trimmed == "对话" { return "" }
+            return trimmed
+        }
+        let recognized = clean(recognizedTitle)
+        if !recognized.isEmpty { return recognized }
+        func cleanName(_ value: String) -> String {
+            let cleaned = clean(value)
+            return cleaned == "未命名知识包" ? "" : cleaned
+        }
+        let pack = cleanName(packName)
+        let course = cleanName(courseName)
+        if !pack.isEmpty && !course.isEmpty { return courseMode ? course : pack }
+        if !pack.isEmpty { return pack }
+        if !course.isEmpty { return course }
+        return "对话"
+    }
+
+    private static func usableTitle(_ title: String) -> String {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty || trimmed == "Qlutch AI" || trimmed == "对话" { return "" }
+        return trimmed
     }
 
     /// One photo import creates at most one session; switching mode or retapping keeps it.
@@ -81,7 +117,7 @@ enum LocalChatSessions {
         }
         let created = LocalChatSession(
             id: "ses_\(Int(now))_\(rows.count + 1)",
-            title: title.isEmpty ? "对话" : title,
+            title: usableTitle(title).isEmpty ? "对话" : usableTitle(title),
             mode: mode,
             packId: packId,
             lastActivityAt: now,
@@ -104,17 +140,22 @@ enum LocalChatSessions {
         var rows = list(userId: userId)
         guard let idx = rows.firstIndex(where: { $0.id == sessionId }) else { return }
         rows[idx].snapshotJson = snapshotJson
-        if !title.isEmpty && title != "对话" { rows[idx].title = title }
+        let nextTitle = usableTitle(title)
+        if !nextTitle.isEmpty {
+            rows[idx].title = nextTitle
+        } else if usableTitle(rows[idx].title).isEmpty {
+            rows[idx].title = "对话"
+        }
         if !packId.isEmpty { rows[idx].packId = packId }
         if touchActivity { rows[idx].lastActivityAt = now }
         save(userId: userId, rows: rows)
     }
 
     static func updateTitle(userId: String, sessionId: String, title: String) {
-        guard !userId.isEmpty, !sessionId.isEmpty, !title.isEmpty else { return }
+        guard !userId.isEmpty, !sessionId.isEmpty, !usableTitle(title).isEmpty else { return }
         var rows = list(userId: userId)
         guard let idx = rows.firstIndex(where: { $0.id == sessionId }) else { return }
-        rows[idx].title = title
+        rows[idx].title = usableTitle(title)
         save(userId: userId, rows: rows)
     }
 
@@ -135,8 +176,8 @@ enum LocalChatSessions {
         rows[idx].courseTitle = courseTitle
         rows[idx].courseProgress = max(0, min(100, progress))
         rows[idx].hasCourseCard = true
-        if rows[idx].title.isEmpty || rows[idx].title == "对话", !courseTitle.isEmpty {
-            rows[idx].title = courseTitle
+        if usableTitle(rows[idx].title).isEmpty {
+            rows[idx].title = usableTitle(courseTitle).isEmpty ? "对话" : usableTitle(courseTitle)
         }
         rows[idx].lastActivityAt = now
         save(userId: userId, rows: rows)
@@ -229,8 +270,10 @@ enum LocalChatSessions {
     }
 
     private static func resolveTitle(_ incoming: String, current: String) -> String {
-        if !incoming.isEmpty && incoming != "对话" { return incoming }
-        if !current.isEmpty { return current }
+        let next = usableTitle(incoming)
+        if !next.isEmpty { return next }
+        let kept = usableTitle(current)
+        if !kept.isEmpty { return kept }
         return "对话"
     }
 
