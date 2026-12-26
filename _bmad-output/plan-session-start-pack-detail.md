@@ -3,14 +3,14 @@ title: '会话改在开始记忆或开始课程时新建，并修查看知识包
 type: bugfix
 ticket: ''
 created: '2026-12-26'
-status: draft
+status: review
 baseline_revision: 'd7aaebeada252d9a0ac45c8e8b109ca9fb831c3b'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -238,7 +238,7 @@ Android 盖住的原因是 linked 详情和后面的 Tab 内容是两段独立�
 
 ## Review Triage Log
 
-评审栏留空，由产品经理核对后填写。
+- 2026-12-26 17:04 Asia/Shanghai · 产品经理PRD：通过。必改：无。建议：无。
 
 ## Verification
 
@@ -251,4 +251,10 @@ Android 盖住的原因是 linked 详情和后面的 Tab 内容是两段独立�
 
 ## Review
 
-评审栏留空，由产品经理核对后填写。
+- 2026-12-26 17:04 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `255809255338058d1925d917796f7b1cff111b3b`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `b1aa74277bbdfafa7a261086bd65e36da69c0c42` 的父提交是 `d7aaebeada252d9a0ac45c8e8b109ca9fb831c3b`，只含本计划。第一笔代码 `255809255338058d1925d917796f7b1cff111b3b` 的父提交是这份计划。
+- 改动：Android 与 iOS 的「记忆模式」「分步课程」模式卡不再新建会话。点「开始记忆」或「开始课程」当下调用 rememberSessionOnStart，新建或按 importKey 复用。笔记分支不建会话。从列表恢复且已有会话、没有 importKey 时不另建。Android MainActivity 在 linked 非空时不再绘制后面的首页或其他 Tab。iOS 导航未改。
+- 核对：Android 编译成功。单元测试重新跑过，359 个，失败 0，结果时间 2026-12-26 17:02:45。iOS 模拟器 Debug 编译成功。未做界面自测。
+- 必改：无。
+- 建议：无。
