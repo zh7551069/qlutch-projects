@@ -549,7 +549,7 @@ private fun SearchBody(
     val shown = chats.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) || it.preview.contains(query, ignoreCase = true) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            ShellSearchField(query, "搜索聊天", onQuery, onDone = onDone, onDismiss = onClose)
+            ShellSearchField(query, "搜索聊天", onQuery, onDone = onDone, onDismiss = onClose, submitState = true)
         }
         shown.forEach { chat -> ChatRow(chat, onOpen = { onChat(chat) }, onWave = {}) }
         Spacer(Modifier.weight(1f))
@@ -755,7 +755,7 @@ private fun QuizSheet(
             Pill("主题") { onTopics(true) }
         }
         if (!topics) {
-            ShellSearchField(query, "搜索你的知识包", { query = it })
+            ShellSearchField(query, "搜索你的知识包", { query = it }, submitState = true)
             Spacer(Modifier.height(8.dp))
             packs.filter { query.isBlank() || it.title.contains(query) }.forEach { pack ->
                 Text(
@@ -815,7 +815,7 @@ private fun ShareSheet(
             }
         }
         Spacer(Modifier.height(12.dp))
-        ShellSearchField(query, "搜索我的知识包", { query = it })
+        ShellSearchField(query, "搜索我的知识包", { query = it }, submitState = true)
         packs.filter { query.isBlank() || it.title.contains(query) }.forEach { pack ->
             val chosen = picked && pack.pack_id.isNotEmpty()
             Row(

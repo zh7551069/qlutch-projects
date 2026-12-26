@@ -588,10 +588,15 @@ struct MeSearchField: View {
     let placeholder: String
     var height: SearchCapsuleHeight = .Size44
 
-    init(_ text: Binding<String>, _ placeholder: String, height: SearchCapsuleHeight = .Size44) {
+    var submitState = false
+    var onSubmit: (() -> Void)? = nil
+
+    init(_ text: Binding<String>, _ placeholder: String, height: SearchCapsuleHeight = .Size44, submitState: Bool = false, onSubmit: (() -> Void)? = nil) {
         self._text = text
         self.placeholder = placeholder
         self.height = height
+        self.submitState = submitState
+        self.onSubmit = onSubmit
     }
 
     var body: some View {
@@ -603,7 +608,9 @@ struct MeSearchField: View {
             showClear: !text.isEmpty,
             scale: 1,
             widthPx: 350,
-            height: height
+            height: height,
+            submitState: submitState,
+            onSubmit: onSubmit
         )
     }
 }

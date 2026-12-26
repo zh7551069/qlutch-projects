@@ -688,6 +688,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit) {
         onClear = { onChange("") },
         showClear = value.isNotEmpty(),
         scale = scale,
+        submitState = true,
     )
 }
 

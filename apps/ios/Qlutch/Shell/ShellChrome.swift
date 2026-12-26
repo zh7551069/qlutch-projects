@@ -141,6 +141,9 @@ struct ShellSearchField: View {
     let placeholder: String
     @Binding var text: String
     var onDismiss: (() -> Void)? = nil
+    var submitState = false
+    var onSubmit: (() -> Void)? = nil
+    var onDone: (() -> Void)? = nil
     @Environment(\.tabContentWidth) private var tabContentWidth
     var body: some View {
         SearchCapsule(
@@ -150,7 +153,10 @@ struct ShellSearchField: View {
             onClear: { text = "" },
             showClear: !text.isEmpty,
             scale: PublicScale.of(tabContentWidth),
-            onDismiss: onDismiss
+            onDone: onDone,
+            onDismiss: onDismiss,
+            submitState: submitState,
+            onSubmit: onSubmit ?? onDone
         )
     }
 }

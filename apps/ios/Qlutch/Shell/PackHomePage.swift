@@ -181,7 +181,7 @@ struct PackHomePage: View {
     @ViewBuilder private var header: some View {
         if overlay == .search && tab == .mine {
             HStack {
-                ShellSearchField(placeholder: "搜索我的知识包…", text: $query)
+                ShellSearchField(placeholder: "搜索我的知识包…", text: $query, submitState: true)
                 Button("取消") { query = ""; open(.none) }.foregroundStyle(ShellTone.brand)
             }.padding(.horizontal, 16).padding(.vertical, 8)
         } else {
@@ -455,7 +455,7 @@ struct PackHomePage: View {
 
     private var schoolSheet: some View {
         ShellSheet(tall: true, onDismiss: { open(.none) }, onClose: { open(.none) }, title: ShellCopy.schoolTitle, titleSize: 20) {
-            ShellSearchField(placeholder: ShellCopy.schoolSearch, text: $schoolQuery)
+            ShellSearchField(placeholder: ShellCopy.schoolSearch, text: $schoolQuery, submitState: true)
             ForEach((filters?.schools ?? []).filter { row in
                 schoolQuery.isEmpty || row.name.localizedCaseInsensitiveContains(schoolQuery) || (row.street?.localizedCaseInsensitiveContains(schoolQuery) == true)
             }, id: \.id) { row in

@@ -391,6 +391,24 @@ internal fun CircleIconButton(
 internal fun searchCapsuleMountsClear(showClear: Boolean, text: String): Boolean =
     showClear && text.isNotEmpty()
 
+/** Submit is caller-opened. Text alone does not replace the clear control. */
+internal fun searchCapsuleMountsSubmit(submitState: Boolean, text: String): Boolean =
+    submitState && text.isNotEmpty()
+
+/** Submit replaces clear. Callers that do not open submit keep the existing clear control. */
+internal fun searchCapsuleShowsClear(showClear: Boolean, submitState: Boolean, text: String): Boolean =
+    !searchCapsuleMountsSubmit(submitState, text) && searchCapsuleMountsClear(showClear, text)
+
+internal fun searchCapsuleSubmitSide(height: SearchCapsuleHeight): Float = when (height) {
+    SearchCapsuleHeight.Size44 -> 28f
+    SearchCapsuleHeight.Size52 -> 32f
+}
+
+internal fun searchCapsuleSubmitInset(height: SearchCapsuleHeight): Float = when (height) {
+    SearchCapsuleHeight.Size44 -> 8f
+    SearchCapsuleHeight.Size52 -> 10f
+}
+
 /** Outer X is drawn only when the caller both allows it and supplies [onDismiss]. */
 internal fun searchCapsuleMountsDismiss(hasDismiss: Boolean, showDismiss: Boolean): Boolean =
     hasDismiss && showDismiss
@@ -481,6 +499,9 @@ internal fun SearchCapsule(
     widthPx: Float = 318f,
     height: SearchCapsuleHeight = SearchCapsuleHeight.Size44,
     showEdge: Boolean = true,
+    submitState: Boolean = false,
+    onSubmit: (() -> Unit)? = null,
+    fillWidth: Boolean = false,
 ) {
     val d = { px: Float -> designDp(px, scale) }
     val metrics = searchCapsuleMetrics(height)
@@ -507,14 +528,16 @@ internal fun SearchCapsule(
     val edge = if (showEdge) Modifier.border(d(1f), Color(metrics.insetRgb), shape) else Modifier
     val fieldStyle = publicText(metrics.font * scale, textColor, PublicRegular, TextAlign.Start)
     val drawDismiss = searchCapsuleMountsDismiss(onDismiss != null, showDismiss)
+    val mountsSubmit = searchCapsuleMountsSubmit(submitState, text)
+    val endPad = if (mountsSubmit) searchCapsuleSubmitInset(height) else metrics.paddingX
     Row(
-        modifier,
+        modifier.then(if (fillWidth) Modifier.fillMaxWidth() else Modifier),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(d(18f)),
     ) {
         Row(
             Modifier
-                .width(d(widthPx))
+                .then(if (fillWidth) Modifier.weight(1f) else Modifier.width(d(widthPx)))
                 .height(d(metrics.height))
                 .dropShadow(
                     shape,
@@ -529,7 +552,7 @@ internal fun SearchCapsule(
                 .clip(shape)
                 .background(PublicTone.white)
                 .then(edge)
-                .padding(horizontal = d(metrics.paddingX)),
+                .padding(start = d(metrics.paddingX), end = d(endPad)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(d(metrics.gap)),
         ) {
@@ -565,7 +588,7 @@ internal fun SearchCapsule(
                     }
                 },
             )
-            if (searchCapsuleMountsClear(showClear, text)) {
+            if (searchCapsuleShowsClear(showClear, submitState, text)) {
                 Box(
                     Modifier
                         .size(d(18f))
@@ -578,6 +601,26 @@ internal fun SearchCapsule(
                     contentAlignment = Alignment.Center,
                 ) {
                     SearchClearMark(Modifier.size(d(18f)), textColor)
+                }
+            }
+            if (mountsSubmit) {
+                val side = searchCapsuleSubmitSide(height)
+                Box(
+                    Modifier
+                        .size(d(side))
+                        .clip(CircleShape)
+                        .background(Color(0xFF12182C))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Button,
+                            onClick = { (onSubmit ?: onDone)?.invoke() },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(Modifier.size(d(side * 16f / 28f))) {
+                        drawPhosphor(PhosphorIcon.ArrowUp, Color.White)
+                    }
                 }
             }
         }

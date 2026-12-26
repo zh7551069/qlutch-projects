@@ -29,7 +29,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.runtime.DisposableEffect
+import android.graphics.Rect
+import android.view.ViewTreeObserver
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.width
@@ -78,6 +84,9 @@ import cn.com.qlutch.app.flow.ApiOutcome
 import cn.com.qlutch.app.flow.HttpIdentityApi
 import cn.com.qlutch.app.home.PackNodeView
 import cn.com.qlutch.app.ui.ActionButton
+import cn.com.qlutch.app.ui.PublicConfirmDialog
+import cn.com.qlutch.app.ui.SearchCapsule
+import cn.com.qlutch.app.ui.SearchCapsuleHeight
 import cn.com.qlutch.app.ui.PublicMorphLoading
 import cn.com.qlutch.app.ui.ActionButtonType
 import cn.com.qlutch.app.ui.CircleIconButton
@@ -757,7 +766,7 @@ internal fun AiChatScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .imePadding()
+                .padding(bottom = chatKeyboardBottomPadding())
                 .padding(horizontal = 16.dp),
         ) {
             Spacer(Modifier.height(with(headerDensity) { headerHeightPx.toDp() }))
@@ -1170,64 +1179,46 @@ internal fun AiChatScreen(
                 }
             }
 
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                BasicTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Color.White)
-                        .border(1.dp, CardLine, RoundedCornerShape(22.dp))
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    textStyle = TextStyle(color = Ink, fontSize = 15.sp),
-                    decorationBox = { inner ->
-                        if (draft.isEmpty()) Text("我想学...", color = Muted, fontSize = 15.sp)
-                        inner()
+            Box(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                SearchCapsule(
+                    text = draft,
+                    onChange = { draft = it },
+                    onClear = { draft = "" },
+                    placeholder = "我想学...",
+                    showClear = false,
+                    scale = 1f,
+                    height = SearchCapsuleHeight.Size44,
+                    submitState = draft.isNotBlank(),
+                    fillWidth = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    onSubmit = {
+                        val text = draft.trim()
+                        if (text.isEmpty() || composerThinking) return@SearchCapsule
+                        draft = ""
+                        val thinkingId = UUID.randomUUID().toString()
+                        state = AiChatLogic.appendBubbles(
+                            state,
+                            AiChatLogic.ChatBubble(UUID.randomUUID().toString(), true, text),
+                            AiChatLogic.ChatBubble(thinkingId, false, "", thinking = true),
+                        )
+                        composerThinking = true
+                        thread {
+                            val reply = requestAiReply(text, state.packId)
+                            Handler(Looper.getMainLooper()).post {
+                                composerThinking = false
+                                state = AiChatLogic.replaceBubble(
+                                    state,
+                                    thinkingId,
+                                    AiChatLogic.ChatBubble(
+                                        UUID.randomUUID().toString(),
+                                        false,
+                                        reply ?: AiChatLogic.FAIL_GENERATE,
+                                    ),
+                                )
+                            }
+                        }
                     },
                 )
-                if (draft.isNotBlank()) {
-                    ActionButton(
-                        type = ActionButtonType.Primary,
-                        label = "发送",
-                        onClick = {
-                            val text = draft.trim()
-                            if (text.isEmpty() || composerThinking) return@ActionButton
-                            draft = ""
-                            val thinkingId = UUID.randomUUID().toString()
-                            state = AiChatLogic.appendBubbles(
-                                state,
-                                AiChatLogic.ChatBubble(UUID.randomUUID().toString(), true, text),
-                                AiChatLogic.ChatBubble(thinkingId, false, "", thinking = true),
-                            )
-                            composerThinking = true
-                            thread {
-                                val reply = requestAiReply(text, state.packId)
-                                Handler(Looper.getMainLooper()).post {
-                                    composerThinking = false
-                                    state = AiChatLogic.replaceBubble(
-                                        state,
-                                        thinkingId,
-                                        AiChatLogic.ChatBubble(
-                                            UUID.randomUUID().toString(),
-                                            false,
-                                            reply ?: AiChatLogic.FAIL_GENERATE,
-                                        ),
-                                    )
-                                }
-                            }
-                        },
-                        enabled = !composerThinking,
-                        scale = scale,
-                        hugWidth = true,
-                        widthPx = null,
-                    )
-                }
             }
         }
 
@@ -1408,41 +1399,22 @@ internal fun AiChatScreen(
 
 
         if (showRegenConfirm) {
-            Dialog(onDismissRequest = { showRegenConfirm = false }) {
-                Column(
-                    Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White)
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text("重新生成", color = Ink, fontSize = 16.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ActionButton(
-                            type = ActionButtonType.Secondary,
-                            label = "生成新版",
-                            onClick = {
-                                showRegenConfirm = false
-                                if (state.mode == AiChatLogic.LearningMode.StepByStep) regenerateCourse(true) else regenerateMemory(true)
-                            },
-                            scale = scale,
-                            hugWidth = true,
-                            widthPx = null,
-                        )
-                        ActionButton(
-                            type = ActionButtonType.Primary,
-                            label = "确认覆盖",
-                            onClick = {
-                                showRegenConfirm = false
-                                if (state.mode == AiChatLogic.LearningMode.StepByStep) regenerateCourse(false) else regenerateMemory(false)
-                            },
-                            scale = scale,
-                            hugWidth = true,
-                            widthPx = null,
-                        )
-                    }
-                }
-            }
+            PublicConfirmDialog(
+                title = "重新生成",
+                message = "确认将覆盖老版，不可恢复",
+                topLabel = "生成新版",
+                bottomLabel = "确认覆盖",
+                onTop = {
+                    showRegenConfirm = false
+                    if (state.mode == AiChatLogic.LearningMode.StepByStep) regenerateCourse(true) else regenerateMemory(true)
+                },
+                onBottom = {
+                    showRegenConfirm = false
+                    if (state.mode == AiChatLogic.LearningMode.StepByStep) regenerateCourse(false) else regenerateMemory(false)
+                },
+                onDismiss = { showRegenConfirm = false },
+                scale = scale,
+            )
         }
 
         if (showDelete) {
@@ -2120,4 +2092,67 @@ private fun SessionCourseCard(
             CircleIconMark(CircleIconKind.Share, Modifier.fillMaxSize())
         }
     }
+}
+
+/**
+ * Bottom inset that clears the keyboard and the candidate bar above it.
+ * Uses the larger of the IME inset and the visible-frame coverage, then removes
+ * any height the window has already given up. Does not add a fixed candidate height.
+ */
+internal fun chatKeyboardVisible(imeBottom: Int, navBottom: Int, frameCovered: Int): Boolean {
+    val nav = navBottom.coerceAtLeast(0)
+    return imeBottom > nav + 1 || frameCovered > nav + 1
+}
+
+internal fun chatKeyboardBottomPx(
+    viewHeight: Int,
+    restHeight: Int,
+    imeBottom: Int,
+    navBottom: Int,
+    frameCovered: Int,
+): Int {
+    if (!chatKeyboardVisible(imeBottom, navBottom, frameCovered)) return 0
+    val nav = navBottom.coerceAtLeast(0)
+    val frame = if (frameCovered > nav + 1) frameCovered else 0
+    val ime = if (imeBottom > nav + 1) imeBottom else 0
+    val coverage = maxOf(frame, ime)
+    val shrink = if (restHeight > 0) (restHeight - viewHeight).coerceAtLeast(0) else 0
+    return (coverage - shrink).coerceAtLeast(0)
+}
+
+internal fun chatKeyboardRestHeight(
+    current: Int,
+    viewHeight: Int,
+    navBottom: Int,
+    visible: Boolean,
+): Int {
+    if (visible || viewHeight <= 0) return current
+    return maxOf(current, viewHeight)
+}
+
+@Composable
+private fun chatKeyboardBottomPadding(): androidx.compose.ui.unit.Dp {
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val imeBottom = WindowInsets.ime.getBottom(density)
+    val navBottom = WindowInsets.navigationBars.getBottom(density)
+    val rest = remember { intArrayOf(0) }
+    var bottomPx by remember { mutableStateOf(0) }
+    DisposableEffect(view, imeBottom, navBottom) {
+        fun update() {
+            val frame = Rect()
+            view.getWindowVisibleDisplayFrame(frame)
+            val loc = IntArray(2)
+            view.getLocationOnScreen(loc)
+            val covered = (loc[1] + view.height - frame.bottom).coerceAtLeast(0)
+            val visible = chatKeyboardVisible(imeBottom, navBottom, covered)
+            rest[0] = chatKeyboardRestHeight(rest[0], view.height, navBottom, visible)
+            bottomPx = chatKeyboardBottomPx(view.height, rest[0], imeBottom, navBottom, covered)
+        }
+        val observer = ViewTreeObserver.OnGlobalLayoutListener { update() }
+        view.viewTreeObserver.addOnGlobalLayoutListener(observer)
+        update()
+        onDispose { view.viewTreeObserver.removeOnGlobalLayoutListener(observer) }
+    }
+    return with(density) { bottomPx.toDp() }
 }

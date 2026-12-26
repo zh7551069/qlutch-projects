@@ -309,7 +309,8 @@ struct PackPickSheet: View {
                         placeholder: ShellCopy.searchPack,
                         onChange: { query = $0 },
                         onClear: { query = "" },
-                        scale: scale
+                        scale: scale,
+                        submitState: true
                     )
                     ForEach(filtered) { item in
                         PackPickCard(item: item, selected: item.id == selectedId, scale: scale) {
@@ -426,7 +427,7 @@ struct PointPickSheet: View {
                         CircleCloseButton { onDismiss() }
                     }
                 }
-                ShellSearchField(placeholder: ShellCopy.searchPack, text: $query)
+                ShellSearchField(placeholder: ShellCopy.searchPack, text: $query, submitState: true)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         if let next, LearnFlowLogic.matches(next.title, query: query) {

@@ -835,7 +835,8 @@ struct ImportSheetHost: View {
             onChange: { dispatch(.search($0)) },
             onClear: { dispatch(.search("")) },
             showClear: !state.packQuery.isEmpty,
-            scale: scale
+            scale: scale,
+            submitState: true
         )
     }
 

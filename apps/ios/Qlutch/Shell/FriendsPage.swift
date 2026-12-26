@@ -279,7 +279,7 @@ struct FriendsPage: View {
     private var searchBody: some View {
         VStack {
             HStack {
-                ShellSearchField(placeholder: "搜索聊天", text: $query, onDismiss: { query = ""; go(.entry) })
+                ShellSearchField(placeholder: "搜索聊天", text: $query, onDismiss: { query = ""; go(.entry) }, submitState: true)
             }.padding(.horizontal, 16)
             ScrollView {
                 ForEach(chats.filter { query.isEmpty || $0.name.contains(query) || $0.preview.contains(query) }) { chatRow($0) }

@@ -56,6 +56,8 @@ struct AiChatView: View {
     @State private var versionNames: [String] = []
     @State private var pendingCourseDisplayTitle = ""
     @State private var keyboardOverlap: CGFloat = 0
+    @State private var pageBottomY: CGFloat = 0
+    @State private var keyboardFrame: CGRect = .null
 
     private let pageBg = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
     private let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
@@ -66,12 +68,6 @@ struct AiChatView: View {
     private let noteMuted = Color(red: 91 / 255, green: 97 / 255, blue: 133 / 255)
     private let modeTitle = Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255)
 
-    private func proxySafeBottom() -> CGFloat {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let window = scenes.flatMap { $0.windows }.first { $0.isKeyWindow }
-        return window?.safeAreaInsets.bottom ?? 0
-    }
-
     private var displayPhotos: [URL] {
         photosReady ? shownPhotoURLs : photoURLs
     }
@@ -79,8 +75,15 @@ struct AiChatView: View {
     var body: some View {
         GeometryReader { proxy in
             let scale = PublicScale.of(proxy.size.width)
+            let bottomY = proxy.frame(in: .global).maxY
             ZStack(alignment: .bottom) {
                 pageBg.ignoresSafeArea()
+                Color.clear
+                    .onAppear { pageBottomY = bottomY }
+                    .onChange(of: bottomY) { _, next in
+                        pageBottomY = next
+                        keyboardOverlap = chatKeyboardOverlap(pageBottom: next, keyboard: keyboardFrame)
+                    }
                 if showCourse {
                     CourseFlowView(
                         courseTitle: courseTitle,
@@ -300,31 +303,28 @@ struct AiChatView: View {
 
         .overlay {
             if showRegenConfirm {
-                ZStack {
-                    Color.black.opacity(0.35).ignoresSafeArea().onTapGesture { showRegenConfirm = false }
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("重新生成").font(.system(size: 16)).foregroundStyle(ink)
-                        HStack(spacing: 12) {
-                            ActionButton(type: .Secondary, label: "生成新版", scale: 1, widthPx: nil, hugWidth: true, action: {
-                                showRegenConfirm = false
-                                Task {
-                                    if state.mode == .stepByStep { await regenerateCourse(newVersion: true) }
-                                    else { await regenerateMemory(newVersion: true) }
-                                }
-                            })
-                            ActionButton(type: .Primary, label: "确认覆盖", scale: 1, widthPx: nil, hugWidth: true, action: {
-                                showRegenConfirm = false
-                                Task {
-                                    if state.mode == .stepByStep { await regenerateCourse(newVersion: false) }
-                                    else { await regenerateMemory(newVersion: false) }
-                                }
-                            })
+                PublicConfirmDialog(
+                    title: "重新生成",
+                    message: "确认将覆盖老版，不可恢复",
+                    topLabel: "生成新版",
+                    bottomLabel: "确认覆盖",
+                    onTop: {
+                        showRegenConfirm = false
+                        Task {
+                            if state.mode == .stepByStep { await regenerateCourse(newVersion: true) }
+                            else { await regenerateMemory(newVersion: true) }
                         }
-                    }
-                    .padding(20)
-                    .background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                }
+                    },
+                    onBottom: {
+                        showRegenConfirm = false
+                        Task {
+                            if state.mode == .stepByStep { await regenerateCourse(newVersion: false) }
+                            else { await regenerateMemory(newVersion: false) }
+                        }
+                    },
+                    onDismiss: { showRegenConfirm = false },
+                    scale: 1
+                )
             }
         }
         .confirmationDialog(AiChatLogic.deleteConfirm, isPresented: $showDelete, titleVisibility: .visible) {
@@ -344,11 +344,10 @@ struct AiChatView: View {
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
             guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
-            let screenHeight = UIScreen.main.bounds.height
-            let keyboardTop = frame.minY
-            let overlap = max(0, screenHeight - keyboardTop)
-            let bottomSafe = proxySafeBottom()
-            keyboardOverlap = overlap <= 0 ? 0 : max(0, overlap - bottomSafe)
+            // Use this page's own bottom. The keyboard frame top includes the candidate bar.
+            // Do not subtract the bottom safe area: that leaves the candidate bar over the input.
+            keyboardFrame = frame
+            keyboardOverlap = chatKeyboardOverlap(pageBottom: pageBottomY, keyboard: frame)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             keyboardOverlap = 0
@@ -779,17 +778,22 @@ struct AiChatView: View {
     }
 
     private func composer(scale: CGFloat) -> some View {
-        HStack(spacing: 8) {
-            TextField("我想学...", text: $draft)
-                .padding(.horizontal, 16)
-                .frame(height: 44)
-                .background(Color.white)
-                .overlay(RoundedRectangle(cornerRadius: 22).stroke(cardLine, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 22))
-            if !draft.isEmpty {
-                ActionButton(type: .Primary, label: "发送", enabled: !state.composerThinking, scale: scale, widthPx: nil, hugWidth: true, action: { Task { await sendDraft() } })
-            }
-        }
+        SearchCapsule(
+            text: draft,
+            placeholder: "我想学...",
+            onChange: { draft = $0 },
+            onClear: { draft = "" },
+            showClear: false,
+            scale: 1,
+            height: .Size44,
+            submitState: !draft.isEmpty,
+            onSubmit: {
+                guard !state.composerThinking else { return }
+                Task { await sendDraft() }
+            },
+            fillWidth: true
+        )
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder private func gearBody(scale: CGFloat) -> some View {
@@ -1332,4 +1336,11 @@ private struct AiChatImagePreview: View {
 struct IdentifiedURL: Identifiable {
     let url: URL
     var id: String { url.absoluteString }
+}
+
+private func chatKeyboardOverlap(pageBottom: CGFloat, keyboard: CGRect) -> CGFloat {
+    if keyboard.isNull || keyboard.isEmpty || pageBottom <= 0 { return 0 }
+    let keyboardTop = keyboard.minY
+    if keyboardTop >= pageBottom - 0.5 { return 0 }
+    return max(0, pageBottom - keyboardTop)
 }

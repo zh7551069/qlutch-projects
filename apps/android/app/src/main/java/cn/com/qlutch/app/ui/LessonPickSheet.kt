@@ -132,6 +132,7 @@ internal fun LessonPickSheet(
                 scale = scale,
                 widthPx = 358f,
                 height = SearchCapsuleHeight.Size52,
+                submitState = true,
             )
             Column(
                 Modifier

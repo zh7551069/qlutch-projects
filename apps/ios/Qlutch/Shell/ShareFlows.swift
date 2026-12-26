@@ -557,7 +557,8 @@ struct InviteFriendsSheet: View {
                             onChange: { query = $0 },
                             onClear: { query = "" },
                             scale: scale,
-                            widthPx: 350
+                            widthPx: 350,
+                            submitState: true
                         )
                         .padding(.top, 4 * scale)
 
@@ -693,7 +694,8 @@ struct FindFriendsPage: View {
                             onChange: { query = $0 },
                             onClear: { query = "" },
                             scale: scale,
-                            widthPx: 350
+                            widthPx: 350,
+                            submitState: true
                         )
                         .padding(.top, 8 * scale)
                         .padding(.horizontal, padX)
@@ -886,7 +888,8 @@ struct SharePackSheet: View {
                         onChange: { query = $0 },
                         onClear: { query = "" },
                         scale: scale,
-                        widthPx: 350
+                        widthPx: 350,
+                        submitState: true
                     )
                     .padding(.top, 10 * scale)
 

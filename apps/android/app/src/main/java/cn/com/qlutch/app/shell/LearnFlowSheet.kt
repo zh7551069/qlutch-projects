@@ -347,6 +347,7 @@ internal fun PackPickSheet(
                 onClear = { query = "" },
                 placeholder = ShellCopy.searchPack,
                 scale = scale,
+                submitState = true,
             )
             filtered.forEach { item ->
                 PackPickCard(item, item.id == selectedId, scale) { onSelect(item.id) }
@@ -429,7 +430,7 @@ internal fun PointPickSheet(
             FlowCircleButton(onBack, close = false, modifier = Modifier.align(Alignment.CenterStart))
             FlowCircleButton(onDismiss, close = true, modifier = Modifier.align(Alignment.CenterEnd))
         }
-        SearchCapsule(text = query, onChange = { query = it }, onClear = { query = "" }, placeholder = ShellCopy.searchPack, scale = scale)
+        SearchCapsule(text = query, onChange = { query = it }, onClear = { query = "" }, placeholder = ShellCopy.searchPack, scale = scale, submitState = true)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (next != null && LearnFlowLogic.matches(next.title, query)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
