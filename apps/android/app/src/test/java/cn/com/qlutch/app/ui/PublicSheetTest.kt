@@ -192,7 +192,7 @@ class PublicSheetTest {
         // minHeight path unchanged: body still fills remaining space.
         assertTrue(sheet.contains("val expandBody = minSheet != null"))
         assertTrue(sheet.contains("expandBody -> Modifier.weight(1f, fill = true)"))
-        // PackPick 与 AI 聊天「保存题卡到知识包」两个弹框传 footer，其余 PublicSheet 调用方保持普通内容区。
+        // PackPick、AI 聊天「保存题卡到知识包」和连胜打卡日历传 footer，其余 PublicSheet 调用方保持普通内容区。
         val callers = repoFile("apps/android/app/src/main/java").walkTopDown()
             .filter { it.isFile && it.extension == "kt" && it.name != "PublicSheet.kt" }
             .filter { f ->
@@ -203,7 +203,7 @@ class PublicSheetTest {
             .map { it.name }
             .sorted()
             .toList()
-        assertEquals(listOf("AiChatActivity.kt", "LearnFlowSheet.kt"), callers)
+        assertEquals(listOf("AiChatActivity.kt", "LearnFlowSheet.kt", "StreakCalendarSheet.kt"), callers)
         val pick = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/shell/LearnFlowSheet.kt").readText()
         assertTrue(pick.contains("heightCap = sheetCap"))
         assertFalse(pick.contains("minHeight = sheetMin"))
