@@ -22,7 +22,7 @@ struct ReadingStage: View {
         }
         .frame(width: 358, height: 626)
         .onAppear {
-            if let url = bundleURL("reading_2s", "gif"),
+            if let url = bundleURL("reading_2s", "webp"),
                let src = CGImageSourceCreateWithURL(url as CFURL, nil) {
                 source = src
                 count = max(1, CGImageSourceGetCount(src))

@@ -295,16 +295,16 @@ class FlowLogicTest {
         val pack = repoFile("design/bridge-export/onboarding-20261125/index.html")
         assertEquals(403695, pack.length())
         assertEquals("e6aae9f3ffd6cf52253725b2279d31c5", md5(pack.readBytes()))
-        val gif = repoFile("apps/android/app/src/main/res/raw/reading_2s.gif")
-        val bytes = gif.readBytes()
-        assertEquals("GIF89a", bytes.copyOfRange(0, 6).toString(Charsets.US_ASCII))
-        // 2026-12-19 设计师晶石柔光晕版（看书2s-晶石柔光晕-t829.gif）
-        assertEquals(2848407, bytes.size)
-        assertEquals("681cab961700fa5138eb5485a97baba3", md5(bytes))
-        val ios = repoFile("apps/ios/Qlutch/Resources/reading_2s.gif")
-        val harmony = repoFile("apps/harmony/entry/src/main/resources/rawfile/reading_2s.gif")
+        val android = repoFile("apps/android/app/src/main/res/raw/reading_2s.webp")
+        val bytes = android.readBytes()
+        assertEquals("RIFF", bytes.copyOfRange(0, 4).toString(Charsets.US_ASCII))
+        assertEquals("WEBP", bytes.copyOfRange(8, 12).toString(Charsets.US_ASCII))
+        assertTrue(hasTransparentPixels(bytes))
+        val ios = repoFile("apps/ios/Qlutch/Resources/reading_2s.webp")
         assertEquals(md5(bytes), md5(ios.readBytes()))
-        assertEquals(md5(bytes), md5(harmony.readBytes()))
+        assertTrue(hasTransparentPixels(ios.readBytes()))
+        val harmony = repoFile("apps/harmony/entry/src/main/resources/rawfile/reading_2s.gif")
+        assertEquals("681cab961700fa5138eb5485a97baba3", md5(harmony.readBytes()))
     }
 
     @Test
@@ -800,5 +800,14 @@ class FlowLogicTest {
             dir = dir.parentFile ?: return candidate
         }
         error("Missing $relative")
+    }
+
+    private fun hasTransparentPixels(bytes: ByteArray): Boolean {
+        if (bytes.size < 21) return false
+        if (bytes.copyOfRange(0, 4).toString(Charsets.US_ASCII) != "RIFF") return false
+        if (bytes.copyOfRange(8, 12).toString(Charsets.US_ASCII) != "WEBP") return false
+        if (bytes.copyOfRange(12, 16).toString(Charsets.US_ASCII) != "VP8X") return false
+        // VP8X flags: alpha bit is 0x10.
+        return (bytes[20].toInt() and 0x10) != 0
     }
 }

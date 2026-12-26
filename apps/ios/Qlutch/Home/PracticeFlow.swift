@@ -2399,7 +2399,7 @@ private struct ReadingLoadingGifView: View {
             .resizable()
             .scaledToFit()
             .onAppear {
-                guard let url = Bundle.main.url(forResource: "reading_2s", withExtension: "gif"),
+                guard let url = Bundle.main.url(forResource: "reading_2s", withExtension: "webp"),
                       let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return }
                 source = src
                 count = max(1, CGImageSourceGetCount(src))
