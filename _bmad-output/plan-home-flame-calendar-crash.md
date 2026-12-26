@@ -8,9 +8,9 @@ baseline_revision: 'b50c05fe75509f4ad78f4218db0db34dbed0297b'
 route: full
 route_source: pinned
 risk: low
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -215,4 +215,10 @@ worktree /Users/zenghui/Documents/code/qlutch-worktrees/home-flame-calendar-cras
 
 ## Review
 
-评审栏留空，由产品经理核对后填写。
+- 2026-12-26 16:16 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `4d52e843d8bcabca62610392ff889044ca1f586d`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `dccfbc8e7b9c5e9a6440d902d032947d8e568c4e` 的父提交是 `b50c05fe75509f4ad78f4218db0db34dbed0297b`，只含本计划。第一笔代码 `4d52e843d8bcabca62610392ff889044ca1f586d` 的父提交是这份计划。
+- 改动：只改 Android `StreakCalendarSheet.kt`。去掉内容 Column 上多出来的 `verticalScroll`，保留原来的宽度和底部间距，并删掉不再使用的 import。未改 PublicSheet、iOS，也未改 PracticeFlow 里 Quiz Settings 的同类嵌套。
+- 核对：Android 编译成功。单元测试重新跑过，357 个，失败 0。未做界面自测。
+- 必改：无。
+- 建议：无。
