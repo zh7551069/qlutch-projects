@@ -61,6 +61,9 @@ func (m *memoryStore) InsertPack(_ context.Context, item pack) error {
 	if _, ok := m.packs[item.ID]; ok {
 		return errConflict
 	}
+	if item.CreatedAt.IsZero() {
+		item.CreatedAt = time.Now().UTC()
+	}
 	m.packs[item.ID] = clonePack(&item)
 	return nil
 }
@@ -92,7 +95,12 @@ func (m *memoryStore) ListPacks(_ context.Context, userID string) ([]pack, error
 			out = append(out, *clonePack(item))
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].CreatedAt.Equal(out[j].CreatedAt) {
+			return out[i].ID < out[j].ID
+		}
+		return out[i].CreatedAt.Before(out[j].CreatedAt)
+	})
 	return out, nil
 }
 

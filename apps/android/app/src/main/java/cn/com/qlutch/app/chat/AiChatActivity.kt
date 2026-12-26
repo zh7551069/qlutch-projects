@@ -177,6 +177,8 @@ internal fun AiChatScreen(
     onGoHome: () -> Unit = onDeletedHome,
 ) {
     val leaveScope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val sessionUserId = AuthSession.storageKey().ifBlank { AuthSession.currentAccess() }
     // 保存面板「保存」成功后为 true；跨配置变更保留。
     var savedSuccessfully by rememberSaveable { mutableStateOf(false) }
     val firstPackMarked = remember { AtomicBoolean(false) }
@@ -230,8 +232,33 @@ internal fun AiChatScreen(
     var preparingCourse by remember { mutableStateOf(false) }
     // 已 PUT 成功的照片：本地路径 → material_id。部分成功时 firstMaterialId 保持为空，重试只补没记录的照片。
     var uploadedPhotos by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var chatSessionId by remember { mutableStateOf("") }
+    var importSessionKey by remember { mutableStateOf("") }
     // 课程准备时写入知识包的标题；记忆模式保存复用该包时用来判断面板名称是否改过。
     var preparedPackTitle by remember { mutableStateOf("") }
+    LaunchedEffect(courseState?.courseId, chatSessionId) {
+        val cid = courseState?.courseId.orEmpty()
+        if (cid.isBlank() || chatSessionId.isBlank()) return@LaunchedEffect
+        val frac = courseState?.let {
+            cn.com.qlutch.app.chat.course.CourseLogicExt.progressFraction(
+                it.content?.steps.orEmpty(), it.deletedOriginalIndexes, it.learnedExplains, it.practicedQuestions,
+            )
+        } ?: 0f
+        val pct = (frac * 100f).toInt().coerceIn(0, 100)
+        val title = courseTitle.ifBlank { state.packName }.ifBlank { courseState?.courseTitle.orEmpty() }
+        LocalChatSessions.attachCourseCard(
+            context = context,
+            userId = sessionUserId,
+            sessionId = chatSessionId,
+            courseId = cid,
+            courseTitle = title,
+            progress = pct,
+        )
+        state = AiChatLogic.withCourseCard(state, cid)
+        if (title.isNotBlank()) {
+            LocalChatSessions.updateTitle(context, sessionUserId, chatSessionId, title)
+        }
+    }
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state.phase) {
         while (state.phase == AiChatLogic.Phase.GeneratingCards) {
@@ -588,6 +615,23 @@ internal fun AiChatScreen(
                 // a retry card is appended at the end, and content after a retry goes below it.
                 state.timeline.forEach { entry ->
                     when (entry.kind) {
+                        AiChatLogic.TimelineKind.CourseCard -> {
+                            SessionCourseCard(
+                                title = courseTitle.ifBlank { state.packName }.ifBlank { "分步课程" },
+                                progress = ((courseState?.let { st ->
+                                    val frac = cn.com.qlutch.app.chat.course.CourseLogicExt.progressFraction(
+                                        st.content?.steps.orEmpty(),
+                                        st.deletedOriginalIndexes,
+                                        st.learnedExplains,
+                                        st.practicedQuestions,
+                                    )
+                                    (frac * 100f).toInt()
+                                }) ?: 0).coerceIn(0, 100),
+                                scale = scale,
+                                onOpen = { showCourse = true },
+                                onShare = { },
+                            )
+                        }
                         AiChatLogic.TimelineKind.Landing -> if (AiChatLogic.showLandingBlock(state)) {
                             val interactive = AiChatLogic.landingInteractive(state)
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -600,6 +644,19 @@ internal fun AiChatScreen(
                             enabled = interactive && !preparingCourse,
                         ) {
                             state = state.copy(mode = AiChatLogic.LearningMode.Memory)
+                            if (importSessionKey.isBlank()) {
+                                importSessionKey = "imp_" + System.currentTimeMillis()
+                            }
+                            val title = state.title.ifBlank { state.packName }.ifBlank { "对话" }
+                            val created = LocalChatSessions.ensureForImport(
+                                context = context,
+                                userId = sessionUserId,
+                                importKey = importSessionKey,
+                                mode = "memory",
+                                title = title,
+                                packId = state.packId,
+                            )
+                            if (created != null) chatSessionId = created.id
                         }
                         ModeCard(
                             title = "笔记",
@@ -621,6 +678,19 @@ internal fun AiChatScreen(
                             enabled = interactive && !preparingCourse,
                         ) {
                             state = state.copy(mode = AiChatLogic.LearningMode.StepByStep)
+                            if (importSessionKey.isBlank()) {
+                                importSessionKey = "imp_" + System.currentTimeMillis()
+                            }
+                            val title = state.packName.ifBlank { state.title }.ifBlank { "对话" }
+                            val created = LocalChatSessions.ensureForImport(
+                                context = context,
+                                userId = sessionUserId,
+                                importKey = importSessionKey,
+                                mode = "course",
+                                title = title,
+                                packId = state.packId,
+                            )
+                            if (created != null) chatSessionId = created.id
                         }
                         if (interactive) {
                             AiChatLogic.primaryLabel(state.mode)?.let { label ->
@@ -1068,6 +1138,9 @@ internal fun AiChatScreen(
                             label = "删除",
                             onClick = {
                                 showDelete = false
+                                if (chatSessionId.isNotBlank()) {
+                                    LocalChatSessions.remove(context, sessionUserId, chatSessionId)
+                                }
                                 if (AiChatLogic.deleteGoesHome(fromFlow)) leave(true) else onDeletedHome()
                             },
                             scale = scale,
@@ -1165,6 +1238,10 @@ internal fun AiChatScreen(
                         showCourse = false
                         courseState = null
                         state = AiChatLogic.clearCourseSession(state)
+                        if (chatSessionId.isNotBlank()) {
+                            LocalChatSessions.remove(context, sessionUserId, chatSessionId)
+                            chatSessionId = ""
+                        }
                     },
                 )
             }
@@ -1680,5 +1757,43 @@ private fun loadMapNodes(bearer: String, packId: String): List<PackNodeView> {
             progress = it.progress_percent?.toInt(),
             cardGeneration = it.card_generation_status,
         )
+    }
+}
+
+
+@Composable
+private fun SessionCourseCard(
+    title: String,
+    progress: Int,
+    scale: Float,
+    onOpen: () -> Unit,
+    onShare: () -> Unit,
+) {
+    val shape = RoundedCornerShape((20f * scale).dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Color.White)
+            .clickable(onClick = onOpen)
+            .padding(horizontal = (14f * scale).dp, vertical = (12f * scale).dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy((12f * scale).dp),
+    ) {
+        cn.com.qlutch.app.ui.FacetedProgressRing(size = (52f * scale).dp, progress = progress, showsLabel = true)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy((2f * scale).dp)) {
+            Text(title, color = Color(0xFF20244A), fontSize = (16f * scale).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text("分步课程", color = Color(0xFF8B90B2), fontSize = (13f * scale).sp)
+        }
+        Box(
+            Modifier
+                .size((36f * scale).dp)
+                .clip(CircleShape)
+                .background(Color(0xFFF3F4FA))
+                .clickable(onClick = onShare),
+            contentAlignment = Alignment.Center,
+        ) {
+            cn.com.qlutch.app.ui.PublicIconMark(cn.com.qlutch.app.ui.PublicIcon.Share, Modifier.size((18f * scale).dp))
+        }
     }
 }

@@ -2803,7 +2803,7 @@ components:
     StudyContinueItem:
       type: object
       additionalProperties: false
-      required: [pack_id, title, progress_percent]
+      required: [pack_id, title, progress_percent, item_kind]
       properties:
         pack_id:
           type: string
@@ -2819,6 +2819,12 @@ components:
         crystal_state:
           $ref: "#/components/schemas/CrystalState"
         resume_id:
+          type: string
+          minLength: 1
+        item_kind:
+          type: string
+          enum: [pack, course]
+        course_id:
           type: string
           minLength: 1
     OnlineChallengeItem:

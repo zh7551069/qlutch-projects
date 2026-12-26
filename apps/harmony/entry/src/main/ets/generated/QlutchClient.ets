@@ -369,6 +369,8 @@ export class StudyContinueItem {
   progress_percent: number = 0
   crystal_state: string = ''
   resume_id: string = ''
+  item_kind: string = ''
+  course_id: string = ''
 }
 
 export class OnlineChallengeItem {
@@ -4032,6 +4034,18 @@ function readStudyContinueItem(parsed: Record<string, Object>): StudyContinueIte
     body.resume_id = ''
   } else if (resume_idValue !== undefined) {
     body.resume_id = resume_idValue as string
+  }
+  const item_kindValue = parsed['item_kind']
+  if (item_kindValue === null) {
+    body.item_kind = ''
+  } else if (item_kindValue !== undefined) {
+    body.item_kind = item_kindValue as string
+  }
+  const course_idValue = parsed['course_id']
+  if (course_idValue === null) {
+    body.course_id = ''
+  } else if (course_idValue !== undefined) {
+    body.course_id = course_idValue as string
   }
   return body
 }

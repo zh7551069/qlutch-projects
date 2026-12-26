@@ -507,14 +507,18 @@ internal fun ChallengeCard(
     heightPx: Float = 139f,
     /** 底部内边距：默认 11.96；高卡（161）按参考图取 16（与主动挑战卡一致，进度条 3.7 叠在底部）。 */
     bottomPadPx: Float = 11.96f,
+    /** Optional card width. Default 292. Home friend-challenge vertical uses fill parent via matchParentWidth. */
+    widthPx: Float = 292f,
+    matchParentWidth: Boolean = false,
 ) {
     val d = { px: Float -> designDp(px, scale) }
     val shape = RoundedCornerShape(d(16f))
     val showBar = challengeShowsProgress(mode, progress)
     val fill = challengeProgressFill(progressValue)
+    val widthMod = if (matchParentWidth) Modifier.fillMaxWidth() else Modifier.width(d(widthPx))
     Box(
         modifier
-            .width(d(292f))
+            .then(widthMod)
             .height(d(heightPx))
             .bridgeCardShadow(shape, scale)
             .clip(shape)
@@ -1444,12 +1448,15 @@ internal fun ChallengeFriendCard(
     online: Boolean = true,
     ctaLabel: String = "开打",
     scale: Float = 1f,
+    widthPx: Float = 292f,
+    matchParentWidth: Boolean = false,
 ) {
     val d = { px: Float -> designDp(px, scale) }
     val shape = RoundedCornerShape(d(24f))
+    val widthMod = if (matchParentWidth) Modifier.fillMaxWidth() else Modifier.width(d(widthPx))
     Box(
         modifier
-            .width(d(292f))
+            .then(widthMod)
             .height(d(161f))
             .bridgeCardShadow(shape, scale)
             .clip(shape)

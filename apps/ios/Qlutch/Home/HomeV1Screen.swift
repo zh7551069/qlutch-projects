@@ -24,6 +24,10 @@ struct HomeV1Screen: View {
     var onRecordingChange: (Bool) -> Void = { _ in }
 
     @State private var live = HomeRules.unavailable()
+    @State private var expandContinue = false
+    @State private var expandChallenge = false
+    @State private var expandHot = false
+    @State private var expandTalks = false
     // 仅首次加载（无缓存）时盖骨架屏；拿到第一次结果后撤掉，之后切 tab 回来不再盖。
     @State private var initialLoading = true
     @State private var streak = 0
@@ -176,7 +180,7 @@ struct HomeV1Screen: View {
             } else {
                 if !continues.isEmpty {
                     gap(22, s)
-                    section("接着学", s) { raise(HomeV1Copy.seeAll)}
+                    section("接着学", s) { expandContinue = true }
                     gap(13, s)
                     slideRow(HomeV1Spec.continueRow, HomeV1Spec.continueGap, s) {
                         ForEach(Array(continues.enumerated()), id: \.offset) { _, slide in
@@ -185,7 +189,7 @@ struct HomeV1Screen: View {
                     }
                 }
                 gap(continues.isEmpty ? 22.0 : 20.0, s)
-                section("好友挑战", s) { raise(HomeV1Copy.seeAll)}
+                section("好友挑战", s) { expandChallenge = true}
                 // 行内上下留阴影出血（10/16），此处 gap 扣掉出血 → 标题到卡片、卡片到下一节的可见间距仍为 20。
                 gap(HomeV1Spec.challengeSlideTopGap, s)
                 // 两张卡横滑（同高 161，参考图）：① 主动向好友发起挑战（公共组件 ChallengeFriendCard）② 好友发来的挑战邀请（ChallengeCard Online，左上角紫色角标）。
@@ -203,6 +207,7 @@ struct HomeV1Screen: View {
                         online: true,
                         ctaLabel: "开打",
                         scale: s,
+                        matchParentWidth: expandChallenge,
                         onCta: { raise(HomeV1Copy.join) },
                         onWave: { raise(HomeV1Copy.join) }
                     ) {
@@ -217,6 +222,7 @@ struct HomeV1Screen: View {
                         scale: s,
                         heightPx: HomeV1Spec.challengeInviteH,
                         bottomPadPx: HomeV1Spec.challengeInviteBottom,
+                        matchParentWidth: expandChallenge,
                         onCta: { raise(HomeV1Copy.join) }
                     ) {
                         HomeV1Image(name: HomeV1Art.squirrel, crop: true)
@@ -227,7 +233,7 @@ struct HomeV1Screen: View {
                 gap(22, s)
                 schoolCard(s)
                 gap(34, s)
-                section("英皇书院的热门卡组", s) { raise(HomeV1Copy.seeAll)}
+                section("英皇书院的热门卡组", s) { expandHot = true }
                 gap(18, s)
                 slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
                     hotCard("第 5 部分", "40 张卡片", "soki", HomeV1Art.hotFace, HomeV1Tone.blush, 16.1, s)
@@ -245,7 +251,7 @@ struct HomeV1Screen: View {
                 }
                 if !talks.isEmpty {
                     gap(35, s)
-                    section("最近聊天", s) { raise(HomeV1Copy.seeAll)}
+                    section("最近聊天", s) { expandTalks = true }
                     gap(11, s)
                     slideRow(HomeV1Spec.recentRow, HomeV1Spec.recentGap, s) {
                         ForEach(Array(talks.enumerated()), id: \.offset) { _, slide in

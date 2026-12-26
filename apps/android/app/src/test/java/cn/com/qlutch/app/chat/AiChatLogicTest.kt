@@ -375,3 +375,15 @@ class AiChatLogicTest {
         assertTrue(state.retryCards.single().enabled)
     }
 }
+
+
+    @Test
+    fun withCourseCardAddsOnce() {
+        var state = AiChatLogic.State()
+        state = AiChatLogic.withCourseCard(state, "course_1")
+        assertEquals(1, state.timeline.count { it.kind == AiChatLogic.TimelineKind.CourseCard })
+        state = AiChatLogic.withCourseCard(state, "course_1")
+        assertEquals(1, state.timeline.count { it.kind == AiChatLogic.TimelineKind.CourseCard })
+        state = AiChatLogic.withCourseCard(state, "course_2")
+        assertEquals(2, state.timeline.count { it.kind == AiChatLogic.TimelineKind.CourseCard })
+    }

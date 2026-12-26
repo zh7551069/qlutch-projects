@@ -337,6 +337,8 @@ struct ChallengeCard<Face: View>: View {
     var heightPx: CGFloat = 139
     /// 底部内边距：默认 11.96；高卡（161）按参考图取 16（与主动挑战卡一致，进度条 3.7 叠在底部）。
     var bottomPadPx: CGFloat = 11.96
+    var widthPx: CGFloat = 292
+    var matchParentWidth: Bool = false
     let onCta: () -> Void
     @ViewBuilder var avatar: () -> Face
 
@@ -384,7 +386,8 @@ struct ChallengeCard<Face: View>: View {
                 .background(PublicTone.brand, in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 16 * scale, topTrailingRadius: 16 * scale))
             }
         }
-        .frame(width: 292 * scale, height: heightPx * scale, alignment: .topLeading)
+        .frame(maxWidth: matchParentWidth ? .infinity : widthPx * scale)
+            .frame(height: heightPx * scale, alignment: .topLeading)
         .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 16 * scale))
         .bridgeCardShadow(scale: scale)
         .overlay(alignment: .bottom) {
@@ -1073,6 +1076,8 @@ struct ChallengeFriendCard<Face: View>: View {
     var online = true
     var ctaLabel = "开打"
     var scale: CGFloat = 1
+    var widthPx: CGFloat = 292
+    var matchParentWidth: Bool = false
     let onCta: () -> Void
     let onWave: () -> Void
     @ViewBuilder var avatar: () -> Face
@@ -1124,7 +1129,8 @@ struct ChallengeFriendCard<Face: View>: View {
         .padding(.trailing, 16 * scale)
         .padding(.top, 24 * scale)
         .padding(.bottom, 16 * scale)
-        .frame(width: 292 * scale, height: 161 * scale, alignment: .topLeading)
+        .frame(maxWidth: matchParentWidth ? .infinity : widthPx * scale)
+            .frame(height: 161 * scale, alignment: .topLeading)
         .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 24 * scale))
         .bridgeCardShadow(scale: scale)
     }

@@ -292,6 +292,16 @@ private fun Shell(accessToken: String) {
                             openedPack = id
                         }
                     },
+                    onContinueCourse = { packId, courseId ->
+                        if (packId.isNotEmpty()) {
+                            openedPack = packId
+                        }
+                    },
+                    onOpenChatSession = { sessionId ->
+                        if (sessionId.isNotEmpty()) {
+                            context.startActivity(cn.com.qlutch.app.chat.AiChatActivity.intent(context))
+                        }
+                    },
                     onOpenSettings = {
                         selected = 4
                         openMeSettingsToken += 1

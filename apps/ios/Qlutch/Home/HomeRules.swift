@@ -164,7 +164,7 @@ enum HomeRules {
             guard inviteVisible(remainingSeconds: item.remaining_seconds, expiresAt: item.expires_at, serverTime: snapshot.server_time) else { return nil }
             return InviteCard(name: item.initiator.display_name, title: item.title, fill: inviteFill(item.remaining_seconds), avatar: HomeArt.avatarAnan)
         }
-        let continues = snapshot.study_continue.items.map { ContinueCard(title: $0.title, activity: $0.activity_label ?? "", percent: min(100, max(0, $0.progress_percent)), state: $0.crystal_state, image: HomeArt.crystalQuantum, packId: $0.pack_id) }
+        let continues = snapshot.study_continue.items.map { ContinueCard(title: $0.title, activity: $0.activity_label ?? "", percent: min(100, max(0, $0.progress_percent)), state: $0.crystal_state, image: HomeArt.crystalQuantum, packId: $0.pack_id, kind: $0.item_kind.isEmpty ? "pack" : $0.item_kind, courseId: $0.course_id ?? "") }
         let pk = snapshot.friend_pk.items.map { PkCard(name: $0.peer.display_name, title: $0.title, avatar: HomeArt.avatarLin) }
         let recent = snapshot.friends_recent.items.map { RecentCard(title: $0.title, name: $0.peer.display_name, percent: min(100, max(0, $0.progress_percent ?? 0)), avatar: HomeArt.avatarZhou) }
         let progressByPack = snapshot.study_continue.items.reduce(into: [String: Int]()) { map, item in
@@ -302,7 +302,7 @@ struct HomePresentation {
 }
 
 struct ContinueCard: Identifiable {
-    var id: String { title + activity }
+    var id: String { title + activity + kind + courseId }
     var title: String
     var activity: String
     var percent: Int
@@ -310,6 +310,8 @@ struct ContinueCard: Identifiable {
     var image: String
     /// 来源知识包 id：选择课程弹框「继续学」卡片点击后据此打开对应知识包。
     var packId: String = ""
+    var kind: String = "pack"
+    var courseId: String = ""
 }
 
 struct InviteCard: Identifiable {

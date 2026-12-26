@@ -3,7 +3,7 @@ title: '首页接着学、查看全部、倒序与会话记录'
 type: feature
 ticket: ''
 created: '2026-12-26'
-status: draft
+status: built
 baseline_revision: '663f844b36efaf704696825e5455470f0ca5207a'
 route: full
 route_source: pinned

@@ -3,6 +3,7 @@ package knowledge
 import (
 	"context"
 	"encoding/json"
+	"sort"
 	"time"
 )
 
@@ -105,4 +106,23 @@ func (m *memoryStore) SoftDeleteStepCourse(_ context.Context, courseID string, d
 		}
 	}
 	return nil
+}
+
+func (m *memoryStore) ListStepCoursesByUser(_ context.Context, userID string) ([]stepCourseRow, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]stepCourseRow, 0)
+	for _, row := range m.stepCourses {
+		if row.UserID != userID || row.DeletedAt != nil {
+			continue
+		}
+		out = append(out, row)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].CreatedAt.Equal(out[j].CreatedAt) {
+			return out[i].ID > out[j].ID
+		}
+		return out[i].CreatedAt.After(out[j].CreatedAt)
+	})
+	return out, nil
 }
