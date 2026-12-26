@@ -8,9 +8,9 @@ baseline_revision: '98ec48fca8866256c05d63c1986d33960358f9c6'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -483,3 +483,11 @@ Q6 已定：连胜因漏打卡且没有可用冻结而断掉之后，重新开�
 - 实现后运行服务端连胜相关单元测试、两端相关单元测试，以及 Android compileDebugKotlin、iOS 编译。本步不跑界面自测。
 
 ## Review Triage Log
+
+- 2026-12-26 13:40 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `f2ff5d0ecc70176cf8bf2daa58edc33dbd84ff55`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `5c92499c437aa6eba6f821712f0e4df3e35746ea` 的父提交是 `98ec48fca8866256c05d63c1986d33960358f9c6`，只含本计划。第一笔代码 `7a3e1470` 的父提交是计划提交。之后的修复都在这条分支上。路线 full。
+- 改动：连胜提醒页与连胜打卡日历按已确认口径实现。库存胶囊两端 86×42。iOS 日历底部是公共 ActionButton。提醒页和日历的「分享连胜」左侧是 Bridge 导出箭头。日历「去拿…连胜」左侧是 Bridge 手柄，Android 用 requiredWidth 29、requiredHeight 22。提醒页中间静态小松鼠已换成 anim-skill-r1-20261226 的循环动画，见另一份动画计划的评审。
+- 核对：服务端 `go test -count=1 ./internal/knowledge/` 通过。Android `:app:compileDebugKotlin` 与 `:app:testDebugUnitTest` 为 352 个，失败 0。iOS Debug 模拟器构建成功。未做界面自测。
+- 必改：无。
+- 建议：无。

@@ -8,9 +8,9 @@ baseline_revision: 'bf792a5c44f0a6980e59405070c3563a1af7a753'
 route: full
 route_source: pinned
 risk: low
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -102,4 +102,10 @@ status 保持 draft。review 留空，评审结论由产品经理核对后填写
 
 ## Review
 
-review 留空，等产品经理核对。
+- 2026-12-26 13:40 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `333224fc8cc46045ea2f5e29cc429edf156f9d74` 与测试修复 `f2ff5d0ecc70176cf8bf2daa58edc33dbd84ff55`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：动画计划提交 `0d739c6241bc99363bbd13a7615ee68e3873d108` 的父提交是 `7e989616bfd08540aea8a820cc67699f36da459e`，只含本计划，md5 `a861180f7e7226327802604b4dde03a3`。动画代码 `072aec62` 的父提交是这份计划。
+- 改动：两端连胜提醒页中间的静态小松鼠换成 anim-skill-r1-20261226 的 frame-001 到 frame-050，25fps 循环，区域 220×280，背景透明。50 帧按同一范围 x 66 到 869、y 177 到 1466 裁掉透明边后再放进该区域。离开停止，再进入从第一帧开始。日历半弹框没有这段动画。
+- 核对：两端入库帧与源帧一致。iOS 裁切原点为左上，裁切结果与源帧左上裁切一致。Android 单元测试 352 个，失败 0。未做界面自测。
+- 必改：无。
+- 建议：无。
