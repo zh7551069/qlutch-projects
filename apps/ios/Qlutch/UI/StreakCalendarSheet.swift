@@ -14,22 +14,16 @@ struct StreakCalendarSheet: View {
         return "去拿下一档连胜"
     }
 
-    private var goFlame: String {
-        if snapshot.upgradeCard.isMax { return "onyx" }
-        if !snapshot.upgradeCard.nextTier.isEmpty { return snapshot.upgradeCard.nextTier }
-        return snapshot.upgradeCard.currentTier
-    }
-
     var body: some View {
         PublicSheet(
             onDismiss: onDismiss,
             footer: AnyView(
                 VStack(spacing: 12) {
                     ActionButton(type: .Secondary, label: "分享连胜", iconSize: 22, heightPx: 52, action: onShare) {
-                        Image("streak_share_icon").resizable().scaledToFit()
+                        Image("streak_share_export_calendar").resizable().scaledToFit()
                     }
                     ActionButton(type: .Primary, label: goLabel, iconSize: 22, heightPx: 52, action: onGoLearn) {
-                        Image(StreakTierName.imageName(goFlame)).resizable().scaledToFit()
+                        Image("streak_share_icon").resizable().scaledToFit().frame(width: 29.41, height: 22)
                     }
                 }
                 .padding(.horizontal, 16)

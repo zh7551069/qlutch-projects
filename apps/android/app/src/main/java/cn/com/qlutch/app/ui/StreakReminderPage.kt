@@ -77,7 +77,7 @@ internal fun StreakReminderPage(
                 iconSize = 24f,
                 modifier = Modifier.fillMaxWidth(),
                 icon = {
-                    Image(painterResource(R.drawable.streak_share_icon), null, Modifier.size(d(24f)), contentScale = ContentScale.Fit)
+                    Image(painterResource(R.drawable.streak_share_export_reminder), null, Modifier.size(d(24f)), contentScale = ContentScale.Fit)
                 },
             )
             Spacer(Modifier.height(d(12f)))

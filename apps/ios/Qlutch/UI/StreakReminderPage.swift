@@ -35,7 +35,7 @@ struct StreakReminderPage: View {
                 Spacer(minLength: 0)
                 Button(action: onShare) {
                     HStack(spacing: 8 * scale) {
-                        Image("streak_share_icon")
+                        Image("streak_share_export_reminder")
                             .resizable().scaledToFit()
                             .frame(width: 24 * scale, height: 24 * scale)
                         Text("分享连胜")

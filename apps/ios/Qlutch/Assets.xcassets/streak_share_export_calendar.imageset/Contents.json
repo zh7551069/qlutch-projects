@@ -1,0 +1,8 @@
+{
+  "images" : [
+    { "filename" : "streak_share_export_calendar.png", "idiom" : "universal", "scale" : "1x" },
+    { "filename" : "streak_share_export_calendar@2x.png", "idiom" : "universal", "scale" : "2x" },
+    { "filename" : "streak_share_export_calendar@3x.png", "idiom" : "universal", "scale" : "3x" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}

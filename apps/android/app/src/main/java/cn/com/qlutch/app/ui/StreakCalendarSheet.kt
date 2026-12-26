@@ -52,11 +52,6 @@ internal fun StreakCalendarSheet(
         snapshot.upgradeCard.nextTier.isNotBlank() -> "去拿" + StreakTier.zh(snapshot.upgradeCard.nextTier) + "连胜"
         else -> "去拿下一档连胜"
     }
-    val goFlame = when {
-        snapshot.upgradeCard.isMax -> "onyx"
-        snapshot.upgradeCard.nextTier.isNotBlank() -> snapshot.upgradeCard.nextTier
-        else -> snapshot.upgradeCard.currentTier
-    }
     PublicSheet(
         onDismiss = onDismiss,
         footer = {
@@ -71,7 +66,7 @@ internal fun StreakCalendarSheet(
                     iconSize = 22f,
                     modifier = Modifier.fillMaxWidth(),
                     icon = {
-                        Image(painterResource(R.drawable.streak_share_icon), null, Modifier.size(22.dp), contentScale = ContentScale.Fit)
+                        Image(painterResource(R.drawable.streak_share_export_calendar), null, Modifier.size(22.dp), contentScale = ContentScale.Fit)
                     },
                 )
                 Spacer(Modifier.height(12.dp))
@@ -85,7 +80,7 @@ internal fun StreakCalendarSheet(
                     iconSize = 22f,
                     modifier = Modifier.fillMaxWidth(),
                     icon = {
-                        Image(painterResource(StreakTier.drawable(goFlame)), null, Modifier.width(29.dp).height(22.dp), contentScale = ContentScale.Fit)
+                        Image(painterResource(R.drawable.streak_share_icon), null, Modifier.width(29.dp).height(22.dp), contentScale = ContentScale.Fit)
                     },
                 )
             }
