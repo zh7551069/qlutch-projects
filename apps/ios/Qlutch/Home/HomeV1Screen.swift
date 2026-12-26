@@ -10,7 +10,8 @@ struct HomeV1Screen: View {
     var onDrawerChange: (Bool) -> Void = { _ in }
     var onImportChange: (Bool) -> Void = { _ in }
     var onSchoolChange: (Bool) -> Void = { _ in }
-    var onBeginLearn: () -> Void = {}
+    var onBeginLearn: () -> Void
+    var onOpenStreakCalendar: () -> Void = {}
     var onOpenPack: (String) -> Void = { _ in }
     var onContinuePractice: (String) -> Void = { _ in }
     var onOpenSettings: () -> Void = {}
@@ -34,6 +35,7 @@ struct HomeV1Screen: View {
         onImportChange: @escaping (Bool) -> Void = { _ in },
         onSchoolChange: @escaping (Bool) -> Void = { _ in },
         onBeginLearn: @escaping () -> Void = {},
+        onOpenStreakCalendar: @escaping () -> Void = {},
         onOpenPack: @escaping (String) -> Void = { _ in },
         onContinuePractice: @escaping (String) -> Void = { _ in },
         onOpenSettings: @escaping () -> Void = {},
@@ -47,6 +49,7 @@ struct HomeV1Screen: View {
         self.onImportChange = onImportChange
         self.onSchoolChange = onSchoolChange
         self.onBeginLearn = onBeginLearn
+        self.onOpenStreakCalendar = onOpenStreakCalendar
         self.onOpenPack = onOpenPack
         self.onContinuePractice = onContinuePractice
         self.onOpenSettings = onOpenSettings
@@ -298,7 +301,7 @@ struct HomeV1Screen: View {
             Spacer()
             HStack(spacing: 8 * s) {
                 ResourceChip(kind: .Coins, value: coins, scale: s) { TopToastCenter.shared.showCapsule(ShellCopy.pendingDev) }
-                ResourceChip(kind: streak > 0 ? .Streak : .StreakZero, value: "\(streak)", scale: s) { TopToastCenter.shared.showCapsule(ShellCopy.pendingDev) }
+                ResourceChip(kind: streak > 0 ? .Streak : .StreakZero, value: "\(streak)", scale: s) { onOpenStreakCalendar() }
                 ResourceChip(kind: .Live, value: HomeV1Spec.liveLabel, scale: s) { TopToastCenter.shared.showCapsule(ShellCopy.pendingDev) }
             }
         }

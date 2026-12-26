@@ -162,7 +162,7 @@ private data class AnsweredPracticeRow(
     val answerText: String,
 )
 
-private enum class PracticePhase { Loading, Failed, Question, Result, Solution, MonsterEgg }
+private enum class PracticePhase { Loading, Failed, Question, Result, Solution, MonsterEgg, StreakReminder }
 
 @Composable
 // t599u：开局请求在知识包页完成，成功后把已拿到的 session 传进来，这里不再 POST 开局，直接进答题。
@@ -197,6 +197,7 @@ internal fun PracticeFlow(
     val packTheme = cn.com.qlutch.app.shell.ShellRules.barColor(packThemeHex.ifBlank { "#6C5CE7" })
     var settingsOpen by remember { mutableStateOf(false) }
     var phase by remember { mutableStateOf(PracticePhase.Question) }
+    var streakReminderSnap by remember { mutableStateOf<cn.com.qlutch.app.ui.StreakSnapshot?>(null) }
     var failure by remember { mutableStateOf("") }
     var session by remember { mutableStateOf<PracticeSession?>(opened) }
     val openedIndex = opened.cards.indexOfFirst { it.card_id == opened.current_card_id }.coerceAtLeast(0)
@@ -929,8 +930,43 @@ internal fun PracticeFlow(
                 remainingQuestions = eggRemaining,
                 holdingEgg = true,
                 onClose = onLeave,
-                onContinue = onLeave,
+                onContinue = {
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                        val roundId = session?.session_id.orEmpty()
+                        val snap = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            cn.com.qlutch.app.ui.StreakRemote.get(accessToken, roundId = roundId)
+                        }
+                        if (snap != null && snap.pendingUpgradeTier.isNotBlank() &&
+                            (snap.pendingUpgradeRoundId.isBlank() || snap.pendingUpgradeRoundId == roundId)
+                        ) {
+                            streakReminderSnap = snap
+                            phase = PracticePhase.StreakReminder
+                        } else {
+                            onLeave()
+                        }
+                    }
+                },
             )
+            PracticePhase.StreakReminder -> {
+                val snap = streakReminderSnap
+                if (snap == null) {
+                    onLeave()
+                } else {
+                    val week = snap.days.takeLast(7)
+                    cn.com.qlutch.app.ui.StreakReminderPage(
+                        streakCount = snap.streakCount,
+                        tier = snap.pendingUpgradeTier.ifBlank { snap.currentTier },
+                        weekDays = if (week.size == 7) week else snap.days.take(7),
+                        onContinue = {
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                                cn.com.qlutch.app.ui.StreakRemote.ackUpgrade(accessToken, session?.session_id.orEmpty())
+                            }
+                            onLeave()
+                        },
+                        onShare = {},
+                    )
+                }
+            }
             PracticePhase.Result -> ResultPage(
                 result = result,
                 sessionXpEarned = sessionXpEarned,
@@ -941,7 +977,25 @@ internal fun PracticeFlow(
                 reduceMotion = reduceMotion,
                 icons = icons,
                 onLeave = {
-                    if (sessionEggDropped) phase = PracticePhase.MonsterEgg else onLeave()
+                    if (sessionEggDropped) {
+                        phase = PracticePhase.MonsterEgg
+                    } else {
+                        // Fetch streak; show reminder only when this round upgraded.
+                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                            val roundId = session?.session_id.orEmpty()
+                            val snap = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                cn.com.qlutch.app.ui.StreakRemote.get(accessToken, roundId = roundId)
+                            }
+                            if (snap != null && snap.pendingUpgradeTier.isNotBlank() &&
+                                (snap.pendingUpgradeRoundId.isBlank() || snap.pendingUpgradeRoundId == roundId)
+                            ) {
+                                streakReminderSnap = snap
+                                phase = PracticePhase.StreakReminder
+                            } else {
+                                onLeave()
+                            }
+                        }
+                    }
                 },
                 onPendingMode = { TopToastCenter.show("即将开放", TopToastKind.Warning) },
                 onStartSuccessCelebration = { celebrateIfPassed(result) },

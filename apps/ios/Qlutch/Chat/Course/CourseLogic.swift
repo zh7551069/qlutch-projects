@@ -25,6 +25,7 @@ struct CourseAnswerRecord: Equatable {
 
 struct CourseState: Equatable {
     var courseTitle: String
+    var courseFinished: Bool = false
     var screen: CourseScreen = .outlineGenerating
     var stepIndex: Int = 1
     var keys: Int = 5
@@ -511,7 +512,9 @@ enum CourseLogic {
     static func advanceAfterStep(_ s: CourseState) -> CourseState {
         let vis = s.remoteSteps.filter { !s.deletedOriginalIndexes.contains($0.index) }
         guard let idx = vis.firstIndex(where: { $0.index == s.stepIndex }), idx < vis.count - 1 else {
-            return s
+            var done = s
+            done.courseFinished = true
+            return done
         }
         let nextStep = vis[idx + 1]
         var n = s

@@ -149,6 +149,7 @@ internal fun HomeV1Screen(
     onImportChange: (Boolean) -> Unit,
     onSchoolChange: (Boolean) -> Unit,
     onBeginLearn: () -> Unit,
+    onOpenStreakCalendar: () -> Unit = {},
     onOpenPack: (String) -> Unit,
     onContinuePractice: (String) -> Unit = onOpenPack,
     onOpenSettings: () -> Unit,
@@ -373,7 +374,7 @@ internal fun HomeV1Screen(
                 .background(Brush.verticalGradient(listOf(page, page.copy(alpha = 0f))))
                 .padding(bottom = d(10f)),
         ) {
-            TopBand(scale, coins, streak) { drawer = true }
+            TopBand(scale, coins, streak, onMenu = { drawer = true }, onOpenStreakCalendar = onOpenStreakCalendar)
         }
         // 悬浮球固定右下角，不随内容滚动；悬在底部 Tab 上方留白处。
         // 壳层用 HomeV1FloatingButton 把圆钮画在底部 Tab 渐变遮罩之上时传 showFab = false，页面内不再重复画。
@@ -528,7 +529,7 @@ private fun Gap(px: Float, scale: Float) {
 }
 
 @Composable
-private fun TopBand(scale: Float, coins: String, streak: Int, onMenu: () -> Unit) {
+private fun TopBand(scale: Float, coins: String, streak: Int, onMenu: () -> Unit, onOpenStreakCalendar: () -> Unit) {
     val d = { px: Float -> (px * scale).dp }
     Row(
         Modifier
@@ -548,7 +549,7 @@ private fun TopBand(scale: Float, coins: String, streak: Int, onMenu: () -> Unit
             ResourceChip(
                 if (streak > 0) ResourceChipKind.Streak else ResourceChipKind.StreakZero,
                 streak.toString(),
-                onClick = { showCapsule(ShellCopy.pendingDev) },
+                onClick = onOpenStreakCalendar,
                 scale = scale,
             )
             ResourceChip(ResourceChipKind.Live, HomeV1Spec.LIVE_LABEL, onClick = { showCapsule(ShellCopy.pendingDev) }, scale = scale)

@@ -1141,6 +1141,7 @@ internal fun AiChatScreen(
                 properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
             ) {
                 val current = courseState ?: cn.com.qlutch.app.chat.course.CourseLogic.initial(courseTitle)
+                val context = androidx.compose.ui.platform.LocalContext.current
                 CourseFlow(
                     state = current,
                     scale = scale,
@@ -1150,6 +1151,7 @@ internal fun AiChatScreen(
                     packId = state.packId,
                     nodeId = "",
                     fromChatEntry = true,
+                    onFinishedGoHome = { showCourse = false; (context as? android.app.Activity)?.finish() },
                     onDeleted = {
                         showCourse = false
                         courseState = null
