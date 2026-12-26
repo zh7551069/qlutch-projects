@@ -72,7 +72,7 @@ struct CourseFlowView: View {
                 StreakReminderPage(
                     streakCount: snap.streakCount,
                     tier: snap.pendingUpgradeTier.isEmpty ? snap.currentTier : snap.pendingUpgradeTier,
-                    weekDays: Array(snap.days.suffix(7)),
+                    weekDays: StreakCalendarLayout.utcWeekDays(days: snap.days, practiceDay: snap.practiceDay),
                     onContinue: {
                         Task { await StreakRemote.ackUpgrade(accessToken: accessToken, roundId: state.courseId) }
                         streakReminderSnap = nil
@@ -83,10 +83,13 @@ struct CourseFlowView: View {
             }
         }
         .onChange(of: state.courseFinished) { _, finished in
+            // courseFinished flips only after last-screen Continue.
             guard finished else { return }
             Task {
                 let roundId = state.courseId
-                if let snap = await StreakRemote.get(accessToken: accessToken, roundId: roundId), !snap.pendingUpgradeTier.isEmpty {
+                let got = await StreakRemote.get(accessToken: accessToken, roundId: roundId)
+                let snap = got?.snapshot
+                if StreakCalendarLayout.shouldShowReminder(snapshot: snap, roundId: roundId) {
                     await MainActor.run { streakReminderSnap = snap }
                 } else {
                     await MainActor.run { (onFinishedGoHome ?? onClose)() }

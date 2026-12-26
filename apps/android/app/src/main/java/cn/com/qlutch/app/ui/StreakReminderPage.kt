@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -26,6 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import cn.com.qlutch.app.R
+import androidx.compose.ui.text.style.TextAlign
 
 /** Static streak reminder page. Share entry kept; no share component. No animation. */
 @Composable
@@ -69,31 +73,72 @@ internal fun StreakReminderPage(
 @Composable
 internal fun StreakWeekStrip(days: List<StreakDayItem>, scale: Float) {
     fun d(px: Float) = designDp(px, scale)
-    val labels = listOf("一", "二", "三", "四", "五", "六", "日")
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        days.take(7).forEachIndexed { index, day ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(labels.getOrElse(index) { "" }, color = Color(0xFF94A3B8), fontSize = (12f * scale).sp)
-                Spacer(Modifier.height(d(8f)))
+    val labels = StreakCalendarLayout.WEEKDAY_LABELS_SUNDAY_FIRST
+    val week = days.take(7)
+    val lavender = Color(0xFFF4E8FF)
+    val grayCircle = Color(0xFFF1F5F9)
+    val grayNum = Color(0xFF788294)
+    val kinds = week.map { it.kind }
+    val segments = StreakCalendarLayout.rowSegments(kinds)
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth()) {
+            labels.forEach {
+                Text(
+                    it,
+                    color = Color(0xFF9CA4B2),
+                    fontSize = (12f * scale).sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        Spacer(Modifier.height(d(8f)))
+        BoxWithConstraints(Modifier.fillMaxWidth().height(d(48f))) {
+            val cellW = maxWidth / 7
+            segments.forEach { seg ->
+                val start = cellW * seg.first
+                val width = cellW * (seg.last - seg.first + 1)
                 Box(
-                    Modifier.size(d(36f)).clip(CircleShape).background(
+                    Modifier
+                        .offset(x = start)
+                        .width(width)
+                        .height(d(48f))
+                        .clip(RoundedCornerShape(d(24f)))
+                        .background(lavender),
+                )
+            }
+            Row(Modifier.fillMaxWidth().height(d(48f)), verticalAlignment = Alignment.CenterVertically) {
+                week.forEach { day ->
+                    Box(Modifier.weight(1f).height(d(48f)), contentAlignment = Alignment.Center) {
                         when (day.kind) {
-                            "streak", "freeze", "repair" -> Color(0xFFEDE9FE)
-                            else -> Color(0xFFF1F5F9)
-                        },
-                    ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    when (day.kind) {
-                        "streak", "repair" -> Image(painterResource(StreakTier.drawable(day.tier.ifBlank { "basic" })), null, Modifier.size(d(28f)), contentScale = ContentScale.Fit)
-                        "freeze" -> Image(painterResource(R.drawable.streak_ice), null, Modifier.size(d(28f)), contentScale = ContentScale.Fit)
-                        else -> {
-                            val n = day.day.takeLast(2).trimStart('0')
-                            Text(if (n.isBlank()) day.day.takeLast(2) else n, color = Color(0xFF94A3B8), fontSize = (12f * scale).sp)
+                            "streak", "repair" -> Image(
+                                painterResource(StreakTier.drawable(day.tier.ifBlank { "basic" })),
+                                null,
+                                Modifier.size(d(28f)),
+                                contentScale = ContentScale.Fit,
+                            )
+                            "freeze" -> Image(
+                                painterResource(R.drawable.streak_ice),
+                                null,
+                                Modifier.size(d(28f)),
+                                contentScale = ContentScale.Fit,
+                            )
+                            else -> {
+                                val n = day.day.takeLast(2).trimStart('0').ifBlank { day.day.takeLast(2) }
+                                Box(
+                                    Modifier.size(d(36f)).clip(CircleShape).background(grayCircle),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(n, color = grayNum, fontSize = (12f * scale).sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
                 }
+                repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
 }
+

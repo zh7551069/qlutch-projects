@@ -933,12 +933,11 @@ internal fun PracticeFlow(
                 onContinue = {
                     kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
                         val roundId = session?.session_id.orEmpty()
-                        val snap = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        val got = withContext(kotlinx.coroutines.Dispatchers.IO) {
                             cn.com.qlutch.app.ui.StreakRemote.get(accessToken, roundId = roundId)
                         }
-                        if (snap != null && snap.pendingUpgradeTier.isNotBlank() &&
-                            (snap.pendingUpgradeRoundId.isBlank() || snap.pendingUpgradeRoundId == roundId)
-                        ) {
+                        val snap = got?.snapshot
+                        if (cn.com.qlutch.app.ui.StreakCalendarLayout.shouldShowReminder(snap, roundId)) {
                             streakReminderSnap = snap
                             phase = PracticePhase.StreakReminder
                         } else {
@@ -952,11 +951,10 @@ internal fun PracticeFlow(
                 if (snap == null) {
                     onLeave()
                 } else {
-                    val week = snap.days.takeLast(7)
                     cn.com.qlutch.app.ui.StreakReminderPage(
                         streakCount = snap.streakCount,
                         tier = snap.pendingUpgradeTier.ifBlank { snap.currentTier },
-                        weekDays = if (week.size == 7) week else snap.days.take(7),
+                        weekDays = cn.com.qlutch.app.ui.StreakCalendarLayout.utcWeekDays(snap.days, snap.practiceDay),
                         onContinue = {
                             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
                                 cn.com.qlutch.app.ui.StreakRemote.ackUpgrade(accessToken, session?.session_id.orEmpty())
@@ -976,19 +974,19 @@ internal fun PracticeFlow(
                 accessToken = accessToken,
                 reduceMotion = reduceMotion,
                 icons = icons,
-                onLeave = {
+                onClose = { onLeave() },
+                onContinue = {
                     if (sessionEggDropped) {
                         phase = PracticePhase.MonsterEgg
                     } else {
-                        // Fetch streak; show reminder only when this round upgraded.
+                        // Reminder only after Continue, and only when this round upgraded.
                         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
                             val roundId = session?.session_id.orEmpty()
-                            val snap = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            val got = withContext(kotlinx.coroutines.Dispatchers.IO) {
                                 cn.com.qlutch.app.ui.StreakRemote.get(accessToken, roundId = roundId)
                             }
-                            if (snap != null && snap.pendingUpgradeTier.isNotBlank() &&
-                                (snap.pendingUpgradeRoundId.isBlank() || snap.pendingUpgradeRoundId == roundId)
-                            ) {
+                            val snap = got?.snapshot
+                            if (cn.com.qlutch.app.ui.StreakCalendarLayout.shouldShowReminder(snap, roundId)) {
                                 streakReminderSnap = snap
                                 phase = PracticePhase.StreakReminder
                             } else {
@@ -1779,7 +1777,8 @@ private fun ResultPage(
     accessToken: String,
     reduceMotion: Boolean,
     icons: PracticeIcons,
-    onLeave: () -> Unit,
+    onClose: () -> Unit,
+    onContinue: () -> Unit,
     onPendingMode: () -> Unit,
     onStartSuccessCelebration: () -> Unit,
     onExplain: (AnsweredPracticeRow) -> Unit,
@@ -1795,7 +1794,7 @@ private fun ResultPage(
         val titleInk = Color(0xFF1C1F33)
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Box(Modifier.fillMaxWidth().height(d(48f))) {
-                CircleButton(onLeave, close = true, size = d(36f), modifier = Modifier.align(Alignment.CenterStart).padding(start = d(16f)))
+                CircleButton(onClose, close = true, size = d(36f), modifier = Modifier.align(Alignment.CenterStart).padding(start = d(16f)))
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 Column(
@@ -1874,7 +1873,7 @@ private fun ResultPage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     ActionButton(type = ActionButtonType.Secondary, label = "用这套卡组挑战好友", onClick = onPendingMode, scale = scale, widthPx = 358f, heightPx = 50f, iconSize = 22f, icon = icons.modeChallenge?.let { bmp -> { Image(bmp, contentDescription = null, modifier = Modifier.size(d(22f)), contentScale = ContentScale.Fit) } }, modifier = Modifier.fillMaxWidth())
-                    ActionButton(type = ActionButtonType.Primary, label = PracticeRules.CONTINUE, onClick = onLeave, scale = scale, widthPx = 358f, heightPx = 50f, modifier = Modifier.fillMaxWidth())
+                    ActionButton(type = ActionButtonType.Primary, label = PracticeRules.CONTINUE, onClick = onContinue, scale = scale, widthPx = 358f, heightPx = 50f, modifier = Modifier.fillMaxWidth())
                 }
             }
         }

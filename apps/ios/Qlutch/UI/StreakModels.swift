@@ -66,8 +66,13 @@ struct StreakSnapshot: Equatable {
     let upgradeCard: StreakUpgradeCard
 }
 
+struct StreakGetResult {
+    let snapshot: StreakSnapshot
+    let raw: Data
+}
+
 enum StreakRemote {
-    static func get(accessToken: String, month: String? = nil, roundId: String? = nil) async -> StreakSnapshot? {
+    static func get(accessToken: String, month: String? = nil, roundId: String? = nil) async -> StreakGetResult? {
         var path = "v1/economy/streak"
         var parts: [String] = []
         if let month, !month.isEmpty { parts.append("month=\(month.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? month)") }
@@ -84,7 +89,8 @@ enum StreakRemote {
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else { return nil }
-            return parse(data)
+            guard let snap = parse(data) else { return nil }
+            return StreakGetResult(snapshot: snap, raw: data)
         } catch { return nil }
     }
 

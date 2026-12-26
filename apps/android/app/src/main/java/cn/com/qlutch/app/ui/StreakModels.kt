@@ -68,19 +68,22 @@ internal data class StreakSnapshot(
     val upgradeCard: StreakUpgradeCard,
 )
 
+internal data class StreakGetResult(val snapshot: StreakSnapshot, val raw: String)
+
 internal object StreakRemote {
     fun get(
         accessToken: String,
         month: String? = null,
         roundId: String? = null,
-    ): StreakSnapshot? {
+    ): StreakGetResult? {
         val parts = mutableListOf<String>()
         if (!month.isNullOrBlank()) parts += "month=" + encodeQuery(month)
         if (!roundId.isNullOrBlank()) parts += "round_id=" + encodeQuery(roundId)
         val q = if (parts.isEmpty()) "" else "?" + parts.joinToString("&")
         val call = wireRequest(ApiConfig.BASE_URL, "GET", "/v1/economy/streak$q", accessToken) ?: return null
         if (call.status !in 200..299) return null
-        return parse(call.text)
+        val snap = parse(call.text) ?: return null
+        return StreakGetResult(snap, call.text)
     }
 
     fun ackUpgrade(accessToken: String, roundId: String): Boolean {

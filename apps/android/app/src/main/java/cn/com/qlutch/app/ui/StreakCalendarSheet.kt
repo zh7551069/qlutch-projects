@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,7 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.com.qlutch.app.R
-import java.time.LocalDate
+import androidx.compose.ui.text.style.TextAlign
 
 /** Streak calendar half-sheet. Title uses ExtraBold (closest available weight). Share entry only. */
 @Composable
@@ -135,46 +136,119 @@ private fun StreakMonthGrid(
     fun d(px: Float) = designDp(px, scale)
     if (days.isEmpty()) return
     val byDay = days.associateBy { it.day }
-    val first = LocalDate.parse(days.first().day)
-    val startPad = (first.dayOfWeek.value + 6) % 7
-    val cells: List<String?> = List(startPad) { null } + days.map { it.day }
+    val monthKeys = days.map { it.day }.toSet()
+    val cells = StreakCalendarLayout.monthCells(days.map { it.day })
     val rows = cells.chunked(7)
-    val labels = listOf("一", "二", "三", "四", "五", "六", "日")
+    val lavender = Color(0xFFF4E8FF)
+    val grayCircle = Color(0xFFF1F5F9)
+    val grayNum = Color(0xFF788294)
     Column(verticalArrangement = Arrangement.spacedBy(d(8f))) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            labels.forEach { Text(it, color = Color(0xFF94A3B8), fontSize = (12f * scale).sp, modifier = Modifier.width(d(40f))) }
+        Row(Modifier.fillMaxWidth()) {
+            StreakCalendarLayout.WEEKDAY_LABELS_SUNDAY_FIRST.forEach {
+                Text(
+                    it,
+                    color = Color(0xFF9CA4B2),
+                    fontSize = (14f * scale).sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
         rows.forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                row.forEach { dayKey ->
-                    val item = dayKey?.let { byDay[it] }
-                    val connected = item != null && item.kind in setOf("streak", "freeze", "repair")
+            val kinds = row.map { key ->
+                when {
+                    key == null -> null
+                    key in byDay -> byDay.getValue(key).kind
+                    else -> "none" // previous-month pad
+                }
+            }
+            val segments = StreakCalendarLayout.rowSegments(kinds)
+            BoxWithConstraints(Modifier.fillMaxWidth().height(d(48f))) {
+                val cellW = maxWidth / 7
+                segments.forEach { seg ->
+                    val start = cellW * seg.first
+                    val width = cellW * (seg.last - seg.first + 1)
                     Box(
-                        Modifier.size(d(40f)).clip(CircleShape).background(if (connected) Color(0xFFEDE9FE) else Color.Transparent)
-                            .clickable(
-                                indication = null,
-                                interactionSource = remember { MutableInteractionSource() },
-                                enabled = item != null && item.kind == "none" && item.day < practiceDay,
-                            ) { item?.let { onTapMissedDay(it.day) } },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        when {
-                            item == null -> Unit
-                            item.kind == "streak" -> Image(painterResource(StreakTier.drawable(item.tier.ifBlank { "basic" })), null, Modifier.size(d(32f)), contentScale = ContentScale.Fit)
-                            item.kind == "freeze" -> Image(painterResource(R.drawable.streak_ice), null, Modifier.size(d(32f)), contentScale = ContentScale.Fit)
-                            item.kind == "repair" -> Box(contentAlignment = Alignment.Center) {
-                                Image(painterResource(StreakTier.drawable(item.tier.ifBlank { "basic" })), null, Modifier.size(d(32f)), contentScale = ContentScale.Fit)
-                                Image(painterResource(R.drawable.streak_repair_hammer), null, Modifier.size(d(18f)).align(Alignment.BottomEnd), contentScale = ContentScale.Fit)
+                        Modifier
+                            .offset(x = start)
+                            .width(width)
+                            .height(d(48f))
+                            .clip(RoundedCornerShape(d(24f)))
+                            .background(lavender),
+                    )
+                }
+                Row(Modifier.fillMaxWidth().height(d(48f)), verticalAlignment = Alignment.CenterVertically) {
+                    row.forEach { dayKey ->
+                        val item = dayKey?.let { byDay[it] }
+                        val isPad = dayKey != null && dayKey !in monthKeys
+                        val showNone = dayKey != null && (item == null || item.kind == "none" || isPad)
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .height(d(48f))
+                                .clickable(
+                                    indication = null,
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    enabled = item != null && !isPad && item.kind == "none" && item.day < practiceDay,
+                                ) { item?.let { onTapMissedDay(it.day) } },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            when {
+                                dayKey == null -> Unit
+                                item?.kind == "streak" -> Image(
+                                    painterResource(StreakTier.drawable(item.tier.ifBlank { "basic" })),
+                                    null,
+                                    Modifier.size(d(32f)),
+                                    contentScale = ContentScale.Fit,
+                                )
+                                item?.kind == "freeze" -> Image(
+                                    painterResource(R.drawable.streak_ice),
+                                    null,
+                                    Modifier.size(d(32f)),
+                                    contentScale = ContentScale.Fit,
+                                )
+                                item?.kind == "repair" -> Box(contentAlignment = Alignment.Center) {
+                                    Image(
+                                        painterResource(StreakTier.drawable(item.tier.ifBlank { "basic" })),
+                                        null,
+                                        Modifier.size(d(32f)),
+                                        contentScale = ContentScale.Fit,
+                                    )
+                                    Image(
+                                        painterResource(R.drawable.streak_repair_hammer),
+                                        null,
+                                        Modifier.size(d(18f)).align(Alignment.BottomEnd),
+                                        contentScale = ContentScale.Fit,
+                                    )
+                                }
+                                showNone -> {
+                                    val n = dayKey.takeLast(2).trimStart('0').ifBlank { dayKey.takeLast(2) }
+                                    Box(
+                                        Modifier.size(d(36f)).clip(CircleShape).background(grayCircle),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(n, color = grayNum, fontSize = (14f * scale).sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
                             }
-                            else -> {
-                                val n = item.day.takeLast(2).trimStart('0')
-                                Text(if (n.isBlank()) item.day.takeLast(2) else n, color = Color(0xFF94A3B8), fontSize = (13f * scale).sp)
+                            if (dayKey != null && dayKey == practiceDay) {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(bottom = d(2f))
+                                        .size(d(6f))
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFFF8A3D)),
+                                )
                             }
                         }
                     }
+                    repeat(7 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
-                repeat(7 - row.size) { Spacer(Modifier.size(d(40f))) }
             }
         }
     }
 }
+

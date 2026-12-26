@@ -221,7 +221,8 @@ struct RootView: View {
                         let key = StreakLocalCache.userKey(from: accessToken)
                         if let cached = StreakLocalCache.load(userKey: key) { await MainActor.run { streakSnapshot = cached } }
                         if let remote = await StreakRemote.get(accessToken: accessToken) {
-                            await MainActor.run { streakSnapshot = remote }
+                            StreakLocalCache.save(userKey: key, data: remote.raw)
+                            await MainActor.run { streakSnapshot = remote.snapshot }
                         } else if streakSnapshot == nil {
                             await MainActor.run {
                                 TopToastCenter.shared.showCapsule("网络异常，请重试")
@@ -244,7 +245,9 @@ struct RootView: View {
                             Task {
                                 let (ok, reason) = await StreakRemote.repair(accessToken: accessToken, day: day)
                                 if ok, let refreshed = await StreakRemote.get(accessToken: accessToken) {
-                                    await MainActor.run { streakSnapshot = refreshed }
+                                    let key = StreakLocalCache.userKey(from: accessToken)
+                                    StreakLocalCache.save(userKey: key, data: refreshed.raw)
+                                    await MainActor.run { streakSnapshot = refreshed.snapshot }
                                 } else if reason == "empty" {
                                     await MainActor.run { TopToastCenter.shared.showCapsule("修复道具库存为0，请到商城购买") }
                                 } else {

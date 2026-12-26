@@ -323,7 +323,8 @@ private fun Shell(accessToken: String) {
                 if (cached != null) streakSnapshot = cached
                 val remote = withContext(Dispatchers.IO) { cn.com.qlutch.app.ui.StreakRemote.get(accessToken) }
                 if (remote != null) {
-                    streakSnapshot = remote
+                    cn.com.qlutch.app.ui.StreakLocalCache.save(context, key, remote.raw)
+                    streakSnapshot = remote.snapshot
                 } else if (cached == null) {
                     cn.com.qlutch.app.ui.showCapsule("网络异常，请重试")
                     streakCalendarOpen = false
@@ -346,7 +347,11 @@ private fun Shell(accessToken: String) {
                             when {
                                 ok -> {
                                     val refreshed = withContext(Dispatchers.IO) { cn.com.qlutch.app.ui.StreakRemote.get(accessToken) }
-                                    if (refreshed != null) streakSnapshot = refreshed
+                                    if (refreshed != null) {
+                                        val cacheKey = cn.com.qlutch.app.ui.StreakLocalCache.userKeyFromToken(accessToken)
+                                        cn.com.qlutch.app.ui.StreakLocalCache.save(context, cacheKey, refreshed.raw)
+                                        streakSnapshot = refreshed.snapshot
+                                    }
                                 }
                                 reason == "empty" -> cn.com.qlutch.app.ui.TopToastCenter.show("修复道具库存为0，请到商城购买", cn.com.qlutch.app.ui.TopToastKind.Warning)
                                 else -> cn.com.qlutch.app.ui.TopToastCenter.show("网络异常、请重试", cn.com.qlutch.app.ui.TopToastKind.Warning)

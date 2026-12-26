@@ -93,47 +93,60 @@ struct StreakMonthGrid: View {
     let days: [StreakDayItem]
     let practiceDay: String
     let onTapMissedDay: (String) -> Void
-    private let labels = ["一", "二", "三", "四", "五", "六", "日"]
+    private let lavender = Color(red: 244/255, green: 232/255, blue: 255/255)
+    private let grayCircle = Color(red: 241/255, green: 245/255, blue: 249/255)
+    private let grayNum = Color(red: 120/255, green: 130/255, blue: 148/255)
 
     var body: some View {
         let byDay = Dictionary(uniqueKeysWithValues: days.map { ($0.day, $0) })
-        let cells: [String?] = {
-            guard let firstDay = days.first?.day, let first = dateOnly(firstDay) else {
-                return days.map { Optional($0.day) }
-            }
-            let weekday = Calendar(identifier: .gregorian).component(.weekday, from: first)
-            let mondayIndex = (weekday + 5) % 7
-            return Array(repeating: nil, count: mondayIndex) + days.map { Optional($0.day) }
-        }()
+        let monthKeys = Set(days.map(\.day))
+        let cells = StreakCalendarLayout.monthCells(dayKeys: days.map(\.day))
         let rows = stride(from: 0, to: cells.count, by: 7).map { Array(cells[$0..<min($0+7, cells.count)]) }
         return VStack(spacing: 8) {
-            HStack {
-                ForEach(labels, id: \.self) { Text($0).font(.system(size: 12)).foregroundStyle(.secondary).frame(width: 40) }
-                Spacer(minLength: 0)
+            HStack(spacing: 0) {
+                ForEach(StreakCalendarLayout.weekdayLabelsSundayFirst, id: \.self) { label in
+                    Text(label)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Color(red: 156/255, green: 164/255, blue: 178/255))
+                        .frame(maxWidth: .infinity)
+                }
             }
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                HStack {
-                    ForEach(Array(row.enumerated()), id: \.offset) { _, key in
-                        cell(key.flatMap { byDay[$0] })
-                    }
-                    Spacer(minLength: 0)
+                let kinds: [String?] = row.map { key in
+                    guard let key else { return nil }
+                    if let item = byDay[key] { return item.kind }
+                    return "none"
                 }
+                let segments = StreakCalendarLayout.rowSegments(kindsInRow: kinds)
+                GeometryReader { geo in
+                    let cellW = geo.size.width / 7
+                    ZStack(alignment: .topLeading) {
+                        ForEach(Array(segments.enumerated()), id: \.offset) { _, seg in
+                            RoundedRectangle(cornerRadius: 24)
+                                .fill(lavender)
+                                .frame(width: cellW * CGFloat(seg.count), height: 48)
+                                .offset(x: cellW * CGFloat(seg.lowerBound))
+                        }
+                        HStack(spacing: 0) {
+                            ForEach(Array(row.enumerated()), id: \.offset) { _, key in
+                                dayCell(key: key, byDay: byDay, monthKeys: monthKeys)
+                                    .frame(maxWidth: .infinity, minHeight: 48, maxHeight: 48)
+                            }
+                            ForEach(0..<(7 - row.count), id: \.self) { _ in
+                                Color.clear.frame(maxWidth: .infinity, minHeight: 48, maxHeight: 48)
+                            }
+                        }
+                    }
+                }
+                .frame(height: 48)
             }
         }
     }
 
-    private func dateOnly(_ s: String) -> Date? {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(secondsFromGMT: 0)!
-        let parts = s.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3 else { return nil }
-        return cal.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
-    }
-
-    @ViewBuilder private func cell(_ item: StreakDayItem?) -> some View {
-        let connected = item.map { ["streak", "freeze", "repair"].contains($0.kind) } ?? false
+    @ViewBuilder private func dayCell(key: String?, byDay: [String: StreakDayItem], monthKeys: Set<String>) -> some View {
+        let item = key.flatMap { byDay[$0] }
+        let isPad = key.map { !monthKeys.contains($0) } ?? false
         ZStack {
-            Circle().fill(connected ? Color(red: 237/255, green: 233/255, blue: 254/255) : Color.clear)
             if let item {
                 switch item.kind {
                 case "streak":
@@ -146,15 +159,29 @@ struct StreakMonthGrid: View {
                         Image("streak_repair_hammer").resizable().scaledToFit().frame(width: 18, height: 18)
                     }
                 default:
-                    Text(dayNumber(item.day)).font(.system(size: 13)).foregroundStyle(.secondary)
+                    noneDay(dayKey: item.day)
                 }
+            } else if let key, isPad {
+                noneDay(dayKey: key)
+            }
+            if let key, key == practiceDay {
+                Circle().fill(Color(red: 1, green: 138/255, blue: 61/255)).frame(width: 6, height: 6)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, 2)
             }
         }
-        .frame(width: 40, height: 40)
+        .contentShape(Rectangle())
         .onTapGesture {
-            if let item, item.kind == "none", item.day < practiceDay {
+            if let item, !isPad, item.kind == "none", item.day < practiceDay {
                 onTapMissedDay(item.day)
             }
+        }
+    }
+
+    private func noneDay(dayKey: String) -> some View {
+        ZStack {
+            Circle().fill(grayCircle).frame(width: 36, height: 36)
+            Text(dayNumber(dayKey)).font(.system(size: 14, weight: .bold)).foregroundStyle(grayNum)
         }
     }
 
