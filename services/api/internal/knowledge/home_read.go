@@ -30,6 +30,7 @@ type HomeContinue struct {
 	Kind      string
 	PackID    string
 	CourseID  string
+	NodeID    string
 	Title     string
 	Activity  string
 	Progress  int
@@ -190,6 +191,7 @@ func continueFromCourse(row stepCourseRow) (HomeContinue, bool) {
 		Kind:      homeContinueKindCourse,
 		PackID:    row.PackID,
 		CourseID:  row.ID,
+		NodeID:    row.NodeID,
 		Title:     title,
 		Activity:  "\u5206\u6b65\u8bfe\u7a0b\u5b66\u4e60",
 		Progress:  percent,

@@ -317,6 +317,7 @@ data class ContinueCard(
     /** pack or course */
     val kind: String = "pack",
     val courseId: String = "",
+    val nodeId: String = "",
 )
 
 data class InviteCard(
@@ -367,6 +368,7 @@ private fun StudyContinueItem.toCard() = ContinueCard(
     pack_id,
     kind = item_kind.ifBlank { "pack" },
     courseId = course_id.orEmpty(),
+    nodeId = node_id.orEmpty(),
 )
 
 private fun OnlineChallengeItem.toCard() = InviteCard(

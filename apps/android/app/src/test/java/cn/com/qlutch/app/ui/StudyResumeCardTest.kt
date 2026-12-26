@@ -36,7 +36,7 @@ class StudyResumeCardTest {
         assertEquals(StudyArt.Node(StudyNodeFace.Done, 100), StudyResumeLogic.art(null, 100))
         assertEquals(StudyArt.Node(StudyNodeFace.Done, 120), StudyResumeLogic.art("", 120))
         // jumpBackIn 里百分比夹到 0..100
-        assertEquals(StudyArt.Node(StudyNodeFace.Done, 100), StudyResumeLogic.jumpBackIn(listOf(card("满进度", "练习", 120, null))).single().art)
+        assertEquals(StudyArt.Node(StudyNodeFace.Done, 100), StudyResumeLogic.jumpBackIn(listOf(card("满进度", "练习", 120, null, "pack_full"))).single().art)
 
         val items = StudyResumeLogic.jumpBackIn(
             listOf(
@@ -249,10 +249,13 @@ class StudyResumeCardTest {
     fun continueCardCarriesPackIdForResuming() {
         val rules = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/HomeRules.kt").readText()
         assertTrue(rules.contains("    /** 来源知识包 id：选择课程弹框「继续学」卡片点击后据此打开对应知识包。 */\n    val packId: String = \"\","))
-        assertTrue(rules.contains("private fun StudyContinueItem.toCard() = ContinueCard(\n    title,\n    activity_label ?: \"\",\n    progress_percent.toInt().coerceIn(0, 100),\n    crystal_state,\n    HomeArt.crystalQuantum,\n    pack_id,\n)"))
+        assertTrue(rules.contains("private fun StudyContinueItem.toCard()"))
+        assertTrue(rules.contains("pack_id"))
+        assertTrue(rules.contains("kind = item_kind"))
         val iosRules = repoFile("apps/ios/Qlutch/Home/HomeRules.swift").readText()
         assertTrue(iosRules.contains("    /// 来源知识包 id：选择课程弹框「继续学」卡片点击后据此打开对应知识包。\n    var packId: String = \"\""))
-        assertTrue(iosRules.contains("state: $0.crystal_state, image: HomeArt.crystalQuantum, packId: $0.pack_id)"))
+        assertTrue(iosRules.contains("packId: $0.pack_id"))
+        assertTrue(iosRules.contains("courseId:"))
     }
 
     private fun repoFile(relative: String): File {

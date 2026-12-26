@@ -200,6 +200,10 @@ func homeContinues(rows []knowledge.HomeContinue) []qlutchapi.StudyContinueItem 
 			course := row.CourseID
 			item.Course_id = &course
 		}
+		if row.NodeID != "" {
+			node := row.NodeID
+			item.Node_id = &node
+		}
 		out = append(out, item)
 	}
 	return out

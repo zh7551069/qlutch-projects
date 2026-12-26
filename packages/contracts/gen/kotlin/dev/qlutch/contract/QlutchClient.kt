@@ -1125,7 +1125,8 @@ class StudyContinueItem(
     val crystal_state: String?,
     val resume_id: String?,
     val item_kind: String,
-    val course_id: String?
+    val course_id: String?,
+    val node_id: String?
 ) {
     fun toJSON(): JSONObject {
         val out = JSONObject()
@@ -1137,6 +1138,7 @@ class StudyContinueItem(
     if (resume_id != null) out.put("resume_id", resume_id)
     out.put("item_kind", item_kind)
     if (course_id != null) out.put("course_id", course_id)
+    if (node_id != null) out.put("node_id", node_id)
         return out
     }
 }
@@ -1154,7 +1156,8 @@ fun parseStudyContinueItemObject(root: JSONObject): StudyContinueItem {
         if (root.has("crystal_state") && !root.isNull("crystal_state")) root.getString("crystal_state") else null,
         if (root.has("resume_id") && !root.isNull("resume_id")) root.getString("resume_id") else null,
         root.getString("item_kind"),
-        if (root.has("course_id") && !root.isNull("course_id")) root.getString("course_id") else null
+        if (root.has("course_id") && !root.isNull("course_id")) root.getString("course_id") else null,
+        if (root.has("node_id") && !root.isNull("node_id")) root.getString("node_id") else null
     )
 }
 

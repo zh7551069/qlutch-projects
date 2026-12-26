@@ -56,6 +56,10 @@ import cn.com.qlutch.app.home.ImportEntry
 import cn.com.qlutch.app.home.PackLink
 import cn.com.qlutch.app.home.PackPage
 import cn.com.qlutch.app.home.HomeV1Screen
+import cn.com.qlutch.app.chat.course.CourseFlow
+import cn.com.qlutch.app.chat.course.CourseLogic
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import cn.com.qlutch.app.home.TabBarSpec
 import cn.com.qlutch.app.home.TabCenterBump
 import cn.com.qlutch.app.home.TabKind
@@ -167,6 +171,9 @@ private fun Shell(accessToken: String) {
     val remote = remember { ShellRemote() }
     fun showDevNotice() { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pendingDev) }
     var openedPack by remember { mutableStateOf<String?>(null) }
+    var openedCoursePackId by remember { mutableStateOf<String?>(null) }
+    var openedCourseNodeId by remember { mutableStateOf("") }
+    var homeCourseState by remember { mutableStateOf(CourseLogic.State(courseTitle = "", screen = CourseLogic.Screen.OutlineGenerating)) }
     var hideDock by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -246,7 +253,43 @@ private fun Shell(accessToken: String) {
                 },
                 onAuthExpired = onAuthExpired,
             )
-        } else if (!openedPack.isNullOrEmpty() && accessToken.isNotEmpty()) {
+        } else if (!openedCoursePackId.isNullOrEmpty() && accessToken.isNotEmpty()) {
+            Dialog(
+                onDismissRequest = {
+                    openedCoursePackId = null
+                    openedCourseNodeId = ""
+                    homeCourseState = CourseLogic.State(courseTitle = "", screen = CourseLogic.Screen.OutlineGenerating)
+                },
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+            ) {
+                CourseFlow(
+                    state = homeCourseState,
+                    scale = 1f,
+                    onChange = { homeCourseState = it },
+                    onClose = {
+                        openedCoursePackId = null
+                        openedCourseNodeId = ""
+                        homeCourseState = CourseLogic.State(courseTitle = "", screen = CourseLogic.Screen.OutlineGenerating)
+                    },
+                    accessToken = accessToken,
+                    packId = openedCoursePackId.orEmpty(),
+                    nodeId = openedCourseNodeId,
+                    fromChatEntry = false,
+                    onDeleted = {
+                        openedCoursePackId = null
+                        openedCourseNodeId = ""
+                        homeCourseState = CourseLogic.State(courseTitle = "", screen = CourseLogic.Screen.OutlineGenerating)
+                    },
+                    onFinishedGoHome = {
+                        openedCoursePackId = null
+                        openedCourseNodeId = ""
+                        homeCourseState = CourseLogic.State(courseTitle = "", screen = CourseLogic.Screen.OutlineGenerating)
+                        selected = 0
+                    },
+                )
+            }
+        }
+        if (!openedPack.isNullOrEmpty() && accessToken.isNotEmpty()) {
             PackPage(
                 accessToken = accessToken,
                 packId = openedPack.orEmpty(),
@@ -292,14 +335,21 @@ private fun Shell(accessToken: String) {
                             openedPack = id
                         }
                     },
-                    onContinueCourse = { packId, courseId ->
-                        if (packId.isNotEmpty()) {
-                            openedPack = packId
+                    onContinueCourse = { packId, courseId, nodeId ->
+                        if (packId.isNotEmpty() && courseId.isNotEmpty()) {
+                            openedCoursePackId = packId
+                            openedCourseNodeId = nodeId
+                            homeCourseState = CourseLogic.State(courseTitle = "", screen = CourseLogic.Screen.OutlineGenerating)
                         }
                     },
                     onOpenChatSession = { sessionId ->
                         if (sessionId.isNotEmpty()) {
-                            context.startActivity(cn.com.qlutch.app.chat.AiChatActivity.intent(context))
+                            context.startActivity(
+                                cn.com.qlutch.app.chat.AiChatActivity.intent(
+                                    context,
+                                    sessionId = sessionId,
+                                )
+                            )
                         }
                     },
                     onOpenSettings = {

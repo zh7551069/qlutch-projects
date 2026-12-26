@@ -16,7 +16,7 @@ struct AiChatRetryCard: Identifiable, Equatable {
 }
 
 /// Message-list rows below the photo row and the avatar, in the order they first appeared.
-enum AiChatTimelineKind: Equatable { case landing, generation, retry, bubble }
+enum AiChatTimelineKind: Equatable { case landing, generation, retry, bubble, courseCard }
 
 struct AiChatTimelineEntry: Equatable {
     let kind: AiChatTimelineKind
@@ -84,6 +84,14 @@ enum AiChatLogic {
     static let deleteConfirm = "删除这段聊天？删除后无法恢复。"
 
     /// 聊天页入口「删除会话」成功后：清掉这段聊天记录，保留 packId 等以便再次开始课程。
+    
+    static func withCourseCard(_ state: AiChatState, courseId: String) -> AiChatState {
+        if state.timeline.contains(where: { $0.kind == .courseCard && $0.id == courseId }) { return state }
+        var next = state
+        next.timeline.append(AiChatTimelineEntry(kind: .courseCard, id: courseId))
+        return next
+    }
+
     static func clearCourseSession(_ state: AiChatState) -> AiChatState {
         var next = state
         next.timeline = []

@@ -371,6 +371,7 @@ export class StudyContinueItem {
   resume_id: string = ''
   item_kind: string = ''
   course_id: string = ''
+  node_id: string = ''
 }
 
 export class OnlineChallengeItem {
@@ -4046,6 +4047,12 @@ function readStudyContinueItem(parsed: Record<string, Object>): StudyContinueIte
     body.course_id = ''
   } else if (course_idValue !== undefined) {
     body.course_id = course_idValue as string
+  }
+  const node_idValue = parsed['node_id']
+  if (node_idValue === null) {
+    body.node_id = ''
+  } else if (node_idValue !== undefined) {
+    body.node_id = node_idValue as string
   }
   return body
 }

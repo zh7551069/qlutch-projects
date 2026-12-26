@@ -138,7 +138,7 @@ private const val SEARCH_NOTE = "搜索入口已留，结果页不在本包"
 private const val JOIN_NOTE = "加入游戏只留入口，对局不在本包"
 private const val PACK_MENU_NOTE = "知识包操作只留入口，管理面板不在本包"
 
-private data class V1Slide(val title: String, val meta: String, val image: String, val id: String = "", val percent: Int = 0, val kind: String = "pack", val courseId: String = "", val sessionId: String = "")
+private data class V1Slide(val title: String, val meta: String, val image: String, val id: String = "", val percent: Int = 0, val kind: String = "pack", val courseId: String = "", val nodeId: String = "", val sessionId: String = "")
 
 private data class V1Pack(val id: String, val title: String, val meta: String, val bar: Color, val progressPercent: Int)
 
@@ -153,7 +153,7 @@ internal fun HomeV1Screen(
     onOpenStreakCalendar: () -> Unit = {},
     onOpenPack: (String) -> Unit,
     onContinuePractice: (String) -> Unit = onOpenPack,
-    onContinueCourse: (packId: String, courseId: String) -> Unit = { _, _ -> },
+    onContinueCourse: (packId: String, courseId: String, nodeId: String) -> Unit = { _, _, _ -> },
     onOpenChatSession: (String) -> Unit = {},
     onOpenSettings: () -> Unit,
     onAuthExpired: (String) -> Unit,
@@ -307,7 +307,7 @@ internal fun HomeV1Screen(
                                         onClick = {
                                             when {
                                                 slide.kind == "course" && slide.courseId.isNotEmpty() ->
-                                                    onContinueCourse(slide.id, slide.courseId)
+                                                    onContinueCourse(slide.id, slide.courseId, slide.nodeId)
                                                 slide.id.isNotEmpty() -> onContinuePractice(slide.id)
                                                 else -> flash(SEE_ALL)
                                             }
@@ -324,7 +324,7 @@ internal fun HomeV1Screen(
                                     onClick = {
                                         when {
                                             slide.kind == "course" && slide.courseId.isNotEmpty() ->
-                                                onContinueCourse(slide.id, slide.courseId)
+                                                onContinueCourse(slide.id, slide.courseId, slide.nodeId)
                                             slide.id.isNotEmpty() -> onContinuePractice(slide.id)
                                             else -> flash(SEE_ALL)
                                         }
@@ -1115,6 +1115,7 @@ private fun continueSlides(view: HomePresentation): List<V1Slide> =
             percent = it.percent,
             kind = it.kind,
             courseId = it.courseId,
+            nodeId = it.nodeId,
         )
     }
 

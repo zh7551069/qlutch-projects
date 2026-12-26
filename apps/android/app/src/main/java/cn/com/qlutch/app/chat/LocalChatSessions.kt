@@ -6,7 +6,8 @@ import org.json.JSONObject
 
 /**
  * Per-account local chat sessions shared by home recent chats and sidebar history.
- * Does not use GET /v1/chats. Survives leaving chat and process restart.
+ * Persists a chat snapshot so leaving the page or restarting the app can reopen
+ * the last record. Does not use GET /v1/chats.
  */
 data class LocalChatSession(
     val id: String,
@@ -14,11 +15,14 @@ data class LocalChatSession(
     val mode: String,
     val packId: String = "",
     val courseId: String = "",
+    val nodeId: String = "",
     val lastActivityAt: Long,
     val importKey: String = "",
     val hasCourseCard: Boolean = false,
     val courseTitle: String = "",
     val courseProgress: Int = 0,
+    /** JSON snapshot of AiChatLogic.State fields needed to restore the timeline. */
+    val snapshotJson: String = "",
 )
 
 object LocalChatSessions {
@@ -86,6 +90,30 @@ object LocalChatSessions {
         })
     }
 
+    fun saveSnapshot(
+        context: Context,
+        userId: String,
+        sessionId: String,
+        snapshotJson: String,
+        title: String = "",
+        packId: String = "",
+        now: Long = System.currentTimeMillis(),
+    ) {
+        if (userId.isBlank() || sessionId.isBlank()) return
+        val rows = list(context, userId)
+        saveAll(context, userId, rows.map {
+            if (it.id != sessionId) it else it.copy(
+                snapshotJson = snapshotJson,
+                title = when {
+                    title.isNotBlank() && title != "对话" -> title
+                    else -> it.title
+                },
+                packId = packId.ifBlank { it.packId },
+                lastActivityAt = now,
+            )
+        })
+    }
+
     fun attachCourseCard(
         context: Context,
         userId: String,
@@ -93,6 +121,7 @@ object LocalChatSessions {
         courseId: String,
         courseTitle: String,
         progress: Int,
+        nodeId: String = "",
         now: Long = System.currentTimeMillis(),
     ) {
         if (userId.isBlank() || sessionId.isBlank() || courseId.isBlank()) return
@@ -100,6 +129,7 @@ object LocalChatSessions {
         saveAll(context, userId, rows.map {
             if (it.id != sessionId) it else it.copy(
                 courseId = courseId,
+                nodeId = nodeId.ifBlank { it.nodeId },
                 courseTitle = courseTitle,
                 courseProgress = progress.coerceIn(0, 100),
                 hasCourseCard = true,
@@ -115,12 +145,111 @@ object LocalChatSessions {
 
     fun remove(context: Context, userId: String, sessionId: String) {
         if (userId.isBlank() || sessionId.isBlank()) return
-        saveAll(context, userId, listOf(*list(context, userId).filter { it.id != sessionId }.toTypedArray()))
+        saveAll(context, userId, list(context, userId).filterNot { it.id == sessionId })
     }
 
     fun removeByCourseId(context: Context, userId: String, courseId: String) {
         if (userId.isBlank() || courseId.isBlank()) return
         saveAll(context, userId, list(context, userId).filterNot { it.courseId == courseId && it.hasCourseCard })
+    }
+
+    internal fun encodeState(state: AiChatLogic.State): String {
+        val root = JSONObject()
+        root.put("title", state.title)
+        root.put("phase", state.phase.name)
+        root.put("mode", state.mode.name)
+        root.put("packName", state.packName)
+        root.put("packId", state.packId)
+        root.put("jobId", state.jobId)
+        root.put("practiceJobId", state.practiceJobId)
+        root.put("importMapReady", state.importMapReady)
+        root.put("firstMaterialId", state.firstMaterialId)
+        root.put("generatedCount", state.generatedCount)
+        root.put("failedCount", state.failedCount)
+        root.put("latestCardTitle", state.latestCardTitle)
+        root.put("photoCount", state.photoCount)
+        root.put("landingPinned", state.landingPinned)
+        val timeline = JSONArray()
+        state.timeline.forEach { timeline.put(JSONObject().put("kind", it.kind.name).put("id", it.id)) }
+        root.put("timeline", timeline)
+        val bubbles = JSONArray()
+        state.bubbles.forEach {
+            bubbles.put(
+                JSONObject()
+                    .put("id", it.id)
+                    .put("fromUser", it.fromUser)
+                    .put("text", it.text)
+                    .put("thinking", it.thinking),
+            )
+        }
+        root.put("bubbles", bubbles)
+        val retries = JSONArray()
+        state.retryCards.forEach {
+            retries.put(JSONObject().put("id", it.id).put("enabled", it.enabled))
+        }
+        root.put("retryCards", retries)
+        return root.toString()
+    }
+
+    internal fun decodeState(raw: String): AiChatLogic.State? {
+        if (raw.isBlank()) return null
+        return runCatching {
+            val root = JSONObject(raw)
+            val timeline = mutableListOf<AiChatLogic.TimelineEntry>()
+            root.optJSONArray("timeline")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val kind = runCatching {
+                        AiChatLogic.TimelineKind.valueOf(o.optString("kind"))
+                    }.getOrNull() ?: continue
+                    timeline.add(AiChatLogic.TimelineEntry(kind, o.optString("id")))
+                }
+            }
+            val bubbles = mutableListOf<AiChatLogic.ChatBubble>()
+            root.optJSONArray("bubbles")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    bubbles.add(
+                        AiChatLogic.ChatBubble(
+                            id = o.optString("id"),
+                            fromUser = o.optBoolean("fromUser"),
+                            text = o.optString("text"),
+                            thinking = o.optBoolean("thinking"),
+                        ),
+                    )
+                }
+            }
+            val retries = mutableListOf<AiChatLogic.RetryCard>()
+            root.optJSONArray("retryCards")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    retries.add(AiChatLogic.RetryCard(o.optString("id"), o.optBoolean("enabled")))
+                }
+            }
+            val phase = runCatching { AiChatLogic.Phase.valueOf(root.optString("phase")) }
+                .getOrDefault(AiChatLogic.Phase.Landing)
+            val mode = runCatching { AiChatLogic.LearningMode.valueOf(root.optString("mode")) }
+                .getOrDefault(AiChatLogic.LearningMode.Memory)
+            AiChatLogic.State(
+                title = root.optString("title").ifBlank { "Qlutch AI" },
+                phase = phase,
+                mode = mode,
+                packName = root.optString("packName"),
+                packId = root.optString("packId"),
+                jobId = root.optString("jobId"),
+                practiceJobId = root.optString("practiceJobId"),
+                importMapReady = root.optBoolean("importMapReady"),
+                firstMaterialId = root.optString("firstMaterialId"),
+                generatedCount = root.optInt("generatedCount"),
+                failedCount = root.optInt("failedCount"),
+                latestCardTitle = root.optString("latestCardTitle"),
+                photoCount = root.optInt("photoCount"),
+                bubbles = bubbles,
+                landingPinned = root.optBoolean("landingPinned"),
+                retryCards = retries,
+                timeline = timeline,
+            )
+        }.getOrNull()
     }
 
     private fun resolveTitle(incoming: String, current: String): String {
@@ -141,11 +270,13 @@ object LocalChatSessions {
                 put("mode", row.mode)
                 put("packId", row.packId)
                 put("courseId", row.courseId)
+                put("nodeId", row.nodeId)
                 put("lastActivityAt", row.lastActivityAt)
                 put("importKey", row.importKey)
                 put("hasCourseCard", row.hasCourseCard)
                 put("courseTitle", row.courseTitle)
                 put("courseProgress", row.courseProgress)
+                put("snapshotJson", row.snapshotJson)
             })
         }
         prefs(context).edit().putString(KEY_PREFIX + userId, arr.toString()).apply()
@@ -163,11 +294,13 @@ object LocalChatSessions {
                     mode = o.optString("mode"),
                     packId = o.optString("packId"),
                     courseId = o.optString("courseId"),
+                    nodeId = o.optString("nodeId"),
                     lastActivityAt = o.optLong("lastActivityAt"),
                     importKey = o.optString("importKey"),
                     hasCourseCard = o.optBoolean("hasCourseCard"),
                     courseTitle = o.optString("courseTitle"),
                     courseProgress = o.optInt("courseProgress"),
+                    snapshotJson = o.optString("snapshotJson"),
                 ),
             )
         }

@@ -164,7 +164,7 @@ enum HomeRules {
             guard inviteVisible(remainingSeconds: item.remaining_seconds, expiresAt: item.expires_at, serverTime: snapshot.server_time) else { return nil }
             return InviteCard(name: item.initiator.display_name, title: item.title, fill: inviteFill(item.remaining_seconds), avatar: HomeArt.avatarAnan)
         }
-        let continues = snapshot.study_continue.items.map { ContinueCard(title: $0.title, activity: $0.activity_label ?? "", percent: min(100, max(0, $0.progress_percent)), state: $0.crystal_state, image: HomeArt.crystalQuantum, packId: $0.pack_id, kind: $0.item_kind.isEmpty ? "pack" : $0.item_kind, courseId: $0.course_id ?? "") }
+        let continues = snapshot.study_continue.items.map { ContinueCard(title: $0.title, activity: $0.activity_label ?? "", percent: min(100, max(0, $0.progress_percent)), state: $0.crystal_state, image: HomeArt.crystalQuantum, packId: $0.pack_id, kind: $0.item_kind.isEmpty ? "pack" : $0.item_kind, courseId: $0.course_id ?? "", nodeId: $0.node_id ?? "") }
         let pk = snapshot.friend_pk.items.map { PkCard(name: $0.peer.display_name, title: $0.title, avatar: HomeArt.avatarLin) }
         let recent = snapshot.friends_recent.items.map { RecentCard(title: $0.title, name: $0.peer.display_name, percent: min(100, max(0, $0.progress_percent ?? 0)), avatar: HomeArt.avatarZhou) }
         let progressByPack = snapshot.study_continue.items.reduce(into: [String: Int]()) { map, item in
@@ -312,6 +312,7 @@ struct ContinueCard: Identifiable {
     var packId: String = ""
     var kind: String = "pack"
     var courseId: String = ""
+    var nodeId: String = ""
 }
 
 struct InviteCard: Identifiable {

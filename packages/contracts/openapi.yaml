@@ -2827,6 +2827,8 @@ components:
         course_id:
           type: string
           minLength: 1
+        node_id:
+          type: string
     OnlineChallengeItem:
       type: object
       additionalProperties: false

@@ -429,6 +429,7 @@ public struct StudyContinueItem: Codable, Sendable {
     public let resume_id: String?
     public let item_kind: String
     public let course_id: String?
+    public let node_id: String?
 }
 
 public struct OnlineChallengeItem: Codable, Sendable {

@@ -277,6 +277,7 @@ export interface StudyContinueItem {
   resume_id?: string
   item_kind: string
   course_id?: string
+  node_id?: string
 }
 
 export interface OnlineChallengeItem {

@@ -397,6 +397,7 @@ type StudyContinueItem struct {
 	Resume_id        *string       `json:"resume_id,omitempty"`
 	Item_kind        string        `json:"item_kind"`
 	Course_id        *string       `json:"course_id,omitempty"`
+	Node_id          *string       `json:"node_id,omitempty"`
 }
 
 const (

@@ -3,6 +3,7 @@ import SwiftUI
 struct AiChatView: View {
     let fromFlow: Bool
     let photoURLs: [URL]
+    var initialSessionId: String = ""
     var onBack: () -> Void
     var onDeletedHome: () -> Void
     var onOpenPack: (String) -> Void
@@ -16,7 +17,7 @@ struct AiChatView: View {
     @State private var showGear = false
     @State private var saving = false
     @State private var retrying = false
-    @State private var recognizing = true
+    @State private var recognizing = true // set false when restoring a session
     @State private var mapNodes: [PackNodeView] = []
     // 题卡生成的开始时间（服务端 created_at）与用户是否点了停止。
     @State private var practiceStartedAt: Date?
@@ -35,6 +36,10 @@ struct AiChatView: View {
     @State private var courseAccessToken = ""
     /// 照片导入后还没有知识包时，点「开始课程」先建包并上传材料。准备期间「开始课程」和三张模式卡片都不可点。
     @State private var preparingCourse = false
+    @State private var chatSessionId = ""
+    @State private var importSessionKey = ""
+    @State private var restoredFromSession = false
+    @State private var sessionUserId = ""
     /// 已 PUT 成功的照片：本地 URL 字符串 → material_id。部分成功时 firstMaterialId 保持为空，重试只补没记录的照片。
     @State private var uploadedPhotos: [String: String] = [:]
     /// 课程准备建出的知识包当前标题；记忆模式保存复用该包时用来判断面板名称是否改过。保存写回标题成功后更新为写回后的名称。
@@ -71,6 +76,10 @@ struct AiChatView: View {
                             showCourse = false
                             courseState = nil
                             state = AiChatLogic.clearCourseSession(state)
+                            if !chatSessionId.isEmpty {
+                                LocalChatSessions.remove(userId: sessionUserId.isEmpty ? AuthSession.shared.storageKey() : sessionUserId, sessionId: chatSessionId)
+                                chatSessionId = ""
+                            }
                         },
                         onFinishedGoHome: {
                             showCourse = false
@@ -163,9 +172,72 @@ struct AiChatView: View {
                 }
             }
         }
-        .task { await recognizeOnEnter() }
+        .task {
+            sessionUserId = AuthSession.shared.storageKey()
+            if chatSessionId.isEmpty { chatSessionId = initialSessionId }
+            if !initialSessionId.isEmpty && !restoredFromSession {
+                if let stored = LocalChatSessions.get(userId: sessionUserId, sessionId: initialSessionId) {
+                    chatSessionId = stored.id
+                    importSessionKey = stored.importKey
+                    if let restored = LocalChatSessions.decodeState(stored.snapshotJson) {
+                        state = restored
+                        recognizing = false
+                        if !stored.courseTitle.isEmpty { courseTitle = stored.courseTitle }
+                        if stored.hasCourseCard && !stored.courseId.isEmpty {
+                            state = AiChatLogic.withCourseCard(state, courseId: stored.courseId)
+                        }
+                    } else if !stored.title.isEmpty {
+                        state.title = stored.title
+                        state.packId = stored.packId
+                        state.phase = .landing
+                        state.landingPinned = true
+                        recognizing = false
+                    } else {
+                        recognizing = false
+                    }
+                } else {
+                    recognizing = false
+                }
+                restoredFromSession = true
+            } else if initialSessionId.isEmpty {
+                await recognizeOnEnter()
+            }
+        }
+        .onChange(of: state.title) { _, _ in persistSnapshot() }
+        .onChange(of: state.phase) { _, _ in persistSnapshot() }
+        .onChange(of: state.timeline.count) { _, _ in persistSnapshot() }
+        .onChange(of: state.bubbles.count) { _, _ in persistSnapshot() }
+        .onChange(of: state.retryCards.count) { _, _ in persistSnapshot() }
+        .onChange(of: state.packId) { _, _ in persistSnapshot() }
+        .onChange(of: state.landingPinned) { _, _ in persistSnapshot() }
+        .onChange(of: courseState?.courseId) { _, cid in
+            guard let cid, !cid.isEmpty, !chatSessionId.isEmpty else { return }
+            let title = courseTitle.isEmpty ? (state.packName.isEmpty ? state.title : state.packName) : courseTitle
+            let frac = courseState.map { CourseLogic.progressFraction($0) } ?? 0
+            let pct = max(0, min(100, Int(frac * 100)))
+            LocalChatSessions.attachCourseCard(
+                userId: sessionUserId.isEmpty ? AuthSession.shared.storageKey() : sessionUserId,
+                sessionId: chatSessionId,
+                courseId: cid,
+                courseTitle: title,
+                progress: pct
+            )
+            state = AiChatLogic.withCourseCard(state, courseId: cid)
+            if !title.isEmpty {
+                LocalChatSessions.updateTitle(
+                    userId: sessionUserId.isEmpty ? AuthSession.shared.storageKey() : sessionUserId,
+                    sessionId: chatSessionId,
+                    title: title
+                )
+            }
+            persistSnapshot()
+        }
         .confirmationDialog(AiChatLogic.deleteConfirm, isPresented: $showDelete, titleVisibility: .visible) {
             Button("删除", role: .destructive) {
+                if !chatSessionId.isEmpty {
+                    LocalChatSessions.remove(userId: sessionUserId, sessionId: chatSessionId)
+                    chatSessionId = ""
+                }
                 if AiChatLogic.deleteGoesHome(fromFlow: fromFlow) {
                     leave(toHome: true)
                 } else {
@@ -293,8 +365,55 @@ struct AiChatView: View {
             if let bubble = state.bubbles.first(where: { $0.id == entry.id }) {
                 bubbleView(bubble, scale: scale)
             }
+        case .courseCard:
+            sessionCourseCard(scale: scale)
         }
     }
+
+    private func sessionCourseCard(scale: CGFloat) -> some View {
+        let title = courseTitle.isEmpty ? (state.packName.isEmpty ? "分步课程" : state.packName) : courseTitle
+        let progress: Int = {
+            guard let st = courseState else { return 0 }
+            let frac = CourseLogic.progressFraction(st)
+            return max(0, min(100, Int(frac * 100)))
+        }()
+        return HStack(spacing: 12 * scale) {
+            FacetedProgressRing(size: 56 * scale, progress: progress)
+            VStack(alignment: .leading, spacing: 4 * scale) {
+                Text("分步课程")
+                    .font(.system(size: 13 * scale))
+                    .foregroundStyle(Color(red: 139/255, green: 144/255, blue: 178/255))
+                Text(title)
+                    .font(.system(size: 16 * scale, weight: .semibold))
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: { }) {
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 36 * scale, height: 36 * scale)
+                    .overlay(
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.system(size: 14 * scale))
+                            .foregroundStyle(ink)
+                    )
+                    .shadow(color: Color.black.opacity(0.08), radius: 4, y: 2)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 14 * scale)
+        .padding(.vertical, 12 * scale)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: 20 * scale))
+        .shadow(color: Color.black.opacity(0.08), radius: 8, y: 3)
+        .onTapGesture {
+            Task {
+                courseAccessToken = await AuthSession.shared.validBearer("")
+                showCourse = true
+            }
+        }
+    }
+
 
     private func bubbleView(_ bubble: AiChatBubble, scale: CGFloat) -> some View {
         HStack {
@@ -492,6 +611,29 @@ struct AiChatView: View {
             if AiChatLogic.notesOrStepToast(mode) {
                 TopToastCenter.shared.showCapsule(AiChatLogic.toastClosed)
             }
+            let sessionMode: String? = {
+                switch mode {
+                case .memory: return "memory"
+                case .stepByStep: return "course"
+                case .notes: return nil
+                }
+            }()
+            if let sessionMode {
+                if importSessionKey.isEmpty {
+                    importSessionKey = "import_\(Int(Date().timeIntervalSince1970))_\(photoURLs.count)"
+                }
+                let titleSeed = state.packName.isEmpty ? (state.title.isEmpty || state.title == "Qlutch AI" ? "对话" : state.title) : state.packName
+                if let created = LocalChatSessions.ensureForImport(
+                    userId: sessionUserId.isEmpty ? AuthSession.shared.storageKey() : sessionUserId,
+                    importKey: importSessionKey,
+                    mode: sessionMode,
+                    title: titleSeed,
+                    packId: state.packId
+                ) {
+                    chatSessionId = created.id
+                    persistSnapshot()
+                }
+            }
         } label: {
             HStack(spacing: 14 * scale) {
                 Image(icon)
@@ -635,6 +777,20 @@ struct AiChatView: View {
             .foregroundStyle(ink)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func persistSnapshot() {
+        guard !chatSessionId.isEmpty else { return }
+        if !initialSessionId.isEmpty && !restoredFromSession { return }
+        let uid = sessionUserId.isEmpty ? AuthSession.shared.storageKey() : sessionUserId
+        let title = state.packName.isEmpty ? state.title : state.packName
+        LocalChatSessions.saveSnapshot(
+            userId: uid,
+            sessionId: chatSessionId,
+            snapshotJson: LocalChatSessions.encodeState(state),
+            title: title,
+            packId: state.packId
+        )
     }
 
     private func recognizeOnEnter() async {

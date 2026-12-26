@@ -127,11 +127,13 @@ class AiChatActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val fromFlow = intent.getBooleanExtra(EXTRA_FROM_FLOW, false)
         val paths = intent.getStringArrayListExtra(EXTRA_PHOTO_PATHS).orEmpty()
+        val sessionId = intent.getStringExtra(EXTRA_SESSION_ID).orEmpty()
         setContent {
             QlutchSurface {
                 AiChatScreen(
                     fromFlow = fromFlow,
                     photoPaths = paths,
+                    initialSessionId = sessionId,
                     onBack = { finish() },
                     onDeletedHome = {
                         setResult(RESULT_OK, Intent().putExtra(EXTRA_DELETE_HOME, true))
@@ -160,10 +162,17 @@ class AiChatActivity : ComponentActivity() {
         const val EXTRA_FROM_FLOW = "from_flow"
         const val EXTRA_DELETE_HOME = "delete_home"
         const val EXTRA_PHOTO_PATHS = "photo_paths"
-        fun intent(context: Context, fromFlow: Boolean = false, photoPaths: List<String> = emptyList()): Intent =
+        const val EXTRA_SESSION_ID = "session_id"
+        fun intent(
+            context: Context,
+            fromFlow: Boolean = false,
+            photoPaths: List<String> = emptyList(),
+            sessionId: String = "",
+        ): Intent =
             Intent(context, AiChatActivity::class.java)
                 .putExtra(EXTRA_FROM_FLOW, fromFlow)
                 .putStringArrayListExtra(EXTRA_PHOTO_PATHS, ArrayList(photoPaths.take(5)))
+                .putExtra(EXTRA_SESSION_ID, sessionId)
     }
 }
 
@@ -175,6 +184,7 @@ internal fun AiChatScreen(
     onDeletedHome: () -> Unit,
     onOpenPack: (String) -> Unit,
     onGoHome: () -> Unit = onDeletedHome,
+    initialSessionId: String = "",
 ) {
     val leaveScope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -216,7 +226,7 @@ internal fun AiChatScreen(
     var draft by remember { mutableStateOf("") }
     var mapNodes by remember { mutableStateOf<List<PackNodeView>>(emptyList()) }
     var saving by remember { mutableStateOf(false) }
-    var recognizing by remember { mutableStateOf(true) }
+    var recognizing by remember { mutableStateOf(initialSessionId.isBlank()) }
     var composerThinking by remember { mutableStateOf(false) }
     var retrying by remember { mutableStateOf(false) }
     // 题卡生成的开始时间（服务端 created_at）与用户是否点了停止。
@@ -227,13 +237,52 @@ internal fun AiChatScreen(
     var showCourse by remember { mutableStateOf(false) }
     var courseTitle by remember { mutableStateOf("") }
     // 课程进度保存在聊天页：关闭课程只收起界面，再点「开始课程」从原进度继续；聊天页不显示进度。
-    var courseState by remember { mutableStateOf<cn.com.qlutch.app.chat.course.CourseLogic.State?>(null) }
+        var courseState by remember { mutableStateOf<cn.com.qlutch.app.chat.course.CourseLogic.State?>(null) }
+    var chatSessionId by remember { mutableStateOf(initialSessionId) }
+    var importSessionKey by remember { mutableStateOf("") }
+    var restoredFromSession by remember { mutableStateOf(false) }
+    LaunchedEffect(initialSessionId) {
+        if (initialSessionId.isBlank() || restoredFromSession) return@LaunchedEffect
+        val stored = LocalChatSessions.get(context, sessionUserId, initialSessionId) ?: return@LaunchedEffect
+        chatSessionId = stored.id
+        importSessionKey = stored.importKey
+        val restored = LocalChatSessions.decodeState(stored.snapshotJson)
+        if (restored != null) {
+            state = restored
+            recognizing = false
+            if (stored.courseTitle.isNotBlank()) courseTitle = stored.courseTitle
+            if (stored.hasCourseCard && stored.courseId.isNotBlank()) {
+                state = AiChatLogic.withCourseCard(state, stored.courseId)
+            }
+        } else if (stored.title.isNotBlank()) {
+            state = state.copy(
+                title = stored.title,
+                packId = stored.packId,
+                phase = AiChatLogic.Phase.Landing,
+                landingPinned = true,
+            )
+            recognizing = false
+        } else {
+            recognizing = false
+        }
+        restoredFromSession = true
+    }
+    LaunchedEffect(state, chatSessionId, restoredFromSession) {
+        if (chatSessionId.isBlank()) return@LaunchedEffect
+        if (initialSessionId.isNotBlank() && !restoredFromSession) return@LaunchedEffect
+        LocalChatSessions.saveSnapshot(
+            context = context,
+            userId = sessionUserId,
+            sessionId = chatSessionId,
+            snapshotJson = LocalChatSessions.encodeState(state),
+            title = state.title.ifBlank { state.packName },
+            packId = state.packId,
+        )
+    }
     // 照片导入后还没有知识包时，点「开始课程」先建包并上传材料。准备期间「开始课程」和三张模式卡片都不可点。
     var preparingCourse by remember { mutableStateOf(false) }
     // 已 PUT 成功的照片：本地路径 → material_id。部分成功时 firstMaterialId 保持为空，重试只补没记录的照片。
     var uploadedPhotos by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    var chatSessionId by remember { mutableStateOf("") }
-    var importSessionKey by remember { mutableStateOf("") }
     // 课程准备时写入知识包的标题；记忆模式保存复用该包时用来判断面板名称是否改过。
     var preparedPackTitle by remember { mutableStateOf("") }
     LaunchedEffect(courseState?.courseId, chatSessionId) {
@@ -368,6 +417,7 @@ internal fun AiChatScreen(
     }
 
     LaunchedEffect(Unit) {
+        if (initialSessionId.isNotBlank()) return@LaunchedEffect
         runRecognize(fromRetry = false)
     }
 
