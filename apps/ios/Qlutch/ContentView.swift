@@ -64,6 +64,13 @@ struct RootView: View {
                             UIApplication.shared.open(url)
                         }
                     }
+                },
+                onGoHome: {
+                    // Home-tab AI chat: course last screen / reminder continue returns to first bottom tab.
+                    showAiChat = false
+                    self.packId = nil
+                    openedPack = nil
+                    tab = .home
                 }
             )
         }
@@ -188,7 +195,16 @@ struct RootView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             if let packId, !accessToken.isEmpty {
-                PackPage(accessToken: accessToken, packId: packId, onLeave: { self.packId = nil })
+                PackPage(
+                    accessToken: accessToken,
+                    packId: packId,
+                    onLeave: { self.packId = nil },
+                    onGoHome: {
+                        self.packId = nil
+                        openedPack = nil
+                        tab = .home
+                    }
+                )
             } else if let openedPack, !accessToken.isEmpty {
                 PackPage(
                     accessToken: accessToken,

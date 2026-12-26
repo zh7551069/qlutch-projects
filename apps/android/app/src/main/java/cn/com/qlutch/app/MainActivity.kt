@@ -236,7 +236,16 @@ private fun Shell(accessToken: String) {
     ShareFlowCenter.accessToken = accessToken
     Box(Modifier.fillMaxSize().background(colorResource(R.color.page_background))) {
         if (!linked.isNullOrEmpty() && accessToken.isNotEmpty()) {
-            PackPage(accessToken, linked, onLeave = { PackLink.clear() }, onAuthExpired = onAuthExpired)
+            PackPage(
+                accessToken,
+                linked,
+                onLeave = { PackLink.clear() },
+                onGoHome = {
+                    PackLink.clear()
+                    selected = 0
+                },
+                onAuthExpired = onAuthExpired,
+            )
         } else if (!openedPack.isNullOrEmpty() && accessToken.isNotEmpty()) {
             PackPage(
                 accessToken = accessToken,
