@@ -183,6 +183,77 @@ enum LocalChatSessions {
         save(userId: userId, rows: rows)
     }
 
+
+    struct SessionCourseRef: Codable, Equatable {
+        var courseId: String
+        var packId: String
+        var title: String
+    }
+
+    private static func sessionDir(_ sessionId: String) -> URL {
+        let safe = sessionId.replacingOccurrences(of: "[^A-Za-z0-9._-]", with: "_", options: .regularExpression)
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("chat-session-photos", isDirectory: true).appendingPathComponent(safe, isDirectory: true)
+    }
+
+    static func sessionPhotoURLs(sessionId: String) -> [URL] {
+        guard !sessionId.isEmpty else { return [] }
+        let dir = sessionDir(sessionId)
+        let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        return files.filter { $0.pathExtension.lowercased() == "jpg" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    /// 把当时的照片复制到该会话自己的目录。已有副本时不覆盖。
+    static func copyPhotosForSession(sessionId: String, sourceURLs: [URL]) -> [URL] {
+        guard !sessionId.isEmpty else { return [] }
+        let existing = sessionPhotoURLs(sessionId: sessionId)
+        if !existing.isEmpty { return existing }
+        let dir = sessionDir(sessionId)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var copied: [URL] = []
+        for (index, url) in sourceURLs.prefix(5).enumerated() {
+            let dest = dir.appendingPathComponent("\(index).jpg")
+            if FileManager.default.fileExists(atPath: url.path) {
+                try? FileManager.default.copyItem(at: url, to: dest)
+            }
+            if FileManager.default.fileExists(atPath: dest.path) { copied.append(dest) }
+        }
+        return copied
+    }
+
+    static func saveCourseRefs(sessionId: String, refs: [SessionCourseRef]) {
+        guard !sessionId.isEmpty else { return }
+        let dir = sessionDir(sessionId)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(refs) {
+            try? data.write(to: dir.appendingPathComponent("courses.json"))
+        }
+    }
+
+    static func loadCourseRefs(sessionId: String) -> [SessionCourseRef] {
+        guard !sessionId.isEmpty else { return [] }
+        let file = sessionDir(sessionId).appendingPathComponent("courses.json")
+        guard let data = try? Data(contentsOf: file) else { return [] }
+        return (try? JSONDecoder().decode([SessionCourseRef].self, from: data)) ?? []
+    }
+
+    static func saveVersionNames(sessionId: String, names: [String]) {
+        guard !sessionId.isEmpty else { return }
+        let dir = sessionDir(sessionId)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(names) {
+            try? data.write(to: dir.appendingPathComponent("versions.json"))
+        }
+    }
+
+    static func loadVersionNames(sessionId: String) -> [String] {
+        guard !sessionId.isEmpty else { return [] }
+        let file = sessionDir(sessionId).appendingPathComponent("versions.json")
+        guard let data = try? Data(contentsOf: file) else { return [] }
+        return (try? JSONDecoder().decode([String].self, from: data)) ?? []
+    }
+
     static func remove(userId: String, sessionId: String) {
         guard !userId.isEmpty, !sessionId.isEmpty else { return }
         save(userId: userId, rows: list(userId: userId).filter { $0.id != sessionId })

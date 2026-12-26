@@ -29,6 +29,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -242,6 +245,15 @@ internal fun AiChatScreen(
     var importSessionKey by remember { mutableStateOf("") }
     var restoredFromSession by remember { mutableStateOf(false) }
     var storedCourseProgress by remember { mutableStateOf(0) }
+    var shownPhotoPaths by remember { mutableStateOf(photoPaths) }
+    var showRegenConfirm by remember { mutableStateOf(false) }
+    var regenerating by remember { mutableStateOf(false) }
+    var courseRefs by remember { mutableStateOf<List<LocalChatSessions.SessionCourseRef>>(emptyList()) }
+    var activeCourseId by remember { mutableStateOf("") }
+    var activeCoursePackId by remember { mutableStateOf("") }
+    var versionNames by remember { mutableStateOf<List<String>>(emptyList()) }
+    var pendingCourseDisplayTitle by remember { mutableStateOf("") }
+    var headerHeightPx by remember { mutableStateOf(0) }
     var suppressSessionPersist by remember { mutableStateOf(initialSessionId.isNotBlank()) }
     LaunchedEffect(initialSessionId) {
         if (initialSessionId.isBlank() || restoredFromSession) return@LaunchedEffect
@@ -269,7 +281,24 @@ internal fun AiChatScreen(
         } else {
             recognizing = false
         }
+        val copies = LocalChatSessions.sessionPhotoPaths(context, stored.id)
+        if (copies.isNotEmpty()) {
+            shownPhotoPaths = copies
+        } else if (photoPaths.isNotEmpty()) {
+            shownPhotoPaths = LocalChatSessions.copyPhotosForSession(context, stored.id, photoPaths).ifEmpty { photoPaths }
+        }
+        courseRefs = LocalChatSessions.loadCourseRefs(context, stored.id)
+        courseRefs.forEach { ref -> state = AiChatLogic.withCourseCard(state, ref.courseId) }
+        versionNames = LocalChatSessions.loadVersionNames(context, stored.id)
+        if (stored.courseId.isNotBlank()) activeCourseId = stored.courseId
         restoredFromSession = true
+    }
+    LaunchedEffect(restoredFromSession, state.phase, state.packId) {
+        if (!restoredFromSession) return@LaunchedEffect
+        if (state.phase != AiChatLogic.Phase.MapReady || state.packId.isBlank()) return@LaunchedEffect
+        val bearer = AuthSession.currentAccess()
+        if (bearer.isBlank()) return@LaunchedEffect
+        mapNodes = withContext(Dispatchers.IO) { loadMapNodes(bearer, state.packId) }
     }
     // 课程准备时写入知识包的标题；记忆模式保存复用该包时用来判断面板名称是否改过。
     var preparedPackTitle by remember { mutableStateOf("") }
@@ -334,6 +363,17 @@ internal fun AiChatScreen(
         )
         state = AiChatLogic.withCourseCard(state, cid)
         LocalChatSessions.updateTitle(context, sessionUserId, chatSessionId, title)
+        val packForCourse = activeCoursePackId.ifBlank { state.packId }
+        val display = pendingCourseDisplayTitle.ifBlank {
+            courseRefs.firstOrNull { it.courseId == cid }?.title?.ifBlank { courseName } ?: courseName
+        }
+        if (courseRefs.none { it.courseId == cid }) {
+            val nextRefs = courseRefs + LocalChatSessions.SessionCourseRef(cid, packForCourse, display)
+            courseRefs = nextRefs
+            LocalChatSessions.saveCourseRefs(context, chatSessionId, nextRefs)
+        }
+        if (pendingCourseDisplayTitle.isNotBlank()) pendingCourseDisplayTitle = ""
+        if (activeCourseId.isBlank()) activeCourseId = cid
     }
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state.phase) {
@@ -354,7 +394,7 @@ internal fun AiChatScreen(
         val progress = UploadProgress(done)
         thread {
             val result = saveAndImport(
-                photoPaths = photoPaths,
+                photoPaths = shownPhotoPaths,
                 packName = name,
                 existingPackId = existingPack,
                 existingMaterialId = existingMaterial,
@@ -381,7 +421,7 @@ internal fun AiChatScreen(
                         jobId = result.jobId,
                         packId = result.packId,
                         firstMaterialId = result.materialId,
-                        photoCount = photoPaths.size,
+                        photoCount = shownPhotoPaths.size,
                     )
                     showGear = false
                 }
@@ -446,6 +486,145 @@ internal fun AiChatScreen(
     LaunchedEffect(Unit) {
         if (initialSessionId.isNotBlank()) return@LaunchedEffect
         runRecognize(fromRetry = false)
+    }
+
+
+    fun rememberVersions(extra: String) {
+        val base = state.packName.ifBlank { courseTitle }.ifBlank { "未命名知识包" }
+        val merged = (versionNames + listOf(base, extra)).filter { it.isNotBlank() }.distinct()
+        versionNames = merged
+        if (chatSessionId.isNotBlank()) LocalChatSessions.saveVersionNames(context, chatSessionId, merged)
+    }
+
+    fun regenerateMemory(newVersion: Boolean) {
+        if (regenerating || saving) return
+        regenerating = true
+        val photos = shownPhotoPaths.ifEmpty { photoPaths }
+        val base = state.packName.ifBlank { "未命名知识包" }
+        val existingPack = state.packId
+        val existingMaterial = state.firstMaterialId
+        val done = uploadedPhotos
+        val knownTitle = preparedPackTitle
+        val names = versionNames + listOf(base, preparedPackTitle) + courseRefs.map { it.title }
+        val nextName = if (newVersion) AiChatLogic.nextVersionName(base, names) else base
+        thread {
+            val result = if (newVersion) {
+                saveAndImport(
+                    photoPaths = photos,
+                    packName = nextName,
+                    existingPackId = "",
+                    existingMaterialId = "",
+                    uploaded = emptyMap(),
+                )
+            } else {
+                saveAndImport(
+                    photoPaths = photos,
+                    packName = base,
+                    existingPackId = existingPack,
+                    existingMaterialId = existingMaterial,
+                    uploaded = done,
+                    existingPackTitle = knownTitle,
+                )
+            }
+            Handler(Looper.getMainLooper()).post {
+                regenerating = false
+                if (result == null) {
+                    // 失败不把原来的内容先删掉。
+                    showCapsule(AiChatLogic.FAIL_GENERATE)
+                } else {
+                    if (newVersion) {
+                        rememberVersions(nextName)
+                        state = state.copy(packName = nextName)
+                    }
+                    uploadedPhotos = if (newVersion) emptyMap() else uploadedPhotos
+                    mapNodes = emptyList()
+                    state = AiChatLogic.onSaved(
+                        state.copy(packName = if (newVersion) nextName else base),
+                        jobId = result.jobId,
+                        packId = result.packId,
+                        firstMaterialId = result.materialId,
+                        photoCount = photos.size,
+                    )
+                }
+            }
+        }
+    }
+
+    fun regenerateCourse(newVersion: Boolean) {
+        if (regenerating || preparingCourse) return
+        regenerating = true
+        val photos = shownPhotoPaths.ifEmpty { photoPaths }
+        val base = courseTitle.ifBlank { state.packName }.ifBlank { "未命名知识包" }
+        val names = versionNames + listOf(base, state.packName) + courseRefs.map { it.title }
+        val oldCourseId = activeCourseId.ifBlank { courseState?.courseId.orEmpty() }.ifBlank {
+            courseRefs.lastOrNull()?.courseId.orEmpty()
+        }
+        val oldPackId = activeCoursePackId.ifBlank { state.packId }
+        if (!newVersion) {
+            if (oldCourseId.isBlank() || oldPackId.isBlank()) {
+                regenerating = false
+                showCapsule(AiChatLogic.FAIL_GENERATE)
+                return
+            }
+            thread {
+                val bearer = AuthSession.currentAccess()
+                val result = if (bearer.isBlank()) null else cn.com.qlutch.app.chat.course.CourseRemote.regenerate(bearer, oldPackId, oldCourseId)
+                Handler(Looper.getMainLooper()).post {
+                    regenerating = false
+                    if (result == null || !result.ok || result.content == null) {
+                        showCapsule(AiChatLogic.FAIL_GENERATE)
+                    } else {
+                        courseState = cn.com.qlutch.app.chat.course.CourseLogic.bindContent(
+                            state = courseState ?: cn.com.qlutch.app.chat.course.CourseLogic.initial(base),
+                            courseId = result.courseId.ifBlank { oldCourseId },
+                            nodeId = result.nodeId,
+                            content = result.content!!,
+                            accentColor = result.accentColor,
+                        )
+                        activeCourseId = result.courseId.ifBlank { oldCourseId }
+                        activeCoursePackId = oldPackId
+                        showCourse = true
+                    }
+                }
+            }
+            return
+        }
+        val nextName = AiChatLogic.nextVersionName(base, names)
+        thread {
+            val prepared = prepareCoursePack(photos, nextName, "", emptyMap())
+            val bearer = AuthSession.currentAccess()
+            val ensured = if (prepared.allUploaded && prepared.packId.isNotBlank() && bearer.isNotBlank()) {
+                cn.com.qlutch.app.chat.course.CourseRemote.ensure(bearer, prepared.packId, "")
+            } else null
+            Handler(Looper.getMainLooper()).post {
+                regenerating = false
+                if (ensured == null || !ensured.ok || ensured.courseId.isBlank()) {
+                    showCapsule(AiChatLogic.FAIL_GENERATE)
+                } else {
+                    rememberVersions(nextName)
+                    pendingCourseDisplayTitle = nextName
+                    val ref = LocalChatSessions.SessionCourseRef(ensured.courseId, prepared.packId, nextName)
+                    val nextRefs = courseRefs.filterNot { it.courseId == ref.courseId } + ref
+                    courseRefs = nextRefs
+                    if (chatSessionId.isNotBlank()) LocalChatSessions.saveCourseRefs(context, chatSessionId, nextRefs)
+                    state = AiChatLogic.withCourseCard(state, ensured.courseId)
+                    activeCourseId = ensured.courseId
+                    activeCoursePackId = prepared.packId
+                    courseState = if (ensured.content != null) {
+                        cn.com.qlutch.app.chat.course.CourseLogic.bindContent(
+                            state = cn.com.qlutch.app.chat.course.CourseLogic.initial(nextName),
+                            courseId = ensured.courseId,
+                            nodeId = ensured.nodeId,
+                            content = ensured.content!!,
+                            accentColor = ensured.accentColor,
+                        )
+                    } else {
+                        cn.com.qlutch.app.chat.course.CourseLogic.initial(nextName)
+                    }
+                    showCourse = true
+                }
+            }
+        }
     }
 
     LaunchedEffect(state.phase, state.jobId) {
@@ -572,67 +751,16 @@ internal fun AiChatScreen(
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(PageBg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(PageBg).statusBarsPadding()) {
         val scale = publicContentScale(maxWidth.value)
+        val headerDensity = LocalDensity.current
         Column(
             Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .imePadding()
                 .padding(horizontal = 16.dp),
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                CircleIconButton(
-                    onClick = { leave(AiChatLogic.backGoesHome(fromFlow, savedSuccessfully)) },
-                    scale = scale,
-                ) {
-                    PublicIconMark(PublicIcon.Back, Modifier.fillMaxSize(), PublicTone.ink)
-                }
-                Text(
-                    state.title,
-                    modifier = Modifier.weight(1f),
-                    color = Ink,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
-                Box {
-                    // Match PackPage: 40 white circle, no edge, PackMoreDots (solid dots).
-                    Box(
-                        Modifier
-                            .size(designDp(40f, scale))
-                            .clip(CircleShape)
-                            .background(Color.White)
-                            .clickable(onClick = { showMore = true }),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        PackMoreDots(
-                            tint = Ink,
-                            dot = designDp(PACK_DOTS_DOT, scale),
-                            pitch = designDp(PACK_DOTS_PITCH, scale),
-                            modifier = Modifier.size(designDp(PACK_DOTS_BOX, scale)),
-                        )
-                    }
-                    if (showMore) {
-                        val density = LocalDensity.current
-                        val gapX = with(density) { 0.dp.roundToPx() }
-                        val gapY = with(density) { 8.dp.roundToPx() }
-                        Popup(
-                            popupPositionProvider = remember(gapX, gapY) { PackMenuPositionProvider(gapX, gapY) },
-                            onDismissRequest = { showMore = false },
-                            properties = PopupProperties(focusable = true),
-                        ) {
-                            AiChatMoreMenu(scale = scale) {
-                                showMore = false
-                                showDelete = true
-                            }
-                        }
-                    }
-                }
-            }
+            Spacer(Modifier.height(with(headerDensity) { headerHeightPx.toDp() }))
 
 
             Column(
@@ -641,7 +769,7 @@ internal fun AiChatScreen(
             ) {
                 // User-sent photos sit on the right. The horizontalScroll viewport fills the
                 // width, so the scrolling Row is at least viewport-wide and arranges items to the end.
-                if (photoPaths.isNotEmpty()) {
+                if (shownPhotoPaths.isNotEmpty()) {
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val viewportWidth = maxWidth
                         Row(
@@ -651,7 +779,7 @@ internal fun AiChatScreen(
                                 .widthIn(min = viewportWidth),
                             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                         ) {
-                            photoPaths.take(5).forEach { path ->
+                            shownPhotoPaths.take(5).forEach { path ->
                                 val bmp = remember(path) {
                                     runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
                                 }
@@ -693,8 +821,10 @@ internal fun AiChatScreen(
                 state.timeline.forEach { entry ->
                     when (entry.kind) {
                         AiChatLogic.TimelineKind.CourseCard -> {
+                            val cardRef = courseRefs.firstOrNull { it.courseId == entry.id }
                             SessionCourseCard(
-                                title = courseTitle.ifBlank { state.packName }.ifBlank { "分步课程" },
+                                title = cardRef?.title?.takeIf { it.isNotBlank() }
+                                    ?: courseTitle.ifBlank { state.packName }.ifBlank { "分步课程" },
                                 progress = run {
                                     val st = courseState
                                     if (st?.content != null) {
@@ -710,7 +840,16 @@ internal fun AiChatScreen(
                                     }
                                 },
                                 scale = scale,
-                                onOpen = { showCourse = true },
+                                onOpen = {
+                                    val ref = courseRefs.firstOrNull { it.courseId == entry.id }
+                                    val pack = ref?.packId?.ifBlank { state.packId } ?: state.packId
+                                    if (activeCourseId.isNotBlank() && activeCourseId != entry.id) {
+                                        courseState = null
+                                    }
+                                    activeCourseId = entry.id
+                                    activeCoursePackId = pack
+                                    showCourse = true
+                                },
                                 onShare = { },
                             )
                         }
@@ -749,12 +888,20 @@ internal fun AiChatScreen(
                             state = state.copy(mode = AiChatLogic.LearningMode.StepByStep)
                         }
                         if (interactive) {
-                            AiChatLogic.primaryLabel(state.mode)?.let { label ->
+                            AiChatLogic.primaryLabel(
+                                state.mode,
+                                memoryGenerated = AiChatLogic.memoryGenerated(state),
+                                courseGenerated = AiChatLogic.courseGenerated(state, courseRefs.isNotEmpty()),
+                            )?.let { label ->
                                 ActionButton(
                                     type = ActionButtonType.Primary,
                                     label = label,
-                                    loading = preparingCourse && state.mode == AiChatLogic.LearningMode.StepByStep,
+                                    loading = (preparingCourse && state.mode == AiChatLogic.LearningMode.StepByStep) || regenerating,
                                     onClick = {
+                                        if (label == "重新生成") {
+                                            showRegenConfirm = true
+                                            return@ActionButton
+                                        }
                                         fun rememberSessionOnStart(sessionMode: String) {
                                             // 从列表恢复的会话若没有 importKey，沿用已有 chatSessionId，不另建。
                                             if (chatSessionId.isNotBlank() && importSessionKey.isBlank()) return
@@ -775,7 +922,11 @@ internal fun AiChatScreen(
                                                 title = title,
                                                 packId = state.packId,
                                             )
-                                            if (created != null) chatSessionId = created.id
+                                            if (created != null) {
+                                                chatSessionId = created.id
+                                                val copies = LocalChatSessions.copyPhotosForSession(context, created.id, shownPhotoPaths.ifEmpty { photoPaths })
+                                                if (copies.isNotEmpty()) shownPhotoPaths = copies
+                                            }
                                         }
                                         when {
                                             AiChatLogic.notesOrStepToast(state.mode) -> {
@@ -795,7 +946,7 @@ internal fun AiChatScreen(
                                                     val existingPack = state.packId
                                                     val done = uploadedPhotos
                                                     thread {
-                                                        val prepared = prepareCoursePack(photoPaths, name, existingPack, done)
+                                                        val prepared = prepareCoursePack(shownPhotoPaths, name, existingPack, done)
                                                         Handler(Looper.getMainLooper()).post {
                                                             preparingCourse = false
                                                             uploadedPhotos = prepared.uploaded
@@ -995,6 +1146,10 @@ internal fun AiChatScreen(
                         AiChatLogic.TimelineKind.Bubble -> state.bubbles.firstOrNull { it.id == entry.id }?.let { bubble ->
                         val align = if (bubble.fromUser) Alignment.End else Alignment.Start
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = align) {
+                            if (AiChatLogic.showsAiMarker(bubble.fromUser)) {
+                                AiChatAvatarHeader(waiting = false, scale = scale)
+                                Spacer(Modifier.height(8.dp))
+                            }
                             if (bubble.thinking) {
                                 PublicMorphLoading(scale = scale)
                             } else {
@@ -1076,6 +1231,63 @@ internal fun AiChatScreen(
             }
         }
 
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(PageBg, PageBg.copy(alpha = 0f))))
+                .onSizeChanged { headerHeightPx = it.height }
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            CircleIconButton(
+                onClick = { leave(AiChatLogic.backGoesHome(fromFlow, savedSuccessfully)) },
+                scale = scale,
+                modifier = Modifier.align(Alignment.CenterStart),
+            ) {
+                PublicIconMark(PublicIcon.Back, Modifier.fillMaxSize(), PublicTone.ink)
+            }
+            Text(
+                "聊天",
+                modifier = Modifier.align(Alignment.Center),
+                color = Ink,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+            )
+            Box(Modifier.align(Alignment.CenterEnd)) {
+                Box(
+                    Modifier
+                        .size(designDp(40f, scale))
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .clickable(onClick = { showMore = true }),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PackMoreDots(
+                        tint = Ink,
+                        dot = designDp(PACK_DOTS_DOT, scale),
+                        pitch = designDp(PACK_DOTS_PITCH, scale),
+                        modifier = Modifier.size(designDp(PACK_DOTS_BOX, scale)),
+                    )
+                }
+                if (showMore) {
+                    val density = LocalDensity.current
+                    val gapX = with(density) { 0.dp.roundToPx() }
+                    val gapY = with(density) { 8.dp.roundToPx() }
+                    Popup(
+                        popupPositionProvider = remember(gapX, gapY) { PackMenuPositionProvider(gapX, gapY) },
+                        onDismissRequest = { showMore = false },
+                        properties = PopupProperties(focusable = true),
+                    ) {
+                        AiChatMoreMenu(scale = scale) {
+                            showMore = false
+                            showDelete = true
+                        }
+                    }
+                }
+            }
+        }
         if (state.phase == AiChatLogic.Phase.SaveSheet) {
             // Bridge「保存题卡到知识包」：头部一行，左 40 关闭、中间魔杖 + 标题、右 40 设置；底部只留通栏「保存」。
             // 不传 title / onClose，公共 PublicSheet 不画默认头（默认关闭在右侧），头部在内容里自己画。
@@ -1194,6 +1406,45 @@ internal fun AiChatScreen(
             }
         }
 
+
+        if (showRegenConfirm) {
+            Dialog(onDismissRequest = { showRegenConfirm = false }) {
+                Column(
+                    Modifier
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White)
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text("重新生成", color = Ink, fontSize = 16.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ActionButton(
+                            type = ActionButtonType.Secondary,
+                            label = "生成新版",
+                            onClick = {
+                                showRegenConfirm = false
+                                if (state.mode == AiChatLogic.LearningMode.StepByStep) regenerateCourse(true) else regenerateMemory(true)
+                            },
+                            scale = scale,
+                            hugWidth = true,
+                            widthPx = null,
+                        )
+                        ActionButton(
+                            type = ActionButtonType.Primary,
+                            label = "确认覆盖",
+                            onClick = {
+                                showRegenConfirm = false
+                                if (state.mode == AiChatLogic.LearningMode.StepByStep) regenerateCourse(false) else regenerateMemory(false)
+                            },
+                            scale = scale,
+                            hugWidth = true,
+                            widthPx = null,
+                        )
+                    }
+                }
+            }
+        }
+
         if (showDelete) {
             Dialog(onDismissRequest = { showDelete = false }) {
                 Column(
@@ -1301,7 +1552,7 @@ internal fun AiChatScreen(
                     onChange = { courseState = it },
                     onClose = { showCourse = false },
                     accessToken = AuthSession.currentAccess(),
-                    packId = state.packId,
+                    packId = activeCoursePackId.ifBlank { state.packId },
                     nodeId = "",
                     fromChatEntry = true,
                     onFinishedGoHome = {

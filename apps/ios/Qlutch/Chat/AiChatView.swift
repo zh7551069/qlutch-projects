@@ -46,6 +46,16 @@ struct AiChatView: View {
     @State private var uploadedPhotos: [String: String] = [:]
     /// 课程准备建出的知识包当前标题；记忆模式保存复用该包时用来判断面板名称是否改过。保存写回标题成功后更新为写回后的名称。
     @State private var preparedPackTitle = ""
+    @State private var shownPhotoURLs: [URL] = []
+    @State private var photosReady = false
+    @State private var showRegenConfirm = false
+    @State private var regenerating = false
+    @State private var courseRefs: [LocalChatSessions.SessionCourseRef] = []
+    @State private var activeCourseId = ""
+    @State private var activeCoursePackId = ""
+    @State private var versionNames: [String] = []
+    @State private var pendingCourseDisplayTitle = ""
+    @State private var keyboardOverlap: CGFloat = 0
 
     private let pageBg = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
     private let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
@@ -55,6 +65,16 @@ struct AiChatView: View {
     private let selectedStroke = Color(red: 0 / 255, green: 191 / 255, blue: 166 / 255)
     private let noteMuted = Color(red: 91 / 255, green: 97 / 255, blue: 133 / 255)
     private let modeTitle = Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255)
+
+    private func proxySafeBottom() -> CGFloat {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap { $0.windows }.first { $0.isKeyWindow }
+        return window?.safeAreaInsets.bottom ?? 0
+    }
+
+    private var displayPhotos: [URL] {
+        photosReady ? shownPhotoURLs : photoURLs
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -71,7 +91,7 @@ struct AiChatView: View {
                         ),
                         onClose: { showCourse = false },
                         accessToken: courseAccessToken,
-                        packId: state.packId,
+                        packId: activeCoursePackId.isEmpty ? state.packId : activeCoursePackId,
                         nodeId: "",
                         fromChatEntry: true,
                         onDeleted: {
@@ -97,10 +117,9 @@ struct AiChatView: View {
                     .zIndex(60)
 
                 VStack(alignment: .leading, spacing: 12) {
-                    topBar(scale: scale)
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12) {
-                            if !photoURLs.isEmpty { userPhotoMessage }
+                            if !displayPhotos.isEmpty { userPhotoMessage }
                             avatarHeader(scale: scale)
                             // Rows follow the order they appeared (state.timeline): history stays in place,
                             // a retry card is appended at the end, and content after a retry goes below it.
@@ -112,7 +131,12 @@ struct AiChatView: View {
                     composer(scale: scale)
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 8)
+                .padding(.bottom, 8)
+                .padding(.top, 56)
+                .padding(.bottom, keyboardOverlap)
+                .overlay(alignment: .top) {
+                    topBar(scale: scale)
+                }
 
                 if state.phase == .saveSheet {
                     // Bridge「保存题卡到知识包」：头部一行，左 40 关闭、中间魔杖 + 标题、右 40 设置；底部只留通栏「保存」。
@@ -199,11 +223,30 @@ struct AiChatView: View {
                     } else {
                         recognizing = false
                     }
+                    let copies = LocalChatSessions.sessionPhotoURLs(sessionId: stored.id)
+                    if !copies.isEmpty {
+                        shownPhotoURLs = copies
+                    } else if !photoURLs.isEmpty {
+                        let copied = LocalChatSessions.copyPhotosForSession(sessionId: stored.id, sourceURLs: photoURLs)
+                        shownPhotoURLs = copied.isEmpty ? photoURLs : copied
+                    } else {
+                        shownPhotoURLs = []
+                    }
+                    photosReady = true
+                    courseRefs = LocalChatSessions.loadCourseRefs(sessionId: stored.id)
+                    for ref in courseRefs {
+                        state = AiChatLogic.withCourseCard(state, courseId: ref.courseId)
+                    }
+                    versionNames = LocalChatSessions.loadVersionNames(sessionId: stored.id)
+                    if !stored.courseId.isEmpty { activeCourseId = stored.courseId }
                 } else {
                     recognizing = false
                 }
                 restoredFromSession = true
                 suppressSessionPersist = true
+                if state.phase == .mapReady && !state.packId.isEmpty {
+                    mapNodes = await AiChatSave.loadMapNodes(packId: state.packId)
+                }
             } else if initialSessionId.isEmpty {
                 await recognizeOnEnter()
             }
@@ -238,12 +281,51 @@ struct AiChatView: View {
                 progress: pct
             )
             state = AiChatLogic.withCourseCard(state, courseId: cid)
+            let packForCourse = activeCoursePackId.isEmpty ? state.packId : activeCoursePackId
+            let existingTitle = courseRefs.first(where: { $0.courseId == cid })?.title ?? courseName
+            let display = pendingCourseDisplayTitle.isEmpty ? existingTitle : pendingCourseDisplayTitle
+            if !courseRefs.contains(where: { $0.courseId == cid }) {
+                courseRefs.append(LocalChatSessions.SessionCourseRef(courseId: cid, packId: packForCourse, title: display))
+                LocalChatSessions.saveCourseRefs(sessionId: chatSessionId, refs: courseRefs)
+            }
+            if !pendingCourseDisplayTitle.isEmpty { pendingCourseDisplayTitle = "" }
+            if activeCourseId.isEmpty { activeCourseId = cid }
             LocalChatSessions.updateTitle(
                 userId: sessionUserId.isEmpty ? AuthSession.shared.storageKey() : sessionUserId,
                 sessionId: chatSessionId,
                 title: title
             )
             persistSnapshot()
+        }
+
+        .overlay {
+            if showRegenConfirm {
+                ZStack {
+                    Color.black.opacity(0.35).ignoresSafeArea().onTapGesture { showRegenConfirm = false }
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("重新生成").font(.system(size: 16)).foregroundStyle(ink)
+                        HStack(spacing: 12) {
+                            ActionButton(type: .Secondary, label: "生成新版", scale: 1, widthPx: nil, hugWidth: true, action: {
+                                showRegenConfirm = false
+                                Task {
+                                    if state.mode == .stepByStep { await regenerateCourse(newVersion: true) }
+                                    else { await regenerateMemory(newVersion: true) }
+                                }
+                            })
+                            ActionButton(type: .Primary, label: "确认覆盖", scale: 1, widthPx: nil, hugWidth: true, action: {
+                                showRegenConfirm = false
+                                Task {
+                                    if state.mode == .stepByStep { await regenerateCourse(newVersion: false) }
+                                    else { await regenerateMemory(newVersion: false) }
+                                }
+                            })
+                        }
+                    }
+                    .padding(20)
+                    .background(Color.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                }
+            }
         }
         .confirmationDialog(AiChatLogic.deleteConfirm, isPresented: $showDelete, titleVisibility: .visible) {
             Button("删除", role: .destructive) {
@@ -258,6 +340,18 @@ struct AiChatView: View {
                 }
             }
             Button("取消", role: .cancel) {}
+        }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            let screenHeight = UIScreen.main.bounds.height
+            let keyboardTop = frame.minY
+            let overlap = max(0, screenHeight - keyboardTop)
+            let bottomSafe = proxySafeBottom()
+            keyboardOverlap = overlap <= 0 ? 0 : max(0, overlap - bottomSafe)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardOverlap = 0
         }
         .task(id: state.jobId + String(describing: state.phase)) { await pollIfNeeded() }
         .fullScreenCover(item: Binding(
@@ -290,13 +384,13 @@ struct AiChatView: View {
     }
 
     private func topBar(scale: CGFloat) -> some View {
-        HStack(spacing: 8) {
+        ZStack {
+            HStack(spacing: 8) {
             CircleIconButton(scale: scale, action: {
                 leave(toHome: AiChatLogic.backGoesHome(fromFlow: fromFlow, savedSuccessfully: savedSuccessfully))
             }) {
                 PublicIconMark(icon: .Back, tint: PublicTone.ink).frame(width: 20 * scale, height: 20 * scale)
             }
-            Text(state.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
             Spacer()
             // Match PackPage: 40 white circle, no edge, PackMoreDots.
             Button(action: { showMore = true }) {
@@ -308,7 +402,15 @@ struct AiChatView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("更多")
+            }
+            Text("聊天")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(ink)
         }
+        .padding(.vertical, 8)
+        .background(
+            LinearGradient(colors: [pageBg, pageBg.opacity(0)], startPoint: .top, endPoint: .bottom)
+        )
     }
 
     private var userPhotoMessage: some View {
@@ -320,7 +422,7 @@ struct AiChatView: View {
             GeometryReader { geo in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(Array(photoURLs.prefix(5).enumerated()), id: \.offset) { _, url in
+                    ForEach(Array(displayPhotos.prefix(5).enumerated()), id: \.offset) { _, url in
                         if let data = try? Data(contentsOf: url), let ui = UIImage(data: data) {
                             ZStack(alignment: .bottomTrailing) {
                                 Image(uiImage: ui).resizable().scaledToFill()
@@ -379,12 +481,13 @@ struct AiChatView: View {
                 bubbleView(bubble, scale: scale)
             }
         case .courseCard:
-            sessionCourseCard(scale: scale)
+            sessionCourseCard(courseId: entry.id, scale: scale)
         }
     }
 
-    private func sessionCourseCard(scale: CGFloat) -> some View {
-        let title = courseTitle.isEmpty ? (state.packName.isEmpty ? "分步课程" : state.packName) : courseTitle
+    private func sessionCourseCard(courseId: String, scale: CGFloat) -> some View {
+        let refTitle = courseRefs.first(where: { $0.courseId == courseId })?.title ?? ""
+        let title = !refTitle.isEmpty ? refTitle : (courseTitle.isEmpty ? (state.packName.isEmpty ? "分步课程" : state.packName) : courseTitle)
         let progress: Int = {
             if let st = courseState, !st.remoteSteps.isEmpty {
                 let frac = CourseLogic.progressFraction(st)
@@ -414,6 +517,13 @@ struct AiChatView: View {
         .shadow(color: Color.black.opacity(0.08), radius: 8, y: 3)
         .onTapGesture {
             Task {
+                let ref = courseRefs.first(where: { $0.courseId == courseId })
+                let pack = (ref?.packId.isEmpty == false) ? (ref?.packId ?? state.packId) : state.packId
+                if !activeCourseId.isEmpty && activeCourseId != courseId {
+                    courseState = nil
+                }
+                activeCourseId = courseId
+                activeCoursePackId = pack
                 courseAccessToken = await AuthSession.shared.validBearer("")
                 showCourse = true
             }
@@ -422,18 +532,31 @@ struct AiChatView: View {
 
 
     private func bubbleView(_ bubble: AiChatBubble, scale: CGFloat) -> some View {
-        HStack {
-            if bubble.fromUser { Spacer(minLength: 40) }
-            if bubble.thinking {
-                PublicMorphLoading(scale: scale, color: ink)
-            } else {
-                Text(bubble.text)
-                    .padding(12)
-                    .background(bubble.fromUser ? ink : Color.white)
-                    .foregroundStyle(bubble.fromUser ? Color.white : ink)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+        VStack(alignment: bubble.fromUser ? .trailing : .leading, spacing: 8) {
+            if AiChatLogic.showsAiMarker(fromUser: bubble.fromUser) {
+                HStack(spacing: 8) {
+                    Image("ai_chat_avatar")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 36, height: 36)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                    Text("Qlutch AI").font(.system(size: 14, weight: .semibold)).foregroundStyle(ink)
+                    Spacer()
+                }
             }
-            if !bubble.fromUser { Spacer(minLength: 40) }
+            HStack {
+                if bubble.fromUser { Spacer(minLength: 40) }
+                if bubble.thinking {
+                    PublicMorphLoading(scale: scale, color: ink)
+                } else {
+                    Text(bubble.text)
+                        .padding(12)
+                        .background(bubble.fromUser ? ink : Color.white)
+                        .foregroundStyle(bubble.fromUser ? Color.white : ink)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
+                if !bubble.fromUser { Spacer(minLength: 40) }
+            }
         }
     }
 
@@ -442,8 +565,16 @@ struct AiChatView: View {
             modeButton("记忆模式", "生成题卡", .memory, icon: "ai_chat_mode_memory", scale: scale, enabled: interactive && !preparingCourse)
             modeButton("笔记", "生成笔记", .notes, icon: "ai_chat_mode_notes", scale: scale, enabled: interactive && !preparingCourse)
             modeButton("分步课程", state.packName.isEmpty ? nil : state.packName, .stepByStep, icon: "ai_chat_mode_step", scale: scale, enabled: interactive && !preparingCourse)
-            if interactive, let label = AiChatLogic.primaryLabel(state.mode) {
-                ActionButton(type: .Primary, label: label, loading: preparingCourse && state.mode == .stepByStep, scale: scale, widthPx: nil, action: {
+            if interactive, let label = AiChatLogic.primaryLabel(
+                state.mode,
+                memoryGenerated: AiChatLogic.memoryGenerated(state),
+                courseGenerated: AiChatLogic.courseGenerated(state, storedCourse: !courseRefs.isEmpty)
+            ) {
+                ActionButton(type: .Primary, label: label, loading: (preparingCourse && state.mode == .stepByStep) || regenerating, scale: scale, widthPx: nil, action: {
+                    if label == "重新生成" {
+                        showRegenConfirm = true
+                        return
+                    }
                     if AiChatLogic.notesOrStepToast(state.mode) {
                         TopToastCenter.shared.showCapsule(AiChatLogic.toastClosed)
                     } else if state.mode == .stepByStep {
@@ -464,7 +595,7 @@ struct AiChatView: View {
                             let done = uploadedPhotos
                             Task {
                                 let prepared = await AiChatSave.prepareCoursePack(
-                                    photoURLs: photoURLs,
+                                    photoURLs: displayPhotos,
                                     packName: name,
                                     existingPackId: existingPack,
                                     uploaded: done
@@ -767,7 +898,14 @@ struct AiChatView: View {
 
     private func rememberSessionOnStart(_ sessionMode: String) {
         // 从列表恢复的会话若没有 importKey，沿用已有 chatSessionId，不另建。
-        if !chatSessionId.isEmpty && importSessionKey.isEmpty { return }
+        if !chatSessionId.isEmpty && importSessionKey.isEmpty {
+            let copies = LocalChatSessions.copyPhotosForSession(sessionId: chatSessionId, sourceURLs: displayPhotos.isEmpty ? photoURLs : displayPhotos)
+            if !copies.isEmpty {
+                shownPhotoURLs = copies
+                photosReady = true
+            }
+            return
+        }
         if importSessionKey.isEmpty {
             importSessionKey = "import_\(Int(Date().timeIntervalSince1970))_\(photoURLs.count)"
         }
@@ -780,7 +918,18 @@ struct AiChatView: View {
             packId: state.packId
         ) {
             chatSessionId = created.id
+            let copies = LocalChatSessions.copyPhotosForSession(sessionId: created.id, sourceURLs: displayPhotos.isEmpty ? photoURLs : displayPhotos)
+            if !copies.isEmpty {
+                shownPhotoURLs = copies
+                photosReady = true
+            }
             persistSnapshot()
+        } else if !chatSessionId.isEmpty {
+            let copies = LocalChatSessions.copyPhotosForSession(sessionId: chatSessionId, sourceURLs: displayPhotos.isEmpty ? photoURLs : displayPhotos)
+            if !copies.isEmpty {
+                shownPhotoURLs = copies
+                photosReady = true
+            }
         }
     }
 
@@ -832,7 +981,7 @@ struct AiChatView: View {
         let name = state.packName.isEmpty ? "未命名知识包" : state.packName
         let progress = AiChatSave.UploadProgress(uploadedPhotos)
         let result = await AiChatSave.save(
-            photoURLs: photoURLs,
+            photoURLs: displayPhotos,
             packName: name,
             existingPackId: state.packId,
             existingMaterialId: state.firstMaterialId,
@@ -857,7 +1006,7 @@ struct AiChatView: View {
             jobId: result.jobId,
             packId: result.packId,
             firstMaterialId: result.materialId,
-            photoCount: min(photoURLs.count, 5)
+            photoCount: min(displayPhotos.count, 5)
         )
         showGear = false
     }
@@ -994,6 +1143,114 @@ struct AiChatView: View {
                 return
             }
         }
+    }
+
+
+    private func rememberVersions(_ extra: String) {
+        let base = state.packName.isEmpty ? (courseTitle.isEmpty ? "未命名知识包" : courseTitle) : state.packName
+        var merged = versionNames
+        for name in [base, extra] where !name.isEmpty {
+            if !merged.contains(name) { merged.append(name) }
+        }
+        versionNames = merged
+        if !chatSessionId.isEmpty { LocalChatSessions.saveVersionNames(sessionId: chatSessionId, names: merged) }
+    }
+
+    private func regenerateMemory(newVersion: Bool) async {
+        if regenerating || saving { return }
+        regenerating = true
+        defer { regenerating = false }
+        let photos = displayPhotos
+        let base = state.packName.isEmpty ? "未命名知识包" : state.packName
+        let names = versionNames + [base, preparedPackTitle] + courseRefs.map { $0.title }
+        let nextName = newVersion ? AiChatLogic.nextVersionName(currentName: base, existingNames: names) : base
+        let result: AiChatSave.SaveResult?
+        if newVersion {
+            result = await AiChatSave.save(photoURLs: photos, packName: nextName)
+        } else {
+            result = await AiChatSave.save(
+                photoURLs: photos,
+                packName: base,
+                existingPackId: state.packId,
+                existingMaterialId: state.firstMaterialId,
+                uploaded: uploadedPhotos,
+                existingPackTitle: preparedPackTitle
+            )
+        }
+        guard let result else {
+            TopToastCenter.shared.showCapsule(AiChatLogic.failGenerate)
+            return
+        }
+        if newVersion {
+            rememberVersions(nextName)
+            state.packName = nextName
+            uploadedPhotos = [:]
+        }
+        mapNodes = []
+        state = AiChatLogic.onSaved(
+            state,
+            jobId: result.jobId,
+            packId: result.packId,
+            firstMaterialId: result.materialId,
+            photoCount: min(photos.count, 5)
+        )
+    }
+
+    private func regenerateCourse(newVersion: Bool) async {
+        if regenerating || preparingCourse { return }
+        regenerating = true
+        defer { regenerating = false }
+        let photos = displayPhotos
+        let base = courseTitle.isEmpty ? (state.packName.isEmpty ? "未命名知识包" : state.packName) : courseTitle
+        let names = versionNames + [base, state.packName] + courseRefs.map { $0.title }
+        let token = await AuthSession.shared.validBearer("")
+        if !newVersion {
+            let oldCourseId = !activeCourseId.isEmpty ? activeCourseId : (courseState?.courseId ?? courseRefs.last?.courseId ?? "")
+            let oldPackId = activeCoursePackId.isEmpty ? state.packId : activeCoursePackId
+            guard !oldCourseId.isEmpty, !oldPackId.isEmpty, !token.isEmpty else {
+                TopToastCenter.shared.showCapsule(AiChatLogic.failGenerate)
+                return
+            }
+            let result = await CourseRemote.regenerate(accessToken: token, packId: oldPackId, courseId: oldCourseId)
+            guard result.ok, let content = result.content else {
+                TopToastCenter.shared.showCapsule(AiChatLogic.failGenerate)
+                return
+            }
+            let current = courseState ?? CourseLogic.initial(courseTitle: base)
+            courseState = CourseLogic.bindContent(current, courseId: result.courseId.isEmpty ? oldCourseId : result.courseId, nodeId: result.nodeId, content: content, result: result)
+            activeCourseId = result.courseId.isEmpty ? oldCourseId : result.courseId
+            activeCoursePackId = oldPackId
+            courseAccessToken = token
+            showCourse = true
+            return
+        }
+        let nextName = AiChatLogic.nextVersionName(currentName: base, existingNames: names)
+        let prepared = await AiChatSave.prepareCoursePack(photoURLs: photos, packName: nextName, existingPackId: "", uploaded: [:])
+        guard prepared.allUploaded, !prepared.packId.isEmpty, !token.isEmpty else {
+            TopToastCenter.shared.showCapsule(AiChatLogic.failGenerate)
+            return
+        }
+        let ensured = await CourseRemote.ensure(accessToken: token, packId: prepared.packId, nodeId: "")
+        guard ensured.ok, !ensured.courseId.isEmpty else {
+            TopToastCenter.shared.showCapsule(AiChatLogic.failGenerate)
+            return
+        }
+        rememberVersions(nextName)
+        pendingCourseDisplayTitle = nextName
+        let ref = LocalChatSessions.SessionCourseRef(courseId: ensured.courseId, packId: prepared.packId, title: nextName)
+        courseRefs.removeAll { $0.courseId == ref.courseId }
+        courseRefs.append(ref)
+        if !chatSessionId.isEmpty { LocalChatSessions.saveCourseRefs(sessionId: chatSessionId, refs: courseRefs) }
+        state = AiChatLogic.withCourseCard(state, courseId: ensured.courseId)
+        activeCourseId = ensured.courseId
+        activeCoursePackId = prepared.packId
+        if let content = ensured.content {
+            courseState = CourseLogic.bindContent(CourseLogic.initial(courseTitle: nextName), courseId: ensured.courseId, nodeId: ensured.nodeId, content: content, result: ensured)
+        } else {
+            courseState = CourseLogic.initial(courseTitle: nextName)
+        }
+        courseAccessToken = token
+        showCourse = true
     }
 
     private func sendDraft() async {

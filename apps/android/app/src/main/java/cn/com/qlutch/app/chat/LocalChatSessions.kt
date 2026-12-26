@@ -1,6 +1,7 @@
 package cn.com.qlutch.app.chat
 
 import android.content.Context
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -173,6 +174,96 @@ object LocalChatSessions {
                 lastActivityAt = now,
             )
         })
+    }
+
+
+    private fun sessionDir(context: Context, sessionId: String): File {
+        val safe = sessionId.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        return File(File(context.applicationContext.filesDir, "chat-session-photos"), safe)
+    }
+
+    /** 把当时的照片复制到该会话自己的目录。已有副本时不覆盖，避免下次导入写同一个缓存文件名后把副本换掉。 */
+    fun copyPhotosForSession(context: Context, sessionId: String, sourcePaths: List<String>): List<String> {
+        if (sessionId.isBlank()) return emptyList()
+        val existing = sessionPhotoPaths(context, sessionId)
+        if (existing.isNotEmpty()) return existing
+        val dir = sessionDir(context, sessionId)
+        if (!dir.exists() && !dir.mkdirs()) return emptyList()
+        val copied = ArrayList<String>()
+        sourcePaths.take(5).forEachIndexed { index, path ->
+            val src = File(path)
+            if (!src.isFile) return@forEachIndexed
+            val dest = File(dir, "$index.jpg")
+            runCatching {
+                src.copyTo(dest, overwrite = false)
+                if (dest.isFile) copied.add(dest.absolutePath)
+            }
+        }
+        return copied
+    }
+
+    fun sessionPhotoPaths(context: Context, sessionId: String): List<String> {
+        if (sessionId.isBlank()) return emptyList()
+        val dir = sessionDir(context, sessionId)
+        if (!dir.isDirectory) return emptyList()
+        return dir.listFiles()
+            ?.filter { it.isFile && it.name.endsWith(".jpg") }
+            ?.sortedBy { it.name }
+            ?.map { it.absolutePath }
+            .orEmpty()
+    }
+
+    data class SessionCourseRef(
+        val courseId: String,
+        val packId: String,
+        val title: String,
+    )
+
+    fun saveCourseRefs(context: Context, sessionId: String, refs: List<SessionCourseRef>) {
+        if (sessionId.isBlank()) return
+        val dir = sessionDir(context, sessionId)
+        if (!dir.exists()) dir.mkdirs()
+        val arr = JSONArray()
+        refs.forEach {
+            arr.put(JSONObject().put("courseId", it.courseId).put("packId", it.packId).put("title", it.title))
+        }
+        runCatching { File(dir, "courses.json").writeText(arr.toString()) }
+    }
+
+    fun loadCourseRefs(context: Context, sessionId: String): List<SessionCourseRef> {
+        if (sessionId.isBlank()) return emptyList()
+        val file = File(sessionDir(context, sessionId), "courses.json")
+        if (!file.isFile) return emptyList()
+        return runCatching {
+            val arr = JSONArray(file.readText())
+            val out = ArrayList<SessionCourseRef>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val id = o.optString("courseId")
+                if (id.isBlank()) continue
+                out.add(SessionCourseRef(id, o.optString("packId"), o.optString("title")))
+            }
+            out
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveVersionNames(context: Context, sessionId: String, names: List<String>) {
+        if (sessionId.isBlank()) return
+        val dir = sessionDir(context, sessionId)
+        if (!dir.exists()) dir.mkdirs()
+        val arr = JSONArray()
+        names.forEach { arr.put(it) }
+        runCatching { File(dir, "versions.json").writeText(arr.toString()) }
+    }
+
+    fun loadVersionNames(context: Context, sessionId: String): List<String> {
+        if (sessionId.isBlank()) return emptyList()
+        val file = File(sessionDir(context, sessionId), "versions.json")
+        if (!file.isFile) return emptyList()
+        return runCatching {
+            val arr = JSONArray(file.readText())
+            (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
+        }.getOrDefault(emptyList())
     }
 
     fun remove(context: Context, userId: String, sessionId: String) {

@@ -161,11 +161,54 @@ enum AiChatLogic {
     }
 
     static func primaryLabel(_ mode: AiChatMode) -> String? {
+        primaryLabel(mode, memoryGenerated: false, courseGenerated: false)
+    }
+
+    static func primaryLabel(_ mode: AiChatMode, memoryGenerated: Bool, courseGenerated: Bool) -> String? {
         switch mode {
-        case .memory: return "开始记忆"
+        case .memory: return memoryGenerated ? "重新生成" : "开始记忆"
         case .notes: return "生成笔记"
-        case .stepByStep: return "开始课程"
+        case .stepByStep: return courseGenerated ? "重新生成" : "开始课程"
         }
+    }
+
+    static func memoryGenerated(_ state: AiChatState) -> Bool {
+        if state.phase == .mapReady { return true }
+        let hasGeneration = state.timeline.contains { $0.kind == .generation }
+        return hasGeneration && state.phase != .generatingCards && state.phase != .failed
+    }
+
+    static func courseGenerated(_ state: AiChatState, storedCourse: Bool = false) -> Bool {
+        storedCourse || state.timeline.contains { $0.kind == .courseCard }
+    }
+
+    static func showsAiMarker(fromUser: Bool) -> Bool { !fromUser }
+
+    static func versionBaseName(_ name: String) -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let source = trimmed.isEmpty ? "未命名知识包" : trimmed
+        guard let regex = try? NSRegularExpression(pattern: "_V\\d+$") else { return source }
+        let range = NSRange(source.startIndex..<source.endIndex, in: source)
+        let stripped = regex.stringByReplacingMatches(in: source, range: range, withTemplate: "")
+        return stripped.isEmpty ? source : stripped
+    }
+
+    static func nextVersionName(currentName: String, existingNames: [String]) -> String {
+        let base = versionBaseName(currentName)
+        var maxN = 0
+        let regex = try? NSRegularExpression(pattern: "_V(\\d+)$")
+        for raw in existingNames {
+            let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if versionBaseName(name) != base { continue }
+            guard let regex else { continue }
+            let range = NSRange(name.startIndex..<name.endIndex, in: name)
+            if let match = regex.firstMatch(in: name, range: range), match.numberOfRanges > 1,
+               let swiftRange = Range(match.range(at: 1), in: name),
+               let n = Int(name[swiftRange]) {
+                if n > maxN { maxN = n }
+            }
+        }
+        return base + "_V" + String(maxN + 1)
     }
 
     struct Progress {
@@ -472,7 +515,9 @@ enum AiChatLogic {
     }
 
     static func landingInteractive(_ state: AiChatState) -> Bool {
-        state.phase == .landing || (state.landingPinned && state.phase == .thinkingFirst)
+        state.phase == .landing ||
+            (state.landingPinned && state.phase == .thinkingFirst) ||
+            (state.landingPinned && (state.phase == .mapReady || state.phase == .generatingCards || state.phase == .failed))
     }
 
     /// Title recognition still running and summary not yet written.
