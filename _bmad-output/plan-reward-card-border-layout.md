@@ -3,14 +3,14 @@ title: '奖励卡边框与正文位置按参考图调整'
 type: feature
 ticket: ''
 created: '2026-12-26'
-status: draft
+status: review
 baseline_revision: '93ac3dae637d8a75820a5a5db87c33035dc82a24'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -320,6 +320,8 @@ worktree /Users/zenghui/Documents/code/qlutch-worktrees/reward-card-border-layou
 
 ## Review Triage Log
 
+- 2026-12-26 21:46 Asia/Shanghai · 产品经理PRD：通过。必改：无。建议：连命中没有正文，经验、金币跟在插画槽下方。
+
 ## Verification
 
 **Commands:**
@@ -331,3 +333,11 @@ worktree /Users/zenghui/Documents/code/qlutch-worktrees/reward-card-border-layou
 
 ## Review
 
+- 2026-12-26 21:46 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `05b8b15286729239bb796a1ee71ef3554ea69108`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `963e7428dec5789e89f9e5dbf2a97931ee4ff6cd` 的父提交是 `93ac3dae637d8a75820a5a5db87c33035dc82a24`，只含本计划，md5 `e7ef14abdf01c97115a8e8d48f65a4f1`。第一笔代码 `05b8b15286729239bb796a1ee71ef3554ea69108` 的父提交是这份计划。
+- 改动：Android 与 iOS 公共奖励卡。小鸡或小蓝鲸，包括黄心页头，白卡外沿加 `#ECECEC` 边框和淡外阴影。今日蛋不加这次的边框和阴影。连命中保持 `#E0E5F2`，不加这次的阴影。插画槽按可见底部加 6，正文下方间距 13。不改插画文件、出卡时机和数值。
+- 位置：布局间距 6 和 13 不能直接和附件1的观感近似 15、19 相比。附件2用同一套算法能对上：小蓝鲸可见底部到「回答正确」的布局空白约 50.8，加上「回答正确」字形上方约 7.8，约 58.6 个设计单位，和附件2测到的约 59 一致。按同一算法，新布局里「回答正确」可见空白约 13.8，附件1约 14.9；正文到经验、金币约 17.7，附件1约 18.9。「+1 天」字形上方留白更大，可见空白约 16.7。都接近附件1，正文不会压住小鸡。
+- 核对：Android `PublicRewardCardComboTest` 结果 10 个，失败 0。全栈回报 Android 编译通过，iOS 模拟器 Debug 编译成功。未做界面自测。
+- 必改：无。
+- 建议：连命中没有正文，经验、金币在插画槽下方，间距是槽底多出的 6，不会再加正文下方的 13。
