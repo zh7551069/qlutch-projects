@@ -17,8 +17,6 @@ struct StreakCalendarSheet: View {
     var body: some View {
         PublicSheet(
             onDismiss: onDismiss,
-            onClose: onDismiss,
-            title: AnyView(Color.clear.frame(height: 0)),
             footer: AnyView(
                 VStack(spacing: 12) {
                     Button(action: onShare) { Text("分享连胜").frame(maxWidth: .infinity).padding(.vertical, 14) }.buttonStyle(.bordered)
@@ -29,23 +27,30 @@ struct StreakCalendarSheet: View {
             )
         ) {
             VStack(alignment: .leading, spacing: 16) {
-                HStack {
+                HStack(spacing: 10) {
                     inventory(icon: "streak_ice", count: snapshot.freezeInventory)
-                    Spacer()
                     inventory(icon: "streak_wrench", count: snapshot.repairInventory)
+                    Spacer()
+                    CircleIconButton(diameter: 42, action: onDismiss) {
+                        CircleIconMark(kind: .Close)
+                    }
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(spacing: 4) {
                     Text("\(snapshot.streakCount) 天")
-                        .font(.system(size: 34, weight: .heavy))
+                        .font(qlutchFont("NotoSansSC-ExtraBold", 18))
+                        .foregroundStyle(Color(red: 22/255, green: 28/255, blue: 42/255))
+                        .frame(maxWidth: .infinity)
                     Text("连胜")
-                        .font(.system(size: 28, weight: .heavy))
+                        .font(qlutchFont("NotoSansSC-ExtraBold", 54))
+                        .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+                        .frame(maxWidth: .infinity)
                 }
                 if snapshot.upgradeCard.visible {
                     StreakUpgradeReminderCard(card: snapshot.upgradeCard)
                 }
                 Text(monthLabel(snapshot.month))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color(red: 100/255, green: 116/255, blue: 139/255))
+                    .font(qlutchFont("NotoSansSC-ExtraBold", 16))
+                    .foregroundStyle(Color(red: 168/255, green: 174/255, blue: 186/255))
                 StreakMonthGrid(days: snapshot.days, practiceDay: snapshot.practiceDay, onTapMissedDay: onTapMissedDay)
             }
             .padding(.bottom, 8)
@@ -55,10 +60,9 @@ struct StreakCalendarSheet: View {
 
     private func monthLabel(_ month: String) -> String {
         guard month.count >= 7 else { return month }
-        let y = String(month.prefix(4))
         let mRaw = String(month.suffix(2))
         let m = mRaw.trimmingCharacters(in: CharacterSet(charactersIn: "0"))
-        return y + "年" + (m.isEmpty ? mRaw : m) + "月"
+        return (m.isEmpty ? mRaw : m) + "月"
     }
 
     private func inventory(icon: String, count: Int) -> some View {
@@ -72,46 +76,97 @@ struct StreakCalendarSheet: View {
     }
 }
 
+private struct StreakTierPaint {
+    let start: Color
+    let end: Color
+    let pill: Color
+}
+
+private func streakTierPaint(_ name: String) -> StreakTierPaint {
+    switch name {
+    case "basic": return StreakTierPaint(start: Color(red: 255/255, green: 196/255, blue: 140/255), end: Color(red: 232/255, green: 140/255, blue: 78/255), pill: Color(red: 214/255, green: 122/255, blue: 62/255).opacity(0.59))
+    case "gold": return StreakTierPaint(start: Color(red: 245/255, green: 176/255, blue: 42/255), end: Color(red: 196/255, green: 104/255, blue: 12/255), pill: Color(red: 176/255, green: 92/255, blue: 16/255).opacity(0.59))
+    case "sapphire": return StreakTierPaint(start: Color(red: 78/255, green: 156/255, blue: 246/255), end: Color(red: 28/255, green: 92/255, blue: 206/255), pill: Color(red: 28/255, green: 92/255, blue: 206/255).opacity(0.59))
+    case "ruby": return StreakTierPaint(start: Color(red: 244/255, green: 92/255, blue: 78/255), end: Color(red: 196/255, green: 32/255, blue: 36/255), pill: Color(red: 196/255, green: 32/255, blue: 36/255).opacity(0.59))
+    case "emerald": return StreakTierPaint(start: Color(red: 62/255, green: 196/255, blue: 112/255), end: Color(red: 16/255, green: 132/255, blue: 72/255), pill: Color(red: 16/255, green: 132/255, blue: 72/255).opacity(0.59))
+    case "amethyst": return StreakTierPaint(start: Color(red: 168/255, green: 108/255, blue: 226/255), end: Color(red: 112/255, green: 52/255, blue: 176/255), pill: Color(red: 112/255, green: 52/255, blue: 176/255).opacity(0.59))
+    case "pearl": return StreakTierPaint(start: Color(red: 236/255, green: 206/255, blue: 214/255), end: Color(red: 196/255, green: 154/255, blue: 176/255), pill: Color(red: 196/255, green: 154/255, blue: 176/255).opacity(0.59))
+    case "diamond": return StreakTierPaint(start: Color(red: 232/255, green: 206/255, blue: 164/255), end: Color(red: 186/255, green: 150/255, blue: 104/255), pill: Color(red: 186/255, green: 150/255, blue: 104/255).opacity(0.59))
+    case "onyx": return StreakTierPaint(start: Color(red: 78/255, green: 72/255, blue: 78/255), end: Color(red: 32/255, green: 28/255, blue: 34/255), pill: Color(red: 28/255, green: 24/255, blue: 30/255).opacity(0.59))
+    default: return StreakTierPaint(start: Color(red: 245/255, green: 176/255, blue: 42/255), end: Color(red: 196/255, green: 104/255, blue: 12/255), pill: Color(red: 176/255, green: 92/255, blue: 16/255).opacity(0.59))
+    }
+}
+
 struct StreakUpgradeReminderCard: View {
     let card: StreakUpgradeCard
     var body: some View {
-        HStack {
-            HStack(spacing: 8) {
-                Image(StreakTierName.imageName(card.currentTier)).resizable().scaledToFit().frame(width: 36, height: 36)
-                Text(StreakTierName.zh(card.currentTier)).font(.system(size: 15, weight: .bold))
-                if !card.isMax && !card.nextTier.isEmpty {
-                    Text("→").foregroundStyle(Color(red: 148/255, green: 163/255, blue: 184/255))
+        let current = streakTierPaint(card.currentTier)
+        let next = streakTierPaint(card.nextTier.isEmpty ? card.currentTier : card.nextTier)
+        HStack(spacing: 0) {
+            ZStack(alignment: .top) {
+                LinearGradient(colors: [current.start, current.end], startPoint: .topLeading, endPoint: .bottomTrailing)
+                Image(StreakTierName.imageName(card.currentTier))
+                    .resizable().scaledToFit()
+                    .frame(width: 42, height: 52)
+                    .padding(.top, 11)
+                VStack {
+                    Spacer()
+                    Text(StreakTierName.zh(card.currentTier))
+                        .font(qlutchFont("NotoSansSC-ExtraBold", 13))
+                        .foregroundStyle(Color.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(current.pill)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .padding(.bottom, 6)
                 }
             }
-            Spacer()
+            .frame(width: 96, height: 96)
             if card.isMax {
-                Text("已到最高等级").font(.system(size: 14)).foregroundStyle(Color(red: 100/255, green: 116/255, blue: 139/255))
+                Text("已到最高等级")
+                    .font(qlutchFont("NotoSansSC-ExtraBold", 18))
+                    .foregroundStyle(Color(red: 18/255, green: 24/255, blue: 40/255))
+                    .frame(maxWidth: .infinity)
             } else if !card.nextTier.isEmpty {
-                HStack(spacing: 10) {
-                    ZStack {
-                        Circle()
-                            .stroke(Color(red: 226/255, green: 232/255, blue: 240/255), lineWidth: 6)
-                            .frame(width: 52, height: 52)
-                        Circle()
-                            .trim(from: 0, to: CGFloat(min(max(card.progress, 0), 1)))
-                            .stroke(Color(red: 139/255, green: 92/255, blue: 246/255), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                            .frame(width: 52, height: 52)
-                        Text("还差 \(card.questionsToNext) 题")
-                            .font(.system(size: 10))
-                            .foregroundStyle(Color(red: 100/255, green: 116/255, blue: 139/255))
-                            .multilineTextAlignment(.center)
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Image(StreakTierName.imageName(card.nextTier)).resizable().scaledToFit().frame(width: 28, height: 28)
-                        Text("升到" + StreakTierName.zh(card.nextTier)).font(.system(size: 13, weight: .semibold))
-                    }
+                Text("→")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Color(red: 92/255, green: 100/255, blue: 116/255))
+                    .frame(width: 30, height: 54)
+                    .background(Color.white)
+                    .overlay(RoundedRectangle(cornerRadius: 15).stroke(Color(red: 232/255, green: 233/255, blue: 236/255), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 15))
+                    .offset(x: -15)
+                ZStack {
+                    Circle()
+                        .stroke(Color(red: 232/255, green: 233/255, blue: 236/255), lineWidth: 6)
+                        .frame(width: 68, height: 68)
+                    Circle()
+                        .trim(from: 0, to: CGFloat(min(max(card.progress, 0), 1)))
+                        .stroke(next.start, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: 68, height: 68)
+                    Image(StreakTierName.imageName(card.nextTier))
+                        .resizable().scaledToFit()
+                        .frame(width: 30, height: 42)
                 }
+                .padding(.leading, 8)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("还差 \(card.questionsToNext) 题")
+                        .font(qlutchFont("NotoSansSC-ExtraBold", 18))
+                        .foregroundStyle(Color(red: 18/255, green: 24/255, blue: 40/255))
+                    Text("升到" + StreakTierName.zh(card.nextTier))
+                        .font(qlutchFont("NotoSansSC-Regular", 14))
+                        .foregroundStyle(Color(red: 92/255, green: 100/255, blue: 116/255))
+                }
+                .padding(.leading, 12)
+                Spacer(minLength: 8)
             }
         }
-        .padding(16)
-        .background(Color(red: 248/255, green: 250/255, blue: 252/255))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .frame(maxWidth: .infinity)
+        .frame(height: 96)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 28))
+        .overlay(RoundedRectangle(cornerRadius: 28).stroke(Color(red: 236/255, green: 237/255, blue: 240/255), lineWidth: 1.2))
     }
 }
 

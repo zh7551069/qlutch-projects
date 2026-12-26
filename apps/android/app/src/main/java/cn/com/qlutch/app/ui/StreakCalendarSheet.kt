@@ -2,6 +2,7 @@ package cn.com.qlutch.app.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -51,11 +53,6 @@ internal fun StreakCalendarSheet(
     }
     PublicSheet(
         onDismiss = onDismiss,
-        onClose = onDismiss,
-        title = {
-            /* Close stays in PublicSheet; big title lives in body under inventory. */
-            Spacer(Modifier.height(0.dp))
-        },
         footer = {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 ActionButton(type = ActionButtonType.Secondary, label = "分享连胜", onClick = onShare, scale = 1f, widthPx = 358f, heightPx = 52f, modifier = Modifier.fillMaxWidth())
@@ -71,18 +68,40 @@ internal fun StreakCalendarSheet(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = d(8f)),
                 verticalArrangement = Arrangement.spacedBy(d(16f)),
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     InventoryChip(R.drawable.streak_ice, snapshot.freezeInventory, scale)
+                    Spacer(Modifier.width(d(10f)))
                     InventoryChip(R.drawable.streak_wrench, snapshot.repairInventory, scale)
+                    Spacer(Modifier.weight(1f))
+                    CircleIconButton(
+                        onClick = onDismiss,
+                        scale = scale,
+                        diameter = 42f,
+                        icon = { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize()) },
+                    )
                 }
-                Column(Modifier.fillMaxWidth()) {
-                    Text(snapshot.streakCount.toString() + " 天", color = Color(0xFF0F172A), fontSize = (34f * scale).sp, fontWeight = FontWeight.ExtraBold)
-                    Text("连胜", color = Color(0xFF0F172A), fontSize = (28f * scale).sp, fontWeight = FontWeight.ExtraBold)
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        snapshot.streakCount.toString() + " 天",
+                        color = Color(0xFF161C2A),
+                        fontSize = (18f * scale).sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = PublicBold,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        "连胜",
+                        color = Color(0xFF0F172A),
+                        fontSize = (54f * scale).sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = PublicBold,
+                        textAlign = TextAlign.Center,
+                    )
                 }
                 if (snapshot.upgradeCard.visible) {
                     StreakUpgradeReminderCard(card = snapshot.upgradeCard, scale = scale)
                 }
-                Text(monthLabel(snapshot.month), color = Color(0xFF64748B), fontSize = (14f * scale).sp, fontWeight = FontWeight.SemiBold)
+                Text(monthLabel(snapshot.month), color = Color(0xFFA8AEBA), fontSize = (16f * scale).sp, fontWeight = FontWeight.ExtraBold, fontFamily = PublicBold)
                 StreakMonthGrid(days = snapshot.days, practiceDay = snapshot.practiceDay, scale = scale, onTapMissedDay = onTapMissedDay)
             }
         }
@@ -104,50 +123,131 @@ private fun InventoryChip(icon: Int, count: Int, scale: Float) {
 
 private fun monthLabel(month: String): String {
     if (month.length < 7) return month
-    val y = month.take(4)
     val m = month.takeLast(2).trimStart('0').ifBlank { month.takeLast(2) }
-    return y + "年" + m + "月"
+    return m + "月"
+}
+
+private data class TierPaint(val start: Color, val end: Color, val pill: Color)
+
+private fun tierPaint(name: String): TierPaint = when (name) {
+    "basic" -> TierPaint(Color(0xFFFFC48C), Color(0xFFE88C4E), Color(0x96D67A3E))
+    "gold" -> TierPaint(Color(0xFFF5B02A), Color(0xFFC4680C), Color(0x96B05C10))
+    "sapphire" -> TierPaint(Color(0xFF4E9CF6), Color(0xFF1C5CCE), Color(0x961C5CCE))
+    "ruby" -> TierPaint(Color(0xFFF45C4E), Color(0xFFC42024), Color(0x96C42024))
+    "emerald" -> TierPaint(Color(0xFF3EC470), Color(0xFF108448), Color(0x96108448))
+    "amethyst" -> TierPaint(Color(0xFFA86CE2), Color(0xFF7034B0), Color(0x967034B0))
+    "pearl" -> TierPaint(Color(0xFFECCED6), Color(0xFFC49AB0), Color(0x96C49AB0))
+    "diamond" -> TierPaint(Color(0xFFE8CEA4), Color(0xFFBA9668), Color(0x96BA9668))
+    "onyx" -> TierPaint(Color(0xFF4E484E), Color(0xFF201C22), Color(0x961C181E))
+    else -> TierPaint(Color(0xFFF5B02A), Color(0xFFC4680C), Color(0x96B05C10))
 }
 
 @Composable
 internal fun StreakUpgradeReminderCard(card: StreakUpgradeCard, scale: Float) {
     fun d(px: Float) = designDp(px, scale)
+    val current = tierPaint(card.currentTier)
+    val next = tierPaint(card.nextTier.ifBlank { card.currentTier })
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(d(16f))).background(Color(0xFFF8FAFC)).padding(d(16f)),
+        Modifier
+            .fillMaxWidth()
+            .height(d(96f))
+            .clip(RoundedCornerShape(d(28f)))
+            .background(Color.White)
+            .border(d(1.2f), Color(0xFFECEDEF), RoundedCornerShape(d(28f))),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-            Image(painterResource(StreakTier.drawable(card.currentTier)), null, Modifier.size(d(36f)), contentScale = ContentScale.Fit)
-            Text(StreakTier.zh(card.currentTier), color = Color(0xFF0F172A), fontSize = (15f * scale).sp, fontWeight = FontWeight.Bold)
-            if (!card.isMax && card.nextTier.isNotBlank()) {
-                Text("→", color = Color(0xFF94A3B8), fontSize = (16f * scale).sp)
+        Box(
+            Modifier
+                .width(d(96f))
+                .height(d(96f))
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(current.start, current.end))),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Image(
+                painterResource(StreakTier.drawable(card.currentTier)),
+                null,
+                Modifier.padding(top = d(11f)).size(d(48f)),
+                contentScale = ContentScale.Fit,
+            )
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = d(6f))
+                    .clip(RoundedCornerShape(d(12f)))
+                    .background(current.pill)
+                    .padding(horizontal = d(8f), vertical = d(3f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    StreakTier.zh(card.currentTier),
+                    color = Color.White,
+                    fontSize = (13f * scale).sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = PublicBold,
+                )
             }
         }
         if (card.isMax) {
-            Text("已到最高等级", color = Color(0xFF64748B), fontSize = (14f * scale).sp)
-        } else if (card.nextTier.isNotBlank()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(10f))) {
-                Box(Modifier.size(d(52f)), contentAlignment = Alignment.Center) {
-                    androidx.compose.foundation.Canvas(Modifier.size(d(52f))) {
-                        val stroke = d(6f).toPx()
-                        drawCircle(color = Color(0xFFE2E8F0), style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
-                        val sweep = 360f * card.progress.toFloat().coerceIn(0f, 1f)
-                        drawArc(
-                            color = Color(0xFF8B5CF6),
-                            startAngle = -90f,
-                            sweepAngle = sweep,
-                            useCenter = false,
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
-                        )
-                    }
-                    Text("还差 " + card.questionsToNext + " 题", color = Color(0xFF64748B), fontSize = (10f * scale).sp, textAlign = TextAlign.Center)
-                }
-                Column(horizontalAlignment = Alignment.Start) {
-                    Image(painterResource(StreakTier.drawable(card.nextTier)), null, Modifier.size(d(28f)), contentScale = ContentScale.Fit)
-                    Text("升到" + StreakTier.zh(card.nextTier), color = Color(0xFF0F172A), fontSize = (13f * scale).sp, fontWeight = FontWeight.SemiBold)
-                }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Text(
+                    "已到最高等级",
+                    color = Color(0xFF121828),
+                    fontSize = (18f * scale).sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = PublicBold,
+                )
             }
+        } else if (card.nextTier.isNotBlank()) {
+            Box(
+                Modifier
+                    .offset(x = d(-15f))
+                    .width(d(30f))
+                    .height(d(54f))
+                    .clip(RoundedCornerShape(d(15f)))
+                    .background(Color.White)
+                    .border(d(1f), Color(0xFFE8E9EC), RoundedCornerShape(d(15f))),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("→", color = Color(0xFF5C6474), fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(d(18f)))
+            Box(Modifier.size(d(68f)), contentAlignment = Alignment.Center) {
+                androidx.compose.foundation.Canvas(Modifier.size(d(68f))) {
+                    val stroke = d(6f).toPx()
+                    drawCircle(color = Color(0xFFE8E9EC), style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
+                    val sweep = 360f * card.progress.toFloat().coerceIn(0f, 1f)
+                    drawArc(
+                        color = next.start,
+                        startAngle = -90f,
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                    )
+                }
+                Image(
+                    painterResource(StreakTier.drawable(card.nextTier)),
+                    null,
+                    Modifier.size(d(36f)),
+                    contentScale = ContentScale.Fit,
+                )
+            }
+            Spacer(Modifier.width(d(12f)))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                Text(
+                    "还差 " + card.questionsToNext + " 题",
+                    color = Color(0xFF121828),
+                    fontSize = (18f * scale).sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = PublicBold,
+                )
+                Text(
+                    "升到" + StreakTier.zh(card.nextTier),
+                    color = Color(0xFF5C6474),
+                    fontSize = (14f * scale).sp,
+                    fontWeight = FontWeight.Normal,
+                )
+            }
+            Spacer(Modifier.width(d(12f)))
         }
     }
 }
