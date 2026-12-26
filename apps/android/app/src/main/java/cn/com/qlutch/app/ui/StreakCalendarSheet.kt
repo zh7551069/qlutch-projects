@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -111,13 +112,27 @@ internal fun StreakCalendarSheet(
 @Composable
 private fun InventoryChip(icon: Int, count: Int, scale: Float) {
     fun d(px: Float) = designDp(px, scale)
+    val shape = RoundedCornerShape(d(21f))
     Row(
-        Modifier.clip(RoundedCornerShape(d(20f))).background(Color(0xFFF1F5F9)).padding(horizontal = d(10f), vertical = d(6f)),
+        Modifier
+            .width(d(86f))
+            .height(d(42f))
+            .shadow(d(3f), shape, ambientColor = Color(0x12283046), spotColor = Color(0x12283046))
+            .clip(shape)
+            .background(Color.White)
+            .border(d(1.2f), Color(0xFFE8E9EC), shape)
+            .padding(start = d(10f)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(d(4f)),
     ) {
-        Image(painterResource(icon), null, Modifier.size(d(18f)), contentScale = ContentScale.Fit)
-        Text(count.toString(), color = Color(0xFF0F172A), fontSize = (14f * scale).sp, fontWeight = FontWeight.SemiBold)
+        Image(painterResource(icon), null, Modifier.size(d(28f)), contentScale = ContentScale.Fit)
+        Text(
+            count.toString(),
+            color = Color(0xFF161C2A),
+            fontSize = (18f * scale).sp,
+            fontWeight = FontWeight.ExtraBold,
+            fontFamily = PublicBold,
+        )
     }
 }
 

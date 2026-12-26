@@ -67,12 +67,26 @@ struct StreakCalendarSheet: View {
 
     private func inventory(icon: String, count: Int) -> some View {
         HStack(spacing: 4) {
-            Image(icon).resizable().scaledToFit().frame(width: 18, height: 18)
-            Text("\(count)").font(.system(size: 14, weight: .semibold))
+            Image(icon).resizable().scaledToFit().frame(width: 28, height: 28)
+            Text("\(count)")
+                .font(qlutchFont("NotoSansSC-ExtraBold", 18))
+                .foregroundStyle(Color(red: 22/255, green: 28/255, blue: 42/255))
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(Color(red: 241/255, green: 245/255, blue: 249/255))
-        .clipShape(Capsule())
+        .padding(.leading, 10)
+        .frame(width: 86, height: 42)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 21))
+        .overlay(
+            RoundedRectangle(cornerRadius: 21)
+                .stroke(Color(red: 232/255, green: 233/255, blue: 236/255), lineWidth: 1.2)
+        )
+        .shadow(
+            color: Color(red: 40/255, green: 48/255, blue: 70/255).opacity(0.07),
+            radius: 3,
+            x: 0,
+            y: 1.5
+        )
     }
 }
 
