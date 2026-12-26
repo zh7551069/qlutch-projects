@@ -224,16 +224,47 @@ private fun StreakJumpAnimation(scale: Float) {
     }
 }
 
+/** 50 帧不透明范围的并集，含抬手和脚下接触影。所有帧用同一范围裁掉透明边。 */
+private const val StreakJumpCropLeft = 66
+private const val StreakJumpCropTop = 177
+private const val StreakJumpCropRight = 869
+private const val StreakJumpCropBottom = 1466
+
 private fun loadStreakJumpFrames(context: android.content.Context): List<androidx.compose.ui.graphics.ImageBitmap> {
     val options = BitmapFactory.Options().apply {
         inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
-        inSampleSize = 2
     }
     val frames = (1..50).mapNotNull { i ->
         val name = "streak-jump/frame-%03d.png".format(i)
         runCatching {
             context.assets.open(name).use { BitmapFactory.decodeStream(it, null, options) }
-        }.getOrNull()?.asImageBitmap()
+        }.getOrNull()?.let { cropStreakJumpFrame(it) }
     }
     return if (frames.size == 50) frames else emptyList()
+}
+
+private fun cropStreakJumpFrame(decoded: android.graphics.Bitmap): androidx.compose.ui.graphics.ImageBitmap? {
+    if (decoded.width != 1080 || decoded.height != 1920) {
+        decoded.recycle()
+        return null
+    }
+    val cropW = StreakJumpCropRight - StreakJumpCropLeft
+    val cropH = StreakJumpCropBottom - StreakJumpCropTop
+    val cropped = android.graphics.Bitmap.createBitmap(
+        decoded,
+        StreakJumpCropLeft,
+        StreakJumpCropTop,
+        cropW,
+        cropH,
+    )
+    if (cropped !== decoded) decoded.recycle()
+    val targetH = 840
+    val targetW = (cropped.width * (targetH.toFloat() / cropped.height)).toInt().coerceAtLeast(1)
+    val scaled = if (cropped.height > targetH) {
+        android.graphics.Bitmap.createScaledBitmap(cropped, targetW, targetH, true)
+    } else {
+        cropped
+    }
+    if (scaled !== cropped) cropped.recycle()
+    return scaled.asImageBitmap()
 }

@@ -205,15 +205,33 @@ private enum StreakJumpFrames {
         return frames.count == 50 ? frames : []
     }
 
+    /// 50 帧不透明范围的并集，含抬手和脚下接触影。所有帧用同一范围裁掉透明边。
+    private static let crop = CGRect(x: 66, y: 177, width: 803, height: 1289)
+
     private static func thumbnail(_ url: URL) -> UIImage? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 840,
-            kCGImageSourceShouldCacheImmediately: true,
-        ]
-        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return UIImage(cgImage: cg)
+        guard let cg = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        guard cg.width == 1080, cg.height == 1920 else { return nil }
+        guard let cropped = cg.cropping(to: crop) else { return nil }
+        return scaled(cropped, maxHeight: 840)
+    }
+
+    private static func scaled(_ image: CGImage, maxHeight: Int) -> UIImage? {
+        let targetH = min(maxHeight, image.height)
+        let targetW = max(1, Int((CGFloat(image.width) * CGFloat(targetH) / CGFloat(image.height)).rounded()))
+        guard let ctx = CGContext(
+            data: nil,
+            width: targetW,
+            height: targetH,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.clear(CGRect(x: 0, y: 0, width: targetW, height: targetH))
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: targetW, height: targetH))
+        guard let out = ctx.makeImage() else { return nil }
+        return UIImage(cgImage: out)
     }
 }
