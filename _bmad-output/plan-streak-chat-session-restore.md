@@ -3,14 +3,14 @@ title: '连胜日历遮挡、聊天页页头、会话记录恢复与回复展示
 type: bugfix
 ticket: ''
 created: '2026-12-26'
-status: draft
+status: review
 baseline_revision: '7a503f017805f84a5ca89bb9399fc4c2262945d9'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -301,7 +301,7 @@ worktree /Users/zenghui/Documents/code/qlutch-worktrees/streak-chat-session-rest
 
 ## Review Triage Log
 
-评审栏留空，由产品经理核对后填写。
+- 2026-12-26 19:01 Asia/Shanghai · 产品经理PRD：通过。必改：无。建议：升级前已有会话没有照片副本，从会话记录打开时照片不会恢复；分步课程新版的版本后缀在聊天课程卡片和新建知识包名称上，课程页标题可能仍是课程内容生成的标题。
 
 ## Verification
 
@@ -314,4 +314,11 @@ worktree /Users/zenghui/Documents/code/qlutch-worktrees/streak-chat-session-rest
 
 ## Review
 
-评审栏留空，由产品经理核对后填写。
+- 2026-12-26 19:01 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `b07d1d14b33e5890b39a93e9438b202f29152f38`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `452f3b7fb70c89bb3d949507565bfc8f7e2287ec` 的父提交是 `7a503f017805f84a5ca89bb9399fc4c2262945d9`，只含本计划。第一笔代码 `b07d1d14b33e5890b39a93e9438b202f29152f38` 的父提交是这份计划。
+- 改动：Android 与 iOS 把连胜日历画在底部 Tab 和右下角圆钮之后，不改 PublicSheet。聊天页头用 #F6F8FF 渐到透明，主标题居中为「聊天」。会话在开始时把照片复制到该会话目录，恢复时读回；地图就绪时重新加载地图节点。恢复后学习方式可切换，按钮按是否生成过显示「重新生成」。重新生成先确认「生成新版」和「确认覆盖」，点遮罩或返回取消。课程新版另建知识包再 ensure，不覆盖同一 courseId。AI 消息带小松鼠和「Qlutch AI」，等待用 PublicMorphLoading。Android 输入区 imePadding，iOS 按键盘高度抬起输入区。
+- 核对：Android 单元测试结果 363 个，失败 0，最新结果时间 2026-12-26 18:49。全栈回报 Android 编译通过，iOS 模拟器 Debug 编译成功。未做界面自测。
+- 必改：无。
+- 建议：这次改动之前创建的会话没有照片副本，从会话记录打开时照片不会恢复；改动之后新建的会话可以恢复。分步课程生成新版后，版本后缀显示在聊天里的课程卡片和新建知识包名称上，打开课程页时标题可能仍是课程内容生成的标题。
+
