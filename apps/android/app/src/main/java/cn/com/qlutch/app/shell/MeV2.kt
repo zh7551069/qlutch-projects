@@ -604,6 +604,8 @@ internal fun MeSearchField(
     contentWidthDp: Float,
     onValue: (String) -> Unit,
     height: SearchCapsuleHeight = SearchCapsuleHeight.Size44,
+    submitState: Boolean = false,
+    onSubmit: (() -> Unit)? = null,
 ) {
     SearchCapsule(
         text = value,
@@ -614,6 +616,8 @@ internal fun MeSearchField(
         scale = meDesignDp(1f, contentWidthDp),
         widthPx = 350f,
         height = height,
+        submitState = submitState,
+        onSubmit = onSubmit,
     )
 }
 

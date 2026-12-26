@@ -327,7 +327,7 @@ struct MeHomePage: View {
     /// 顶部搜索态（参考知识包首页顶栏搜索态，复用公共 ShellSearchField + 同款「取消」）：昵称 + 三圆钮一行 → [搜索胶囊 + 取消]。
     private var searchHeader: some View {
         HStack(spacing: 0) {
-            ShellSearchField(placeholder: "搜索我的知识包…", text: $searchQuery)
+            ShellSearchField(placeholder: "搜索我的知识包…", text: $searchQuery, submitState: true)
             Button("取消") {
                 searchOn = false
                 searchQuery = ""
@@ -1147,7 +1147,7 @@ struct MeHomePage: View {
         let list = MeHomeRules.filterCountries(countryQuery)
         return VStack(alignment: .leading, spacing: 0) {
             Spacer().frame(height: 12)
-            MeSearchField($countryQuery, "搜索国家或代码", height: .Size52)
+            MeSearchField($countryQuery, "搜索国家或代码", height: .Size52, submitState: true)
             Spacer().frame(height: 12)
             ForEach(Array(list.enumerated()), id: \.offset) { index, name in
                 HStack(spacing: 0) {
@@ -1176,7 +1176,7 @@ struct MeHomePage: View {
         let list = MeHomeRules.filterSchools(schoolQuery)
         return VStack(alignment: .leading, spacing: 0) {
             Spacer().frame(height: 12)
-            MeSearchField($schoolQuery, "搜索你的学校", height: .Size52)
+            MeSearchField($schoolQuery, "搜索你的学校", height: .Size52, submitState: true)
             Spacer().frame(height: 12)
             ForEach(Array(list.enumerated()), id: \.offset) { index, school in
                 HStack(spacing: 0) {
@@ -1253,7 +1253,7 @@ struct MeHomePage: View {
         let list = MeHomeRules.filterLanguages(languageQuery)
         return VStack(alignment: .leading, spacing: 0) {
             Spacer().frame(height: 12)
-            MeSearchField($languageQuery, "搜索", height: .Size52)
+            MeSearchField($languageQuery, "搜索", height: .Size52, submitState: true)
             Spacer().frame(height: 12)
             ForEach(Array(list.enumerated()), id: \.offset) { index, row in
                 let selected = row.code != nil && row.code == locale

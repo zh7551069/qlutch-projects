@@ -266,6 +266,23 @@ func searchCapsuleMountsClear(_ showClear: Bool, _ text: String) -> Bool {
     showClear && !text.isEmpty
 }
 
+/// Submit is caller-opened. Text alone does not replace the clear control.
+func searchCapsuleMountsSubmit(_ submitState: Bool, _ text: String) -> Bool {
+    submitState && !text.isEmpty
+}
+
+func searchCapsuleShowsClear(_ showClear: Bool, _ submitState: Bool, _ text: String) -> Bool {
+    !searchCapsuleMountsSubmit(submitState, text) && searchCapsuleMountsClear(showClear, text)
+}
+
+func searchCapsuleSubmitSide(_ height: SearchCapsuleHeight) -> CGFloat {
+    height == .Size44 ? 28 : 32
+}
+
+func searchCapsuleSubmitInset(_ height: SearchCapsuleHeight) -> CGFloat {
+    height == .Size44 ? 8 : 10
+}
+
 func searchCapsuleMountsDismiss(hasDismiss: Bool, showDismiss: Bool) -> Bool {
     hasDismiss && showDismiss
 }
@@ -317,6 +334,9 @@ struct SearchCapsule: View {
     var onDismiss: (() -> Void)? = nil
     var showDismiss: Bool? = nil
     var height: SearchCapsuleHeight = .Size44
+    var submitState = false
+    var onSubmit: (() -> Void)? = nil
+    var fillWidth = false
 
     var body: some View {
         let metrics = searchCapsuleMetrics(height)
@@ -334,6 +354,8 @@ struct SearchCapsule: View {
 
     @ViewBuilder
     private func shell(_ metrics: SearchCapsuleMetrics) -> some View {
+        let mountsSubmit = searchCapsuleMountsSubmit(submitState, text)
+        let endPad = mountsSubmit ? searchCapsuleSubmitInset(height) : metrics.paddingX
         let stack = HStack(spacing: metrics.gap * scale) {
             PublicIconMark(icon: .Search, tint: metrics.iconTint)
                 .frame(width: metrics.icon * scale, height: metrics.icon * scale)
@@ -346,17 +368,31 @@ struct SearchCapsule: View {
                 onDone: onDone
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            if searchCapsuleMountsClear(showClear, text) {
+            if searchCapsuleShowsClear(showClear, submitState, text) {
                 Button(action: onClear) {
                     SearchClearMark().frame(width: 18 * scale, height: 18 * scale)
                 }
                 .buttonStyle(.plain)
             }
+            if mountsSubmit {
+                let side = searchCapsuleSubmitSide(height)
+                Button(action: { (onSubmit ?? onDone)?() }) {
+                    Canvas { context, size in
+                        phosphorFill(context, .arrowUp, .white, size)
+                    }
+                    .frame(width: side * 16 / 28 * scale, height: side * 16 / 28 * scale)
+                    .frame(width: side * scale, height: side * scale)
+                    .background(Color(red: 18 / 255, green: 24 / 255, blue: 44 / 255), in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
         }
-        .padding(.horizontal, metrics.paddingX * scale)
+        .padding(.leading, metrics.paddingX * scale)
+        .padding(.trailing, endPad * scale)
         if height == .Size44 {
             stack
-                .frame(width: widthPx * scale, height: 44 * scale)
+                .frame(width: fillWidth ? nil : widthPx * scale, height: 44 * scale)
+                .frame(maxWidth: fillWidth ? .infinity : nil)
                 .background(PublicTone.white, in: RoundedRectangle(cornerRadius: metrics.radius * scale))
                 .overlay {
                     if showEdge {
@@ -366,7 +402,8 @@ struct SearchCapsule: View {
                 .shadow(color: Color(red: 31 / 255, green: 36 / 255, blue: 51 / 255).opacity(0.08), radius: 4 * scale, y: 2 * scale)
         } else {
             stack
-                .frame(width: widthPx * scale, height: 52 * scale)
+                .frame(width: fillWidth ? nil : widthPx * scale, height: 52 * scale)
+                .frame(maxWidth: fillWidth ? .infinity : nil)
                 .background(PublicTone.white, in: RoundedRectangle(cornerRadius: metrics.radius * scale))
                 .overlay {
                     if showEdge {

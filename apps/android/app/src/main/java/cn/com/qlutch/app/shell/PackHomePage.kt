@@ -223,7 +223,7 @@ internal fun PackHomePage(
         ) {
             if (overlay == PackOverlay.Search && tab == PackTab.Mine) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { ShellSearchField(query, "搜索我的知识包…", { query = it }) }
+                    Box(Modifier.weight(1f)) { ShellSearchField(query, "搜索我的知识包…", { query = it }, submitState = true) }
                     Text("取消", color = ShellTone.brand, fontFamily = shellSemi, fontSize = 15.sp, modifier = rememberQuietClick { query = ""; open(PackOverlay.None) }.padding(start = 12.dp))
                 }
             } else {
@@ -312,7 +312,7 @@ internal fun PackHomePage(
         ) {
             if (overlay == PackOverlay.Search && tab == PackTab.Mine) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { ShellSearchField(query, "搜索我的知识包…", { query = it }) }
+                    Box(Modifier.weight(1f)) { ShellSearchField(query, "搜索我的知识包…", { query = it }, submitState = true) }
                     Text("取消", color = ShellTone.brand, fontFamily = shellSemi, fontSize = 15.sp, modifier = rememberQuietClick { query = ""; open(PackOverlay.None) }.padding(start = 12.dp))
                 }
             } else {
@@ -531,7 +531,7 @@ private fun EditSheet(name: String, color: Int, onName: (String) -> Unit, onColo
 private fun MoveSheet(rows: List<DemoDeck>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     ShellSheet(tall = true, onDismiss = onDismiss, onClose = onDismiss, title = "选择知识包") {
-        ShellSearchField(query, "搜索我的知识包", { query = it })
+        ShellSearchField(query, "搜索我的知识包", { query = it }, submitState = true)
         Spacer(Modifier.height(8.dp))
         rows.filter { query.isBlank() || it.title.contains(query, ignoreCase = true) }.forEach { deck ->
             Text(
@@ -572,7 +572,7 @@ private fun ArchiveSheet(onArchive: () -> Unit, onDismiss: () -> Unit) {
 private fun OptionSheet(title: String, options: List<String>, picked: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     ShellSheet(tall = true, onDismiss = onDismiss, onClose = onDismiss, title = title) {
-        ShellSearchField(query, "搜索", { query = it })
+        ShellSearchField(query, "搜索", { query = it }, submitState = true)
         Column {
             options.filter { query.isBlank() || it.contains(query) }.forEach { option ->
                 ChoiceRow(option, option == picked) { onPick(option) }
@@ -590,7 +590,7 @@ private fun SchoolSheet(schools: List<CatalogSchoolOption>, onPick: (CatalogScho
     val tints = listOf(Color(0xFF8B1E3F), Color(0xFF1F7A4D), Color(0xFF8C1D2C), Color(0xFF1B4F9C), Color(0xFFE23B2F), Color(0xFF1A3F73))
     ShellSheet(tall = true, onDismiss = onDismiss, onClose = onDismiss, title = ShellCopy.schoolTitle, titleSize = 20f) {
         Spacer(Modifier.height(12.dp))
-        ShellSearchField(query, ShellCopy.schoolSearch, { query = it })
+        ShellSearchField(query, ShellCopy.schoolSearch, { query = it }, submitState = true)
         Spacer(Modifier.height(8.dp))
         Column {
             rows.forEachIndexed { index, row ->

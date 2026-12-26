@@ -720,6 +720,7 @@ internal fun InviteFriendsSheet(accessToken: String, onClose: () -> Unit) {
                     showClear = query.isNotEmpty(),
                     scale = scale,
                     widthPx = 350f,
+                    submitState = true,
                 )
                 Spacer(Modifier.height(designDp(14f, scale)))
                 Text("联系人", color = ShellTone.ink, fontFamily = shellBold, fontSize = (16f * scale).sp)
@@ -854,6 +855,7 @@ internal fun FindFriendsPage(accessToken: String, hasSchool: Boolean, onClose: (
                         showClear = query.isNotEmpty(),
                         scale = scale,
                         widthPx = 350f,
+                        submitState = true,
                     )
                 }
                 if (hasSchool && schoolShown.isNotEmpty()) {
@@ -1011,6 +1013,7 @@ internal fun SharePackSheet(request: SharePackRequest, onClose: () -> Unit) {
                 showClear = query.isNotEmpty(),
                 scale = scale,
                 widthPx = 350f,
+                submitState = true,
             )
             Spacer(Modifier.height(designDp(6f, scale)))
             if (empty) {

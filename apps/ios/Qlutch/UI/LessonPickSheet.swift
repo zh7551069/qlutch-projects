@@ -73,7 +73,8 @@ struct LessonPickSheet: View {
                         onClear: { query = "" },
                         scale: scale,
                         widthPx: 358,
-                        height: .Size52
+                        height: .Size52,
+                        submitState: true
                     )
                     goalCard(scale: scale)
                     jumpBackIn(scale: scale)

@@ -560,7 +560,7 @@ private fun MeRootTopBar(
                     .padding(horizontal = px(MeDynamicSpec.pageInsetDp.toFloat()), vertical = px(8f)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.weight(1f)) { ShellSearchField(query, "搜索我的知识包…", onSearchQuery) }
+                Box(Modifier.weight(1f)) { ShellSearchField(query, "搜索我的知识包…", onSearchQuery, submitState = true) }
                 Text(
                     "取消",
                     style = meStyle(meSc, FontWeight.SemiBold, 15, 20, ShellTone.brand, contentWidthDp),
@@ -2164,7 +2164,7 @@ private fun CountrySheet(contentWidthDp: Float, picked: String, onPick: (String)
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     var query by remember { mutableStateOf("") }
     Spacer(Modifier.height(px(12f)))
-    MeSearchField(query, "搜索国家或代码", contentWidthDp, { query = it }, height = cn.com.qlutch.app.ui.SearchCapsuleHeight.Size52)
+    MeSearchField(query, "搜索国家或代码", contentWidthDp, { query = it }, height = cn.com.qlutch.app.ui.SearchCapsuleHeight.Size52, submitState = true)
     Spacer(Modifier.height(px(12f)))
     val list = MeHomeRules.filterCountries(query)
     list.forEachIndexed { index, name ->
@@ -2191,7 +2191,7 @@ private fun SchoolSheet(contentWidthDp: Float, onPick: (String) -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     var query by remember { mutableStateOf("") }
     Spacer(Modifier.height(px(12f)))
-    MeSearchField(query, "搜索你的学校", contentWidthDp, { query = it }, height = cn.com.qlutch.app.ui.SearchCapsuleHeight.Size52)
+    MeSearchField(query, "搜索你的学校", contentWidthDp, { query = it }, height = cn.com.qlutch.app.ui.SearchCapsuleHeight.Size52, submitState = true)
     Spacer(Modifier.height(px(12f)))
     val list = MeHomeRules.filterSchools(query)
     list.forEachIndexed { index, school ->
@@ -2265,7 +2265,7 @@ private fun LanguageSheet(contentWidthDp: Float, locale: String, onLocale: (Stri
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     var query by remember { mutableStateOf("") }
     Spacer(Modifier.height(px(12f)))
-    MeSearchField(query, "搜索", contentWidthDp, { query = it }, height = cn.com.qlutch.app.ui.SearchCapsuleHeight.Size52)
+    MeSearchField(query, "搜索", contentWidthDp, { query = it }, height = cn.com.qlutch.app.ui.SearchCapsuleHeight.Size52, submitState = true)
     Spacer(Modifier.height(px(12f)))
     val list = MeHomeRules.filterLanguages(query)
     list.forEachIndexed { index, row ->

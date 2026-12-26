@@ -3,6 +3,8 @@ package cn.com.qlutch.app.ui
 import cn.com.qlutch.app.home.homeImportCapsuleWidthPx
 import cn.com.qlutch.app.home.homeImportContentDesign
 import cn.com.qlutch.app.home.homeImportQuickWidthPx
+import cn.com.qlutch.app.chat.chatKeyboardBottomPx
+import cn.com.qlutch.app.chat.chatKeyboardVisible
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -163,7 +165,7 @@ class PublicLibraryTest {
         assertTrue(capsule.contains("matchParentSize()"))
         assertTrue(capsule.contains("Modifier.fillMaxWidth()"))
         assertTrue(capsule.contains("searchCapsuleCursor("))
-        assertTrue(capsule.contains("searchCapsuleMountsClear(showClear, text)"))
+        assertTrue(capsule.contains("searchCapsuleShowsClear(showClear, submitState, text)"))
         assertTrue(capsule.contains("TextRange(searchCapsuleCursor("))
         assertFalse(capsule.contains("value = placeholder"))
         val ios = repoFile("apps/ios/Qlutch/UI/PublicLibrary.swift").readText()
@@ -478,4 +480,71 @@ class PublicLibraryTest {
         }
         error("Missing $name")
     }
+
+    @Test
+    fun searchCapsuleSubmitAppearsOnlyWhenCallerOpensItAndTextIsPresent() {
+        assertFalse(searchCapsuleMountsSubmit(false, ""))
+        assertFalse(searchCapsuleMountsSubmit(false, "数学"))
+        assertFalse(searchCapsuleMountsSubmit(true, ""))
+        assertTrue(searchCapsuleMountsSubmit(true, "数学"))
+        assertTrue(searchCapsuleShowsClear(true, false, "数学"))
+        assertFalse(searchCapsuleShowsClear(true, true, "数学"))
+        assertFalse(searchCapsuleShowsClear(true, true, ""))
+        assertFalse(searchCapsuleShowsClear(true, false, ""))
+        assertEquals(28f, searchCapsuleSubmitSide(SearchCapsuleHeight.Size44), 0.001f)
+        assertEquals(32f, searchCapsuleSubmitSide(SearchCapsuleHeight.Size52), 0.001f)
+        assertEquals(8f, searchCapsuleSubmitInset(SearchCapsuleHeight.Size44), 0.001f)
+        assertEquals(10f, searchCapsuleSubmitInset(SearchCapsuleHeight.Size52), 0.001f)
+
+        val library = source("PublicLibrary.kt")
+        val capsule = library.substring(library.indexOf("fun SearchCapsule("), library.indexOf("internal enum class SectionTrailing"))
+        assertTrue(capsule.contains("submitState: Boolean = false"))
+        assertTrue(capsule.contains("searchCapsuleShowsClear(showClear, submitState, text)"))
+        assertTrue(capsule.contains("PhosphorIcon.ArrowUp"))
+        assertTrue(capsule.contains("PublicIcon.Search"))
+        val ios = repoFile("apps/ios/Qlutch/UI/PublicLibrary.swift").readText()
+        assertTrue(ios.contains("var submitState = false"))
+        assertTrue(ios.contains("searchCapsuleShowsClear(showClear, submitState, text)"))
+        assertTrue(ios.contains("phosphorFill(context, .arrowUp, .white, size)"))
+        assertTrue(ios.contains("icon: .Search"))
+    }
+
+    @Test
+    fun chatKeyboardInsetUsesTheHigherOfImeAndVisibleFrameWithoutDoubleCountingShrink() {
+        assertFalse(chatKeyboardVisible(0, 48, 48))
+        assertTrue(chatKeyboardVisible(800, 48, 860))
+        // Candidate bar is above the key area: visible frame covers more than the IME inset.
+        assertEquals(860, chatKeyboardBottomPx(2000, 2000, 800, 48, 860))
+        // IME already includes the candidate bar, and the visible frame matches it.
+        assertEquals(860, chatKeyboardBottomPx(2000, 2000, 860, 48, 860))
+        // Window already resized by the covered amount.
+        assertEquals(0, chatKeyboardBottomPx(1140, 2000, 800, 48, 860))
+        // Keyboard hidden returns to the resting bottom.
+        assertEquals(0, chatKeyboardBottomPx(2000, 2000, 0, 48, 48))
+    }
+
+    @Test
+    fun regenerateConfirmUsesPublicDialogAndKeepsConfirmedLabels() {
+        val android = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/chat/AiChatActivity.kt").readText()
+        val ios = repoFile("apps/ios/Qlutch/Chat/AiChatView.swift").readText()
+        val dialog = source("PublicConfirmDialog.kt")
+        val iosDialog = repoFile("apps/ios/Qlutch/UI/PublicConfirmDialog.swift").readText()
+        assertTrue(android.contains("PublicConfirmDialog("))
+        assertTrue(ios.contains("PublicConfirmDialog("))
+        assertTrue(android.contains("确认将覆盖老版，不可恢复"))
+        assertTrue(ios.contains("确认将覆盖老版，不可恢复"))
+        assertTrue(android.contains("topLabel = \"生成新版\""))
+        assertTrue(android.contains("bottomLabel = \"确认覆盖\""))
+        assertTrue(ios.contains("topLabel: \"生成新版\""))
+        assertTrue(ios.contains("bottomLabel: \"确认覆盖\""))
+        assertFalse(android.contains("label = \"发送\""))
+        assertTrue(android.contains("placeholder = \"我想学...\""))
+        assertTrue(ios.contains("placeholder: \"我想学...\""))
+        assertTrue(dialog.contains("onDismissRequest = onDismiss"))
+        assertTrue(iosDialog.contains("onTapGesture(perform: onDismiss)"))
+        val course = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/chat/course/CourseUi.kt").readText()
+        assertFalse(course.contains("PublicConfirmDialog"))
+    }
+
+
 }
