@@ -8,9 +8,9 @@ baseline_revision: '663f844b36efaf704696825e5455470f0ca5207a'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD
+lenses_ran: ['product']
 review_loop_iteration: 0
 context: []
 ---
@@ -623,3 +623,13 @@ worktree /Users/zenghui/Documents/code/qlutch-worktrees/home-continue-sessions-p
 ## Review Triage Log
 
 评审栏留空，由产品经理核对后填写。
+
+## Review
+
+- 2026-12-26 15:46 Asia/Shanghai · 产品经理PRD 评审，针对代码提交 `ada33637c5a764a9222e11a2dcff1f1eb0b8e8da`。不是全栈自己对照。
+- 结论：通过。
+- 顺序：计划提交 `8327d1fa375eb16fb9d16912d5b7adadd491d401` 的父提交是 `663f844b36efaf704696825e5455470f0ca5207a`，只含本计划。第一笔代码 `bf3d00785168c7a515c483101542eb350f5e1618` 的父提交是这份计划。之后修复到 `ada33637c5a764a9222e11a2dcff1f1eb0b8e8da`。
+- 改动：首页接着学同时列出知识包和分步课程；首页四处「查看全部」改为竖排；接着学和知识包首页列表按创建时间倒序；侧边栏「最近对话」和首页「最近聊天」使用按账号保存的会话，点开上次聊天记录；聊天记录课程卡小字「分步课程」在课程名称上方，右侧分享钮复用 CircleIconButton，点击不打开分享。
+- 核对：上次退回的 Android 文案层级，以及两端分享钮未复用公共圆形图标按钮，已在 `ada33637` 改好。Android 单元测试 357 个，失败 0。iOS 模拟器 Debug 编译成功。未做界面自测。
+- 必改：无。
+- 建议：无。
