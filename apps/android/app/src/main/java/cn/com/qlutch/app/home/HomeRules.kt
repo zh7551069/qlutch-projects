@@ -314,6 +314,10 @@ data class ContinueCard(
     val image: String,
     /** 来源知识包 id：选择课程弹框「继续学」卡片点击后据此打开对应知识包。 */
     val packId: String = "",
+    /** pack or course */
+    val kind: String = "pack",
+    val courseId: String = "",
+    val nodeId: String = "",
 )
 
 data class InviteCard(
@@ -336,7 +340,7 @@ data class PackCard(
     val progressPercent: Int,
 )
 
-data class TalkCard(val title: String, val whenLabel: String, val image: String)
+data class TalkCard(val title: String, val whenLabel: String, val image: String, val sessionId: String = "")
 
 data class StudyPlacement(
     val slotWidth: Float,
@@ -362,6 +366,9 @@ private fun StudyContinueItem.toCard() = ContinueCard(
     crystal_state,
     HomeArt.crystalQuantum,
     pack_id,
+    kind = item_kind.ifBlank { "pack" },
+    courseId = course_id.orEmpty(),
+    nodeId = node_id.orEmpty(),
 )
 
 private fun OnlineChallengeItem.toCard() = InviteCard(

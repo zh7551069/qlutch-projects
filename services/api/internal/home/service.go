@@ -175,10 +175,15 @@ func homeContinues(rows []knowledge.HomeContinue) []qlutchapi.StudyContinueItem 
 		if percent > 100 {
 			percent = 100
 		}
+		kind := row.Kind
+		if kind != "course" {
+			kind = "pack"
+		}
 		item := qlutchapi.StudyContinueItem{
 			Pack_id:          row.PackID,
 			Title:            row.Title,
 			Progress_percent: int64(percent),
+			Item_kind:        kind,
 		}
 		if row.Activity != "" {
 			label := row.Activity
@@ -190,6 +195,14 @@ func homeContinues(rows []knowledge.HomeContinue) []qlutchapi.StudyContinueItem 
 		if row.ResumeID != "" {
 			resume := row.ResumeID
 			item.Resume_id = &resume
+		}
+		if row.CourseID != "" {
+			course := row.CourseID
+			item.Course_id = &course
+		}
+		if row.NodeID != "" {
+			node := row.NodeID
+			item.Node_id = &node
 		}
 		out = append(out, item)
 	}

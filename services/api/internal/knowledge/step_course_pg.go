@@ -134,3 +134,30 @@ func (p *postgresStore) SoftDeleteStepCourse(ctx context.Context, courseID strin
 WHERE course_id = $1`, courseID, deletedAt, updatedAt)
 	return err
 }
+
+func (p *postgresStore) ListStepCoursesByUser(ctx context.Context, userID string) ([]stepCourseRow, error) {
+	rows, err := p.pool.Query(ctx, `SELECT course_id, user_id, pack_id, node_id, course_title, content_json,
+		COALESCE(ask_log_json, '[]'::jsonb), COALESCE(accent_color, ''),
+		COALESCE(deleted_step_indexes, '[]'::jsonb),
+		COALESCE(progress_json, '{}'::jsonb),
+		COALESCE(answer_results_json, '{}'::jsonb),
+		deleted_at, created_at, updated_at
+	FROM `+p.pcourses+` WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC, course_id DESC`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]stepCourseRow, 0)
+	for rows.Next() {
+		var row stepCourseRow
+		var deletedAt *time.Time
+		if err := rows.Scan(&row.ID, &row.UserID, &row.PackID, &row.NodeID, &row.CourseTitle, &row.ContentJSON,
+			&row.AskLogJSON, &row.AccentColor, &row.DeletedStepIndexes, &row.ProgressJSON, &row.AnswerResultsJSON,
+			&deletedAt, &row.CreatedAt, &row.UpdatedAt); err != nil {
+			return nil, err
+		}
+		row.DeletedAt = deletedAt
+		out = append(out, row)
+	}
+	return out, rows.Err()
+}

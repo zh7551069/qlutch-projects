@@ -85,7 +85,7 @@ internal object StudyResumeLogic {
     const val MAX_ITEMS = 4
 
     fun jumpBackIn(continues: List<ContinueCard>): List<StudyResumeItem> =
-        continues.take(MAX_ITEMS).mapIndexed { index, card ->
+        continues.filter { it.kind != "course" && it.packId.isNotBlank() }.take(MAX_ITEMS).mapIndexed { index, card ->
             val percent = card.percent.coerceIn(0, 100)
             StudyResumeItem(
                 id = "${card.title}#$index",

@@ -34,7 +34,7 @@ enum StudyResumeLogic {
     static let maxItems = 4
 
     static func jumpBackIn(_ continues: [ContinueCard]) -> [StudyResumeItem] {
-        continues.prefix(maxItems).enumerated().map { index, card in
+        continues.filter { $0.kind != "course" && !$0.packId.isEmpty }.prefix(maxItems).enumerated().map { index, card in
             let percent = min(max(card.percent, 0), 100)
             return StudyResumeItem(
                 id: "\(card.title)#\(index)",

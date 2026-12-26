@@ -418,6 +418,8 @@ public struct SocialSummary: Codable, Sendable {
     public let friend_count: Int
 }
 
+public let StudyContinueItemItem_kindPack = "pack"
+public let StudyContinueItemItem_kindCourse = "course"
 public struct StudyContinueItem: Codable, Sendable {
     public let pack_id: String
     public let title: String
@@ -425,6 +427,9 @@ public struct StudyContinueItem: Codable, Sendable {
     public let progress_percent: Int
     public let crystal_state: CrystalState?
     public let resume_id: String?
+    public let item_kind: String
+    public let course_id: String?
+    public let node_id: String?
 }
 
 public struct OnlineChallengeItem: Codable, Sendable {

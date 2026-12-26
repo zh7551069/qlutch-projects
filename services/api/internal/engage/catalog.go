@@ -20,6 +20,12 @@ func (s *Service) ListMine(ctx context.Context, accessToken string, limit int, c
 	if err != nil {
 		return Result{Err: codeErr("INTERNAL")}
 	}
+	sort.SliceStable(sources, func(i, j int) bool {
+		if sources[i].CreatedAt.Equal(sources[j].CreatedAt) {
+			return sources[i].PackID > sources[j].PackID
+		}
+		return sources[i].CreatedAt.After(sources[j].CreatedAt)
+	})
 	rows := make([]qlutchapi.CatalogPack, 0)
 	for _, source := range sources {
 		item, projErr := s.project(ctx, account.UserID, source)

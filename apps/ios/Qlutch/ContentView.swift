@@ -15,6 +15,11 @@ struct RootView: View {
     @State private var accessToken = ""
     @State private var pendingPack: String? = nil
     @State private var showAiChat = false
+    @State private var aiChatSessionId = ""
+    @State private var openedCoursePackId: String? = nil
+    @State private var openedCourseNodeId = ""
+    @State private var homeCourseState = CourseLogic.initial(courseTitle: "")
+    @State private var homeCourseTitle = ""
     @State private var aiChatPhotos: [URL] = []
     @State private var aiChatFromFlow = false
 
@@ -29,6 +34,7 @@ struct RootView: View {
                 pendingPack = id
                 if phase == "home", !accessToken.isEmpty {
                     packId = id
+                    NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)
                 }
             }
         }
@@ -46,15 +52,25 @@ struct RootView: View {
             phase = "flow"
         }
         .onReceive(NotificationCenter.default.publisher(for: .qlutchOpenAiChat)) { note in
+            NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)
             aiChatPhotos = (note.object as? [URL]) ?? []
+            aiChatSessionId = ""
             aiChatFromFlow = false
             showAiChat = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .qlutchOpenAiChatSession)) { note in
+            NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)
+            aiChatPhotos = []
+            aiChatSessionId = (note.object as? String) ?? ""
+            aiChatFromFlow = false
+            if !aiChatSessionId.isEmpty { showAiChat = true }
         }
         .fullScreenCover(isPresented: $showAiChat) {
             AiChatView(
                 fromFlow: aiChatFromFlow,
                 photoURLs: aiChatPhotos,
-                onBack: { showAiChat = false },
+                initialSessionId: aiChatSessionId,
+                onBack: { showAiChat = false; aiChatSessionId = "" },
                 onDeletedHome: { showAiChat = false; phase = "home" },
                 onOpenPack: { packId in
                     showAiChat = false
@@ -84,6 +100,34 @@ struct RootView: View {
             phase = "home"
         } else {
             phase = "welcome"
+        }
+    }
+
+    private func closeHomeCourse() {
+        openedCoursePackId = nil
+        openedCourseNodeId = ""
+        homeCourseState = CourseLogic.initial(courseTitle: homeCourseTitle)
+    }
+
+    @ViewBuilder private var homeCourseOverlay: some View {
+        if let coursePack = openedCoursePackId, !accessToken.isEmpty {
+            CourseFlowView(
+                courseTitle: homeCourseTitle.isEmpty ? "分步课程" : homeCourseTitle,
+                scale: 1,
+                state: $homeCourseState,
+                onClose: { closeHomeCourse() },
+                accessToken: accessToken,
+                packId: coursePack,
+                nodeId: openedCourseNodeId,
+                fromChatEntry: false,
+                onDeleted: { closeHomeCourse() },
+                onFinishedGoHome: {
+                    closeHomeCourse()
+                    tab = .home
+                }
+            )
+            .ignoresSafeArea()
+            .zIndex(40)
         }
     }
 
@@ -160,12 +204,28 @@ struct RootView: View {
                                 openPointPickOnArrive = false
                                 returnToPackPick = false
                                 openedPack = id
+                                NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)
                             }
                         },
                         onContinuePractice: { id in
                             if !id.isEmpty {
                                 autoStartPractice = true
                                 openedPack = id
+                                NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)
+                            }
+                        },
+                        onContinueCourse: { packId, courseId, nodeId in
+                            if !packId.isEmpty && !courseId.isEmpty {
+                                openedCoursePackId = packId
+                                NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)
+                                openedCourseNodeId = nodeId
+                                homeCourseTitle = ""
+                                homeCourseState = CourseLogic.initial(courseTitle: homeCourseTitle)
+                            }
+                        },
+                        onOpenChatSession: { sessionId in
+                            if !sessionId.isEmpty {
+                                NotificationCenter.default.post(name: .qlutchOpenAiChatSession, object: sessionId)
                             }
                         },
                         onOpenSettings: {
@@ -194,6 +254,7 @@ struct RootView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            homeCourseOverlay
             if let packId, !accessToken.isEmpty {
                 PackPage(
                     accessToken: accessToken,
@@ -324,6 +385,7 @@ struct RootView: View {
                         returnToPackPick = true
                         openPointPickOnArrive = true
                         openedPack = id
+                        NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)
                         learnFlowHaptic()
                     },
                     onDismiss: { learnFlowAnimate { packPickOpen = false } }
@@ -397,6 +459,7 @@ struct RootView: View {
                             openPointPickOnArrive = false
                             returnToPackPick = false
                             openedPack = item.packId
+                            NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)
                         }
                     }
                 )
@@ -407,6 +470,7 @@ struct RootView: View {
         }
         .onChange(of: tab) { _, next in
             if next != .home {
+                NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)
                 learnFlowAnimate {
                     beginOpen = false
                     packPickOpen = false

@@ -1,6 +1,7 @@
 package cn.com.qlutch.app.home
 
 import cn.com.qlutch.app.chat.AiChatActivity
+import cn.com.qlutch.app.chat.LocalChatSessions
 
 import android.graphics.BitmapFactory
 import android.os.Handler
@@ -137,7 +138,7 @@ private const val SEARCH_NOTE = "搜索入口已留，结果页不在本包"
 private const val JOIN_NOTE = "加入游戏只留入口，对局不在本包"
 private const val PACK_MENU_NOTE = "知识包操作只留入口，管理面板不在本包"
 
-private data class V1Slide(val title: String, val meta: String, val image: String, val id: String = "", val percent: Int = 0)
+private data class V1Slide(val title: String, val meta: String, val image: String, val id: String = "", val percent: Int = 0, val kind: String = "pack", val courseId: String = "", val nodeId: String = "", val sessionId: String = "")
 
 private data class V1Pack(val id: String, val title: String, val meta: String, val bar: Color, val progressPercent: Int)
 
@@ -152,12 +153,15 @@ internal fun HomeV1Screen(
     onOpenStreakCalendar: () -> Unit = {},
     onOpenPack: (String) -> Unit,
     onContinuePractice: (String) -> Unit = onOpenPack,
+    onContinueCourse: (packId: String, courseId: String, nodeId: String) -> Unit = { _, _, _ -> },
+    onOpenChatSession: (String) -> Unit = {},
     onOpenSettings: () -> Unit,
     onAuthExpired: (String) -> Unit,
     pendingImport: ImportEntry? = null,
     onPendingImportConsumed: () -> Unit = {},
     showFab: Boolean = true,
     onRecordingChange: (Boolean) -> Unit = {},
+    expandResetToken: Int = 0,
 ) {
     val context = LocalContext.current
     val screen = LocalConfiguration.current.screenWidthDp.toFloat()
@@ -184,6 +188,17 @@ internal fun HomeV1Screen(
     var miningError by remember { mutableStateOf("") }
     var miningBusy by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    var expandContinue by remember { mutableStateOf(false) }
+    var expandChallenge by remember { mutableStateOf(false) }
+    var expandHot by remember { mutableStateOf(false) }
+    var expandTalks by remember { mutableStateOf(false) }
+    LaunchedEffect(expandResetToken) {
+        if (expandResetToken == 0) return@LaunchedEffect
+        expandContinue = false
+        expandChallenge = false
+        expandHot = false
+        expandTalks = false
+    }
     // 外部（首页右下「选择课程」弹框选了来源）请求打开导入弹层：落到已有的 ImportSheetHost 入口。
     LaunchedEffect(pendingImport) {
         val request = pendingImport ?: return@LaunchedEffect
@@ -241,7 +256,14 @@ internal fun HomeV1Screen(
         }
     }
     val continues = continueSlides(view)
-    val talks = talkSlides(view)
+    val localSessions = remember(accessToken, reload) { LocalChatSessions.list(context, cn.com.qlutch.app.AuthSession.storageKey().ifBlank { accessToken }) }
+    val talks = if (localSessions.isNotEmpty()) {
+        localSessions.map {
+            V1Slide(it.title.ifBlank { "对话" }, "对话", HomeV1Art.chat, sessionId = it.id)
+        }
+    } else {
+        talkSlides(view)
+    }
     val packs = packRows(view)
     val coins = if (view.origin == HomeRules.ORIGIN_SERVER && view.coins != HomeRules.PLACEHOLDER) view.coins else HomeV1Spec.COIN_PLACEHOLDER
     val streak = remember(accessToken) { SavedStreak.read(context, accessToken) }
@@ -278,27 +300,57 @@ internal fun HomeV1Screen(
                 } else {
                     if (continues.isNotEmpty()) {
                         Gap(22f, scale)
-                        SectionBand("接着学", scale) { flash(SEE_ALL)}
+                        SectionBand("接着学", scale) { expandContinue = true }
                         Gap(13f, scale)
-                        SlideBand(HomeV1Spec.CONTINUE_ROW_H, HomeV1Spec.CONTINUE_GAP, scale, continues.size) { index ->
-                            val slide = continues[index]
-                            ContinueSlideCard(slide, scale, onClick = { if (slide.id.isNotEmpty()) onContinuePractice(slide.id) else flash(SEE_ALL) })
+                        if (expandContinue) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = d(HomeV1Spec.PAD)),
+                                verticalArrangement = Arrangement.spacedBy(d(HomeV1Spec.CONTINUE_GAP)),
+                            ) {
+                                continues.forEach { slide ->
+                                    ContinueSlideCard(
+                                        slide,
+                                        scale,
+                                        fillWidth = true,
+                                        onClick = {
+                                            when {
+                                                slide.kind == "course" && slide.courseId.isNotEmpty() ->
+                                                    onContinueCourse(slide.id, slide.courseId, slide.nodeId)
+                                                slide.id.isNotEmpty() -> onContinuePractice(slide.id)
+                                                else -> flash(SEE_ALL)
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        } else {
+                            SlideBand(HomeV1Spec.CONTINUE_ROW_H, HomeV1Spec.CONTINUE_GAP, scale, continues.size) { index ->
+                                val slide = continues[index]
+                                ContinueSlideCard(
+                                    slide,
+                                    scale,
+                                    onClick = {
+                                        when {
+                                            slide.kind == "course" && slide.courseId.isNotEmpty() ->
+                                                onContinueCourse(slide.id, slide.courseId, slide.nodeId)
+                                            slide.id.isNotEmpty() -> onContinuePractice(slide.id)
+                                            else -> flash(SEE_ALL)
+                                        }
+                                    },
+                                )
+                            }
                         }
                     }
                     Gap(if (continues.isEmpty()) 22f else 20f, scale)
-                    SectionBand("好友挑战", scale) { flash(SEE_ALL) }
+                    SectionBand("好友挑战", scale) { expandChallenge = true }
                     // 行内上下留阴影出血（10/16），此处 Gap 扣掉出血 → 标题到卡片、卡片到下一节的可见间距仍为 20。
                     Gap(HomeV1Spec.CHALLENGE_SLIDE_TOP_GAP, scale)
                     // 两张卡横滑（同高 161，参考图）：① 主动向好友发起挑战（公共组件 ChallengeFriendCard）② 好友发来的挑战邀请（ChallengeCard Online，左上角紫色角标）。
-                    SlideBand(
-                        HomeV1Spec.CHALLENGE_SLIDE_ROW_H,
-                        HomeV1Spec.CHALLENGE_SLIDE_GAP,
-                        scale,
-                        2,
-                        bleedTop = HomeV1Spec.CHALLENGE_SHADOW_BLEED_TOP,
-                        bleedBottom = HomeV1Spec.CHALLENGE_SHADOW_BLEED_BOTTOM,
-                    ) { index ->
-                        if (index == 0) {
+                    if (expandChallenge) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = d(HomeV1Spec.PAD)),
+                            verticalArrangement = Arrangement.spacedBy(d(HomeV1Spec.CHALLENGE_SLIDE_GAP)),
+                        ) {
                             ChallengeFriendCard(
                                 name = "Winston Young",
                                 school = "King George V School (KGV)",
@@ -308,9 +360,9 @@ internal fun HomeV1Screen(
                                 onCta = { flash(JOIN_NOTE) },
                                 onWave = { flash(JOIN_NOTE) },
                                 scale = scale,
+                                matchParentWidth = true,
                                 avatar = { HomeV1Asset(HomeV1Art.squirrel, Modifier.fillMaxSize(), crop = true) },
                             )
-                        } else {
                             ChallengeCard(
                                 name = "Kin-Ho",
                                 packName = "金字塔原理",
@@ -321,8 +373,45 @@ internal fun HomeV1Screen(
                                 scale = scale,
                                 heightPx = HomeV1Spec.CHALLENGE_INVITE_H,
                                 bottomPadPx = HomeV1Spec.CHALLENGE_INVITE_BOTTOM,
+                                matchParentWidth = true,
                                 avatar = { HomeV1Asset(HomeV1Art.squirrel, Modifier.fillMaxSize(), crop = true) },
                             )
+                        }
+                    } else {
+                        SlideBand(
+                            HomeV1Spec.CHALLENGE_SLIDE_ROW_H,
+                            HomeV1Spec.CHALLENGE_SLIDE_GAP,
+                            scale,
+                            2,
+                            bleedTop = HomeV1Spec.CHALLENGE_SHADOW_BLEED_TOP,
+                            bleedBottom = HomeV1Spec.CHALLENGE_SHADOW_BLEED_BOTTOM,
+                        ) { index ->
+                            if (index == 0) {
+                                ChallengeFriendCard(
+                                    name = "Winston Young",
+                                    school = "King George V School (KGV)",
+                                    packName = "金字塔原理",
+                                    online = true,
+                                    ctaLabel = "开打",
+                                    onCta = { flash(JOIN_NOTE) },
+                                    onWave = { flash(JOIN_NOTE) },
+                                    scale = scale,
+                                    avatar = { HomeV1Asset(HomeV1Art.squirrel, Modifier.fillMaxSize(), crop = true) },
+                                )
+                            } else {
+                                ChallengeCard(
+                                    name = "Kin-Ho",
+                                    packName = "金字塔原理",
+                                    onCta = { flash(JOIN_NOTE) },
+                                    mode = ChallengeMode.Online,
+                                    progressValue = HomeV1Spec.PROGRESS_FILL / HomeV1Spec.CHALLENGE_W,
+                                    badgeLabel = "挑战者",
+                                    scale = scale,
+                                    heightPx = HomeV1Spec.CHALLENGE_INVITE_H,
+                                    bottomPadPx = HomeV1Spec.CHALLENGE_INVITE_BOTTOM,
+                                    avatar = { HomeV1Asset(HomeV1Art.squirrel, Modifier.fillMaxSize(), crop = true) },
+                                )
+                            }
                         }
                     }
                     Gap(HomeV1Spec.CHALLENGE_SLIDE_BOTTOM_GAP, scale)
@@ -332,13 +421,23 @@ internal fun HomeV1Screen(
                         if (schoolName.isNotEmpty()) schoolOpen = true else flash(SchoolBoard.pending)
                     }
                     Gap(34f, scale)
-                    SectionBand("英皇书院的热门卡组", scale) { flash(SEE_ALL)}
+                    SectionBand("英皇书院的热门卡组", scale) { expandHot = true }
                     Gap(18f, scale)
-                    SlideBand(HomeV1Spec.HOT_ROW_H, HomeV1Spec.HOT_GAP, scale, 2) { index ->
-                        if (index == 0) {
-                            HotCard("第 5 部分", "40 张卡片", "soki", HomeV1Art.hotFace, blush, 16.1f, scale)
-                        } else {
-                            HotCard(HomeV1Spec.HOT_CLIPPED_TITLE, HomeV1Spec.HOT_CLIPPED_META, "", HomeV1Art.hotFace2, lime, 16.1f, scale)
+                    if (expandHot) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = d(HomeV1Spec.PAD)),
+                            verticalArrangement = Arrangement.spacedBy(d(HomeV1Spec.HOT_GAP)),
+                        ) {
+                            HotCard("第 5 部分", "40 张卡片", "soki", HomeV1Art.hotFace, blush, 16.1f, scale, fillWidth = true)
+                            HotCard(HomeV1Spec.HOT_CLIPPED_TITLE, HomeV1Spec.HOT_CLIPPED_META, "", HomeV1Art.hotFace2, lime, 16.1f, scale, fillWidth = true)
+                        }
+                    } else {
+                        SlideBand(HomeV1Spec.HOT_ROW_H, HomeV1Spec.HOT_GAP, scale, 2) { index ->
+                            if (index == 0) {
+                                HotCard("第 5 部分", "40 张卡片", "soki", HomeV1Art.hotFace, blush, 16.1f, scale)
+                            } else {
+                                HotCard(HomeV1Spec.HOT_CLIPPED_TITLE, HomeV1Spec.HOT_CLIPPED_META, "", HomeV1Art.hotFace2, lime, 16.1f, scale)
+                            }
                         }
                     }
                     if (packs.isNotEmpty()) {
@@ -352,11 +451,39 @@ internal fun HomeV1Screen(
                     }
                     if (talks.isNotEmpty()) {
                         Gap(35f, scale)
-                        SectionBand("最近聊天", scale) { flash(SEE_ALL)}
+                        SectionBand("最近聊天", scale) { expandTalks = true }
                         Gap(11f, scale)
-                        SlideBand(HomeV1Spec.RECENT_ROW_H, HomeV1Spec.RECENT_GAP, scale, talks.size) { index ->
-                            val slide = talks[index]
-                            MediaCard(HomeV1Spec.RECENT_CARD_W, HomeV1Spec.RECENT_CARD_H, 16f, 49.2f, 48.6f, 8f, 6f, slide, scale)
+                        if (expandTalks) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = d(HomeV1Spec.PAD)),
+                                verticalArrangement = Arrangement.spacedBy(d(HomeV1Spec.RECENT_GAP)),
+                            ) {
+                                talks.forEach { slide ->
+                                    MediaCard(
+                                        HomeV1Spec.RECENT_CARD_W,
+                                        HomeV1Spec.RECENT_CARD_H,
+                                        16f, 49.2f, 48.6f, 8f, 6f, slide, scale,
+                                        fillWidth = true,
+                                        onClick = {
+                                            if (slide.sessionId.isNotEmpty()) onOpenChatSession(slide.sessionId)
+                                            else flash(SEE_ALL)
+                                        },
+                                    )
+                                }
+                            }
+                        } else {
+                            SlideBand(HomeV1Spec.RECENT_ROW_H, HomeV1Spec.RECENT_GAP, scale, talks.size) { index ->
+                                val slide = talks[index]
+                                MediaCard(
+                                    HomeV1Spec.RECENT_CARD_W,
+                                    HomeV1Spec.RECENT_CARD_H,
+                                    16f, 49.2f, 48.6f, 8f, 6f, slide, scale,
+                                    onClick = {
+                                        if (slide.sessionId.isNotEmpty()) onOpenChatSession(slide.sessionId)
+                                        else flash(SEE_ALL)
+                                    },
+                                )
+                            }
                         }
                     }
                     Gap(17f, scale)
@@ -433,20 +560,17 @@ internal fun HomeV1Screen(
                     ),
                 ),
                 historyTitle = "最近对话",
-                history = listOf(
-                    SidebarEntry("金字塔几何入门", "对话", { flash("功能待开发"); drawer = false }, { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) }),
-                    SidebarEntry("人工智能导论笔记", "对话", { flash("功能待开发"); drawer = false }, { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) }),
-                    SidebarEntry("考试复习与学科笔记", "对话", { flash("功能待开发"); drawer = false }, { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) }),
-                    SidebarEntry("批判性思维方法", "对话", { flash("功能待开发"); drawer = false }, { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) }),
-                    SidebarEntry("金字塔原理", "对话", { flash("功能待开发"); drawer = false }, { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) }),
+                history = localSessions.map { session ->
                     SidebarEntry(
-                        "错题复习",
-                        "逐步讲解",
-                        { flash("功能待开发"); drawer = false },
-                        { FacetedProgressRing(size = d(36f), progress = 62, showsLabel = true) },
-                    ),
-                    SidebarEntry("学期学习计划整理", "对话", { flash("功能待开发"); drawer = false }, { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) }),
-                ),
+                        session.title.ifBlank { "对话" },
+                        "对话",
+                        {
+                            drawer = false
+                            onOpenChatSession(session.id)
+                        },
+                        { PublicRasterImage(PublicRaster.HistChat, Modifier.fillMaxSize()) },
+                    )
+                },
             )
         }
         val openRecording = recording
@@ -469,7 +593,13 @@ internal fun HomeV1Screen(
                     recording = KnownPack(id, title)
                     importEntry = null
                 },
-                onOpenAiChat = { paths -> context.startActivity(AiChatActivity.intent(context, photoPaths = paths)) },
+                onOpenAiChat = { paths ->
+                    expandContinue = false
+                    expandChallenge = false
+                    expandHot = false
+                    expandTalks = false
+                    context.startActivity(AiChatActivity.intent(context, photoPaths = paths))
+                },
                 onOpenMining = { jobId, packId, materialId ->
                     importEntry = null
                     miningError = ""
@@ -706,12 +836,13 @@ private fun SlideBand(
 
 /** 「接着学」卡片（参考附件）：白卡 291.3×82.6 r24，左侧立体进度环（公共 FacetedProgressRing，Ø58 盒 → 渲染≈50，带 % 标签），标题 16 + 副标 14。 */
 @Composable
-private fun ContinueSlideCard(slide: V1Slide, scale: Float, onClick: () -> Unit) {
+private fun ContinueSlideCard(slide: V1Slide, scale: Float, onClick: () -> Unit, fillWidth: Boolean = false) {
     val d = { px: Float -> (px * scale).dp }
     val shape = RoundedCornerShape(d(24f))
+    val widthMod = if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(d(HomeV1Spec.CONTINUE_CARD_W))
     Row(
         Modifier
-            .width(d(HomeV1Spec.CONTINUE_CARD_W))
+            .then(widthMod)
             .height(d(HomeV1Spec.CONTINUE_CARD_H))
             .then(cardPlate(shape, scale))
             .clickable(onClick = onClick)
@@ -747,14 +878,18 @@ private fun MediaCard(
     textGap: Float,
     slide: V1Slide,
     scale: Float,
+    fillWidth: Boolean = false,
+    onClick: (() -> Unit)? = null,
 ) {
     val d = { px: Float -> (px * scale).dp }
     val shape = RoundedCornerShape(d(16f))
+    val widthMod = if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(d(widthPx))
     Row(
         Modifier
-            .width(d(widthPx))
+            .then(widthMod)
             .height(d(heightPx))
             .then(cardPlate(shape, scale))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = d(padX)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(d(14f)),
@@ -804,12 +939,13 @@ private fun SchoolBand(scale: Float, onClick: () -> Unit) {
 }
 
 @Composable
-private fun HotCard(title: String, metaText: String, author: String, face: String, bar: Color, barWidth: Float, scale: Float) {
+private fun HotCard(title: String, metaText: String, author: String, face: String, bar: Color, barWidth: Float, scale: Float, fillWidth: Boolean = false) {
     val d = { px: Float -> (px * scale).dp }
     val shape = RoundedCornerShape(d(16f))
+    val widthMod = if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(d(HomeV1Spec.HOT_CARD_W))
     Box(
         Modifier
-            .width(d(HomeV1Spec.HOT_CARD_W))
+            .then(widthMod)
             .height(d(HomeV1Spec.HOT_CARD_H))
             .then(cardPlate(shape, scale)),
     ) {
@@ -984,10 +1120,21 @@ private fun decodeHomeV1(context: android.content.Context, name: String): ImageB
 }
 
 private fun continueSlides(view: HomePresentation): List<V1Slide> =
-    view.continues.map { V1Slide(it.title, it.activity, HomeV1Art.cover, id = it.packId, percent = it.percent) }
+    view.continues.map {
+        V1Slide(
+            it.title,
+            it.activity,
+            HomeV1Art.cover,
+            id = it.packId,
+            percent = it.percent,
+            kind = it.kind,
+            courseId = it.courseId,
+            nodeId = it.nodeId,
+        )
+    }
 
 private fun talkSlides(view: HomePresentation): List<V1Slide> =
-    view.talks.map { V1Slide(it.title, it.whenLabel, HomeV1Art.chat) }
+    view.talks.map { V1Slide(it.title, it.whenLabel, HomeV1Art.chat, sessionId = it.sessionId) }
 
 private fun packRows(view: HomePresentation): List<V1Pack> =
     view.packs.mapIndexed { index, pack ->

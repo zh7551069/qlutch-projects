@@ -248,7 +248,7 @@ func TestHomeListsOwnedPacksAndContinueProgress(t *testing.T) {
 		t.Fatalf("continue = %+v", got.Body.Study_continue.Items)
 	}
 	card := got.Body.Study_continue.Items[0]
-	if card.Pack_id != practiced || card.Progress_percent != 75 || card.Activity_label == nil || *card.Activity_label != "练习 · 力学" {
+	if card.Pack_id != practiced || card.Progress_percent != 75 || card.Activity_label == nil || *card.Activity_label != "刷题卡练习" {
 		t.Fatalf("continue card = %+v", card)
 	}
 	if card.Crystal_state == nil || *card.Crystal_state != qlutchapi.CrystalStateHalfCleared {

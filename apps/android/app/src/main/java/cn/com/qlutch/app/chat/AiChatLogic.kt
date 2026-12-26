@@ -31,7 +31,7 @@ internal object AiChatLogic {
     )
 
     /** Message-list rows below the photo row and the avatar, in the order they first appeared. */
-    enum class TimelineKind { Landing, Generation, Retry, Bubble }
+    enum class TimelineKind { Landing, Generation, Retry, Bubble, CourseCard }
 
     data class TimelineEntry(
         val kind: TimelineKind,
@@ -103,7 +103,13 @@ internal object AiChatLogic {
     }
 
     /** Append text bubbles (user or AI) at the end of the list, where they were sent. */
-    fun appendBubbles(state: State, vararg bubbles: ChatBubble): State {
+    fun withCourseCard(state: State, courseId: String): State {
+        if (courseId.isBlank()) return state
+        if (state.timeline.any { it.kind == TimelineKind.CourseCard && it.id == courseId }) return state
+        return state.copy(timeline = state.timeline + TimelineEntry(TimelineKind.CourseCard, courseId))
+    }
+
+        fun appendBubbles(state: State, vararg bubbles: ChatBubble): State {
         var timeline = state.timeline
         bubbles.forEach { timeline = appendEntry(timeline, TimelineKind.Bubble, it.id) }
         return state.copy(bubbles = state.bubbles + bubbles.toList(), timeline = timeline)

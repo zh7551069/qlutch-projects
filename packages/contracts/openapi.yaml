@@ -2803,7 +2803,7 @@ components:
     StudyContinueItem:
       type: object
       additionalProperties: false
-      required: [pack_id, title, progress_percent]
+      required: [pack_id, title, progress_percent, item_kind]
       properties:
         pack_id:
           type: string
@@ -2821,6 +2821,14 @@ components:
         resume_id:
           type: string
           minLength: 1
+        item_kind:
+          type: string
+          enum: [pack, course]
+        course_id:
+          type: string
+          minLength: 1
+        node_id:
+          type: string
     OnlineChallengeItem:
       type: object
       additionalProperties: false

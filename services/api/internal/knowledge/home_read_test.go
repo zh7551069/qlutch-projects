@@ -3,6 +3,7 @@ package knowledge
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/zh7551069/qlutch-projects/services/api/internal/identity"
 )
@@ -65,7 +66,7 @@ func TestLearnerHomePacksUseStoredMapsAndSkipUnpracticedPacks(t *testing.T) {
 		t.Fatalf("continues = %+v", continues)
 	}
 	row := continues[0]
-	if row.PackID != practiced || row.Progress != 50 || row.Crystal != crystalHalfCleared || row.Activity != "练习 · 力学" || row.ResumeID != "" {
+	if row.PackID != practiced || row.Progress != 50 || row.Crystal != crystalHalfCleared || row.Kind != homeContinueKindPack || row.Activity != "刷题卡练习" || row.ResumeID != "" {
 		t.Fatalf("continue = %+v", row)
 	}
 	emptyPacks, emptyContinue, err := know.LearnerHomePacks(ctx, "usr_other")
@@ -121,4 +122,84 @@ func TestLearnerHomePacksProgressIsWholeMapAndSessionOnlyResumes(t *testing.T) {
 
 func knowledgeOptions(ident *identity.Service) Options {
 	return Options{Identity: ident}
+}
+
+
+func TestLearnerHomeContinuesMergeCoursesSortAndLimit(t *testing.T) {
+	ctx := context.Background()
+	ident, err := identity.New(identity.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	know, err := New(knowledgeOptions(ident))
+	if err != nil {
+		t.Fatal(err)
+	}
+	packID, err := know.CreateOwnedPack(ctx, "usr_merge")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := know.TestingSeedMap(ctx, packID, []SeedNode{
+		{ID: "cat", Kind: "catalog", Title: "包A", Position: 0},
+		{ID: "ch", ParentID: "cat", Kind: "chapter", Title: "章", Position: 1},
+		{ID: "pt", ParentID: "ch", Kind: "point", Title: "点", Position: 2, Crystal: crystalMastered},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	mem := know.store.(*memoryStore)
+	mem.mu.Lock()
+	pack := mem.packs[packID]
+	pack.CreatedAt = pack.CreatedAt.Add(-time.Hour)
+	now := time.Now().UTC()
+	content := []byte("{\"steps\":[{\"index\":0,\"title\":\"s\",\"explain\":{},\"questions\":[{\"id\":\"q1\"}],\"followups\":{}}]}")
+	mem.stepCourses = map[string]stepCourseRow{
+		"usr_merge|" + packID + "|": {
+			ID:                 "course_zero",
+			UserID:             "usr_merge",
+			PackID:             packID,
+			NodeID:             "",
+			CourseTitle:        "零进度课",
+			ContentJSON:        content,
+			ProgressJSON:       []byte("{}"),
+			DeletedStepIndexes: []byte("[]"),
+			CreatedAt:          now,
+			UpdatedAt:          now,
+		},
+		"usr_merge|" + packID + "|gone": {
+			ID:          "course_deleted",
+			UserID:      "usr_merge",
+			PackID:      packID,
+			NodeID:      "gone",
+			CourseTitle: "已删",
+			ContentJSON: []byte("{}"),
+			DeletedAt:   &now,
+			CreatedAt:   now.Add(time.Minute),
+			UpdatedAt:   now,
+		},
+	}
+	mem.mu.Unlock()
+
+	_, continues, err := know.LearnerHomePacks(ctx, "usr_merge")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(continues) != 2 {
+		t.Fatalf("continues = %+v", continues)
+	}
+	if continues[0].Kind != homeContinueKindCourse || continues[0].CourseID != "course_zero" || continues[0].Progress != 0 || continues[0].Activity != "分步课程学习" {
+		t.Fatalf("first = %+v", continues[0])
+	}
+	if continues[1].Kind != homeContinueKindPack || continues[1].PackID != packID || continues[1].Activity != "刷题卡练习" {
+		t.Fatalf("second = %+v", continues[1])
+	}
+}
+
+func TestStepCourseProgressPercentFloors(t *testing.T) {
+	content := []byte("{\"steps\":[{\"index\":0,\"title\":\"s\",\"explain\":{},\"questions\":[{\"id\":\"q1\"},{\"id\":\"q2\"}],\"followups\":{}}]}")
+	progress := []byte("{\"learned_explains\":[\"step:0\"],\"practiced_questions\":[\"step:0:q:0\"]}")
+	deleted := []byte("[]")
+	got := stepCourseProgressPercent(content, progress, deleted)
+	if got != 66 {
+		t.Fatalf("got %d", got)
+	}
 }

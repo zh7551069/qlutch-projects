@@ -18,9 +18,10 @@ var (
 )
 
 type pack struct {
-	ID     string
-	UserID string
-	Title  string
+	ID        string
+	UserID    string
+	Title     string
+	CreatedAt time.Time
 }
 
 type material struct {
@@ -163,6 +164,7 @@ type Store interface {
 	UpdateStepCourseAskLog(ctx context.Context, courseID string, askLog json.RawMessage, updatedAt time.Time) error
 	UpdateStepCourseMeta(ctx context.Context, courseID string, accent string, deletedSteps, progress, answers json.RawMessage, deletedAt *time.Time, updatedAt time.Time) error
 	SoftDeleteStepCourse(ctx context.Context, courseID string, deletedAt, updatedAt time.Time) error
+	ListStepCoursesByUser(ctx context.Context, userID string) ([]stepCourseRow, error)
 }
 
 // Blobs is an S3-compatible object store. Implementations must not log secrets or object bytes.

@@ -14,6 +14,8 @@ struct HomeV1Screen: View {
     var onOpenStreakCalendar: () -> Void = {}
     var onOpenPack: (String) -> Void = { _ in }
     var onContinuePractice: (String) -> Void = { _ in }
+    var onContinueCourse: (String, String, String) -> Void = { _, _, _ in }
+    var onOpenChatSession: (String) -> Void = { _ in }
     var onOpenSettings: () -> Void = {}
     /// 外部（首页右下「选择课程」弹框选了来源）请求打开导入弹层：落到已有的 ImportSheetHost 入口。
     var pendingImport: ImportEntry? = nil
@@ -22,8 +24,13 @@ struct HomeV1Screen: View {
     var showFab = true
     /// 录音页打开时上报壳层，让提到壳层的首页圆钮隐藏（不再盖在录音页上）。
     var onRecordingChange: (Bool) -> Void = { _ in }
+    var expandResetToken: Int = 0
 
     @State private var live = HomeRules.unavailable()
+    @State private var expandContinue = false
+    @State private var expandChallenge = false
+    @State private var expandHot = false
+    @State private var expandTalks = false
     // 仅首次加载（无缓存）时盖骨架屏；拿到第一次结果后撤掉，之后切 tab 回来不再盖。
     @State private var initialLoading = true
     @State private var streak = 0
@@ -38,11 +45,14 @@ struct HomeV1Screen: View {
         onOpenStreakCalendar: @escaping () -> Void = {},
         onOpenPack: @escaping (String) -> Void = { _ in },
         onContinuePractice: @escaping (String) -> Void = { _ in },
+        onContinueCourse: @escaping (String, String, String) -> Void = { _, _, _ in },
+        onOpenChatSession: @escaping (String) -> Void = { _ in },
         onOpenSettings: @escaping () -> Void = {},
         pendingImport: ImportEntry? = nil,
         onPendingImportConsumed: @escaping () -> Void = {},
         showFab: Bool = true,
-        onRecordingChange: @escaping (Bool) -> Void = { _ in }
+        onRecordingChange: @escaping (Bool) -> Void = { _ in },
+        expandResetToken: Int = 0
     ) {
         self.accessToken = accessToken
         self.onDrawerChange = onDrawerChange
@@ -52,11 +62,14 @@ struct HomeV1Screen: View {
         self.onOpenStreakCalendar = onOpenStreakCalendar
         self.onOpenPack = onOpenPack
         self.onContinuePractice = onContinuePractice
+        self.onContinueCourse = onContinueCourse
+        self.onOpenChatSession = onOpenChatSession
         self.onOpenSettings = onOpenSettings
         self.pendingImport = pendingImport
         self.onPendingImportConsumed = onPendingImportConsumed
         self.showFab = showFab
         self.onRecordingChange = onRecordingChange
+        self.expandResetToken = expandResetToken
         // 切 tab 回来页面会被重建：先用进程内缓存同步回填上次快照（不再弹骨架屏），同时在后台照常发请求静态刷新。
         let cached = HomeV1Cache.shared.peek(accessToken)
         _live = State(initialValue: cached?.presentation ?? HomeRules.unavailable())
@@ -141,6 +154,12 @@ struct HomeV1Screen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: accessToken) { await load() }
+        .onReceive(NotificationCenter.default.publisher(for: .qlutchResetHomeExpand)) { _ in
+            expandContinue = false
+            expandChallenge = false
+            expandHot = false
+            expandTalks = false
+        }
         .onChange(of: drawer) { _, open in onDrawerChange(open) }
         .onChange(of: importEntry) { _, entry in onImportChange(entry != nil) }
         .onChange(of: schoolOpen) { _, open in onSchoolChange(open) }
@@ -176,26 +195,44 @@ struct HomeV1Screen: View {
             } else {
                 if !continues.isEmpty {
                     gap(22, s)
-                    section("接着学", s) { raise(HomeV1Copy.seeAll)}
+                    section("接着学", s) { expandContinue = true }
                     gap(13, s)
-                    slideRow(HomeV1Spec.continueRow, HomeV1Spec.continueGap, s) {
-                        ForEach(Array(continues.enumerated()), id: \.offset) { _, slide in
-                            continueCard(slide, s).onTapGesture { if !slide.id.isEmpty { onContinuePractice(slide.id) } }
+                    if expandContinue {
+                        VStack(spacing: HomeV1Spec.continueGap * s) {
+                            ForEach(Array(continues.enumerated()), id: \.offset) { _, slide in
+                                continueCard(slide, s, fillWidth: true)
+                                    .onTapGesture {
+                                        if slide.kind == "course" && !slide.courseId.isEmpty {
+                                            onContinueCourse(slide.id, slide.courseId, slide.nodeId)
+                                        } else if !slide.id.isEmpty {
+                                            onContinuePractice(slide.id)
+                                        }
+                                    }
+                            }
+                        }
+                        .padding(.horizontal, HomeV1Spec.pad * s)
+                    } else {
+                        slideRow(HomeV1Spec.continueRow, HomeV1Spec.continueGap, s) {
+                            ForEach(Array(continues.enumerated()), id: \.offset) { _, slide in
+                                continueCard(slide, s).onTapGesture {
+                                    if slide.kind == "course" && !slide.courseId.isEmpty {
+                                        onContinueCourse(slide.id, slide.courseId, slide.nodeId)
+                                    } else if !slide.id.isEmpty {
+                                        onContinuePractice(slide.id)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
                 gap(continues.isEmpty ? 22.0 : 20.0, s)
-                section("好友挑战", s) { raise(HomeV1Copy.seeAll)}
+                section("好友挑战", s) { expandChallenge = true}
                 // 行内上下留阴影出血（10/16），此处 gap 扣掉出血 → 标题到卡片、卡片到下一节的可见间距仍为 20。
                 gap(HomeV1Spec.challengeSlideTopGap, s)
                 // 两张卡横滑（同高 161，参考图）：① 主动向好友发起挑战（公共组件 ChallengeFriendCard）② 好友发来的挑战邀请（ChallengeCard Online，左上角紫色角标）。
-                slideRow(
-                    HomeV1Spec.challengeSlideRowH,
-                    HomeV1Spec.challengeSlideGap,
-                    s,
-                    bleedTop: HomeV1Spec.challengeShadowBleedTop,
-                    bleedBottom: HomeV1Spec.challengeShadowBleedBottom
-                ) {
+                if expandChallenge {
+                    VStack(spacing: HomeV1Spec.challengeSlideGap * s) {
+
                     ChallengeFriendCard(
                         name: "Winston Young",
                         school: "King George V School (KGV)",
@@ -203,6 +240,7 @@ struct HomeV1Screen: View {
                         online: true,
                         ctaLabel: "开打",
                         scale: s,
+                        matchParentWidth: expandChallenge,
                         onCta: { raise(HomeV1Copy.join) },
                         onWave: { raise(HomeV1Copy.join) }
                     ) {
@@ -217,22 +255,74 @@ struct HomeV1Screen: View {
                         scale: s,
                         heightPx: HomeV1Spec.challengeInviteH,
                         bottomPadPx: HomeV1Spec.challengeInviteBottom,
+                        matchParentWidth: expandChallenge,
+                        onCta: { raise(HomeV1Copy.join) }
+                    ) {
+                        HomeV1Image(name: HomeV1Art.squirrel, crop: true)
+                    }
+                
+                    }
+                    .padding(.horizontal, HomeV1Spec.pad * s)
+                } else {
+slideRow(
+                    HomeV1Spec.challengeSlideRowH,
+                    HomeV1Spec.challengeSlideGap,
+                    s,
+                    bleedTop: HomeV1Spec.challengeShadowBleedTop,
+                    bleedBottom: HomeV1Spec.challengeShadowBleedBottom
+                ) {
+                    ChallengeFriendCard(
+                        name: "Winston Young",
+                        school: "King George V School (KGV)",
+                        packName: "金字塔原理",
+                        online: true,
+                        ctaLabel: "开打",
+                        scale: s,
+                        matchParentWidth: expandChallenge,
+                        onCta: { raise(HomeV1Copy.join) },
+                        onWave: { raise(HomeV1Copy.join) }
+                    ) {
+                        HomeV1Image(name: HomeV1Art.squirrel, crop: true)
+                    }
+                    ChallengeCard(
+                        name: "Kin-Ho",
+                        packName: "金字塔原理",
+                        badgeLabel: "挑战者",
+                        mode: .Online,
+                        progressValue: HomeV1Spec.progressFill / HomeV1Spec.challengeW,
+                        scale: s,
+                        heightPx: HomeV1Spec.challengeInviteH,
+                        bottomPadPx: HomeV1Spec.challengeInviteBottom,
+                        matchParentWidth: expandChallenge,
                         onCta: { raise(HomeV1Copy.join) }
                     ) {
                         HomeV1Image(name: HomeV1Art.squirrel, crop: true)
                     }
                 }
+                }
+
                 gap(HomeV1Spec.challengeSlideBottomGap, s)
                 section("学校排行榜", s, trailing: false) {}
                 gap(22, s)
                 schoolCard(s)
                 gap(34, s)
-                section("英皇书院的热门卡组", s) { raise(HomeV1Copy.seeAll)}
+                section("英皇书院的热门卡组", s) { expandHot = true }
                 gap(18, s)
-                slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
+                if expandHot {
+                    VStack(spacing: HomeV1Spec.hotGap * s) {
+
+                    hotCardFill("第 5 部分", "40 张卡片", "soki", HomeV1Art.hotFace, HomeV1Tone.blush, 16.1, s)
+                    hotCardFill(HomeV1Spec.hotClippedTitle, HomeV1Spec.hotClippedMeta, "", HomeV1Art.hotFace2, HomeV1Tone.lime, 16.1, s)
+                
+                    }
+                    .padding(.horizontal, HomeV1Spec.pad * s)
+                } else {
+slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
                     hotCard("第 5 部分", "40 张卡片", "soki", HomeV1Art.hotFace, HomeV1Tone.blush, 16.1, s)
                     hotCard(HomeV1Spec.hotClippedTitle, HomeV1Spec.hotClippedMeta, "", HomeV1Art.hotFace2, HomeV1Tone.lime, 16.1, s)
                 }
+                }
+
                 if !packs.isEmpty {
                     gap(15, s)
                     mineHeader(s)
@@ -245,13 +335,35 @@ struct HomeV1Screen: View {
                 }
                 if !talks.isEmpty {
                     gap(35, s)
-                    section("最近聊天", s) { raise(HomeV1Copy.seeAll)}
+                    section("最近聊天", s) { expandTalks = true }
                     gap(11, s)
+                    if expandTalks {
+                    VStack(spacing: HomeV1Spec.recentGap * s) {
+                        ForEach(Array(talks.enumerated()), id: \.offset) { _, slide in
+                            mediaCard(HomeV1Spec.recentCardW, HomeV1Spec.recentCardH, 16, 49.2, 48.6, 8, 6, slide, s, fillWidth: true)
+                                .onTapGesture {
+                                    if !slide.sessionId.isEmpty {
+                                        onOpenChatSession(slide.sessionId)
+                                    }
+                                }
+                        }
+
+                    }
+                    .padding(.horizontal, HomeV1Spec.pad * s)
+                } else {
                     slideRow(HomeV1Spec.recentRow, HomeV1Spec.recentGap, s) {
                         ForEach(Array(talks.enumerated()), id: \.offset) { _, slide in
                             mediaCard(HomeV1Spec.recentCardW, HomeV1Spec.recentCardH, 16, 49.2, 48.6, 8, 6, slide, s)
+                                .onTapGesture {
+                                    if !slide.sessionId.isEmpty {
+                                        onOpenChatSession(slide.sessionId)
+                                    }
+                                }
                         }
+
                     }
+                }
+
                 }
                 gap(17, s)
                 searchEntry(s)
@@ -263,11 +375,18 @@ struct HomeV1Screen: View {
     }
 
     private var continues: [HomeV1Slide] {
-        live.continues.map { HomeV1Slide(title: $0.title, meta: $0.activity, image: HomeV1Art.cover, id: $0.packId, percent: $0.percent) }
+        live.continues.map { HomeV1Slide(title: $0.title, meta: $0.activity, image: HomeV1Art.cover, id: $0.packId, percent: $0.percent, kind: $0.kind, courseId: $0.courseId, nodeId: $0.nodeId) }
     }
 
     private var talks: [HomeV1Slide] {
-        live.talks.map { HomeV1Slide(title: $0.title, meta: $0.whenLabel, image: HomeV1Art.chat) }
+        let uid = AuthSession.shared.storageKey()
+        let sessions = LocalChatSessions.list(userId: uid.isEmpty ? accessToken : uid)
+        if !sessions.isEmpty {
+            return sessions.map {
+                HomeV1Slide(title: $0.title.isEmpty ? "对话" : $0.title, meta: "对话", image: HomeV1Art.chat, sessionId: $0.id)
+            }
+        }
+        return live.talks.map { HomeV1Slide(title: $0.title, meta: $0.whenLabel, image: HomeV1Art.chat) }
     }
 
     private var packs: [HomeV1Pack] {
@@ -408,7 +527,7 @@ struct HomeV1Screen: View {
     }
 
     /// 「接着学」卡片（参考附件）：白卡 291.3×82.6 r24，左侧立体进度环（公共 FacetedProgressRing，Ø58 盒 → 渲染≈50，带 % 标签），标题 16 + 副标 14。
-    private func continueCard(_ slide: HomeV1Slide, _ s: CGFloat) -> some View {
+    private func continueCard(_ slide: HomeV1Slide, _ s: CGFloat, fillWidth: Bool = false) -> some View {
         HStack(spacing: 9.5 * s) {
             FacetedProgressRing(size: HomeV1Spec.continueRing * s, progress: slide.percent)
             if !slide.title.isEmpty || !slide.meta.isEmpty {
@@ -425,12 +544,13 @@ struct HomeV1Screen: View {
         }
         .padding(.leading, 12 * s)
         .padding(.trailing, 14 * s)
-        .frame(width: HomeV1Spec.continueCardW * s, height: HomeV1Spec.continueCardH * s)
+        .frame(maxWidth: fillWidth ? .infinity : nil)
+        .frame(width: fillWidth ? nil : HomeV1Spec.continueCardW * s, height: HomeV1Spec.continueCardH * s)
         .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * s))
         .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
     }
 
-    private func mediaCard(_ w: CGFloat, _ h: CGFloat, _ pad: CGFloat, _ imageW: CGFloat, _ imageH: CGFloat, _ radius: CGFloat, _ textGap: CGFloat, _ slide: HomeV1Slide, _ s: CGFloat) -> some View {
+    private func mediaCard(_ w: CGFloat, _ h: CGFloat, _ pad: CGFloat, _ imageW: CGFloat, _ imageH: CGFloat, _ radius: CGFloat, _ textGap: CGFloat, _ slide: HomeV1Slide, _ s: CGFloat, fillWidth: Bool = false) -> some View {
         HStack(spacing: 14 * s) {
             HomeV1Image(name: slide.image)
                 .frame(width: imageW * s, height: imageH * s)
@@ -449,7 +569,8 @@ struct HomeV1Screen: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, pad * s)
-        .frame(width: w * s, height: h * s)
+        .frame(maxWidth: fillWidth ? .infinity : nil)
+        .frame(width: fillWidth ? nil : w * s, height: h * s)
         .background(Color.white, in: RoundedRectangle(cornerRadius: 16 * s))
         .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
     }
@@ -480,7 +601,11 @@ struct HomeV1Screen: View {
         .padding(.horizontal, HomeV1Spec.pad * s)
     }
 
-    private func hotCard(_ title: String, _ meta: String, _ author: String, _ face: String, _ bar: Color, _ barWidth: CGFloat, _ s: CGFloat) -> some View {
+    private func hotCardFill(_ title: String, _ meta: String, _ author: String, _ face: String, _ bar: Color, _ barWidth: CGFloat, _ s: CGFloat) -> some View {
+        hotCard(title, meta, author, face, bar, barWidth, s, fillWidth: true)
+    }
+
+    private func hotCard(_ title: String, _ meta: String, _ author: String, _ face: String, _ bar: Color, _ barWidth: CGFloat, _ s: CGFloat, fillWidth: Bool = false) -> some View {
         let faceSide = author.isEmpty ? 26.0 : 26.3
         return VStack(alignment: .leading, spacing: 6 * s) {
             Text(title).font(qlutchFont("NotoSansSC-Medium", 16 * s)).foregroundStyle(HomeV1Tone.ink).lineLimit(1)
@@ -496,7 +621,8 @@ struct HomeV1Screen: View {
         .padding(.trailing, 16 * s)
         .padding(.top, 18 * s)
         .padding(.bottom, 14 * s)
-        .frame(width: HomeV1Spec.hotCardW * s, height: HomeV1Spec.hotCardH * s, alignment: .topLeading)
+        .frame(maxWidth: fillWidth ? .infinity : nil)
+        .frame(width: fillWidth ? nil : HomeV1Spec.hotCardW * s, height: HomeV1Spec.hotCardH * s, alignment: .topLeading)
         .background(alignment: .leading) {
             bar.frame(width: barWidth * s).frame(maxHeight: .infinity)
         }
@@ -608,20 +734,21 @@ struct HomeV1Screen: View {
                 ),
             ],
             historyTitle: "最近对话",
-            history: [
-                SidebarEntry(title: "金字塔几何入门", subtitle: "对话", onClick: { raise("功能待开发"); setDrawer(false) }, icon: AnyView(PublicRasterImage(asset: .histChat))),
-                SidebarEntry(title: "人工智能导论笔记", subtitle: "对话", onClick: { raise("功能待开发"); setDrawer(false) }, icon: AnyView(PublicRasterImage(asset: .histChat))),
-                SidebarEntry(title: "考试复习与学科笔记", subtitle: "对话", onClick: { raise("功能待开发"); setDrawer(false) }, icon: AnyView(PublicRasterImage(asset: .histChat))),
-                SidebarEntry(title: "批判性思维方法", subtitle: "对话", onClick: { raise("功能待开发"); setDrawer(false) }, icon: AnyView(PublicRasterImage(asset: .histChat))),
-                SidebarEntry(title: "金字塔原理", subtitle: "对话", onClick: { raise("功能待开发"); setDrawer(false) }, icon: AnyView(PublicRasterImage(asset: .histChat))),
-                SidebarEntry(
-                    title: "错题复习",
-                    subtitle: "逐步讲解",
-                    onClick: { raise("功能待开发"); setDrawer(false) },
-                    icon: AnyView(FacetedProgressRing(size: 36 * scale, progress: 62, showsLabel: true))
-                ),
-                SidebarEntry(title: "学期学习计划整理", subtitle: "对话", onClick: { raise("功能待开发"); setDrawer(false) }, icon: AnyView(PublicRasterImage(asset: .histChat))),
-            ]
+            history: {
+                let uid = AuthSession.shared.storageKey()
+                let sessions = LocalChatSessions.list(userId: uid.isEmpty ? accessToken : uid)
+                return sessions.map { session in
+                    SidebarEntry(
+                        title: session.title.isEmpty ? "对话" : session.title,
+                        subtitle: "对话",
+                        onClick: {
+                            onOpenChatSession(session.id)
+                            setDrawer(false)
+                        },
+                        icon: AnyView(PublicRasterImage(asset: .histChat))
+                    )
+                }
+            }()
         ) {
             HomeAsset(name: HomeArt.sidebarAvatar, crop: true)
         } wordmark: {
@@ -700,6 +827,10 @@ private struct HomeV1Slide {
     var image: String
     var id: String = ""
     var percent: Int = 0
+    var kind: String = "pack"
+    var courseId: String = ""
+    var nodeId: String = ""
+    var sessionId: String = ""
 }
 
 private struct HomeV1Pack {

@@ -3,6 +3,7 @@ package knowledge
 import (
 	"context"
 	"errors"
+	"time"
 )
 
 // IsNotFound reports a missing pack. Callers must not treat another learner's pack as forbidden.
@@ -18,6 +19,7 @@ type CatalogSource struct {
 	Title          string
 	CardCount      int
 	ExamPointCount int
+	CreatedAt      time.Time
 }
 
 // ListCatalogSources returns the learner's packs in stable id order.
@@ -80,8 +82,10 @@ func (s *Service) catalogSourceLocked(ctx context.Context, packID string) (Catal
 		return CatalogSource{}, err
 	}
 	override := ""
+	created := time.Time{}
 	if pack, err := s.store.FindPack(ctx, packID); err == nil && pack != nil {
 		override = pack.Title
+		created = pack.CreatedAt
 	}
 	count := 0
 	points := 0
@@ -93,5 +97,5 @@ func (s *Service) catalogSourceLocked(ctx context.Context, packID string) (Catal
 			count += node.PracticeCardCount
 		}
 	}
-	return CatalogSource{PackID: packID, Title: packTitleWithOverride(override, nodes), CardCount: count, ExamPointCount: points}, nil
+	return CatalogSource{PackID: packID, Title: packTitleWithOverride(override, nodes), CardCount: count, ExamPointCount: points, CreatedAt: created}, nil
 }

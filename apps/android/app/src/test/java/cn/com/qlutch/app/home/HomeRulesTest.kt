@@ -53,7 +53,7 @@ class HomeRulesTest {
         val snap = snapshot(
             ItemListOnlineChallenges(emptyList()),
             continues = ItemListStudyContinue(
-                listOf(StudyContinueItem("pack_a", "第1章 绪论", "练习", 40L, "half_cleared", null)),
+                listOf(StudyContinueItem("pack_a", "第1章 绪论", "练习", 40L, "half_cleared", null, "pack", null, null)),
             ),
             packs = ItemListKnowledgePacks(
                 listOf(
