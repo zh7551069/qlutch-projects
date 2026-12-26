@@ -31,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -204,6 +206,7 @@ internal fun PublicRewardCardOverlay(
                 ) {
                     PublicRewardCardBody(
                         art = art,
+                        iconAsset = spec.iconAsset,
                         dayLabel = spec.dayLabel,
                         xpDelta = spec.xpDelta,
                         coinsDelta = spec.coinsDelta,
@@ -294,6 +297,7 @@ internal fun PublicRewardCardOverlay(
             ) {
                 PublicRewardCardBody(
                     art = art,
+                    iconAsset = spec.iconAsset,
                     dayLabel = spec.dayLabel,
                     xpDelta = spec.xpDelta,
                     coinsDelta = spec.coinsDelta,
@@ -308,9 +312,33 @@ internal fun PublicRewardCardOverlay(
     }
 }
 
+/** 小鸡或小蓝鲸插画。今日蛋和连命中不是这两张。 */
+internal fun isStreakRewardArt(iconAsset: String): Boolean {
+    val name = iconAsset.substringAfterLast('/')
+    return name == "chick.png" || name == "whale.png"
+}
+
+/**
+ * 插画槽高度。槽底到下一行的布局间距收进这个高度，使可见插画底部到正文的空白接近附件1。
+ * 只裁插画框底部的白边，不改插画文件。未知素材保持原来的 148 + 8。
+ */
+internal fun rewardArtSlotHeight(iconAsset: String): Float {
+    val name = iconAsset.substringAfterLast('/')
+    val visibleBottom = when (name) {
+        "chick.png" -> 122.1f
+        "whale.png" -> 105.24f
+        "dino-egg.png" -> 140.2f
+        "octopus.png" -> 125.6f
+        "demon.png" -> 148f
+        else -> return 156f
+    }
+    return visibleBottom + 6f
+}
+
 @Composable
 private fun PublicRewardCardBody(
     art: ImageBitmap?,
+    iconAsset: String,
     dayLabel: String,
     xpDelta: Int,
     coinsDelta: Int,
@@ -324,21 +352,50 @@ private fun PublicRewardCardBody(
     bordered: Boolean = false,
 ) {
     val shape = RoundedCornerShape(d(cornerRadius))
+    val streakCard = isStreakRewardArt(iconAsset)
+    val artSlotHeight = rewardArtSlotHeight(iconAsset)
     Column(
         Modifier
             .width(d(cardWidth))
-            .then(if (bordered) Modifier.border(d(1f), Color(0xFFE0E5F2), shape) else Modifier)
+            .then(
+                if (streakCard) {
+                    Modifier.shadow(
+                        elevation = d(8f),
+                        shape = shape,
+                        clip = false,
+                        ambientColor = Color(0x14000000),
+                        spotColor = Color(0x1F000000),
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .then(
+                when {
+                    streakCard -> Modifier.border(d(1f), Color(0xFFECECEC), shape)
+                    bordered -> Modifier.border(d(1f), Color(0xFFE0E5F2), shape)
+                    else -> Modifier
+                }
+            )
             .clip(shape)
             .background(Color.White)
             .padding(d(14f)),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(d(8f)),
     ) {
         if (art != null) {
-            Image(art, contentDescription = null, modifier = Modifier.size(d(148f)), contentScale = ContentScale.Fit)
+            Box(
+                modifier = Modifier
+                    .width(d(148f))
+                    .height(d(artSlotHeight))
+                    .clipToBounds(),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Image(art, contentDescription = null, modifier = Modifier.size(d(148f)), contentScale = ContentScale.Fit)
+            }
         }
         if (dayLabel.isNotEmpty()) {
             Text(dayLabel, color = ink, fontFamily = semi, fontSize = spx(28f))
+            Spacer(Modifier.height(d(13f)))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(d(8f))) {
             if (xpDelta != 0) {
