@@ -90,10 +90,10 @@ func defaultShopQuests() []shopQuestDef {
 		{ID: "streak_5", Title: "连续学习 5 天", Reward: 400, Target: 5, Action: "study_today"},
 		{ID: "live_win", Title: "赢得一场直播对局", Reward: 150, Target: 1, Action: "live"},
 		{ID: "follow_3", Title: "关注 3 位好友", Reward: 100, Target: 3, Action: "find_friends"},
-		// 下面三张任务卡没有画在分层稿上。标题沿用确认口径里的名称；奖励和目标取 Gizmo 参考截图，未经确认。
-		{ID: "share_deck", Title: "Share a deck", Reward: 50, Target: 3, Action: "share_deck"},
-		{ID: "quiz_10", Title: "Start a quiz", Reward: 50, Target: 10, Action: "start_quiz"},
-		{ID: "study_today", Title: "Study today", Reward: 800, Target: 10, Action: "study_today"},
+		// 下面三张任务卡没有画在分层稿上。标题、奖励和目标取 Gizmo 参考截图 daily-request-02、03、04。按钮文字不是标题。中文标题没有确认来源，不翻译。
+		{ID: "share_deck", Title: "Share decks with 3 people", Reward: 50, Target: 3, Action: "share_deck"},
+		{ID: "quiz_10", Title: "Answer 10 questions", Reward: 50, Target: 10, Action: "start_quiz"},
+		{ID: "study_today", Title: "Get a 10-day streak", Reward: 800, Target: 10, Action: "study_today"},
 	}
 }
 
@@ -147,11 +147,8 @@ func shopQuestProgress(wallet *economyWallet, def shopQuestDef, day string) int 
 	case "streak_5":
 		return displayStreakCount(wallet)
 	case "study_today":
-		// 今天是否已学习：今天的连胜日已经记下。
-		if rec, ok := wallet.DailyStreak[day]; ok && rec.Kind == streakKindStreak {
-			return def.Target
-		}
-		return 0
+		// 10 天连胜卡的进度是连胜天数，不是今天是否已学习。超过目标时由调用方截到目标。
+		return displayStreakCount(wallet)
 	case "live_win":
 		// 直播对局没有对局和胜负记录，保持未完成。
 		return 0
@@ -570,7 +567,7 @@ func (s *Service) RecordShopFollow(ctx context.Context, token string, raw []byte
 	return s.marshal(http.StatusOK, map[string]any{"follow_count": len(wallet.ShopFollows), "day": day})
 }
 
-// RecordShopShare counts one successful pack share toward Share a deck.
+// RecordShopShare counts one successful pack share toward the share-deck quest.
 func (s *Service) RecordShopShare(ctx context.Context, userID string) {
 	if s == nil || userID == "" {
 		return

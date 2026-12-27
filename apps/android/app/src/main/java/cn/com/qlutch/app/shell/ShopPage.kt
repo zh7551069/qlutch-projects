@@ -111,15 +111,37 @@ private fun ShopImage(name: String, modifier: Modifier) {
 internal object ShopSound {
     private var pool: SoundPool? = null
     private val ids = mutableMapOf<String, Int>()
+    private val loaded = mutableSetOf<Int>()
+    private val pending = mutableMapOf<Int, Int>()
+    private val lock = Any()
 
     fun play(context: android.content.Context, name: String) {
-        val created = pool ?: SoundPool.Builder().setMaxStreams(4).setAudioAttributes(
-            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
-        ).build().also { pool = it }
-        val id = ids[name] ?: runCatching {
-            context.assets.openFd("shop/audio/$name.wav").use { created.load(it, 1) }
-        }.getOrNull()?.also { ids[name] = it } ?: return
-        created.play(id, 1f, 1f, 1, 0, 1f)
+        synchronized(lock) {
+            val created = pool ?: SoundPool.Builder().setMaxStreams(4).setAudioAttributes(
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
+            ).build().also { createdPool ->
+                createdPool.setOnLoadCompleteListener { soundPool, sampleId, status ->
+                    synchronized(lock) {
+                        if (status == 0) {
+                            loaded.add(sampleId)
+                            val waiting = pending.remove(sampleId) ?: 0
+                            repeat(waiting) { soundPool.play(sampleId, 1f, 1f, 1, 0, 1f) }
+                        } else {
+                            pending.remove(sampleId)
+                        }
+                    }
+                }
+                pool = createdPool
+            }
+            val id = ids[name] ?: runCatching {
+                context.assets.openFd("shop/audio/$name.wav").use { created.load(it, 1) }
+            }.getOrNull()?.takeIf { it != 0 }?.also { ids[name] = it } ?: return
+            if (id in loaded) {
+                created.play(id, 1f, 1f, 1, 0, 1f)
+            } else {
+                pending[id] = (pending[id] ?: 0) + 1
+            }
+        }
     }
 }
 
@@ -156,6 +178,7 @@ internal fun ShopFlow(
     var flyCoins by remember { mutableIntStateOf(0) }
     var claimedFlash by remember { mutableStateOf(setOf<String>()) }
     var claimBusy by remember { mutableStateOf(false) }
+    var chestOpening by remember { mutableStateOf(false) }
     var away by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -225,11 +248,18 @@ internal fun ShopFlow(
                 onBack = onBack,
                 onSku = { sku -> if (snapshot != null) sheetSku = sku },
                 onChestOpen = {
-                    scope.launch {
-                        val res = withContext(Dispatchers.IO) { ShopRemote.openChest(accessToken, ShopRemote.freshKey()) }
-                        if (applyResult(res)) {
-                            prize = res.snapshot?.prize
-                            screen = ShopScreen.Chest
+                    if (!chestOpening) {
+                        chestOpening = true
+                        scope.launch {
+                            try {
+                                val res = withContext(Dispatchers.IO) { ShopRemote.openChest(accessToken, ShopRemote.freshKey()) }
+                                if (applyResult(res)) {
+                                    prize = res.snapshot?.prize
+                                    screen = ShopScreen.Chest
+                                }
+                            } finally {
+                                chestOpening = false
+                            }
                         }
                     }
                 },

@@ -45,6 +45,7 @@ struct ShopFlow: View {
     @State private var flyCoins = 0
     @State private var claimedFlash: Set<String> = []
     @State private var claimBusy = false
+    @State private var chestOpening = false
     @State private var flyProgress: CGFloat = 0
 
     var body: some View {
@@ -361,12 +362,15 @@ struct ShopFlow: View {
             Text("神秘宝箱").font(qlutchFont("NotoSansSC-ExtraBold", 18 * scale)).foregroundStyle(shopInk)
             if ShopRules.chestButtonOpens(snapshot.chestCount) {
                 Button {
+                    guard !chestOpening else { return }
+                    chestOpening = true
                     Task {
                         let res = await ShopRemote.openChest(bearer: accessToken, key: ShopRemote.freshKey())
                         if apply(res) {
                             prize = res.snapshot?.prize
                             screen = .chest
                         }
+                        chestOpening = false
                     }
                 } label: {
                     ZStack {
