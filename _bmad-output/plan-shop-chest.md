@@ -279,3 +279,15 @@ context:
   - 领取飞入使用服务端 `claimed_coins`，没有把 +50 当成领取数量。
 - 开放、不挡这次退回：关闭知识包分享后回到选择卡组；领取失败和商城加载失败没有已定文案；宝箱奖品在未定概率时按上架商品加金币等概率抽取；宝箱或深色模式金币不足按购买失败。
 - 编译与单元测试：全栈报告 Android 编译通过、iOS 编译通过、knowledge 测试通过；server 仍有 3 项原有练习流程失败，Android 单元测试仍有原有的 MeRootSearchTest 失败。本次评审没有重跑编译和测试，也没有做界面自测。
+
+## Re-review
+
+- 2026-12-27 22:56 Asia/Shanghai 之后 · 产品经理PRD 2 复评，针对代码提交 `6c103751ed1cb5897f1275acebd06b6cee009ac0`。父提交是上一轮评审 `2feb5c7cac7894b6c80cc62d345a623913972a4d`。不是全栈自己对照。
+- 结论：通过。上一轮退回的三项已改到。
+- 1. 三张任务标题已是「Share decks with 3 people」「Answer 10 questions」「Get a 10-day streak」。按钮仍是「分享卡组」「Start a quiz」「Study today」。`study_today` 的进度改为 `displayStreakCount`，也就是连胜天数；超过目标 10 时截到 10。新增测试 `TestExtraDailyQuestTitlesFollowReferenceCards` 和 `TestStudyTodayProgressUsesStreakDays` 已通过。
+- 2. Android 和 iOS 在开宝箱请求返回前忽略再次点击「打开」。请求结束后才允许再点。
+- 3. Android 开宝箱音效在 `SoundPool` 加载完成后再播放；加载完成前的播放会等到加载成功。音效文件没有改。三次点击仍复用 `chest_tap`。
+- 这次改动只有 `ShopPage.kt`、`ShopPage.swift`、`shop.go` 和新增的任务进度测试。没有鸿蒙文件。未合 main、未推送、未部署、未打包。
+- 仍开放、不挡通过：传说精华 ×75 没有进入方式；关闭知识包分享后回到选择卡组；领取失败和商城加载失败没有已定文案；宝箱奖品在未定概率时按上架商品加金币等概率抽取；宝箱或深色模式金币不足按购买失败；深色模式仍是临时整页反色。
+- 编译与单元测试：全栈报告 Android 编译通过，单元测试仍只有原来的 MeRootSearchTest 失败；iOS 模拟器编译成功；knowledge 测试通过；server 仍是原来的 3 项练习流程失败。本次复评只重跑了上述两条新增 knowledge 测试，没有重跑 Android、iOS 编译，也没有做界面自测。界面由辉手动测试。
+
