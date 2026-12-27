@@ -360,3 +360,6 @@ worktree /Users/zenghui/Documents/code/qlutch-worktrees/reading-loading-public-c
 
 ## Review
 
+- 结论：通过。计划提交 30e561468740ce336dee464ba52fe5d02518838d 只含本计划文件，父提交 1b96ccf1a30ef927b186043e3dbef706d10b62f3。代码提交 e540a007c4f27a85729c3144e80699bdec19afaf 在计划之后单独提交。修复提交 0269f9a0b4ec0e04b6ca68b0de37385132991719 把 iOS 聊天和首页接着学的课程加载页放回安全区：这两处传入 restoreLoadingSafeArea，课程加载按窗口安全区上下留白，安全区外底色为挖掘页 QlutchTone.page。知识包私教保持默认，公共组件内部未加安全区。只改 Android 和 iOS。
+- 必改：无。
+- 建议：界面效果以辉真机为准。
