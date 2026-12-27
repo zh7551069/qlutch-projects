@@ -10,6 +10,9 @@ struct CourseFlowView: View {
     let scale: CGFloat
     var onClose: () -> Void
     var fromChatEntry: Bool = true
+    /// 聊天和首页接着学把课程页铺进安全区外。只有这两处的课程加载页要把公共 loading 页放回安全区。
+    /// 知识包私教没有这层忽略，保持默认 false，避免重复留白。
+    var restoreLoadingSafeArea: Bool = false
     var onDeleted: () -> Void = {}
     var onFinishedGoHome: (() -> Void)? = nil
     @State private var streakReminderSnap: StreakSnapshot? = nil
@@ -29,7 +32,7 @@ struct CourseFlowView: View {
     @State private var explainScrollPosition = ScrollPosition()
     private var explainChipsShown: Bool { explainAtBottom }
 
-    init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "", fromChatEntry: Bool = true, onDeleted: @escaping () -> Void = {}, onFinishedGoHome: (() -> Void)? = nil) {
+    init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "", fromChatEntry: Bool = true, restoreLoadingSafeArea: Bool = false, onDeleted: @escaping () -> Void = {}, onFinishedGoHome: (() -> Void)? = nil) {
         self.courseTitle = courseTitle
         self.scale = scale
         self._state = state
@@ -38,6 +41,7 @@ struct CourseFlowView: View {
         self.packId = packId
         self.nodeId = nodeId
         self.fromChatEntry = fromChatEntry
+        self.restoreLoadingSafeArea = restoreLoadingSafeArea
         self.onDeleted = onDeleted
         self.onFinishedGoHome = onFinishedGoHome
     }
@@ -551,7 +555,7 @@ struct CourseFlowView: View {
     private var lesson: some View {
         ZStack {
             if state.screen == .courseLoading {
-                loadingScreen
+                courseLoadingPage
             } else if CourseLogic.isConversation(state.screen) {
                 conversation
             } else if state.screen == .stepExplain {
@@ -570,6 +574,27 @@ struct CourseFlowView: View {
                 courseRewardOverlay
             }
         }
+    }
+
+    @ViewBuilder private var courseLoadingPage: some View {
+        let page = PublicReadingLoadingPage(loadingText: "加载中", onBack: onClose)
+        if restoreLoadingSafeArea {
+            let insets = Self.keyWindowSafeAreaInsets()
+            ZStack {
+                QlutchTone.page.ignoresSafeArea()
+                page
+                    .padding(.top, insets.top)
+                    .padding(.bottom, insets.bottom)
+            }
+        } else {
+            page
+        }
+    }
+
+    private static func keyWindowSafeAreaInsets() -> UIEdgeInsets {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? scenes.first?.windows.first
+        return window?.safeAreaInsets ?? .zero
     }
 
     @ViewBuilder
@@ -830,38 +855,6 @@ struct CourseFlowView: View {
         }
         .padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
         .onAppear { askFocused = true }
-    }
-
-    /// 路径 14 课程加载页：新稿未画，沿用新稿已确定的界面。顶部主题色，左上关闭，顶边圆角白色内容区；加载内容保留「加载中」、松鼠、转圈、加载条。不放「步骤 N」、奖励胶囊和进度条。
-    private var loadingScreen: some View {
-        VStack(spacing: 0) {
-            HStack {
-                CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
-                Spacer()
-            }
-            .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
-            VStack(spacing: 0) {
-                Spacer().frame(height: 72 * scale)
-                Text("加载中").font(.system(size: 28 * scale, weight: .bold)).kerning(1 * scale).foregroundStyle(ink)
-                CourseReadingAnimation(scale: scale)
-                    .frame(width: 140 * scale, height: 140 * scale)
-                    .padding(.top, 28 * scale)
-                LoadingSpinner(color: theme, size: 36 * scale, lineWidth: 3 * scale).padding(.top, 28 * scale)
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 4 * scale).fill(Color(red: 228/255, green: 232/255, blue: 245/255))
-                    RoundedRectangle(cornerRadius: 3 * scale)
-                        .fill(LinearGradient(colors: [Color(red: 139/255, green: 92/255, blue: 246/255), theme], startPoint: .leading, endPoint: .trailing))
-                        .frame(width: 220 * 0.72 * scale)
-                }
-                .frame(width: 220 * scale, height: 8 * scale)
-                .padding(.top, 12 * scale)
-                Spacer()
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(contentBg.clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 22 * scale, bottomLeading: 0, bottomTrailing: 0, topTrailing: 22 * scale))))
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(themeColor.ignoresSafeArea())
     }
 
     private func openCourseShare() {
@@ -1302,55 +1295,6 @@ private struct BoldArcArrow: View {
     }
 }
 
-
-/// 课程加载页中间的透明看书动画。只在这一页裁掉透明外边，共享动画仍是 540×960。
-private struct CourseReadingAnimation: View {
-    let scale: CGFloat
-    @State private var image = UIImage()
-    @State private var source: CGImageSource?
-    @State private var count = 1
-    @State private var started = Date()
-    @State private var running = false
-
-    var body: some View {
-        let ratio = 122.032 / 486.0
-        let cropW = 500.0 * ratio * scale
-        let cropH = 494.0 * ratio * scale
-        let fullW = 540.0 * ratio * scale
-        let fullH = 960.0 * ratio * scale
-        ZStack {
-            ZStack(alignment: .topLeading) {
-                Image(uiImage: image)
-                    .resizable()
-                    .frame(width: fullW, height: fullH)
-                    .offset(x: -33.0 * ratio * scale, y: -262.0 * ratio * scale)
-            }
-            .frame(width: cropW, height: cropH, alignment: .topLeading)
-            .clipped()
-        }
-        .frame(width: 140 * scale, height: 140 * scale)
-        .onAppear {
-            guard let url = bundleURL("reading_2s", "webp"),
-                  let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return }
-            source = src
-            count = max(1, CGImageSourceGetCount(src))
-            started = Date()
-            running = true
-            tick()
-        }
-        .onDisappear { running = false }
-    }
-
-    private func tick() {
-        guard running, let source else { return }
-        let elapsed = Date().timeIntervalSince(started)
-        let index = Int(elapsed / 0.04) % count
-        if let cg = CGImageSourceCreateImageAtIndex(source, index, nil) {
-            image = UIImage(cgImage: cg)
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) { tick() }
-    }
-}
 
 private struct CourseAssetImage: View {
     let name: String

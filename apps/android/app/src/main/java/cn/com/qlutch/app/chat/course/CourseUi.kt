@@ -39,6 +39,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -571,7 +574,14 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
         }
     }
     if (state.screen == CourseLogic.Screen.CourseLoading) {
-        CourseLoadingScreen(scale, themeColor(state), onClose)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(QlutchTone.page)
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        ) {
+            PublicReadingLoadingPage(loadingText = "加载中", onBack = onClose)
+        }
         return
     }
     Box(Modifier.fillMaxSize()) {
@@ -841,79 +851,6 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
     }
 }
 
-
-@Composable
-private fun CourseReadingAnimation(modifier: Modifier) {
-    val context = LocalContext.current
-    AndroidView(
-        modifier = modifier,
-        factory = { viewContext ->
-            ImageView(viewContext).apply {
-                scaleType = ImageView.ScaleType.FIT_XY
-                val source = ImageDecoder.createSource(context.resources, R.raw.reading_2s)
-                val drawable = ImageDecoder.decodeDrawable(source)
-                if (drawable is AnimatedImageDrawable) {
-                    drawable.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
-                }
-                setImageDrawable(drawable)
-                (drawable as? Animatable)?.start()
-            }
-        },
-        onRelease = { view ->
-            (view.drawable as? Animatable)?.stop()
-        },
-    )
-}
-
-/** 路径 14 课程加载页：新稿未画，沿用新稿已确定的界面。顶部主题色，左上关闭，顶边圆角白色内容区；加载内容保留「加载中」、松鼠、转圈、加载条。不放「步骤 N」、奖励胶囊和进度条。 */
-@Composable
-private fun CourseLoadingScreen(scale: Float, accent: Color, onClose: () -> Unit) {
-    val d = { px: Float -> designDp(px, scale) }
-    Column(Modifier.fillMaxSize().background(accent).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = d(12f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
-            CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize()) }
-        }
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = d(22f), topEnd = d(22f)))
-                .background(ContentBg)
-                .navigationBarsPadding(),
-        ) {
-            Spacer(Modifier.height(d(72f)))
-            Text("加载中", Modifier.fillMaxWidth(), color = Ink, fontSize = (28f * scale).sp, fontWeight = FontWeight.Bold, letterSpacing = (1f * scale).sp, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(d(28f)))
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                // 原 140 框只保留位置。显示时裁到 x 33..532、y 262..755，可见高度对齐奔跑静图 122.032。
-                val readingRatio = 122.032f / 486f
-                Box(Modifier.size(d(140f)), contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier
-                            .size(d(500f * readingRatio), d(494f * readingRatio))
-                            .clipToBounds(),
-                    ) {
-                        CourseReadingAnimation(
-                            Modifier
-                                .requiredSize(d(540f * readingRatio), d(960f * readingRatio))
-                                .offset(x = d(-33f * readingRatio), y = d(-262f * readingRatio)),
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(d(28f)))
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                LoadingSpinner(color = Theme, size = d(36f), strokeWidth = d(3f))
-            }
-            Spacer(Modifier.height(d(12f)))
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Box(Modifier.width(d(220f)).height(d(8f)).clip(RoundedCornerShape(d(4f))).background(Color(0xFFE4E8F5))) {
-                    Box(Modifier.fillMaxWidth(0.72f).fillMaxHeight().clip(RoundedCornerShape(d(3f))).background(Brush.horizontalGradient(listOf(Color(0xFF8B5CF6), Color(0xFF6C5CE7)))))
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun CourseTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit, onStepClick: () -> Unit = {}, onShare: () -> Unit = {}, scrolledUnder: Boolean = false) {
