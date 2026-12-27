@@ -143,6 +143,16 @@ func (s *Service) CreatePack(ctx context.Context, accessToken string, raw []byte
 	s.mu.Lock()
 	item := pack{ID: newID("pack_"), UserID: account.UserID, Title: strings.TrimSpace(body.Title)}
 	insertErr := s.store.InsertPack(ctx, item)
+	if insertErr == nil && strings.TrimSpace(body.ParentPackID) != "" {
+		if lib, ok := s.store.(libraryStore); ok {
+			parent, parentErr := s.store.FindPack(ctx, strings.TrimSpace(body.ParentPackID))
+			if parentErr != nil || parent == nil || parent.UserID != account.UserID {
+				insertErr = errNotFound
+			} else if err := lib.SetPackParent(ctx, item.ID, parent.ID); err != nil {
+				insertErr = err
+			}
+		}
+	}
 	hook := s.onPackCreated
 	s.mu.Unlock()
 	if insertErr != nil {
@@ -302,6 +312,12 @@ func (s *Service) Import(ctx context.Context, accessToken, idemKey string, raw [
 		}
 		return Result{Err: codeErr("INTERNAL")}
 	}
+	if lib, ok := s.store.(libraryStore); ok && (body.TargetCards != nil || body.AIInstruction != "" || body.KeepOriginal) {
+		if err := lib.SaveImportSettings(ctx, item.ID, body.TargetCards, body.AIInstruction, body.KeepOriginal); err != nil {
+			_ = s.store.DeleteJob(ctx, item.ID)
+			return s.remember(ctx, account.UserID, opImport, idemKey, hash, Result{Err: codeErr("INTERNAL")}, "")
+		}
+	}
 	payload, err := json.Marshal(queuedJob{JobID: item.ID})
 	if err != nil {
 		_ = s.store.DeleteJob(ctx, item.ID)
@@ -459,7 +475,7 @@ func (s *Service) jobResult(ctx context.Context, accessToken string, item *job, 
 	if authErr != nil {
 		return Result{Err: fromIdentity(authErr)}
 	}
-	return s.marshal(status, jobView{
+	view := jobView{
 		JobID:       item.ID,
 		PackID:      item.PackID,
 		MaterialID:  item.MaterialID,
@@ -472,7 +488,17 @@ func (s *Service) jobResult(ctx context.Context, accessToken string, item *job, 
 		FailureText: textPtr(item.Status, item.FailureMessage),
 		Account:     accountOf(fresh),
 		NextStep:    fresh.NextStep,
-	})
+	}
+	if _, ok := s.store.(libraryStore); ok {
+		view.ThinkingSteps = s.thinkingStepsForJob(ctx, item)
+		if item.Status == statusMapReady && strings.Contains(item.ProgressMessage, "complete=1") {
+			n, err := s.store.CountPrefetch(ctx, item.ID)
+			if err == nil {
+				view.CardCount = &n
+			}
+		}
+	}
+	return s.marshal(status, view)
 }
 
 func (s *Service) skipResult(ctx context.Context, accessToken string) Result {
@@ -589,7 +615,6 @@ func (s *Service) GetPromptTemplate(ctx context.Context, id string) (promptTempl
 	}
 	return s.store.GetPromptTemplate(ctx, id)
 }
-
 
 func (s *Service) GetPracticeRewardSetting(ctx context.Context, key string) ([]byte, bool, error) {
 	if s == nil || s.store == nil {

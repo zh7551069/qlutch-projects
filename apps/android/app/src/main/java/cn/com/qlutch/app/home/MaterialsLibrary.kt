@@ -1,0 +1,1206 @@
+package cn.com.qlutch.app.home
+
+import androidx.compose.foundation.verticalScroll
+
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.font.FontWeight
+import cn.com.qlutch.app.ui.PackActionMenu
+import cn.com.qlutch.app.ui.PackMenuAction
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import cn.com.qlutch.app.ApiConfig
+import cn.com.qlutch.app.chat.AiChatActivity
+import cn.com.qlutch.app.shell.ShareFlowCenter
+import cn.com.qlutch.app.shell.SharePackRequest
+import cn.com.qlutch.app.ui.PublicConfirmDialog
+import cn.com.qlutch.app.ui.TopToastCenter
+import cn.com.qlutch.app.ui.TopToastKind
+import dev.qlutch.contract.KnowledgeMaterialItem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URI
+
+internal data class LibraryCard(val id: String, val title: String, val starred: Boolean)
+internal data class LibraryDeck(val id: String, val title: String, val parent: String)
+internal data class LibraryLesson(val id: String, val title: String, val nodeId: String)
+internal data class LibraryCardDetail(val id: String, val type: String, val stem: String, val options: List<Pair<String, String>>, val correct: List<String>)
+
+internal object MaterialsLibraryRemote {
+    fun request(method: String, path: String, token: String, body: String? = null): Pair<Int, String> {
+        val connection = URI(ApiConfig.BASE_URL.trimEnd('/') + path).toURL().openConnection() as HttpURLConnection
+        return try {
+            connection.requestMethod = method
+            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("Authorization", "Bearer $token")
+            connection.connectTimeout = 12000
+            connection.readTimeout = 20000
+            if (body != null) {
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            }
+            val code = connection.responseCode
+            val stream = if (code >= 400) connection.errorStream else connection.inputStream
+            code to (stream?.bufferedReader()?.use { it.readText() }.orEmpty())
+        } catch (_: Exception) {
+            0 to ""
+        } finally {
+            connection.disconnect()
+        }
+    }
+    fun ok(code: Int) = code in 200..299
+}
+
+@Composable
+internal fun MaterialsLibraryPane(
+    scale: Float,
+    accessToken: String,
+    packId: String,
+    packTitle: String,
+    notes: List<KnowledgeMaterialItem>,
+    imports: List<KnowledgeMaterialItem>,
+    cards: List<Pair<String, String>>,
+    onOpenPack: (String) -> Unit = {},
+    onOpenCourse: (String) -> Unit = {},
+    onStudy: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var starred by remember { mutableStateOf<List<LibraryCard>>(emptyList()) }
+    var subdecks by remember { mutableStateOf<List<LibraryDeck>>(emptyList()) }
+    var lessons by remember { mutableStateOf<List<LibraryLesson>>(emptyList()) }
+    var loadFailed by remember { mutableStateOf(false) }
+    var menuCard by remember { mutableStateOf<LibraryCard?>(null) }
+    var menuDeck by remember { mutableStateOf<LibraryDeck?>(null) }
+    var deckEdit by remember { mutableStateOf<LibraryDeck?>(null) }
+    var deckEditName by remember { mutableStateOf("") }
+    var deckMove by remember { mutableStateOf<LibraryDeck?>(null) }
+    var screen by remember { mutableStateOf("home") }
+    var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var edit by remember { mutableStateOf<LibraryCardDetail?>(null) }
+    var editStem by remember { mutableStateOf("") }
+    var editOptions by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var editCorrect by remember { mutableStateOf<List<String>>(emptyList()) }
+    var editMode by remember { mutableStateOf("text") }
+    var note by remember { mutableStateOf<KnowledgeMaterialItem?>(null) }
+    var noteText by remember { mutableStateOf("") }
+    var confirmDeleteNote by remember { mutableStateOf(false) }
+    var noteMenu by remember { mutableStateOf(false) }
+    var confirmExitEdit by remember { mutableStateOf(false) }
+    var decks by remember { mutableStateOf<List<LibraryDeck>>(emptyList()) }
+    var query by remember { mutableStateOf("") }
+    var magic by remember { mutableStateOf(false) }
+    var importStart by remember { mutableStateOf("import") }
+    var importOpen by remember { mutableStateOf(false) }
+    var subdeckReturn by remember { mutableStateOf(false) }
+    var paste by remember { mutableStateOf(false) }
+    var pasteText by remember { mutableStateOf("") }
+    var subdeckName by remember { mutableStateOf("") }
+    var subdeckColour by remember { mutableStateOf(0) }
+    var extraNames by remember { mutableStateOf<List<String>>(emptyList()) }
+    var parentId by remember { mutableStateOf(packId) }
+    var parentTitle by remember { mutableStateOf(packTitle) }
+    var deckPickFailed by remember { mutableStateOf(false) }
+    var micAsk by remember { mutableStateOf(false) }
+    var micDenied by remember { mutableStateOf(false) }
+    var recordState by remember { mutableStateOf("idle") }
+    var recordSeconds by remember { mutableStateOf(0) }
+    LaunchedEffect(recordState) {
+        while (recordState == "recording") {
+            kotlinx.coroutines.delay(1000)
+            if (recordState == "recording") recordSeconds += 1
+        }
+    }
+    val micPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+        context.getSharedPreferences("qlutch_note_mic", 0).edit().putBoolean("asked", true).apply()
+        if (granted && NoteRecorder.start(context)) { recordSeconds = 0; recordState = "recording" }
+    }
+
+    var liveCards by remember(packId) { mutableStateOf(cards) }
+    var liveNotes by remember(packId) { mutableStateOf(notes) }
+    var liveImports by remember(packId) { mutableStateOf(imports) }
+    fun reload() {
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                listOf(
+                    MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/starred-cards", accessToken),
+                    MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/subdecks", accessToken),
+                    MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/step-courses", accessToken),
+                    MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/practice-cards", accessToken),
+                    MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/materials", accessToken),
+                )
+            }
+            if (result.any { !MaterialsLibraryRemote.ok(it.first) }) {
+                loadFailed = true
+                return@launch
+            }
+            loadFailed = false
+            starred = parseCards(result[0].second)
+            subdecks = parseDecks(result[1].second)
+            lessons = parseLessons(result[2].second)
+            liveCards = parsePracticeCards(result[3].second)
+            val materials = parseMaterials(result[4].second)
+            liveNotes = materials.filter { it.source == "paste_note" }
+            liveImports = materials.filter { it.source != "paste_note" }
+        }
+    }
+    LaunchedEffect(packId) { reload() }
+    androidx.lifecycle.compose.LifecycleResumeEffect(packId) {
+        reload()
+        onPauseOrDispose { }
+    }
+
+    val cardItems = liveCards.reversed().map { LibraryCard(it.first, it.second.ifBlank { "未命名" }, starred.any { s -> s.id == it.first }) }
+    val empty = cardItems.isEmpty() && liveNotes.isEmpty() && liveImports.isEmpty() && lessons.isEmpty() && subdecks.isEmpty() && starred.isEmpty()
+
+
+    var answers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var noteBodies by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var deckQuery by remember { mutableStateOf("") }
+    var pageScreen by remember { mutableStateOf("home") }
+    LaunchedEffect(screen) { if (screen == "home" || screen == "cards" || screen == "note") pageScreen = screen }
+    LaunchedEffect(cardItems.map { it.id }, starred.map { it.id }) {
+        val ids = (cardItems.map { it.id } + starred.map { it.id }).distinct()
+        if (ids.isEmpty()) return@LaunchedEffect
+        val loaded = withContext(Dispatchers.IO) {
+            ids.mapNotNull { id ->
+                val res = MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/practice-cards/$id", accessToken)
+                if (!MaterialsLibraryRemote.ok(res.first)) null else {
+                    val detail = parseDetail(res.second)
+                    val answer = detail.options.filter { it.first in detail.correct }.joinToString(" / ") { it.second }
+                    id to answer
+                }
+            }.toMap()
+        }
+        answers = loaded
+    }
+    LaunchedEffect(liveNotes.map { it.material_id }) {
+        if (liveNotes.isEmpty()) return@LaunchedEffect
+        val loaded = withContext(Dispatchers.IO) {
+            liveNotes.mapNotNull { item ->
+                val res = MaterialsLibraryRemote.request("GET", "/v1/knowledge/materials/" + item.material_id + "/text", accessToken)
+                if (!MaterialsLibraryRemote.ok(res.first)) null else item.material_id to JSONObject(res.second).optString("text")
+            }.toMap()
+        }
+        noteBodies = loaded
+    }
+
+    Column(
+        Modifier.fillMaxWidth().padding(start = bridgeDp(16f, scale), end = bridgeDp(16f, scale), top = bridgeDp(16f, scale), bottom = bridgeDp(128f, scale)),
+        verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
+    ) {
+        if (loadFailed) Text("加载失败", color = Color(0xFF0F172A), fontSize = bridgeSp(14f, scale))
+        if (screen == "delete" || screen == "move") {
+            cardItems.forEach { card ->
+                val on = card.id in selected
+                BridgeCardFace(card.title, answers[card.id], scale, selected = on, onToggle = {
+                    selected = if (on) selected - card.id else selected + card.id
+                })
+            }
+        } else when (pageScreen) {
+            "cards" -> {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    BridgeCircleButton(scale, "back", 46f) { screen = "home" }
+                    Spacer(Modifier.width(bridgeDp(8f, scale)))
+                    Text("Cards", color = Color(0xFF081024), fontSize = bridgeSp(25f, scale), fontWeight = FontWeight.Bold)
+                }
+                Row(
+                    Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).bridgeCard(scale, 25f).padding(horizontal = bridgeDp(16f, scale)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BridgeImage("search", Modifier.size(bridgeDp(22f, scale)))
+                    Spacer(Modifier.width(bridgeDp(10f, scale)))
+                    BasicTextField(
+                        query,
+                        { query = it },
+                        modifier = Modifier.weight(1f),
+                        textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF101628), fontSize = bridgeSp(16f, scale)),
+                        decorationBox = { inner ->
+                            if (query.isBlank()) Text("Search cards...", color = Color(0xFF69778B), fontSize = bridgeSp(16f, scale))
+                            inner()
+                        },
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Cards (" + cardItems.size + ")", color = Color(0xFF101628), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                    BridgeImage("sort", Modifier.size(bridgeDp(18f, scale)))
+                }
+                cardItems.filter { query.isBlank() || it.title.contains(query) }.forEach { card ->
+                    BridgeCardFace(card.title, answers[card.id], scale, onMore = { menuCard = card })
+                }
+            }
+            "note" -> {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    BridgeCircleButton(scale, "back", 42f) { screen = "home"; note = null }
+                    Row(horizontalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale))) {
+                        BridgeCircleButton(scale, "share-arrow", 42f) { ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId)) }
+                        BridgeCircleButton(scale, "more", 42f) { noteMenu = true }
+                    }
+                }
+                Text(note?.filename?.takeIf { it.isNotBlank() } ?: packTitle, color = Color(0xFF040A1B), fontSize = bridgeSp(25f, scale), fontWeight = FontWeight.Bold)
+                Text(noteText, color = Color(0xFF060A16), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Medium)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale))) {
+                    if (recordState == "idle") {
+                        Box(
+                            Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(Color.White).clickable {
+                                val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                                if (granted) {
+                                    if (NoteRecorder.start(context)) { recordSeconds = 0; recordState = "recording" }
+                                } else {
+                                    val asked = context.getSharedPreferences("qlutch_note_mic", 0).getBoolean("asked", false)
+                                    micDenied = asked
+                                    micAsk = true
+                                }
+                            },
+                            contentAlignment = Alignment.Center,
+                        ) { BridgeImage("mic", Modifier.size(bridgeDp(24f, scale))) }
+                    }
+                    Row(
+                        Modifier.weight(1f).height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(Color(0xFF0F172A)).clickable { onOpenCourse("") },
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BridgeImage("study-gamepad", Modifier.size(bridgeDp(28f, scale)))
+                        Spacer(Modifier.width(bridgeDp(8f, scale)))
+                        Text("Study", color = Color.White, fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
+                    }
+                    Box(
+                        Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(Color.White).clickable {
+                            val id = note?.material_id ?: return@clickable
+                            scope.launch {
+                                val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/materials/$id/polish", accessToken, "{}") }
+                                if (MaterialsLibraryRemote.ok(res.first)) noteText = JSONObject(res.second).optString("text", noteText)
+                                else TopToastCenter.show("AI润色失败，请重试", TopToastKind.Error)
+                            }
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) { BridgeImage("sparkle", Modifier.size(bridgeDp(26f, scale))) }
+                }
+                if (recordState != "idle") {
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(16f, scale))).background(Color.White).padding(bridgeDp(6f, scale)),
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().height(bridgeDp(108f, scale)).clip(RoundedCornerShape(bridgeDp(28f, scale))).background(Color(0xFF0F172A)).padding(bridgeDp(10f, scale)),
+                            verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                if (recordState == "paused") {
+                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color.White).clickable {
+                                        NoteRecorder.resume()
+                                        recordState = "recording"
+                                    }, contentAlignment = Alignment.Center) { BridgeImage("mic", Modifier.size(bridgeDp(20f, scale))) }
+                                    Spacer(Modifier.width(bridgeDp(10f, scale)))
+                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color.White).clickable {
+                                        NoteRecorder.discard()
+                                        recordSeconds = 0
+                                        recordState = "idle"
+                                    }, contentAlignment = Alignment.Center) { BridgeImage("trash", Modifier.size(bridgeDp(20f, scale))) }
+                                } else {
+                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color.White).clickable {
+                                        NoteRecorder.pause()
+                                        recordState = "paused"
+                                    }, contentAlignment = Alignment.Center) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(bridgeDp(4f, scale))) {
+                                            Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(14f, scale)).background(Color(0xFF0F172A)))
+                                            Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(14f, scale)).background(Color(0xFF0F172A)))
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.weight(1f))
+                                Row(horizontalArrangement = Arrangement.spacedBy(bridgeDp(3f, scale)), verticalAlignment = Alignment.CenterVertically) {
+                                    listOf(8, 14, 6, 18, 10, 16, 7, 12, 5, 15, 9, 13).forEach { h ->
+                                        Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(h.toFloat(), scale)).clip(RoundedCornerShape(bridgeDp(1.5f, scale))).background(Color(0xFFCBD5E1)))
+                                    }
+                                }
+                                Spacer(Modifier.width(bridgeDp(8f, scale)))
+                                Text(String.format("%02d:%02d", recordSeconds / 60, recordSeconds % 60), color = Color.White, fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
+                            }
+                            Box(
+                                Modifier.fillMaxWidth().height(bridgeDp(46f, scale)).clip(RoundedCornerShape(bridgeDp(23f, scale))).background(if (recordState == "paused") Color.White else Color(0xFFE5E7EB)).clickable(enabled = recordState == "paused") {
+                                    val noteId = note?.material_id ?: return@clickable
+                                    NoteRecorder.stop()
+                                    val file = NoteRecorder.file ?: return@clickable
+                                    scope.launch {
+                                        val summary = withContext(Dispatchers.IO) {
+                                            val recId = uploadRecording(accessToken, packId, file) ?: return@withContext null
+                                            val body = JSONObject().put("recording_material_id", recId).toString()
+                                            val res = MaterialsLibraryRemote.request("POST", "/v1/knowledge/materials/" + noteId + "/recording-summaries", accessToken, body)
+                                            if (MaterialsLibraryRemote.ok(res.first)) JSONObject(res.second).optString("text") else null
+                                        }
+                                        if (summary.isNullOrBlank()) TopToastCenter.show("生成笔记失败，请重试", TopToastKind.Error)
+                                        else {
+                                            noteText = summary
+                                            recordState = "idle"
+                                            NoteRecorder.discard()
+                                        }
+                                    }
+                                },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("Generate notes", color = if (recordState == "paused") Color(0xFF0F172A) else Color(0xFFB0B4BA), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            }
+            else -> {
+                if (loadFailed && empty) {
+                    Text("加载失败")
+                } else if (!empty) {
+                    BridgeShareCard(scale) { ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId)) }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
+                        BridgeShortcut("Add import", "ill-import", scale, 161f, 126f) { importStart = "import"; importOpen = true }
+                        BridgeShortcut("Add notes", "ill-notes", scale, 161f, 126f) { importStart = "notes"; importOpen = true }
+                        BridgeShortcut("Add a lesson", "ill-lesson", scale, 161f, 126f) {
+                            context.startActivity(AiChatActivity.intent(context).putExtra(AiChatActivity.EXTRA_PACK_ID, packId).putExtra(AiChatActivity.EXTRA_SELECT_STEP, true).putExtra(AiChatActivity.EXTRA_SHOW_REGEN, lessons.isNotEmpty()).putExtra(AiChatActivity.EXTRA_COURSE_ID, lessons.firstOrNull()?.id.orEmpty()))
+                        }
+                        BridgeShortcut("Add a subdeck", null, scale, 161f, 126f) { screen = "subdeck" }
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(bridgeDp(17f, scale))) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale))) {
+                            BridgeShortcut("Add import", "ill-import-empty", scale, 173f, 138f) { importStart = "import"; importOpen = true }
+                            BridgeShortcut("Add PDF", "ill-pdf", scale, 173f, 138f) { importStart = "pdf"; importOpen = true }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale))) {
+                            BridgeShortcut("Add notes", "ill-notes-empty", scale, 173f, 138f) { importStart = "notes"; importOpen = true }
+                            BridgeShortcut("Add a lesson", "ill-lesson", scale, 173f, 138f) {
+                                context.startActivity(AiChatActivity.intent(context).putExtra(AiChatActivity.EXTRA_PACK_ID, packId).putExtra(AiChatActivity.EXTRA_SELECT_STEP, true).putExtra(AiChatActivity.EXTRA_SHOW_REGEN, false))
+                            }
+                        }
+                    }
+                }
+                if (!empty) {
+                    if (subdecks.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            BridgeSectionTitle("Subdecks (" + subdecks.size + ")", scale)
+                            Box(Modifier.size(bridgeDp(18f, scale)).clickable { screen = "subdeck" }, contentAlignment = Alignment.Center) {
+                                BridgeImage("plus", Modifier.size(bridgeDp(18f, scale)))
+                            }
+                        }
+                        subdecks.forEach { deck ->
+                            Row(
+                                Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).bridgeCard(scale, 22f).padding(horizontal = bridgeDp(14f, scale)),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                BridgeImage("subdeck-cap", Modifier.width(bridgeDp(20f, scale)).height(bridgeDp(28f, scale)))
+                                Spacer(Modifier.width(bridgeDp(12f, scale)))
+                                Text(deck.title, modifier = Modifier.weight(1f).clickable { onOpenPack(deck.id) }, color = BridgeInk, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                                Box(Modifier.size(bridgeDp(24f, scale)).clickable { menuDeck = deck }, contentAlignment = Alignment.Center) {
+                                    BridgeImage("more", Modifier.size(bridgeDp(18f, scale)))
+                                }
+                            }
+                        }
+                    }
+                    if (starred.isNotEmpty()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            BridgeImage("star", Modifier.size(bridgeDp(22f, scale)))
+                            Spacer(Modifier.width(bridgeDp(6f, scale)))
+                            BridgeSectionTitle("Starred cards (" + starred.size + ")", scale)
+                        }
+                        starred.forEach { card -> BridgeCardFace(card.title, answers[card.id], scale, onMore = { menuCard = card }) }
+                        Row(
+                            Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).bridgeCard(scale, 25f).clickable { onStudy() },
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            BridgeImage("gamepad", Modifier.size(bridgeDp(26f, scale)))
+                            Spacer(Modifier.width(bridgeDp(8f, scale)))
+                            Text("Study starred cards", color = BridgeInk, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    if (cardItems.isNotEmpty()) {
+                        BridgeSectionTitle("Cards (" + cardItems.size + ")", scale)
+                        cardItems.take(3).forEach { card -> BridgeCardFace(card.title, answers[card.id], scale, onMore = { menuCard = card }) }
+                        if (cardItems.size > 3) {
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Row(
+                                    Modifier.height(bridgeDp(40f, scale)).bridgeCard(scale, 20f).clickable { screen = "cards" }.padding(horizontal = bridgeDp(22f, scale)),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text("View all", color = BridgeInk, fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                    if (liveNotes.isNotEmpty()) {
+                        BridgeSectionTitle("Notes (" + liveNotes.size + ")", scale)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
+                            liveNotes.forEach { item ->
+                                Column(
+                                    Modifier.width(bridgeDp(234f, scale)).height(bridgeDp(168f, scale)).bridgeCard(scale, 22f).clickable {
+                                        note = item
+                                        screen = "note"
+                                        scope.launch {
+                                            val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/materials/" + item.material_id + "/text", accessToken) }
+                                            if (MaterialsLibraryRemote.ok(res.first)) noteText = JSONObject(res.second).optString("text")
+                                            else { noteText = ""; TopToastCenter.show("加载失败", TopToastKind.Error) }
+                                        }
+                                    }.padding(bridgeDp(13f, scale)),
+                                ) {
+                                    Text(item.filename?.takeIf { it.isNotBlank() } ?: "未命名", color = BridgeInk, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                    Spacer(Modifier.height(bridgeDp(8f, scale)))
+                                    Text(noteBodies[item.material_id].orEmpty(), color = Color(0xFF4F6077), fontSize = bridgeSp(12f, scale), maxLines = 4, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                    if (liveImports.isNotEmpty()) {
+                        BridgeSectionTitle("Imports (" + liveImports.size + ")", scale)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(9f, scale))) {
+                            liveImports.forEach { item ->
+                                Column(
+                                    Modifier.width(bridgeDp(233f, scale)).height(bridgeDp(175f, scale)).bridgeCard(scale, 22f).clickable { importStart = "import"; importOpen = true }.padding(bridgeDp(12f, scale)),
+                                ) {
+                                    ImportThumb(item, accessToken, scale)
+                                    Spacer(Modifier.height(bridgeDp(10f, scale)))
+                                    Text(item.filename?.takeIf { it.isNotBlank() } ?: item.content_type, color = Color(0xFF1F242E), fontSize = bridgeSp(16f, scale), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                    if (lessons.isNotEmpty()) {
+                        BridgeSectionTitle("Lessons (" + lessons.size + ")", scale)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(9f, scale))) {
+                            lessons.forEach { lesson ->
+                                Column(
+                                    Modifier.width(bridgeDp(233f, scale)).height(bridgeDp(206f, scale)).bridgeCard(scale, 22f).clickable { onOpenCourse(lesson.nodeId) }.padding(bridgeDp(12f, scale)),
+                                ) {
+                                    BridgeImage("lesson-cover", Modifier.fillMaxWidth().height(bridgeDp(118f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))))
+                                    Spacer(Modifier.height(bridgeDp(10f, scale)))
+                                    Text(lesson.title.ifBlank { "未命名" }, color = BridgeInk, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (noteMenu) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+            BridgeMenu(scale, listOf("删除" to "trash")) {
+                noteMenu = false
+                confirmDeleteNote = true
+            }
+        }
+    }
+    menuCard?.let { card ->
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+            BridgeMenu(
+                scale,
+                listOf(
+                    (if (card.starred) "取消收藏" else "收藏") to "star",
+                    "编辑" to "pencil",
+                    "分享" to "share-arrow",
+                    "移动" to null,
+                    "删除" to "trash",
+                ),
+            ) { index ->
+                when (index) {
+                    0 -> scope.launch {
+                        val method = if (card.starred) "DELETE" else "PUT"
+                        val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request(method, "/v1/knowledge/packs/$packId/practice-cards/" + card.id + "/star", accessToken) }
+                        menuCard = null
+                        if (MaterialsLibraryRemote.ok(res.first)) reload()
+                    }
+                    1 -> {
+                        menuCard = null
+                        scope.launch {
+                            val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/practice-cards/" + card.id, accessToken) }
+                            if (!MaterialsLibraryRemote.ok(res.first)) return@launch
+                            val detail = parseDetail(res.second)
+                            edit = detail
+                            editStem = detail.stem
+                            editOptions = detail.options
+                            editCorrect = detail.correct
+                            editMode = "text"
+                            screen = "edit"
+                        }
+                    }
+                    2 -> { menuCard = null; ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId)) }
+                    3 -> {
+                        selected = setOf(card.id)
+                        menuCard = null
+                        screen = "move"
+                        scope.launch {
+                            val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/deck-targets", accessToken) }
+                            decks = if (MaterialsLibraryRemote.ok(res.first)) parseDecks(res.second) else emptyList()
+                        }
+                    }
+                    4 -> { selected = setOf(card.id); menuCard = null; screen = "delete" }
+                }
+            }
+        }
+    }
+
+    menuDeck?.let { deck ->
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+            PackActionMenu(scale = scale) { action ->
+                when (action) {
+                    PackMenuAction.Edit -> { deckEdit = deck; deckEditName = deck.title; menuDeck = null }
+                    PackMenuAction.Share -> { menuDeck = null; ShareFlowCenter.openPackShare(SharePackRequest(deck.title, "", deck.id)) }
+                    PackMenuAction.Move -> { deckMove = deck; menuDeck = null }
+                    PackMenuAction.Duplicate -> {
+                        menuDeck = null
+                        scope.launch {
+                            val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/" + deck.id + "/copies", accessToken, "{}") }
+                            if (MaterialsLibraryRemote.ok(res.first)) reload() else TopToastCenter.show("复制失败", TopToastKind.Error)
+                        }
+                    }
+                    PackMenuAction.Archive -> {
+                        menuDeck = null
+                        scope.launch {
+                            val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/" + deck.id + "/archive", accessToken, "{}") }
+                            if (MaterialsLibraryRemote.ok(res.first)) reload() else TopToastCenter.show("归档失败", TopToastKind.Error)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val sheetShown = screen == "edit" || screen == "move" || screen == "move-target" || screen == "delete" || screen == "pick-parent" || screen == "subdeck" || importOpen || deckEdit != null || deckMove != null
+    if (sheetShown) {
+        Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            val sheetTop = when {
+                screen == "edit" -> 134f
+                screen == "delete" || screen == "move" -> 0f
+                importOpen -> 0f
+                else -> 40f
+            }
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.BottomCenter) {
+                Column(
+                    Modifier.fillMaxSize().padding(top = bridgeDp(sheetTop, scale)).then(if (screen == "delete" || screen == "move" || importOpen) Modifier else Modifier.clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White)).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
+                ) {
+            if (screen == "edit") {
+                val current = edit
+                val dirty = current != null && (editStem != current.stem || editOptions != current.options || editCorrect != current.correct) && editStem.isNotBlank() && editOptions.all { it.second.isNotBlank() }
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+                    verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        BridgeCircleButton(scale, "back", 46f) {
+                            val changed = current != null && (editStem != current.stem || editOptions != current.options || editCorrect != current.correct)
+                            if (changed) confirmExitEdit = true else screen = "home"
+                        }
+                        Text("Edit card", modifier = Modifier.weight(1f), color = Color.Black, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Box(
+                            Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color.White).clickable(enabled = dirty) {
+                                val saved = edit ?: return@clickable
+                                scope.launch {
+                                    val payload = JSONObject().put("card_type", saved.type).put("stem", editStem)
+                                        .put("options", JSONArray().also { arr -> editOptions.forEach { arr.put(JSONObject().put("option_id", it.first).put("text", it.second)) } })
+                                        .put("correct_option_ids", JSONArray(editCorrect))
+                                    val res = withContext(Dispatchers.IO) {
+                                        MaterialsLibraryRemote.request("PUT", "/v1/knowledge/packs/$packId/practice-cards/" + saved.id, accessToken, payload.toString())
+                                    }
+                                    if (MaterialsLibraryRemote.ok(res.first)) { screen = "home"; reload() }
+                                }
+                            },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            BridgeImage("check", Modifier.size(bridgeDp(18f, scale)).alpha(if (dirty) 1f else 0.35f))
+                        }
+                    }
+                    if (current?.type == "single_choice") {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = bridgeDp(20f, scale)).height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(Color(0xFFF1F4F9)).padding(bridgeDp(5f, scale)),
+                        ) {
+                            listOf("text" to "Card text", "choice" to "Multiple choice").forEach { (mode, label) ->
+                                val on = editMode == mode
+                                Box(
+                                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(bridgeDp(20f, scale))).background(if (on) Color.White else Color.Transparent).clickable { editMode = mode },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(label, color = if (on) Color(0xFF161E2E) else Color(0xFF738094), fontSize = bridgeSp(14f, scale), fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+                                }
+                            }
+                        }
+                    }
+                    Text("Front", color = Color(0xFF0F2034), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold)
+                    BasicTextField(editStem, { editStem = it }, textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF080C16), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Medium), modifier = Modifier.fillMaxWidth().padding(vertical = bridgeDp(8f, scale)))
+                    Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFE8EBEF)))
+                    Text("Back", color = Color(0xFF0F2034), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold)
+                    if (current?.type == "single_choice" && editMode == "text") {
+                        val correctId = editCorrect.firstOrNull()
+                        val back = editOptions.firstOrNull { it.first == correctId }?.second ?: ""
+                        BasicTextField(back, { value ->
+                            editOptions = editOptions.map { if (it.first == correctId) it.first to value else it }
+                        }, textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF080C16), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Medium), modifier = Modifier.fillMaxWidth().padding(vertical = bridgeDp(8f, scale)))
+                    } else if (current?.type == "true_false") {
+                        Row(
+                            Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(12f, scale))).border(bridgeDp(1f, scale), Color(0xFFE0E5F0), RoundedCornerShape(bridgeDp(12f, scale))).padding(bridgeDp(2f, scale)),
+                        ) {
+                            editOptions.forEach { option ->
+                                val on = option.first in editCorrect
+                                Box(
+                                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(bridgeDp(10f, scale))).background(if (on) Color(0xFFDBE8FC) else Color.Transparent).clickable { editCorrect = listOf(option.first) },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(option.second, color = if (on) Color(0xFF2959D6) else Color(0xFF59667A), fontSize = bridgeSp(16f, scale), fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+                                }
+                            }
+                        }
+                    } else if (current?.type == "multiple_choice") {
+                        val apply = editOptions.filter { it.first in editCorrect }
+                        val deny = editOptions.filter { it.first !in editCorrect }
+                        Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(Color(0xFFEDF0F7)).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(6f, scale))) {
+                            Text("Does apply (" + apply.size + ")", color = Color(0xFF1A2133), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
+                        }
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFE5EBF2), RoundedCornerShape(bridgeDp(18f, scale)))) {
+                            apply.forEach { option ->
+                                Row(Modifier.fillMaxWidth().padding(horizontal = bridgeDp(14f, scale), vertical = bridgeDp(12f, scale)), verticalAlignment = Alignment.CenterVertically) {
+                                    BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF292E3D), fontSize = bridgeSp(15f, scale)))
+                                    BridgeImage("minus", Modifier.size(bridgeDp(22f, scale)).clickable(enabled = editOptions.size > 2) {
+                                        editOptions = editOptions.filter { it.first != option.first }
+                                        editCorrect = editCorrect.filter { it != option.first }
+                                    })
+                                }
+                            }
+                        }
+                        val canAdd = editStem.isNotBlank() && editOptions.all { it.second.isNotBlank() }
+                        Box(
+                            Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(if (canAdd) Color.White else Color(0xFFE5EBF2)).border(bridgeDp(1f, scale), Color(0xFFE0E5F0), RoundedCornerShape(bridgeDp(25f, scale))).clickable(enabled = canAdd) {
+                                editOptions = editOptions + (("opt_" + (editOptions.size + 1)) to "")
+                            },
+                            contentAlignment = Alignment.Center,
+                        ) { Text("Add option", color = if (canAdd) Color(0xFF141A29) else Color(0xFF738094), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold) }
+                        Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(Color(0xFFEDF0F7)).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(6f, scale))) {
+                            Text("Doesn't apply (" + deny.size + ")", color = Color(0xFF1A2133), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
+                        }
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFE5EBF2), RoundedCornerShape(bridgeDp(18f, scale)))) {
+                            deny.forEach { option ->
+                                Row(Modifier.fillMaxWidth().padding(horizontal = bridgeDp(14f, scale), vertical = bridgeDp(12f, scale)), verticalAlignment = Alignment.CenterVertically) {
+                                    BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF292E3D), fontSize = bridgeSp(15f, scale)))
+                                    BridgeImage("minus", Modifier.size(bridgeDp(22f, scale)).clickable(enabled = editOptions.size > 2) {
+                                        editOptions = editOptions.filter { it.first != option.first }
+                                    })
+                                }
+                            }
+                        }
+                    } else {
+                        val correctId = editCorrect.firstOrNull()
+                        val back = editOptions.firstOrNull { it.first == correctId }?.second ?: ""
+                        if (current?.type == "single_choice") {
+                            Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(bridgeDp(17f, scale))).background(Color(0xFFEDF0F7)).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(6f, scale))) {
+                                Text(editOptions.size.toString() + " options", color = Color(0xFF1A2133), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFE5EBF2), RoundedCornerShape(bridgeDp(18f, scale)))) {
+                            editOptions.forEach { option ->
+                                val on = option.first in editCorrect
+                                Row(
+                                    Modifier.fillMaxWidth().background(if (on) Color(0xFFDFF6E8) else Color.White).padding(horizontal = bridgeDp(14f, scale), vertical = bridgeDp(12f, scale)),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(color = if (on) Color(0xFF387A57) else Color(0xFF2E3342), fontSize = bridgeSp(15f, scale)))
+                                    if (on) BridgeImage("check-circle", Modifier.size(bridgeDp(22f, scale)))
+                                    else BridgeImage("minus", Modifier.size(bridgeDp(22f, scale)).clickable(enabled = editOptions.size > 2) {
+                                        editOptions = editOptions.filter { it.first != option.first }
+                                        editCorrect = editCorrect.filter { it != option.first }
+                                    })
+                                }
+                            }
+                        }
+                        val canAdd = editStem.isNotBlank() && editOptions.all { it.second.isNotBlank() }
+                        Box(
+                            Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).border(bridgeDp(1f, scale), Color(0xFFE0E5F0), RoundedCornerShape(bridgeDp(25f, scale))).clickable(enabled = canAdd) {
+                                editOptions = editOptions + (("opt_" + (editOptions.size + 1)) to "")
+                            },
+                            contentAlignment = Alignment.Center,
+                        ) { Text("Add option", color = if (canAdd) Color(0xFF141A29) else Color(0xFFB0B4BA), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold) }
+                        if (back.isBlank()) Spacer(Modifier.height(0.dp))
+                    }
+                }
+            }
+            if (screen == "move-target") {
+                BridgeSheetHeader("Select deck", scale, { screen = "home"; selected = emptySet() })
+                Row(
+                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(Color.White).border(bridgeDp(1f, scale), Color(0xFFECEDF0), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BridgeImage("search", Modifier.size(bridgeDp(26f, scale)))
+                    Spacer(Modifier.width(bridgeDp(10f, scale)))
+                    BasicTextField(deckQuery, { deckQuery = it }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = Color(0xFF000007)), decorationBox = { inner ->
+                        if (deckQuery.isBlank()) Text("Search my decks", color = Color(0xFF4E6078), fontSize = bridgeSp(16f, scale))
+                        inner()
+                    })
+                }
+                Text("Moving " + selected.size + " card", color = Color(0xFF5C6878), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
+                decks.filter { it.id != packId && (deckQuery.isBlank() || it.title.contains(deckQuery)) }.forEach { deck ->
+                    Row(
+                        Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clickable {
+                            scope.launch {
+                                val payload = JSONObject().put("card_ids", JSONArray(selected.toList())).put("target_pack_id", deck.id)
+                                val res = withContext(Dispatchers.IO) {
+                                    MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/$packId/practice-cards/moves", accessToken, payload.toString())
+                                }
+                                if (MaterialsLibraryRemote.ok(res.first)) { screen = "home"; selected = emptySet(); reload() }
+                            }
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (deck.parent.isNotBlank()) {
+                            Text("子", color = Color(0xFF3F6212), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Bold)
+                        } else {
+                            Box(Modifier.size(bridgeDp(16f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(Color(0xFFFB933C)))
+                        }
+                        Spacer(Modifier.width(bridgeDp(16f, scale)))
+                        Text(deck.title, color = Color(0xFF000006), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            if (screen == "pick-parent") {
+                BridgeSheetHeader("Select deck", scale, { screen = "subdeck" })
+                Row(
+                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(Color.White).border(bridgeDp(1f, scale), Color(0xFFECEDF0), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BridgeImage("search", Modifier.size(bridgeDp(26f, scale)))
+                    Spacer(Modifier.width(bridgeDp(10f, scale)))
+                    BasicTextField(deckQuery, { deckQuery = it }, modifier = Modifier.weight(1f), decorationBox = { inner ->
+                        if (deckQuery.isBlank()) Text("Search my decks", color = Color(0xFF6B798D), fontSize = bridgeSp(16f, scale))
+                        inner()
+                    })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BridgeImage("folder-plus", Modifier.size(bridgeDp(18f, scale)))
+                    Spacer(Modifier.width(bridgeDp(12f, scale)))
+                    Text("My decks", color = Color(0xFF000007), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                }
+                if (deckPickFailed) Text("加载失败", color = Color(0xFF0F172A), fontSize = bridgeSp(14f, scale))
+                else decks.filter { deckQuery.isBlank() || it.title.contains(deckQuery) }.forEach { deck ->
+                    Row(
+                        Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clickable {
+                            parentId = deck.id
+                            parentTitle = deck.title
+                            screen = "subdeck"
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (deck.parent.isNotBlank()) {
+                            Text("子", color = Color(0xFF3F6212), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Bold)
+                        } else {
+                            Box(Modifier.size(bridgeDp(16f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(Color(0xFFFB933C)))
+                        }
+                        Spacer(Modifier.width(bridgeDp(16f, scale)))
+                        Text(deck.title, color = Color(0xFF000006), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            if (screen == "subdeck") {
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+                    verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
+                ) {
+                    BridgeSheetHeader("Add subdeck", scale, { screen = "home" })
+                    Row(
+                        Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).border(bridgeDp(1f, scale), Color(0xFFDBE0E8), RoundedCornerShape(bridgeDp(20f, scale))).clickable {
+                            screen = "pick-parent"
+                            scope.launch {
+                                val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/catalog/mine", accessToken) }
+                                if (MaterialsLibraryRemote.ok(res.first)) {
+                                    decks = parseDecks(res.second)
+                                    deckPickFailed = false
+                                } else {
+                                    decks = emptyList()
+                                    deckPickFailed = true
+                                }
+                            }
+                        }.padding(horizontal = bridgeDp(16f, scale)),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("In:", color = Color(0xFF737A8C), fontSize = bridgeSp(15f, scale))
+                        Spacer(Modifier.width(bridgeDp(8f, scale)))
+                        Box(Modifier.size(bridgeDp(16f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(Color(0xFFFA943D)))
+                        Spacer(Modifier.width(bridgeDp(8f, scale)))
+                        Text(parentTitle, modifier = Modifier.weight(1f), color = Color(0xFF121726), fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        BridgeImage("caret-down", Modifier.size(bridgeDp(16f, scale)))
+                    }
+                    Text("Deck name", color = Color(0xFF1F2433), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
+                    BasicTextField(
+                        subdeckName,
+                        { subdeckName = it },
+                        modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1f, scale), Color(0xFFE0E3E8), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = Color(0xFF121726)),
+                        decorationBox = { inner ->
+                            if (subdeckName.isBlank()) Text("E.g. Enzymes", color = Color(0xFF9EA6B2), fontSize = bridgeSp(16f, scale))
+                            inner()
+                        },
+                    )
+                    extraNames.forEachIndexed { index, value ->
+                        BasicTextField(
+                            value,
+                            { next -> extraNames = extraNames.toMutableList().also { it[index] = next } },
+                            modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1f, scale), Color(0xFFE0E3E8), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)),
+                            decorationBox = { inner ->
+                                if (value.isBlank()) Text("E.g. Enzymes", color = Color(0xFF9EA6B2), fontSize = bridgeSp(16f, scale))
+                                inner()
+                            },
+                        )
+                    }
+                    val anotherOn = subdeckName.isNotBlank() && extraNames.all { it.isNotBlank() }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                        BridgeImage("plus", Modifier.size(bridgeDp(14f, scale)))
+                        Spacer(Modifier.width(bridgeDp(4f, scale)))
+                        Text("Add another", color = if (anotherOn) Color(0xFF627088) else Color(0xFFB0B4BA), fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(enabled = anotherOn) { extraNames = extraNames + "" })
+                    }
+                    Text("Colour", color = Color(0xFF1F2433), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
+                        listOf(0xFFFB933C, 0xFFFBBF23, 0xFFA3E636, 0xFF2DD4C0, 0xFF38BDF8, 0xFF818CF8, 0xFFC085FD, 0xFFF472B6).forEachIndexed { index, swatch ->
+                            Box(Modifier.size(bridgeDp(56f, scale)).clickable { subdeckColour = index }, contentAlignment = Alignment.Center) {
+                                if (subdeckColour == index) {
+                                    Box(Modifier.size(bridgeDp(56f, scale)).border(bridgeDp(3f, scale), Color(swatch), CircleShape))
+                                    Box(Modifier.size(bridgeDp(48f, scale)).border(bridgeDp(3f, scale), Color.White, CircleShape))
+                                }
+                                Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color(swatch)))
+                            }
+                        }
+                    }
+                    val canAdd = subdeckName.isNotBlank() && extraNames.all { it.isNotBlank() }
+                    BridgePrimaryButton("Add deck", scale, enabled = canAdd, color = Color(0xFF66758F)) {
+                        scope.launch {
+                            val payload = JSONObject().put("title", subdeckName.trim()).put("parent_pack_id", parentId)
+                            val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs", accessToken, payload.toString()) }
+                            if (MaterialsLibraryRemote.ok(res.first)) {
+                                var extraOk = true
+                                for (name in extraNames) {
+                                    val extraPayload = JSONObject().put("title", name.trim()).put("parent_pack_id", parentId)
+                                    val extraRes = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs", accessToken, extraPayload.toString()) }
+                                    if (!MaterialsLibraryRemote.ok(extraRes.first)) extraOk = false
+                                }
+                                if (!extraOk) {
+                                    reload()
+                                    return@launch
+                                }
+                                val created = JSONObject(res.second).optString("pack_id")
+                                val createdTitle = subdeckName.trim()
+                                subdeckName = ""
+                                extraNames = emptyList()
+                                screen = "home"
+                                reload()
+                                if (subdeckReturn) {
+                                    subdeckReturn = false
+                                    if (created.isNotBlank()) {
+                                        ImportDraft.targetId = created
+                                        ImportDraft.targetTitle = createdTitle
+                                    }
+                                    ImportDraft.resumeSave = true
+                                    importStart = "import"
+                                    importOpen = true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+    deckEdit?.let { deck ->
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)), verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale))) {
+            BridgeSheetHeader("编辑", scale, { deckEdit = null })
+            BasicTextField(deckEditName, { deckEditName = it }, modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).border(bridgeDp(1f, scale), Color(0xFFE0E3E8), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)))
+            Box(Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(Color(0xFF0B1220)).clickable {
+                scope.launch {
+                    val body = JSONObject().put("title", deckEditName.trim()).toString()
+                    val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("PATCH", "/v1/knowledge/packs/" + deck.id, accessToken, body) }
+                    if (MaterialsLibraryRemote.ok(res.first)) { deckEdit = null; reload() }
+                }
+            }, contentAlignment = Alignment.Center) {
+                Text("保存", color = Color.White, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+    deckMove?.let { deck ->
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+            verticalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale)),
+        ) {
+            BridgeSheetHeader("Select deck", scale, { deckMove = null })
+            decks.filter { it.id != deck.id }.forEach { target ->
+                Row(
+                    Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clickable {
+                        scope.launch {
+                            val body = JSONObject().put("target_pack_id", target.id).toString()
+                            val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/" + deck.id + "/moves", accessToken, body) }
+                            if (MaterialsLibraryRemote.ok(res.first)) { deckMove = null; reload() }
+                        }
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(bridgeDp(16f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(Color(0xFFFB933C)))
+                    Spacer(Modifier.width(bridgeDp(16f, scale)))
+                    Text(target.title, color = Color(0xFF000006), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+    if (importOpen) {
+        LaunchedEffect(importOpen) {
+            val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/deck-targets", accessToken) }
+            if (MaterialsLibraryRemote.ok(res.first)) decks = parseDecks(res.second)
+        }
+        MaterialsImportFlow(
+            accessToken = accessToken,
+            packId = packId,
+            packTitle = packTitle,
+            start = importStart,
+            decks = decks,
+            onNewSubdeck = { importOpen = false; subdeckReturn = true; screen = "subdeck" },
+            onClose = { importOpen = false; ImportDraft.sources = emptyList(); ImportDraft.resumeSave = false; ImportDraft.targetId = ""; ImportDraft.targetTitle = "" },
+            onSubmitted = { importOpen = false; reload() },
+        )
+    }
+                }
+            if (screen == "move") {
+                Column(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+                    verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
+                ) {
+                    BridgeSheetHeader("Move cards", scale, { screen = "home"; selected = emptySet() })
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(selected.size.toString() + " selected", color = Color(0xFF596770), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
+                        Text("Select all", color = Color(0xFF0F1729), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { selected = cardItems.map { it.id }.toSet() })
+                    }
+                    BridgePrimaryButton("Move", scale, enabled = selected.isNotEmpty(), color = Color(0xFF0B1220)) {
+                        screen = "move-target"
+                        scope.launch {
+                            val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/deck-targets", accessToken) }
+                            decks = if (MaterialsLibraryRemote.ok(res.first)) parseDecks(res.second) else emptyList()
+                        }
+                    }
+                }
+            }
+            if (screen == "delete") {
+                Column(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+                    verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
+                ) {
+                    BridgeSheetHeader("Delete cards", scale, { screen = "home"; selected = emptySet() })
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(selected.size.toString() + " selected", color = Color(0xFF596770), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
+                        Text("Select all", color = Color(0xFF0F1729), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { selected = cardItems.map { it.id }.toSet() })
+                    }
+                    BridgePrimaryButton("Delete", scale, enabled = selected.isNotEmpty(), color = Color(0xFFDB2626), icon = "trash") {
+                        scope.launch {
+                            val payload = JSONObject().put("card_ids", JSONArray(selected.toList()))
+                            val res = withContext(Dispatchers.IO) {
+                                MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/$packId/practice-cards/deletes", accessToken, payload.toString())
+                            }
+                            if (MaterialsLibraryRemote.ok(res.first)) { screen = "home"; selected = emptySet(); reload() }
+                        }
+                    }
+                }
+            }
+            }
+        }
+    }
+    DisposableEffect(packId) {
+        onDispose { ImportResultCenter.leftPage = true }
+    }
+    if (confirmExitEdit) {
+        PublicConfirmDialog(title = "", message = "退出后，已修改内容不会保留", topLabel = "依然退出", bottomLabel = "返回修改", onTop = { confirmExitEdit = false; screen = "home" }, onBottom = { confirmExitEdit = false }, onDismiss = { confirmExitEdit = false }, scale = scale)
+    }
+    if (confirmDeleteNote) {
+        PublicConfirmDialog(title = "", message = "删除笔记后，不可恢复", topLabel = "返回", bottomLabel = "确认删除", onTop = { confirmDeleteNote = false }, onBottom = {
+            confirmDeleteNote = false
+            val id = note?.material_id ?: return@PublicConfirmDialog
+            scope.launch {
+                val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("DELETE", "/v1/knowledge/materials/$id", accessToken) }
+                if (MaterialsLibraryRemote.ok(res.first)) { screen = "home"; note = null; reload() }
+            }
+        }, onDismiss = { confirmDeleteNote = false }, scale = scale)
+    }
+    if (micAsk && !micDenied) {
+        PublicConfirmDialog(title = "", message = "Qlutch 需要使用麦克风来录制音频。", topLabel = "继续", bottomLabel = "暂不", onTop = {
+            micAsk = false
+            micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+        }, onBottom = { micAsk = false }, onDismiss = { micAsk = false }, scale = scale)
+    }
+    if (micAsk && micDenied) {
+        PublicConfirmDialog(title = "", message = "需要麦克风权限才能录音。可以到系统设置里打开。", topLabel = "去设置打开", bottomLabel = "暂不", onTop = {
+            micAsk = false
+            val intent = android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            intent.data = android.net.Uri.fromParts("package", context.packageName, null)
+            context.startActivity(intent)
+        }, onBottom = { micAsk = false }, onDismiss = { micAsk = false }, scale = scale)
+    }
+}
+
+
+private fun parsePracticeCards(raw: String): List<Pair<String, String>> {
+    val items = JSONObject(raw).optJSONArray("items") ?: return emptyList()
+    return (0 until items.length()).map { i ->
+        val o = items.getJSONObject(i)
+        o.optString("card_id") to o.optString("title")
+    }
+}
+
+private fun parseMaterials(raw: String): List<KnowledgeMaterialItem> {
+    val items = JSONObject(raw).optJSONArray("items") ?: return emptyList()
+    return (0 until items.length()).map { i ->
+        val o = items.getJSONObject(i)
+        KnowledgeMaterialItem(
+            o.optString("material_id"),
+            o.optString("pack_id"),
+            o.optString("source"),
+            o.optString("content_type"),
+            o.optLong("byte_size"),
+            o.optString("filename").ifBlank { null },
+            o.optString("created_at"),
+        )
+    }
+}
+
+private fun parseCards(raw: String): List<LibraryCard> {
+    val items = JSONObject(raw).optJSONArray("items") ?: return emptyList()
+    return (0 until items.length()).map { i ->
+        val o = items.getJSONObject(i)
+        LibraryCard(o.optString("card_id"), o.optString("title").ifBlank { "未命名" }, true)
+    }
+}
+
+private fun parseDecks(raw: String): List<LibraryDeck> {
+    val root = JSONObject(raw)
+    val items = root.optJSONArray("items") ?: root.optJSONArray("packs") ?: return emptyList()
+    return (0 until items.length()).map { i ->
+        val o = items.getJSONObject(i)
+        LibraryDeck(o.optString("pack_id"), o.optString("title").ifBlank { "未命名" }, o.optString("parent_pack_id"))
+    }
+}
+
+private fun parseLessons(raw: String): List<LibraryLesson> {
+    val items = JSONObject(raw).optJSONArray("items") ?: return emptyList()
+    return (0 until items.length()).map { i ->
+        val o = items.getJSONObject(i)
+        LibraryLesson(o.optString("course_id"), o.optString("course_title"), o.optString("node_id"))
+    }
+}
+
+private fun parseDetail(raw: String): LibraryCardDetail {
+    val o = JSONObject(raw)
+    val options = o.optJSONArray("options") ?: JSONArray()
+    val correct = o.optJSONArray("correct_option_ids") ?: JSONArray()
+    return LibraryCardDetail(
+        id = o.optString("card_id"),
+        type = o.optString("card_type"),
+        stem = o.optString("stem"),
+        options = (0 until options.length()).map { i -> val item = options.getJSONObject(i); item.optString("option_id") to item.optString("text") },
+        correct = (0 until correct.length()).map { correct.optString(it) },
+    )
+}
+
+@Composable
+private fun ImportThumb(item: KnowledgeMaterialItem, accessToken: String, scale: Float) {
+    var bitmap by remember(item.material_id) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(item.material_id) {
+        bitmap = withContext(Dispatchers.IO) { loadImportThumb(accessToken, item) }
+    }
+    val image = bitmap
+    if (image != null) {
+        androidx.compose.foundation.Image(
+            image,
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth().height(bridgeDp(97f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        )
+    } else {
+        BridgeImage("import-cover", Modifier.fillMaxWidth().height(bridgeDp(97f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))))
+    }
+}
+
+private fun loadImportThumb(token: String, item: KnowledgeMaterialItem): androidx.compose.ui.graphics.ImageBitmap? {
+    val meta = MaterialsLibraryRemote.request("GET", "/v1/knowledge/materials/" + item.material_id + "/read-url", token)
+    if (!MaterialsLibraryRemote.ok(meta.first)) return null
+    val url = JSONObject(meta.second).optString("read_url")
+    if (url.isBlank()) return null
+    val bytes = try {
+        val connection = java.net.URI(url).toURL().openConnection() as java.net.HttpURLConnection
+        connection.connectTimeout = 12000
+        connection.readTimeout = 20000
+        try {
+            if (connection.responseCode !in 200..299) return null
+            connection.inputStream.use { it.readBytes() }
+        } finally {
+            connection.disconnect()
+        }
+    } catch (_: Exception) {
+        return null
+    }
+    val type = item.content_type.lowercase()
+    if (type.startsWith("image/")) {
+        val decoded = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        return decoded.asImageBitmap()
+    }
+    if (type.contains("pdf") || item.filename?.lowercase()?.endsWith(".pdf") == true) {
+        return renderPdfThumb(bytes)
+    }
+    return null
+}
+
+private fun renderPdfThumb(bytes: ByteArray): androidx.compose.ui.graphics.ImageBitmap? {
+    val file = java.io.File.createTempFile("import-thumb", ".pdf")
+    return try {
+        file.writeBytes(bytes)
+        android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            android.graphics.pdf.PdfRenderer(fd).use { renderer ->
+                if (renderer.pageCount < 1) return null
+                renderer.openPage(0).use { page ->
+                    val bitmap = android.graphics.Bitmap.createBitmap(page.width.coerceAtLeast(1), page.height.coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+                    bitmap.eraseColor(android.graphics.Color.WHITE)
+                    page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    bitmap.asImageBitmap()
+                }
+            }
+        }
+    } catch (_: Exception) {
+        null
+    } finally {
+        file.delete()
+    }
+}

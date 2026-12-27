@@ -8,50 +8,55 @@ import (
 )
 
 type memoryStore struct {
-	mu           sync.Mutex
-	packs        map[string]*pack
-	materials    map[string]*material
-	jobs         map[string]*job
-	skips        map[string]time.Time
-	idem         map[string]*idemRow
-	maps         map[string][]mapNode
-	prefetches   []prefetchRow
-	recMaterials map[string]*material
-	recJobs      map[string]*job
-	pcards       []practiceCard
-	pgens        map[string]*practiceGenJob
-	psessions    map[string]*practiceSession
-	pquota       map[string]practiceQuota
-	pfocus       map[string]time.Time
-	pidem        map[string]*practiceIdem
-	wallets      map[string]*economyWallet
-	ledgers      map[string]*ledgerEntry
-	prompts      map[string]promptTemplate
+	parents        map[string]string
+	stars          map[string]starRow
+	noteTexts      map[string]string
+	thinking       map[string][]string
+	importSettings map[string]importSetting
+	mu             sync.Mutex
+	packs          map[string]*pack
+	materials      map[string]*material
+	jobs           map[string]*job
+	skips          map[string]time.Time
+	idem           map[string]*idemRow
+	maps           map[string][]mapNode
+	prefetches     []prefetchRow
+	recMaterials   map[string]*material
+	recJobs        map[string]*job
+	pcards         []practiceCard
+	pgens          map[string]*practiceGenJob
+	psessions      map[string]*practiceSession
+	pquota         map[string]practiceQuota
+	pfocus         map[string]time.Time
+	pidem          map[string]*practiceIdem
+	wallets        map[string]*economyWallet
+	ledgers        map[string]*ledgerEntry
+	prompts        map[string]promptTemplate
 	rewardSettings map[string][]byte
-	promptVers   map[string]promptTemplateVersion
-	stepCourses map[string]stepCourseRow
+	promptVers     map[string]promptTemplateVersion
+	stepCourses    map[string]stepCourseRow
 }
 
 func newMemoryStore() *memoryStore {
 	return &memoryStore{
-		packs:        map[string]*pack{},
-		materials:    map[string]*material{},
-		jobs:         map[string]*job{},
-		skips:        map[string]time.Time{},
-		idem:         map[string]*idemRow{},
-		maps:         map[string][]mapNode{},
-		recMaterials: map[string]*material{},
-		recJobs:      map[string]*job{},
-		pgens:        map[string]*practiceGenJob{},
-		psessions:    map[string]*practiceSession{},
-		pquota:       map[string]practiceQuota{},
-		pfocus:       map[string]time.Time{},
-		pidem:        map[string]*practiceIdem{},
-		wallets:      map[string]*economyWallet{},
-		ledgers:      map[string]*ledgerEntry{},
-		prompts:      map[string]promptTemplate{},
+		packs:          map[string]*pack{},
+		materials:      map[string]*material{},
+		jobs:           map[string]*job{},
+		skips:          map[string]time.Time{},
+		idem:           map[string]*idemRow{},
+		maps:           map[string][]mapNode{},
+		recMaterials:   map[string]*material{},
+		recJobs:        map[string]*job{},
+		pgens:          map[string]*practiceGenJob{},
+		psessions:      map[string]*practiceSession{},
+		pquota:         map[string]practiceQuota{},
+		pfocus:         map[string]time.Time{},
+		pidem:          map[string]*practiceIdem{},
+		wallets:        map[string]*economyWallet{},
+		ledgers:        map[string]*ledgerEntry{},
+		prompts:        map[string]promptTemplate{},
 		rewardSettings: map[string][]byte{},
-		promptVers:   map[string]promptTemplateVersion{},
+		promptVers:     map[string]promptTemplateVersion{},
 	}
 }
 
@@ -78,7 +83,6 @@ func (m *memoryStore) UpdatePackTitle(_ context.Context, packID, title string) e
 	item.Title = title
 	return nil
 }
-
 
 func (m *memoryStore) FindPack(_ context.Context, id string) (*pack, error) {
 	m.mu.Lock()
@@ -404,7 +408,6 @@ func cloneIdem(in *idemRow) *idemRow {
 	}
 	return &out
 }
-
 
 func (m *memoryStore) UpdateJobProgress(ctx context.Context, id, message string) error {
 	m.mu.Lock()

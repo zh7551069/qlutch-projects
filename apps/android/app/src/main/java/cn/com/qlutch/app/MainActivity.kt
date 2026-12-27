@@ -321,6 +321,7 @@ private fun Shell(accessToken: String) {
                     onAutoOpenPointPickConsumed = { openPointPickOnArrive = false },
                     autoStartPractice = autoStartPractice,
                     onAutoStartPracticeConsumed = { autoStartPractice = false },
+                    onOpenPack = { id -> openedPack = id },
                     onPointPickBack = if (returnToPackPick) {
                         {
                             openedPack = null
@@ -505,6 +506,13 @@ AnimatedVisibility(
             )
         }
         ShareFlowHost()
+        cn.com.qlutch.app.home.ImportResultHost { coursePack ->
+            if (openedPack.isNullOrEmpty()) {
+                openedCoursePackId = coursePack
+                openedCourseNodeId = ""
+                cn.com.qlutch.app.home.ImportResultCenter.quizPackId = ""
+            }
+        }
         // 连胜日历画在底部 Tab 和右下角圆钮之后，弹框盖住这两处；zIndex 高于其它壳层弹层。
         Box(Modifier.zIndex(10f)) {
             if (streakCalendarOpen) {

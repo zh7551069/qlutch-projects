@@ -145,6 +145,65 @@ enum CourseRemote {
         }
     }
 
+    static func ensureNewVersion(accessToken: String, packId: String, courseTitle: String) async -> EnsureResult {
+        guard let encoded = packId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else {
+            return EnsureResult(ok: false, message: "课程生成失败")
+        }
+        var req = URLRequest(url: ApiConfig.baseURL.appendingPathComponent("v1/knowledge/packs").appendingPathComponent(encoded).appendingPathComponent("step-courses"))
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["node_id": "", "new_version": true, "course_title": courseTitle])
+        do {
+            let (data, resp) = try await URLSession.shared.data(for: req)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            guard (200...299).contains(code),
+                  let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let contentObj = root["content"] as? [String: Any],
+                  let payload = parseContent(contentObj) else {
+                return EnsureResult(ok: false, message: "课程生成失败")
+            }
+            let deleted = (root["deleted_step_indexes"] as? [Any])?.compactMap { $0 as? Int } ?? []
+            let progress = root["progress"] as? [String: Any] ?? [:]
+            let learned = (progress["learned_explains"] as? [Any])?.compactMap { $0 as? String } ?? []
+            let practiced = (progress["practiced_questions"] as? [Any])?.compactMap { $0 as? String } ?? []
+            let answersObj = root["answer_results"] as? [String: Any] ?? [:]
+            var answers: [String: AnswerResultPayload] = [:]
+            for (k, v) in answersObj {
+                guard let item = v as? [String: Any] else { continue }
+                answers[k] = AnswerResultPayload(
+                    correct: item["correct"] as? Bool ?? false,
+                    selectedId: item["selected_id"] as? String ?? "",
+                    wrongIds: (item["wrong_ids"] as? [Any])?.compactMap { $0 as? String } ?? [],
+                    showedAnswer: item["showed_answer"] as? Bool ?? false,
+                    hintUsed: item["hint_used"] as? Int ?? 0,
+                    everWrong: item["ever_wrong"] as? Bool ?? false,
+                    settledCorrect: item["settled_correct"] as? Bool ?? false
+                )
+            }
+            return EnsureResult(
+                ok: true,
+                courseId: root["course_id"] as? String ?? "",
+                courseTitle: (root["course_title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? payload.courseTitle,
+                nodeId: root["node_id"] as? String ?? "",
+                content: payload,
+                accentColor: (root["accent_color"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "#6C5CE7",
+                deletedStepIndexes: deleted,
+                learnedExplains: learned,
+                practicedQuestions: practiced,
+                answerResults: answers,
+                courseXp: progress["course_xp"] as? Int ?? 0,
+                combo: progress["combo"] as? Int ?? 0,
+                maxCombo: progress["max_combo"] as? Int ?? 0,
+                yellowHearts: progress["yellow_hearts"] as? Int ?? 0,
+                blocksByStep: parseBlocksByStep(payload: payload, root: root),
+                s03PromptMismatch: root["s03_prompt_mismatch"] as? String ?? ""
+            )
+        } catch {
+            return EnsureResult(ok: false, message: "课程生成失败")
+        }
+    }
+
     static func ask(accessToken: String, packId: String, courseId: String, stepIndex: Int, question: String) async -> (Bool, String, [CourseFollowBulletPayload]) {
         guard let p = packId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
               let c = courseId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else {

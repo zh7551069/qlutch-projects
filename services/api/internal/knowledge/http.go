@@ -46,6 +46,20 @@ func Mount(mux *http.ServeMux, svc *Service) {
 	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/materials", h.packMaterials)
 	mux.HandleFunc("GET /v1/knowledge/materials/{material_id}/read-url", h.materialReadURL)
 	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/practice-cards", h.packPracticeCards)
+	mux.HandleFunc("PUT /v1/knowledge/packs/{pack_id}/practice-cards/{card_id}/star", h.starCard)
+	mux.HandleFunc("DELETE /v1/knowledge/packs/{pack_id}/practice-cards/{card_id}/star", h.unstarCard)
+	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/starred-cards", h.starredCards)
+	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/practice-cards/{card_id}", h.getPracticeCard)
+	mux.HandleFunc("PUT /v1/knowledge/packs/{pack_id}/practice-cards/{card_id}", h.putPracticeCard)
+	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/practice-cards/deletes", h.deletePracticeCards)
+	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/practice-cards/moves", h.movePracticeCards)
+	mux.HandleFunc("DELETE /v1/knowledge/materials/{material_id}", h.deleteMaterial)
+	mux.HandleFunc("POST /v1/knowledge/materials/{material_id}/polish", h.polishMaterial)
+	mux.HandleFunc("POST /v1/knowledge/materials/{material_id}/recording-summaries", h.recordingSummary)
+	mux.HandleFunc("GET /v1/knowledge/materials/{material_id}/text", h.materialText)
+	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/subdecks", h.subdecks)
+	mux.HandleFunc("GET /v1/knowledge/deck-targets", h.deckTargets)
+	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/step-courses", h.listStepCourses)
 	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/leaderboard", h.packLeaderboard)
 	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/practice-card-generations", h.createPracticeGeneration)
 	mux.HandleFunc("GET /v1/knowledge/practice-card-generation-jobs/{job_id}", h.practiceGeneration)
@@ -408,7 +422,6 @@ func (h *Handler) confirmRewardDayTextShown(w http.ResponseWriter, r *http.Reque
 	h.finish(w, r, h.svc.ConfirmRewardDayTextShown(r.Context(), bearerToken(r), raw))
 }
 
-
 func (h *Handler) economyStreak(w http.ResponseWriter, r *http.Request) {
 	month := r.URL.Query().Get("month")
 	roundID := r.URL.Query().Get("round_id")
@@ -486,15 +499,19 @@ func (h *Handler) aiChatReply(w http.ResponseWriter, r *http.Request) {
 	h.finish(w, r, h.svc.AiChatReply(r.Context(), bearerToken(r), raw))
 }
 
-
-
 func (h *Handler) ensureStepCourse(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		NodeID string `json:"node_id"`
+		NodeID      string `json:"node_id"`
+		NewVersion  bool   `json:"new_version"`
+		CourseTitle string `json:"course_title"`
 	}
 	raw, err := readBody(r)
 	if err == nil && len(raw) > 0 {
 		_ = json.Unmarshal(raw, &req)
+	}
+	if req.NewVersion {
+		h.finish(w, r, h.svc.EnsureStepCourseNewVersion(r.Context(), bearerToken(r), r.PathValue("pack_id"), req.CourseTitle))
+		return
 	}
 	h.finish(w, r, h.svc.EnsureStepCourse(r.Context(), bearerToken(r), r.PathValue("pack_id"), req.NodeID))
 }

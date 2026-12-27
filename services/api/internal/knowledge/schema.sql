@@ -369,3 +369,32 @@ ALTER TABLE knowledge_step_courses ADD COLUMN IF NOT EXISTS answer_results_json 
 ALTER TABLE knowledge_step_courses ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 
 
+
+ALTER TABLE knowledge_packs ADD COLUMN IF NOT EXISTS parent_pack_id TEXT NOT NULL DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS knowledge_practice_card_stars (
+    user_id TEXT NOT NULL,
+    pack_id TEXT NOT NULL,
+    card_id TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, card_id)
+);
+
+CREATE TABLE IF NOT EXISTS knowledge_material_texts (
+    material_id TEXT PRIMARY KEY,
+    body TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS knowledge_import_settings (
+    job_id TEXT PRIMARY KEY,
+    target_cards INTEGER,
+    ai_instruction TEXT NOT NULL DEFAULT '',
+    keep_original BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS knowledge_job_thinking (
+    job_id TEXT PRIMARY KEY,
+    thinking_steps JSONB NOT NULL DEFAULT '[]'::jsonb
+);
+

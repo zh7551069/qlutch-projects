@@ -70,6 +70,9 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 	if err != nil || item == nil {
 		return err
 	}
+	if !settled {
+		s.noteThinking(ctx, item.ID, thinkingBrowse)
+	}
 	if settled {
 		if item.Status != statusMapReady {
 			return nil
@@ -99,6 +102,7 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 		return s.store.FailJob(ctx, item.ID, status, message)
 	}
 	mode := s.learningModeOf(item)
+	ctx, _ = s.withImportSettings(ctx, item.ID)
 	var out airuntime.S01Output
 	var source map[string]string
 	if mode != "" {
@@ -133,6 +137,7 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 	if err := s.store.CommitMapReady(ctx, item.ID, item.UserID, nodes); err != nil {
 		return err
 	}
+	s.noteOutlineThinking(ctx, item.ID, nodes)
 	if !s.isAIChatJob(item) {
 		if err := s.identity.CompleteFirstPack(ctx, item.UserID); err != nil {
 			return err
@@ -192,14 +197,25 @@ func (s *Service) runPrefetch(ctx context.Context, item *job, nodes []mapNode) e
 	total := 0
 	var latest string
 	mode := s.learningModeOf(item)
+	ctx, target := s.withImportSettings(ctx, item.ID)
 	for _, node := range selected {
+		if target != nil && *target > 0 && total >= *target {
+			break
+		}
 		materials, _ := s.practiceMaterialsForNode(ctx, item.PackID, node.MaterialID)
+		title := strings.TrimSpace(node.Title)
+		if title != "" {
+			s.noteThinking(ctx, item.ID, "正在为「"+title+"」生成题卡…")
+		} else {
+			s.noteThinking(ctx, item.ID, "正在准备生成题卡…")
+		}
 		out, err := s.runtime.RunS02(ctx, airuntime.S02Input{
-			Nodes:        []airuntime.NodeRef{{ID: node.ID, Title: node.Title}},
-			PackID:       item.PackID,
-			JobID:        item.ID,
-			LearningMode: mode,
-			Materials:    materials,
+			Nodes:         []airuntime.NodeRef{{ID: node.ID, Title: node.Title}},
+			PackID:        item.PackID,
+			JobID:         item.ID,
+			LearningMode:  mode,
+			Materials:     materials,
+			QuestionLimit: prefetchLimit(target, total),
 		})
 		if err != nil {
 			// Prefetch does not gate map_ready. A failed S02 leaves the map enterable.
@@ -225,12 +241,26 @@ func (s *Service) runPrefetch(ctx context.Context, item *job, nodes []mapNode) e
 			latest = question.Stem
 		}
 		if len(rows) == 0 {
+			if title != "" {
+				s.replaceThinkingTail(ctx, item.ID, "「"+title+"」没有找到可出题的内容，已跳过")
+			} else {
+				s.replaceThinkingTail(ctx, item.ID, "有知识点没有找到可出题的内容，已跳过")
+			}
 			continue
 		}
 		_ = s.store.InsertPrefetch(ctx, rows)
+		if title != "" {
+			s.replaceThinkingTail(ctx, item.ID, "已为「"+title+"」生成 "+strconv.Itoa(len(rows))+" 张题卡")
+		} else {
+			s.replaceThinkingTail(ctx, item.ID, "已为这个知识点生成题卡")
+		}
 		total += len(rows)
 		msg := "cards=" + strconv.Itoa(total) + "|latest=" + latest
 		_ = s.store.UpdateJobProgress(ctx, item.ID, msg)
+	}
+	s.trimImportPrefetch(ctx, item.ID)
+	if n, err := s.store.CountPrefetch(ctx, item.ID); err == nil {
+		total = n
 	}
 	return s.markCardsComplete(ctx, item.ID, total, latest)
 }

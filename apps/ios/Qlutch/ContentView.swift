@@ -22,6 +22,10 @@ struct RootView: View {
     @State private var homeCourseTitle = ""
     @State private var aiChatPhotos: [URL] = []
     @State private var aiChatFromFlow = false
+    @State private var aiChatLessonPackId = ""
+    @State private var aiChatLessonRegen = false
+    @State private var aiChatLessonCourseId = ""
+    @State private var aiChatSelectStep = false
 
     @ObservedObject private var darkMode = DarkModeCenter.shared
 
@@ -37,6 +41,9 @@ struct RootView: View {
             guard !accessToken.isEmpty else { return }
             let res = await ShopRemote.load(bearer: accessToken)
             if res.ok, let snap = res.snapshot { DarkModeCenter.shared.apply(snap) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .qlutchOpenMaterialsPack)) { note in
+            if let id = note.object as? String, !id.isEmpty { openedPack = id }
         }
         .onOpenURL { url in
             if let id = PackLink.parse(url) {
@@ -67,6 +74,17 @@ struct RootView: View {
             aiChatFromFlow = false
             showAiChat = true
         }
+        .onReceive(NotificationCenter.default.publisher(for: .qlutchOpenAiChatLesson)) { note in
+            let info = note.object as? [String: Any]
+            aiChatLessonPackId = info?["packId"] as? String ?? ""
+            aiChatLessonRegen = info?["regen"] as? Bool ?? false
+            aiChatLessonCourseId = info?["courseId"] as? String ?? ""
+            aiChatSelectStep = true
+            aiChatPhotos = []
+            aiChatSessionId = ""
+            aiChatFromFlow = false
+            showAiChat = true
+        }
         .onReceive(NotificationCenter.default.publisher(for: .qlutchOpenAiChatSession)) { note in
             NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)
             aiChatPhotos = []
@@ -79,6 +97,10 @@ struct RootView: View {
                 fromFlow: aiChatFromFlow,
                 photoURLs: aiChatPhotos,
                 initialSessionId: aiChatSessionId,
+                lessonPackId: aiChatLessonPackId,
+                selectStepCourse: aiChatSelectStep,
+                openRegenConfirm: aiChatLessonRegen,
+                lessonCourseId: aiChatLessonCourseId,
                 onBack: { showAiChat = false; aiChatSessionId = "" },
                 onDeletedHome: { showAiChat = false; phase = "home" },
                 onOpenPack: { packId in
@@ -110,6 +132,15 @@ struct RootView: View {
         } else {
             phase = "welcome"
         }
+    }
+
+    private var importResultOverlay: some View {
+        ImportResultHost { coursePack in
+            if openedPack == nil && packId == nil {
+                openedCoursePackId = coursePack
+            }
+        }
+        .zIndex(12)
     }
 
     private func closeHomeCourse() {
@@ -430,6 +461,7 @@ struct RootView: View {
             }
             ShareFlowHost()
                 .zIndex(9)
+            importResultOverlay
             // 连胜日历画在底部 Tab 和右下角圆钮之后，弹框盖住这两处；zIndex 高于其它壳层弹层。
             Group {
             if streakCalendarOpen {

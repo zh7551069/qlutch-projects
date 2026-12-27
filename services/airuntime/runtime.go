@@ -165,6 +165,7 @@ type ProviderRequest struct {
 	SiblingTitles []string
 	QuestionLimit int
 	LearningMode  string
+	ExtraInstruction string
 }
 
 // ProviderResponse is the provider output for that one call.
@@ -279,6 +280,7 @@ func (r *Runtime) Call(ctx context.Context, entry LedgerEntry) (CallResult, erro
 		SiblingTitles:   append([]string(nil), entry.SiblingTitles...),
 		QuestionLimit:   entry.QuestionLimit,
 		LearningMode:    entry.LearningMode,
+		ExtraInstruction: importHint(ctx),
 	}
 	if entry.SceneCode == SceneS02 {
 		if entry.NodeTitle == "" {

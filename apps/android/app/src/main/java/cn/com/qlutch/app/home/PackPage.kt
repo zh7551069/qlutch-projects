@@ -184,6 +184,7 @@ internal fun PackPage(
     onAutoStartPracticeConsumed: () -> Unit = {},
     onPointPickBack: (() -> Unit)? = null,
     onGoHome: () -> Unit = {},
+    onOpenPack: (String) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(PackTab.PATH) }
@@ -200,6 +201,14 @@ internal fun PackPage(
     var showTutorCourse by remember { mutableStateOf(false) }
     var tutorCourseState by remember { mutableStateOf<cn.com.qlutch.app.chat.course.CourseLogic.State?>(null) }
     var tutorNodeId by remember { mutableStateOf("") }
+    LaunchedEffect(cn.com.qlutch.app.home.ImportResultCenter.quizPackId) {
+        val quiz = cn.com.qlutch.app.home.ImportResultCenter.quizPackId
+        if (quiz.isNotBlank() && quiz == packId) {
+            tutorNodeId = ""
+            showTutorCourse = true
+            cn.com.qlutch.app.home.ImportResultCenter.quizPackId = ""
+        }
+    }
     var tutorNodeTitle by remember { mutableStateOf("") }
     var nodeBegin by remember { mutableStateOf(false) }
     var nodeProgress by remember { mutableStateOf<Int?>(null) }
@@ -409,15 +418,20 @@ internal fun PackPage(
                                 currentNodeBottom = bottom
                             },
                         )
-                        PackTab.MATERIALS -> MaterialsList(
-                            scale, notes, imports, snap.cards, cardsExpanded,
-                            nestedScroll = true,
-                            onExpand = { cardsExpanded = true },
-                            onImport = openImport,
-                            onNote = ping,
-                            onCards = ping,
-                            onHighlight = ping,
-                            onEarn = ping,
+                        PackTab.MATERIALS -> MaterialsLibraryPane(
+                            scale = scale,
+                            accessToken = accessToken,
+                            packId = packId,
+                            packTitle = snap.title,
+                            notes = notes,
+                            imports = imports,
+                            cards = snap.cards,
+                            onOpenPack = onOpenPack,
+                            onStudy = { startPointPick() },
+                            onOpenCourse = { node ->
+                                tutorNodeId = node
+                                showTutorCourse = true
+                            },
                         )
                         PackTab.BOARD -> BoardList(scale, ready, friends, selfXp, selfRank, ping, snap.title, snap.cards.size, packId, nestedScroll = true)
                     }
