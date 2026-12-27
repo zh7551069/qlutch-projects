@@ -6,6 +6,20 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import cn.com.qlutch.app.ui.publicContentScale
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -121,37 +135,52 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
     }
     if (!ImportResultCenter.visible || ImportResultCenter.phase == "idle") return
     Dialog(onDismissRequest = { ImportResultCenter.closeDialog() }) {
+        BoxWithConstraints {
+        val scale = publicContentScale(maxWidth.value)
         Column(
-            Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(24f, scale))).background(Color.White).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
+            verticalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale)),
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(ImportResultCenter.currentPackTitle, color = Color(0xFF0F172A), fontSize = 16.sp)
-                Text("关闭", modifier = Modifier.clickable { ImportResultCenter.closeDialog() })
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(bridgeDp(24f, scale)).clip(RoundedCornerShape(bridgeDp(6f, scale))).background(Color(0xFFFB933C)))
+                Spacer(Modifier.width(bridgeDp(9f, scale)))
+                Text(ImportResultCenter.currentPackTitle, modifier = Modifier.weight(1f), color = Color(0xFF121726), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Bold, maxLines = 1)
+                Box(Modifier.size(bridgeDp(22f, scale)).clickable { ImportResultCenter.closeDialog() }, contentAlignment = Alignment.Center) {
+                    BridgeImage("toast-close", Modifier.size(bridgeDp(14f, scale)))
+                }
             }
             when (ImportResultCenter.phase) {
                 "thinking" -> {
-                    Text("思考中", color = Color(0xFF0F172A), fontSize = 14.sp)
-                    ImportResultCenter.steps.forEach { Text(it, color = Color(0xFF334155), fontSize = 13.sp) }
+                    ImportResultCenter.steps.forEach { Text(it, color = Color(0xFF737885), fontSize = bridgeSp(15f, scale)) }
                 }
                 "success" -> {
                     val count = ImportResultCenter.cardCount ?: 0
-                    Text("${count} cards created — import complete", color = Color(0xFF0F172A), fontSize = 14.sp)
-                    Text("Start quiz", color = Color(0xFF0F172A), fontSize = 15.sp, modifier = Modifier.clickable {
-                        ImportResultCenter.visible = false
-                        ImportResultCenter.phase = "idle"
-                        ImportResultCenter.quizPackId = ImportResultCenter.currentPackId
-                        onStartQuiz(ImportResultCenter.currentPackId)
-                    })
+                    Text(count.toString() + " cards created — import complete", color = Color(0xFF737885), fontSize = bridgeSp(14f, scale))
+                    Row(
+                        Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).background(Color(0xFF0D1429)).clickable {
+                            ImportResultCenter.visible = false
+                            ImportResultCenter.phase = "idle"
+                            ImportResultCenter.quizPackId = ImportResultCenter.currentPackId
+                            onStartQuiz(ImportResultCenter.currentPackId)
+                        },
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BridgeImage("quiz-gamepad", Modifier.size(bridgeDp(22f, scale)))
+                        Spacer(Modifier.width(bridgeDp(8f, scale)))
+                        Text("Start quiz", color = Color.White, fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold)
+                    }
                 }
                 "failed" -> {
                     val name = ImportResultCenter.fileName
-                    val text = if (name.isBlank()) "上一次导入的材料，生成题卡失败" else "${name}，生成题卡失败"
-                    Text(text, color = Color(0xFF0F172A), fontSize = 14.sp)
+                    val text = if (name.isBlank()) "上一次导入的材料，生成题卡失败" else name + "，生成题卡失败"
+                    Text(text, color = Color(0xFF737885), fontSize = bridgeSp(14f, scale))
                 }
             }
         }
+        }
     }
+
 }
 
 private data class JobPoll(val done: Boolean, val failed: Boolean, val cards: Int, val steps: List<String>)
@@ -300,48 +329,109 @@ internal fun MaterialsImportFlow(
         if (start == "pdf") pdf.launch("application/pdf")
     }
 
-    Column(Modifier.fillMaxWidth().background(Color.White).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val scale = publicContentScale(maxWidth.value)
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
+        verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
+    ) {
         when {
             settings -> {
-                Text("返回", modifier = Modifier.clickable { settings = false })
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Target number of cards")
-                    Text(if (targetOn) "开" else "关", modifier = Modifier.clickable { targetOn = !targetOn })
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    BridgeCircleButton(scale, "close", 42f) { settings = false }
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        BridgeImage("pencil", Modifier.size(bridgeDp(20f, scale)))
+                        Spacer(Modifier.width(bridgeDp(6f, scale)))
+                        Text("Save cards into", color = Color(0xFF101628), fontSize = bridgeSp(17f, scale), fontWeight = FontWeight.Bold)
+                    }
+                    Box(Modifier.size(bridgeDp(42f, scale)).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                        BridgeImage("gear", Modifier.size(bridgeDp(20f, scale)))
+                    }
                 }
-                if (targetOn) BasicTextField(targetCards, { targetCards = it.filter(Char::isDigit) }, modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFE8E9EB)).padding(8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Add instructions to AI")
-                    Text(if (instructionOn) "开" else "关", modifier = Modifier.clickable { instructionOn = !instructionOn })
+                Text("Select deck", color = Color(0xFF1C2937), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
+                Row(
+                    Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))).border(bridgeDp(1f, scale), Color(0xFFE2EAF0), RoundedCornerShape(bridgeDp(16f, scale))).clickable { settings = false; pickDeck = true }.padding(horizontal = bridgeDp(16f, scale)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(bridgeDp(15f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(Color(0xFFFC923A)))
+                    Spacer(Modifier.width(bridgeDp(10f, scale)))
+                    Text(targetTitle, modifier = Modifier.weight(1f), color = Color(0xFF101628), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                    BridgeImage("caret-down", Modifier.size(bridgeDp(16f, scale)))
                 }
-                if (instructionOn) BasicTextField(instruction, { instruction = it }, modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFE8E9EB)).padding(8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Preserve exact wording")
-                    Text(if (keepOn) "开" else "关", modifier = Modifier.clickable {
-                        keepOn = !keepOn
-                        keepOriginal = keepOn
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    Text("New deck", color = Color(0xFF101628), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { ImportDraft.sources = sources; ImportDraft.resumeSave = true; onNewSubdeck() })
+                    Spacer(Modifier.width(bridgeDp(6f, scale)))
+                    BridgeImage("plus", Modifier.size(bridgeDp(15f, scale)))
+                }
+                Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFDFE6EB)))
+                BridgeSettingRow("Target number of cards", targetOn, scale) { targetOn = !targetOn }
+                if (targetOn) {
+                    BasicTextField(targetCards, { targetCards = it.filter(Char::isDigit) }, modifier = Modifier.fillMaxWidth().height(bridgeDp(52f, scale)).clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFECEEF2), RoundedCornerShape(bridgeDp(18f, scale))).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(14f, scale)), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(15f, scale), color = Color(0xFF101628)), decorationBox = { inner ->
+                        if (targetCards.isBlank()) Text("Enter number", color = Color(0xFF5E6879), fontSize = bridgeSp(15f, scale))
+                        inner()
                     })
                 }
-                Text("Save", modifier = Modifier.clickable { settings = false })
+                BridgeSettingRow("Add instructions to AI", instructionOn, scale) { instructionOn = !instructionOn }
+                if (instructionOn) {
+                    BasicTextField(instruction, { instruction = it }, modifier = Modifier.fillMaxWidth().height(bridgeDp(116f, scale)).clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFECEEF2), RoundedCornerShape(bridgeDp(18f, scale))).padding(bridgeDp(16f, scale)), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(15f, scale)))
+                }
+                BridgeSettingRow("Preserve exact wording", keepOn, scale) {
+                    keepOn = !keepOn
+                    keepOriginal = keepOn
+                }
+                BridgePrimaryButton("Save", scale) { settings = false }
             }
             pickDeck -> {
-                Text("返回", modifier = Modifier.clickable { pickDeck = false })
-                Text("Select deck")
-                decks.forEach { deck ->
-                    val mark = if (deck.parent.isNotBlank()) "子 " else ""
-                    Text(mark + deck.title, modifier = Modifier.clickable {
-                        targetId = deck.id
-                        targetTitle = deck.title
-                        pickDeck = false
-                    }.padding(6.dp))
+                BridgeSheetHeader("Select deck", scale, { pickDeck = false })
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BridgeImage("folder-plus", Modifier.size(bridgeDp(18f, scale)))
+                    Spacer(Modifier.width(bridgeDp(12f, scale)))
+                    Text("My decks", color = Color(0xFF000007), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                 }
-                Text("New deck +", modifier = Modifier.clickable { ImportDraft.sources = sources; ImportDraft.resumeSave = true; onNewSubdeck() })
+                decks.forEach { deck ->
+                    Row(
+                        Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clickable {
+                            targetId = deck.id
+                            targetTitle = deck.title
+                            pickDeck = false
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(bridgeDp(16f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(if (deck.parent.isNotBlank()) Color(0xFFA3E636) else Color(0xFFFB933C)))
+                        Spacer(Modifier.width(bridgeDp(16f, scale)))
+                        Text(deck.title, color = Color(0xFF000006), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text("New deck", color = Color(0xFF101628), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.End).clickable { ImportDraft.sources = sources; ImportDraft.resumeSave = true; onNewSubdeck() })
             }
             saveInto -> {
-                Text("Save cards into")
-                Text("设置", modifier = Modifier.clickable { settings = true })
-                Text(targetTitle, modifier = Modifier.clickable { pickDeck = true })
-                Text("New deck +", modifier = Modifier.clickable { ImportDraft.sources = sources; ImportDraft.resumeSave = true; onNewSubdeck() })
-                Text(if (busy) "保存中" else "Save", modifier = Modifier.clickable(enabled = !busy && sources.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    BridgeCircleButton(scale, "close", 42f, onClose)
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        BridgeImage("pencil", Modifier.size(bridgeDp(20f, scale)))
+                        Spacer(Modifier.width(bridgeDp(6f, scale)))
+                        Text("Save cards into", color = Color(0xFF101628), fontSize = bridgeSp(17f, scale), fontWeight = FontWeight.Bold)
+                    }
+                    Box(Modifier.size(bridgeDp(42f, scale)).clip(CircleShape).clickable { settings = true }, contentAlignment = Alignment.Center) {
+                        BridgeImage("gear", Modifier.size(bridgeDp(20f, scale)))
+                    }
+                }
+                Text("Select deck", color = Color(0xFF1C2937), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
+                Row(
+                    Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))).border(bridgeDp(1f, scale), Color(0xFFE2EAF0), RoundedCornerShape(bridgeDp(16f, scale))).clickable { pickDeck = true }.padding(horizontal = bridgeDp(16f, scale)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(bridgeDp(15f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(Color(0xFFFC923A)))
+                    Spacer(Modifier.width(bridgeDp(10f, scale)))
+                    Text(targetTitle, modifier = Modifier.weight(1f), color = Color(0xFF101628), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                    BridgeImage("caret-down", Modifier.size(bridgeDp(16f, scale)))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    Text("New deck", color = Color(0xFF101628), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { ImportDraft.sources = sources; ImportDraft.resumeSave = true; onNewSubdeck() })
+                    Spacer(Modifier.width(bridgeDp(6f, scale)))
+                    BridgeImage("plus", Modifier.size(bridgeDp(15f, scale)))
+                }
+                BridgePrimaryButton(if (busy) "保存中" else "Save", scale, enabled = !busy && sources.isNotEmpty(), color = Color(0xFF101428)) {
                     busy = true
                     val chosen = sources
                     val dest = targetId
@@ -371,59 +461,96 @@ internal fun MaterialsImportFlow(
                             if (!waitJob(accessToken, job)) break
                         }
                     }
-                })
+                }
             }
             stage == "paste" -> {
-                Text("Import from notes")
-                BasicTextField(paste, { paste = it }, modifier = Modifier.fillMaxWidth().height(120.dp).border(1.dp, Color(0xFFE8E9EB)).padding(8.dp))
-                Text("Continue", modifier = Modifier.clickable(enabled = paste.isNotBlank()) {
+                BridgeSheetHeader("Import from notes", scale, onClose)
+                BasicTextField(
+                    paste,
+                    { paste = it },
+                    modifier = Modifier.fillMaxWidth().height(bridgeDp(206f, scale)).clip(RoundedCornerShape(bridgeDp(22f, scale))).background(Color(0xFFFBFBFC)).border(bridgeDp(1f, scale), Color(0xFFE5E8ED), RoundedCornerShape(bridgeDp(22f, scale))).padding(bridgeDp(16f, scale)),
+                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = Color(0xFF121726)),
+                    decorationBox = { inner ->
+                        if (paste.isBlank()) Text("Paste your notes...", color = Color(0xFF808B9C), fontSize = bridgeSp(16f, scale))
+                        inner()
+                    },
+                )
+                BridgePrimaryButton("Continue", scale, enabled = paste.isNotBlank(), color = Color(0xFF0D1429)) {
                     add(ImportSource("note", "note", "text/plain", paste.toByteArray(), "paste_note"))
-                })
-                Text("关闭", modifier = Modifier.clickable(onClick = onClose))
+                }
             }
             stage == "step1" -> {
-                Text("Importing ${sources.size} source")
-                sources.forEachIndexed { index, source ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        val label = when (source.kind) {
-                            "pdf" -> "PDF  " + source.name
-                            "note" -> "note  " + source.name
-                            else -> source.name
+                BridgeSheetHeader("Importing " + sources.size + " source", scale, onClose)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
+                    sources.forEachIndexed { index, source ->
+                        Box(Modifier.width(bridgeDp(98f, scale)).height(bridgeDp(98f, scale)).clip(RoundedCornerShape(bridgeDp(22f, scale))).background(Color(0xFFF7F8FA))) {
+                            Column(Modifier.fillMaxSize().padding(bridgeDp(8f, scale)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                if (source.kind == "pdf") BridgeImage("pdf-icon", Modifier.size(bridgeDp(32f, scale)))
+                                else if (source.kind == "note") BridgeImage("ill-notes", Modifier.size(bridgeDp(36f, scale)))
+                                else BridgeImage("ill-import", Modifier.size(bridgeDp(36f, scale)))
+                                Text(source.name, color = Color(0xFF141A29), fontSize = bridgeSp(11f, scale), maxLines = 2)
+                            }
+                            Box(
+                                Modifier.align(Alignment.TopEnd).padding(bridgeDp(6f, scale)).size(bridgeDp(28f, scale)).clip(CircleShape).background(Color.White).clickable {
+                                    sources = sources.filterIndexed { i, _ -> i != index }
+                                    ImportDraft.sources = sources
+                                    if (sources.isEmpty()) stage = "magic"
+                                },
+                                contentAlignment = Alignment.Center,
+                            ) { BridgeImage("close", Modifier.size(bridgeDp(12f, scale))) }
                         }
-                        Text(label)
-                        Text("X", modifier = Modifier.clickable {
-                            sources = sources.filterIndexed { i, _ -> i != index }
-                            ImportDraft.sources = sources
-                            if (sources.isEmpty()) stage = "magic"
-                        })
+                    }
+                    Box(
+                        Modifier.width(bridgeDp(95f, scale)).height(bridgeDp(98f, scale)).clip(RoundedCornerShape(bridgeDp(22f, scale))).border(bridgeDp(1f, scale), Color(0xFFE5E5E8), RoundedCornerShape(bridgeDp(22f, scale))).clickable {
+                            val kind = sources.lastOrNull()?.kind
+                            if (kind == "photo") photoMenu = true else stage = "magic"
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("+", color = Color(0xFF141A29), fontSize = bridgeSp(40f, scale)) }
+                }
+                if (photoMenu) {
+                    BridgeOptionList(scale, listOf("Camera", "Photos", "Image from files")) { index ->
+                        when (index) {
+                            0 -> camera.launch(null)
+                            1 -> photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            2 -> imageFile.launch("image/*")
+                        }
                     }
                 }
-                Text("+", modifier = Modifier.clickable {
-                    val kind = sources.lastOrNull()?.kind
-                    if (kind == "photo") photoMenu = true else stage = "magic"
-                })
-                if (photoMenu) {
-                    Text("Camera", modifier = Modifier.clickable { camera.launch(null) })
-                    Text("Photos", modifier = Modifier.clickable { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
-                    Text("Image from files", modifier = Modifier.clickable { imageFile.launch("image/*") })
-                }
-                Text("Import", modifier = Modifier.clickable(enabled = sources.isNotEmpty()) { saveInto = true })
-                Text("关闭", modifier = Modifier.clickable(onClick = onClose))
+                BridgePrimaryButton("Import", scale, enabled = sources.isNotEmpty()) { saveInto = true }
             }
             else -> {
-                Text("Magic Import")
-                Text("拍照", modifier = Modifier.clickable { photoMenu = true })
-                if (photoMenu) {
-                    Text("Camera", modifier = Modifier.clickable { camera.launch(null) })
-                    Text("Photos", modifier = Modifier.clickable { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
-                    Text("Image from files", modifier = Modifier.clickable { imageFile.launch("image/*") })
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.size(bridgeDp(42f, scale)))
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        BridgeImage("pencil", Modifier.size(bridgeDp(24f, scale)))
+                        Spacer(Modifier.width(bridgeDp(6f, scale)))
+                        Text("Magic Import", color = Color(0xFF050D1F), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
+                    }
+                    BridgeCircleButton(scale, "close", 42f, onClose)
                 }
-                Text("PDF", modifier = Modifier.clickable { pdf.launch("application/pdf") })
-                Text("笔记", modifier = Modifier.clickable { stage = "paste" })
-                Text("关闭", modifier = Modifier.clickable(onClick = onClose))
+                if (photoMenu) {
+                    BridgeOptionList(scale, listOf("Camera", "Photos", "Image from files")) { index ->
+                        when (index) {
+                            0 -> camera.launch(null)
+                            1 -> photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            2 -> imageFile.launch("image/*")
+                        }
+                    }
+                } else {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1.5f, scale), Color(0xFFE1E8EF), RoundedCornerShape(bridgeDp(24f, scale)))) {
+                        BridgeImportRow("Photograph your notes", "ill-import", scale) { photoMenu = true }
+                        Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFE9EEF2)))
+                        BridgeImportRow("PDF", "pdf-badge", scale) { pdf.launch("application/pdf") }
+                        Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFE9EEF2)))
+                        BridgeImportRow("Paste notes", "ill-notes", scale) { stage = "paste" }
+                    }
+                }
             }
         }
     }
+    }
+
 }
 
 private fun waitJob(token: String, jobId: String): Boolean {

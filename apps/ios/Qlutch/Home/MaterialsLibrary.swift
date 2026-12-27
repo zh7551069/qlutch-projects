@@ -50,6 +50,10 @@ struct MaterialsLibraryPane: View {
     @State private var parentTitle = ""
     @State private var deckPickFailed = false
     @State private var micAsk = false
+    @State private var answers: [String: String] = [:]
+    @State private var noteBodies: [String: String] = [:]
+    @State private var deckQuery = ""
+    @State private var pageScreen = "home"
 
     private var cardItems: [LibraryCard] {
         cards.reversed().map { LibraryCard(id: $0.card_id, title: ($0.title ?? "").isEmpty ? "未命名" : ($0.title ?? ""), starred: false) }
@@ -60,279 +64,601 @@ struct MaterialsLibraryPane: View {
             LibraryCard(id: card.card_id, title: (card.title ?? "").isEmpty ? "未命名" : (card.title ?? ""), starred: starred.contains(where: { $0.id == card.card_id }))
         }
         let empty = items.isEmpty && notes.isEmpty && imports.isEmpty && lessons.isEmpty && subdecks.isEmpty && starred.isEmpty
-        VStack(alignment: .leading, spacing: 12) {
-            if loadFailed { Text("加载失败") }
-            if screen == "cards" {
-                Button("返回") { screen = "home" }
-                TextField("搜索", text: $query)
-                ForEach(items.filter { query.isEmpty || $0.title.contains(query) }) { card in cardRow(card) }
-            } else if screen == "edit" {
-                let dirty = edit != nil && (editStem != edit?.stem || editOptions.map(\.1) != edit?.options.map(\.1) || editCorrect != edit?.correct) && !editStem.isEmpty && editOptions.allSatisfy { !$0.1.isEmpty }
-                HStack {
-                    Button("返回") {
-                        let changed = edit != nil && (editStem != edit?.stem || editOptions.map(\.1) != edit?.options.map(\.1) || editCorrect != edit?.correct)
-                        if changed { confirmExitEdit = true } else { screen = "home" }
-                    }
+
+        VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
+            if loadFailed { Text("加载失败").font(.system(size: bridgePx(14, scale))) }
+            if pageScreen == "cards" {
+                HStack(spacing: bridgePx(8, scale)) {
+                    BridgeCircleButton(scale: scale, icon: "back", size: 46) { screen = "home" }
+                    Text("Cards").font(.system(size: bridgePx(25, scale), weight: .bold)).foregroundStyle(Color(red: 8/255, green: 16/255, blue: 36/255))
                     Spacer()
-                    Button("✓") { saveEdit() }.disabled(!dirty).foregroundStyle(dirty ? Color.black : Color.gray)
                 }
-                Text("Edit card")
-                if edit?.type == "single_choice" {
-                    HStack {
-                        Button("Card text") { editMode = "text" }
-                        Button("Multiple choice") { editMode = "choice" }
-                    }
+                HStack(spacing: bridgePx(10, scale)) {
+                    BridgeArt(name: "search").frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
+                    TextField("Search cards...", text: $query).font(.system(size: bridgePx(16, scale)))
                 }
-                Text("Front")
-                TextField("", text: $editStem)
-                if edit?.type == "single_choice" && editMode == "text" {
-                    Text("Back")
-                    TextField("", text: Binding(
-                        get: { editOptions.first(where: { editCorrect.contains($0.0) })?.1 ?? "" },
-                        set: { value in
-                            if let id = editCorrect.first, let index = editOptions.firstIndex(where: { $0.0 == id }) {
-                                editOptions[index].1 = value
-                            }
-                        }
-                    ))
-                } else if edit?.type == "true_false" {
-                    HStack {
-                        ForEach(editOptions.indices, id: \.self) { index in
-                            Button(editOptions[index].1 + (editCorrect.contains(editOptions[index].0) ? " ✓" : "")) {
-                                editCorrect = [editOptions[index].0]
-                            }
-                        }
-                    }
-                } else {
-                    ForEach(editOptions.indices, id: \.self) { index in
-                        HStack {
-                            Button("−") {
-                                guard editOptions.count > 2 else { return }
-                                let id = editOptions[index].0
-                                editOptions.remove(at: index)
-                                editCorrect.removeAll { $0 == id }
-                            }.disabled(editOptions.count <= 2)
-                            TextField("", text: Binding(
-                                get: { editOptions.indices.contains(index) ? editOptions[index].1 : "" },
-                                set: { if editOptions.indices.contains(index) { editOptions[index].1 = $0 } }
-                            ))
-                            if edit?.type != "multiple_choice" && editOptions.indices.contains(index) && editCorrect.contains(editOptions[index].0) { Text("✓") }
-                            if edit?.type == "multiple_choice" && editOptions.indices.contains(index) {
-                                Text(editCorrect.contains(editOptions[index].0) ? "Does apply" : "Doesn't apply")
-                            }
-                        }
-                    }
-                    let canAdd = !editStem.isEmpty && editOptions.allSatisfy { !$0.1.isEmpty }
-                    Button("Add option") { editOptions.append(("opt_" + String(editOptions.count + 1), "")) }.disabled(!canAdd)
-                }
-            } else if screen == "move" {
-                Button("返回") { screen = "home"; selected = [] }
-                Text("Move cards")
-                ForEach(decks.filter { $0.id != packId }) { deck in
-                    Button((deck.parent.isEmpty ? "" : "子 ") + deck.title) { move(to: deck.id) }
-                }
-            } else if screen == "delete" {
-                Button("返回") { screen = "home"; selected = [] }
-                Text("Delete cards")
-                Button("Select all") { selected = Set(items.map(\.id)) }
-                ForEach(items) { card in
-                    Button((selected.contains(card.id) ? "✓ " : "") + card.title) {
-                        if selected.contains(card.id) { selected.remove(card.id) } else { selected.insert(card.id) }
-                    }
-                }
-                Button("Delete") { deleteSelected() }.foregroundStyle(.red)
-            } else if screen == "note" {
-                Button("返回") { screen = "home"; note = nil }
+                .padding(.horizontal, bridgePx(16, scale))
+                .frame(height: bridgePx(50, scale))
+                .bridgeCard(scale, radius: 25)
                 HStack {
-                    Button("Study") { onOpenCourse("") }
-                    Button("分享") { ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId)) }
-                    Button("更多") { confirmDeleteNote = true }
+                    Text("Cards (\(items.count))").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(Color(red: 16/255, green: 22/255, blue: 40/255))
+                    Spacer()
+                    BridgeArt(name: "sort").frame(width: bridgePx(18, scale), height: bridgePx(18, scale))
                 }
-                Text(noteText)
-                if recordState == "idle" {
-                    Button("麦克风") {
-                        switch AVAudioSession.sharedInstance().recordPermission {
-                        case .granted:
-                            if NoteRecorder.shared.start() { recordState = "recording" }
-                        case .denied:
-                            micDenied = true
-                            micAsk = true
-                        default:
-                            micDenied = false
-                            micAsk = true
-                        }
+                ForEach(items.filter { query.isEmpty || $0.title.contains(query) }) { card in
+                    BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, onMore: { menuCard = card })
+                }
+            } else if pageScreen == "note" {
+                HStack {
+                    BridgeCircleButton(scale: scale, icon: "back") { screen = "home"; note = nil }
+                    Spacer()
+                    BridgeCircleButton(scale: scale, icon: "share-arrow") { ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId)) }
+                    BridgeCircleButton(scale: scale, icon: "more") { confirmDeleteNote = true }
+                }
+                Text(note?.filename?.isEmpty == false ? note!.filename! : packTitle).font(.system(size: bridgePx(25, scale), weight: .bold)).foregroundStyle(Color(red: 4/255, green: 10/255, blue: 27/255))
+                Text(noteText).font(.system(size: bridgePx(16, scale), weight: .medium)).foregroundStyle(Color(red: 6/255, green: 10/255, blue: 22/255))
+                HStack(spacing: bridgePx(12, scale)) {
+                    if recordState == "idle" {
+                        Button {
+                            switch AVAudioSession.sharedInstance().recordPermission {
+                            case .granted:
+                                if NoteRecorder.shared.start() { recordState = "recording" }
+                            case .denied:
+                                micDenied = true
+                                micAsk = true
+                            default:
+                                micDenied = false
+                                micAsk = true
+                            }
+                        } label: {
+                            BridgeArt(name: "mic").frame(width: bridgePx(24, scale), height: bridgePx(24, scale)).frame(width: bridgePx(50, scale), height: bridgePx(50, scale)).background(Color.white).clipShape(Circle())
+                        }.buttonStyle(.plain)
                     }
-                } else {
-                    HStack {
-                        if recordState == "paused" {
-                            Button("麦克风") { NoteRecorder.shared.resume(); recordState = "recording" }
-                            Button("删除") { NoteRecorder.shared.discard(); recordState = "idle" }.foregroundStyle(.red)
-                        } else {
-                            Button("暂停") { NoteRecorder.shared.pause(); recordState = "paused" }
+                    Button { onOpenCourse("") } label: {
+                        HStack(spacing: bridgePx(8, scale)) {
+                            BridgeArt(name: "study-gamepad").frame(width: bridgePx(28, scale), height: bridgePx(21, scale))
+                            Text("Study").font(.system(size: bridgePx(18, scale), weight: .bold)).foregroundStyle(.white)
                         }
-                        Spacer()
-                        Button("Generate notes") { generateNotes() }
-                            .disabled(recordState != "paused")
-                            .foregroundStyle(recordState == "paused" ? Color.black : Color.gray)
-                    }.frame(height: 108).padding(12).background(Color(red: 15/255, green: 23/255, blue: 42/255)).clipShape(RoundedRectangle(cornerRadius: 28))
+                        .frame(maxWidth: .infinity).frame(height: bridgePx(50, scale))
+                        .background(Color(red: 15/255, green: 23/255, blue: 42/255))
+                        .clipShape(RoundedRectangle(cornerRadius: bridgePx(25, scale)))
+                    }.buttonStyle(.plain)
+                    Button { polish() } label: {
+                        BridgeArt(name: "sparkle").frame(width: bridgePx(26, scale), height: bridgePx(26, scale)).frame(width: bridgePx(50, scale), height: bridgePx(50, scale)).background(Color.white).clipShape(Circle())
+                    }.buttonStyle(.plain)
                 }
-                Button("AI 润色") { polish() }
-            } else if screen == "pick-parent" {
-                Button("返回") { screen = "subdeck" }
-                Text("Select deck")
-                if deckPickFailed { Text("加载失败") }
-                else {
-                    ForEach(decks) { deck in
-                        Button((deck.parent.isEmpty ? "" : "子 ") + deck.title) {
-                            parentId = deck.id
-                            parentTitle = deck.title
-                            screen = "subdeck"
+                if recordState != "idle" {
+                    VStack(alignment: .leading, spacing: bridgePx(8, scale)) {
+                        HStack {
+                            if recordState == "paused" {
+                                Button { NoteRecorder.shared.resume(); recordState = "recording" } label: {
+                                    BridgeArt(name: "mic").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(Color.white).clipShape(Circle())
+                                }
+                                Button { NoteRecorder.shared.discard(); recordState = "idle" } label: {
+                                    BridgeArt(name: "trash").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(Color.white).clipShape(Circle())
+                                }
+                            } else {
+                                Button { NoteRecorder.shared.pause(); recordState = "paused" } label: {
+                                    HStack(spacing: bridgePx(4, scale)) {
+                                        RoundedRectangle(cornerRadius: 1).fill(Color(red: 15/255, green: 23/255, blue: 42/255)).frame(width: bridgePx(3, scale), height: bridgePx(14, scale))
+                                        RoundedRectangle(cornerRadius: 1).fill(Color(red: 15/255, green: 23/255, blue: 42/255)).frame(width: bridgePx(3, scale), height: bridgePx(14, scale))
+                                    }
+                                    .frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(Color.white).clipShape(Circle())
+                                }
+                            }
+                            Spacer()
+                            HStack(alignment: .center, spacing: bridgePx(3, scale)) {
+                                ForEach([8, 14, 6, 18, 10, 16, 7, 12, 5, 15, 9, 13], id: \.self) { h in
+                                    RoundedRectangle(cornerRadius: 1.5).fill(Color(red: 203/255, green: 213/255, blue: 225/255)).frame(width: bridgePx(3, scale), height: bridgePx(CGFloat(h), scale))
+                                }
+                            }
                         }
+                        Button { generateNotes() } label: {
+                            Text("Generate notes").font(.system(size: bridgePx(16, scale), weight: .semibold)).foregroundStyle(recordState == "paused" ? Color(red: 15/255, green: 23/255, blue: 42/255) : Color(red: 176/255, green: 180/255, blue: 186/255))
+                                .frame(maxWidth: .infinity).frame(height: bridgePx(46, scale))
+                                .background(recordState == "paused" ? Color.white : Color(red: 229/255, green: 231/255, blue: 235/255))
+                                .clipShape(RoundedRectangle(cornerRadius: bridgePx(23, scale)))
+                        }.disabled(recordState != "paused")
                     }
+                    .padding(bridgePx(10, scale))
+                    .frame(height: bridgePx(108, scale))
+                    .background(Color(red: 15/255, green: 23/255, blue: 42/255))
+                    .clipShape(RoundedRectangle(cornerRadius: bridgePx(28, scale)))
+                    .padding(bridgePx(6, scale))
+                    .background(Color.white)
+                    .clipShape(RoundedRectangle(cornerRadius: bridgePx(16, scale)))
+                    .shadow(color: Color.black.opacity(0.08), radius: bridgePx(6, scale), y: bridgePx(2, scale))
                 }
-            } else if screen == "subdeck" {
-                Button("返回") { screen = "home" }
-                Text("Add subdeck").font(.system(size: 17, weight: .semibold)).foregroundStyle(Color(red: 18/255, green: 23/255, blue: 38/255))
-                Text("Deck name").foregroundStyle(Color(red: 115/255, green: 122/255, blue: 140/255))
-                TextField("E.g. Enzymes", text: $subdeckName)
-                ForEach(extraNames.indices, id: \.self) { index in
-                    TextField("E.g. Enzymes", text: Binding(get: { extraNames.indices.contains(index) ? extraNames[index] : "" }, set: { if extraNames.indices.contains(index) { extraNames[index] = $0 } }))
-                }
-                let anotherOn = !subdeckName.trimmingCharacters(in: .whitespaces).isEmpty && extraNames.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-                Button("Add another") { extraNames.append("") }.disabled(!anotherOn)
-                Button("In: \(parentTitle.isEmpty ? packTitle : parentTitle)") {
-                    screen = "pick-parent"
-                    Task {
-                        let res = await MaterialsLibraryRemote.request("GET", "/v1/knowledge/catalog/mine", token: accessToken)
-                        if (200..<300).contains(res.0) {
-                            decks = LibraryParse.decks(res.1)
-                            deckPickFailed = false
-                        } else {
-                            decks = []
-                            deckPickFailed = true
-                        }
-                    }
-                }
-                .foregroundStyle(Color(red: 115/255, green: 122/255, blue: 140/255))
-                Button("Add deck") { addSubdeck() }.disabled(subdeckName.trimmingCharacters(in: .whitespaces).isEmpty || extraNames.contains(where: { $0.trimmingCharacters(in: .whitespaces).isEmpty }))
             } else {
                 if loadFailed && empty {
                     Text("加载失败")
                 } else if !empty {
-                    Button { ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId)) } label: {
-                        VStack(alignment: .leading, spacing: 4) { Text("Share deck → earn coins").font(.system(size: 16, weight: .bold)).foregroundStyle(Color(red: 13/255, green: 18/255, blue: 31/255)); Text("+250 coins per save").font(.system(size: 14, weight: .medium)).foregroundStyle(Color(red: 70/255, green: 78/255, blue: 92/255)) }.frame(maxWidth: .infinity, alignment: .leading).frame(height: 83).padding(.horizontal, 18).background(Color(red: 179/255, green: 179/255, blue: 179/255)).clipShape(RoundedRectangle(cornerRadius: 22))
-                    }
+                    BridgeShareCard(scale: scale) { ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId)) }
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack {
-                            shortcut("Add import") { importStart = "import"; importOpen = true }
-                            shortcut("Add notes") { importStart = "notes"; importOpen = true }
-                            shortcut("Add a lesson") { openLesson(hasCourse: !lessons.isEmpty) }
-                            shortcut("Add a subdeck") { screen = "subdeck" }
+                        HStack(spacing: bridgePx(8, scale)) {
+                            BridgeShortcut(label: "Add import", art: "ill-import", scale: scale, width: 161, height: 126) { importStart = "import"; importOpen = true }
+                            BridgeShortcut(label: "Add notes", art: "ill-notes", scale: scale, width: 161, height: 126) { importStart = "notes"; importOpen = true }
+                            BridgeShortcut(label: "Add a lesson", art: "ill-lesson", scale: scale, width: 161, height: 126) { openLesson(hasCourse: !lessons.isEmpty) }
+                            BridgeShortcut(label: "Add a subdeck", art: nil, scale: scale, width: 161, height: 126) { screen = "subdeck" }
                         }
                     }
                 } else {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack {
-                            shortcut("Add import") { importStart = "import"; importOpen = true }
-                            shortcut("Add PDF") { importStart = "pdf"; importOpen = true }
-                            shortcut("Add notes") { importStart = "notes"; importOpen = true }
-                            shortcut("Add a lesson") { openLesson(hasCourse: false) }
+                    VStack(spacing: bridgePx(17, scale)) {
+                        HStack(spacing: bridgePx(14, scale)) {
+                            BridgeShortcut(label: "Add import", art: "ill-import-empty", scale: scale, width: 173, height: 138) { importStart = "import"; importOpen = true }
+                            BridgeShortcut(label: "Add PDF", art: "ill-pdf", scale: scale, width: 173, height: 138) { importStart = "pdf"; importOpen = true }
+                        }
+                        HStack(spacing: bridgePx(14, scale)) {
+                            BridgeShortcut(label: "Add notes", art: "ill-notes-empty", scale: scale, width: 173, height: 138) { importStart = "notes"; importOpen = true }
+                            BridgeShortcut(label: "Add a lesson", art: "ill-lesson", scale: scale, width: 173, height: 138) { openLesson(hasCourse: false) }
                         }
                     }
                 }
-                if !starred.isEmpty {
-                    Button("Study starred cards") { onStudy() }
-                    Text("Starred cards (\(starred.count))")
-                    ForEach(starred) { card in cardRow(card) }
-                }
-                if !items.isEmpty {
-                    HStack { Text("Cards (\(items.count))"); Spacer(); Button("View all") { screen = "cards" } }
-                    ForEach(Array(items.prefix(3))) { card in cardRow(card) }
-                }
-                if !notes.isEmpty {
-                    Text("Notes (\(notes.count))")
-                    ForEach(notes, id: \.material_id) { item in
-                        Button(item.filename?.isEmpty == false ? item.filename! : "未命名") { openNote(item) }
-                    }
-                }
-                if !imports.isEmpty {
-                    Text("Imports (\(imports.count))")
-                    ForEach(imports, id: \.material_id) { item in
-                        Button(item.filename?.isEmpty == false ? item.filename! : item.content_type) { importStart = "import"; importOpen = true }
-                    }
-                }
-                if !lessons.isEmpty {
-                    Text("Lessons (\(lessons.count))")
-                    ForEach(lessons) { lesson in Button(lesson.title.isEmpty ? "未命名" : lesson.title) { onOpenCourse(lesson.nodeId) } }
-                }
-                if !subdecks.isEmpty {
-                    HStack { Text("Subdecks"); Spacer(); Button("+") { screen = "subdeck" } }
-                    ForEach(subdecks) { deck in
+                if !empty {
+                    if !subdecks.isEmpty {
                         HStack {
-                            Button(deck.title) { onOpenPack(deck.id) }
+                            Text("Subdecks (\(subdecks.count))").font(.system(size: bridgePx(16, scale), weight: .bold))
                             Spacer()
-                            Button("更多") { menuDeck = deck }
+                            Button { screen = "subdeck" } label: { BridgeArt(name: "plus").frame(width: bridgePx(18, scale), height: bridgePx(18, scale)) }
+                        }
+                        ForEach(subdecks) { deck in
+                            HStack(spacing: bridgePx(12, scale)) {
+                                BridgeArt(name: "subdeck-cap").frame(width: bridgePx(20, scale), height: bridgePx(28, scale))
+                                Button(deck.title) { onOpenPack(deck.id) }.font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(.black)
+                                Spacer()
+                                Button { menuDeck = deck } label: { BridgeArt(name: "more").frame(width: bridgePx(18, scale), height: bridgePx(18, scale)) }
+                            }
+                            .padding(.horizontal, bridgePx(14, scale))
+                            .frame(height: bridgePx(55, scale))
+                            .bridgeCard(scale, radius: 22)
+                        }
+                    }
+                    if !starred.isEmpty {
+                        HStack(spacing: bridgePx(6, scale)) {
+                            BridgeArt(name: "star").frame(width: bridgePx(22, scale), height: bridgePx(21, scale))
+                            Text("Starred cards (\(starred.count))").font(.system(size: bridgePx(16, scale), weight: .bold))
+                        }
+                        ForEach(starred) { card in BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, onMore: { menuCard = card }) }
+                        Button { onStudy() } label: {
+                            HStack(spacing: bridgePx(8, scale)) {
+                                BridgeArt(name: "gamepad").frame(width: bridgePx(26, scale), height: bridgePx(18, scale))
+                                Text("Study starred cards").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(.black)
+                            }
+                            .frame(maxWidth: .infinity).frame(height: bridgePx(50, scale))
+                            .bridgeCard(scale, radius: 25)
+                        }.buttonStyle(.plain)
+                    }
+                    if !items.isEmpty {
+                        Text("Cards (\(items.count))").font(.system(size: bridgePx(16, scale), weight: .bold))
+                        ForEach(Array(items.prefix(3))) { card in BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, onMore: { menuCard = card }) }
+                        if items.count > 3 {
+                            Button { screen = "cards" } label: {
+                                Text("View all").font(.system(size: bridgePx(14, scale), weight: .bold)).foregroundStyle(.black)
+                                    .padding(.horizontal, bridgePx(22, scale))
+                                    .frame(height: bridgePx(40, scale))
+                                    .bridgeCard(scale, radius: 20)
+                            }.buttonStyle(.plain).frame(maxWidth: .infinity)
+                        }
+                    }
+                    if !notes.isEmpty {
+                        Text("Notes (\(notes.count))").font(.system(size: bridgePx(16, scale), weight: .bold))
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: bridgePx(8, scale)) {
+                                ForEach(notes, id: \.material_id) { item in
+                                    Button { openNote(item) } label: {
+                                        VStack(alignment: .leading, spacing: bridgePx(8, scale)) {
+                                            Text(item.filename?.isEmpty == false ? item.filename! : "未命名").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(.black).lineLimit(2)
+                                            Text(noteBodies[item.material_id] ?? "").font(.system(size: bridgePx(12, scale))).foregroundStyle(Color(red: 79/255, green: 96/255, blue: 119/255)).lineLimit(4)
+                                            Spacer()
+                                        }
+                                        .padding(bridgePx(13, scale))
+                                        .frame(width: bridgePx(234, scale), height: bridgePx(168, scale), alignment: .topLeading)
+                                        .bridgeCard(scale, radius: 22)
+                                    }.buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+                    if !imports.isEmpty {
+                        Text("Imports (\(imports.count))").font(.system(size: bridgePx(16, scale), weight: .bold))
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: bridgePx(9, scale)) {
+                                ForEach(imports, id: \.material_id) { item in
+                                    Button { importStart = "import"; importOpen = true } label: {
+                                        VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
+                                            BridgeArt(name: "pdf-badge").frame(width: bridgePx(36, scale), height: bridgePx(36, scale)).frame(maxWidth: .infinity).frame(height: bridgePx(97, scale)).background(Color(red: 241/255, green: 244/255, blue: 249/255)).clipShape(RoundedRectangle(cornerRadius: bridgePx(16, scale)))
+                                            Text(item.filename?.isEmpty == false ? item.filename! : item.content_type).font(.system(size: bridgePx(16, scale))).foregroundStyle(Color(red: 31/255, green: 36/255, blue: 46/255)).lineLimit(1)
+                                        }
+                                        .padding(bridgePx(12, scale))
+                                        .frame(width: bridgePx(233, scale), height: bridgePx(175, scale), alignment: .topLeading)
+                                        .bridgeCard(scale, radius: 22)
+                                    }.buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+                    if !lessons.isEmpty {
+                        Text("Lessons (\(lessons.count))").font(.system(size: bridgePx(16, scale), weight: .bold))
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: bridgePx(9, scale)) {
+                                ForEach(lessons) { lesson in
+                                    Button { onOpenCourse(lesson.nodeId) } label: {
+                                        VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
+                                            RoundedRectangle(cornerRadius: bridgePx(16, scale)).fill(Color(red: 241/255, green: 244/255, blue: 249/255)).frame(height: bridgePx(118, scale))
+                                            Text(lesson.title.isEmpty ? "未命名" : lesson.title).font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(.black).lineLimit(2)
+                                        }
+                                        .padding(bridgePx(12, scale))
+                                        .frame(width: bridgePx(233, scale), height: bridgePx(206, scale), alignment: .topLeading)
+                                        .bridgeCard(scale, radius: 22)
+                                    }.buttonStyle(.plain)
+                                }
+                            }
                         }
                     }
                 }
             }
             if let card = menuCard {
-                VStack(alignment: .leading) {
-                    Button(card.starred ? "取消收藏" : "收藏") { toggleStar(card) }
-                    Button("编辑") { openEdit(card) }
-                    Button("分享") { menuCard = nil; ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId)) }
-                    Button("移动") { selected = [card.id]; menuCard = nil; screen = "move"; loadDecks() }
-                    Button("删除") { selected = [card.id]; menuCard = nil; screen = "delete" }
-                    Button("关闭") { menuCard = nil }
-                }.frame(height: 108).padding(12).background(Color(red: 15/255, green: 23/255, blue: 42/255)).clipShape(RoundedRectangle(cornerRadius: 28))
+                HStack {
+                    Spacer()
+                    BridgeMenu(scale: scale, rows: [(card.starred ? "取消收藏" : "收藏", "star"), ("编辑", "pencil"), ("分享", "share-arrow"), ("移动", nil), ("删除", "trash")]) { index in
+                        switch index {
+                        case 0: toggleStar(card)
+                        case 1: openEdit(card)
+                        case 2: menuCard = nil; ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId))
+                        case 3: selected = [card.id]; menuCard = nil; screen = "move"; loadDecks()
+                        default: selected = [card.id]; menuCard = nil; screen = "delete"
+                        }
+                    }
+                }
             }
             if let deck = menuDeck {
-                VStack(alignment: .leading) {
-                    Button("编辑") { deckEdit = deck; deckEditName = deck.title; menuDeck = nil }
-                    Button("分享") { menuDeck = nil; ShareFlowCenter.shared.openPackShare(SharePackRequest(title: deck.title, sheets: "", packId: deck.id)) }
-                    Button("移动") { deckMove = deck; menuDeck = nil; loadDecks() }
-                    Button("复制") {
-                        menuDeck = nil
-                        Task {
-                            let res = await MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/\(deck.id)/copies", token: accessToken, body: [:])
-                            if (200..<300).contains(res.0) { await reload() }
+                HStack {
+                    Spacer()
+                    PublicPackActionMenu(scale: scale) { action in
+                        switch action {
+                        case .edit: deckEdit = deck; deckEditName = deck.title; menuDeck = nil
+                        case .share: menuDeck = nil; ShareFlowCenter.shared.openPackShare(SharePackRequest(title: deck.title, sheets: "", packId: deck.id))
+                        case .move: deckMove = deck; menuDeck = nil; loadDecks()
+                        case .duplicate:
+                            menuDeck = nil
+                            Task {
+                                let res = await MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/\(deck.id)/copies", token: accessToken, body: [:])
+                                if (200..<300).contains(res.0) { await reload() }
+                            }
+                        case .archive:
+                            menuDeck = nil
+                            Task {
+                                let res = await MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/\(deck.id)/archive", token: accessToken, body: [:])
+                                if (200..<300).contains(res.0) { await reload() }
+                            }
                         }
                     }
-                    Button("归档") {
-                        menuDeck = nil
-                        Task {
-                            let res = await MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/\(deck.id)/archive", token: accessToken, body: [:])
-                            if (200..<300).contains(res.0) { await reload() }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .task(id: packId) { await reload() }
+        .onDisappear { ImportResultCenter.shared.leftPage = true }
+        .fullScreenCover(isPresented: Binding(
+            get: { ["edit", "move", "delete", "pick-parent", "subdeck"].contains(screen) || importOpen || deckEdit != nil || deckMove != nil },
+            set: { _ in }
+        )) {
+            ZStack(alignment: .bottom) {
+                Color.black.opacity(0.28).ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
+            if screen == "edit" {
+                let dirty = edit != nil && (editStem != edit?.stem || editOptions.map(\.1) != edit?.options.map(\.1) || editCorrect != edit?.correct) && !editStem.isEmpty && editOptions.allSatisfy { !$0.1.isEmpty }
+                VStack(alignment: .leading, spacing: bridgePx(14, scale)) {
+                    HStack {
+                        BridgeCircleButton(scale: scale, icon: "back", size: 46) {
+                            let changed = edit != nil && (editStem != edit?.stem || editOptions.map(\.1) != edit?.options.map(\.1) || editCorrect != edit?.correct)
+                            if changed { confirmExitEdit = true } else { screen = "home" }
+                        }
+                        Text("Edit card").font(.system(size: bridgePx(16, scale), weight: .bold)).frame(maxWidth: .infinity)
+                        Button { saveEdit() } label: {
+                            BridgeArt(name: "check").frame(width: bridgePx(18, scale), height: bridgePx(18, scale)).frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(Color.white).clipShape(Circle())
+                        }.disabled(!dirty).opacity(dirty ? 1 : 0.4)
+                    }
+                    if edit?.type == "single_choice" {
+                        HStack(spacing: 0) {
+                            ForEach(["text", "choice"], id: \.self) { mode in
+                                Button { editMode = mode } label: {
+                                    Text(mode == "text" ? "Card text" : "Multiple choice")
+                                        .font(.system(size: bridgePx(14, scale), weight: editMode == mode ? .semibold : .regular))
+                                        .foregroundStyle(editMode == mode ? Color(red: 22/255, green: 30/255, blue: 46/255) : Color(red: 115/255, green: 128/255, blue: 148/255))
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .background(editMode == mode ? Color.white : Color.clear)
+                                        .clipShape(RoundedRectangle(cornerRadius: bridgePx(20, scale)))
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                        .padding(bridgePx(5, scale))
+                        .frame(height: bridgePx(50, scale))
+                        .background(Color(red: 241/255, green: 244/255, blue: 249/255))
+                        .clipShape(RoundedRectangle(cornerRadius: bridgePx(25, scale)))
+                    }
+                    Text("Front").font(.system(size: bridgePx(13, scale), weight: .semibold)).foregroundStyle(Color(red: 15/255, green: 32/255, blue: 52/255))
+                    TextField("", text: $editStem).font(.system(size: bridgePx(16, scale), weight: .medium))
+                    Rectangle().fill(Color(red: 232/255, green: 235/255, blue: 239/255)).frame(height: 1)
+                    Text("Back").font(.system(size: bridgePx(13, scale), weight: .semibold)).foregroundStyle(Color(red: 15/255, green: 32/255, blue: 52/255))
+                    if edit?.type == "single_choice" && editMode == "text" {
+                        TextField("", text: Binding(
+                            get: { editOptions.first(where: { editCorrect.contains($0.0) })?.1 ?? "" },
+                            set: { value in
+                                if let id = editCorrect.first, let index = editOptions.firstIndex(where: { $0.0 == id }) {
+                                    editOptions[index].1 = value
+                                }
+                            }
+                        )).font(.system(size: bridgePx(16, scale), weight: .medium))
+                    } else if edit?.type == "true_false" {
+                        HStack(spacing: 0) {
+                            ForEach(editOptions.indices, id: \.self) { index in
+                                let on = editCorrect.contains(editOptions[index].0)
+                                Button(editOptions[index].1) { editCorrect = [editOptions[index].0] }
+                                    .font(.system(size: bridgePx(16, scale), weight: on ? .semibold : .medium))
+                                    .foregroundStyle(on ? Color(red: 41/255, green: 89/255, blue: 214/255) : Color(red: 89/255, green: 102/255, blue: 122/255))
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .background(on ? Color(red: 219/255, green: 232/255, blue: 252/255) : Color.clear)
+                                    .clipShape(RoundedRectangle(cornerRadius: bridgePx(10, scale)))
+                            }
+                        }
+                        .padding(2)
+                        .frame(height: bridgePx(48, scale))
+                        .overlay(RoundedRectangle(cornerRadius: bridgePx(12, scale)).stroke(Color(red: 224/255, green: 229/255, blue: 240/255), lineWidth: 1))
+                    } else {
+                        if edit?.type == "multiple_choice" {
+                            Text("Does apply (\(editOptions.filter { editCorrect.contains($0.0) }.count))")
+                                .font(.system(size: bridgePx(14, scale), weight: .semibold))
+                                .padding(.horizontal, bridgePx(16, scale)).padding(.vertical, bridgePx(6, scale))
+                                .background(Color(red: 237/255, green: 240/255, blue: 247/255))
+                                .clipShape(RoundedRectangle(cornerRadius: bridgePx(16, scale)))
+                                .frame(maxWidth: .infinity)
+                        } else if edit?.type == "single_choice" {
+                            Text("\(editOptions.count) options")
+                                .font(.system(size: bridgePx(14, scale), weight: .semibold))
+                                .padding(.horizontal, bridgePx(16, scale)).padding(.vertical, bridgePx(6, scale))
+                                .background(Color(red: 237/255, green: 240/255, blue: 247/255))
+                                .clipShape(RoundedRectangle(cornerRadius: bridgePx(17, scale)))
+                                .frame(maxWidth: .infinity)
+                        }
+                        VStack(spacing: 0) {
+                            ForEach(editOptions.indices, id: \.self) { index in
+                                let on = editOptions.indices.contains(index) && editCorrect.contains(editOptions[index].0)
+                                if edit?.type != "multiple_choice" || on {
+                                    HStack {
+                                        TextField("", text: Binding(
+                                            get: { editOptions.indices.contains(index) ? editOptions[index].1 : "" },
+                                            set: { if editOptions.indices.contains(index) { editOptions[index].1 = $0 } }
+                                        )).font(.system(size: bridgePx(15, scale)))
+                                        if edit?.type == "single_choice" {
+                                            Button { if editOptions.indices.contains(index) { editCorrect = [editOptions[index].0] } } label: {
+                                                BridgeArt(name: on ? "check-circle" : "minus").frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
+                                            }
+                                        } else {
+                                            Button {
+                                                guard editOptions.count > 2, editOptions.indices.contains(index) else { return }
+                                                let id = editOptions[index].0
+                                                editOptions.remove(at: index)
+                                                editCorrect.removeAll { $0 == id }
+                                            } label: { BridgeArt(name: "minus").frame(width: bridgePx(22, scale), height: bridgePx(22, scale)) }
+                                        }
+                                    }
+                                    .padding(.horizontal, bridgePx(14, scale))
+                                    .frame(height: bridgePx(48, scale))
+                                    .background(on && edit?.type == "single_choice" ? Color(red: 223/255, green: 246/255, blue: 232/255) : Color.white)
+                                }
+                            }
+                        }
+                        .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(Color(red: 229/255, green: 235/255, blue: 242/255), lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: bridgePx(18, scale)))
+                        let canAdd = !editStem.isEmpty && editOptions.allSatisfy { !$0.1.isEmpty }
+                        Button("Add option") { editOptions.append(("opt_" + String(editOptions.count + 1), "")) }
+                            .font(.system(size: bridgePx(16, scale), weight: .semibold))
+                            .foregroundStyle(canAdd ? Color(red: 20/255, green: 26/255, blue: 41/255) : Color(red: 115/255, green: 128/255, blue: 148/255))
+                            .frame(maxWidth: .infinity).frame(height: bridgePx(50, scale))
+                            .overlay(RoundedRectangle(cornerRadius: bridgePx(25, scale)).stroke(Color(red: 224/255, green: 229/255, blue: 240/255), lineWidth: 1))
+                            .disabled(!canAdd)
+                        if edit?.type == "multiple_choice" {
+                            Text("Doesn't apply (\(editOptions.filter { !editCorrect.contains($0.0) }.count))")
+                                .font(.system(size: bridgePx(14, scale), weight: .semibold))
+                                .padding(.horizontal, bridgePx(16, scale)).padding(.vertical, bridgePx(6, scale))
+                                .background(Color(red: 237/255, green: 240/255, blue: 247/255))
+                                .clipShape(RoundedRectangle(cornerRadius: bridgePx(16, scale)))
+                                .frame(maxWidth: .infinity)
+                            VStack(spacing: 0) {
+                                ForEach(editOptions.indices, id: \.self) { index in
+                                    if editOptions.indices.contains(index) && !editCorrect.contains(editOptions[index].0) {
+                                        HStack {
+                                            TextField("", text: Binding(
+                                                get: { editOptions.indices.contains(index) ? editOptions[index].1 : "" },
+                                                set: { if editOptions.indices.contains(index) { editOptions[index].1 = $0 } }
+                                            )).font(.system(size: bridgePx(15, scale)))
+                                            Button {
+                                                guard editOptions.count > 2 else { return }
+                                                editOptions.remove(at: index)
+                                            } label: { BridgeArt(name: "minus").frame(width: bridgePx(22, scale), height: bridgePx(22, scale)) }
+                                        }
+                                        .padding(.horizontal, bridgePx(14, scale))
+                                        .frame(height: bridgePx(48, scale))
+                                    }
+                                }
+                            }
+                            .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(Color(red: 229/255, green: 235/255, blue: 242/255), lineWidth: 1))
                         }
                     }
-                    Button("关闭") { menuDeck = nil }
-                }.frame(height: 108).padding(12).background(Color(red: 15/255, green: 23/255, blue: 42/255)).clipShape(RoundedRectangle(cornerRadius: 28))
+                }
+                .padding(bridgePx(16, scale))
+                .background(Color.white)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
+            }
+            if screen == "move" {
+                BridgeSheetHeader(title: "Select deck", scale: scale, onClose: { screen = "home"; selected = [] })
+                HStack(spacing: bridgePx(10, scale)) {
+                    BridgeArt(name: "search").frame(width: bridgePx(26, scale), height: bridgePx(26, scale))
+                    TextField("Search my decks", text: $deckQuery).font(.system(size: bridgePx(16, scale)))
+                }
+                .padding(.horizontal, bridgePx(16, scale))
+                .frame(height: bridgePx(55, scale))
+                .background(Color.white)
+                .overlay(RoundedRectangle(cornerRadius: bridgePx(27.5, scale)).stroke(Color(red: 236/255, green: 237/255, blue: 240/255), lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: bridgePx(27.5, scale)))
+                Text("Moving \(selected.count) card").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(Color(red: 92/255, green: 104/255, blue: 120/255))
+                ForEach(decks.filter { $0.id != packId && (deckQuery.isEmpty || $0.title.contains(deckQuery)) }) { deck in
+                    Button { move(to: deck.id) } label: {
+                        HStack(spacing: bridgePx(16, scale)) {
+                            RoundedRectangle(cornerRadius: bridgePx(4, scale)).fill(deck.parent.isEmpty ? Color(red: 251/255, green: 147/255, blue: 60/255) : Color(red: 163/255, green: 230/255, blue: 54/255)).frame(width: bridgePx(16, scale), height: bridgePx(16, scale))
+                            Text(deck.title).font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(Color(red: 0, green: 0, blue: 6/255))
+                            Spacer()
+                        }.frame(height: bridgePx(40, scale))
+                    }.buttonStyle(.plain)
+                }
+            }
+            if screen == "delete" {
+                ForEach(items) { card in
+                    BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, selected: selected.contains(card.id), onToggle: {
+                        if selected.contains(card.id) { selected.remove(card.id) } else { selected.insert(card.id) }
+                    })
+                }
+                VStack(alignment: .leading, spacing: bridgePx(14, scale)) {
+                    BridgeSheetHeader(title: "Delete cards", scale: scale, onClose: { screen = "home"; selected = [] })
+                    HStack {
+                        Text("\(selected.count) selected").font(.system(size: bridgePx(14, scale), weight: .medium)).foregroundStyle(Color(red: 89/255, green: 97/255, blue: 112/255))
+                        Spacer()
+                        Button("Select all") { selected = Set(items.map(\.id)) }.font(.system(size: bridgePx(14, scale), weight: .semibold)).foregroundStyle(Color(red: 15/255, green: 23/255, blue: 41/255))
+                    }
+                    BridgePrimaryButton(label: "Delete", scale: scale, enabled: !selected.isEmpty, color: Color(red: 219/255, green: 38/255, blue: 38/255), icon: "trash") { deleteSelected() }
+                }
+                .padding(bridgePx(16, scale))
+                .background(Color.white)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
+            }
+            if screen == "pick-parent" {
+                BridgeSheetHeader(title: "Select deck", scale: scale, onClose: { screen = "subdeck" })
+                HStack(spacing: bridgePx(12, scale)) {
+                    BridgeArt(name: "folder-plus").frame(width: bridgePx(18, scale), height: bridgePx(18, scale))
+                    Text("My decks").font(.system(size: bridgePx(16, scale), weight: .bold))
+                }
+                if deckPickFailed { Text("加载失败") }
+                else {
+                    ForEach(decks) { deck in
+                        Button {
+                            parentId = deck.id
+                            parentTitle = deck.title
+                            screen = "subdeck"
+                        } label: {
+                            HStack(spacing: bridgePx(16, scale)) {
+                                RoundedRectangle(cornerRadius: bridgePx(4, scale)).fill(deck.parent.isEmpty ? Color(red: 251/255, green: 147/255, blue: 60/255) : Color(red: 163/255, green: 230/255, blue: 54/255)).frame(width: bridgePx(16, scale), height: bridgePx(16, scale))
+                                Text(deck.title).font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(.black)
+                                Spacer()
+                            }.frame(height: bridgePx(40, scale))
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }
+            if screen == "subdeck" {
+                VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
+                    BridgeSheetHeader(title: "Add subdeck", scale: scale, onClose: { screen = "home" })
+                    Button {
+                        screen = "pick-parent"
+                        Task {
+                            let res = await MaterialsLibraryRemote.request("GET", "/v1/knowledge/catalog/mine", token: accessToken)
+                            if (200..<300).contains(res.0) {
+                                decks = LibraryParse.decks(res.1)
+                                deckPickFailed = false
+                            } else {
+                                decks = []
+                                deckPickFailed = true
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: bridgePx(8, scale)) {
+                            Text("In:").font(.system(size: bridgePx(15, scale))).foregroundStyle(Color(red: 115/255, green: 122/255, blue: 140/255))
+                            RoundedRectangle(cornerRadius: bridgePx(4, scale)).fill(Color(red: 250/255, green: 148/255, blue: 61/255)).frame(width: bridgePx(16, scale), height: bridgePx(16, scale))
+                            Text(parentTitle.isEmpty ? packTitle : parentTitle).font(.system(size: bridgePx(15, scale), weight: .semibold)).foregroundStyle(Color(red: 18/255, green: 23/255, blue: 38/255)).lineLimit(1)
+                            Spacer()
+                            BridgeArt(name: "caret-down").frame(width: bridgePx(16, scale), height: bridgePx(16, scale))
+                        }
+                        .padding(.horizontal, bridgePx(16, scale))
+                        .frame(height: bridgePx(40, scale))
+                        .overlay(RoundedRectangle(cornerRadius: bridgePx(20, scale)).stroke(Color(red: 219/255, green: 224/255, blue: 232/255), lineWidth: 1))
+                    }.buttonStyle(.plain)
+                    Text("Deck name").font(.system(size: bridgePx(14, scale), weight: .semibold)).foregroundStyle(Color(red: 31/255, green: 36/255, blue: 51/255))
+                    TextField("E.g. Enzymes", text: $subdeckName)
+                        .font(.system(size: bridgePx(16, scale)))
+                        .padding(.horizontal, bridgePx(20, scale))
+                        .frame(height: bridgePx(48, scale))
+                        .overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(Color(red: 224/255, green: 227/255, blue: 232/255), lineWidth: 1))
+                    ForEach(extraNames.indices, id: \.self) { index in
+                        TextField("E.g. Enzymes", text: Binding(get: { extraNames.indices.contains(index) ? extraNames[index] : "" }, set: { if extraNames.indices.contains(index) { extraNames[index] = $0 } }))
+                            .padding(.horizontal, bridgePx(20, scale))
+                            .frame(height: bridgePx(48, scale))
+                            .overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(Color(red: 224/255, green: 227/255, blue: 232/255), lineWidth: 1))
+                    }
+                    let anotherOn = !subdeckName.trimmingCharacters(in: .whitespaces).isEmpty && extraNames.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+                    HStack {
+                        Spacer()
+                        Button { extraNames.append("") } label: {
+                            HStack(spacing: bridgePx(4, scale)) {
+                                BridgeArt(name: "plus").frame(width: bridgePx(14, scale), height: bridgePx(14, scale))
+                                Text("Add another").font(.system(size: bridgePx(15, scale), weight: .semibold)).foregroundStyle(anotherOn ? Color(red: 98/255, green: 112/255, blue: 136/255) : Color.gray)
+                            }
+                        }.disabled(!anotherOn)
+                    }
+                    Text("Colour").font(.system(size: bridgePx(14, scale), weight: .semibold))
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: bridgePx(8, scale)) {
+                            ForEach([Color(red: 251/255, green: 147/255, blue: 60/255), Color(red: 251/255, green: 191/255, blue: 35/255), Color(red: 163/255, green: 230/255, blue: 54/255), Color(red: 45/255, green: 212/255, blue: 192/255), Color(red: 56/255, green: 189/255, blue: 248/255), Color(red: 129/255, green: 140/255, blue: 248/255), Color(red: 192/255, green: 133/255, blue: 253/255), Color(red: 244/255, green: 114/255, blue: 182/255)], id: \.self) { color in
+                                Circle().fill(color).frame(width: bridgePx(40, scale), height: bridgePx(40, scale))
+                            }
+                        }
+                    }
+                    let canAdd = !subdeckName.trimmingCharacters(in: .whitespaces).isEmpty && !extraNames.contains(where: { $0.trimmingCharacters(in: .whitespaces).isEmpty })
+                    BridgePrimaryButton(label: "Add deck", scale: scale, enabled: canAdd, color: Color(red: 102/255, green: 117/255, blue: 143/255)) { addSubdeck() }
+                }
+                .padding(bridgePx(16, scale))
+                .background(Color.white)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             }
             if let deck = deckEdit {
-                VStack(alignment: .leading) {
-                    TextField("Deck name", text: $deckEditName)
-                    Button("保存") {
+                VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
+                    BridgeSheetHeader(title: "编辑", scale: scale, onClose: { deckEdit = nil })
+                    TextField("Deck name", text: $deckEditName).font(.system(size: bridgePx(16, scale))).padding(.horizontal, bridgePx(20, scale)).frame(height: bridgePx(48, scale)).overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(Color(red: 224/255, green: 227/255, blue: 232/255), lineWidth: 1))
+                    Button {
                         Task {
                             let res = await MaterialsLibraryRemote.request("PATCH", "/v1/knowledge/packs/\(deck.id)", token: accessToken, body: ["title": deckEditName.trimmingCharacters(in: .whitespaces)])
                             if (200..<300).contains(res.0) { deckEdit = nil; await reload() }
                         }
-                    }
-                    Button("关闭") { deckEdit = nil }
-                }.frame(height: 108).padding(12).background(Color(red: 15/255, green: 23/255, blue: 42/255)).clipShape(RoundedRectangle(cornerRadius: 28))
+                    } label: {
+                        Text("保存").font(.system(size: bridgePx(16, scale), weight: .semibold)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: bridgePx(50, scale)).background(Color(red: 11/255, green: 18/255, blue: 32/255)).clipShape(RoundedRectangle(cornerRadius: bridgePx(25, scale)))
+                    }.buttonStyle(.plain)
+                }
+                .padding(bridgePx(16, scale))
+                .background(Color.white)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             }
             if let deck = deckMove {
-                VStack(alignment: .leading) {
-                    Text("移动")
+                VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
+                    BridgeSheetHeader(title: "Select deck", scale: scale, onClose: { deckMove = nil })
                     ForEach(decks.filter { $0.id != deck.id }) { target in
-                        Button((target.parent.isEmpty ? "" : "子 ") + target.title) {
+                        Button {
                             Task {
                                 let res = await MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/\(deck.id)/moves", token: accessToken, body: ["target_pack_id": target.id])
                                 if (200..<300).contains(res.0) { deckMove = nil; await reload() }
                             }
-                        }
+                        } label: {
+                            HStack(spacing: bridgePx(16, scale)) {
+                                RoundedRectangle(cornerRadius: bridgePx(4, scale)).fill(Color(red: 251/255, green: 147/255, blue: 60/255)).frame(width: bridgePx(16, scale), height: bridgePx(16, scale))
+                                Text(target.title).font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(.black)
+                                Spacer()
+                            }.frame(height: bridgePx(40, scale))
+                        }.buttonStyle(.plain)
                     }
-                    Button("关闭") { deckMove = nil }
-                }.frame(height: 108).padding(12).background(Color(red: 15/255, green: 23/255, blue: 42/255)).clipShape(RoundedRectangle(cornerRadius: 28))
+                }
+                .padding(bridgePx(16, scale))
+                .background(Color.white)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             }
             if importOpen {
                 MaterialsImportFlow(
@@ -347,11 +673,42 @@ struct MaterialsLibraryPane: View {
                 )
                 .task { loadDecks() }
             }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxWidth: .infinity)
+                .background(Color.clear)
+            }
+            .presentationBackground(.clear)
+            .interactiveDismissDisabled()
+        .overlay {
+            if confirmExitEdit {
+                PublicConfirmDialog(title: "", message: "退出后，已修改内容不会保留", topLabel: "依然退出", bottomLabel: "返回修改", onTop: { confirmExitEdit = false; screen = "home" }, onBottom: { confirmExitEdit = false }, onDismiss: { confirmExitEdit = false }, scale: scale)
+            }
+            if confirmDeleteNote {
+                PublicConfirmDialog(title: "", message: "删除笔记后，不可恢复", topLabel: "返回", bottomLabel: "确认删除", onTop: { confirmDeleteNote = false }, onBottom: { confirmDeleteNote = false; deleteNote() }, onDismiss: { confirmDeleteNote = false }, scale: scale)
+            }
+            if micAsk && !micDenied {
+                PublicConfirmDialog(title: "", message: "Qlutch 需要使用麦克风来录制音频。", topLabel: "继续", bottomLabel: "暂不", onTop: {
+                    micAsk = false
+                    AVAudioSession.sharedInstance().requestRecordPermission { granted in
+                        DispatchQueue.main.async {
+                            if granted && NoteRecorder.shared.start() { recordState = "recording" }
+                        }
+                    }
+                }, onBottom: { micAsk = false }, onDismiss: { micAsk = false }, scale: scale)
+            }
+            if micAsk && micDenied {
+                PublicConfirmDialog(title: "", message: "需要麦克风权限才能录音。可以到系统设置里打开。", topLabel: "去设置打开", bottomLabel: "暂不", onTop: {
+                    micAsk = false
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }, onBottom: { micAsk = false }, onDismiss: { micAsk = false }, scale: scale)
+            }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 16)
-        .task(id: packId) { await reload() }
-        .onDisappear { ImportResultCenter.shared.leftPage = true }
+        }
+        .onChange(of: screen) { _, value in
+            if value == "home" || value == "cards" || value == "note" { pageScreen = value }
+        }
         .overlay {
             if confirmExitEdit {
                 PublicConfirmDialog(title: "", message: "退出后，已修改内容不会保留", topLabel: "依然退出", bottomLabel: "返回修改", onTop: { confirmExitEdit = false; screen = "home" }, onBottom: { confirmExitEdit = false }, onDismiss: { confirmExitEdit = false }, scale: scale)
@@ -407,6 +764,30 @@ struct MaterialsLibraryPane: View {
         starred = LibraryParse.cards(s.1)
         subdecks = LibraryParse.decks(u.1)
         lessons = LibraryParse.lessons(c.1)
+        await loadAnswers()
+        await loadNoteBodies()
+    }
+
+    private func loadAnswers() async {
+        let ids = Array(Set(cards.map(\.card_id) + starred.map(\.id)))
+        var next: [String: String] = [:]
+        for id in ids {
+            let res = await MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/\(packId)/practice-cards/\(id)", token: accessToken)
+            guard (200..<300).contains(res.0), let detail = LibraryParse.detail(res.1) else { continue }
+            next[id] = detail.options.filter { detail.correct.contains($0.0) }.map(\.1).joined(separator: " / ")
+        }
+        answers = next
+    }
+
+    private func loadNoteBodies() async {
+        var next: [String: String] = [:]
+        for item in notes {
+            let res = await MaterialsLibraryRemote.request("GET", "/v1/knowledge/materials/\(item.material_id)/text", token: accessToken)
+            if (200..<300).contains(res.0), let data = res.1.data(using: .utf8), let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                next[item.material_id] = obj["text"] as? String ?? ""
+            }
+        }
+        noteBodies = next
     }
 
     private func toggleStar(_ card: LibraryCard) {

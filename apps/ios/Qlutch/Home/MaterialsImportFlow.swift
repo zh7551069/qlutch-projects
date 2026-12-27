@@ -58,32 +58,53 @@ struct ImportResultHost: View {
         ZStack {
             if center.visible && center.phase != "idle" {
                 Color.black.opacity(0.2).ignoresSafeArea()
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(center.currentPackTitle).font(.system(size: 16))
-                        Spacer()
-                        Button("关闭") { center.closeDialog() }
-                    }
-                    if center.phase == "thinking" {
-                        Text("思考中")
-                        ForEach(center.steps, id: \.self) { Text($0).font(.system(size: 13)) }
-                    } else if center.phase == "success" {
-                        Text("\(center.cardCount ?? 0) cards created — import complete")
-                        Button("Start quiz") {
-                            center.visible = false
-                            center.phase = "idle"
-                            center.quizPackId = center.currentPackId
-                            onStartQuiz(center.currentPackId)
+                GeometryReader { geo in
+                    let scale = PublicScale.of(geo.size.width)
+                    VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
+                        HStack(spacing: bridgePx(9, scale)) {
+                            RoundedRectangle(cornerRadius: bridgePx(6, scale)).fill(Color(red: 251/255, green: 147/255, blue: 60/255)).frame(width: bridgePx(24, scale), height: bridgePx(24, scale))
+                            Text(center.currentPackTitle).font(.system(size: bridgePx(14, scale), weight: .bold)).foregroundStyle(Color(red: 18/255, green: 23/255, blue: 38/255)).lineLimit(1)
+                            Spacer()
+                            Button { center.closeDialog() } label: {
+                                BridgeArt(name: "toast-close").frame(width: bridgePx(14, scale), height: bridgePx(14, scale)).frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
+                            }.buttonStyle(.plain)
                         }
-                    } else if center.phase == "failed" {
-                        Text(center.fileName.isEmpty ? "上一次导入的材料，生成题卡失败" : "\(center.fileName)，生成题卡失败")
+                        if center.phase == "thinking" {
+                            ForEach(center.steps, id: \.self) { step in
+                                Text(step).font(.system(size: bridgePx(15, scale))).foregroundStyle(Color(red: 115/255, green: 120/255, blue: 133/255))
+                            }
+                        } else if center.phase == "success" {
+                            Text("\(center.cardCount ?? 0) cards created — import complete").font(.system(size: bridgePx(14, scale))).foregroundStyle(Color(red: 115/255, green: 120/255, blue: 133/255))
+                            Button {
+                                center.visible = false
+                                center.phase = "idle"
+                                center.quizPackId = center.currentPackId
+                                onStartQuiz(center.currentPackId)
+                            } label: {
+                                HStack(spacing: bridgePx(8, scale)) {
+                                    BridgeArt(name: "quiz-gamepad").frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
+                                    Text("Start quiz").font(.system(size: bridgePx(15, scale), weight: .semibold)).foregroundStyle(.white)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .frame(height: bridgePx(40, scale))
+                                .background(Color(red: 13/255, green: 20/255, blue: 41/255))
+                                .clipShape(RoundedRectangle(cornerRadius: bridgePx(20, scale)))
+                            }.buttonStyle(.plain)
+                        } else if center.phase == "failed" {
+                            Text(center.fileName.isEmpty ? "上一次导入的材料，生成题卡失败" : "\(center.fileName)，生成题卡失败")
+                                .font(.system(size: bridgePx(14, scale)))
+                                .foregroundStyle(Color(red: 115/255, green: 120/255, blue: 133/255))
+                        }
                     }
+                    .padding(.horizontal, bridgePx(16, scale))
+                    .padding(.vertical, bridgePx(16, scale))
+                    .frame(width: bridgePx(354, scale), alignment: .leading)
+                    .background(Color.white)
+                    .clipShape(RoundedRectangle(cornerRadius: bridgePx(24, scale)))
+                    .shadow(color: Color.black.opacity(0.08), radius: bridgePx(8, scale), y: bridgePx(2, scale))
+                    .padding(.top, bridgePx(56, scale))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
-                .padding(16)
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 24))
-                .padding(24)
-                .frame(maxHeight: .infinity, alignment: .top)
             }
         }
         .task(id: center.jobIds.joined() + center.phase) {
@@ -237,70 +258,33 @@ struct MaterialsImportFlow: View {
     @State private var showPDF = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if settings {
-                Button("返回") { settings = false }
-                Toggle("Target number of cards", isOn: $targetOn)
-                if targetOn { TextField("Enter number", text: $targetCards) }
-                Toggle("Add instructions to AI", isOn: $instructionOn)
-                if instructionOn { TextField("Add any special instructions e.g. topics to focus on", text: $instruction) }
-                Toggle("Preserve exact wording", isOn: $keepOn)
-                Button("Save") { settings = false }
-            } else if pickDeck {
-                Button("返回") { pickDeck = false }
-                Text("Select deck")
-                ForEach(decks) { deck in
-                    Button((deck.parent.isEmpty ? "" : "子 ") + deck.title) {
-                        targetId = deck.id
-                        targetTitle = deck.title
-                        pickDeck = false
+        GeometryReader { geo in
+            let scale = PublicScale.of(geo.size.width)
+            ScrollView {
+                VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
+                    if settings {
+                        settingsPane(scale)
+                    } else if pickDeck {
+                        pickDeckPane(scale)
+                    } else if saveInto {
+                        saveIntoPane(scale)
+                    } else if stage == "paste" {
+                        pastePane(scale)
+                    } else if stage == "step1" {
+                        stepPane(scale)
+                    } else {
+                        magicPane(scale)
                     }
                 }
-                Button("New deck +") { rememberDraft(); onNewSubdeck() }
-            } else if saveInto {
-                Text("Save cards into")
-                Button("设置") { settings = true }
-                Button(targetTitle.isEmpty ? packTitle : targetTitle) { pickDeck = true }
-                Button("New deck +") { rememberDraft(); onNewSubdeck() }
-                Button(busy ? "保存中" : "Save") { submit() }.disabled(busy || sources.isEmpty)
-            } else if stage == "paste" {
-                Text("Import from notes")
-                TextField("Paste your notes...", text: $paste)
-                Button("Continue") {
-                    guard !paste.isEmpty else { return }
-                    add(ImportSourceItem(kind: "note", name: "note", contentType: "text/plain", bytes: Data(paste.utf8), source: "paste_note"))
-                }
-                Button("关闭", action: onClose)
-            } else if stage == "step1" {
-                Text("Importing \(sources.count) source")
-                ForEach(sources) { source in
-                    HStack {
-                        Text(source.kind == "pdf" ? "PDF  \(source.name)" : source.kind == "note" ? "note  \(source.name)" : source.name)
-                        Spacer()
-                        Button("X") {
-                            sources.removeAll { $0.id == source.id }
-                            ImportDraft.sources = sources
-                            if sources.isEmpty { stage = "magic" }
-                        }
-                    }
-                }
-                Button("+") {
-                    if sources.last?.kind == "photo" { photoMenu = true } else { stage = "magic" }
-                }
-                if photoMenu { photoChoices }
-                Button("Import") { saveInto = true }.disabled(sources.isEmpty)
-                Button("关闭", action: onClose)
-            } else {
-                Text("Magic Import")
-                Button("拍照") { photoMenu = true }
-                if photoMenu { photoChoices }
-                Button("PDF") { showPDF = true }
-                Button("笔记") { stage = "paste" }
-                Button("关闭", action: onClose)
+                .padding(.horizontal, bridgePx(16, scale))
+                .padding(.top, bridgePx(16, scale))
+                .padding(.bottom, bridgePx(24, scale))
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .background(Color.white)
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
         }
-        .padding(16)
-        .background(Color.white)
+        .frame(minHeight: 520)
         .onAppear {
             if targetId.isEmpty { targetId = packId }
             if targetTitle.isEmpty { targetTitle = packTitle }
@@ -326,6 +310,207 @@ struct MaterialsImportFlow: View {
         }
         .fileImporter(isPresented: $showPDF, allowedContentTypes: [.pdf]) { result in
             if case .success(let url) = result { readFile(url, kind: "pdf", source: "file", fallback: "application/pdf") }
+        }
+    }
+
+    private func titleRow(_ title: String, scale: CGFloat, leading: String, onLeading: @escaping () -> Void, trailing: (() -> AnyView)? = nil) -> some View {
+        HStack {
+            BridgeCircleButton(scale: scale, icon: leading, action: onLeading)
+            HStack(spacing: bridgePx(6, scale)) {
+                BridgeArt(name: "pencil").frame(width: bridgePx(20, scale), height: bridgePx(20, scale))
+                Text(title).font(.system(size: bridgePx(title == "Magic Import" ? 18 : 17, scale), weight: .bold)).foregroundStyle(Color(red: 16/255, green: 22/255, blue: 40/255))
+            }
+            .frame(maxWidth: .infinity)
+            if let trailing {
+                trailing()
+            } else {
+                Color.clear.frame(width: bridgePx(42, scale), height: bridgePx(42, scale))
+            }
+        }
+    }
+
+    private func deckField(scale: CGFloat, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: bridgePx(10, scale)) {
+                RoundedRectangle(cornerRadius: bridgePx(4, scale)).fill(Color(red: 252/255, green: 146/255, blue: 58/255)).frame(width: bridgePx(15, scale), height: bridgePx(15, scale))
+                Text(targetTitle.isEmpty ? packTitle : targetTitle).font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(Color(red: 16/255, green: 22/255, blue: 40/255)).lineLimit(1)
+                Spacer()
+                BridgeArt(name: "caret-down").frame(width: bridgePx(16, scale), height: bridgePx(16, scale))
+            }
+            .padding(.horizontal, bridgePx(16, scale))
+            .frame(height: bridgePx(50, scale))
+            .overlay(RoundedRectangle(cornerRadius: bridgePx(16, scale)).stroke(Color(red: 226/255, green: 234/255, blue: 240/255), lineWidth: 1))
+        }.buttonStyle(.plain)
+    }
+
+    private func newDeckLink(scale: CGFloat) -> some View {
+        HStack {
+            Spacer()
+            Button { rememberDraft(); onNewSubdeck() } label: {
+                HStack(spacing: bridgePx(6, scale)) {
+                    Text("New deck").font(.system(size: bridgePx(13, scale), weight: .semibold)).foregroundStyle(Color(red: 16/255, green: 22/255, blue: 40/255))
+                    BridgeArt(name: "plus").frame(width: bridgePx(15, scale), height: bridgePx(15, scale))
+                }
+            }.buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder private func settingsPane(_ scale: CGFloat) -> some View {
+        titleRow("Save cards into", scale: scale, leading: "close", onLeading: { settings = false }, trailing: {
+            AnyView(BridgeArt(name: "gear").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(42, scale), height: bridgePx(42, scale)))
+        })
+        Text("Select deck").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(Color(red: 28/255, green: 41/255, blue: 55/255))
+        deckField(scale: scale) { settings = false; pickDeck = true }
+        newDeckLink(scale: scale)
+        Color(red: 223/255, green: 230/255, blue: 235/255).frame(height: bridgePx(1, scale))
+        BridgeSettingRow(label: "Target number of cards", on: targetOn, scale: scale) { targetOn.toggle() }
+        if targetOn {
+            TextField("Enter number", text: $targetCards)
+                .keyboardType(.numberPad)
+                .font(.system(size: bridgePx(15, scale)))
+                .padding(.horizontal, bridgePx(16, scale))
+                .frame(height: bridgePx(52, scale))
+                .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(Color(red: 236/255, green: 238/255, blue: 242/255), lineWidth: 1))
+        }
+        BridgeSettingRow(label: "Add instructions to AI", on: instructionOn, scale: scale) { instructionOn.toggle() }
+        if instructionOn {
+            TextField("Add any special instructions e.g. topics to focus on", text: $instruction, axis: .vertical)
+                .font(.system(size: bridgePx(15, scale)))
+                .padding(bridgePx(16, scale))
+                .frame(height: bridgePx(116, scale), alignment: .topLeading)
+                .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(Color(red: 236/255, green: 238/255, blue: 242/255), lineWidth: 1))
+        }
+        BridgeSettingRow(label: "Preserve exact wording", on: keepOn, scale: scale) {
+            keepOn.toggle()
+            keepOriginal = keepOn
+        }
+        BridgePrimaryButton(label: "Save", scale: scale) { settings = false }
+    }
+
+    @ViewBuilder private func pickDeckPane(_ scale: CGFloat) -> some View {
+        BridgeSheetHeader(title: "Select deck", scale: scale, onClose: { pickDeck = false })
+        HStack(spacing: bridgePx(12, scale)) {
+            BridgeArt(name: "folder-plus").frame(width: bridgePx(18, scale), height: bridgePx(18, scale))
+            Text("My decks").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(Color(red: 0/255, green: 0/255, blue: 7/255))
+        }
+        ForEach(decks) { deck in
+            Button {
+                targetId = deck.id
+                targetTitle = deck.title
+                pickDeck = false
+            } label: {
+                HStack(spacing: bridgePx(16, scale)) {
+                    RoundedRectangle(cornerRadius: bridgePx(4, scale)).fill(deck.parent.isEmpty ? Color(red: 251/255, green: 147/255, blue: 60/255) : Color(red: 163/255, green: 230/255, blue: 54/255)).frame(width: bridgePx(16, scale), height: bridgePx(16, scale))
+                    Text(deck.title).font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(Color(red: 0/255, green: 0/255, blue: 6/255))
+                    Spacer()
+                }.frame(height: bridgePx(40, scale))
+            }.buttonStyle(.plain)
+        }
+        newDeckLink(scale: scale)
+    }
+
+    @ViewBuilder private func saveIntoPane(_ scale: CGFloat) -> some View {
+        titleRow("Save cards into", scale: scale, leading: "close", onLeading: onClose, trailing: {
+            AnyView(Button { settings = true } label: {
+                BridgeArt(name: "gear").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(42, scale), height: bridgePx(42, scale))
+            }.buttonStyle(.plain))
+        })
+        Text("Select deck").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(Color(red: 28/255, green: 41/255, blue: 55/255))
+        deckField(scale: scale) { pickDeck = true }
+        newDeckLink(scale: scale)
+        BridgePrimaryButton(label: busy ? "保存中" : "Save", scale: scale, enabled: !busy && !sources.isEmpty, color: Color(red: 16/255, green: 20/255, blue: 40/255)) { submit() }
+    }
+
+    @ViewBuilder private func pastePane(_ scale: CGFloat) -> some View {
+        BridgeSheetHeader(title: "Import from notes", scale: scale, onClose: onClose)
+        ZStack(alignment: .topLeading) {
+            if paste.isEmpty {
+                Text("Paste your notes...").font(.system(size: bridgePx(16, scale))).foregroundStyle(Color(red: 128/255, green: 139/255, blue: 156/255)).padding(bridgePx(16, scale))
+            }
+            TextEditor(text: $paste)
+                .font(.system(size: bridgePx(16, scale)))
+                .scrollContentBackground(.hidden)
+                .padding(bridgePx(10, scale))
+        }
+        .frame(height: bridgePx(206, scale))
+        .background(Color(red: 251/255, green: 251/255, blue: 252/255))
+        .clipShape(RoundedRectangle(cornerRadius: bridgePx(22, scale)))
+        .overlay(RoundedRectangle(cornerRadius: bridgePx(22, scale)).stroke(Color(red: 229/255, green: 232/255, blue: 237/255), lineWidth: 1))
+        BridgePrimaryButton(label: "Continue", scale: scale, enabled: !paste.isEmpty, color: Color(red: 13/255, green: 20/255, blue: 41/255)) {
+            add(ImportSourceItem(kind: "note", name: "note", contentType: "text/plain", bytes: Data(paste.utf8), source: "paste_note"))
+        }
+    }
+
+    @ViewBuilder private func stepPane(_ scale: CGFloat) -> some View {
+        BridgeSheetHeader(title: "Importing \(sources.count) source", scale: scale, onClose: onClose)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: bridgePx(8, scale)) {
+                ForEach(sources) { source in
+                    ZStack(alignment: .topTrailing) {
+                        VStack(spacing: bridgePx(6, scale)) {
+                            BridgeArt(name: source.kind == "pdf" ? "pdf-icon" : (source.kind == "note" ? "ill-notes" : "ill-import"))
+                                .frame(width: bridgePx(source.kind == "pdf" ? 32 : 36, scale), height: bridgePx(source.kind == "pdf" ? 32 : 36, scale))
+                            Text(source.name).font(.system(size: bridgePx(11, scale))).foregroundStyle(Color(red: 20/255, green: 26/255, blue: 41/255)).lineLimit(2).multilineTextAlignment(.center)
+                        }
+                        .padding(bridgePx(8, scale))
+                        .frame(width: bridgePx(98, scale), height: bridgePx(98, scale))
+                        .background(Color(red: 247/255, green: 248/255, blue: 250/255))
+                        .clipShape(RoundedRectangle(cornerRadius: bridgePx(22, scale)))
+                        Button {
+                            sources.removeAll { $0.id == source.id }
+                            ImportDraft.sources = sources
+                            if sources.isEmpty { stage = "magic" }
+                        } label: {
+                            BridgeArt(name: "close").frame(width: bridgePx(12, scale), height: bridgePx(12, scale)).frame(width: bridgePx(28, scale), height: bridgePx(28, scale)).background(Color.white).clipShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .padding(bridgePx(6, scale))
+                    }
+                }
+                Button {
+                    if sources.last?.kind == "photo" { photoMenu = true } else { stage = "magic" }
+                } label: {
+                    Text("+").font(.system(size: bridgePx(40, scale))).foregroundStyle(Color(red: 20/255, green: 26/255, blue: 41/255))
+                        .frame(width: bridgePx(95, scale), height: bridgePx(98, scale))
+                        .overlay(RoundedRectangle(cornerRadius: bridgePx(22, scale)).stroke(Color(red: 229/255, green: 229/255, blue: 232/255), lineWidth: 1))
+                }.buttonStyle(.plain)
+            }
+        }
+        if photoMenu {
+            BridgeOptionList(scale: scale, labels: ["Camera", "Photos", "Image from files"]) { index in
+                if index == 0 { showCamera = true }
+                else if index == 1 { photoPickerShown = true }
+                else { showImageFile = true }
+            }
+        }
+        BridgePrimaryButton(label: "Import", scale: scale, enabled: !sources.isEmpty) { saveInto = true }
+    }
+
+    @ViewBuilder private func magicPane(_ scale: CGFloat) -> some View {
+        HStack {
+            Color.clear.frame(width: bridgePx(42, scale), height: bridgePx(42, scale))
+            HStack(spacing: bridgePx(6, scale)) {
+                BridgeArt(name: "pencil").frame(width: bridgePx(24, scale), height: bridgePx(24, scale))
+                Text("Magic Import").font(.system(size: bridgePx(18, scale), weight: .bold)).foregroundStyle(Color(red: 5/255, green: 13/255, blue: 31/255))
+            }.frame(maxWidth: .infinity)
+            BridgeCircleButton(scale: scale, icon: "close", action: onClose)
+        }
+        if photoMenu {
+            BridgeOptionList(scale: scale, labels: ["Camera", "Photos", "Image from files"]) { index in
+                if index == 0 { showCamera = true }
+                else if index == 1 { photoPickerShown = true }
+                else { showImageFile = true }
+            }
+        } else {
+            VStack(spacing: 0) {
+                BridgeImportRow(label: "Photograph your notes", icon: "ill-import", scale: scale) { photoMenu = true }
+                Color(red: 233/255, green: 238/255, blue: 242/255).frame(height: bridgePx(1, scale))
+                BridgeImportRow(label: "PDF", icon: "pdf-badge", scale: scale) { showPDF = true }
+                Color(red: 233/255, green: 238/255, blue: 242/255).frame(height: bridgePx(1, scale))
+                BridgeImportRow(label: "Paste notes", icon: "ill-notes", scale: scale) { stage = "paste" }
+            }
+            .overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(Color(red: 225/255, green: 232/255, blue: 239/255), lineWidth: bridgePx(1.5, scale)))
+            .clipShape(RoundedRectangle(cornerRadius: bridgePx(24, scale)))
         }
     }
 
