@@ -118,7 +118,22 @@ internal fun showCapsule(message: String) {
 
 @Composable
 internal fun QlutchSurface(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize()) {
+    // 临时整页反色，只用于已购买且开关打开时让整个应用变色。不是已确认的深色配色。
+    val dark = cn.com.qlutch.app.shell.DarkModeCenter.active
+    val invert = if (!dark) Modifier else Modifier.graphicsLayer {
+        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+        colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+            androidx.compose.ui.graphics.ColorMatrix(
+                floatArrayOf(
+                    -1f, 0f, 0f, 0f, 255f,
+                    0f, -1f, 0f, 0f, 255f,
+                    0f, 0f, -1f, 0f, 255f,
+                    0f, 0f, 0f, 1f, 0f,
+                ),
+            ),
+        )
+    }
+    Box(Modifier.fillMaxSize().then(invert)) {
         content()
         TopToastHost()
     }

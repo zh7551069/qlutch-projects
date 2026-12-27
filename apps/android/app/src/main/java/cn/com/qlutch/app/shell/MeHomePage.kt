@@ -36,6 +36,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,6 +101,7 @@ internal fun MeHomePage(
     onLogout: () -> Unit = {},
     openSettingsToken: Int = 0,
     onBackToHome: () -> Unit = {},
+    onOpenLive: () -> Unit = {},
 ) {
     // 切 tab 回来页面会被重建：先用进程内缓存同步回填账号（不再弹骨架屏），同时在后台照常发请求静态刷新。
     val cachedAccount = remember(accessToken) { ShellCache.accountFor(accessToken) }
@@ -113,6 +118,15 @@ internal fun MeHomePage(
     val pageScroll = rememberScrollState()
     LaunchedEffect(openSettingsToken) {
         if (openSettingsToken > 0) place = MePlace.Settings
+    }
+    var shopReturn by remember { mutableStateOf(false) }
+    var darkBusy by remember { mutableStateOf(false) }
+    val darkScope = rememberCoroutineScope()
+    LaunchedEffect(place, accessToken) {
+        if (place == MePlace.Settings && accessToken.isNotEmpty()) {
+            val res = withContext(Dispatchers.IO) { ShopRemote.load(accessToken) }
+            if (res.ok && res.snapshot != null) DarkModeCenter.apply(res.snapshot)
+        }
     }
     var sheet by remember { mutableStateOf(MeSheet.None) }
     var typeSize by remember { mutableStateOf(TypeSize.Default) }
@@ -183,6 +197,8 @@ internal fun MeHomePage(
             MePlace.Creator -> MePlace.Account
             MePlace.Security -> MePlace.Settings
             MePlace.SecurityBound -> MePlace.Security
+            MePlace.Settings -> if (shopReturn) MePlace.Shop else MePlace.Root
+            MePlace.Shop -> MePlace.Root
             else -> MePlace.Root
         }
     }
@@ -241,6 +257,7 @@ internal fun MeHomePage(
                         onMomentLike = { momentLiked[it] = !momentLiked[it] },
                         onAddReaction = { reactionSheetFor = it },
                         onPending = pending,
+                        onShop = { shopReturn = false; place = MePlace.Shop },
                     )
                     MePlace.Notice -> MePageWidth { width -> NoticeBody(width, pending) }
                     MePlace.Edit -> MePageWidth { width ->
@@ -286,6 +303,18 @@ internal fun MeHomePage(
                             onDelete = { sheet = MeSheet.Delete },
                             onLogout = onLogout,
                             onPending = pending,
+                            darkPurchased = DarkModeCenter.purchased,
+                            darkEnabled = DarkModeCenter.active,
+                            onDarkToggle = { want ->
+                                if (!DarkModeCenter.purchased || darkBusy) return@SettingsBody
+                                darkBusy = true
+                                darkScope.launch {
+                                    val res = withContext(Dispatchers.IO) { ShopRemote.setDarkMode(accessToken, want) }
+                                    darkBusy = false
+                                    if (res.authExpired) onAuthExpired("登录已失效")
+                                    else if (res.ok && res.snapshot != null) DarkModeCenter.apply(res.snapshot)
+                                }
+                            },
                         )
                     }
                     MePlace.Contact -> MePageWidth { width -> ContactBody(width, pending) }
@@ -349,6 +378,17 @@ internal fun MeHomePage(
                         sheet = MeSheet.None
                     },
                 )
+            }
+            if (place == MePlace.Shop) {
+                Box(Modifier.fillMaxSize()) {
+                    ShopFlow(
+                        accessToken = accessToken,
+                        onBack = { place = MePlace.Root },
+                        onOpenSettings = { shopReturn = true; place = MePlace.Settings },
+                        onOpenLive = onOpenLive,
+                        onAuthExpired = onAuthExpired,
+                    )
+                }
             }
             // 二级页固定渐变顶栏（参考附件）：叠在滚动内容之上，内容从顶栏下方滚过。
             // 通知页 = 白底渐变；设置及所有子页、编辑资料 = 页面底色 ShellTone.page 渐变（返回钮均贴左 16，与内容区对齐）。
@@ -443,6 +483,7 @@ private fun RootBody(
     onMomentLike: (Int) -> Unit,
     onAddReaction: (Int) -> Unit,
     onPending: () -> Unit,
+    onShop: () -> Unit,
 ) {
     val context = LocalContext.current
     LaunchedEffect(account.userId, account.avatarSlug, accessToken) {
@@ -477,7 +518,7 @@ private fun RootBody(
                 MeTabSkeleton(contentWidth)
             } else when (tab) {
                 MeTab.Activity -> ActivityTab(liked, picked, onMomentLike, onAddReaction, onPending, contentWidth)
-                MeTab.Data -> DataTab(account.coins, onPending, contentWidth)
+                MeTab.Data -> DataTab(account.coins, onPending, contentWidth, onShop)
                 MeTab.Packs -> PacksTab(onPending, contentWidth, searchQuery, searching)
                 MeTab.School -> SchoolTab(contentWidth, onPending)
             }
@@ -972,7 +1013,7 @@ private fun MeGroupRow(contentWidthDp: Float, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun DataTab(coins: Long?, onPending: () -> Unit, contentWidthDp: Float) {
+private fun DataTab(coins: Long?, onPending: () -> Unit, contentWidthDp: Float, onShop: () -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     Column(
         Modifier
@@ -1026,7 +1067,7 @@ private fun DataTab(coins: Long?, onPending: () -> Unit, contentWidthDp: Float) 
                     }
                     Spacer(Modifier.weight(1f))
                     Box(
-                        rememberQuietClick(onPending)
+                        rememberQuietClick(onShop)
                             .height(px(36f))
                             .clip(RoundedCornerShape(px(18f)))
                             .background(Color.White)
@@ -1452,6 +1493,9 @@ private fun SettingsBody(
     onDelete: () -> Unit,
     onLogout: () -> Unit,
     onPending: () -> Unit,
+    darkPurchased: Boolean = false,
+    darkEnabled: Boolean = false,
+    onDarkToggle: (Boolean) -> Unit = {},
 ) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     Spacer(Modifier.height(px(8f)))
@@ -1488,7 +1532,8 @@ private fun SettingsBody(
                 MeRowData(icon = MeIcon.Speaker, title = "声音", trailing = MeTrailing.Toggle, checked = sound, onToggle = onSound),
                 MeRowData(icon = MeIcon.MusicNote, title = "音乐", trailing = MeTrailing.Toggle, checked = music, onToggle = onMusic),
                 MeRowData(icon = MeIcon.Vibrate, title = "触感", trailing = MeTrailing.Toggle, checked = haptic, onToggle = onHaptic),
-                MeRowData(icon = MeIcon.Moon, title = "深色模式", value = "从商店解锁", trailing = MeTrailing.Value, onClick = onPending),
+                if (darkPurchased) MeRowData(icon = MeIcon.Moon, title = "深色模式", trailing = MeTrailing.Toggle, checked = darkEnabled, onToggle = onDarkToggle)
+                else MeRowData(icon = MeIcon.Moon, title = "深色模式", value = "从商店解锁", trailing = MeTrailing.Value, onClick = {}),
                 MeRowData(icon = MeIcon.BellSlash, title = "免打扰", trailing = MeTrailing.Toggle, checked = dnd, onToggle = onDnd),
                 MeRowData(icon = MeIcon.Envelope, title = "邮件提醒", trailing = MeTrailing.Toggle, checked = mailNotice, onToggle = onMail),
                 MeRowData(icon = MeIcon.Envelope, title = "知识卡复习提醒", trailing = MeTrailing.Toggle, checked = reviewNotice, onToggle = onReview),

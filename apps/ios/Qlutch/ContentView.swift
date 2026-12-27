@@ -23,12 +23,21 @@ struct RootView: View {
     @State private var aiChatPhotos: [URL] = []
     @State private var aiChatFromFlow = false
 
+    @ObservedObject private var darkMode = DarkModeCenter.shared
+
     var body: some View {
         ZStack {
             phaseBody
             TopToastHost()
         }
-        .task(id: accessToken) { ShareFlowCenter.shared.accessToken = accessToken }
+        // 临时整页反色，只用于已购买且开关打开时让整个应用变色。不是已确认的深色配色。
+        .modifier(TemporaryDarkInvert(active: darkMode.active))
+        .task(id: accessToken) {
+            ShareFlowCenter.shared.accessToken = accessToken
+            guard !accessToken.isEmpty else { return }
+            let res = await ShopRemote.load(bearer: accessToken)
+            if res.ok, let snap = res.snapshot { DarkModeCenter.shared.apply(snap) }
+        }
         .onOpenURL { url in
             if let id = PackLink.parse(url) {
                 pendingPack = id
@@ -242,7 +251,7 @@ struct RootView: View {
                 case .live:
                     LiveHomePage(accessToken: accessToken)
                 case .profile:
-                    MeHomePage(accessToken: accessToken, hidesDock: $hidesDock, openSettingsToken: openMeSettingsToken, onLogout: { AuthSession.shared.logout() })
+                    MeHomePage(accessToken: accessToken, hidesDock: $hidesDock, openSettingsToken: openMeSettingsToken, onLogout: { AuthSession.shared.logout() }, onOpenLive: { tab = .live })
                 case .packs:
                     PackHomePage(accessToken: accessToken, onLive: { tab = .live }, onOpenPack: { id in
                         autoStartPractice = false
@@ -777,5 +786,14 @@ private struct WindowSafeBottom: UIViewRepresentable {
             let callback = onChange
             DispatchQueue.main.async { callback(bottom) }
         }
+    }
+}
+
+
+/// 临时反色。商城分层稿没有深色色值，这不是已确认的深色配色。
+private struct TemporaryDarkInvert: ViewModifier {
+    var active: Bool
+    func body(content: Content) -> some View {
+        if active { content.colorInvert() } else { content }
     }
 }

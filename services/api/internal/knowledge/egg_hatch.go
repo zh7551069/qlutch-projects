@@ -36,8 +36,18 @@ func (s *Service) HatchEgg(ctx context.Context, accessToken string) Result {
 	if err != nil {
 		return Result{Err: codeErr("INTERNAL")}
 	}
+	shopEgg := false
 	if !eggReadyToHatch(wallet) {
-		return Result{Err: codeErr("EGG_NOT_READY")}
+		// 商店蛋和今日蛋共用孵化。今日蛋未就绪时，孵化一枚商店蛋，不改今日蛋的 catch 状态。
+		if wallet.ShopEggCommon > 0 {
+			wallet.ShopEggCommon--
+			shopEgg = true
+		} else if wallet.ShopEggRare > 0 {
+			wallet.ShopEggRare--
+			shopEgg = true
+		} else {
+			return Result{Err: codeErr("EGG_NOT_READY")}
+		}
 	}
 	if wallet.EquipSlots <= 0 {
 		wallet.EquipSlots = defaultEquipSlots
@@ -85,11 +95,13 @@ func (s *Service) HatchEgg(ctx context.Context, accessToken string) Result {
 		}
 	}
 	// Clear egg — no longer blocks new eggs.
-	wallet.CatchEggState = ""
-	wallet.CatchEggRarity = ""
-	wallet.CatchEggProgress = 0
-	wallet.CatchEggNeed = 0
-	wallet.CatchHatchSkipSession = ""
+	if !shopEgg {
+		wallet.CatchEggState = ""
+		wallet.CatchEggRarity = ""
+		wallet.CatchEggProgress = 0
+		wallet.CatchEggNeed = 0
+		wallet.CatchHatchSkipSession = ""
+	}
 	if err := s.store.SaveEconomyWallet(ctx, *wallet); err != nil {
 		return Result{Err: codeErr("INTERNAL")}
 	}

@@ -275,6 +275,7 @@ internal enum class MePlace {
     Security,
     SecurityBound,
     Delete,
+    Shop,
 }
 
 internal enum class MeSheet {
