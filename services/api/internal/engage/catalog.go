@@ -213,9 +213,68 @@ func (s *Service) SharePack(ctx context.Context, accessToken, key, packID string
 	if err := s.store.SavePackShare(ctx, packShare{ID: shareID, UserID: account.UserID, PackID: packID, Permission: body.Permission}); err != nil {
 		return Result{Err: codeErr("INTERNAL")}
 	}
+	if s.know != nil {
+		s.know.RecordShopShare(ctx, account.UserID)
+	}
 	return s.remember(ctx, account.UserID, "pack-share", key, hash, s.marshal(http.StatusCreated, qlutchapi.KnowledgePackShare{
 		Share_id: shareID, Pack_id: packID, Permission: qlutchapi.PackPermission(body.Permission),
 	}))
+}
+
+type multiShareBody struct {
+	PackIDs    []string `json:"pack_ids"`
+	Permission string   `json:"permission"`
+}
+
+// SharePacks serves POST /v1/knowledge/pack-shares. 一次为全部 pack_ids 记下分享；任一卡组不可分享时整体失败，不写一部分。
+func (s *Service) SharePacks(ctx context.Context, accessToken, key string, raw []byte) Result {
+	account, authErr := s.account(ctx, accessToken)
+	if authErr != nil {
+		return Result{Err: authErr}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	replay, hash, done := s.replay(ctx, account.UserID, "pack-shares", key, raw)
+	if done {
+		return replay
+	}
+	var body multiShareBody
+	if err := decodeObject(raw, &body); err != nil {
+		return s.remember(ctx, account.UserID, "pack-shares", key, hash, Result{Err: err})
+	}
+	if body.Permission != string(qlutchapi.PackPermissionView) && body.Permission != string(qlutchapi.PackPermissionEdit) {
+		return s.remember(ctx, account.UserID, "pack-shares", key, hash, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+	}
+	ids := []string{}
+	seen := map[string]bool{}
+	for _, id := range body.PackIDs {
+		id = strings.TrimSpace(id)
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		ids = append(ids, id)
+	}
+	if len(ids) == 0 {
+		return s.remember(ctx, account.UserID, "pack-shares", key, hash, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+	}
+	for _, id := range ids {
+		if _, err := s.owned(ctx, account.UserID, id); err != nil {
+			return s.remember(ctx, account.UserID, "pack-shares", key, hash, Result{Err: err})
+		}
+	}
+	shares := []map[string]any{}
+	for _, id := range ids {
+		shareID := newID("share_")
+		if err := s.store.SavePackShare(ctx, packShare{ID: shareID, UserID: account.UserID, PackID: id, Permission: body.Permission}); err != nil {
+			return Result{Err: codeErr("INTERNAL")}
+		}
+		shares = append(shares, map[string]any{"share_id": shareID, "pack_id": id, "permission": body.Permission})
+	}
+	if s.know != nil {
+		s.know.RecordShopShare(ctx, account.UserID)
+	}
+	return s.remember(ctx, account.UserID, "pack-shares", key, hash, s.marshal(http.StatusCreated, map[string]any{"shares": shares}))
 }
 
 type moveBody struct {

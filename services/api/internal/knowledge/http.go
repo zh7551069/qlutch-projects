@@ -83,6 +83,15 @@ func Mount(mux *http.ServeMux, svc *Service) {
 	mux.HandleFunc("POST /v1/economy/shop/hint-packs", h.shopHintPacks)
 	mux.HandleFunc("POST /v1/economy/shop/blue-hearts", h.shopBlueHearts)
 	mux.HandleFunc("POST /v1/economy/shop/unlimited", h.shopUnlimited)
+	mux.HandleFunc("GET /v1/economy/shop", h.shopHome)
+	mux.HandleFunc("POST /v1/economy/shop/purchases", h.shopPurchase)
+	mux.HandleFunc("POST /v1/economy/shop/chests/purchases", h.shopChestPurchase)
+	mux.HandleFunc("POST /v1/economy/shop/chests/open", h.shopChestOpen)
+	mux.HandleFunc("POST /v1/economy/shop/dark-mode/purchase", h.shopDarkModePurchase)
+	mux.HandleFunc("PUT /v1/economy/shop/dark-mode", h.shopDarkModeSet)
+	mux.HandleFunc("POST /v1/economy/shop/quests/follows", h.shopFollow)
+	mux.HandleFunc("POST /v1/economy/shop/quests/claim-all", h.shopClaimAll)
+	mux.HandleFunc("POST /v1/economy/shop/quests/{quest_id}/claim", h.shopClaim)
 }
 
 func (h *Handler) createPack(w http.ResponseWriter, r *http.Request) {
@@ -558,4 +567,59 @@ func (h *Handler) hintStepCourseQuestion(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	h.finish(w, r, h.svc.HintStepCourseQuestion(r.Context(), bearerToken(r), r.PathValue("pack_id"), r.PathValue("course_id"), raw))
+}
+
+
+func (h *Handler) shopHome(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.GetShop(r.Context(), bearerToken(r)))
+}
+
+func (h *Handler) shopPurchase(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.PurchaseShopSKU(r.Context(), bearerToken(r), r.Header.Get("Idempotency-Key"), raw))
+}
+
+func (h *Handler) shopChestPurchase(w http.ResponseWriter, r *http.Request) {
+	raw, _ := readBody(r)
+	h.finish(w, r, h.svc.PurchaseShopChest(r.Context(), bearerToken(r), r.Header.Get("Idempotency-Key"), raw))
+}
+
+func (h *Handler) shopChestOpen(w http.ResponseWriter, r *http.Request) {
+	raw, _ := readBody(r)
+	h.finish(w, r, h.svc.OpenShopChest(r.Context(), bearerToken(r), r.Header.Get("Idempotency-Key"), raw))
+}
+
+func (h *Handler) shopDarkModePurchase(w http.ResponseWriter, r *http.Request) {
+	raw, _ := readBody(r)
+	h.finish(w, r, h.svc.PurchaseDarkMode(r.Context(), bearerToken(r), r.Header.Get("Idempotency-Key"), raw))
+}
+
+func (h *Handler) shopDarkModeSet(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.SetDarkMode(r.Context(), bearerToken(r), raw))
+}
+
+func (h *Handler) shopFollow(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.RecordShopFollow(r.Context(), bearerToken(r), raw))
+}
+
+func (h *Handler) shopClaimAll(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.ClaimAllShopQuests(r.Context(), bearerToken(r)))
+}
+
+func (h *Handler) shopClaim(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.ClaimShopQuest(r.Context(), bearerToken(r), r.PathValue("quest_id")))
 }

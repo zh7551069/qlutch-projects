@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 enum MeTab: Int, CaseIterable { case activity, data, packs, school }
-enum MePlace { case root, notice, edit, settings, contact, account, creator, security, securityBound }
+enum MePlace { case root, notice, edit, settings, contact, account, creator, security, securityBound, shop }
 enum MeSheet { case none, avatar, name, age, country, school, grade, language, type, phone, addEmail, editEmail, emailSent, addPassword, changePassword, forgotPassword, delete }
 enum TypeSize { case small, normal, large, extra }
 

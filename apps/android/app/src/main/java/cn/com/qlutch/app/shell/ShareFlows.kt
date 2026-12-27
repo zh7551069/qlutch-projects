@@ -99,7 +99,7 @@ internal object ShareDemoData {
     val following = listOf(SharePerson("fo-chenq", "陈青"))
 }
 
-internal data class SharePackRequest(val title: String, val sheets: String, val packId: String = "")
+internal data class SharePackRequest(val title: String, val sheets: String, val packId: String = "", val packIds: List<String> = emptyList())
 
 // MARK: - 全局分享流程（任意页面上方可弹出）
 
@@ -755,6 +755,7 @@ internal fun InviteFriendsSheet(accessToken: String, onClose: () -> Unit) {
 
 @Composable
 internal fun FindFriendsPage(accessToken: String, hasSchool: Boolean, onClose: () -> Unit) {
+    val followScope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var qrPayload by remember { mutableStateOf<String?>(null) }
     var shareUrl by remember { mutableStateOf(ShareLink.FALLBACK) }
@@ -865,8 +866,13 @@ internal fun FindFriendsPage(accessToken: String, hasSchool: Boolean, onClose: (
                         Padded {
                             SharePersonRow(person, if (done) "已关注" else "关注", scale, done) {
                                 if (!followed.contains(person.id)) {
-                                    followed = followed + person.id
-                                    TopToastCenter.show("已关注", TopToastKind.Success)
+                                    followScope.launch {
+                                        val res = withContext(Dispatchers.IO) { ShopRemote.follow(accessToken, person.id) }
+                                        if (res.ok) {
+                                            followed = followed + person.id
+                                            TopToastCenter.show("已关注", TopToastKind.Success)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -958,6 +964,7 @@ private fun ExpandPill(title: String, scale: Float, onClick: () -> Unit) {
 @Composable
 internal fun SharePackSheet(request: SharePackRequest, onClose: () -> Unit) {
     var allowEdit by remember { mutableStateOf(false) }
+    val shareScope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var shared by remember { mutableStateOf(setOf<String>()) }
     val scale = shareSheetScale()
@@ -1032,8 +1039,23 @@ internal fun SharePackSheet(request: SharePackRequest, onClose: () -> Unit) {
                         val done = shared.contains(row.id)
                         SharePersonRow(row, if (done) "已分享" else "分享", scale, done) {
                             if (!shared.contains(row.id)) {
-                                shared = shared + row.id
-                                TopToastCenter.show("已分享", TopToastKind.Success)
+                                val ids = request.packIds
+                                if (ids.isEmpty()) {
+                                    shared = shared + row.id
+                                    TopToastCenter.show("已分享", TopToastKind.Success)
+                                } else {
+                                    val permission = if (allowEdit) "edit" else "view"
+                                    shareScope.launch {
+                                        val res = withContext(Dispatchers.IO) {
+                                            if (ids.size == 1) ShopRemote.shareOne(ShareFlowCenter.accessToken, ids.first(), permission, ShopRemote.freshKey())
+                                            else ShopRemote.shareMany(ShareFlowCenter.accessToken, ids, permission, ShopRemote.freshKey())
+                                        }
+                                        if (res.ok) {
+                                            shared = shared + row.id
+                                            TopToastCenter.show("已分享", TopToastKind.Success)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

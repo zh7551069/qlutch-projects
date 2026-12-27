@@ -23,6 +23,7 @@ func Mount(mux *http.ServeMux, svc *Service) {
 	mux.HandleFunc("GET /v1/knowledge/catalog/filters", h.filters)
 	mux.HandleFunc("PATCH /v1/knowledge/packs/{pack_id}", h.updatePack)
 	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/shares", h.sharePack)
+	mux.HandleFunc("POST /v1/knowledge/pack-shares", h.sharePacks)
 	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/moves", h.movePack)
 	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/copies", h.copyPack)
 	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/archive", h.archivePack)
@@ -308,4 +309,13 @@ func currentID(w http.ResponseWriter, r *http.Request) string {
 	id := "req_" + hex.EncodeToString(buf)
 	w.Header().Set("X-Request-Id", id)
 	return id
+}
+
+func (h *handler) sharePacks(w http.ResponseWriter, r *http.Request) {
+	raw, err := readBody(r)
+	if err != nil {
+		h.finish(w, r, Result{Err: codeErr("VALIDATION_MISSING_FIELD")})
+		return
+	}
+	h.finish(w, r, h.svc.SharePacks(r.Context(), bearerToken(r), r.Header.Get("Idempotency-Key"), raw))
 }
