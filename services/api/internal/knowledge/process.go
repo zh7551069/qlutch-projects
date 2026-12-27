@@ -99,6 +99,7 @@ func (s *Service) ProcessImport(ctx context.Context, jobID string) error {
 		return s.store.FailJob(ctx, item.ID, status, message)
 	}
 	mode := s.learningModeOf(item)
+	ctx, _ = s.withImportSettings(ctx, item.ID)
 	var out airuntime.S01Output
 	var source map[string]string
 	if mode != "" {
@@ -192,7 +193,11 @@ func (s *Service) runPrefetch(ctx context.Context, item *job, nodes []mapNode) e
 	total := 0
 	var latest string
 	mode := s.learningModeOf(item)
+	ctx, target := s.withImportSettings(ctx, item.ID)
 	for _, node := range selected {
+		if target != nil && *target > 0 && total >= *target {
+			break
+		}
 		materials, _ := s.practiceMaterialsForNode(ctx, item.PackID, node.MaterialID)
 		out, err := s.runtime.RunS02(ctx, airuntime.S02Input{
 			Nodes:        []airuntime.NodeRef{{ID: node.ID, Title: node.Title}},
@@ -200,6 +205,7 @@ func (s *Service) runPrefetch(ctx context.Context, item *job, nodes []mapNode) e
 			JobID:        item.ID,
 			LearningMode: mode,
 			Materials:    materials,
+			QuestionLimit: prefetchLimit(target, total),
 		})
 		if err != nil {
 			// Prefetch does not gate map_ready. A failed S02 leaves the map enterable.
@@ -231,6 +237,10 @@ func (s *Service) runPrefetch(ctx context.Context, item *job, nodes []mapNode) e
 		total += len(rows)
 		msg := "cards=" + strconv.Itoa(total) + "|latest=" + latest
 		_ = s.store.UpdateJobProgress(ctx, item.ID, msg)
+	}
+	s.trimImportPrefetch(ctx, item.ID)
+	if n, err := s.store.CountPrefetch(ctx, item.ID); err == nil {
+		total = n
 	}
 	return s.markCardsComplete(ctx, item.ID, total, latest)
 }

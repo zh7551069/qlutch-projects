@@ -90,7 +90,7 @@ func (p *httpProvider) Complete(ctx context.Context, req ProviderRequest) (Provi
 }
 
 func (p *httpProvider) completeText(ctx context.Context, req ProviderRequest, user string) (ProviderResponse, error) {
-	text, tokens, err := p.completeChat(ctx, p.text, []chatMessage{{Role: "system", Content: composeSystemPrompt(req.TemplateVersion, req.LearningMode)}, {Role: "user", Content: user}})
+	text, tokens, err := p.completeChat(ctx, p.text, []chatMessage{{Role: "system", Content: composeSystemPrompt(req.TemplateVersion, req.LearningMode, req.ExtraInstruction)}, {Role: "user", Content: user}})
 	if err != nil {
 		return ProviderResponse{}, err
 	}
@@ -117,7 +117,7 @@ func (p *httpProvider) completeOCR(ctx context.Context, req ProviderRequest) (Pr
 	}
 	dataURL := chatImageURL(req.Fragment, req.FragmentURL)
 	messages := []chatMessage{
-		{Role: "system", Content: composeSystemPrompt(req.TemplateVersion, req.LearningMode)},
+		{Role: "system", Content: composeSystemPrompt(req.TemplateVersion, req.LearningMode, req.ExtraInstruction)},
 		{Role: "user", Content: []imagePart{{
 			Type:     "image_url",
 			ImageURL: imageURL{URL: dataURL},
@@ -151,7 +151,7 @@ func (p *httpProvider) completeASR(ctx context.Context, req ProviderRequest) (Pr
 	if strings.TrimSpace(text) == "" {
 		return ProviderResponse{}, errParse
 	}
-	structured, extra, err := p.completeChat(ctx, p.text, []chatMessage{{Role: "system", Content: composeSystemPrompt(req.TemplateVersion, req.LearningMode)}, {Role: "user", Content: text}})
+	structured, extra, err := p.completeChat(ctx, p.text, []chatMessage{{Role: "system", Content: composeSystemPrompt(req.TemplateVersion, req.LearningMode, req.ExtraInstruction)}, {Role: "user", Content: text}})
 	if err != nil {
 		return ProviderResponse{}, err
 	}
@@ -209,7 +209,7 @@ func (p *httpProvider) completeMapMaterials(ctx context.Context, req ProviderReq
 	if combined != "" {
 		user += "\n文字材料：\n" + combined
 	}
-	system := composeSystemPrompt(req.TemplateVersion, req.LearningMode)
+	system := composeSystemPrompt(req.TemplateVersion, req.LearningMode, req.ExtraInstruction)
 	models := p.text
 	var messages []chatMessage
 	if len(imageParts) > 0 {
@@ -242,12 +242,12 @@ func (p *httpProvider) completeS02(ctx context.Context, req ProviderRequest) (Pr
 		return p.completeS02Materials(ctx, req)
 	}
 	user := s02UserText(req)
-	messages := questionMessages(req.TemplateVersion, req.QuestionLimit, req.LearningMode, user)
+	messages := questionMessages(req.TemplateVersion, req.QuestionLimit, req.LearningMode, user, req.ExtraInstruction)
 	models := p.text
 	if mediaKind(req.Media) == mediaImage && (len(req.Fragment) > 0 || strings.TrimSpace(req.FragmentURL) != "") {
 		dataURL := chatImageURL(req.Fragment, req.FragmentURL)
 		messages = []chatMessage{
-			{Role: "system", Content: questionInstruction(req.TemplateVersion, req.QuestionLimit, req.LearningMode)},
+			{Role: "system", Content: questionInstruction(req.TemplateVersion, req.QuestionLimit, req.LearningMode, req.ExtraInstruction)},
 			{Role: "user", Content: []any{
 				map[string]string{"type": "text", "text": user},
 				imagePart{Type: "image_url", ImageURL: imageURL{URL: dataURL}},
@@ -264,7 +264,7 @@ func (p *httpProvider) completeS02(ctx context.Context, req ProviderRequest) (Pr
 			return ProviderResponse{}, err
 		}
 		user = s02UserText(ProviderRequest{NodeTitle: req.NodeTitle, ParentTitle: req.ParentTitle, SiblingTitles: req.SiblingTitles, QuestionLimit: req.QuestionLimit, LearningMode: req.LearningMode, Fragment: []byte(transcript), Media: "text/plain"})
-		text, tokens, err := p.completeChat(ctx, p.text, questionMessages(req.TemplateVersion, req.QuestionLimit, req.LearningMode, user))
+		text, tokens, err := p.completeChat(ctx, p.text, questionMessages(req.TemplateVersion, req.QuestionLimit, req.LearningMode, user, req.ExtraInstruction))
 		if err != nil {
 			return ProviderResponse{}, err
 		}
@@ -341,7 +341,7 @@ func (p *httpProvider) completeS02Materials(ctx context.Context, req ProviderReq
 		content := []any{map[string]string{"type": "text", "text": user}}
 		content = append(content, imageParts...)
 		messages := []chatMessage{
-			{Role: "system", Content: questionInstruction(req.TemplateVersion, req.QuestionLimit, req.LearningMode)},
+			{Role: "system", Content: questionInstruction(req.TemplateVersion, req.QuestionLimit, req.LearningMode, req.ExtraInstruction)},
 			{Role: "user", Content: content},
 		}
 		text, chatTokens, err := p.completeChat(ctx, p.ocr, messages)
@@ -354,7 +354,7 @@ func (p *httpProvider) completeS02Materials(ctx context.Context, req ProviderReq
 		}
 		return ProviderResponse{Tokens: tokens + chatTokens, Questions: questions, SkipReason: skipReason, RawText: clipDetailEnds(text)}, nil
 	}
-	text, chatTokens, err := p.completeChat(ctx, p.text, questionMessages(req.TemplateVersion, req.QuestionLimit, req.LearningMode, user))
+	text, chatTokens, err := p.completeChat(ctx, p.text, questionMessages(req.TemplateVersion, req.QuestionLimit, req.LearningMode, user, req.ExtraInstruction))
 	if err != nil {
 		return ProviderResponse{}, err
 	}
@@ -524,9 +524,9 @@ func mapMessages(version, user string) []chatMessage {
 	}
 }
 
-func questionMessages(version string, limit int, learningMode, user string) []chatMessage {
+func questionMessages(version string, limit int, learningMode, user string, extraInstruction ...string) []chatMessage {
 	return []chatMessage{
-		{Role: "system", Content: questionInstruction(version, limit, learningMode)},
+		{Role: "system", Content: questionInstruction(version, limit, learningMode, extraInstruction...)},
 		{Role: "user", Content: user},
 	}
 }
@@ -544,7 +544,7 @@ func mapInstruction(version string) string {
 	return DefaultS01Prompt + "\n模板版本 " + version
 }
 
-func questionInstruction(version string, limit int, learningMode string) string {
+func questionInstruction(version string, limit int, learningMode string, extraInstruction ...string) string {
 	body := DefaultS02Prompt
 	if stored, ok := lookupScenePrompt(SceneS02); ok {
 		// lookup already resolves legacy→EffectiveS02 and managed as-is
@@ -559,6 +559,9 @@ func questionInstruction(version string, limit int, learningMode string) string 
 	}
 	if extra, ok := lookupLearningPrompt(learningMode); ok {
 		out += "\n\n学习方式要求：\n" + extra
+	}
+	if len(extraInstruction) > 0 && extraInstruction[0] != "" {
+		out += "\n\n导入设置：\n" + extraInstruction[0]
 	}
 	return out
 }
@@ -665,13 +668,15 @@ func lookupLearningPrompt(mode string) (string, bool) {
 	return currentLearningLookup(mode)
 }
 
-func composeSystemPrompt(version, learningMode string) string {
+func composeSystemPrompt(version, learningMode string, extraInstruction ...string) string {
 	base := mapInstruction(version)
-	extra, ok := lookupLearningPrompt(learningMode)
-	if !ok {
-		return base
+	if extra, ok := lookupLearningPrompt(learningMode); ok {
+		base = base + "\n\n学习方式要求：\n" + extra
 	}
-	return base + "\n\n学习方式要求：\n" + extra
+	if len(extraInstruction) > 0 && extraInstruction[0] != "" {
+		base = base + "\n\n导入设置：\n" + extraInstruction[0]
+	}
+	return base
 }
 
 func (p *httpProvider) completeTitle(ctx context.Context, req ProviderRequest) (ProviderResponse, error) {

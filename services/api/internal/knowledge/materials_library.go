@@ -513,3 +513,28 @@ func (s *Service) ListPackStepCourses(ctx context.Context, token, packID string)
 var _ = json.Marshal
 var _ = time.Now
 
+
+func (h *Handler) deckTargets(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.DeckTargets(r.Context(), bearerToken(r)))
+}
+
+func (s *Service) DeckTargets(ctx context.Context, token string) Result {
+	account, authErr := s.identity.AccountFromAccess(ctx, token)
+	if authErr != nil {
+		return Result{Err: fromIdentity(authErr)}
+	}
+	lib, ok := s.library()
+	if !ok {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	items, err := lib.ListUserPacks(ctx, account.UserID)
+	if err != nil {
+		return Result{Err: codeErr("INTERNAL")}
+	}
+	out := make([]map[string]any, 0, len(items))
+	for _, item := range items {
+		parent, _ := lib.PackParent(ctx, item.ID)
+		out = append(out, map[string]any{"pack_id": item.ID, "title": item.Title, "parent_pack_id": parent})
+	}
+	return s.marshal(http.StatusOK, map[string]any{"items": out})
+}

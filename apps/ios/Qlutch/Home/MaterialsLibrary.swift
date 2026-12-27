@@ -1,4 +1,6 @@
 import SwiftUI
+import AVFoundation
+import UIKit
 
 struct MaterialsLibraryPane: View {
     let scale: CGFloat
@@ -8,6 +10,8 @@ struct MaterialsLibraryPane: View {
     let notes: [KnowledgeMaterialItem]
     let imports: [KnowledgeMaterialItem]
     let cards: [KnowledgePracticeCard]
+    var onOpenPack: (String) -> Void = { _ in }
+    var onOpenCourse: (String) -> Void = { _ in }
 
     @State private var starred: [LibraryCard] = []
     @State private var subdecks: [LibraryDeck] = []
@@ -25,6 +29,18 @@ struct MaterialsLibraryPane: View {
     @State private var decks: [LibraryDeck] = []
     @State private var query = ""
     @State private var magic = false
+    @State private var importOpen = false
+    @State private var importStart = "import"
+    @State private var subdeckReturn = false
+    @State private var menuDeck: LibraryDeck?
+    @State private var deckEdit: LibraryDeck?
+    @State private var deckEditName = ""
+    @State private var deckMove: LibraryDeck?
+    @State private var editOptions: [(String, String)] = []
+    @State private var editCorrect: [String] = []
+    @State private var editMode = "text"
+    @State private var recordState = "idle"
+    @State private var micDenied = false
     @State private var paste = false
     @State private var pasteText = ""
     @State private var subdeckName = ""
@@ -46,16 +62,64 @@ struct MaterialsLibraryPane: View {
                 TextField("搜索", text: $query)
                 ForEach(items.filter { query.isEmpty || $0.title.contains(query) }) { card in cardRow(card) }
             } else if screen == "edit" {
+                let dirty = edit != nil && (editStem != edit?.stem || editOptions.map(\.1) != edit?.options.map(\.1) || editCorrect != edit?.correct) && !editStem.isEmpty && editOptions.allSatisfy { !$0.1.isEmpty }
                 HStack {
                     Button("返回") {
-                        if let edit, editStem != edit.stem { confirmExitEdit = true } else { screen = "home" }
+                        let changed = edit != nil && (editStem != edit?.stem || editOptions.map(\.1) != edit?.options.map(\.1) || editCorrect != edit?.correct)
+                        if changed { confirmExitEdit = true } else { screen = "home" }
                     }
                     Spacer()
-                    let dirty = edit != nil && editStem != edit?.stem && !editStem.isEmpty
                     Button("✓") { saveEdit() }.disabled(!dirty).foregroundStyle(dirty ? Color.black : Color.gray)
                 }
+                Text("Edit card")
+                if edit?.type == "single_choice" {
+                    HStack {
+                        Button("Card text") { editMode = "text" }
+                        Button("Multiple choice") { editMode = "choice" }
+                    }
+                }
+                Text("Front")
                 TextField("", text: $editStem)
-                ForEach(edit?.options ?? [], id: \.0) { option in Text(option.1) }
+                if edit?.type == "single_choice" && editMode == "text" {
+                    Text("Back")
+                    TextField("", text: Binding(
+                        get: { editOptions.first(where: { editCorrect.contains($0.0) })?.1 ?? "" },
+                        set: { value in
+                            if let id = editCorrect.first, let index = editOptions.firstIndex(where: { $0.0 == id }) {
+                                editOptions[index].1 = value
+                            }
+                        }
+                    ))
+                } else if edit?.type == "true_false" {
+                    HStack {
+                        ForEach(editOptions.indices, id: \.self) { index in
+                            Button(editOptions[index].1 + (editCorrect.contains(editOptions[index].0) ? " ✓" : "")) {
+                                editCorrect = [editOptions[index].0]
+                            }
+                        }
+                    }
+                } else {
+                    ForEach(editOptions.indices, id: \.self) { index in
+                        HStack {
+                            Button("−") {
+                                guard editOptions.count > 2 else { return }
+                                let id = editOptions[index].0
+                                editOptions.remove(at: index)
+                                editCorrect.removeAll { $0 == id }
+                            }.disabled(editOptions.count <= 2)
+                            TextField("", text: Binding(
+                                get: { editOptions.indices.contains(index) ? editOptions[index].1 : "" },
+                                set: { if editOptions.indices.contains(index) { editOptions[index].1 = $0 } }
+                            ))
+                            if edit?.type != "multiple_choice" && editOptions.indices.contains(index) && editCorrect.contains(editOptions[index].0) { Text("✓") }
+                            if edit?.type == "multiple_choice" && editOptions.indices.contains(index) {
+                                Text(editCorrect.contains(editOptions[index].0) ? "Does apply" : "Doesn't apply")
+                            }
+                        }
+                    }
+                    let canAdd = !editStem.isEmpty && editOptions.allSatisfy { !$0.1.isEmpty }
+                    Button("Add option") { editOptions.append(("opt_" + String(editOptions.count + 1), "")) }.disabled(!canAdd)
+                }
             } else if screen == "move" {
                 Button("返回") { screen = "home"; selected = [] }
                 Text("Move cards")
@@ -75,12 +139,38 @@ struct MaterialsLibraryPane: View {
             } else if screen == "note" {
                 Button("返回") { screen = "home"; note = nil }
                 HStack {
-                    Text("Study")
+                    Button("Study") { onOpenCourse("") }
                     Button("分享") { ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId)) }
                     Button("更多") { confirmDeleteNote = true }
                 }
                 Text(noteText)
-                Button("麦克风") { micAsk = true }
+                if recordState == "idle" {
+                    Button("麦克风") {
+                        switch AVAudioSession.sharedInstance().recordPermission {
+                        case .granted:
+                            if NoteRecorder.shared.start() { recordState = "recording" }
+                        case .denied:
+                            micDenied = true
+                            micAsk = true
+                        default:
+                            micDenied = false
+                            micAsk = true
+                        }
+                    }
+                } else {
+                    HStack {
+                        if recordState == "paused" {
+                            Button("麦克风") { NoteRecorder.shared.resume(); recordState = "recording" }
+                            Button("删除") { NoteRecorder.shared.discard(); recordState = "idle" }.foregroundStyle(.red)
+                        } else {
+                            Button("暂停") { NoteRecorder.shared.pause(); recordState = "paused" }
+                        }
+                        Spacer()
+                        Button("Generate notes") { generateNotes() }
+                            .disabled(recordState != "paused")
+                            .foregroundStyle(recordState == "paused" ? Color.black : Color.gray)
+                    }.padding(12).background(Color.white)
+                }
                 Button("AI 润色") { polish() }
             } else if screen == "subdeck" {
                 Button("返回") { screen = "home" }
@@ -95,8 +185,8 @@ struct MaterialsLibraryPane: View {
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack {
-                            shortcut("Add import") { magic = true }
-                            shortcut("Add notes") { paste = true }
+                            shortcut("Add import") { importStart = "import"; importOpen = true }
+                            shortcut("Add notes") { importStart = "notes"; importOpen = true }
                             shortcut("Add a lesson") { openLesson(hasCourse: !lessons.isEmpty) }
                             shortcut("Add a subdeck") { screen = "subdeck" }
                         }
@@ -104,9 +194,9 @@ struct MaterialsLibraryPane: View {
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack {
-                            shortcut("Add import") { magic = true }
-                            shortcut("Add PDF") { magic = true }
-                            shortcut("Add notes") { paste = true }
+                            shortcut("Add import") { importStart = "import"; importOpen = true }
+                            shortcut("Add PDF") { importStart = "pdf"; importOpen = true }
+                            shortcut("Add notes") { importStart = "notes"; importOpen = true }
                             shortcut("Add a lesson") { openLesson(hasCourse: false) }
                         }
                     }
@@ -128,16 +218,22 @@ struct MaterialsLibraryPane: View {
                 if !imports.isEmpty {
                     Text("Imports (\(imports.count))")
                     ForEach(imports, id: \.material_id) { item in
-                        Button(item.filename?.isEmpty == false ? item.filename! : item.content_type) { magic = true }
+                        Button(item.filename?.isEmpty == false ? item.filename! : item.content_type) { importStart = "import"; importOpen = true }
                     }
                 }
                 if !lessons.isEmpty {
                     Text("Lessons (\(lessons.count))")
-                    ForEach(lessons) { lesson in Text(lesson.title.isEmpty ? "未命名" : lesson.title) }
+                    ForEach(lessons) { lesson in Button(lesson.title.isEmpty ? "未命名" : lesson.title) { onOpenCourse(lesson.nodeId) } }
                 }
                 if !subdecks.isEmpty {
                     HStack { Text("Subdecks"); Spacer(); Button("+") { screen = "subdeck" } }
-                    ForEach(subdecks) { deck in Text(deck.title) }
+                    ForEach(subdecks) { deck in
+                        HStack {
+                            Button(deck.title) { onOpenPack(deck.id) }
+                            Spacer()
+                            Button("更多") { menuDeck = deck }
+                        }
+                    }
                 }
             }
             if let card = menuCard {
@@ -150,27 +246,72 @@ struct MaterialsLibraryPane: View {
                     Button("关闭") { menuCard = nil }
                 }.padding(12).background(Color.white)
             }
-            if magic {
+            if let deck = menuDeck {
                 VStack(alignment: .leading) {
-                    Text("Magic Import")
-                    Text("拍照")
-                    Text("PDF")
-                    Button("笔记") { magic = false; paste = true }
-                    Button("关闭") { magic = false }
+                    Button("编辑") { deckEdit = deck; deckEditName = deck.title; menuDeck = nil }
+                    Button("分享") { menuDeck = nil; ShareFlowCenter.shared.openPackShare(SharePackRequest(title: deck.title, sheets: "", packId: deck.id)) }
+                    Button("移动") { deckMove = deck; menuDeck = nil; loadDecks() }
+                    Button("复制") {
+                        menuDeck = nil
+                        Task {
+                            let res = await MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/\(deck.id)/copies", token: accessToken, body: [:])
+                            if (200..<300).contains(res.0) { await reload() }
+                        }
+                    }
+                    Button("归档") {
+                        menuDeck = nil
+                        Task {
+                            let res = await MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/\(deck.id)/archive", token: accessToken, body: [:])
+                            if (200..<300).contains(res.0) { await reload() }
+                        }
+                    }
+                    Button("关闭") { menuDeck = nil }
                 }.padding(12).background(Color.white)
             }
-            if paste {
+            if let deck = deckEdit {
                 VStack(alignment: .leading) {
-                    Text("Import from notes")
-                    TextField("Paste your notes...", text: $pasteText)
-                    Button("Continue") { paste = false }
-                    Button("关闭") { paste = false; pasteText = "" }
+                    TextField("Deck name", text: $deckEditName)
+                    Button("保存") {
+                        Task {
+                            let res = await MaterialsLibraryRemote.request("PATCH", "/v1/knowledge/packs/\(deck.id)", token: accessToken, body: ["title": deckEditName.trimmingCharacters(in: .whitespaces)])
+                            if (200..<300).contains(res.0) { deckEdit = nil; await reload() }
+                        }
+                    }
+                    Button("关闭") { deckEdit = nil }
                 }.padding(12).background(Color.white)
+            }
+            if let deck = deckMove {
+                VStack(alignment: .leading) {
+                    Text("移动")
+                    ForEach(decks.filter { $0.id != deck.id }) { target in
+                        Button((target.parent.isEmpty ? "" : "子 ") + target.title) {
+                            Task {
+                                let res = await MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/\(deck.id)/moves", token: accessToken, body: ["target_pack_id": target.id])
+                                if (200..<300).contains(res.0) { deckMove = nil; await reload() }
+                            }
+                        }
+                    }
+                    Button("关闭") { deckMove = nil }
+                }.padding(12).background(Color.white)
+            }
+            if importOpen {
+                MaterialsImportFlow(
+                    accessToken: accessToken,
+                    packId: packId,
+                    packTitle: packTitle,
+                    start: importStart,
+                    decks: decks,
+                    onNewSubdeck: { importOpen = false; subdeckReturn = true; screen = "subdeck" },
+                    onClose: { importOpen = false; ImportDraft.sources = []; ImportDraft.resumeSave = false },
+                    onSubmitted: { importOpen = false; Task { await reload() } }
+                )
+                .task { loadDecks() }
             }
         }
         .padding(.horizontal, 16)
         .padding(.top, 16)
         .task(id: packId) { await reload() }
+        .onDisappear { ImportResultCenter.shared.leftPage = true }
         .overlay {
             if confirmExitEdit {
                 PublicConfirmDialog(title: "", message: "退出后，已修改内容不会保留", topLabel: "依然退出", bottomLabel: "返回修改", onTop: { confirmExitEdit = false; screen = "home" }, onBottom: { confirmExitEdit = false }, onDismiss: { confirmExitEdit = false }, scale: scale)
@@ -178,8 +319,21 @@ struct MaterialsLibraryPane: View {
             if confirmDeleteNote {
                 PublicConfirmDialog(title: "", message: "删除笔记后，不可恢复", topLabel: "返回", bottomLabel: "确认删除", onTop: { confirmDeleteNote = false }, onBottom: { confirmDeleteNote = false; deleteNote() }, onDismiss: { confirmDeleteNote = false }, scale: scale)
             }
-            if micAsk {
-                PublicConfirmDialog(title: "", message: "Qlutch 需要使用麦克风来录制音频。", topLabel: "继续", bottomLabel: "暂不", onTop: { micAsk = false }, onBottom: { micAsk = false }, onDismiss: { micAsk = false }, scale: scale)
+            if micAsk && !micDenied {
+                PublicConfirmDialog(title: "", message: "Qlutch 需要使用麦克风来录制音频。", topLabel: "继续", bottomLabel: "暂不", onTop: {
+                    micAsk = false
+                    AVAudioSession.sharedInstance().requestRecordPermission { granted in
+                        DispatchQueue.main.async {
+                            if granted && NoteRecorder.shared.start() { recordState = "recording" }
+                        }
+                    }
+                }, onBottom: { micAsk = false }, onDismiss: { micAsk = false }, scale: scale)
+            }
+            if micAsk && micDenied {
+                PublicConfirmDialog(title: "", message: "需要麦克风权限才能录音。可以到系统设置里打开。", topLabel: "去设置打开", bottomLabel: "暂不", onTop: {
+                    micAsk = false
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }, onBottom: { micAsk = false }, onDismiss: { micAsk = false }, scale: scale)
             }
         }
     }
@@ -231,6 +385,9 @@ struct MaterialsLibraryPane: View {
             guard (200..<300).contains(res.0), let detail = LibraryParse.detail(res.1) else { return }
             edit = detail
             editStem = detail.stem
+            editOptions = detail.options
+            editCorrect = detail.correct
+            editMode = "text"
             screen = "edit"
         }
     }
@@ -238,8 +395,8 @@ struct MaterialsLibraryPane: View {
     private func saveEdit() {
         guard let edit else { return }
         Task {
-            let options = edit.options.map { ["option_id": $0.0, "text": $0.1] }
-            let body: [String: Any] = ["card_type": edit.type, "stem": editStem, "options": options, "correct_option_ids": edit.correct]
+            let options = editOptions.map { ["option_id": $0.0, "text": $0.1] }
+            let body: [String: Any] = ["card_type": edit.type, "stem": editStem, "options": options, "correct_option_ids": editCorrect]
             let res = await MaterialsLibraryRemote.request("PUT", "/v1/knowledge/packs/\(packId)/practice-cards/\(edit.id)", token: accessToken, body: body)
             if (200..<300).contains(res.0) { screen = "home"; await reload() }
         }
@@ -263,7 +420,7 @@ struct MaterialsLibraryPane: View {
 
     private func loadDecks() {
         Task {
-            let res = await MaterialsLibraryRemote.request("GET", "/v1/knowledge/catalog/mine", token: accessToken)
+            let res = await MaterialsLibraryRemote.request("GET", "/v1/knowledge/deck-targets", token: accessToken)
             decks = (200..<300).contains(res.0) ? LibraryParse.decks(res.1) : []
         }
     }
@@ -279,6 +436,27 @@ struct MaterialsLibraryPane: View {
                 noteText = ""
                 TopToastCenter.shared.show(message: "加载失败", kind: .error)
             }
+        }
+    }
+
+
+    private func generateNotes() {
+        guard let noteId = note?.material_id else { return }
+        NoteRecorder.shared.stop()
+        guard let file = NoteRecorder.shared.file else { return }
+        Task {
+            guard let recId = await uploadRecordingFile(token: accessToken, packId: packId, file: file) else {
+                TopToastCenter.shared.show(message: "生成失败", kind: .error)
+                return
+            }
+            let res = await MaterialsLibraryRemote.request("POST", "/v1/knowledge/materials/\(noteId)/recording-summaries", token: accessToken, body: ["recording_material_id": recId])
+            guard (200..<300).contains(res.0), let obj = try? JSONSerialization.jsonObject(with: Data(res.1.utf8)) as? [String: Any], let text = obj["text"] as? String, !text.isEmpty else {
+                TopToastCenter.shared.show(message: "生成失败", kind: .error)
+                return
+            }
+            noteText = text
+            recordState = "idle"
+            NoteRecorder.shared.discard()
         }
     }
 
@@ -306,7 +484,23 @@ struct MaterialsLibraryPane: View {
         Task {
             let body: [String: Any] = ["title": subdeckName.trimmingCharacters(in: .whitespaces), "parent_pack_id": packId]
             let res = await MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs", token: accessToken, body: body)
-            if (200..<300).contains(res.0) { subdeckName = ""; screen = "home"; await reload() }
+            if (200..<300).contains(res.0) {
+                let created = ((try? JSONSerialization.jsonObject(with: Data(res.1.utf8)) as? [String: Any])?["pack_id"] as? String) ?? ""
+                let createdTitle = subdeckName.trimmingCharacters(in: .whitespaces)
+                subdeckName = ""
+                screen = "home"
+                await reload()
+                if subdeckReturn {
+                    subdeckReturn = false
+                    if !created.isEmpty {
+                        ImportDraft.targetId = created
+                        ImportDraft.targetTitle = createdTitle
+                    }
+                    ImportDraft.resumeSave = true
+                    importStart = "import"
+                    importOpen = true
+                }
+            }
         }
     }
 }
@@ -362,4 +556,8 @@ enum LibraryParse {
 
 extension Notification.Name {
     static let qlutchOpenAiChatLesson = Notification.Name("qlutch.open.ai.chat.lesson")
+}
+
+extension Notification.Name {
+    static let qlutchOpenMaterialsPack = Notification.Name("qlutch.open.materials.pack")
 }

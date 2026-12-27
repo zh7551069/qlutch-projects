@@ -58,6 +58,7 @@ func Mount(mux *http.ServeMux, svc *Service) {
 	mux.HandleFunc("POST /v1/knowledge/materials/{material_id}/recording-summaries", h.recordingSummary)
 	mux.HandleFunc("GET /v1/knowledge/materials/{material_id}/text", h.materialText)
 	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/subdecks", h.subdecks)
+	mux.HandleFunc("GET /v1/knowledge/deck-targets", h.deckTargets)
 	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/step-courses", h.listStepCourses)
 	mux.HandleFunc("GET /v1/knowledge/packs/{pack_id}/leaderboard", h.packLeaderboard)
 	mux.HandleFunc("POST /v1/knowledge/packs/{pack_id}/practice-card-generations", h.createPracticeGeneration)

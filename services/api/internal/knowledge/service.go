@@ -497,7 +497,9 @@ func (s *Service) jobResult(ctx context.Context, accessToken string, item *job, 
 			view.ThinkingSteps = steps
 		}
 		if item.Status == statusMapReady {
-			if n, err := lib.CountPackCards(ctx, item.PackID); err == nil {
+			if n, err := s.store.CountPrefetch(ctx, item.ID); err == nil && n > 0 {
+				view.CardCount = &n
+			} else if n, err := lib.CountPackCards(ctx, item.PackID); err == nil {
 				view.CardCount = &n
 			}
 		}

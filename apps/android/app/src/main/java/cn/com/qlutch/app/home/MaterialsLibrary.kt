@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,6 +87,9 @@ internal fun MaterialsLibraryPane(
     notes: List<KnowledgeMaterialItem>,
     imports: List<KnowledgeMaterialItem>,
     cards: List<Pair<String, String>>,
+    onOpenPack: (String) -> Unit = {},
+    onOpenCourse: (String) -> Unit = {},
+    onStudy: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -94,10 +98,17 @@ internal fun MaterialsLibraryPane(
     var lessons by remember { mutableStateOf<List<LibraryLesson>>(emptyList()) }
     var loadFailed by remember { mutableStateOf(false) }
     var menuCard by remember { mutableStateOf<LibraryCard?>(null) }
+    var menuDeck by remember { mutableStateOf<LibraryDeck?>(null) }
+    var deckEdit by remember { mutableStateOf<LibraryDeck?>(null) }
+    var deckEditName by remember { mutableStateOf("") }
+    var deckMove by remember { mutableStateOf<LibraryDeck?>(null) }
     var screen by remember { mutableStateOf("home") }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
     var edit by remember { mutableStateOf<LibraryCardDetail?>(null) }
     var editStem by remember { mutableStateOf("") }
+    var editOptions by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var editCorrect by remember { mutableStateOf<List<String>>(emptyList()) }
+    var editMode by remember { mutableStateOf("text") }
     var note by remember { mutableStateOf<KnowledgeMaterialItem?>(null) }
     var noteText by remember { mutableStateOf("") }
     var confirmDeleteNote by remember { mutableStateOf(false) }
@@ -105,10 +116,19 @@ internal fun MaterialsLibraryPane(
     var decks by remember { mutableStateOf<List<LibraryDeck>>(emptyList()) }
     var query by remember { mutableStateOf("") }
     var magic by remember { mutableStateOf(false) }
+    var importStart by remember { mutableStateOf("import") }
+    var importOpen by remember { mutableStateOf(false) }
+    var subdeckReturn by remember { mutableStateOf(false) }
     var paste by remember { mutableStateOf(false) }
     var pasteText by remember { mutableStateOf("") }
     var subdeckName by remember { mutableStateOf("") }
     var micAsk by remember { mutableStateOf(false) }
+    var micDenied by remember { mutableStateOf(false) }
+    var recordState by remember { mutableStateOf("idle") }
+    val micPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+        context.getSharedPreferences("qlutch_note_mic", 0).edit().putBoolean("asked", true).apply()
+        if (granted && NoteRecorder.start(context)) recordState = "recording"
+    }
 
     fun reload() {
         scope.launch {
@@ -142,27 +162,84 @@ internal fun MaterialsLibraryPane(
                 BasicTextField(query, { query = it }, modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFE8E9EB)).padding(8.dp))
                 cardItems.filter { query.isBlank() || it.title.contains(query) }.forEach { card -> CardRow(card) { menuCard = card } }
             }
+
             "edit" -> {
+                val current = edit
+                val dirty = current != null && (editStem != current.stem || editOptions != current.options || editCorrect != current.correct) && editStem.isNotBlank() && editOptions.all { it.second.isNotBlank() }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("返回", modifier = Modifier.clickable {
-                        if (edit != null && editStem != edit!!.stem) confirmExitEdit = true else screen = "home"
+                        val changed = current != null && (editStem != current.stem || editOptions != current.options || editCorrect != current.correct)
+                        if (changed) confirmExitEdit = true else screen = "home"
                     })
-                    val dirty = edit != null && editStem != edit!!.stem && editStem.isNotBlank()
                     Text("✓", color = if (dirty) Color(0xFF0F172A) else Color(0xFFB0B4BA), modifier = Modifier.clickable(enabled = dirty) {
-                        val current = edit ?: return@clickable
+                        val saved = edit ?: return@clickable
                         scope.launch {
-                            val payload = JSONObject().put("card_type", current.type).put("stem", editStem)
-                                .put("options", JSONArray().also { arr -> current.options.forEach { arr.put(JSONObject().put("option_id", it.first).put("text", it.second)) } })
-                                .put("correct_option_ids", JSONArray(current.correct))
+                            val payload = JSONObject().put("card_type", saved.type).put("stem", editStem)
+                                .put("options", JSONArray().also { arr -> editOptions.forEach { arr.put(JSONObject().put("option_id", it.first).put("text", it.second)) } })
+                                .put("correct_option_ids", JSONArray(editCorrect))
                             val res = withContext(Dispatchers.IO) {
-                                MaterialsLibraryRemote.request("PUT", "/v1/knowledge/packs/$packId/practice-cards/" + current.id, accessToken, payload.toString())
+                                MaterialsLibraryRemote.request("PUT", "/v1/knowledge/packs/$packId/practice-cards/" + saved.id, accessToken, payload.toString())
                             }
                             if (MaterialsLibraryRemote.ok(res.first)) { screen = "home"; reload() }
                         }
                     })
                 }
+                Text("Edit card")
+                if (current?.type == "single_choice") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Card text", modifier = Modifier.clickable { editMode = "text" })
+                        Text("Multiple choice", modifier = Modifier.clickable { editMode = "choice" })
+                    }
+                }
+                Text("Front")
                 BasicTextField(editStem, { editStem = it }, modifier = Modifier.fillMaxWidth().padding(8.dp))
-                edit?.options?.forEach { Text(it.second) }
+                if (current?.type == "single_choice" && editMode == "text") {
+                    Text("Back")
+                    val correctId = editCorrect.firstOrNull()
+                    val back = editOptions.firstOrNull { it.first == correctId }?.second ?: ""
+                    BasicTextField(back, { value ->
+                        editOptions = editOptions.map { if (it.first == correctId) it.first to value else it }
+                    }, modifier = Modifier.fillMaxWidth().padding(8.dp))
+                } else if (current?.type == "true_false") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        editOptions.forEach { option ->
+                            val on = option.first in editCorrect
+                            Text(option.second + if (on) " ✓" else "", modifier = Modifier.clickable { editCorrect = listOf(option.first) }.padding(8.dp))
+                        }
+                    }
+                } else {
+                    if (current?.type == "multiple_choice") {
+                        Text("Does apply")
+                        editOptions.filter { it.first in editCorrect }.forEach { option ->
+                            Row {
+                                Text("−", modifier = Modifier.clickable(enabled = editOptions.size > 2) { editOptions = editOptions.filter { it.first != option.first }; editCorrect = editCorrect.filter { it != option.first } })
+                                BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f).padding(6.dp))
+                            }
+                        }
+                        Text("Doesn't apply")
+                        editOptions.filter { it.first !in editCorrect }.forEach { option ->
+                            Row {
+                                Text("−", modifier = Modifier.clickable(enabled = editOptions.size > 2) { editOptions = editOptions.filter { it.first != option.first } })
+                                BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f).padding(6.dp))
+                            }
+                        }
+                    } else {
+                        editOptions.forEach { option ->
+                            Row {
+                                Text("−", modifier = Modifier.clickable(enabled = editOptions.size > 2) {
+                                    editOptions = editOptions.filter { it.first != option.first }
+                                    editCorrect = editCorrect.filter { it != option.first }
+                                })
+                                BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f).padding(6.dp))
+                                if (option.first in editCorrect) Text("✓")
+                            }
+                        }
+                    }
+                    val canAdd = editStem.isNotBlank() && editOptions.all { it.second.isNotBlank() }
+                    Text("Add option", color = if (canAdd) Color(0xFF0F172A) else Color(0xFFB0B4BA), modifier = Modifier.clickable(enabled = canAdd) {
+                        editOptions = editOptions + (("opt_" + (editOptions.size + 1)) to "")
+                    })
+                }
             }
             "move" -> {
                 Text("返回", modifier = Modifier.clickable { screen = "home"; selected = emptySet() })
@@ -203,12 +280,60 @@ internal fun MaterialsLibraryPane(
             "note" -> {
                 Text("返回", modifier = Modifier.clickable { screen = "home"; note = null })
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Study")
+                    Text("Study", modifier = Modifier.clickable { onOpenCourse("") })
                     Text("分享", modifier = Modifier.clickable { ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId)) })
                     Text("更多", modifier = Modifier.clickable { confirmDeleteNote = true })
                 }
                 Text(noteText)
-                Text("麦克风", modifier = Modifier.clickable { micAsk = true })
+                if (recordState == "idle") {
+                    Text("麦克风", modifier = Modifier.clickable {
+                        val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        if (granted) {
+                            if (NoteRecorder.start(context)) recordState = "recording"
+                        } else {
+                            val asked = context.getSharedPreferences("qlutch_note_mic", 0).getBoolean("asked", false)
+                            micDenied = asked
+                            micAsk = true
+                        }
+                    })
+                } else {
+                    Row(Modifier.fillMaxWidth().background(Color.White).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        if (recordState == "paused") {
+                            Text("麦克风", modifier = Modifier.clickable {
+                                NoteRecorder.resume()
+                                recordState = "recording"
+                            })
+                            Text("删除", color = Color.Red, modifier = Modifier.clickable {
+                                NoteRecorder.discard()
+                                recordState = "idle"
+                            })
+                        } else {
+                            Text("暂停", modifier = Modifier.clickable {
+                                NoteRecorder.pause()
+                                recordState = "paused"
+                            })
+                        }
+                        Text("Generate notes", color = if (recordState == "paused") Color(0xFF0F172A) else Color(0xFFB0B4BA), modifier = Modifier.clickable(enabled = recordState == "paused") {
+                            val noteId = note?.material_id ?: return@clickable
+                            NoteRecorder.stop()
+                            val file = NoteRecorder.file ?: return@clickable
+                            scope.launch {
+                                val summary = withContext(Dispatchers.IO) {
+                                    val recId = uploadRecording(accessToken, packId, file) ?: return@withContext null
+                                    val body = JSONObject().put("recording_material_id", recId).toString()
+                                    val res = MaterialsLibraryRemote.request("POST", "/v1/knowledge/materials/" + noteId + "/recording-summaries", accessToken, body)
+                                    if (MaterialsLibraryRemote.ok(res.first)) JSONObject(res.second).optString("text") else null
+                                }
+                                if (summary.isNullOrBlank()) TopToastCenter.show("生成失败", TopToastKind.Error)
+                                else {
+                                    noteText = summary
+                                    recordState = "idle"
+                                    NoteRecorder.discard()
+                                }
+                            }
+                        })
+                    }
+                }
                 Text("AI 润色", modifier = Modifier.clickable {
                     val id = note?.material_id ?: return@clickable
                     scope.launch {
@@ -228,7 +353,23 @@ internal fun MaterialsLibraryPane(
                     scope.launch {
                         val payload = JSONObject().put("title", subdeckName.trim()).put("parent_pack_id", packId)
                         val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs", accessToken, payload.toString()) }
-                        if (MaterialsLibraryRemote.ok(res.first)) { subdeckName = ""; screen = "home"; reload() }
+                        if (MaterialsLibraryRemote.ok(res.first)) {
+                            val created = JSONObject(res.second).optString("pack_id")
+                            val createdTitle = subdeckName.trim()
+                            subdeckName = ""
+                            screen = "home"
+                            reload()
+                            if (subdeckReturn) {
+                                subdeckReturn = false
+                                if (created.isNotBlank()) {
+                                    ImportDraft.targetId = created
+                                    ImportDraft.targetTitle = createdTitle
+                                }
+                                ImportDraft.resumeSave = true
+                                importStart = "import"
+                                importOpen = true
+                            }
+                        }
                     }
                 })
             }
@@ -240,8 +381,8 @@ internal fun MaterialsLibraryPane(
                         Text("Share deck → earn coins", color = Color(0xFF0F172A), fontSize = 14.sp)
                     }
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Shortcut("Add import") { magic = true }
-                        Shortcut("Add notes") { paste = true }
+                        Shortcut("Add import") { importStart = "import"; importOpen = true }
+                        Shortcut("Add notes") { importStart = "notes"; importOpen = true }
                         Shortcut("Add a lesson") {
                             context.startActivity(AiChatActivity.intent(context).putExtra(AiChatActivity.EXTRA_PACK_ID, packId).putExtra(AiChatActivity.EXTRA_SELECT_STEP, true).putExtra(AiChatActivity.EXTRA_SHOW_REGEN, lessons.isNotEmpty()))
                         }
@@ -249,9 +390,9 @@ internal fun MaterialsLibraryPane(
                     }
                 } else {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Shortcut("Add import") { magic = true }
-                        Shortcut("Add PDF") { magic = true }
-                        Shortcut("Add notes") { paste = true }
+                        Shortcut("Add import") { importStart = "import"; importOpen = true }
+                        Shortcut("Add PDF") { importStart = "pdf"; importOpen = true }
+                        Shortcut("Add notes") { importStart = "notes"; importOpen = true }
                         Shortcut("Add a lesson") {
                             context.startActivity(AiChatActivity.intent(context).putExtra(AiChatActivity.EXTRA_PACK_ID, packId).putExtra(AiChatActivity.EXTRA_SELECT_STEP, true).putExtra(AiChatActivity.EXTRA_SHOW_REGEN, false))
                         }
@@ -284,18 +425,23 @@ internal fun MaterialsLibraryPane(
                 }
                 if (imports.isNotEmpty()) {
                     Text("Imports (" + imports.size + ")")
-                    imports.forEach { item -> Text(item.filename?.takeIf { it.isNotBlank() } ?: item.content_type, modifier = Modifier.clickable { magic = true }.padding(8.dp)) }
+                    imports.forEach { item -> Text(item.filename?.takeIf { it.isNotBlank() } ?: item.content_type, modifier = Modifier.clickable { importStart = "import"; importOpen = true }.padding(8.dp)) }
                 }
                 if (lessons.isNotEmpty()) {
                     Text("Lessons (" + lessons.size + ")")
-                    lessons.forEach { lesson -> Text(lesson.title.ifBlank { "未命名" }, modifier = Modifier.padding(8.dp)) }
+                    lessons.forEach { lesson -> Text(lesson.title.ifBlank { "未命名" }, modifier = Modifier.clickable { onOpenCourse(lesson.nodeId) }.padding(8.dp)) }
                 }
                 if (subdecks.isNotEmpty()) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Subdecks")
                         Text("+", modifier = Modifier.clickable { screen = "subdeck" })
                     }
-                    subdecks.forEach { deck -> Text(deck.title, modifier = Modifier.padding(8.dp)) }
+                    subdecks.forEach { deck ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(deck.title, modifier = Modifier.clickable { onOpenPack(deck.id) }.padding(8.dp))
+                            Text("更多", modifier = Modifier.clickable { menuDeck = deck }.padding(8.dp))
+                        }
+                    }
                 }
             }
         }
@@ -319,6 +465,9 @@ internal fun MaterialsLibraryPane(
                     val detail = parseDetail(res.second)
                     edit = detail
                     editStem = detail.stem
+                    editOptions = detail.options
+                    editCorrect = detail.correct
+                    editMode = "text"
                     screen = "edit"
                 }
             }.padding(8.dp))
@@ -328,7 +477,7 @@ internal fun MaterialsLibraryPane(
                 menuCard = null
                 screen = "move"
                 scope.launch {
-                    val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/catalog/mine", accessToken) }
+                    val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/deck-targets", accessToken) }
                     decks = if (MaterialsLibraryRemote.ok(res.first)) parseDecks(res.second) else emptyList()
                 }
             }.padding(8.dp))
@@ -336,22 +485,77 @@ internal fun MaterialsLibraryPane(
             Text("关闭", modifier = Modifier.clickable { menuCard = null }.padding(8.dp))
         }
     }
-    if (magic) {
+
+    menuDeck?.let { deck ->
         Column(Modifier.fillMaxWidth().background(Color.White).padding(16.dp)) {
-            Text("Magic Import")
-            Text("拍照")
-            Text("PDF")
-            Text("笔记", modifier = Modifier.clickable { magic = false; paste = true })
-            Text("关闭", modifier = Modifier.clickable { magic = false })
+            Text("编辑", modifier = Modifier.clickable { deckEdit = deck; deckEditName = deck.title; menuDeck = null }.padding(8.dp))
+            Text("分享", modifier = Modifier.clickable { menuDeck = null; ShareFlowCenter.openPackShare(SharePackRequest(deck.title, "", deck.id)) }.padding(8.dp))
+            Text("移动", modifier = Modifier.clickable { deckMove = deck; menuDeck = null }.padding(8.dp))
+            Text("复制", modifier = Modifier.clickable {
+                menuDeck = null
+                scope.launch {
+                    val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/" + deck.id + "/copies", accessToken, "{}") }
+                    if (MaterialsLibraryRemote.ok(res.first)) reload() else TopToastCenter.show("复制失败", TopToastKind.Error)
+                }
+            }.padding(8.dp))
+            Text("归档", modifier = Modifier.clickable {
+                menuDeck = null
+                scope.launch {
+                    val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/" + deck.id + "/archive", accessToken, "{}") }
+                    if (MaterialsLibraryRemote.ok(res.first)) reload() else TopToastCenter.show("归档失败", TopToastKind.Error)
+                }
+            }.padding(8.dp))
+            Text("关闭", modifier = Modifier.clickable { menuDeck = null }.padding(8.dp))
         }
     }
-    if (paste) {
+
+    deckEdit?.let { deck ->
         Column(Modifier.fillMaxWidth().background(Color.White).padding(16.dp)) {
-            Text("Import from notes")
-            BasicTextField(pasteText, { pasteText = it }, modifier = Modifier.fillMaxWidth().height(120.dp).border(1.dp, Color(0xFFE8E9EB)))
-            Text("Continue", modifier = Modifier.clickable { paste = false })
-            Text("关闭", modifier = Modifier.clickable { paste = false; pasteText = "" })
+            BasicTextField(deckEditName, { deckEditName = it }, modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFE8E9EB)).padding(8.dp))
+            Text("保存", modifier = Modifier.clickable {
+                scope.launch {
+                    val body = JSONObject().put("title", deckEditName.trim()).toString()
+                    val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("PATCH", "/v1/knowledge/packs/" + deck.id, accessToken, body) }
+                    if (MaterialsLibraryRemote.ok(res.first)) { deckEdit = null; reload() }
+                }
+            })
+            Text("关闭", modifier = Modifier.clickable { deckEdit = null })
         }
+    }
+    deckMove?.let { deck ->
+        Column(Modifier.fillMaxWidth().background(Color.White).padding(16.dp)) {
+            Text("移动")
+            decks.filter { it.id != deck.id }.forEach { target ->
+                val mark = if (target.parent.isNotBlank()) "子 " else ""
+                Text(mark + target.title, modifier = Modifier.clickable {
+                    scope.launch {
+                        val body = JSONObject().put("target_pack_id", target.id).toString()
+                        val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/" + deck.id + "/moves", accessToken, body) }
+                        if (MaterialsLibraryRemote.ok(res.first)) { deckMove = null; reload() }
+                    }
+                }.padding(8.dp))
+            }
+            Text("关闭", modifier = Modifier.clickable { deckMove = null })
+        }
+    }
+    if (importOpen) {
+        LaunchedEffect(importOpen) {
+            val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/deck-targets", accessToken) }
+            if (MaterialsLibraryRemote.ok(res.first)) decks = parseDecks(res.second)
+        }
+        MaterialsImportFlow(
+            accessToken = accessToken,
+            packId = packId,
+            packTitle = packTitle,
+            start = importStart,
+            decks = decks,
+            onNewSubdeck = { importOpen = false; subdeckReturn = true; screen = "subdeck" },
+            onClose = { importOpen = false; ImportDraft.sources = emptyList(); ImportDraft.resumeSave = false; ImportDraft.targetId = ""; ImportDraft.targetTitle = "" },
+            onSubmitted = { importOpen = false; reload() },
+        )
+    }
+    DisposableEffect(packId) {
+        onDispose { ImportResultCenter.leftPage = true }
     }
     if (confirmExitEdit) {
         PublicConfirmDialog(title = "", message = "退出后，已修改内容不会保留", topLabel = "依然退出", bottomLabel = "返回修改", onTop = { confirmExitEdit = false; screen = "home" }, onBottom = { confirmExitEdit = false }, onDismiss = { confirmExitEdit = false }, scale = scale)
@@ -366,8 +570,19 @@ internal fun MaterialsLibraryPane(
             }
         }, onDismiss = { confirmDeleteNote = false }, scale = scale)
     }
-    if (micAsk) {
-        PublicConfirmDialog(title = "", message = "Qlutch 需要使用麦克风来录制音频。", topLabel = "继续", bottomLabel = "暂不", onTop = { micAsk = false }, onBottom = { micAsk = false }, onDismiss = { micAsk = false }, scale = scale)
+    if (micAsk && !micDenied) {
+        PublicConfirmDialog(title = "", message = "Qlutch 需要使用麦克风来录制音频。", topLabel = "继续", bottomLabel = "暂不", onTop = {
+            micAsk = false
+            micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+        }, onBottom = { micAsk = false }, onDismiss = { micAsk = false }, scale = scale)
+    }
+    if (micAsk && micDenied) {
+        PublicConfirmDialog(title = "", message = "需要麦克风权限才能录音。可以到系统设置里打开。", topLabel = "去设置打开", bottomLabel = "暂不", onTop = {
+            micAsk = false
+            val intent = android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            intent.data = android.net.Uri.fromParts("package", context.packageName, null)
+            context.startActivity(intent)
+        }, onBottom = { micAsk = false }, onDismiss = { micAsk = false }, scale = scale)
     }
 }
 

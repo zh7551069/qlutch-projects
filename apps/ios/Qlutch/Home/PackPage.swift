@@ -177,6 +177,7 @@ struct PackPage: View {
     var autoStartPractice: Bool = false
     var onAutoStartPracticeConsumed: () -> Void = {}
     var onPointPickBack: (() -> Void)? = nil
+    var onOpenPack: (String) -> Void = { _ in }
 
     @State private var tab = PackTab.path
     @State private var stickyTitleVisible = false
@@ -201,6 +202,7 @@ struct PackPage: View {
     @State private var showTutorCourse = false
     @State private var tutorCourseState: CourseState? = nil
     @State private var tutorNodeId = ""
+    @ObservedObject private var importResult = ImportResultCenter.shared
     @State private var tutorNodeTitle = ""
     @State private var learnNodeId = ""
     @State private var nodeBegin = false
@@ -372,7 +374,14 @@ struct PackPage: View {
                 }
             }
         }
-        .onAppear {
+        .onChange(of: importResult.quizPackId) { _, quiz in
+                if !quiz.isEmpty && quiz == packId {
+                    tutorNodeId = ""
+                    showTutorCourse = true
+                    ImportResultCenter.shared.quizPackId = ""
+                }
+            }
+            .onAppear {
             if autoOpenPointPick && !didAutoOpenPointPick {
                 didAutoOpenPointPick = true
                 learnFlowHaptic()
@@ -422,7 +431,7 @@ struct PackPage: View {
                     Group {
                         switch tab {
                         case .path: pathList(scale, points)
-                        case .materials: MaterialsLibraryPane(scale: scale, accessToken: accessToken, packId: packId, packTitle: snap.title, notes: notes, imports: imports, cards: snap.cards)
+                        case .materials: MaterialsLibraryPane(scale: scale, accessToken: accessToken, packId: packId, packTitle: snap.title, notes: notes, imports: imports, cards: snap.cards, onOpenPack: { id in NotificationCenter.default.post(name: .qlutchOpenMaterialsPack, object: id) }, onOpenCourse: { node in tutorNodeId = node; showTutorCourse = true })
                         case .board: boardList(scale, friends, selfRow)
                         }
                     }

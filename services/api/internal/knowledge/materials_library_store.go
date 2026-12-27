@@ -2,6 +2,9 @@ package knowledge
 
 import (
 	"context"
+	"errors"
+
+	"github.com/jackc/pgx/v5"
 	"encoding/json"
 	"strings"
 	"time"
@@ -23,6 +26,9 @@ type libraryStore interface {
 	DeleteMaterial(ctx context.Context, materialID string) error
 	UpdateMaterialSize(ctx context.Context, materialID string, size int64) error
 	SaveImportSettings(ctx context.Context, jobID string, target *int, instruction string, keep bool) error
+	LoadImportSettings(ctx context.Context, jobID string) (target *int, instruction string, keep bool, found bool, err error)
+	TrimPrefetch(ctx context.Context, jobID string, keep int) error
+	ListUserPacks(ctx context.Context, userID string) ([]pack, error)
 	AppendThinking(ctx context.Context, jobID, step string) error
 	LoadThinking(ctx context.Context, jobID string) ([]string, error)
 	CountPackCards(ctx context.Context, packID string) (int, error)
@@ -470,3 +476,86 @@ func (p *postgresStore) CountPackCards(ctx context.Context, packID string) (int,
 
 var _ = time.Now
 
+
+func (m *memoryStore) LoadImportSettings(_ context.Context, jobID string) (*int, string, bool, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.libraryInit()
+	item, ok := m.importSettings[jobID]
+	if !ok {
+		return nil, "", false, false, nil
+	}
+	return item.Target, item.Instruction, item.Keep, true, nil
+}
+
+func (m *memoryStore) TrimPrefetch(_ context.Context, jobID string, keep int) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if keep < 0 {
+		keep = 0
+	}
+	kept := 0
+	out := make([]prefetchRow, 0, len(m.prefetches))
+	for _, row := range m.prefetches {
+		if row.JobID == jobID {
+			if kept >= keep {
+				continue
+			}
+			kept++
+		}
+		out = append(out, row)
+	}
+	m.prefetches = out
+	return nil
+}
+
+func (m *memoryStore) ListUserPacks(_ context.Context, userID string) ([]pack, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]pack, 0)
+	for _, item := range m.packs {
+		if item.UserID == userID {
+			out = append(out, *item)
+		}
+	}
+	return out, nil
+}
+
+func (p *postgresStore) LoadImportSettings(ctx context.Context, jobID string) (*int, string, bool, bool, error) {
+	var target *int
+	var instruction string
+	var keep bool
+	err := p.pool.QueryRow(ctx, `SELECT target_cards, COALESCE(ai_instruction, ''), keep_original FROM `+p.table("knowledge_import_settings")+` WHERE job_id = $1`, jobID).Scan(&target, &instruction, &keep)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, "", false, false, nil
+		}
+		return nil, "", false, false, err
+	}
+	return target, instruction, keep, true, nil
+}
+
+func (p *postgresStore) TrimPrefetch(ctx context.Context, jobID string, keep int) error {
+	if keep < 0 {
+		keep = 0
+	}
+	_, err := p.pool.Exec(ctx, `DELETE FROM `+p.prefetch+` WHERE job_id = $1 AND prefetch_id NOT IN (SELECT prefetch_id FROM `+p.prefetch+` WHERE job_id = $1 ORDER BY position, prefetch_id LIMIT $2)`, jobID, keep)
+	return err
+}
+
+func (p *postgresStore) ListUserPacks(ctx context.Context, userID string) ([]pack, error) {
+	rows, err := p.pool.Query(ctx, `SELECT pack_id, user_id, COALESCE(title, ''), created_at FROM `+p.packs+` WHERE user_id = $1 ORDER BY created_at, pack_id`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]pack, 0)
+	for rows.Next() {
+		var item pack
+		if err := rows.Scan(&item.ID, &item.UserID, &item.Title, &item.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, item)
+	}
+	return out, rows.Err()
+}

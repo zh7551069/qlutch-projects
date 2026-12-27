@@ -32,6 +32,9 @@ struct RootView: View {
             TopToastHost()
         }
         .task(id: accessToken) { ShareFlowCenter.shared.accessToken = accessToken }
+        .onReceive(NotificationCenter.default.publisher(for: .qlutchOpenMaterialsPack)) { note in
+            if let id = note.object as? String, !id.isEmpty { openedPack = id }
+        }
         .onOpenURL { url in
             if let id = PackLink.parse(url) {
                 pendingPack = id
@@ -117,6 +120,15 @@ struct RootView: View {
         } else {
             phase = "welcome"
         }
+    }
+
+    private var importResultOverlay: some View {
+        ImportResultHost { coursePack in
+            if openedPack == nil && packId == nil {
+                openedCoursePackId = coursePack
+            }
+        }
+        .zIndex(12)
     }
 
     private func closeHomeCourse() {
@@ -437,6 +449,7 @@ struct RootView: View {
             }
             ShareFlowHost()
                 .zIndex(9)
+            importResultOverlay
             // 连胜日历画在底部 Tab 和右下角圆钮之后，弹框盖住这两处；zIndex 高于其它壳层弹层。
             Group {
             if streakCalendarOpen {
