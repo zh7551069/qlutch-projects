@@ -8,8 +8,8 @@ baseline_revision: 'd78067743ddcca36e19edd49d9543ccadfb44eb6'
 route: full
 route_source: pinned
 risk: high
-review: ''
-review_source: ''
+review: product
+review_source: 产品经理PRD
 lenses_ran: []
 review_loop_iteration: 0
 context:
@@ -216,3 +216,9 @@ context:
 
 - 2026-12-27：按产品经理退回意见改计划。修改前备份为 `计划 · 知识包详情学习材料（草稿 · 2026-12-27）.md.bak-20261227-before-review`。本轮仍只交计划，不提交，不改代码。
 - 2026-12-27：只改 P35。已有分步课程时，Add a lesson 直接落到重新生成确认框。修改前备份为 `计划 · 知识包详情学习材料（草稿 · 2026-12-27）.md.bak-20261227-before-p35`。本轮仍不提交，不改代码。
+
+## Review
+
+- 结论：通过。分支 tip e232e5c3c639eac2e4d1ea674866a6b363c3355c。
+- 必改：无。
+- 建议：结果弹框刚打开、第一次轮询前，两端仍先显示本地占位「正在整理知识点…」。不单独退回。
