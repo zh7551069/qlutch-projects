@@ -247,7 +247,7 @@ func (m *memoryStore) SaveImportSettings(_ context.Context, jobID string, target
 }
 
 func (m *memoryStore) AppendThinking(_ context.Context, jobID, step string) error {
-	step = strings.TrimSpace(step)
+	step = thinkingSentence(strings.TrimSpace(step))
 	if step == "" {
 		return nil
 	}
@@ -434,7 +434,7 @@ func (p *postgresStore) SaveImportSettings(ctx context.Context, jobID string, ta
 }
 
 func (p *postgresStore) AppendThinking(ctx context.Context, jobID, step string) error {
-	step = strings.TrimSpace(step)
+	step = thinkingSentence(strings.TrimSpace(step))
 	if step == "" {
 		return nil
 	}
@@ -558,4 +558,30 @@ func (p *postgresStore) ListUserPacks(ctx context.Context, userID string) ([]pac
 		out = append(out, item)
 	}
 	return out, rows.Err()
+}
+
+func thinkingSentence(message string) string {
+	if !strings.HasPrefix(message, "cards=") {
+		return message
+	}
+	count := "0"
+	latest := ""
+	complete := false
+	for _, part := range strings.Split(message, "|") {
+		switch {
+		case strings.HasPrefix(part, "cards="):
+			count = strings.TrimPrefix(part, "cards=")
+		case strings.HasPrefix(part, "latest="):
+			latest = strings.TrimPrefix(part, "latest=")
+		case part == "complete=1":
+			complete = true
+		}
+	}
+	if complete {
+		return "已生成 " + count + " 张题卡"
+	}
+	if latest != "" {
+		return "正在生成题卡，已生成 " + count + " 张"
+	}
+	return "正在准备生成题卡…"
 }

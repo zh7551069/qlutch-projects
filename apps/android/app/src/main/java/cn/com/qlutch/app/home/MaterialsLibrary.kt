@@ -2,6 +2,7 @@ package cn.com.qlutch.app.home
 
 import androidx.compose.foundation.verticalScroll
 
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -126,6 +127,7 @@ internal fun MaterialsLibraryPane(
     var note by remember { mutableStateOf<KnowledgeMaterialItem?>(null) }
     var noteText by remember { mutableStateOf("") }
     var confirmDeleteNote by remember { mutableStateOf(false) }
+    var noteMenu by remember { mutableStateOf(false) }
     var confirmExitEdit by remember { mutableStateOf(false) }
     var decks by remember { mutableStateOf<List<LibraryDeck>>(emptyList()) }
     var query by remember { mutableStateOf("") }
@@ -144,34 +146,54 @@ internal fun MaterialsLibraryPane(
     var micAsk by remember { mutableStateOf(false) }
     var micDenied by remember { mutableStateOf(false) }
     var recordState by remember { mutableStateOf("idle") }
+    var recordSeconds by remember { mutableStateOf(0) }
+    LaunchedEffect(recordState) {
+        while (recordState == "recording") {
+            kotlinx.coroutines.delay(1000)
+            if (recordState == "recording") recordSeconds += 1
+        }
+    }
     val micPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
         context.getSharedPreferences("qlutch_note_mic", 0).edit().putBoolean("asked", true).apply()
-        if (granted && NoteRecorder.start(context)) recordState = "recording"
+        if (granted && NoteRecorder.start(context)) { recordSeconds = 0; recordState = "recording" }
     }
 
+    var liveCards by remember(packId) { mutableStateOf(cards) }
+    var liveNotes by remember(packId) { mutableStateOf(notes) }
+    var liveImports by remember(packId) { mutableStateOf(imports) }
     fun reload() {
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                Triple(
+                listOf(
                     MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/starred-cards", accessToken),
                     MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/subdecks", accessToken),
                     MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/step-courses", accessToken),
+                    MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/practice-cards", accessToken),
+                    MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/materials", accessToken),
                 )
             }
-            if (!MaterialsLibraryRemote.ok(result.first.first) || !MaterialsLibraryRemote.ok(result.second.first) || !MaterialsLibraryRemote.ok(result.third.first)) {
+            if (result.any { !MaterialsLibraryRemote.ok(it.first) }) {
                 loadFailed = true
                 return@launch
             }
             loadFailed = false
-            starred = parseCards(result.first.second)
-            subdecks = parseDecks(result.second.second)
-            lessons = parseLessons(result.third.second)
+            starred = parseCards(result[0].second)
+            subdecks = parseDecks(result[1].second)
+            lessons = parseLessons(result[2].second)
+            liveCards = parsePracticeCards(result[3].second)
+            val materials = parseMaterials(result[4].second)
+            liveNotes = materials.filter { it.source == "paste_note" }
+            liveImports = materials.filter { it.source != "paste_note" }
         }
     }
     LaunchedEffect(packId) { reload() }
+    androidx.lifecycle.compose.LifecycleResumeEffect(packId) {
+        reload()
+        onPauseOrDispose { }
+    }
 
-    val cardItems = cards.reversed().map { LibraryCard(it.first, it.second.ifBlank { "未命名" }, starred.any { s -> s.id == it.first }) }
-    val empty = cardItems.isEmpty() && notes.isEmpty() && imports.isEmpty() && lessons.isEmpty() && subdecks.isEmpty() && starred.isEmpty()
+    val cardItems = liveCards.reversed().map { LibraryCard(it.first, it.second.ifBlank { "未命名" }, starred.any { s -> s.id == it.first }) }
+    val empty = cardItems.isEmpty() && liveNotes.isEmpty() && liveImports.isEmpty() && lessons.isEmpty() && subdecks.isEmpty() && starred.isEmpty()
 
 
     var answers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -194,10 +216,10 @@ internal fun MaterialsLibraryPane(
         }
         answers = loaded
     }
-    LaunchedEffect(notes.map { it.material_id }) {
-        if (notes.isEmpty()) return@LaunchedEffect
+    LaunchedEffect(liveNotes.map { it.material_id }) {
+        if (liveNotes.isEmpty()) return@LaunchedEffect
         val loaded = withContext(Dispatchers.IO) {
-            notes.mapNotNull { item ->
+            liveNotes.mapNotNull { item ->
                 val res = MaterialsLibraryRemote.request("GET", "/v1/knowledge/materials/" + item.material_id + "/text", accessToken)
                 if (!MaterialsLibraryRemote.ok(res.first)) null else item.material_id to JSONObject(res.second).optString("text")
             }.toMap()
@@ -210,7 +232,7 @@ internal fun MaterialsLibraryPane(
         verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
     ) {
         if (loadFailed) Text("加载失败", color = Color(0xFF0F172A), fontSize = bridgeSp(14f, scale))
-        if (screen == "delete") {
+        if (screen == "delete" || screen == "move") {
             cardItems.forEach { card ->
                 val on = card.id in selected
                 BridgeCardFace(card.title, answers[card.id], scale, selected = on, onToggle = {
@@ -254,7 +276,7 @@ internal fun MaterialsLibraryPane(
                     BridgeCircleButton(scale, "back", 42f) { screen = "home"; note = null }
                     Row(horizontalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale))) {
                         BridgeCircleButton(scale, "share-arrow", 42f) { ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId)) }
-                        BridgeCircleButton(scale, "more", 42f) { confirmDeleteNote = true }
+                        BridgeCircleButton(scale, "more", 42f) { noteMenu = true }
                     }
                 }
                 Text(note?.filename?.takeIf { it.isNotBlank() } ?: packTitle, color = Color(0xFF040A1B), fontSize = bridgeSp(25f, scale), fontWeight = FontWeight.Bold)
@@ -265,7 +287,7 @@ internal fun MaterialsLibraryPane(
                             Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(Color.White).clickable {
                                 val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
                                 if (granted) {
-                                    if (NoteRecorder.start(context)) recordState = "recording"
+                                    if (NoteRecorder.start(context)) { recordSeconds = 0; recordState = "recording" }
                                 } else {
                                     val asked = context.getSharedPreferences("qlutch_note_mic", 0).getBoolean("asked", false)
                                     micDenied = asked
@@ -313,6 +335,7 @@ internal fun MaterialsLibraryPane(
                                     Spacer(Modifier.width(bridgeDp(10f, scale)))
                                     Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color.White).clickable {
                                         NoteRecorder.discard()
+                                        recordSeconds = 0
                                         recordState = "idle"
                                     }, contentAlignment = Alignment.Center) { BridgeImage("trash", Modifier.size(bridgeDp(20f, scale))) }
                                 } else {
@@ -332,6 +355,8 @@ internal fun MaterialsLibraryPane(
                                         Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(h.toFloat(), scale)).clip(RoundedCornerShape(bridgeDp(1.5f, scale))).background(Color(0xFFCBD5E1)))
                                     }
                                 }
+                                Spacer(Modifier.width(bridgeDp(8f, scale)))
+                                Text(String.format("%02d:%02d", recordSeconds / 60, recordSeconds % 60), color = Color.White, fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
                             }
                             Box(
                                 Modifier.fillMaxWidth().height(bridgeDp(46f, scale)).clip(RoundedCornerShape(bridgeDp(23f, scale))).background(if (recordState == "paused") Color.White else Color(0xFFE5E7EB)).clickable(enabled = recordState == "paused") {
@@ -370,7 +395,7 @@ internal fun MaterialsLibraryPane(
                         BridgeShortcut("Add import", "ill-import", scale, 161f, 126f) { importStart = "import"; importOpen = true }
                         BridgeShortcut("Add notes", "ill-notes", scale, 161f, 126f) { importStart = "notes"; importOpen = true }
                         BridgeShortcut("Add a lesson", "ill-lesson", scale, 161f, 126f) {
-                            context.startActivity(AiChatActivity.intent(context).putExtra(AiChatActivity.EXTRA_PACK_ID, packId).putExtra(AiChatActivity.EXTRA_SELECT_STEP, true).putExtra(AiChatActivity.EXTRA_SHOW_REGEN, lessons.isNotEmpty()))
+                            context.startActivity(AiChatActivity.intent(context).putExtra(AiChatActivity.EXTRA_PACK_ID, packId).putExtra(AiChatActivity.EXTRA_SELECT_STEP, true).putExtra(AiChatActivity.EXTRA_SHOW_REGEN, lessons.isNotEmpty()).putExtra(AiChatActivity.EXTRA_COURSE_ID, lessons.firstOrNull()?.id.orEmpty()))
                         }
                         BridgeShortcut("Add a subdeck", null, scale, 161f, 126f) { screen = "subdeck" }
                     }
@@ -441,10 +466,10 @@ internal fun MaterialsLibraryPane(
                             }
                         }
                     }
-                    if (notes.isNotEmpty()) {
-                        BridgeSectionTitle("Notes (" + notes.size + ")", scale)
+                    if (liveNotes.isNotEmpty()) {
+                        BridgeSectionTitle("Notes (" + liveNotes.size + ")", scale)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
-                            notes.forEach { item ->
+                            liveNotes.forEach { item ->
                                 Column(
                                     Modifier.width(bridgeDp(234f, scale)).height(bridgeDp(168f, scale)).bridgeCard(scale, 22f).clickable {
                                         note = item
@@ -463,10 +488,10 @@ internal fun MaterialsLibraryPane(
                             }
                         }
                     }
-                    if (imports.isNotEmpty()) {
-                        BridgeSectionTitle("Imports (" + imports.size + ")", scale)
+                    if (liveImports.isNotEmpty()) {
+                        BridgeSectionTitle("Imports (" + liveImports.size + ")", scale)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(9f, scale))) {
-                            imports.forEach { item ->
+                            liveImports.forEach { item ->
                                 Column(
                                     Modifier.width(bridgeDp(233f, scale)).height(bridgeDp(175f, scale)).bridgeCard(scale, 22f).clickable { importStart = "import"; importOpen = true }.padding(bridgeDp(12f, scale)),
                                 ) {
@@ -496,6 +521,14 @@ internal fun MaterialsLibraryPane(
         }
     }
 
+    if (noteMenu) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+            BridgeMenu(scale, listOf("删除" to "trash")) {
+                noteMenu = false
+                confirmDeleteNote = true
+            }
+        }
+    }
     menuCard?.let { card ->
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             BridgeMenu(
@@ -571,18 +604,18 @@ internal fun MaterialsLibraryPane(
         }
     }
 
-    val sheetShown = screen == "edit" || screen == "move" || screen == "delete" || screen == "pick-parent" || screen == "subdeck" || importOpen || deckEdit != null || deckMove != null
+    val sheetShown = screen == "edit" || screen == "move" || screen == "move-target" || screen == "delete" || screen == "pick-parent" || screen == "subdeck" || importOpen || deckEdit != null || deckMove != null
     if (sheetShown) {
         Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             val sheetTop = when {
                 screen == "edit" -> 134f
-                screen == "delete" -> 0f
+                screen == "delete" || screen == "move" -> 0f
                 importOpen -> 0f
                 else -> 40f
             }
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.BottomCenter) {
                 Column(
-                    Modifier.fillMaxSize().padding(top = bridgeDp(sheetTop, scale)).then(if (screen == "delete" || importOpen) Modifier else Modifier.clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White)).verticalScroll(rememberScrollState()),
+                    Modifier.fillMaxSize().padding(top = bridgeDp(sheetTop, scale)).then(if (screen == "delete" || screen == "move" || importOpen) Modifier else Modifier.clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White)).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
                 ) {
             if (screen == "edit") {
@@ -613,7 +646,7 @@ internal fun MaterialsLibraryPane(
                             },
                             contentAlignment = Alignment.Center,
                         ) {
-                            BridgeImage("check", Modifier.size(bridgeDp(18f, scale)).then(if (dirty) Modifier else Modifier))
+                            BridgeImage("check", Modifier.size(bridgeDp(18f, scale)).alpha(if (dirty) 1f else 0.35f))
                         }
                     }
                     if (current?.type == "single_choice") {
@@ -704,7 +737,7 @@ internal fun MaterialsLibraryPane(
                             editOptions.forEach { option ->
                                 val on = option.first in editCorrect
                                 Row(
-                                    Modifier.fillMaxWidth().background(if (on) Color(0xFFDFF6E8) else Color.White).clickable { editCorrect = listOf(option.first) }.padding(horizontal = bridgeDp(14f, scale), vertical = bridgeDp(12f, scale)),
+                                    Modifier.fillMaxWidth().background(if (on) Color(0xFFDFF6E8) else Color.White).padding(horizontal = bridgeDp(14f, scale), vertical = bridgeDp(12f, scale)),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(color = if (on) Color(0xFF387A57) else Color(0xFF2E3342), fontSize = bridgeSp(15f, scale)))
@@ -727,7 +760,7 @@ internal fun MaterialsLibraryPane(
                     }
                 }
             }
-            if (screen == "move") {
+            if (screen == "move-target") {
                 BridgeSheetHeader("Select deck", scale, { screen = "home"; selected = emptySet() })
                 Row(
                     Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(Color.White).border(bridgeDp(1f, scale), Color(0xFFECEDF0), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
@@ -754,7 +787,11 @@ internal fun MaterialsLibraryPane(
                         },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(bridgeDp(16f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(if (deck.parent.isNotBlank()) Color(0xFFA3E636) else Color(0xFFFB933C)))
+                        if (deck.parent.isNotBlank()) {
+                            Text("子", color = Color(0xFF3F6212), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Bold)
+                        } else {
+                            Box(Modifier.size(bridgeDp(16f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(Color(0xFFFB933C)))
+                        }
                         Spacer(Modifier.width(bridgeDp(16f, scale)))
                         Text(deck.title, color = Color(0xFF000006), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                     }
@@ -788,7 +825,11 @@ internal fun MaterialsLibraryPane(
                         },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(bridgeDp(16f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(if (deck.parent.isNotBlank()) Color(0xFFA3E636) else Color(0xFFFB933C)))
+                        if (deck.parent.isNotBlank()) {
+                            Text("子", color = Color(0xFF3F6212), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Bold)
+                        } else {
+                            Box(Modifier.size(bridgeDp(16f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(Color(0xFFFB933C)))
+                        }
                         Spacer(Modifier.width(bridgeDp(16f, scale)))
                         Text(deck.title, color = Color(0xFF000006), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                     }
@@ -956,6 +997,25 @@ internal fun MaterialsLibraryPane(
         )
     }
                 }
+            if (screen == "move") {
+                Column(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+                    verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
+                ) {
+                    BridgeSheetHeader("Move cards", scale, { screen = "home"; selected = emptySet() })
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(selected.size.toString() + " selected", color = Color(0xFF596770), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
+                        Text("Select all", color = Color(0xFF0F1729), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { selected = cardItems.map { it.id }.toSet() })
+                    }
+                    BridgePrimaryButton("Move", scale, enabled = selected.isNotEmpty(), color = Color(0xFF0B1220)) {
+                        screen = "move-target"
+                        scope.launch {
+                            val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/deck-targets", accessToken) }
+                            decks = if (MaterialsLibraryRemote.ok(res.first)) parseDecks(res.second) else emptyList()
+                        }
+                    }
+                }
+            }
             if (screen == "delete") {
                 Column(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
@@ -1009,6 +1069,31 @@ internal fun MaterialsLibraryPane(
             intent.data = android.net.Uri.fromParts("package", context.packageName, null)
             context.startActivity(intent)
         }, onBottom = { micAsk = false }, onDismiss = { micAsk = false }, scale = scale)
+    }
+}
+
+
+private fun parsePracticeCards(raw: String): List<Pair<String, String>> {
+    val items = JSONObject(raw).optJSONArray("items") ?: return emptyList()
+    return (0 until items.length()).map { i ->
+        val o = items.getJSONObject(i)
+        o.optString("card_id") to o.optString("title")
+    }
+}
+
+private fun parseMaterials(raw: String): List<KnowledgeMaterialItem> {
+    val items = JSONObject(raw).optJSONArray("items") ?: return emptyList()
+    return (0 until items.length()).map { i ->
+        val o = items.getJSONObject(i)
+        KnowledgeMaterialItem(
+            o.optString("material_id"),
+            o.optString("pack_id"),
+            o.optString("source"),
+            o.optString("content_type"),
+            o.optLong("byte_size"),
+            o.optString("filename").ifBlank { null },
+            o.optString("created_at"),
+        )
     }
 }
 

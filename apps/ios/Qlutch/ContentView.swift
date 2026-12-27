@@ -24,6 +24,7 @@ struct RootView: View {
     @State private var aiChatFromFlow = false
     @State private var aiChatLessonPackId = ""
     @State private var aiChatLessonRegen = false
+    @State private var aiChatLessonCourseId = ""
     @State private var aiChatSelectStep = false
 
     var body: some View {
@@ -68,6 +69,7 @@ struct RootView: View {
             let info = note.object as? [String: Any]
             aiChatLessonPackId = info?["packId"] as? String ?? ""
             aiChatLessonRegen = info?["regen"] as? Bool ?? false
+            aiChatLessonCourseId = info?["courseId"] as? String ?? ""
             aiChatSelectStep = true
             aiChatPhotos = []
             aiChatSessionId = ""
@@ -89,6 +91,7 @@ struct RootView: View {
                 lessonPackId: aiChatLessonPackId,
                 selectStepCourse: aiChatSelectStep,
                 openRegenConfirm: aiChatLessonRegen,
+                lessonCourseId: aiChatLessonCourseId,
                 onBack: { showAiChat = false; aiChatSessionId = "" },
                 onDeletedHome: { showAiChat = false; phase = "home" },
                 onOpenPack: { packId in

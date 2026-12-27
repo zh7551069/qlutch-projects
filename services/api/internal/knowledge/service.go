@@ -492,14 +492,19 @@ func (s *Service) jobResult(ctx context.Context, accessToken string, item *job, 
 	if lib, ok := s.store.(libraryStore); ok {
 		if steps, err := lib.LoadThinking(ctx, item.ID); err == nil {
 			if len(steps) == 0 && item.ProgressMessage != "" {
-				steps = []string{item.ProgressMessage}
+				steps = []string{thinkingSentence(item.ProgressMessage)}
+			}
+			for i, step := range steps {
+				steps[i] = thinkingSentence(step)
+			}
+			if len(steps) == 0 && (item.Status == "running" || item.Status == "accepted") {
+				steps = []string{"正在通览照片，识别大纲章节…"}
 			}
 			view.ThinkingSteps = steps
 		}
-		if item.Status == statusMapReady {
-			if n, err := s.store.CountPrefetch(ctx, item.ID); err == nil && n > 0 {
-				view.CardCount = &n
-			} else if n, err := lib.CountPackCards(ctx, item.PackID); err == nil {
+		if item.Status == statusMapReady && strings.Contains(item.ProgressMessage, "complete=1") {
+			n, err := s.store.CountPrefetch(ctx, item.ID)
+			if err == nil {
 				view.CardCount = &n
 			}
 		}

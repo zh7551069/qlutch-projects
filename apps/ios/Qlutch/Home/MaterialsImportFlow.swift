@@ -156,7 +156,8 @@ private func pollJobs(token: String, jobs: [String]) async -> JobPoll {
         if status == "failed_retryable" || status == "failed_terminal" {
             return JobPoll(done: false, failed: true, cards: 0, steps: steps)
         }
-        if status != "map_ready" { done = false }
+        let progress = obj["progress_message"] as? String ?? ""
+        if status != "map_ready" || !progress.contains("complete=1") { done = false }
         if let n = obj["card_count"] as? Int { cards += n }
     }
     return JobPoll(done: done, failed: false, cards: cards, steps: steps)
@@ -218,7 +219,8 @@ func waitImportJob(token: String, jobId: String) async -> Bool {
         let res = await MaterialsLibraryRemote.request("GET", "/v1/knowledge/jobs/\(jobId)", token: token)
         if (200..<300).contains(res.0), let obj = try? JSONSerialization.jsonObject(with: Data(res.1.utf8)) as? [String: Any] {
             let status = obj["status"] as? String ?? ""
-            if status == "map_ready" { return true }
+            let progress = obj["progress_message"] as? String ?? ""
+            if status == "map_ready" && progress.contains("complete=1") { return true }
             if status == "failed_retryable" || status == "failed_terminal" { return false }
         }
         try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -462,7 +464,7 @@ struct MaterialsImportFlow: View {
                         Button {
                             sources.removeAll { $0.id == source.id }
                             ImportDraft.sources = sources
-                            if sources.isEmpty { stage = "magic" }
+                            if sources.isEmpty { stage = "step1" }
                         } label: {
                             BridgeArt(name: "close").frame(width: bridgePx(12, scale), height: bridgePx(12, scale)).frame(width: bridgePx(28, scale), height: bridgePx(28, scale)).background(Color.white).clipShape(Circle())
                         }

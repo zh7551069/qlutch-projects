@@ -7,6 +7,7 @@ struct AiChatView: View {
     var lessonPackId: String = ""
     var selectStepCourse: Bool = false
     var openRegenConfirm: Bool = false
+    var lessonCourseId: String = ""
     var onBack: () -> Void
     var onDeletedHome: () -> Void
     var onOpenPack: (String) -> Void
@@ -88,6 +89,7 @@ struct AiChatView: View {
                     if selectStepCourse {
                         state.mode = .stepByStep
                         if !lessonPackId.isEmpty { state.packId = lessonPackId }
+                        if !lessonCourseId.isEmpty { activeCourseId = lessonCourseId }
                     }
                     if openRegenConfirm { showRegenConfirm = true }
                 }
@@ -593,7 +595,21 @@ struct AiChatView: View {
                     } else if state.mode == .stepByStep {
                         rememberSessionOnStart("course")
                         courseTitle = state.packName.isEmpty ? state.title : state.packName
-                        if !state.packId.isEmpty && !state.firstMaterialId.isEmpty {
+                        if !lessonPackId.isEmpty {
+                            if !preparingCourse && !saving {
+                                preparingCourse = true
+                                Task {
+                                    let token = await AuthSession.shared.validBearer("")
+                                    let ensured = token.isEmpty ? nil : await CourseRemote.ensure(accessToken: token, packId: lessonPackId, nodeId: "")
+                                    preparingCourse = false
+                                    if ensured == nil || ensured?.ok != true || (ensured?.courseId ?? "").isEmpty {
+                                        TopToastCenter.shared.showCapsule("生成失败")
+                                    } else {
+                                        onBack()
+                                    }
+                                }
+                            }
+                        } else if !state.packId.isEmpty && !state.firstMaterialId.isEmpty {
                             // 已有知识包且材料已全部上传：保持原来的进入方式。
                             Task {
                                 courseAccessToken = await AuthSession.shared.validBearer("")
@@ -1224,14 +1240,14 @@ struct AiChatView: View {
         let token = await AuthSession.shared.validBearer("")
         if !newVersion {
             let oldCourseId = !activeCourseId.isEmpty ? activeCourseId : (courseState?.courseId ?? courseRefs.last?.courseId ?? "")
-            let oldPackId = activeCoursePackId.isEmpty ? state.packId : activeCoursePackId
+            let oldPackId = !activeCoursePackId.isEmpty ? activeCoursePackId : (!state.packId.isEmpty ? state.packId : lessonPackId)
             guard !oldCourseId.isEmpty, !oldPackId.isEmpty, !token.isEmpty else {
-                TopToastCenter.shared.showCapsule(AiChatLogic.failGenerate)
+                TopToastCenter.shared.showCapsule(lessonPackId.isEmpty ? AiChatLogic.failGenerate : "生成失败")
                 return
             }
             let result = await CourseRemote.regenerate(accessToken: token, packId: oldPackId, courseId: oldCourseId)
             guard result.ok, let content = result.content else {
-                TopToastCenter.shared.showCapsule(AiChatLogic.failGenerate)
+                TopToastCenter.shared.showCapsule(lessonPackId.isEmpty ? AiChatLogic.failGenerate : "生成失败")
                 return
             }
             let current = courseState ?? CourseLogic.initial(courseTitle: base)
@@ -1239,18 +1255,24 @@ struct AiChatView: View {
             activeCourseId = result.courseId.isEmpty ? oldCourseId : result.courseId
             activeCoursePackId = oldPackId
             courseAccessToken = token
-            showCourse = true
+            if !lessonPackId.isEmpty { onBack() } else { showCourse = true }
             return
         }
         let nextName = AiChatLogic.nextVersionName(currentName: base, existingNames: names)
-        let prepared = await AiChatSave.prepareCoursePack(photoURLs: photos, packName: nextName, existingPackId: "", uploaded: [:])
+        let prepared = lessonPackId.isEmpty
+            ? await AiChatSave.prepareCoursePack(photoURLs: photos, packName: nextName, existingPackId: "", uploaded: [:])
+            : AiChatSave.CoursePackResult(packId: lessonPackId, uploaded: [:], allUploaded: true, firstMaterialId: "", titleWritten: false)
         guard prepared.allUploaded, !prepared.packId.isEmpty, !token.isEmpty else {
-            TopToastCenter.shared.showCapsule(AiChatLogic.failGenerate)
+            TopToastCenter.shared.showCapsule(lessonPackId.isEmpty ? AiChatLogic.failGenerate : "生成失败")
             return
         }
         let ensured = await CourseRemote.ensure(accessToken: token, packId: prepared.packId, nodeId: "")
         guard ensured.ok, !ensured.courseId.isEmpty else {
-            TopToastCenter.shared.showCapsule(AiChatLogic.failGenerate)
+            TopToastCenter.shared.showCapsule(lessonPackId.isEmpty ? AiChatLogic.failGenerate : "生成失败")
+            return
+        }
+        if !lessonPackId.isEmpty {
+            onBack()
             return
         }
         rememberVersions(nextName)

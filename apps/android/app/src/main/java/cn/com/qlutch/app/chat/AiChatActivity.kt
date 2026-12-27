@@ -143,6 +143,7 @@ class AiChatActivity : ComponentActivity() {
         val lessonPackId = intent.getStringExtra(EXTRA_PACK_ID).orEmpty()
         val selectStep = intent.getBooleanExtra(EXTRA_SELECT_STEP, false)
         val showRegen = intent.getBooleanExtra(EXTRA_SHOW_REGEN, false)
+        val lessonCourseId = intent.getStringExtra(EXTRA_COURSE_ID).orEmpty()
         setContent {
             QlutchSurface {
                 AiChatScreen(
@@ -152,6 +153,7 @@ class AiChatActivity : ComponentActivity() {
                     lessonPackId = lessonPackId,
                     selectStepCourse = selectStep,
                     openRegenConfirm = showRegen,
+                    lessonCourseId = lessonCourseId,
                     onBack = { finish() },
                     onDeletedHome = {
                         setResult(RESULT_OK, Intent().putExtra(EXTRA_DELETE_HOME, true))
@@ -184,6 +186,7 @@ class AiChatActivity : ComponentActivity() {
         const val EXTRA_PACK_ID = "pack_id"
         const val EXTRA_SELECT_STEP = "select_step"
         const val EXTRA_SHOW_REGEN = "show_regen"
+        const val EXTRA_COURSE_ID = "course_id"
         fun intent(
             context: Context,
             fromFlow: Boolean = false,
@@ -209,6 +212,7 @@ internal fun AiChatScreen(
     lessonPackId: String = "",
     selectStepCourse: Boolean = false,
     openRegenConfirm: Boolean = false,
+    lessonCourseId: String = "",
 ) {
     val leaveScope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -278,7 +282,7 @@ internal fun AiChatScreen(
     var showRegenConfirm by remember { mutableStateOf(openRegenConfirm) }
     var regenerating by remember { mutableStateOf(false) }
     var courseRefs by remember { mutableStateOf<List<LocalChatSessions.SessionCourseRef>>(emptyList()) }
-    var activeCourseId by remember { mutableStateOf("") }
+    var activeCourseId by remember { mutableStateOf(lessonCourseId) }
     var activeCoursePackId by remember { mutableStateOf("") }
     var versionNames by remember { mutableStateOf<List<String>>(emptyList()) }
     var pendingCourseDisplayTitle by remember { mutableStateOf("") }
@@ -588,11 +592,12 @@ internal fun AiChatScreen(
         val oldCourseId = activeCourseId.ifBlank { courseState?.courseId.orEmpty() }.ifBlank {
             courseRefs.lastOrNull()?.courseId.orEmpty()
         }
-        val oldPackId = activeCoursePackId.ifBlank { state.packId }
+        val oldPackId = activeCoursePackId.ifBlank { state.packId }.ifBlank { lessonPackId }
+        val lessonFail = if (lessonPackId.isNotBlank()) "生成失败" else AiChatLogic.FAIL_GENERATE
         if (!newVersion) {
             if (oldCourseId.isBlank() || oldPackId.isBlank()) {
                 regenerating = false
-                showCapsule(AiChatLogic.FAIL_GENERATE)
+                showCapsule(lessonFail)
                 return
             }
             thread {
@@ -601,7 +606,7 @@ internal fun AiChatScreen(
                 Handler(Looper.getMainLooper()).post {
                     regenerating = false
                     if (result == null || !result.ok || result.content == null) {
-                        showCapsule(AiChatLogic.FAIL_GENERATE)
+                        showCapsule(lessonFail)
                     } else {
                         courseState = cn.com.qlutch.app.chat.course.CourseLogic.bindContent(
                             state = courseState ?: cn.com.qlutch.app.chat.course.CourseLogic.initial(base),
@@ -612,7 +617,7 @@ internal fun AiChatScreen(
                         )
                         activeCourseId = result.courseId.ifBlank { oldCourseId }
                         activeCoursePackId = oldPackId
-                        showCourse = true
+                        if (lessonPackId.isNotBlank()) onBack() else showCourse = true
                     }
                 }
             }
@@ -620,15 +625,21 @@ internal fun AiChatScreen(
         }
         val nextName = AiChatLogic.nextVersionName(base, names)
         thread {
-            val prepared = prepareCoursePack(photos, nextName, "", emptyMap())
             val bearer = AuthSession.currentAccess()
+            val prepared = if (lessonPackId.isNotBlank()) {
+                CoursePackResult(lessonPackId, emptyMap(), true, "")
+            } else {
+                prepareCoursePack(photos, nextName, "", emptyMap())
+            }
             val ensured = if (prepared.allUploaded && prepared.packId.isNotBlank() && bearer.isNotBlank()) {
                 cn.com.qlutch.app.chat.course.CourseRemote.ensure(bearer, prepared.packId, "")
             } else null
             Handler(Looper.getMainLooper()).post {
                 regenerating = false
                 if (ensured == null || !ensured.ok || ensured.courseId.isBlank()) {
-                    showCapsule(AiChatLogic.FAIL_GENERATE)
+                    showCapsule(lessonFail)
+                } else if (lessonPackId.isNotBlank()) {
+                    onBack()
                 } else {
                     rememberVersions(nextName)
                     pendingCourseDisplayTitle = nextName
@@ -964,7 +975,23 @@ internal fun AiChatScreen(
                                             state.mode == AiChatLogic.LearningMode.StepByStep -> {
                                                 rememberSessionOnStart("course")
                                                 courseTitle = state.packName.ifBlank { state.title }
-                                                if (state.packId.isNotBlank() && state.firstMaterialId.isNotBlank()) {
+                                                if (lessonPackId.isNotBlank()) {
+                                                    if (!preparingCourse) {
+                                                        preparingCourse = true
+                                                        thread {
+                                                            val bearer = AuthSession.currentAccess()
+                                                            val ensured = if (bearer.isBlank()) null else cn.com.qlutch.app.chat.course.CourseRemote.ensure(bearer, lessonPackId, "")
+                                                            Handler(Looper.getMainLooper()).post {
+                                                                preparingCourse = false
+                                                                if (ensured == null || !ensured.ok || ensured.courseId.isBlank()) {
+                                                                    showCapsule("生成失败")
+                                                                } else {
+                                                                    onBack()
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                } else if (state.packId.isNotBlank() && state.firstMaterialId.isNotBlank()) {
                                                     // 已有知识包且材料已全部上传：保持原来的进入方式。
                                                     showCourse = true
                                                 } else if (!preparingCourse && !saving) {

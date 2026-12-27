@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import cn.com.qlutch.app.ApiConfig
 import cn.com.qlutch.app.ui.TopToastCenter
 import cn.com.qlutch.app.ui.TopToastKind
@@ -135,7 +136,8 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
         }
     }
     if (!ImportResultCenter.visible || ImportResultCenter.phase == "idle") return
-    Dialog(onDismissRequest = { ImportResultCenter.closeDialog() }) {
+    Dialog(onDismissRequest = { ImportResultCenter.closeDialog() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         BoxWithConstraints {
         val scale = publicContentScale(maxWidth.value)
         Column(
@@ -180,6 +182,7 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
             }
         }
         }
+        }
     }
 
 }
@@ -200,7 +203,8 @@ private fun pollJobs(token: String, jobs: List<String>): JobPoll {
             steps = (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
         }
         if (status == "failed_retryable" || status == "failed_terminal") return JobPoll(false, true, 0, steps)
-        if (status != "map_ready") done = false
+        val progress = o.optString("progress_message")
+        if (status != "map_ready" || !progress.contains("complete=1")) done = false
         if (o.has("card_count")) cards += o.optInt("card_count")
     }
     return JobPoll(done, false, cards, steps)
@@ -507,7 +511,7 @@ internal fun MaterialsImportFlow(
                                 Modifier.align(Alignment.TopEnd).padding(bridgeDp(6f, scale)).size(bridgeDp(28f, scale)).clip(CircleShape).background(Color.White).clickable {
                                     sources = sources.filterIndexed { i, _ -> i != index }
                                     ImportDraft.sources = sources
-                                    if (sources.isEmpty()) stage = "magic"
+                                    if (sources.isEmpty()) stage = "step1"
                                 },
                                 contentAlignment = Alignment.Center,
                             ) { BridgeImage("close", Modifier.size(bridgeDp(12f, scale))) }

@@ -27,6 +27,7 @@ struct MaterialsLibraryPane: View {
     @State private var note: KnowledgeMaterialItem?
     @State private var noteText = ""
     @State private var confirmDeleteNote = false
+    @State private var noteMenu = false
     @State private var confirmExitEdit = false
     @State private var decks: [LibraryDeck] = []
     @State private var query = ""
@@ -42,6 +43,7 @@ struct MaterialsLibraryPane: View {
     @State private var editCorrect: [String] = []
     @State private var editMode = "text"
     @State private var recordState = "idle"
+    @State private var recordSeconds = 0
     @State private var micDenied = false
     @State private var paste = false
     @State private var pasteText = ""
@@ -57,19 +59,33 @@ struct MaterialsLibraryPane: View {
     @State private var deckQuery = ""
     @State private var pageScreen = "home"
 
+    @State private var liveCards: [(String, String)]?
+    @State private var liveNotes: [KnowledgeMaterialItem]?
+    @State private var liveImports: [KnowledgeMaterialItem]?
+
+    private var shownCards: [KnowledgePracticeCard] { cards }
+
+    private var cardPairs: [(String, String)] {
+        if let liveCards { return liveCards }
+        return cards.map { ($0.card_id, $0.title ?? "") }
+    }
+
+    private var noteItems: [KnowledgeMaterialItem] { liveNotes ?? notes }
+    private var importItems: [KnowledgeMaterialItem] { liveImports ?? imports }
+
     private var cardItems: [LibraryCard] {
-        cards.reversed().map { LibraryCard(id: $0.card_id, title: ($0.title ?? "").isEmpty ? "未命名" : ($0.title ?? ""), starred: false) }
+        cardPairs.reversed().map { LibraryCard(id: $0.0, title: $0.1.isEmpty ? "未命名" : $0.1, starred: false) }
     }
 
     var body: some View {
-        let items = cards.reversed().map { card in
-            LibraryCard(id: card.card_id, title: (card.title ?? "").isEmpty ? "未命名" : (card.title ?? ""), starred: starred.contains(where: { $0.id == card.card_id }))
+        let items = cardPairs.reversed().map { card in
+            LibraryCard(id: card.0, title: card.1.isEmpty ? "未命名" : card.1, starred: starred.contains(where: { $0.id == card.0 }))
         }
-        let empty = items.isEmpty && notes.isEmpty && imports.isEmpty && lessons.isEmpty && subdecks.isEmpty && starred.isEmpty
+        let empty = items.isEmpty && noteItems.isEmpty && importItems.isEmpty && lessons.isEmpty && subdecks.isEmpty && starred.isEmpty
 
         VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
             if loadFailed { Text("加载失败").font(.system(size: bridgePx(14, scale))) }
-            if screen == "delete" {
+            if screen == "delete" || screen == "move" {
                 ForEach(items) { card in
                     BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, selected: selected.contains(card.id), onToggle: {
                         if selected.contains(card.id) { selected.remove(card.id) } else { selected.insert(card.id) }
@@ -101,7 +117,7 @@ struct MaterialsLibraryPane: View {
                     BridgeCircleButton(scale: scale, icon: "back") { screen = "home"; note = nil }
                     Spacer()
                     BridgeCircleButton(scale: scale, icon: "share-arrow") { ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId)) }
-                    BridgeCircleButton(scale: scale, icon: "more") { confirmDeleteNote = true }
+                    BridgeCircleButton(scale: scale, icon: "more") { noteMenu = true }
                 }
                 Text(note?.filename?.isEmpty == false ? note!.filename! : packTitle).font(.system(size: bridgePx(25, scale), weight: .bold)).foregroundStyle(Color(red: 4/255, green: 10/255, blue: 27/255))
                 Text(noteText).font(.system(size: bridgePx(16, scale), weight: .medium)).foregroundStyle(Color(red: 6/255, green: 10/255, blue: 22/255))
@@ -110,7 +126,7 @@ struct MaterialsLibraryPane: View {
                         Button {
                             switch AVAudioSession.sharedInstance().recordPermission {
                             case .granted:
-                                if NoteRecorder.shared.start() { recordState = "recording" }
+                                if NoteRecorder.shared.start() { recordSeconds = 0; recordState = "recording" }
                             case .denied:
                                 micDenied = true
                                 micAsk = true
@@ -142,7 +158,7 @@ struct MaterialsLibraryPane: View {
                                 Button { NoteRecorder.shared.resume(); recordState = "recording" } label: {
                                     BridgeArt(name: "mic").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(Color.white).clipShape(Circle())
                                 }
-                                Button { NoteRecorder.shared.discard(); recordState = "idle" } label: {
+                                Button { NoteRecorder.shared.discard(); recordSeconds = 0; recordState = "idle" } label: {
                                     BridgeArt(name: "trash").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(Color.white).clipShape(Circle())
                                 }
                             } else {
@@ -160,6 +176,9 @@ struct MaterialsLibraryPane: View {
                                     RoundedRectangle(cornerRadius: 1.5).fill(Color(red: 203/255, green: 213/255, blue: 225/255)).frame(width: bridgePx(3, scale), height: bridgePx(CGFloat(h), scale))
                                 }
                             }
+                            Text(String(format: "%02d:%02d", recordSeconds / 60, recordSeconds % 60))
+                                .font(.system(size: bridgePx(14, scale), weight: .medium))
+                                .foregroundStyle(.white)
                         }
                         Button { generateNotes() } label: {
                             Text("Generate notes").font(.system(size: bridgePx(16, scale), weight: .semibold)).foregroundStyle(recordState == "paused" ? Color(red: 15/255, green: 23/255, blue: 42/255) : Color(red: 176/255, green: 180/255, blue: 186/255))
@@ -248,11 +267,11 @@ struct MaterialsLibraryPane: View {
                             }.buttonStyle(.plain).frame(maxWidth: .infinity)
                         }
                     }
-                    if !notes.isEmpty {
-                        Text("Notes (\(notes.count))").font(.system(size: bridgePx(16, scale), weight: .bold))
+                    if !noteItems.isEmpty {
+                        Text("Notes (\(noteItems.count))").font(.system(size: bridgePx(16, scale), weight: .bold))
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: bridgePx(8, scale)) {
-                                ForEach(notes, id: \.material_id) { item in
+                                ForEach(noteItems, id: \.material_id) { item in
                                     Button { openNote(item) } label: {
                                         VStack(alignment: .leading, spacing: bridgePx(8, scale)) {
                                             Text(item.filename?.isEmpty == false ? item.filename! : "未命名").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(.black).lineLimit(2)
@@ -267,11 +286,11 @@ struct MaterialsLibraryPane: View {
                             }
                         }
                     }
-                    if !imports.isEmpty {
-                        Text("Imports (\(imports.count))").font(.system(size: bridgePx(16, scale), weight: .bold))
+                    if !importItems.isEmpty {
+                        Text("Imports (\(importItems.count))").font(.system(size: bridgePx(16, scale), weight: .bold))
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: bridgePx(9, scale)) {
-                                ForEach(imports, id: \.material_id) { item in
+                                ForEach(importItems, id: \.material_id) { item in
                                     Button { importStart = "import"; importOpen = true } label: {
                                         VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
                                             ImportThumbView(item: item, accessToken: accessToken, scale: scale)
@@ -302,6 +321,15 @@ struct MaterialsLibraryPane: View {
                                 }
                             }
                         }
+                    }
+                }
+            }
+            if noteMenu {
+                HStack {
+                    Spacer()
+                    BridgeMenu(scale: scale, rows: [("删除", "trash")]) { _ in
+                        noteMenu = false
+                        confirmDeleteNote = true
                     }
                 }
             }
@@ -347,12 +375,16 @@ struct MaterialsLibraryPane: View {
         .padding(.horizontal, 16)
         .padding(.top, 16)
         .task(id: packId) { await reload() }
+        .onAppear { Task { await reload() } }
+        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
+            if recordState == "recording" { recordSeconds += 1 }
+        }
         .onDisappear { ImportResultCenter.shared.leftPage = true }
         .fullScreenCover(isPresented: Binding(
-            get: { ["edit", "move", "delete", "pick-parent", "subdeck"].contains(screen) || importOpen || deckEdit != nil || deckMove != nil },
+            get: { ["edit", "move", "move-target", "delete", "pick-parent", "subdeck"].contains(screen) || importOpen || deckEdit != nil || deckMove != nil },
             set: { _ in }
         )) {
-            let sheetTop: CGFloat = screen == "edit" ? 134 : ((screen == "delete" || importOpen) ? 0 : 40)
+            let sheetTop: CGFloat = screen == "edit" ? 134 : ((screen == "delete" || screen == "move" || importOpen) ? 0 : 40)
             ZStack(alignment: .bottom) {
                 Color.black.opacity(0.28).ignoresSafeArea()
                 if importOpen {
@@ -457,8 +489,17 @@ struct MaterialsLibraryPane: View {
                                             set: { if editOptions.indices.contains(index) { editOptions[index].1 = $0 } }
                                         )).font(.system(size: bridgePx(15, scale)))
                                         if edit?.type == "single_choice" {
-                                            Button { if editOptions.indices.contains(index) { editCorrect = [editOptions[index].0] } } label: {
-                                                BridgeArt(name: on ? "check-circle" : "minus").frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
+                                            if on {
+                                                BridgeArt(name: "check-circle").frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
+                                            } else {
+                                                Button {
+                                                    guard editOptions.count > 2, editOptions.indices.contains(index) else { return }
+                                                    let id = editOptions[index].0
+                                                    editOptions.remove(at: index)
+                                                    editCorrect.removeAll { $0 == id }
+                                                } label: {
+                                                    BridgeArt(name: "minus").frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
+                                                }
                                             }
                                         } else {
                                             Button {
@@ -517,7 +558,7 @@ struct MaterialsLibraryPane: View {
                 .background(Color.white)
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             }
-            if screen == "move" {
+            if screen == "move-target" {
                 BridgeSheetHeader(title: "Select deck", scale: scale, onClose: { screen = "home"; selected = [] })
                 HStack(spacing: bridgePx(10, scale)) {
                     BridgeArt(name: "search").frame(width: bridgePx(26, scale), height: bridgePx(26, scale))
@@ -532,7 +573,13 @@ struct MaterialsLibraryPane: View {
                 ForEach(decks.filter { $0.id != packId && (deckQuery.isEmpty || $0.title.contains(deckQuery)) }) { deck in
                     Button { move(to: deck.id) } label: {
                         HStack(spacing: bridgePx(16, scale)) {
-                            RoundedRectangle(cornerRadius: bridgePx(4, scale)).fill(deck.parent.isEmpty ? Color(red: 251/255, green: 147/255, blue: 60/255) : Color(red: 163/255, green: 230/255, blue: 54/255)).frame(width: bridgePx(16, scale), height: bridgePx(16, scale))
+                            Group {
+                                if deck.parent.isEmpty {
+                                    RoundedRectangle(cornerRadius: bridgePx(4, scale)).fill(Color(red: 251/255, green: 147/255, blue: 60/255)).frame(width: bridgePx(16, scale), height: bridgePx(16, scale))
+                                } else {
+                                    Text("子").font(.system(size: bridgePx(13, scale), weight: .bold)).foregroundStyle(Color(red: 63/255, green: 98/255, blue: 18/255))
+                                }
+                            }
                             Text(deck.title).font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(Color(red: 0, green: 0, blue: 6/255))
                             Spacer()
                         }.frame(height: bridgePx(40, scale))
@@ -554,7 +601,13 @@ struct MaterialsLibraryPane: View {
                             screen = "subdeck"
                         } label: {
                             HStack(spacing: bridgePx(16, scale)) {
-                                RoundedRectangle(cornerRadius: bridgePx(4, scale)).fill(deck.parent.isEmpty ? Color(red: 251/255, green: 147/255, blue: 60/255) : Color(red: 163/255, green: 230/255, blue: 54/255)).frame(width: bridgePx(16, scale), height: bridgePx(16, scale))
+                                Group {
+                                if deck.parent.isEmpty {
+                                    RoundedRectangle(cornerRadius: bridgePx(4, scale)).fill(Color(red: 251/255, green: 147/255, blue: 60/255)).frame(width: bridgePx(16, scale), height: bridgePx(16, scale))
+                                } else {
+                                    Text("子").font(.system(size: bridgePx(13, scale), weight: .bold)).foregroundStyle(Color(red: 63/255, green: 98/255, blue: 18/255))
+                                }
+                            }
                                 Text(deck.title).font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(.black)
                                 Spacer()
                             }.frame(height: bridgePx(40, scale))
@@ -678,10 +731,28 @@ struct MaterialsLibraryPane: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .background(screen == "delete" || importOpen ? Color.clear : Color.white)
+                .background(screen == "delete" || screen == "move" || importOpen ? Color.clear : Color.white)
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
                 .padding(.top, bridgePx(sheetTop, scale))
                 }
+            if screen == "move" {
+                VStack(alignment: .leading, spacing: bridgePx(14, scale)) {
+                    BridgeSheetHeader(title: "Move cards", scale: scale, onClose: { screen = "home"; selected = [] })
+                    HStack {
+                        Text("\(selected.count) selected").font(.system(size: bridgePx(14, scale), weight: .medium)).foregroundStyle(Color(red: 89/255, green: 97/255, blue: 112/255))
+                        Spacer()
+                        Button("Select all") { selected = Set(items.map(\.id)) }.font(.system(size: bridgePx(14, scale), weight: .semibold)).foregroundStyle(Color(red: 15/255, green: 23/255, blue: 41/255))
+                    }
+                    BridgePrimaryButton(label: "Move", scale: scale, enabled: !selected.isEmpty) {
+                        screen = "move-target"
+                        loadDecks()
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: bridgePx(245, scale), alignment: .top)
+                .padding(bridgePx(16, scale))
+                .background(Color.white)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
+            }
             if screen == "delete" {
                 VStack(alignment: .leading, spacing: bridgePx(14, scale)) {
                     BridgeSheetHeader(title: "Delete cards", scale: scale, onClose: { screen = "home"; selected = [] })
@@ -712,7 +783,7 @@ struct MaterialsLibraryPane: View {
                     micAsk = false
                     AVAudioSession.sharedInstance().requestRecordPermission { granted in
                         DispatchQueue.main.async {
-                            if granted && NoteRecorder.shared.start() { recordState = "recording" }
+                            if granted && NoteRecorder.shared.start() { recordSeconds = 0; recordState = "recording" }
                         }
                     }
                 }, onBottom: { micAsk = false }, onDismiss: { micAsk = false }, scale: scale)
@@ -740,7 +811,7 @@ struct MaterialsLibraryPane: View {
                     micAsk = false
                     AVAudioSession.sharedInstance().requestRecordPermission { granted in
                         DispatchQueue.main.async {
-                            if granted && NoteRecorder.shared.start() { recordState = "recording" }
+                            if granted && NoteRecorder.shared.start() { recordSeconds = 0; recordState = "recording" }
                         }
                     }
                 }, onBottom: { micAsk = false }, onDismiss: { micAsk = false }, scale: scale)
@@ -767,15 +838,17 @@ struct MaterialsLibraryPane: View {
     }
 
     private func openLesson(hasCourse: Bool) {
-        NotificationCenter.default.post(name: .qlutchOpenAiChatLesson, object: ["packId": packId, "regen": hasCourse])
+        NotificationCenter.default.post(name: .qlutchOpenAiChatLesson, object: ["packId": packId, "regen": hasCourse, "courseId": lessons.first?.id ?? ""])
     }
 
     private func reload() async {
         async let stars = MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/\(packId)/starred-cards", token: accessToken)
         async let subs = MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/\(packId)/subdecks", token: accessToken)
         async let courses = MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/\(packId)/step-courses", token: accessToken)
-        let s = await stars, u = await subs, c = await courses
-        if !(200..<300).contains(s.0) || !(200..<300).contains(u.0) || !(200..<300).contains(c.0) {
+        async let practice = MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/\(packId)/practice-cards", token: accessToken)
+        async let materials = MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/\(packId)/materials", token: accessToken)
+        let s = await stars, u = await subs, c = await courses, p = await practice, m = await materials
+        if !(200..<300).contains(s.0) || !(200..<300).contains(u.0) || !(200..<300).contains(c.0) || !(200..<300).contains(p.0) || !(200..<300).contains(m.0) {
             loadFailed = true
             return
         }
@@ -783,12 +856,16 @@ struct MaterialsLibraryPane: View {
         starred = LibraryParse.cards(s.1)
         subdecks = LibraryParse.decks(u.1)
         lessons = LibraryParse.lessons(c.1)
+        liveCards = LibraryParse.practicePairs(p.1)
+        let parsed = LibraryParse.materials(m.1)
+        liveNotes = parsed.filter { $0.source == "paste_note" }
+        liveImports = parsed.filter { $0.source != "paste_note" }
         await loadAnswers()
         await loadNoteBodies()
     }
 
     private func loadAnswers() async {
-        let ids = Array(Set(cards.map(\.card_id) + starred.map(\.id)))
+        let ids = Array(Set(cardPairs.map(\.0) + starred.map(\.id)))
         var next: [String: String] = [:]
         for id in ids {
             let res = await MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/\(packId)/practice-cards/\(id)", token: accessToken)
@@ -800,7 +877,7 @@ struct MaterialsLibraryPane: View {
 
     private func loadNoteBodies() async {
         var next: [String: String] = [:]
-        for item in notes {
+        for item in noteItems {
             let res = await MaterialsLibraryRemote.request("GET", "/v1/knowledge/materials/\(item.material_id)/text", token: accessToken)
             if (200..<300).contains(res.0), let data = res.1.data(using: .utf8), let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
                 next[item.material_id] = obj["text"] as? String ?? ""
@@ -992,6 +1069,13 @@ enum LibraryParse {
     }
     static func decks(_ raw: String) -> [LibraryDeck] {
         items(raw).map { LibraryDeck(id: $0["pack_id"] as? String ?? "", title: ($0["title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "未命名", parent: $0["parent_pack_id"] as? String ?? "") }
+    }
+    static func practicePairs(_ raw: String) -> [(String, String)] {
+        items(raw).map { ($0["card_id"] as? String ?? "", $0["title"] as? String ?? "") }
+    }
+    static func materials(_ raw: String) -> [KnowledgeMaterialItem] {
+        guard let data = raw.data(using: .utf8), let list = try? JSONDecoder().decode(KnowledgeMaterialList.self, from: data) else { return [] }
+        return list.items
     }
     static func lessons(_ raw: String) -> [LibraryLesson] {
         items(raw).map { LibraryLesson(id: $0["course_id"] as? String ?? "", title: $0["course_title"] as? String ?? "", nodeId: $0["node_id"] as? String ?? "") }
