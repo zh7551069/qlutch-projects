@@ -10,6 +10,9 @@ struct CourseFlowView: View {
     let scale: CGFloat
     var onClose: () -> Void
     var fromChatEntry: Bool = true
+    /// 聊天和首页接着学把课程页铺进安全区外。只有这两处的课程加载页要把公共 loading 页放回安全区。
+    /// 知识包私教没有这层忽略，保持默认 false，避免重复留白。
+    var restoreLoadingSafeArea: Bool = false
     var onDeleted: () -> Void = {}
     var onFinishedGoHome: (() -> Void)? = nil
     @State private var streakReminderSnap: StreakSnapshot? = nil
@@ -29,7 +32,7 @@ struct CourseFlowView: View {
     @State private var explainScrollPosition = ScrollPosition()
     private var explainChipsShown: Bool { explainAtBottom }
 
-    init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "", fromChatEntry: Bool = true, onDeleted: @escaping () -> Void = {}, onFinishedGoHome: (() -> Void)? = nil) {
+    init(courseTitle: String, scale: CGFloat, state: Binding<CourseState>, onClose: @escaping () -> Void, accessToken: String = "", packId: String = "", nodeId: String = "", fromChatEntry: Bool = true, restoreLoadingSafeArea: Bool = false, onDeleted: @escaping () -> Void = {}, onFinishedGoHome: (() -> Void)? = nil) {
         self.courseTitle = courseTitle
         self.scale = scale
         self._state = state
@@ -38,6 +41,7 @@ struct CourseFlowView: View {
         self.packId = packId
         self.nodeId = nodeId
         self.fromChatEntry = fromChatEntry
+        self.restoreLoadingSafeArea = restoreLoadingSafeArea
         self.onDeleted = onDeleted
         self.onFinishedGoHome = onFinishedGoHome
     }
@@ -551,7 +555,7 @@ struct CourseFlowView: View {
     private var lesson: some View {
         ZStack {
             if state.screen == .courseLoading {
-                PublicReadingLoadingPage(loadingText: "加载中", onBack: onClose)
+                courseLoadingPage
             } else if CourseLogic.isConversation(state.screen) {
                 conversation
             } else if state.screen == .stepExplain {
@@ -570,6 +574,27 @@ struct CourseFlowView: View {
                 courseRewardOverlay
             }
         }
+    }
+
+    @ViewBuilder private var courseLoadingPage: some View {
+        let page = PublicReadingLoadingPage(loadingText: "加载中", onBack: onClose)
+        if restoreLoadingSafeArea {
+            let insets = Self.keyWindowSafeAreaInsets()
+            ZStack {
+                QlutchTone.page.ignoresSafeArea()
+                page
+                    .padding(.top, insets.top)
+                    .padding(.bottom, insets.bottom)
+            }
+        } else {
+            page
+        }
+    }
+
+    private static func keyWindowSafeAreaInsets() -> UIEdgeInsets {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? scenes.first?.windows.first
+        return window?.safeAreaInsets ?? .zero
     }
 
     @ViewBuilder

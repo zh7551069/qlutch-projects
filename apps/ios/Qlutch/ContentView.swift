@@ -120,6 +120,7 @@ struct RootView: View {
                 packId: coursePack,
                 nodeId: openedCourseNodeId,
                 fromChatEntry: false,
+                restoreLoadingSafeArea: true,
                 onDeleted: { closeHomeCourse() },
                 onFinishedGoHome: {
                     closeHomeCourse()

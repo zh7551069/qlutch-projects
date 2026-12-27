@@ -97,6 +97,7 @@ struct AiChatView: View {
                         packId: activeCoursePackId.isEmpty ? state.packId : activeCoursePackId,
                         nodeId: "",
                         fromChatEntry: true,
+                        restoreLoadingSafeArea: true,
                         onDeleted: {
                             showCourse = false
                             courseState = nil
