@@ -20,24 +20,24 @@ var schemaName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
 var knowledgeSchemaSQL string
 
 type postgresStore struct {
-	pool      *pgxpool.Pool
-	packs     string
-	materials string
-	jobs      string
-	skips     string
-	idem      string
-	nodes     string
-	prefetch  string
-	accounts  string
-	recMats   string
-	recJobs   string
-	recIdem   string
-	pcards    string
-	pgens     string
-	psessions string
-	pquota    string
-	pfocus    string
-	pidem     string
+	pool       *pgxpool.Pool
+	packs      string
+	materials  string
+	jobs       string
+	skips      string
+	idem       string
+	nodes      string
+	prefetch   string
+	accounts   string
+	recMats    string
+	recJobs    string
+	recIdem    string
+	pcards     string
+	pgens      string
+	psessions  string
+	pquota     string
+	pfocus     string
+	pidem      string
 	prompts    string
 	promptVers string
 	pcourses   string
@@ -57,26 +57,26 @@ func OpenPostgres(ctx context.Context, pool *pgxpool.Pool, schema string) (Store
 	}
 	ident := pgx.Identifier{schema}.Sanitize()
 	store := &postgresStore{
-		pool:      pool,
-		packs:     ident + ".knowledge_packs",
-		materials: ident + ".knowledge_materials",
-		jobs:      ident + ".knowledge_jobs",
-		skips:     ident + ".knowledge_first_pack_skips",
-		idem:      ident + ".knowledge_idempotency",
-		nodes:     ident + ".knowledge_map_nodes",
-		prefetch:  ident + ".knowledge_prefetch",
-		accounts:  ident + ".identity_accounts",
-		recMats:   ident + ".knowledge_recording_materials",
-		recJobs:   ident + ".knowledge_recording_jobs",
-		recIdem:   ident + ".knowledge_recording_idempotency",
-		pcards:    ident + ".knowledge_practice_cards",
-		pgens:     ident + ".knowledge_practice_gen_jobs",
-		psessions: ident + ".knowledge_practice_sessions",
-		pquota:    ident + ".knowledge_practice_quota",
-		pfocus:    ident + ".knowledge_practice_focus",
-		pidem:     ident + ".knowledge_practice_idem",
+		pool:       pool,
+		packs:      ident + ".knowledge_packs",
+		materials:  ident + ".knowledge_materials",
+		jobs:       ident + ".knowledge_jobs",
+		skips:      ident + ".knowledge_first_pack_skips",
+		idem:       ident + ".knowledge_idempotency",
+		nodes:      ident + ".knowledge_map_nodes",
+		prefetch:   ident + ".knowledge_prefetch",
+		accounts:   ident + ".identity_accounts",
+		recMats:    ident + ".knowledge_recording_materials",
+		recJobs:    ident + ".knowledge_recording_jobs",
+		recIdem:    ident + ".knowledge_recording_idempotency",
+		pcards:     ident + ".knowledge_practice_cards",
+		pgens:      ident + ".knowledge_practice_gen_jobs",
+		psessions:  ident + ".knowledge_practice_sessions",
+		pquota:     ident + ".knowledge_practice_quota",
+		pfocus:     ident + ".knowledge_practice_focus",
+		pidem:      ident + ".knowledge_practice_idem",
 		prompts:    ident + ".prompt_templates",
-		pcourses:   ident+".knowledge_step_courses",
+		pcourses:   ident + ".knowledge_step_courses",
 		promptVers: ident + ".prompt_template_versions",
 	}
 	if err := store.migrate(ctx, ident); err != nil {
@@ -420,9 +420,5 @@ func redactStoreErr(err error) error {
 
 func (p *postgresStore) UpdateJobProgress(ctx context.Context, id, message string) error {
 	_, err := p.pool.Exec(ctx, `UPDATE `+p.jobs+` SET progress_message = $2, updated_at = now() WHERE job_id = $1`, id, message)
-	if err != nil {
-		return err
-	}
-	_ = p.AppendThinking(ctx, id, message)
-	return nil
+	return err
 }

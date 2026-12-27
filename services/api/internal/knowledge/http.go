@@ -413,7 +413,6 @@ func (h *Handler) confirmRewardDayTextShown(w http.ResponseWriter, r *http.Reque
 	h.finish(w, r, h.svc.ConfirmRewardDayTextShown(r.Context(), bearerToken(r), raw))
 }
 
-
 func (h *Handler) economyStreak(w http.ResponseWriter, r *http.Request) {
 	month := r.URL.Query().Get("month")
 	roundID := r.URL.Query().Get("round_id")
@@ -491,15 +490,19 @@ func (h *Handler) aiChatReply(w http.ResponseWriter, r *http.Request) {
 	h.finish(w, r, h.svc.AiChatReply(r.Context(), bearerToken(r), raw))
 }
 
-
-
 func (h *Handler) ensureStepCourse(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		NodeID string `json:"node_id"`
+		NodeID      string `json:"node_id"`
+		NewVersion  bool   `json:"new_version"`
+		CourseTitle string `json:"course_title"`
 	}
 	raw, err := readBody(r)
 	if err == nil && len(raw) > 0 {
 		_ = json.Unmarshal(raw, &req)
+	}
+	if req.NewVersion {
+		h.finish(w, r, h.svc.EnsureStepCourseNewVersion(r.Context(), bearerToken(r), r.PathValue("pack_id"), req.CourseTitle))
+		return
 	}
 	h.finish(w, r, h.svc.EnsureStepCourse(r.Context(), bearerToken(r), r.PathValue("pack_id"), req.NodeID))
 }
@@ -556,4 +559,3 @@ func (h *Handler) hintStepCourseQuestion(w http.ResponseWriter, r *http.Request)
 	}
 	h.finish(w, r, h.svc.HintStepCourseQuestion(r.Context(), bearerToken(r), r.PathValue("pack_id"), r.PathValue("course_id"), raw))
 }
-

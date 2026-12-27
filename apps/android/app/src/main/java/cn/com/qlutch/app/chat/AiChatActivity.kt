@@ -632,7 +632,11 @@ internal fun AiChatScreen(
                 prepareCoursePack(photos, nextName, "", emptyMap())
             }
             val ensured = if (prepared.allUploaded && prepared.packId.isNotBlank() && bearer.isNotBlank()) {
-                cn.com.qlutch.app.chat.course.CourseRemote.ensure(bearer, prepared.packId, "")
+                if (lessonPackId.isNotBlank()) {
+                    cn.com.qlutch.app.chat.course.CourseRemote.ensureNewVersion(bearer, prepared.packId, nextName)
+                } else {
+                    cn.com.qlutch.app.chat.course.CourseRemote.ensure(bearer, prepared.packId, "")
+                }
             } else null
             Handler(Looper.getMainLooper()).post {
                 regenerating = false

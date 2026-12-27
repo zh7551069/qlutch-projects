@@ -489,19 +489,8 @@ func (s *Service) jobResult(ctx context.Context, accessToken string, item *job, 
 		Account:     accountOf(fresh),
 		NextStep:    fresh.NextStep,
 	}
-	if lib, ok := s.store.(libraryStore); ok {
-		if steps, err := lib.LoadThinking(ctx, item.ID); err == nil {
-			if len(steps) == 0 && item.ProgressMessage != "" {
-				steps = []string{thinkingSentence(item.ProgressMessage)}
-			}
-			for i, step := range steps {
-				steps[i] = thinkingSentence(step)
-			}
-			if len(steps) == 0 && (item.Status == "running" || item.Status == "accepted") {
-				steps = []string{"正在通览照片，识别大纲章节…"}
-			}
-			view.ThinkingSteps = steps
-		}
+	if _, ok := s.store.(libraryStore); ok {
+		view.ThinkingSteps = s.thinkingStepsForJob(ctx, item)
 		if item.Status == statusMapReady && strings.Contains(item.ProgressMessage, "complete=1") {
 			n, err := s.store.CountPrefetch(ctx, item.ID)
 			if err == nil {
@@ -626,7 +615,6 @@ func (s *Service) GetPromptTemplate(ctx context.Context, id string) (promptTempl
 	}
 	return s.store.GetPromptTemplate(ctx, id)
 }
-
 
 func (s *Service) GetPracticeRewardSetting(ctx context.Context, key string) ([]byte, bool, error) {
 	if s == nil || s.store == nil {

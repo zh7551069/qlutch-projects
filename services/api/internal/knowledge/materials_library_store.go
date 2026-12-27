@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/jackc/pgx/v5"
 	"encoding/json"
+	"github.com/jackc/pgx/v5"
 	"strings"
 	"time"
 )
@@ -30,6 +30,7 @@ type libraryStore interface {
 	TrimPrefetch(ctx context.Context, jobID string, keep int) error
 	ListUserPacks(ctx context.Context, userID string) ([]pack, error)
 	AppendThinking(ctx context.Context, jobID, step string) error
+	SaveThinking(ctx context.Context, jobID string, steps []string) error
 	LoadThinking(ctx context.Context, jobID string) ([]string, error)
 	CountPackCards(ctx context.Context, packID string) (int, error)
 }
@@ -247,7 +248,7 @@ func (m *memoryStore) SaveImportSettings(_ context.Context, jobID string, target
 }
 
 func (m *memoryStore) AppendThinking(_ context.Context, jobID, step string) error {
-	step = thinkingSentence(strings.TrimSpace(step))
+	step = strings.TrimSpace(step)
 	if step == "" {
 		return nil
 	}
@@ -258,6 +259,21 @@ func (m *memoryStore) AppendThinking(_ context.Context, jobID, step string) erro
 	if len(steps) == 0 || steps[len(steps)-1] != step {
 		m.thinking[jobID] = append(steps, step)
 	}
+	return nil
+}
+
+func (m *memoryStore) SaveThinking(_ context.Context, jobID string, steps []string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.libraryInit()
+	clean := make([]string, 0, len(steps))
+	for _, step := range steps {
+		step = strings.TrimSpace(step)
+		if step != "" {
+			clean = append(clean, step)
+		}
+	}
+	m.thinking[jobID] = clean
 	return nil
 }
 
@@ -434,7 +450,7 @@ func (p *postgresStore) SaveImportSettings(ctx context.Context, jobID string, ta
 }
 
 func (p *postgresStore) AppendThinking(ctx context.Context, jobID, step string) error {
-	step = thinkingSentence(strings.TrimSpace(step))
+	step = strings.TrimSpace(step)
 	if step == "" {
 		return nil
 	}
@@ -447,6 +463,22 @@ func (p *postgresStore) AppendThinking(ctx context.Context, jobID, step string) 
 	}
 	steps = append(steps, step)
 	raw, err := json.Marshal(steps)
+	if err != nil {
+		return err
+	}
+	_, err = p.pool.Exec(ctx, `INSERT INTO `+p.table("knowledge_job_thinking")+` (job_id, thinking_steps) VALUES ($1, $2::jsonb) ON CONFLICT (job_id) DO UPDATE SET thinking_steps = EXCLUDED.thinking_steps`, jobID, string(raw))
+	return err
+}
+
+func (p *postgresStore) SaveThinking(ctx context.Context, jobID string, steps []string) error {
+	clean := make([]string, 0, len(steps))
+	for _, step := range steps {
+		step = strings.TrimSpace(step)
+		if step != "" {
+			clean = append(clean, step)
+		}
+	}
+	raw, err := json.Marshal(clean)
 	if err != nil {
 		return err
 	}
@@ -475,7 +507,6 @@ func (p *postgresStore) CountPackCards(ctx context.Context, packID string) (int,
 }
 
 var _ = time.Now
-
 
 func (m *memoryStore) LoadImportSettings(_ context.Context, jobID string) (*int, string, bool, bool, error) {
 	m.mu.Lock()
@@ -558,30 +589,4 @@ func (p *postgresStore) ListUserPacks(ctx context.Context, userID string) ([]pac
 		out = append(out, item)
 	}
 	return out, rows.Err()
-}
-
-func thinkingSentence(message string) string {
-	if !strings.HasPrefix(message, "cards=") {
-		return message
-	}
-	count := "0"
-	latest := ""
-	complete := false
-	for _, part := range strings.Split(message, "|") {
-		switch {
-		case strings.HasPrefix(part, "cards="):
-			count = strings.TrimPrefix(part, "cards=")
-		case strings.HasPrefix(part, "latest="):
-			latest = strings.TrimPrefix(part, "latest=")
-		case part == "complete=1":
-			complete = true
-		}
-	}
-	if complete {
-		return "已生成 " + count + " 张题卡"
-	}
-	if latest != "" {
-		return "正在生成题卡，已生成 " + count + " 张"
-	}
-	return "正在准备生成题卡…"
 }

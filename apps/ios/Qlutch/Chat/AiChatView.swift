@@ -1266,7 +1266,9 @@ struct AiChatView: View {
             TopToastCenter.shared.showCapsule(lessonPackId.isEmpty ? AiChatLogic.failGenerate : "生成失败")
             return
         }
-        let ensured = await CourseRemote.ensure(accessToken: token, packId: prepared.packId, nodeId: "")
+        let ensured = lessonPackId.isEmpty
+            ? await CourseRemote.ensure(accessToken: token, packId: prepared.packId, nodeId: "")
+            : await CourseRemote.ensureNewVersion(accessToken: token, packId: prepared.packId, courseTitle: nextName)
         guard ensured.ok, !ensured.courseId.isEmpty else {
             TopToastCenter.shared.showCapsule(lessonPackId.isEmpty ? AiChatLogic.failGenerate : "生成失败")
             return

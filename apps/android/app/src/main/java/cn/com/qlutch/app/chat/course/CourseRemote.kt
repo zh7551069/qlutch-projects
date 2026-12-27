@@ -74,6 +74,13 @@ internal data class CourseAskRemoteResult(
 )
 
 internal object CourseRemote {
+    fun ensureNewVersion(token: String, packId: String, courseTitle: String): CourseRemoteResult {
+        val path = "/v1/knowledge/packs/" + encode(packId) + "/step-courses"
+        val body = JSONObject().put("node_id", "").put("new_version", true).put("course_title", courseTitle).toString()
+        val (status, text) = request("POST", path, body, token)
+        return parseCourse(status, text)
+    }
+
     fun ensure(token: String, packId: String, nodeId: String): CourseRemoteResult {
         val path = "/v1/knowledge/packs/" + encode(packId) + "/step-courses"
         val body = JSONObject().put("node_id", nodeId).toString()
