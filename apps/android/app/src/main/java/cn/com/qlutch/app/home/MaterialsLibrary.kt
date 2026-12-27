@@ -210,7 +210,14 @@ internal fun MaterialsLibraryPane(
         verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
     ) {
         if (loadFailed) Text("加载失败", color = Color(0xFF0F172A), fontSize = bridgeSp(14f, scale))
-        when (pageScreen) {
+        if (screen == "delete") {
+            cardItems.forEach { card ->
+                val on = card.id in selected
+                BridgeCardFace(card.title, answers[card.id], scale, selected = on, onToggle = {
+                    selected = if (on) selected - card.id else selected + card.id
+                })
+            }
+        } else when (pageScreen) {
             "cards" -> {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     BridgeCircleButton(scale, "back", 46f) { screen = "home" }
@@ -753,33 +760,6 @@ internal fun MaterialsLibraryPane(
                     }
                 }
             }
-            if (screen == "delete") {
-                cardItems.forEach { card ->
-                    val on = card.id in selected
-                    BridgeCardFace(card.title, answers[card.id], scale, selected = on, onToggle = {
-                        selected = if (on) selected - card.id else selected + card.id
-                    })
-                }
-                Column(
-                    Modifier.fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
-                    verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
-                ) {
-                    BridgeSheetHeader("Delete cards", scale, { screen = "home"; selected = emptySet() })
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(selected.size.toString() + " selected", color = Color(0xFF596770), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
-                        Text("Select all", color = Color(0xFF0F1729), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { selected = cardItems.map { it.id }.toSet() })
-                    }
-                    BridgePrimaryButton("Delete", scale, enabled = selected.isNotEmpty(), color = Color(0xFFDB2626), icon = "trash") {
-                        scope.launch {
-                            val payload = JSONObject().put("card_ids", JSONArray(selected.toList()))
-                            val res = withContext(Dispatchers.IO) {
-                                MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/$packId/practice-cards/deletes", accessToken, payload.toString())
-                            }
-                            if (MaterialsLibraryRemote.ok(res.first)) { screen = "home"; selected = emptySet(); reload() }
-                        }
-                    }
-                }
-            }
             if (screen == "pick-parent") {
                 BridgeSheetHeader("Select deck", scale, { screen = "subdeck" })
                 Row(
@@ -976,6 +956,27 @@ internal fun MaterialsLibraryPane(
         )
     }
                 }
+            if (screen == "delete") {
+                Column(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+                    verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
+                ) {
+                    BridgeSheetHeader("Delete cards", scale, { screen = "home"; selected = emptySet() })
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(selected.size.toString() + " selected", color = Color(0xFF596770), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
+                        Text("Select all", color = Color(0xFF0F1729), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { selected = cardItems.map { it.id }.toSet() })
+                    }
+                    BridgePrimaryButton("Delete", scale, enabled = selected.isNotEmpty(), color = Color(0xFFDB2626), icon = "trash") {
+                        scope.launch {
+                            val payload = JSONObject().put("card_ids", JSONArray(selected.toList()))
+                            val res = withContext(Dispatchers.IO) {
+                                MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs/$packId/practice-cards/deletes", accessToken, payload.toString())
+                            }
+                            if (MaterialsLibraryRemote.ok(res.first)) { screen = "home"; selected = emptySet(); reload() }
+                        }
+                    }
+                }
+            }
             }
         }
     }

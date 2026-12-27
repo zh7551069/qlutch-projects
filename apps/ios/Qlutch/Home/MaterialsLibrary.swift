@@ -69,7 +69,13 @@ struct MaterialsLibraryPane: View {
 
         VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
             if loadFailed { Text("加载失败").font(.system(size: bridgePx(14, scale))) }
-            if pageScreen == "cards" {
+            if screen == "delete" {
+                ForEach(items) { card in
+                    BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, selected: selected.contains(card.id), onToggle: {
+                        if selected.contains(card.id) { selected.remove(card.id) } else { selected.insert(card.id) }
+                    })
+                }
+            } else if pageScreen == "cards" {
                 HStack(spacing: bridgePx(8, scale)) {
                     BridgeCircleButton(scale: scale, icon: "back", size: 46) { screen = "home" }
                     Text("Cards").font(.system(size: bridgePx(25, scale), weight: .bold)).foregroundStyle(Color(red: 8/255, green: 16/255, blue: 36/255))
@@ -349,6 +355,21 @@ struct MaterialsLibraryPane: View {
             let sheetTop: CGFloat = screen == "edit" ? 134 : ((screen == "delete" || importOpen) ? 0 : 40)
             ZStack(alignment: .bottom) {
                 Color.black.opacity(0.28).ignoresSafeArea()
+                if importOpen {
+                    MaterialsImportFlow(
+                        accessToken: accessToken,
+                        packId: packId,
+                        packTitle: packTitle,
+                        start: importStart,
+                        decks: decks,
+                        onNewSubdeck: { importOpen = false; subdeckReturn = true; screen = "subdeck" },
+                        onClose: { importOpen = false; ImportDraft.sources = []; ImportDraft.resumeSave = false },
+                        onSubmitted: { importOpen = false; Task { await reload() } }
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .ignoresSafeArea()
+                    .task { loadDecks() }
+                } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
             if screen == "edit" {
@@ -518,26 +539,6 @@ struct MaterialsLibraryPane: View {
                     }.buttonStyle(.plain)
                 }
             }
-            if screen == "delete" {
-                ForEach(items) { card in
-                    BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, selected: selected.contains(card.id), onToggle: {
-                        if selected.contains(card.id) { selected.remove(card.id) } else { selected.insert(card.id) }
-                    })
-                }
-                VStack(alignment: .leading, spacing: bridgePx(14, scale)) {
-                    BridgeSheetHeader(title: "Delete cards", scale: scale, onClose: { screen = "home"; selected = [] })
-                    HStack {
-                        Text("\(selected.count) selected").font(.system(size: bridgePx(14, scale), weight: .medium)).foregroundStyle(Color(red: 89/255, green: 97/255, blue: 112/255))
-                        Spacer()
-                        Button("Select all") { selected = Set(items.map(\.id)) }.font(.system(size: bridgePx(14, scale), weight: .semibold)).foregroundStyle(Color(red: 15/255, green: 23/255, blue: 41/255))
-                    }
-                    BridgePrimaryButton(label: "Delete", scale: scale, enabled: !selected.isEmpty, color: Color(red: 219/255, green: 38/255, blue: 38/255), icon: "trash") { deleteSelected() }
-                }
-                .frame(maxWidth: .infinity, minHeight: bridgePx(245, scale), alignment: .top)
-                .padding(bridgePx(16, scale))
-                .background(Color.white)
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
-            }
             if screen == "pick-parent" {
                 BridgeSheetHeader(title: "Select deck", scale: scale, onClose: { screen = "subdeck" })
                 HStack(spacing: bridgePx(12, scale)) {
@@ -673,19 +674,6 @@ struct MaterialsLibraryPane: View {
                 .background(Color.white)
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             }
-            if importOpen {
-                MaterialsImportFlow(
-                    accessToken: accessToken,
-                    packId: packId,
-                    packTitle: packTitle,
-                    start: importStart,
-                    decks: decks,
-                    onNewSubdeck: { importOpen = false; subdeckReturn = true; screen = "subdeck" },
-                    onClose: { importOpen = false; ImportDraft.sources = []; ImportDraft.resumeSave = false },
-                    onSubmitted: { importOpen = false; Task { await reload() } }
-                )
-                .task { loadDecks() }
-            }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -693,6 +681,22 @@ struct MaterialsLibraryPane: View {
                 .background(screen == "delete" || importOpen ? Color.clear : Color.white)
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
                 .padding(.top, bridgePx(sheetTop, scale))
+                }
+            if screen == "delete" {
+                VStack(alignment: .leading, spacing: bridgePx(14, scale)) {
+                    BridgeSheetHeader(title: "Delete cards", scale: scale, onClose: { screen = "home"; selected = [] })
+                    HStack {
+                        Text("\(selected.count) selected").font(.system(size: bridgePx(14, scale), weight: .medium)).foregroundStyle(Color(red: 89/255, green: 97/255, blue: 112/255))
+                        Spacer()
+                        Button("Select all") { selected = Set(items.map(\.id)) }.font(.system(size: bridgePx(14, scale), weight: .semibold)).foregroundStyle(Color(red: 15/255, green: 23/255, blue: 41/255))
+                    }
+                    BridgePrimaryButton(label: "Delete", scale: scale, enabled: !selected.isEmpty, color: Color(red: 219/255, green: 38/255, blue: 38/255), icon: "trash") { deleteSelected() }
+                }
+                .frame(maxWidth: .infinity, minHeight: bridgePx(245, scale), alignment: .top)
+                .padding(bridgePx(16, scale))
+                .background(Color.white)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
+            }
             }
             .presentationBackground(.clear)
             .interactiveDismissDisabled()

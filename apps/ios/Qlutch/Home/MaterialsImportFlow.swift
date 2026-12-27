@@ -287,7 +287,7 @@ struct MaterialsImportFlow: View {
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             .padding(.top, bridgePx(sheetTop, scale))
         }
-        .frame(minHeight: 640)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
             if targetId.isEmpty { targetId = packId }
             if targetTitle.isEmpty { targetTitle = packTitle }
