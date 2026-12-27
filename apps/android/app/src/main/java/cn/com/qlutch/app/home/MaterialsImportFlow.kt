@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -331,8 +332,20 @@ internal fun MaterialsImportFlow(
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     val scale = publicContentScale(maxWidth.value)
+    val sheetTop = when {
+        settings -> 74f
+        pickDeck -> 40f
+        saveInto -> 496f
+        stage == "paste" -> 140f
+        stage == "step1" && photoMenu -> 417f
+        stage == "step1" -> 506f
+        photoMenu -> 417f
+        else -> 278f
+    }
+    val screenH = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    Column(Modifier.fillMaxWidth().padding(top = bridgeDp(sheetTop, scale))) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
+        Modifier.fillMaxWidth().heightIn(min = (screenH - sheetTop * scale).dp).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
         verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
     ) {
         when {
@@ -548,6 +561,7 @@ internal fun MaterialsImportFlow(
                 }
             }
         }
+    }
     }
     }
 

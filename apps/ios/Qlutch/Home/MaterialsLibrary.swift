@@ -1,4 +1,5 @@
 import SwiftUI
+import PDFKit
 import AVFoundation
 import UIKit
 
@@ -45,6 +46,7 @@ struct MaterialsLibraryPane: View {
     @State private var paste = false
     @State private var pasteText = ""
     @State private var subdeckName = ""
+    @State private var subdeckColour = 0
     @State private var extraNames: [String] = []
     @State private var parentId = ""
     @State private var parentTitle = ""
@@ -266,7 +268,7 @@ struct MaterialsLibraryPane: View {
                                 ForEach(imports, id: \.material_id) { item in
                                     Button { importStart = "import"; importOpen = true } label: {
                                         VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
-                                            BridgeArt(name: "pdf-badge").frame(width: bridgePx(36, scale), height: bridgePx(36, scale)).frame(maxWidth: .infinity).frame(height: bridgePx(97, scale)).background(Color(red: 241/255, green: 244/255, blue: 249/255)).clipShape(RoundedRectangle(cornerRadius: bridgePx(16, scale)))
+                                            ImportThumbView(item: item, accessToken: accessToken, scale: scale)
                                             Text(item.filename?.isEmpty == false ? item.filename! : item.content_type).font(.system(size: bridgePx(16, scale))).foregroundStyle(Color(red: 31/255, green: 36/255, blue: 46/255)).lineLimit(1)
                                         }
                                         .padding(bridgePx(12, scale))
@@ -284,7 +286,7 @@ struct MaterialsLibraryPane: View {
                                 ForEach(lessons) { lesson in
                                     Button { onOpenCourse(lesson.nodeId) } label: {
                                         VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
-                                            RoundedRectangle(cornerRadius: bridgePx(16, scale)).fill(Color(red: 241/255, green: 244/255, blue: 249/255)).frame(height: bridgePx(118, scale))
+                                            BridgeArt(name: "lesson-cover").frame(maxWidth: .infinity).frame(height: bridgePx(118, scale)).clipShape(RoundedRectangle(cornerRadius: bridgePx(16, scale)))
                                             Text(lesson.title.isEmpty ? "未命名" : lesson.title).font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(.black).lineLimit(2)
                                         }
                                         .padding(bridgePx(12, scale))
@@ -344,6 +346,7 @@ struct MaterialsLibraryPane: View {
             get: { ["edit", "move", "delete", "pick-parent", "subdeck"].contains(screen) || importOpen || deckEdit != nil || deckMove != nil },
             set: { _ in }
         )) {
+            let sheetTop: CGFloat = screen == "edit" ? 134 : ((screen == "delete" || importOpen) ? 0 : 40)
             ZStack(alignment: .bottom) {
                 Color.black.opacity(0.28).ignoresSafeArea()
                 ScrollView {
@@ -530,6 +533,7 @@ struct MaterialsLibraryPane: View {
                     }
                     BridgePrimaryButton(label: "Delete", scale: scale, enabled: !selected.isEmpty, color: Color(red: 219/255, green: 38/255, blue: 38/255), icon: "trash") { deleteSelected() }
                 }
+                .frame(maxWidth: .infinity, minHeight: bridgePx(245, scale), alignment: .top)
                 .padding(bridgePx(16, scale))
                 .background(Color.white)
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
@@ -609,8 +613,17 @@ struct MaterialsLibraryPane: View {
                     Text("Colour").font(.system(size: bridgePx(14, scale), weight: .semibold))
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: bridgePx(8, scale)) {
-                            ForEach([Color(red: 251/255, green: 147/255, blue: 60/255), Color(red: 251/255, green: 191/255, blue: 35/255), Color(red: 163/255, green: 230/255, blue: 54/255), Color(red: 45/255, green: 212/255, blue: 192/255), Color(red: 56/255, green: 189/255, blue: 248/255), Color(red: 129/255, green: 140/255, blue: 248/255), Color(red: 192/255, green: 133/255, blue: 253/255), Color(red: 244/255, green: 114/255, blue: 182/255)], id: \.self) { color in
-                                Circle().fill(color).frame(width: bridgePx(40, scale), height: bridgePx(40, scale))
+                            ForEach(Array([Color(red: 251/255, green: 147/255, blue: 60/255), Color(red: 251/255, green: 191/255, blue: 35/255), Color(red: 163/255, green: 230/255, blue: 54/255), Color(red: 45/255, green: 212/255, blue: 192/255), Color(red: 56/255, green: 189/255, blue: 248/255), Color(red: 129/255, green: 140/255, blue: 248/255), Color(red: 192/255, green: 133/255, blue: 253/255), Color(red: 244/255, green: 114/255, blue: 182/255)].enumerated()), id: \.offset) { index, color in
+                                Button { subdeckColour = index } label: {
+                                    ZStack {
+                                        if subdeckColour == index {
+                                            Circle().stroke(color, lineWidth: bridgePx(3, scale)).frame(width: bridgePx(53, scale), height: bridgePx(53, scale))
+                                            Circle().stroke(Color.white, lineWidth: bridgePx(3, scale)).frame(width: bridgePx(45, scale), height: bridgePx(45, scale))
+                                        }
+                                        Circle().fill(color).frame(width: bridgePx(40, scale), height: bridgePx(40, scale))
+                                    }
+                                    .frame(width: bridgePx(56, scale), height: bridgePx(56, scale))
+                                }.buttonStyle(.plain)
                             }
                         }
                     }
@@ -676,8 +689,10 @@ struct MaterialsLibraryPane: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity)
-                .background(Color.clear)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .background(screen == "delete" || importOpen ? Color.clear : Color.white)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
+                .padding(.top, bridgePx(sheetTop, scale))
             }
             .presentationBackground(.clear)
             .interactiveDismissDisabled()
@@ -991,4 +1006,49 @@ extension Notification.Name {
 
 extension Notification.Name {
     static let qlutchOpenMaterialsPack = Notification.Name("qlutch.open.materials.pack")
+}
+
+private struct ImportThumbView: View {
+    let item: KnowledgeMaterialItem
+    let accessToken: String
+    let scale: CGFloat
+    @State private var image: UIImage?
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                BridgeArt(name: "import-cover")
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: bridgePx(97, scale))
+        .clipShape(RoundedRectangle(cornerRadius: bridgePx(16, scale)))
+        .task(id: item.material_id) {
+            image = await loadImportThumb(token: accessToken, item: item)
+        }
+    }
+}
+
+private func loadImportThumb(token: String, item: KnowledgeMaterialItem) async -> UIImage? {
+    let meta = await MaterialsLibraryRemote.request("GET", "/v1/knowledge/materials/\(item.material_id)/read-url", token: token)
+    guard (200..<300).contains(meta.0), let obj = try? JSONSerialization.jsonObject(with: Data(meta.1.utf8)) as? [String: Any] else { return nil }
+    let raw = obj["read_url"] as? String ?? ""
+    guard let url = URL(string: raw) else { return nil }
+    guard let (data, response) = try? await URLSession.shared.data(from: url), let code = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(code) else { return nil }
+    let type = item.content_type.lowercased()
+    if type.hasPrefix("image/"), let image = UIImage(data: data) { return image }
+    if type.contains("pdf") || (item.filename ?? "").lowercased().hasSuffix(".pdf") {
+        guard let doc = PDFDocument(data: data), let page = doc.page(at: 0) else { return nil }
+        let bounds = page.bounds(for: .mediaBox)
+        let renderer = UIGraphicsImageRenderer(size: bounds.size)
+        return renderer.image { ctx in
+            UIColor.white.setFill()
+            ctx.fill(bounds)
+            ctx.cgContext.translateBy(x: 0, y: bounds.height)
+            ctx.cgContext.scaleBy(x: 1, y: -1)
+            page.draw(with: .mediaBox, to: ctx.cgContext)
+        }
+    }
+    return nil
 }

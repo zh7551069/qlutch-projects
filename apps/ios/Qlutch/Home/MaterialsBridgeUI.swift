@@ -81,8 +81,12 @@ struct BridgeShortcut: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: bridgePx(12, scale)) {
-                BridgeArt(name: art ?? "subdeck-cap")
-                    .frame(width: bridgePx(50, scale), height: bridgePx(50, scale))
+                if let art {
+                    BridgeArt(name: art)
+                        .frame(width: bridgePx(50, scale), height: bridgePx(50, scale))
+                } else {
+                    Color.clear.frame(width: bridgePx(50, scale), height: bridgePx(50, scale))
+                }
                 Text(label).font(.system(size: bridgePx(15, scale), weight: .semibold)).foregroundStyle(.black)
             }
             .frame(width: bridgePx(width, scale), height: bridgePx(height, scale))
@@ -256,7 +260,7 @@ struct BridgeOptionList: View {
         VStack(spacing: 0) {
             ForEach(labels.indices, id: \.self) { index in
                 if index > 0 { Color(red: 233/255, green: 238/255, blue: 242/255).frame(height: bridgePx(1, scale)) }
-                BridgeImportRow(label: labels[index], icon: index == 2 ? "folder-plus" : (index == 1 ? "ill-import" : "mic"), scale: scale) { onPick(index) }
+                BridgeImportRow(label: labels[index], icon: index == 2 ? "src-files" : (index == 1 ? "src-photos" : "src-camera"), scale: scale) { onPick(index) }
             }
         }
         .overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(Color(red: 225/255, green: 232/255, blue: 239/255), lineWidth: bridgePx(1.5, scale)))

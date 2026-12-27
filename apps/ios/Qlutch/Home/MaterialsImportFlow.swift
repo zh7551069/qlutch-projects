@@ -260,6 +260,7 @@ struct MaterialsImportFlow: View {
     var body: some View {
         GeometryReader { geo in
             let scale = PublicScale.of(geo.size.width)
+            let sheetTop: CGFloat = settings ? 74 : (pickDeck ? 40 : (saveInto ? 496 : (stage == "paste" ? 140 : (stage == "step1" ? (photoMenu ? 417 : 506) : (photoMenu ? 417 : 278)))))
             ScrollView {
                 VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
                     if settings {
@@ -281,10 +282,12 @@ struct MaterialsImportFlow: View {
                 .padding(.bottom, bridgePx(24, scale))
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .frame(minHeight: max(0, geo.size.height - bridgePx(sheetTop, scale)), alignment: .top)
             .background(Color.white)
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
+            .padding(.top, bridgePx(sheetTop, scale))
         }
-        .frame(minHeight: 520)
+        .frame(minHeight: 640)
         .onAppear {
             if targetId.isEmpty { targetId = packId }
             if targetTitle.isEmpty { targetTitle = packTitle }

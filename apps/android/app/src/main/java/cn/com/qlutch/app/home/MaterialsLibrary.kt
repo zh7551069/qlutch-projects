@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
@@ -40,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -134,6 +136,7 @@ internal fun MaterialsLibraryPane(
     var paste by remember { mutableStateOf(false) }
     var pasteText by remember { mutableStateOf("") }
     var subdeckName by remember { mutableStateOf("") }
+    var subdeckColour by remember { mutableStateOf(0) }
     var extraNames by remember { mutableStateOf<List<String>>(emptyList()) }
     var parentId by remember { mutableStateOf(packId) }
     var parentTitle by remember { mutableStateOf(packTitle) }
@@ -460,9 +463,7 @@ internal fun MaterialsLibraryPane(
                                 Column(
                                     Modifier.width(bridgeDp(233f, scale)).height(bridgeDp(175f, scale)).bridgeCard(scale, 22f).clickable { importStart = "import"; importOpen = true }.padding(bridgeDp(12f, scale)),
                                 ) {
-                                    Box(Modifier.fillMaxWidth().height(bridgeDp(97f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(Color(0xFFF1F4F9)), contentAlignment = Alignment.Center) {
-                                        BridgeImage("pdf-badge", Modifier.size(bridgeDp(36f, scale)))
-                                    }
+                                    ImportThumb(item, accessToken, scale)
                                     Spacer(Modifier.height(bridgeDp(10f, scale)))
                                     Text(item.filename?.takeIf { it.isNotBlank() } ?: item.content_type, color = Color(0xFF1F242E), fontSize = bridgeSp(16f, scale), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                 }
@@ -476,7 +477,7 @@ internal fun MaterialsLibraryPane(
                                 Column(
                                     Modifier.width(bridgeDp(233f, scale)).height(bridgeDp(206f, scale)).bridgeCard(scale, 22f).clickable { onOpenCourse(lesson.nodeId) }.padding(bridgeDp(12f, scale)),
                                 ) {
-                                    Box(Modifier.fillMaxWidth().height(bridgeDp(118f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(Color(0xFFF1F4F9)))
+                                    BridgeImage("lesson-cover", Modifier.fillMaxWidth().height(bridgeDp(118f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))))
                                     Spacer(Modifier.height(bridgeDp(10f, scale)))
                                     Text(lesson.title.ifBlank { "未命名" }, color = BridgeInk, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                 }
@@ -566,8 +567,17 @@ internal fun MaterialsLibraryPane(
     val sheetShown = screen == "edit" || screen == "move" || screen == "delete" || screen == "pick-parent" || screen == "subdeck" || importOpen || deckEdit != null || deckMove != null
     if (sheetShown) {
         Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            val sheetTop = when {
+                screen == "edit" -> 134f
+                screen == "delete" -> 0f
+                importOpen -> 0f
+                else -> 40f
+            }
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.BottomCenter) {
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale))) {
+                Column(
+                    Modifier.fillMaxSize().padding(top = bridgeDp(sheetTop, scale)).then(if (screen == "delete" || importOpen) Modifier else Modifier.clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White)).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
+                ) {
             if (screen == "edit") {
                 val current = edit
                 val dirty = current != null && (editStem != current.stem || editOptions != current.options || editCorrect != current.correct) && editStem.isNotBlank() && editOptions.all { it.second.isNotBlank() }
@@ -751,7 +761,7 @@ internal fun MaterialsLibraryPane(
                     })
                 }
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+                    Modifier.fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
                 ) {
                     BridgeSheetHeader("Delete cards", scale, { screen = "home"; selected = emptySet() })
@@ -863,8 +873,14 @@ internal fun MaterialsLibraryPane(
                     }
                     Text("Colour", color = Color(0xFF1F2433), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
-                        listOf(0xFFFB933C, 0xFFFBBF23, 0xFFA3E636, 0xFF2DD4C0, 0xFF38BDF8, 0xFF818CF8, 0xFFC085FD, 0xFFF472B6).forEach { swatch ->
-                            Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color(swatch)))
+                        listOf(0xFFFB933C, 0xFFFBBF23, 0xFFA3E636, 0xFF2DD4C0, 0xFF38BDF8, 0xFF818CF8, 0xFFC085FD, 0xFFF472B6).forEachIndexed { index, swatch ->
+                            Box(Modifier.size(bridgeDp(56f, scale)).clickable { subdeckColour = index }, contentAlignment = Alignment.Center) {
+                                if (subdeckColour == index) {
+                                    Box(Modifier.size(bridgeDp(56f, scale)).border(bridgeDp(3f, scale), Color(swatch), CircleShape))
+                                    Box(Modifier.size(bridgeDp(48f, scale)).border(bridgeDp(3f, scale), Color.White, CircleShape))
+                                }
+                                Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color(swatch)))
+                            }
                         }
                     }
                     val canAdd = subdeckName.isNotBlank() && extraNames.all { it.isNotBlank() }
@@ -1031,4 +1047,74 @@ private fun parseDetail(raw: String): LibraryCardDetail {
         options = (0 until options.length()).map { i -> val item = options.getJSONObject(i); item.optString("option_id") to item.optString("text") },
         correct = (0 until correct.length()).map { correct.optString(it) },
     )
+}
+
+@Composable
+private fun ImportThumb(item: KnowledgeMaterialItem, accessToken: String, scale: Float) {
+    var bitmap by remember(item.material_id) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(item.material_id) {
+        bitmap = withContext(Dispatchers.IO) { loadImportThumb(accessToken, item) }
+    }
+    val image = bitmap
+    if (image != null) {
+        androidx.compose.foundation.Image(
+            image,
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth().height(bridgeDp(97f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        )
+    } else {
+        BridgeImage("import-cover", Modifier.fillMaxWidth().height(bridgeDp(97f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))))
+    }
+}
+
+private fun loadImportThumb(token: String, item: KnowledgeMaterialItem): androidx.compose.ui.graphics.ImageBitmap? {
+    val meta = MaterialsLibraryRemote.request("GET", "/v1/knowledge/materials/" + item.material_id + "/read-url", token)
+    if (!MaterialsLibraryRemote.ok(meta.first)) return null
+    val url = JSONObject(meta.second).optString("read_url")
+    if (url.isBlank()) return null
+    val bytes = try {
+        val connection = java.net.URI(url).toURL().openConnection() as java.net.HttpURLConnection
+        connection.connectTimeout = 12000
+        connection.readTimeout = 20000
+        try {
+            if (connection.responseCode !in 200..299) return null
+            connection.inputStream.use { it.readBytes() }
+        } finally {
+            connection.disconnect()
+        }
+    } catch (_: Exception) {
+        return null
+    }
+    val type = item.content_type.lowercase()
+    if (type.startsWith("image/")) {
+        val decoded = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        return decoded.asImageBitmap()
+    }
+    if (type.contains("pdf") || item.filename?.lowercase()?.endsWith(".pdf") == true) {
+        return renderPdfThumb(bytes)
+    }
+    return null
+}
+
+private fun renderPdfThumb(bytes: ByteArray): androidx.compose.ui.graphics.ImageBitmap? {
+    val file = java.io.File.createTempFile("import-thumb", ".pdf")
+    return try {
+        file.writeBytes(bytes)
+        android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            android.graphics.pdf.PdfRenderer(fd).use { renderer ->
+                if (renderer.pageCount < 1) return null
+                renderer.openPage(0).use { page ->
+                    val bitmap = android.graphics.Bitmap.createBitmap(page.width.coerceAtLeast(1), page.height.coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+                    bitmap.eraseColor(android.graphics.Color.WHITE)
+                    page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    bitmap.asImageBitmap()
+                }
+            }
+        }
+    } catch (_: Exception) {
+        null
+    } finally {
+        file.delete()
+    }
 }

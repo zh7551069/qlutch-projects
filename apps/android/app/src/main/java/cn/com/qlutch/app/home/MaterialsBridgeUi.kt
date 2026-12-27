@@ -143,9 +143,7 @@ internal fun BridgeShortcut(
         if (art != null) {
             BridgeImage(art, Modifier.size(bridgeDp(50f, scale)))
         } else {
-            Box(Modifier.size(bridgeDp(50f, scale)), contentAlignment = Alignment.Center) {
-                BridgeImage("subdeck-cap", Modifier.size(bridgeDp(28f, scale)))
-            }
+            Spacer(Modifier.size(bridgeDp(50f, scale)))
         }
         Text(label, color = BridgeInk, fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
@@ -328,7 +326,7 @@ internal fun BridgeOptionList(scale: Float, labels: List<String>, onPick: (Int) 
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1.5f, scale), Color(0xFFE1E8EF), RoundedCornerShape(bridgeDp(24f, scale)))) {
         labels.forEachIndexed { index, label ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFE9EEF2)))
-            BridgeImportRow(label, if (index == 2) "folder-plus" else if (index == 1) "ill-import" else "mic", scale) { onPick(index) }
+            BridgeImportRow(label, if (index == 2) "src-files" else if (index == 1) "src-photos" else "src-camera", scale) { onPick(index) }
         }
     }
 }
