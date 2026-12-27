@@ -2103,6 +2103,14 @@ internal fun WaitScreen(
         }
     }
     val shownError = FlowLogic.sourcePageError(error)
+    if (!failed) {
+        cn.com.qlutch.app.ui.PublicReadingLoadingPage(
+            loadingText = FlowLogic.WAIT_TITLE,
+            onBack = onBack,
+            statusText = shownError,
+        )
+        return
+    }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         BackOnlyTopBar(onBack)
         if (failed) {
@@ -2119,62 +2127,7 @@ internal fun WaitScreen(
                     SecondaryButton("再试一次", enabled = !busy, onClick = onRetry)
                 }
             }
-        } else {
-            PromptRow(FlowLogic.WAIT_TITLE, FlowLogic.WAIT_CAPTION)
-            Column(
-                Modifier
-                    .weight(1f)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    Modifier
-                        .width(358.dp)
-                        .height(626.dp)
-                        .clip(RoundedCornerShape(0.dp)),
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.flow_reading_still),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit,
-                    )
-                    ReadingGif(Modifier.fillMaxSize())
-                }
-                Text(
-                    FlowLogic.WAIT_FOOTNOTE,
-                    modifier = Modifier.width(358.dp),
-                    style = qlutchText(16, QlutchTone.slate, WelcomeType.notoSemiBold, FontWeight.SemiBold, lineSp = 22),
-                )
-                WaitMeter(FlowLogic.waitMeterFraction())
-                if (shownError.isNotEmpty()) {
-                    Text(shownError, style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal))
-                }
-            }
         }
     }
 }
 
-@Composable
-private fun ReadingGif(modifier: Modifier) {
-    val context = LocalContext.current
-    AndroidView(
-        modifier = modifier,
-        factory = { viewContext ->
-            ImageView(viewContext).apply {
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                val source = ImageDecoder.createSource(context.resources, R.raw.reading_2s)
-                val drawable = ImageDecoder.decodeDrawable(source)
-                if (drawable is AnimatedImageDrawable) {
-                    drawable.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
-                }
-                setImageDrawable(drawable)
-                (drawable as? Animatable)?.start()
-            }
-        },
-        onRelease = { view ->
-            (view.drawable as? Animatable)?.stop()
-        },
-    )
-}

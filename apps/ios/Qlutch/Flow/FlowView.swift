@@ -713,8 +713,8 @@ struct FlowView: View {
     private var wait: some View {
         let shown = FlowLogic.sourcePageError(error)
         return VStack(spacing: 0) {
-            BackOnlyTopBar(onBack: back)
             if waitFailed {
+                BackOnlyTopBar(onBack: back)
                 PromptRow(title: FlowLogic.waitFailTitle, subtitle: waitMessage)
                 Spacer()
                 if !shown.isEmpty {
@@ -730,32 +730,12 @@ struct FlowView: View {
                         .padding(.bottom, 34)
                 }
             } else {
-                PromptRow(title: FlowLogic.waitTitle, subtitle: FlowLogic.waitCaption)
-                Spacer()
-                ReadingStage()
-                    .id(waitEntry)
-                Text(FlowLogic.waitFootnote)
-                    .font(qlutchFont("NotoSansSC-Medium", 16))
-                    .foregroundStyle(QlutchTone.slate)
-                    .multilineTextAlignment(.center)
-                    .frame(width: 358)
-                    .padding(.top, 20)
-                Capsule()
-                    .fill(QlutchTone.line)
-                    .frame(width: 248, height: 8)
-                    .overlay(alignment: .leading) {
-                        Capsule()
-                            .fill(LinearGradient(colors: [QlutchTone.brand, Color(red: 210 / 255, green: 68 / 255, blue: 238 / 255)], startPoint: .leading, endPoint: .trailing))
-                            .frame(width: 248 * FlowLogic.waitMeterFraction(), height: 8)
-                    }
-                    .padding(.top, 20)
-                if !shown.isEmpty {
-                    Text(shown)
-                        .font(qlutchFont("NotoSansSC-Regular", 13))
-                        .foregroundStyle(QlutchTone.footer)
-                        .padding(.top, 12)
-                }
-                Spacer()
+                PublicReadingLoadingPage(
+                    loadingText: FlowLogic.waitTitle,
+                    onBack: back,
+                    statusText: shown
+                )
+                .id(waitEntry)
             }
         }
         .onAppear {

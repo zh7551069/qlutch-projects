@@ -245,7 +245,7 @@ class FlowLogicTest {
             "PasteScreen(",
             "WaitScreen(",
         )) {
-            val body = activity.substringAfter("private fun $screen")
+            val body = activity.substringAfter("fun $screen")
             val head = body.substringBefore("FlowTopBar(").substringBefore("private fun ")
             assertTrue(screen, head.contains("BackOnlyTopBar"))
             assertFalse(screen, head.contains("StepProgress"))
@@ -349,7 +349,7 @@ class FlowLogicTest {
         assertEquals("VALIDATION_MATERIAL_NOT_UPLOADED", FlowLogic.sourcePageError("VALIDATION_MATERIAL_NOT_UPLOADED"))
 
         val activity = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/flow/FlowActivity.kt").readText()
-        val wait = activity.substringAfter("private fun WaitScreen(").substringBefore("private fun ReadingGif(")
+        val wait = activity.substringAfter("internal fun WaitScreen(")
         assertTrue(wait.contains("FlowLogic.WAIT_FAIL_TITLE"))
         assertTrue(wait.contains("failure_message"))
         assertTrue(wait.contains("if (failed)"))
@@ -357,7 +357,7 @@ class FlowLogicTest {
         assertTrue(wait.contains("再试一次"))
         assertFalse(wait.contains("failure_code"))
         assertFalse(wait.contains("JOB_FAILED_RETRYABLE"))
-        val paste = activity.substringAfter("private fun PasteScreen(").substringBefore("private fun WaitScreen(")
+        val paste = activity.substringAfter("private fun PasteScreen(").substringBefore("internal fun WaitScreen(")
         val more = activity.substringAfter("private fun MoreScreen(").substringBefore("private fun PasteScreen(")
         assertTrue(paste.contains("FlowLogic.sourcePageError"))
         assertTrue(more.contains("FlowLogic.sourcePageError"))
