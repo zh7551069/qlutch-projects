@@ -46,7 +46,19 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import cn.com.qlutch.app.R
+import cn.com.qlutch.app.ui.KnowledgePack
+import cn.com.qlutch.app.ui.PackLayout
+import cn.com.qlutch.app.ui.PackOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -75,6 +87,14 @@ private val ShopLine = Color(0xFFE7EBF2)
 private val ShopNavy = Color(0xFF12162A)
 private val ShopRed = Color(0xFFF04438)
 private val ShopGreen = Color(0xFF22C55E)
+private val ShopFont = FontFamily(
+    Font(R.font.noto_sans_sc_regular, FontWeight.Normal),
+    Font(R.font.noto_sans_sc_medium, FontWeight.Medium),
+    Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold),
+    Font(R.font.noto_sans_sc_semibold, FontWeight.Bold),
+    Font(R.font.noto_sans_sc_extrabold, FontWeight.ExtraBold),
+    Font(R.font.noto_sans_sc_extrabold, FontWeight.Black),
+)
 
 private enum class ShopScreen { Home, Chest, Decks }
 
@@ -132,6 +152,10 @@ internal fun ShopFlow(
     var learnMode by remember { mutableStateOf(LearnMode.Memory) }
     var learnExpanded by remember { mutableStateOf(false) }
     var refreshTick by remember { mutableIntStateOf(0) }
+    var flyActive by remember { mutableStateOf(false) }
+    var flyCoins by remember { mutableIntStateOf(0) }
+    var claimedFlash by remember { mutableStateOf(setOf<String>()) }
+    var claimBusy by remember { mutableStateOf(false) }
     var away by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -189,6 +213,7 @@ internal fun ShopFlow(
         }
     }
 
+    CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.merge(TextStyle(fontFamily = ShopFont))) {
     BoxWithConstraints(Modifier.fillMaxSize().background(ShopBg).statusBarsPadding()) {
         val scale = publicContentScale(maxWidth.value)
         val d = { px: Float -> designDp(px, scale) }
@@ -224,11 +249,32 @@ internal fun ShopFlow(
                     else if (!res.authExpired) TopToastCenter.show("购买失败，请重试", TopToastKind.Error)
                     ok
                 },
+                flyActive = flyActive,
+                flyCoins = flyCoins,
+                claimedFlash = claimedFlash,
                 onQuest = { quest ->
                     when {
-                        quest.status == "claimable" -> scope.launch {
+                        quest.status == "claimable" -> if (!claimBusy) scope.launch {
+                            claimBusy = true
+                            val before = snapshot
                             val res = withContext(Dispatchers.IO) { ShopRemote.claim(accessToken, quest.questId) }
-                            applyResult(res)
+                            if (res.authExpired) {
+                                claimBusy = false
+                                onAuthExpired("登录已失效")
+                            } else if (res.ok && res.snapshot != null) {
+                                claimedFlash = setOf(quest.questId)
+                                flyCoins = res.snapshot.claimedCoins
+                                flyActive = flyCoins > 0
+                                delay(if (flyActive) 900 else 450)
+                                snapshot = res.snapshot
+                                DarkModeCenter.apply(res.snapshot)
+                                flyActive = false
+                                claimedFlash = emptySet()
+                                claimBusy = false
+                            } else {
+                                claimBusy = false
+                                if (before != null) snapshot = before
+                            }
                         }
                         quest.action == "live" -> onOpenLive()
                         quest.action == "find_friends" -> ShareFlowCenter.openFind()
@@ -238,9 +284,26 @@ internal fun ShopFlow(
                 },
                 onClaimAll = {
                     val count = snapshot?.let { ShopRules.claimableCount(it.quests) } ?: 0
-                    if (count > 0) scope.launch {
+                    if (count > 0 && !claimBusy) scope.launch {
+                        claimBusy = true
+                        val ids = snapshot?.quests?.filter { it.status == "claimable" }?.map { it.questId }?.toSet().orEmpty()
                         val res = withContext(Dispatchers.IO) { ShopRemote.claimAll(accessToken) }
-                        applyResult(res)
+                        if (res.authExpired) {
+                            claimBusy = false
+                            onAuthExpired("登录已失效")
+                        } else if (res.ok && res.snapshot != null) {
+                            claimedFlash = ids
+                            flyCoins = res.snapshot.claimedCoins
+                            flyActive = flyCoins > 0
+                            delay(if (flyActive) 900 else 450)
+                            snapshot = res.snapshot
+                            DarkModeCenter.apply(res.snapshot)
+                            flyActive = false
+                            claimedFlash = emptySet()
+                            claimBusy = false
+                        } else {
+                            claimBusy = false
+                        }
                     }
                 },
                 onInvite = { ShareFlowCenter.openInvite() },
@@ -314,6 +377,7 @@ internal fun ShopFlow(
             )
         }
     }
+    }
 }
 
 @Composable
@@ -330,15 +394,19 @@ private fun ShopHome(
     onQuest: (ShopQuest) -> Unit,
     onClaimAll: () -> Unit,
     onInvite: () -> Unit,
+    flyActive: Boolean = false,
+    flyCoins: Int = 0,
+    claimedFlash: Set<String> = emptySet(),
 ) {
     val d = { px: Float -> designDp(px, scale) }
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().height(d(68f)).padding(start = d(16f), end = d(16f), top = d(16f))) {
             Box(
                 Modifier.size(d(40f)).clip(CircleShape).background(Color.White).border(d(1f), Color(0xFFE4E8F0), CircleShape).then(rememberQuietClick(onBack)).align(Alignment.CenterStart),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("‹", color = ShopInk, fontSize = (22f * scale).sp, fontWeight = FontWeight.Bold)
+                ShopImage("shop_back", Modifier.size(d(7f), d(13f)))
             }
             Text("商城", color = ShopInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
             if (snapshot != null) {
@@ -372,7 +440,7 @@ private fun ShopHome(
                 }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = d(16f)).height(d(202f)), horizontalArrangement = Arrangement.spacedBy(d(12f))) {
-                quests.forEach { quest -> QuestCard(quest, scale, onQuest) }
+                quests.forEach { quest -> QuestCard(quest, scale, onQuest, claimedFlash.contains(quest.questId)) }
             }
 
             SectionTitle("神秘宝箱", scale)
@@ -443,9 +511,55 @@ private fun ShopHome(
                 Box(
                     Modifier.align(Alignment.BottomCenter).padding(bottom = d(16f)).fillMaxWidth().padding(horizontal = d(16f)).height(d(52f)).clip(RoundedCornerShape(d(26f))).background(Color.White).then(rememberQuietClick(onInvite)),
                     contentAlignment = Alignment.Center,
-                ) { Text("邀请好友", color = ShopInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold) }
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
+                        ShopImage("shop_invite_icon", Modifier.size(d(18.75f), d(13.76f)))
+                        Text("邀请好友", color = ShopInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
+    }
+    if (flyActive && flyCoins > 0) {
+        ClaimFly(flyCoins, scale)
+    }
+    }
+}
+
+@Composable
+private fun ClaimFly(coins: Int, scale: Float) {
+    val d = { px: Float -> designDp(px, scale) }
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(coins) {
+        progress.snapTo(0f)
+        progress.animateTo(1f, tween(850))
+    }
+    // 分层稿领取飞入：金币沿左下到右上排开，靠近顶部余额。+50 不是领取数量。
+    val trail = listOf(
+        Triple(250f, 330f, 18f),
+        Triple(168f, 292f, 34f),
+        Triple(210f, 250f, 28f),
+        Triple(246f, 206f, 24f),
+        Triple(278f, 160f, 22f),
+        Triple(304f, 112f, 20f),
+    )
+    Box(Modifier.fillMaxSize()) {
+        trail.forEach { (x, y, size) ->
+            ShopImage(
+                "shop_coin",
+                Modifier
+                    .offset(x = d(x), y = d(y + 80f * (1f - progress.value)))
+                    .size(d(size))
+                    .graphicsLayer { alpha = 0.35f + 0.65f * progress.value },
+            )
+        }
+        Text(
+            "+" + coins,
+            color = Color(0xFFE0A100),
+            fontSize = (16f * scale).sp,
+            fontWeight = FontWeight.Black,
+            modifier = Modifier.offset(x = d(318f), y = d(8f + 24f * (1f - progress.value))),
+        )
     }
 }
 
@@ -464,9 +578,9 @@ private fun SectionTitle(title: String, scale: Float) {
 }
 
 @Composable
-private fun QuestCard(quest: ShopQuest, scale: Float, onQuest: (ShopQuest) -> Unit) {
+private fun QuestCard(quest: ShopQuest, scale: Float, onQuest: (ShopQuest) -> Unit, justClaimed: Boolean = false) {
     val d = { px: Float -> designDp(px, scale) }
-    val claimable = quest.status == "claimable"
+    val claimable = quest.status == "claimable" && !justClaimed
     Column(Modifier.width(d(326f)).clip(RoundedCornerShape(d(24f))).background(Color.White).border(d(1f), ShopLine, RoundedCornerShape(d(24f))).padding(d(16f))) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(12f))) {
             Box(Modifier.size(d(68f), d(72f))) {
@@ -488,15 +602,16 @@ private fun QuestCard(quest: ShopQuest, scale: Float, onQuest: (ShopQuest) -> Un
             }
             Text(quest.progress.toString() + "/" + quest.target, color = Color(0xFF1FA35A), fontSize = (14f * scale).sp, fontWeight = FontWeight.Bold)
         }
-        val label = ShopRules.questButton(quest)
+        val label = if (justClaimed) "已领取" else ShopRules.questButton(quest)
         if (label.isNotEmpty()) Box(
             Modifier.padding(top = d(12f)).fillMaxWidth().height(d(52f)).clip(RoundedCornerShape(d(26f)))
-                .background(if (claimable) ShopNavy else Color.White)
-                .then(if (claimable) Modifier else Modifier.border(d(1f), Color(0xFFE1E6F0), RoundedCornerShape(d(26f))))
+                .background(if (justClaimed) Color(0xFFA7ADC8) else if (claimable) ShopNavy else Color.White)
+                .then(if (claimable || justClaimed) Modifier else Modifier.border(d(1f), Color(0xFFE1E6F0), RoundedCornerShape(d(26f))))
                 .then(rememberQuietClick { onQuest(quest) }),
             contentAlignment = Alignment.Center,
         ) {
-            Text(label, color = if (claimable) Color.White else ShopInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
+            Text(label, color = if (claimable || justClaimed) Color.White else ShopInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
+            if (claimable) Box(Modifier.align(Alignment.CenterEnd).padding(end = d(16f))) { Badge(1, scale) }
         }
     }
 }
@@ -644,16 +759,6 @@ private fun PurchaseSheet(
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().clip(RoundedCornerShape(topStart = d(28f), topEnd = d(28f))).background(Color.White).padding(start = d(20f), end = d(20f), top = d(16f), bottom = d(28f)),
         ) {
-            Box(Modifier.fillMaxWidth()) {
-                Row(
-                    Modifier.align(Alignment.CenterEnd).height(d(36f)).clip(RoundedCornerShape(d(18f))).background(Color.White).border(d(1f), Color(0xFFE4E8F0), RoundedCornerShape(d(18f))).padding(start = d(6f), end = d(12f)),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(d(6f)),
-                ) {
-                    ShopImage("shop_coin", Modifier.size(d(24f)))
-                    Text(ShopRules.formatCoins(coins), color = ShopInk, fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)
-                }
-            }
             Box(Modifier.fillMaxWidth().height(d(204f)).padding(top = d(36f)), contentAlignment = Alignment.Center) {
                 ShopImage(ShopRules.productImage(sku.product), Modifier.size(d(140f)))
                 Box(
@@ -667,8 +772,8 @@ private fun PurchaseSheet(
             }
             Spacer(Modifier.height(d(18f)))
             if (notEnough) {
-                Box(Modifier.fillMaxWidth().height(d(52f)).clip(RoundedCornerShape(d(26f))).background(Color(0xFFE7EBF2)), contentAlignment = Alignment.Center) {
-                    Text("金币不足", color = Color(0xFF8B93A7), fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
+                Box(Modifier.fillMaxWidth().height(d(52f)).clip(RoundedCornerShape(d(26f))).background(Color(0xFFA7ADC8)), contentAlignment = Alignment.Center) {
+                    Text("金币不足", color = Color.White, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
                 }
             } else {
                 Box(
@@ -696,15 +801,14 @@ private fun DarkUnlockedSheet(scale: Float, onClose: () -> Unit, onSettings: () 
     val d = { px: Float -> designDp(px, scale) }
     Box(Modifier.fillMaxSize()) {
         PublicScrim(onDismiss = onClose)
-        Column(
+        Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().clip(RoundedCornerShape(topStart = d(28f), topEnd = d(28f)))
-                .background(Brush.verticalGradient(listOf(Color(0xFF7C3AED), Color(0xFF5B21B6), Color(0xFF3B0764))))
-                .padding(start = d(20f), end = d(20f), top = d(16f), bottom = d(28f)),
+                .background(Brush.verticalGradient(listOf(Color(0xFF7C3AED), Color(0xFF5B21B6), Color(0xFF3B0764)))),
+        ) {
+        Column(
+            Modifier.fillMaxWidth().padding(start = d(20f), end = d(20f), top = d(16f), bottom = d(28f)),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.fillMaxWidth()) {
-                Text("×", color = Color.White, fontSize = (20f * scale).sp, modifier = Modifier.align(Alignment.CenterEnd).then(rememberQuietClick(onClose)))
-            }
             ShopImage("shop_dark", Modifier.padding(top = d(20f)).size(d(128f), d(148f)))
             Text("深色模式", color = Color.White, fontSize = (34f * scale).sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = d(10f)))
             Text("已解锁", color = Color.White, fontSize = (34f * scale).sp, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic)
@@ -713,6 +817,11 @@ private fun DarkUnlockedSheet(scale: Float, onClose: () -> Unit, onSettings: () 
                 Modifier.padding(top = d(28f)).fillMaxWidth().height(d(52f)).clip(RoundedCornerShape(d(26f))).background(ShopNavy).then(rememberQuietClick(onSettings)),
                 contentAlignment = Alignment.Center,
             ) { Text("前往设置", color = Color.White, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold) }
+        }
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(top = d(16f), end = d(16f)).size(d(36f)).then(rememberQuietClick(onClose)),
+            contentAlignment = Alignment.Center,
+        ) { ShopImage("shop_close_light", Modifier.size(d(12.5f))) }
         }
     }
 }
@@ -746,7 +855,7 @@ private fun ChestOpenPage(prize: ShopPrize?, scale: Float, onContinue: () -> Uni
             if (step < 3) {
                 Text(if (step >= 2) "稀有" else "普通", color = Color(0xFF6A7483), fontSize = (18f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = d(10f)))
             }
-            Box(Modifier.fillMaxWidth().height(d(280f)).padding(top = d(40f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(d(if (step >= 3) 370f else if (step >= 2) 336f else 250f)).padding(top = d(if (step >= 3) 70f else 86f)), contentAlignment = Alignment.Center) {
                 when {
                     step >= 3 -> {
                         ShopImage("shop_chest_lid", Modifier.offset(y = d(-40f)).size(d(244f), d(170f)))
@@ -755,12 +864,18 @@ private fun ChestOpenPage(prize: ShopPrize?, scale: Float, onContinue: () -> Uni
                     step >= 2 -> ShopImage("shop_chest_rare", Modifier.size(d(238f), d(220f)))
                     else -> ShopImage("shop_chest", Modifier.size(d(223f), d(220f)))
                 }
-                if (step < 3) ShopImage("shop_spark", Modifier.align(Alignment.TopEnd).padding(end = d(48f)).size(d(28f)))
+                if (step == 0 || step == 1) ShopImage("shop_spark", Modifier.align(Alignment.TopEnd).padding(end = d(48f), top = d(36f)).size(d(28f)))
+                if (step == 2) {
+                    ShopImage("shop_spark", Modifier.align(Alignment.TopStart).padding(start = d(58f), top = d(36f)).size(d(26f)))
+                    ShopImage("shop_spark", Modifier.align(Alignment.BottomEnd).padding(end = d(48f), bottom = d(40f)).size(d(34f)))
+                }
             }
             if (step < 3) {
-                Row(horizontalArrangement = Arrangement.spacedBy(d(22f)), modifier = Modifier.padding(top = d(8f))) {
+                Row(horizontalArrangement = Arrangement.spacedBy(d(22f)), modifier = Modifier.padding(top = d(18f))) {
                     val marks = if (step >= 2) 2 else 3
-                    repeat(marks) { Text("⌃", color = Color(0xFF6A7483), fontSize = (18f * scale).sp) }
+                    repeat(marks) {
+                        ShopImage(if (step >= 2) "shop_chevron_rare" else "shop_chevron", Modifier.size(d(16f), d(9f)).graphicsLayer { rotationZ = 180f })
+                    }
                 }
                 Text(if (step >= 2) "继续点击！" else "点击打开宝箱", color = Color(0xFF6A7483), fontSize = (16f * scale).sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = d(12f)))
             } else {
@@ -816,7 +931,7 @@ private fun SelectDecksPage(
             Box(
                 Modifier.align(Alignment.CenterEnd).padding(end = d(16f)).size(d(40f)).clip(CircleShape).background(Color.White).border(d(1f), Color(0xFFE4E8F0), CircleShape).then(rememberQuietClick(onClose)),
                 contentAlignment = Alignment.Center,
-            ) { Text("×", color = ShopInk, fontSize = (18f * scale).sp, fontWeight = FontWeight.Bold) }
+            ) { ShopImage("shop_close", Modifier.size(d(12f))) }
         }
         Box(Modifier.padding(start = d(16f), end = d(16f), top = d(8f))) {
             SearchCapsule(
@@ -832,25 +947,25 @@ private fun SelectDecksPage(
         Text("我的卡组", color = ShopInk, fontSize = (22f * scale).sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(start = d(16f), top = d(22f), bottom = d(12f)))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = d(16f))) {
             val rows = packs.orEmpty().filter { ShopRules.matchesQuery(it.title, query) }
-            rows.forEachIndexed { index, pack ->
+            rows.forEach { pack ->
                 val on = selected.contains(pack.pack_id)
-                val stripe = parsePackColor(pack.color)
-                Box(
-                    Modifier.padding(bottom = d(12f)).fillMaxWidth().height(d(76f)).clip(RoundedCornerShape(d(20f))).background(Color.White).border(d(1f), Color(0xFFE6EAF1), RoundedCornerShape(d(20f))).then(rememberQuietClick {
-                        if (on) selected.remove(pack.pack_id) else selected.add(pack.pack_id)
-                    }),
-                ) {
-                    Box(Modifier.align(Alignment.CenterStart).width(d(8f)).height(d(74f)).background(stripe))
-                    Column(Modifier.align(Alignment.CenterStart).padding(start = d(22f), end = d(52f))) {
-                        Text(pack.title, color = ShopInk, fontSize = (16f * scale).sp, fontWeight = FontWeight.Black)
-                        if (pack.card_count > 0) {
-                            Text(pack.card_count.toString() + " 张", color = Color(0xFF6A7483), fontSize = (13f * scale).sp, modifier = Modifier.padding(top = d(4f)))
-                        }
-                    }
+                Box(Modifier.padding(bottom = d(12f)).fillMaxWidth()) {
+                    KnowledgePack(
+                        layout = PackLayout.ListRow,
+                        owner = PackOwner.Others,
+                        title = pack.title,
+                        meta = if (pack.card_count > 0) pack.card_count.toString() + " 张" else "",
+                        accent = parsePackColor(pack.color),
+                        onOpen = { if (on) selected.remove(pack.pack_id) else selected.add(pack.pack_id) },
+                        modifier = Modifier.fillMaxWidth(),
+                        scale = scale,
+                    )
                     Box(
-                        Modifier.align(Alignment.CenterEnd).padding(end = d(16f)).size(d(24f)).clip(RoundedCornerShape(d(7f))).background(if (on) ShopNavy else Color.White).border(d(1f), if (on) ShopNavy else Color(0xFFC9D0DE), RoundedCornerShape(d(7f))),
+                        Modifier.align(Alignment.CenterEnd).padding(end = d(16f)).size(d(24f)).clip(RoundedCornerShape(d(7f))).background(if (on) ShopNavy else Color.White).border(d(1f), if (on) ShopNavy else Color(0xFFC9D0DE), RoundedCornerShape(d(7f))).then(rememberQuietClick {
+                            if (on) selected.remove(pack.pack_id) else selected.add(pack.pack_id)
+                        }),
                         contentAlignment = Alignment.Center,
-                    ) { if (on) Text("✓", color = Color.White, fontSize = (14f * scale).sp, fontWeight = FontWeight.Bold) }
+                    ) { if (on) ShopImage("shop_check", Modifier.size(d(11f), d(8f))) }
                 }
             }
             if (failed) {

@@ -41,6 +41,11 @@ struct ShopFlow: View {
     @State private var learnExpanded = false
     @ObservedObject private var shares = ShareFlowCenter.shared
     @State private var overlayWasOpen = false
+    @State private var flyActive = false
+    @State private var flyCoins = 0
+    @State private var claimedFlash: Set<String> = []
+    @State private var claimBusy = false
+    @State private var flyProgress: CGFloat = 0
 
     var body: some View {
         GeometryReader { geo in
@@ -49,7 +54,12 @@ struct ShopFlow: View {
                 shopBg.ignoresSafeArea()
                 switch screen {
                 case .home:
-                    shopHome(scale: scale)
+                    ZStack {
+                        shopHome(scale: scale)
+                        if flyActive && flyCoins > 0 {
+                            claimFly(scale: scale)
+                        }
+                    }
                 case .chest:
                     ChestOpenPage(prize: prize, scale: scale) {
                         screen = .home
@@ -135,7 +145,7 @@ struct ShopFlow: View {
             ZStack {
                 HStack {
                     Button(action: onBack) {
-                        Text("‹").font(.system(size: 22 * scale, weight: .bold)).foregroundStyle(shopInk)
+                        shopArt("shop_back", 7 * scale, height: 13 * scale)
                             .frame(width: 40 * scale, height: 40 * scale)
                             .background(Color.white)
                             .clipShape(Circle())
@@ -168,7 +178,7 @@ struct ShopFlow: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 12 * scale) {
                                 ForEach(ShopRules.visibleQuests(snapshot.quests)) { quest in
-                                    questCard(quest, scale: scale)
+                                    questCard(quest, scale: scale, justClaimed: claimedFlash.contains(quest.questId))
                                 }
                             }
                             .padding(.leading, 16 * scale)
@@ -194,11 +204,11 @@ struct ShopFlow: View {
 
     private func questHeader(_ snapshot: ShopSnapshot, scale: CGFloat) -> some View {
         HStack {
-            Text("每日任务").font(qlutchFont("NotoSansSC-Black", 22 * scale)).foregroundStyle(shopInk)
+            Text("每日任务").font(qlutchFont("NotoSansSC-ExtraBold", 22 * scale)).foregroundStyle(shopInk)
             Spacer()
             Button {
                 if ShopRules.claimableCount(snapshot.quests) > 0 {
-                    Task { _ = apply(await ShopRemote.claimAll(bearer: accessToken)) }
+                    Task { await claimAll(snapshot) }
                 }
             } label: {
                 HStack(spacing: 8 * scale) {
@@ -218,8 +228,8 @@ struct ShopFlow: View {
         .padding(.bottom, 10 * scale)
     }
 
-    private func questCard(_ quest: ShopQuest, scale: CGFloat) -> some View {
-        let claimable = quest.status == "claimable"
+    private func questCard(_ quest: ShopQuest, scale: CGFloat, justClaimed: Bool = false) -> some View {
+        let claimable = quest.status == "claimable" && !justClaimed
         let ratio = quest.target <= 0 ? 0 : min(1, CGFloat(quest.progress) / CGFloat(quest.target))
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12 * scale) {
@@ -236,7 +246,7 @@ struct ShopFlow: View {
                 }
                 .frame(width: 68 * scale, height: 72 * scale, alignment: .topLeading)
                 VStack(alignment: .leading, spacing: 4 * scale) {
-                    Text(quest.title).font(qlutchFont("NotoSansSC-Black", 17 * scale)).foregroundStyle(shopInk)
+                    Text(quest.title).font(qlutchFont("NotoSansSC-ExtraBold", 17 * scale)).foregroundStyle(shopInk)
                     Text("获得 \(quest.rewardCoins) 金币！").font(qlutchFont("NotoSansSC-Medium", 14 * scale)).foregroundStyle(shopMuted)
                 }
             }
@@ -252,17 +262,22 @@ struct ShopFlow: View {
                 Text("\(quest.progress)/\(quest.target)").font(qlutchFont("NotoSansSC-Bold", 14 * scale)).foregroundStyle(Color(red: 31/255, green: 163/255, blue: 90/255))
             }
             .padding(.top, 12 * scale)
-            let label = ShopRules.questButton(quest)
+            let label = justClaimed ? "已领取" : ShopRules.questButton(quest)
             if !label.isEmpty {
                 Button { onQuest(quest) } label: {
-                    Text(label)
-                        .font(qlutchFont("NotoSansSC-Bold", 17 * scale))
-                        .foregroundStyle(claimable ? Color.white : shopInk)
+                    ZStack {
+                        Text(label)
+                            .font(qlutchFont("NotoSansSC-Bold", 17 * scale))
+                            .foregroundStyle(claimable || justClaimed ? Color.white : shopInk)
+                        if claimable {
+                            HStack { Spacer(); badge(1, scale: scale).padding(.trailing, 16 * scale) }
+                        }
+                    }
                         .frame(maxWidth: .infinity)
                         .frame(height: 52 * scale)
-                        .background(claimable ? shopNavy : Color.white)
+                        .background(justClaimed ? Color(red: 167/255, green: 173/255, blue: 200/255) : (claimable ? shopNavy : Color.white))
                         .clipShape(Capsule())
-                        .overlay(Capsule().stroke(claimable ? Color.clear : Color(red: 225/255, green: 230/255, blue: 240/255), lineWidth: 1))
+                        .overlay(Capsule().stroke(claimable || justClaimed ? Color.clear : Color(red: 225/255, green: 230/255, blue: 240/255), lineWidth: 1))
                 }
                 .padding(.top, 12 * scale)
             }
@@ -274,9 +289,49 @@ struct ShopFlow: View {
         .overlay(RoundedRectangle(cornerRadius: 24 * scale).stroke(shopLine, lineWidth: 1))
     }
 
+    private func claimOne(_ quest: ShopQuest) async {
+        guard !claimBusy else { return }
+        claimBusy = true
+        let res = await ShopRemote.claim(bearer: accessToken, questId: quest.questId)
+        await finishClaim(res, ids: [quest.questId])
+    }
+
+    private func claimAll(_ snapshot: ShopSnapshot) async {
+        guard !claimBusy else { return }
+        claimBusy = true
+        let ids = Set(snapshot.quests.filter { $0.status == "claimable" }.map(\.questId))
+        let res = await ShopRemote.claimAll(bearer: accessToken)
+        await finishClaim(res, ids: ids)
+    }
+
+    private func finishClaim(_ res: ShopResult, ids: Set<String>) async {
+        if res.authExpired {
+            claimBusy = false
+            onAuthExpired()
+            return
+        }
+        guard res.ok, let snap = res.snapshot else {
+            claimBusy = false
+            return
+        }
+        claimedFlash = ids
+        flyCoins = snap.claimedCoins
+        flyActive = flyCoins > 0
+        flyProgress = 0
+        if flyActive {
+            withAnimation(.easeInOut(duration: 0.85)) { flyProgress = 1 }
+        }
+        try? await Task.sleep(nanoseconds: flyActive ? 900_000_000 : 450_000_000)
+        snapshot = snap
+        DarkModeCenter.shared.apply(snap)
+        flyActive = false
+        claimedFlash = []
+        claimBusy = false
+    }
+
     private func onQuest(_ quest: ShopQuest) {
         if quest.status == "claimable" {
-            Task { _ = apply(await ShopRemote.claim(bearer: accessToken, questId: quest.questId)) }
+            Task { await claimOne(quest) }
             return
         }
         switch quest.action {
@@ -293,7 +348,7 @@ struct ShopFlow: View {
             ZStack(alignment: .bottom) {
                 shopArt("shop_chest", 140 * scale, height: 138 * scale)
                 Text(String(snapshot.chestCount))
-                    .font(qlutchFont("NotoSansSC-Black", 14 * scale))
+                    .font(qlutchFont("NotoSansSC-ExtraBold", 14 * scale))
                     .foregroundStyle(shopInk)
                     .padding(.horizontal, 8 * scale)
                     .frame(height: 28 * scale)
@@ -303,7 +358,7 @@ struct ShopFlow: View {
                     .offset(x: 36 * scale, y: -6 * scale)
             }
             .frame(height: 150 * scale)
-            Text("神秘宝箱").font(qlutchFont("NotoSansSC-Black", 18 * scale)).foregroundStyle(shopInk)
+            Text("神秘宝箱").font(qlutchFont("NotoSansSC-ExtraBold", 18 * scale)).foregroundStyle(shopInk)
             if ShopRules.chestButtonOpens(snapshot.chestCount) {
                 Button {
                     Task {
@@ -370,7 +425,7 @@ struct ShopFlow: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 96 * scale)
                     Text("×\(sku.quantity)")
-                        .font(qlutchFont("NotoSansSC-Black", 13 * scale))
+                        .font(qlutchFont("NotoSansSC-ExtraBold", 13 * scale))
                         .foregroundStyle(Color(red: 58/255, green: 66/255, blue: 88/255))
                         .padding(.horizontal, 7 * scale)
                         .frame(height: 28 * scale)
@@ -387,7 +442,7 @@ struct ShopFlow: View {
                 }
                 HStack(spacing: 6 * scale) {
                     shopArt("shop_coin", 22 * scale)
-                    Text(sku.price.map { ShopRules.formatCoins($0) } ?? "").font(qlutchFont("NotoSansSC-Black", 16 * scale)).foregroundStyle(shopInk)
+                    Text(sku.price.map { ShopRules.formatCoins($0) } ?? "").font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale)).foregroundStyle(shopInk)
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 40 * scale)
@@ -408,7 +463,7 @@ struct ShopFlow: View {
     private func darkCard(_ snapshot: ShopSnapshot, scale: CGFloat) -> some View {
         ZStack(alignment: .topTrailing) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("深色模式").font(qlutchFont("NotoSansSC-Black", 32 * scale)).foregroundStyle(Color.white)
+                Text("深色模式").font(qlutchFont("NotoSansSC-ExtraBold", 32 * scale)).foregroundStyle(Color.white)
                 Text("解锁深色模式，陪伴你的深夜学习").font(qlutchFont("NotoSansSC-Regular", 14 * scale)).foregroundStyle(Color.white).padding(.top, 8 * scale)
                 HoldBuyButton(scale: scale, darkStyle: true, purchased: snapshot.darkModePurchased, priceText: "\(snapshot.darkModePrice) · 购买", holdingText: "长按购买...") {
                     if snapshot.darkModePurchased { return false }
@@ -437,11 +492,14 @@ struct ShopFlow: View {
             shopArt("shop_invite_coin", 140 * scale).offset(x: 120 * scale, y: -20 * scale)
             VStack(spacing: 0) {
                 Text("免费赚 1,000").font(qlutchFont("NotoSansSC-Bold", 15 * scale)).foregroundStyle(Color.white).padding(.top, 18 * scale)
-                Text("金币").font(qlutchFont("NotoSansSC-Black", 36 * scale)).foregroundStyle(Color.white)
+                Text("金币").font(qlutchFont("NotoSansSC-ExtraBold", 36 * scale)).foregroundStyle(Color.white)
                 Text("每邀请一位好友！").font(qlutchFont("NotoSansSC-Regular", 14 * scale)).foregroundStyle(Color.white)
                 Spacer()
                 Button { ShareFlowCenter.shared.openInvite() } label: {
-                    Text("邀请好友").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(shopInk)
+                    HStack(spacing: 8 * scale) {
+                        shopArt("shop_invite_icon", 18.75 * scale, height: 13.76 * scale)
+                        Text("邀请好友").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(shopInk)
+                    }
                         .frame(maxWidth: .infinity)
                         .frame(height: 52 * scale)
                         .background(Color.white)
@@ -458,7 +516,7 @@ struct ShopFlow: View {
     }
 
     private func sectionTitle(_ title: String, scale: CGFloat) -> some View {
-        Text(title).font(qlutchFont("NotoSansSC-Black", 22 * scale)).foregroundStyle(shopInk)
+        Text(title).font(qlutchFont("NotoSansSC-ExtraBold", 22 * scale)).foregroundStyle(shopInk)
             .padding(.leading, 16 * scale)
             .padding(.top, 20 * scale)
             .padding(.bottom, 10 * scale)
@@ -473,6 +531,33 @@ struct ShopFlow: View {
 }
 
 private func shopScale(_ width: CGFloat) -> CGFloat { min(width, 430) / 390 }
+
+private extension ShopFlow {
+    func claimFly(scale: CGFloat) -> some View {
+        // 分层稿领取飞入：金币沿左下到右上排开，靠近顶部余额。+50 不是领取数量。
+        let trail: [(CGFloat, CGFloat, CGFloat)] = [
+            (250, 330, 18),
+            (168, 292, 34),
+            (210, 250, 28),
+            (246, 206, 24),
+            (278, 160, 22),
+            (304, 112, 20),
+        ]
+        return ZStack(alignment: .topLeading) {
+            ForEach(Array(trail.enumerated()), id: \.offset) { _, item in
+                shopArt("shop_coin", item.2 * scale)
+                    .offset(x: item.0 * scale, y: (item.1 + 80 * (1 - flyProgress)) * scale)
+                    .opacity(0.35 + 0.65 * flyProgress)
+            }
+            Text("+\(flyCoins)")
+                .font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale))
+                .foregroundStyle(Color(red: 224/255, green: 161/255, blue: 0/255))
+                .offset(x: 318 * scale, y: (8 + 24 * (1 - flyProgress)) * scale)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .allowsHitTesting(false)
+    }
+}
 
 @ViewBuilder
 private func shopArt(_ name: String, _ width: CGFloat, height: CGFloat? = nil) -> some View {
@@ -512,7 +597,7 @@ private struct HoldBuyButton: View {
                     Text(holdingText).font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(Color.white)
                 } else {
                     shopArt("shop_coin", 22 * scale)
-                    Text(priceText).font(qlutchFont("NotoSansSC-Black", 16 * scale)).foregroundStyle(shopInk)
+                    Text(priceText).font(qlutchFont("NotoSansSC-ExtraBold", 16 * scale)).foregroundStyle(shopInk)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -565,22 +650,10 @@ private struct PurchaseSheet: View {
         ZStack(alignment: .bottom) {
             Color(red: 28/255, green: 33/255, blue: 70/255).opacity(0.38).ignoresSafeArea().onTapGesture { if !buying { onDismiss() } }
             VStack(spacing: 0) {
-                HStack {
-                    Spacer()
-                    HStack(spacing: 6 * scale) {
-                        shopArt("shop_coin", 24 * scale)
-                        Text(ShopRules.formatCoins(coins)).font(qlutchFont("NotoSansSC-Bold", 16 * scale)).foregroundStyle(shopInk)
-                    }
-                    .padding(.leading, 6 * scale).padding(.trailing, 12 * scale)
-                    .frame(height: 36 * scale)
-                    .background(Color.white)
-                    .clipShape(Capsule())
-                    .overlay(Capsule().stroke(Color(red: 228/255, green: 232/255, blue: 240/255), lineWidth: 1))
-                }
                 ZStack(alignment: .bottomTrailing) {
                     shopArt(ShopRules.productImage(sku.product), 140 * scale)
                     Text("×\(sku.quantity)")
-                        .font(qlutchFont("NotoSansSC-Black", 13 * scale))
+                        .font(qlutchFont("NotoSansSC-ExtraBold", 13 * scale))
                         .foregroundStyle(Color(red: 58/255, green: 66/255, blue: 88/255))
                         .padding(.horizontal, 7 * scale)
                         .frame(height: 28 * scale)
@@ -591,7 +664,7 @@ private struct PurchaseSheet: View {
                 }
                 .frame(height: 204 * scale)
                 Text(ShopRules.productBlurb(sku.product))
-                    .font(qlutchFont("NotoSansSC-Black", 22 * scale))
+                    .font(qlutchFont("NotoSansSC-ExtraBold", 22 * scale))
                     .foregroundStyle(shopInk)
                     .multilineTextAlignment(.center)
                     .padding(.top, 10 * scale)
@@ -605,10 +678,10 @@ private struct PurchaseSheet: View {
                 if notEnough {
                     Text("金币不足")
                         .font(qlutchFont("NotoSansSC-Bold", 17 * scale))
-                        .foregroundStyle(Color(red: 139/255, green: 147/255, blue: 167/255))
+                        .foregroundStyle(Color.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52 * scale)
-                        .background(Color(red: 231/255, green: 235/255, blue: 242/255))
+                        .background(Color(red: 167/255, green: 173/255, blue: 200/255))
                         .clipShape(Capsule())
                         .padding(.top, 18 * scale)
                 } else {
@@ -650,9 +723,8 @@ private struct DarkUnlockedSheet: View {
         ZStack(alignment: .bottom) {
             Color(red: 28/255, green: 33/255, blue: 70/255).opacity(0.38).ignoresSafeArea().onTapGesture(perform: onClose)
             VStack(spacing: 0) {
-                HStack { Spacer(); Button(action: onClose) { Text("×").font(.system(size: 20 * scale)).foregroundStyle(Color.white) } }
                 shopArt("shop_dark", 128 * scale, height: 148 * scale).padding(.top, 20 * scale)
-                Text("深色模式").font(qlutchFont("NotoSansSC-Black", 34 * scale)).foregroundStyle(Color.white).padding(.top, 10 * scale)
+                Text("深色模式").font(qlutchFont("NotoSansSC-ExtraBold", 34 * scale)).foregroundStyle(Color.white).padding(.top, 10 * scale)
                 Text("已解锁").font(qlutchFont("NotoSansSC-ExtraBold", 34 * scale)).italic().foregroundStyle(Color.white)
                 Text("可在设置中找到开关").font(qlutchFont("NotoSansSC-Regular", 15 * scale)).foregroundStyle(Color.white).padding(.top, 18 * scale)
                 Button(action: onSettings) {
@@ -666,6 +738,14 @@ private struct DarkUnlockedSheet: View {
             .padding(.bottom, 28 * scale)
             .background(LinearGradient(colors: [Color(red: 124/255, green: 58/255, blue: 237/255), Color(red: 91/255, green: 33/255, blue: 182/255), Color(red: 59/255, green: 7/255, blue: 100/255)], startPoint: .top, endPoint: .bottom))
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28 * scale, topTrailingRadius: 28 * scale))
+            .overlay(alignment: .topTrailing) {
+                Button(action: onClose) {
+                    shopArt("shop_close_light", 12.5 * scale)
+                        .frame(width: 36 * scale, height: 36 * scale)
+                }
+                .padding(.top, 16 * scale)
+                .padding(.trailing, 16 * scale)
+            }
         }
     }
 }
@@ -680,8 +760,8 @@ private struct ChestOpenPage: View {
         ZStack(alignment: .bottom) {
             shopBg.ignoresSafeArea()
             VStack(spacing: 0) {
-                Text("你获得了").font(qlutchFont("NotoSansSC-Black", 22 * scale)).foregroundStyle(shopInk)
-                Text("神秘宝箱").font(qlutchFont("NotoSansSC-Black", 40 * scale)).foregroundStyle(shopInk).padding(.top, 6 * scale)
+                Text("你获得了").font(qlutchFont("NotoSansSC-ExtraBold", 22 * scale)).foregroundStyle(shopInk)
+                Text("神秘宝箱").font(qlutchFont("NotoSansSC-ExtraBold", 40 * scale)).foregroundStyle(shopInk).padding(.top, 6 * scale)
                 if step < 3 {
                     Text(step >= 2 ? "稀有" : "普通").font(qlutchFont("NotoSansSC-Bold", 18 * scale)).foregroundStyle(Color(red: 106/255, green: 116/255, blue: 131/255)).padding(.top, 10 * scale)
                 }
@@ -691,18 +771,22 @@ private struct ChestOpenPage: View {
                         shopArt("shop_chest_body", 210 * scale, height: 167 * scale).offset(y: 40 * scale)
                     } else if step >= 2 {
                         shopArt("shop_chest_rare", 238 * scale, height: 220 * scale)
+                        shopArt("shop_spark", 26 * scale).offset(x: -120 * scale, y: -20 * scale)
+                        shopArt("shop_spark", 34 * scale).offset(x: 130 * scale, y: 70 * scale)
                     } else {
                         shopArt("shop_chest", 223 * scale, height: 220 * scale)
+                        shopArt("shop_spark", 28 * scale).offset(x: 118 * scale, y: 40 * scale)
                     }
                 }
-                .frame(height: 280 * scale)
-                .padding(.top, 24 * scale)
+                .frame(height: (step >= 3 ? 370 : (step >= 2 ? 336 : 250)) * scale)
+                .padding(.top, (step >= 3 ? 70 : 86) * scale)
                 if step < 3 {
                     HStack(spacing: 22 * scale) {
                         ForEach(0..<(step >= 2 ? 2 : 3), id: \.self) { _ in
-                            Text("⌃").font(.system(size: 18 * scale)).foregroundStyle(Color(red: 106/255, green: 116/255, blue: 131/255))
+                            shopArt(step >= 2 ? "shop_chevron_rare" : "shop_chevron", 16 * scale, height: 9 * scale).rotationEffect(.degrees(180))
                         }
                     }
+                    .padding(.top, 18 * scale)
                     Text(step >= 2 ? "继续点击！" : "点击打开宝箱")
                         .font(qlutchFont("NotoSansSC-Medium", 16 * scale))
                         .foregroundStyle(Color(red: 106/255, green: 116/255, blue: 131/255))
@@ -711,7 +795,7 @@ private struct ChestOpenPage: View {
                     HStack(spacing: 8 * scale) {
                         if prize == nil || prize?.kind == "coins" { shopArt("shop_coin", 22 * scale) }
                         else { shopArt(ShopRules.productImage(prize?.item ?? ""), 28 * scale) }
-                        Text(ShopRules.prizeText(prize)).font(qlutchFont("NotoSansSC-Black", 28 * scale)).foregroundStyle(shopInk)
+                        Text(ShopRules.prizeText(prize)).font(qlutchFont("NotoSansSC-ExtraBold", 28 * scale)).foregroundStyle(shopInk)
                     }
                     .padding(.top, 8 * scale)
                 }
@@ -758,11 +842,11 @@ private struct SelectDecksPage: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Text("选择卡组").font(qlutchFont("NotoSansSC-Black", 18 * scale)).foregroundStyle(shopInk)
+                Text("选择卡组").font(qlutchFont("NotoSansSC-ExtraBold", 18 * scale)).foregroundStyle(shopInk)
                 HStack {
                     Spacer()
                     Button(action: onClose) {
-                        Text("×").font(.system(size: 18 * scale, weight: .bold)).foregroundStyle(shopInk)
+                        shopArt("shop_close", 12 * scale)
                             .frame(width: 40 * scale, height: 40 * scale)
                             .background(Color.white).clipShape(Circle())
                             .overlay(Circle().stroke(Color(red: 228/255, green: 232/255, blue: 240/255), lineWidth: 1))
@@ -775,7 +859,7 @@ private struct SelectDecksPage: View {
             SearchCapsule(text: query, placeholder: "搜索我的卡组", onChange: { query = $0 }, onClear: { query = "" }, scale: scale)
                 .padding(.horizontal, 16 * scale)
                 .padding(.top, 8 * scale)
-            Text("我的卡组").font(qlutchFont("NotoSansSC-Black", 22 * scale)).foregroundStyle(shopInk)
+            Text("我的卡组").font(qlutchFont("NotoSansSC-ExtraBold", 22 * scale)).foregroundStyle(shopInk)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16 * scale)
                 .padding(.top, 22 * scale)
@@ -819,34 +903,31 @@ private struct SelectDecksPage: View {
 
     private func deckRow(_ pack: CatalogPack) -> some View {
         let on = selected.contains(pack.pack_id)
-        return Button {
-            if on { selected.removeAll { $0 == pack.pack_id } } else { selected.append(pack.pack_id) }
-        } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 4 * scale) {
-                    Text(pack.title).font(qlutchFont("NotoSansSC-Black", 16 * scale)).foregroundStyle(shopInk)
-                    if pack.card_count > 0 {
-                        Text("\(pack.card_count) 张").font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 106/255, green: 116/255, blue: 131/255))
-                    }
-                }
-                Spacer()
+        return ZStack(alignment: .trailing) {
+            PublicKnowledgePack(
+                layout: .ListRow,
+                owner: .Others,
+                title: pack.title,
+                meta: pack.card_count > 0 ? "\(pack.card_count) 张" : "",
+                accent: packColor(pack.color),
+                scale: scale,
+                onOpen: {
+                    if on { selected.removeAll { $0 == pack.pack_id } } else { selected.append(pack.pack_id) }
+                },
+                authorAvatar: { EmptyView() }
+            )
+            Button {
+                if on { selected.removeAll { $0 == pack.pack_id } } else { selected.append(pack.pack_id) }
+            } label: {
                 RoundedRectangle(cornerRadius: 7 * scale)
                     .fill(on ? shopNavy : Color.white)
                     .overlay(RoundedRectangle(cornerRadius: 7 * scale).stroke(on ? shopNavy : Color(red: 201/255, green: 208/255, blue: 222/255), lineWidth: 1))
-                    .overlay { if on { Text("✓").font(.system(size: 14 * scale, weight: .bold)).foregroundStyle(Color.white) } }
+                    .overlay { if on { shopArt("shop_check", 11 * scale, height: 8 * scale) } }
                     .frame(width: 24 * scale, height: 24 * scale)
             }
-            .padding(.leading, 22 * scale)
+            .buttonStyle(.plain)
             .padding(.trailing, 16 * scale)
-            .frame(height: 76 * scale)
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 20 * scale))
-            .overlay(alignment: .leading) {
-                Rectangle().fill(packColor(pack.color)).frame(width: 8 * scale)
-            }
-            .overlay(RoundedRectangle(cornerRadius: 20 * scale).stroke(Color(red: 230/255, green: 234/255, blue: 241/255), lineWidth: 1))
         }
-        .buttonStyle(.plain)
     }
 }
 
