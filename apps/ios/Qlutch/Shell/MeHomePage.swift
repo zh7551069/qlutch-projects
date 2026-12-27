@@ -7,12 +7,16 @@ struct MeHomePage: View {
     var openSettingsToken: Int = 0
     /// 设置页「退出登录」：清本地会话 + 后台 revoke 服务端会话（RootView 监听会话清空后回登录页）。
     var onLogout: () -> Void = {}
+    var onOpenLive: () -> Void = {}
+    @ObservedObject private var darkMode = DarkModeCenter.shared
+    @State private var shopReturn = false
 
-    init(accessToken: String, hidesDock: Binding<Bool>, openSettingsToken: Int = 0, onLogout: @escaping () -> Void = {}) {
+    init(accessToken: String, hidesDock: Binding<Bool>, openSettingsToken: Int = 0, onLogout: @escaping () -> Void = {}, onOpenLive: @escaping () -> Void = {}) {
         self.accessToken = accessToken
         self._hidesDock = hidesDock
         self.openSettingsToken = openSettingsToken
         self.onLogout = onLogout
+        self.onOpenLive = onOpenLive
         // 切 tab 回来页面会被重建：先用进程内缓存同步回填账号（不再弹骨架屏），同时在后台照常发请求静态刷新。
         let cached = ShellCache.shared.account(for: accessToken)
         _account = State(initialValue: cached ?? .empty)
@@ -86,7 +90,7 @@ struct MeHomePage: View {
         case .account: return "账号信息"
         case .creator: return "创作者设置"
         case .security, .securityBound: return "登录与安全"
-        case .root: return nil
+        case .root, .shop: return nil
         }
     }
     private var navBack: () -> Void {
@@ -96,6 +100,8 @@ struct MeHomePage: View {
             case .creator: place = .account
             case .security: place = .settings
             case .securityBound: place = .security
+            case .settings: place = shopReturn ? .shop : .root
+            case .shop: place = .root
             default: place = .root
             }
         }
@@ -179,7 +185,25 @@ struct MeHomePage: View {
                 }
             }
         }
-        .onChange(of: place) { _, _ in hidesDock = dockHidden }
+        .overlay {
+            if place == .shop {
+                ShopFlow(
+                    accessToken: accessToken,
+                    onBack: { place = .root },
+                    onOpenSettings: { shopReturn = true; place = .settings },
+                    onOpenLive: onOpenLive
+                )
+            }
+        }
+        .onChange(of: place) { _, next in
+            hidesDock = dockHidden
+            if next == .settings {
+                Task {
+                    let res = await ShopRemote.load(bearer: accessToken)
+                    if res.ok, let snap = res.snapshot { DarkModeCenter.shared.apply(snap) }
+                }
+            }
+        }
         .onChange(of: sheet) { _, _ in hidesDock = dockHidden }
         .onChange(of: momentSheetFor) { _, _ in hidesDock = dockHidden }
         .onChange(of: searchOn) { _, _ in hidesDock = dockHidden }
@@ -215,6 +239,7 @@ struct MeHomePage: View {
         case .creator: creatorBody
         case .security: securityBody(bound: false)
         case .securityBound: securityBody(bound: true)
+        case .shop: EmptyView()
         }
     }
 
@@ -388,7 +413,7 @@ struct MeHomePage: View {
                         }
                     }
                     Spacer(minLength: 8)
-                    Button(action: pending) {
+                    Button(action: { shopReturn = false; place = .shop }) {
                         Text("商店")
                             .font(meFont("NotoSansSC-SemiBold", 14))
                             .foregroundStyle(ShellTone.ink)
@@ -755,7 +780,15 @@ struct MeHomePage: View {
                     MeRowData(icon: .speaker, title: "声音", trailing: .toggle, checked: sound, onToggle: { sound = $0 }),
                     MeRowData(icon: .musicNote, title: "音乐", trailing: .toggle, checked: music, onToggle: { music = $0 }),
                     MeRowData(icon: .vibrate, title: "触感", trailing: .toggle, checked: haptic, onToggle: { haptic = $0 }),
-                    MeRowData(icon: .moon, title: "深色模式", value: "从商店解锁", trailing: .value, onClick: pending),
+                    darkMode.purchased
+                        ? MeRowData(icon: .moon, title: "深色模式", trailing: .toggle, checked: darkMode.active, onToggle: { want in
+                            guard darkMode.purchased else { return }
+                            Task {
+                                let res = await ShopRemote.setDarkMode(bearer: accessToken, enabled: want)
+                                if res.ok, let snap = res.snapshot { DarkModeCenter.shared.apply(snap) }
+                            }
+                        })
+                        : MeRowData(icon: .moon, title: "深色模式", value: "从商店解锁", trailing: .value, onClick: {}),
                     MeRowData(icon: .bellSlash, title: "免打扰", trailing: .toggle, checked: dnd, onToggle: { dnd = $0 }),
                     MeRowData(icon: .envelope, title: "邮件提醒", trailing: .toggle, checked: mailNotice, onToggle: { mailNotice = $0 }),
                     MeRowData(icon: .envelope, title: "知识卡复习提醒", trailing: .toggle, checked: reviewNotice, onToggle: { reviewNotice = $0 }),

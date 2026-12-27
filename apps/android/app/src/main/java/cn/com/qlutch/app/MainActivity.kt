@@ -169,6 +169,11 @@ private fun Shell(accessToken: String) {
     var returnToPackPick by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     val remote = remember { ShellRemote() }
+    LaunchedEffect(accessToken) {
+        if (accessToken.isEmpty()) return@LaunchedEffect
+        val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { cn.com.qlutch.app.shell.ShopRemote.load(accessToken) }
+        if (res.ok && res.snapshot != null) cn.com.qlutch.app.shell.DarkModeCenter.apply(res.snapshot)
+    }
     fun showDevNotice() { cn.com.qlutch.app.ui.showCapsule(ShellCopy.pendingDev) }
     var openedPack by remember { mutableStateOf<String?>(null) }
     var openedCoursePackId by remember { mutableStateOf<String?>(null) }
@@ -387,6 +392,7 @@ private fun Shell(accessToken: String) {
                     onLogout = onLogout,
                     openSettingsToken = openMeSettingsToken,
                     onBackToHome = { selected = 0 },
+                    onOpenLive = { selected = 1 },
                 )
             } else if (selected == 2) {
                 PackHomePage(bottomInset, accessToken, onLive = { selected = 1 }, onOpenPack = openPack, onAuthExpired = onAuthExpired)

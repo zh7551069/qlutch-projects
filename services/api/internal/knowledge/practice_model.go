@@ -225,6 +225,20 @@ type economyWallet struct {
 	Equipped      []int          `json:"equipped,omitempty"`
 	EquipSlots    int            `json:"equip_slots,omitempty"`
 	FeedInventory int            `json:"feed_inventory,omitempty"`
+	// 商城（本切片新增）。钱包是 JSON，不需要迁移。
+	ShopChests        []shopChest                `json:"shop_chests,omitempty"`
+	DarkModePurchased bool                       `json:"dark_mode_purchased,omitempty"`
+	DarkModeEnabled   bool                       `json:"dark_mode_enabled,omitempty"`
+	ShopEggCommon     int                        `json:"shop_egg_common,omitempty"`
+	ShopEggRare       int                        `json:"shop_egg_rare,omitempty"`
+	EssenceCommon     int                        `json:"essence_common,omitempty"`
+	EssenceRare       int                        `json:"essence_rare,omitempty"`
+	EssenceLegendary  int                        `json:"essence_legendary,omitempty"`
+	ShopQuestDay      string                     `json:"shop_quest_day,omitempty"`
+	ShopQuests        map[string]shopQuestState  `json:"shop_quests,omitempty"`
+	ShopFollows       []string                   `json:"shop_follows,omitempty"`
+	ShopShares        int                        `json:"shop_shares,omitempty"`
+	ShopIdem          map[string]json.RawMessage `json:"shop_idem,omitempty"`
 	// Pending holds ledger rows until CommitEconomy writes them with the wallet.
 	Pending []ledgerEntry `json:"-"`
 }

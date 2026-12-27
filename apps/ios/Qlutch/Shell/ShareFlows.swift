@@ -39,6 +39,7 @@ struct SharePackRequest: Identifiable, Equatable {
     let title: String
     let sheets: String
     var packId: String = ""
+    var packIds: [String] = []
 }
 
 // MARK: - 全局分享流程（任意页面上方可弹出）
@@ -809,8 +810,13 @@ struct FindFriendsPage: View {
 
     private func follow(_ person: SharePerson) {
         guard !followed.contains(person.id) else { return }
-        followed.insert(person.id)
-        TopToastCenter.shared.show(message: "已关注", kind: .success)
+        Task {
+            let res = await ShopRemote.follow(bearer: accessToken, personId: person.id)
+            if res.ok {
+                followed.insert(person.id)
+                TopToastCenter.shared.show(message: "已关注", kind: .success)
+            }
+        }
     }
 
     private func invite(_ person: SharePerson) {
@@ -934,7 +940,24 @@ struct SharePackSheet: View {
 
     private func share(_ row: SharePerson) {
         guard !shared.contains(row.id) else { return }
-        shared.insert(row.id)
-        TopToastCenter.shared.show(message: "已分享", kind: .success)
+        let ids = request.packIds
+        if ids.isEmpty {
+            shared.insert(row.id)
+            TopToastCenter.shared.show(message: "已分享", kind: .success)
+            return
+        }
+        let permission = allowEdit ? "edit" : "view"
+        Task {
+            let res: ShopResult
+            if ids.count == 1 {
+                res = await ShopRemote.shareOne(bearer: ShareFlowCenter.shared.accessToken, packId: ids[0], permission: permission, key: ShopRemote.freshKey())
+            } else {
+                res = await ShopRemote.shareMany(bearer: ShareFlowCenter.shared.accessToken, packIds: ids, permission: permission, key: ShopRemote.freshKey())
+            }
+            if res.ok {
+                shared.insert(row.id)
+                TopToastCenter.shared.show(message: "已分享", kind: .success)
+            }
+        }
     }
 }
