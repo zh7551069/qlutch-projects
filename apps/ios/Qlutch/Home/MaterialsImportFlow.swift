@@ -81,7 +81,7 @@ struct ImportResultHost: View {
                 }
                 .padding(16)
                 .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .clipShape(RoundedRectangle(cornerRadius: 24))
                 .padding(24)
                 .frame(maxHeight: .infinity, alignment: .top)
             }

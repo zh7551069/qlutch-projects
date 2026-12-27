@@ -427,6 +427,7 @@ internal fun PackPage(
                             imports = imports,
                             cards = snap.cards,
                             onOpenPack = onOpenPack,
+                            onStudy = { startPointPick() },
                             onOpenCourse = { node ->
                                 tutorNodeId = node
                                 showTutorCourse = true

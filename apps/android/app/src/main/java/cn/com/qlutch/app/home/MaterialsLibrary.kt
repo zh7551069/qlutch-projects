@@ -122,6 +122,10 @@ internal fun MaterialsLibraryPane(
     var paste by remember { mutableStateOf(false) }
     var pasteText by remember { mutableStateOf("") }
     var subdeckName by remember { mutableStateOf("") }
+    var extraNames by remember { mutableStateOf<List<String>>(emptyList()) }
+    var parentId by remember { mutableStateOf(packId) }
+    var parentTitle by remember { mutableStateOf(packTitle) }
+    var deckPickFailed by remember { mutableStateOf(false) }
     var micAsk by remember { mutableStateOf(false) }
     var micDenied by remember { mutableStateOf(false) }
     var recordState by remember { mutableStateOf("idle") }
@@ -297,9 +301,9 @@ internal fun MaterialsLibraryPane(
                         }
                     })
                 } else {
-                    Row(Modifier.fillMaxWidth().background(Color.White).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth().height(108.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFF0F172A)).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         if (recordState == "paused") {
-                            Text("麦克风", modifier = Modifier.clickable {
+                            Text("麦克风", color = Color.White, modifier = Modifier.clickable {
                                 NoteRecorder.resume()
                                 recordState = "recording"
                             })
@@ -308,7 +312,7 @@ internal fun MaterialsLibraryPane(
                                 recordState = "idle"
                             })
                         } else {
-                            Text("暂停", modifier = Modifier.clickable {
+                            Text("暂停", color = Color.White, modifier = Modifier.clickable {
                                 NoteRecorder.pause()
                                 recordState = "paused"
                             })
@@ -324,7 +328,7 @@ internal fun MaterialsLibraryPane(
                                     val res = MaterialsLibraryRemote.request("POST", "/v1/knowledge/materials/" + noteId + "/recording-summaries", accessToken, body)
                                     if (MaterialsLibraryRemote.ok(res.first)) JSONObject(res.second).optString("text") else null
                                 }
-                                if (summary.isNullOrBlank()) TopToastCenter.show("生成失败", TopToastKind.Error)
+                                if (summary.isNullOrBlank()) TopToastCenter.show("生成笔记失败，请重试", TopToastKind.Error)
                                 else {
                                     noteText = summary
                                     recordState = "idle"
@@ -343,17 +347,58 @@ internal fun MaterialsLibraryPane(
                     }
                 })
             }
+            "pick-parent" -> {
+                Text("返回", modifier = Modifier.clickable { screen = "subdeck" })
+                Text("Select deck", fontSize = 17.sp, color = Color(0xFF101628))
+                if (deckPickFailed) Text("加载失败")
+                else decks.forEach { deck ->
+                    val mark = if (deck.parent.isNotBlank()) "子 " else ""
+                    Text(mark + deck.title, modifier = Modifier.fillMaxWidth().clickable {
+                        parentId = deck.id
+                        parentTitle = deck.title
+                        screen = "subdeck"
+                    }.padding(8.dp))
+                }
+            }
             "subdeck" -> {
                 Text("返回", modifier = Modifier.clickable { screen = "home" })
-                Text("Add subdeck")
-                BasicTextField(subdeckName, { subdeckName = it }, modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFE8E9EB)).padding(8.dp))
-                Text("In: $packTitle")
-                val canAdd = subdeckName.isNotBlank()
+                Text("Add subdeck", color = Color(0xFF121726), fontSize = 17.sp)
+                Text("Deck name", color = Color(0xFF737A8C), fontSize = 15.sp)
+                BasicTextField(subdeckName, { subdeckName = it }, modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFE2E5EC)).padding(8.dp))
+                extraNames.forEachIndexed { index, value ->
+                    BasicTextField(value, { next -> extraNames = extraNames.toMutableList().also { it[index] = next } }, modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFE2E5EC)).padding(8.dp))
+                }
+                val anotherOn = subdeckName.isNotBlank() && extraNames.all { it.isNotBlank() }
+                Text("Add another", color = if (anotherOn) Color(0xFF0F172A) else Color(0xFFB0B4BA), modifier = Modifier.clickable(enabled = anotherOn) { extraNames = extraNames + "" })
+                Text("In: $parentTitle", color = Color(0xFF737A8C), fontSize = 15.sp, modifier = Modifier.clickable {
+                    screen = "pick-parent"
+                    scope.launch {
+                        val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/catalog/mine", accessToken) }
+                        if (MaterialsLibraryRemote.ok(res.first)) {
+                            decks = parseDecks(res.second)
+                            deckPickFailed = false
+                        } else {
+                            decks = emptyList()
+                            deckPickFailed = true
+                        }
+                    }
+                })
+                val canAdd = subdeckName.isNotBlank() && extraNames.all { it.isNotBlank() }
                 Text("Add deck", color = if (canAdd) Color(0xFF0F172A) else Color(0xFFB0B4BA), modifier = Modifier.clickable(enabled = canAdd) {
                     scope.launch {
-                        val payload = JSONObject().put("title", subdeckName.trim()).put("parent_pack_id", packId)
+                        val payload = JSONObject().put("title", subdeckName.trim()).put("parent_pack_id", parentId)
                         val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs", accessToken, payload.toString()) }
                         if (MaterialsLibraryRemote.ok(res.first)) {
+                            var extraOk = true
+                            for (name in extraNames) {
+                                val extraPayload = JSONObject().put("title", name.trim()).put("parent_pack_id", parentId)
+                                val extraRes = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs", accessToken, extraPayload.toString()) }
+                                if (!MaterialsLibraryRemote.ok(extraRes.first)) extraOk = false
+                            }
+                            if (!extraOk) {
+                                reload()
+                                return@launch
+                            }
                             val created = JSONObject(res.second).optString("pack_id")
                             val createdTitle = subdeckName.trim()
                             subdeckName = ""
@@ -374,11 +419,14 @@ internal fun MaterialsLibraryPane(
                 })
             }
             else -> {
-                if (!empty) {
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).clickable {
+                if (loadFailed && empty) {
+                    Text("加载失败")
+                } else if (!empty) {
+                    Column(Modifier.fillMaxWidth().height(83.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFFB3B3B3)).clickable {
                         ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId))
-                    }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Share deck → earn coins", color = Color(0xFF0F172A), fontSize = 14.sp)
+                    }.padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.Center) {
+                        Text("Share deck → earn coins", color = Color(0xFF0D121F), fontSize = 16.sp)
+                        Text("+250 coins per save", color = Color(0xFF464E5C), fontSize = 14.sp)
                     }
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Shortcut("Add import") { importStart = "import"; importOpen = true }
@@ -399,6 +447,7 @@ internal fun MaterialsLibraryPane(
                     }
                 }
                 if (starred.isNotEmpty()) {
+                    Text("Study starred cards", modifier = Modifier.clickable { onStudy() }.padding(8.dp))
                     Text("Starred cards (" + starred.size + ")")
                     starred.forEach { CardRow(it) { menuCard = it } }
                 }
@@ -588,15 +637,15 @@ internal fun MaterialsLibraryPane(
 
 @Composable
 private fun Shortcut(label: String, onClick: () -> Unit) {
-    Box(Modifier.width(108.dp).height(88.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(label, fontSize = 13.sp)
+    Box(Modifier.width(157.dp).height(125.dp).clip(RoundedCornerShape(22.dp)).background(Color.White).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(label, color = Color(0xFF0F172A), fontSize = 15.sp)
     }
 }
 
 @Composable
 private fun CardRow(card: LibraryCard, onMore: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(card.title, modifier = Modifier.weight(1f))
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).border(1.dp, Color(0xFFE2E5EC), RoundedCornerShape(16.dp)).padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(card.title, modifier = Modifier.weight(1f), color = Color(0xFF0F172A), fontSize = 15.sp)
         Text("更多", modifier = Modifier.clickable(onClick = onMore))
     }
 }

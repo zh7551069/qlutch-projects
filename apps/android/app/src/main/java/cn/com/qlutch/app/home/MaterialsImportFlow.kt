@@ -122,7 +122,7 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
     if (!ImportResultCenter.visible || ImportResultCenter.phase == "idle") return
     Dialog(onDismissRequest = { ImportResultCenter.closeDialog() }) {
         Column(
-            Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp)).padding(16.dp),
+            Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

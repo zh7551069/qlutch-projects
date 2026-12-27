@@ -12,6 +12,7 @@ struct MaterialsLibraryPane: View {
     let cards: [KnowledgePracticeCard]
     var onOpenPack: (String) -> Void = { _ in }
     var onOpenCourse: (String) -> Void = { _ in }
+    var onStudy: () -> Void = {}
 
     @State private var starred: [LibraryCard] = []
     @State private var subdecks: [LibraryDeck] = []
@@ -44,6 +45,10 @@ struct MaterialsLibraryPane: View {
     @State private var paste = false
     @State private var pasteText = ""
     @State private var subdeckName = ""
+    @State private var extraNames: [String] = []
+    @State private var parentId = ""
+    @State private var parentTitle = ""
+    @State private var deckPickFailed = false
     @State private var micAsk = false
 
     private var cardItems: [LibraryCard] {
@@ -169,19 +174,53 @@ struct MaterialsLibraryPane: View {
                         Button("Generate notes") { generateNotes() }
                             .disabled(recordState != "paused")
                             .foregroundStyle(recordState == "paused" ? Color.black : Color.gray)
-                    }.padding(12).background(Color.white)
+                    }.frame(height: 108).padding(12).background(Color(red: 15/255, green: 23/255, blue: 42/255)).clipShape(RoundedRectangle(cornerRadius: 28))
                 }
                 Button("AI 润色") { polish() }
+            } else if screen == "pick-parent" {
+                Button("返回") { screen = "subdeck" }
+                Text("Select deck")
+                if deckPickFailed { Text("加载失败") }
+                else {
+                    ForEach(decks) { deck in
+                        Button((deck.parent.isEmpty ? "" : "子 ") + deck.title) {
+                            parentId = deck.id
+                            parentTitle = deck.title
+                            screen = "subdeck"
+                        }
+                    }
+                }
             } else if screen == "subdeck" {
                 Button("返回") { screen = "home" }
-                Text("Add subdeck")
-                TextField("Deck name", text: $subdeckName)
-                Text("In: \(packTitle)")
-                Button("Add deck") { addSubdeck() }.disabled(subdeckName.trimmingCharacters(in: .whitespaces).isEmpty)
+                Text("Add subdeck").font(.system(size: 17, weight: .semibold)).foregroundStyle(Color(red: 18/255, green: 23/255, blue: 38/255))
+                Text("Deck name").foregroundStyle(Color(red: 115/255, green: 122/255, blue: 140/255))
+                TextField("E.g. Enzymes", text: $subdeckName)
+                ForEach(extraNames.indices, id: \.self) { index in
+                    TextField("E.g. Enzymes", text: Binding(get: { extraNames.indices.contains(index) ? extraNames[index] : "" }, set: { if extraNames.indices.contains(index) { extraNames[index] = $0 } }))
+                }
+                let anotherOn = !subdeckName.trimmingCharacters(in: .whitespaces).isEmpty && extraNames.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+                Button("Add another") { extraNames.append("") }.disabled(!anotherOn)
+                Button("In: \(parentTitle.isEmpty ? packTitle : parentTitle)") {
+                    screen = "pick-parent"
+                    Task {
+                        let res = await MaterialsLibraryRemote.request("GET", "/v1/knowledge/catalog/mine", token: accessToken)
+                        if (200..<300).contains(res.0) {
+                            decks = LibraryParse.decks(res.1)
+                            deckPickFailed = false
+                        } else {
+                            decks = []
+                            deckPickFailed = true
+                        }
+                    }
+                }
+                .foregroundStyle(Color(red: 115/255, green: 122/255, blue: 140/255))
+                Button("Add deck") { addSubdeck() }.disabled(subdeckName.trimmingCharacters(in: .whitespaces).isEmpty || extraNames.contains(where: { $0.trimmingCharacters(in: .whitespaces).isEmpty }))
             } else {
-                if !empty {
+                if loadFailed && empty {
+                    Text("加载失败")
+                } else if !empty {
                     Button { ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId)) } label: {
-                        Text("Share deck → earn coins").frame(maxWidth: .infinity, alignment: .leading).padding(16).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16))
+                        VStack(alignment: .leading, spacing: 4) { Text("Share deck → earn coins").font(.system(size: 16, weight: .bold)).foregroundStyle(Color(red: 13/255, green: 18/255, blue: 31/255)); Text("+250 coins per save").font(.system(size: 14, weight: .medium)).foregroundStyle(Color(red: 70/255, green: 78/255, blue: 92/255)) }.frame(maxWidth: .infinity, alignment: .leading).frame(height: 83).padding(.horizontal, 18).background(Color(red: 179/255, green: 179/255, blue: 179/255)).clipShape(RoundedRectangle(cornerRadius: 22))
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack {
@@ -202,6 +241,7 @@ struct MaterialsLibraryPane: View {
                     }
                 }
                 if !starred.isEmpty {
+                    Button("Study starred cards") { onStudy() }
                     Text("Starred cards (\(starred.count))")
                     ForEach(starred) { card in cardRow(card) }
                 }
@@ -244,7 +284,7 @@ struct MaterialsLibraryPane: View {
                     Button("移动") { selected = [card.id]; menuCard = nil; screen = "move"; loadDecks() }
                     Button("删除") { selected = [card.id]; menuCard = nil; screen = "delete" }
                     Button("关闭") { menuCard = nil }
-                }.padding(12).background(Color.white)
+                }.frame(height: 108).padding(12).background(Color(red: 15/255, green: 23/255, blue: 42/255)).clipShape(RoundedRectangle(cornerRadius: 28))
             }
             if let deck = menuDeck {
                 VStack(alignment: .leading) {
@@ -266,7 +306,7 @@ struct MaterialsLibraryPane: View {
                         }
                     }
                     Button("关闭") { menuDeck = nil }
-                }.padding(12).background(Color.white)
+                }.frame(height: 108).padding(12).background(Color(red: 15/255, green: 23/255, blue: 42/255)).clipShape(RoundedRectangle(cornerRadius: 28))
             }
             if let deck = deckEdit {
                 VStack(alignment: .leading) {
@@ -278,7 +318,7 @@ struct MaterialsLibraryPane: View {
                         }
                     }
                     Button("关闭") { deckEdit = nil }
-                }.padding(12).background(Color.white)
+                }.frame(height: 108).padding(12).background(Color(red: 15/255, green: 23/255, blue: 42/255)).clipShape(RoundedRectangle(cornerRadius: 28))
             }
             if let deck = deckMove {
                 VStack(alignment: .leading) {
@@ -292,7 +332,7 @@ struct MaterialsLibraryPane: View {
                         }
                     }
                     Button("关闭") { deckMove = nil }
-                }.padding(12).background(Color.white)
+                }.frame(height: 108).padding(12).background(Color(red: 15/255, green: 23/255, blue: 42/255)).clipShape(RoundedRectangle(cornerRadius: 28))
             }
             if importOpen {
                 MaterialsImportFlow(
@@ -339,7 +379,7 @@ struct MaterialsLibraryPane: View {
     }
 
     private func shortcut(_ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(label).frame(width: 108, height: 88).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16)) }
+        Button(action: action) { Text(label).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255)).frame(width: 157, height: 125).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 22)) }
     }
 
     private func cardRow(_ card: LibraryCard) -> some View {
@@ -347,7 +387,7 @@ struct MaterialsLibraryPane: View {
             Text(card.title)
             Spacer()
             Button("更多") { menuCard = card }
-        }.padding(16).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16))
+        }.padding(16).background(Color.white).overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(red: 226/255, green: 229/255, blue: 236/255), lineWidth: 1)).clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
     private func openLesson(hasCourse: Bool) {
@@ -446,12 +486,12 @@ struct MaterialsLibraryPane: View {
         guard let file = NoteRecorder.shared.file else { return }
         Task {
             guard let recId = await uploadRecordingFile(token: accessToken, packId: packId, file: file) else {
-                TopToastCenter.shared.show(message: "生成失败", kind: .error)
+                TopToastCenter.shared.show(message: "生成笔记失败，请重试", kind: .error)
                 return
             }
             let res = await MaterialsLibraryRemote.request("POST", "/v1/knowledge/materials/\(noteId)/recording-summaries", token: accessToken, body: ["recording_material_id": recId])
             guard (200..<300).contains(res.0), let obj = try? JSONSerialization.jsonObject(with: Data(res.1.utf8)) as? [String: Any], let text = obj["text"] as? String, !text.isEmpty else {
-                TopToastCenter.shared.show(message: "生成失败", kind: .error)
+                TopToastCenter.shared.show(message: "生成笔记失败，请重试", kind: .error)
                 return
             }
             noteText = text
@@ -482,9 +522,19 @@ struct MaterialsLibraryPane: View {
 
     private func addSubdeck() {
         Task {
-            let body: [String: Any] = ["title": subdeckName.trimmingCharacters(in: .whitespaces), "parent_pack_id": packId]
+            let body: [String: Any] = ["title": subdeckName.trimmingCharacters(in: .whitespaces), "parent_pack_id": parentId.isEmpty ? packId : parentId]
             let res = await MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs", token: accessToken, body: body)
             if (200..<300).contains(res.0) {
+                var extraOk = true
+                let parent = parentId.isEmpty ? packId : parentId
+                for name in extraNames {
+                    let extra = await MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs", token: accessToken, body: ["title": name.trimmingCharacters(in: .whitespaces), "parent_pack_id": parent])
+                    if !(200..<300).contains(extra.0) { extraOk = false }
+                }
+                if !extraOk {
+                    await reload()
+                    return
+                }
                 let created = ((try? JSONSerialization.jsonObject(with: Data(res.1.utf8)) as? [String: Any])?["pack_id"] as? String) ?? ""
                 let createdTitle = subdeckName.trimmingCharacters(in: .whitespaces)
                 subdeckName = ""
