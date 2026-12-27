@@ -3,11 +3,17 @@ package knowledge
 import (
 	"context"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
 
 type memoryStore struct {
+	parents map[string]string
+	stars map[string]starRow
+	noteTexts map[string]string
+	thinking map[string][]string
+	importSettings map[string]importSetting
 	mu           sync.Mutex
 	packs        map[string]*pack
 	materials    map[string]*material
@@ -416,5 +422,13 @@ func (m *memoryStore) UpdateJobProgress(ctx context.Context, id, message string)
 	copy := *item
 	copy.ProgressMessage = message
 	m.jobs[id] = &copy
+	m.libraryInit()
+	step := strings.TrimSpace(message)
+	if step != "" {
+		steps := m.thinking[id]
+		if len(steps) == 0 || steps[len(steps)-1] != step {
+			m.thinking[id] = append(steps, step)
+		}
+	}
 	return nil
 }

@@ -22,6 +22,9 @@ struct RootView: View {
     @State private var homeCourseTitle = ""
     @State private var aiChatPhotos: [URL] = []
     @State private var aiChatFromFlow = false
+    @State private var aiChatLessonPackId = ""
+    @State private var aiChatLessonRegen = false
+    @State private var aiChatSelectStep = false
 
     var body: some View {
         ZStack {
@@ -58,6 +61,16 @@ struct RootView: View {
             aiChatFromFlow = false
             showAiChat = true
         }
+        .onReceive(NotificationCenter.default.publisher(for: .qlutchOpenAiChatLesson)) { note in
+            let info = note.object as? [String: Any]
+            aiChatLessonPackId = info?["packId"] as? String ?? ""
+            aiChatLessonRegen = info?["regen"] as? Bool ?? false
+            aiChatSelectStep = true
+            aiChatPhotos = []
+            aiChatSessionId = ""
+            aiChatFromFlow = false
+            showAiChat = true
+        }
         .onReceive(NotificationCenter.default.publisher(for: .qlutchOpenAiChatSession)) { note in
             NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)
             aiChatPhotos = []
@@ -70,6 +83,9 @@ struct RootView: View {
                 fromFlow: aiChatFromFlow,
                 photoURLs: aiChatPhotos,
                 initialSessionId: aiChatSessionId,
+                lessonPackId: aiChatLessonPackId,
+                selectStepCourse: aiChatSelectStep,
+                openRegenConfirm: aiChatLessonRegen,
                 onBack: { showAiChat = false; aiChatSessionId = "" },
                 onDeletedHome: { showAiChat = false; phase = "home" },
                 onOpenPack: { packId in

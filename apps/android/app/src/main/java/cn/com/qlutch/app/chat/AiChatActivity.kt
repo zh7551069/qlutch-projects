@@ -140,12 +140,18 @@ class AiChatActivity : ComponentActivity() {
         val fromFlow = intent.getBooleanExtra(EXTRA_FROM_FLOW, false)
         val paths = intent.getStringArrayListExtra(EXTRA_PHOTO_PATHS).orEmpty()
         val sessionId = intent.getStringExtra(EXTRA_SESSION_ID).orEmpty()
+        val lessonPackId = intent.getStringExtra(EXTRA_PACK_ID).orEmpty()
+        val selectStep = intent.getBooleanExtra(EXTRA_SELECT_STEP, false)
+        val showRegen = intent.getBooleanExtra(EXTRA_SHOW_REGEN, false)
         setContent {
             QlutchSurface {
                 AiChatScreen(
                     fromFlow = fromFlow,
                     photoPaths = paths,
                     initialSessionId = sessionId,
+                    lessonPackId = lessonPackId,
+                    selectStepCourse = selectStep,
+                    openRegenConfirm = showRegen,
                     onBack = { finish() },
                     onDeletedHome = {
                         setResult(RESULT_OK, Intent().putExtra(EXTRA_DELETE_HOME, true))
@@ -175,6 +181,9 @@ class AiChatActivity : ComponentActivity() {
         const val EXTRA_DELETE_HOME = "delete_home"
         const val EXTRA_PHOTO_PATHS = "photo_paths"
         const val EXTRA_SESSION_ID = "session_id"
+        const val EXTRA_PACK_ID = "pack_id"
+        const val EXTRA_SELECT_STEP = "select_step"
+        const val EXTRA_SHOW_REGEN = "show_regen"
         fun intent(
             context: Context,
             fromFlow: Boolean = false,
@@ -197,6 +206,9 @@ internal fun AiChatScreen(
     onOpenPack: (String) -> Unit,
     onGoHome: () -> Unit = onDeletedHome,
     initialSessionId: String = "",
+    lessonPackId: String = "",
+    selectStepCourse: Boolean = false,
+    openRegenConfirm: Boolean = false,
 ) {
     val leaveScope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -230,7 +242,15 @@ internal fun AiChatScreen(
     BackHandler(enabled = fromFlow) {
         leave(AiChatLogic.backGoesHome(fromFlow, savedSuccessfully))
     }
-    var state by remember { mutableStateOf(AiChatLogic.State(title = "Qlutch AI")) }
+    var state by remember {
+        mutableStateOf(
+            AiChatLogic.State(
+                title = "Qlutch AI",
+                packId = lessonPackId,
+                mode = if (selectStepCourse) AiChatLogic.LearningMode.StepByStep else AiChatLogic.LearningMode.Memory,
+            ),
+        )
+    }
     var showDelete by remember { mutableStateOf(false) }
     var showMore by remember { mutableStateOf(false) }
     var showGear by remember { mutableStateOf(false) }
@@ -255,7 +275,7 @@ internal fun AiChatScreen(
     var restoredFromSession by remember { mutableStateOf(false) }
     var storedCourseProgress by remember { mutableStateOf(0) }
     var shownPhotoPaths by remember { mutableStateOf(photoPaths) }
-    var showRegenConfirm by remember { mutableStateOf(false) }
+    var showRegenConfirm by remember { mutableStateOf(openRegenConfirm) }
     var regenerating by remember { mutableStateOf(false) }
     var courseRefs by remember { mutableStateOf<List<LocalChatSessions.SessionCourseRef>>(emptyList()) }
     var activeCourseId by remember { mutableStateOf("") }

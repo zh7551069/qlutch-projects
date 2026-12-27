@@ -348,6 +348,7 @@ func assertJobFields(t *testing.T, raw []byte) {
 		"job_id": true, "pack_id": true, "material_id": true, "source": true,
 		"status": true, "map_ready": true, "retryable": true, "progress_message": true,
 		"failure_code": true, "failure_message": true, "account": true, "next_step": true,
+		"thinking_steps": true, "card_count": true,
 	}
 	for key := range fields {
 		if !allowed[key] {

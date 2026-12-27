@@ -4,6 +4,9 @@ struct AiChatView: View {
     let fromFlow: Bool
     let photoURLs: [URL]
     var initialSessionId: String = ""
+    var lessonPackId: String = ""
+    var selectStepCourse: Bool = false
+    var openRegenConfirm: Bool = false
     var onBack: () -> Void
     var onDeletedHome: () -> Void
     var onOpenPack: (String) -> Void
@@ -49,6 +52,7 @@ struct AiChatView: View {
     @State private var shownPhotoURLs: [URL] = []
     @State private var photosReady = false
     @State private var showRegenConfirm = false
+    @State private var lessonEntryApplied = false
     @State private var regenerating = false
     @State private var courseRefs: [LocalChatSessions.SessionCourseRef] = []
     @State private var activeCourseId = ""
@@ -78,6 +82,15 @@ struct AiChatView: View {
             let bottomY = proxy.frame(in: .global).maxY
             ZStack(alignment: .bottom) {
                 pageBg.ignoresSafeArea()
+                Color.clear.onAppear {
+                    guard !lessonEntryApplied else { return }
+                    lessonEntryApplied = true
+                    if selectStepCourse {
+                        state.mode = .stepByStep
+                        if !lessonPackId.isEmpty { state.packId = lessonPackId }
+                    }
+                    if openRegenConfirm { showRegenConfirm = true }
+                }
                 Color.clear
                     .onAppear { pageBottomY = bottomY }
                     .onChange(of: bottomY) { _, next in

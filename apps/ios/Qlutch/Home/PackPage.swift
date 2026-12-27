@@ -422,7 +422,7 @@ struct PackPage: View {
                     Group {
                         switch tab {
                         case .path: pathList(scale, points)
-                        case .materials: materialsList(scale, notes, imports)
+                        case .materials: MaterialsLibraryPane(scale: scale, accessToken: accessToken, packId: packId, packTitle: snap.title, notes: notes, imports: imports, cards: snap.cards)
                         case .board: boardList(scale, friends, selfRow)
                         }
                     }

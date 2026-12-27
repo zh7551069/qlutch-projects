@@ -409,15 +409,14 @@ internal fun PackPage(
                                 currentNodeBottom = bottom
                             },
                         )
-                        PackTab.MATERIALS -> MaterialsList(
-                            scale, notes, imports, snap.cards, cardsExpanded,
-                            nestedScroll = true,
-                            onExpand = { cardsExpanded = true },
-                            onImport = openImport,
-                            onNote = ping,
-                            onCards = ping,
-                            onHighlight = ping,
-                            onEarn = ping,
+                        PackTab.MATERIALS -> MaterialsLibraryPane(
+                            scale = scale,
+                            accessToken = accessToken,
+                            packId = packId,
+                            packTitle = snap.title,
+                            notes = notes,
+                            imports = imports,
+                            cards = snap.cards,
                         )
                         PackTab.BOARD -> BoardList(scale, ready, friends, selfXp, selfRank, ping, snap.title, snap.cards.size, packId, nestedScroll = true)
                     }

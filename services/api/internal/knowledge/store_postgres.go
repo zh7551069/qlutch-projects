@@ -420,5 +420,9 @@ func redactStoreErr(err error) error {
 
 func (p *postgresStore) UpdateJobProgress(ctx context.Context, id, message string) error {
 	_, err := p.pool.Exec(ctx, `UPDATE `+p.jobs+` SET progress_message = $2, updated_at = now() WHERE job_id = $1`, id, message)
-	return err
+	if err != nil {
+		return err
+	}
+	_ = p.AppendThinking(ctx, id, message)
+	return nil
 }

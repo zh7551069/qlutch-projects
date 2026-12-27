@@ -35,7 +35,9 @@ type jobView struct {
 	Status      string      `json:"status"`
 	MapReady    bool        `json:"map_ready"`
 	Retryable   bool        `json:"retryable"`
-	Progress    *string     `json:"progress_message,omitempty"`
+	Progress      *string  `json:"progress_message,omitempty"`
+	ThinkingSteps []string `json:"thinking_steps,omitempty"`
+	CardCount     *int     `json:"card_count,omitempty"`
 	FailureCode *string     `json:"failure_code"`
 	FailureText *string     `json:"failure_message"`
 	Account     accountView `json:"account"`
@@ -48,7 +50,8 @@ type skipView struct {
 }
 
 type packBody struct {
-	Title string `json:"title"`
+	Title        string `json:"title"`
+	ParentPackID string `json:"parent_pack_id"`
 }
 
 type uploadBody struct {
@@ -60,9 +63,12 @@ type uploadBody struct {
 }
 
 type importBody struct {
-	PackID       string `json:"pack_id"`
-	MaterialID   string `json:"material_id"`
-	LearningMode string `json:"learning_mode"`
+	PackID        string `json:"pack_id"`
+	MaterialID    string `json:"material_id"`
+	LearningMode  string `json:"learning_mode"`
+	TargetCards   *int   `json:"target_cards"`
+	AIInstruction string `json:"ai_instruction"`
+	KeepOriginal  bool   `json:"keep_original"`
 }
 
 type skipBody struct{}
