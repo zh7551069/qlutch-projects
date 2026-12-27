@@ -8,9 +8,9 @@ baseline_revision: 'd78067743ddcca36e19edd49d9543ccadfb44eb6'
 route: full
 route_source: pinned
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: product
+review_source: 产品经理PRD 2
+lenses_ran: ['product']
 review_loop_iteration: 0
 context:
   - '/Users/zenghui/Documents/code/qlutch/v1.0.0/产品/正式PRD · 商城（确认 v1.0.0 · 2026-12-27）.md'
@@ -259,3 +259,23 @@ context:
 - 2026-12-27：按辉 21:36 口径补充改 P61、P37、P47、P63，并补 P64、P65、P66。修改前备份为同目录 `计划 · 商城（草稿 · 2026-12-27）.md.bak-20261227-before-hui-2136`。本轮仍不提交，不改代码。
 - 2026-12-27：按产品经理核对意见改 P61，并补 P67，写明人物行「分享」提交全部 packIds。修改前备份为同目录 `计划 · 商城（草稿 · 2026-12-27）.md.bak-20261227-before-p61-share-click`。本轮仍不提交，不改代码。
 - 2026-12-27：按产品经理核对意见改 P51，并补 P68，写明只勾选一个时人物行「分享」提交这一个卡组。修改前备份为同目录 `计划 · 商城（草稿 · 2026-12-27）.md.bak-20261227-before-single-share-click`。本轮仍不提交，不改代码。
+
+## Review
+
+- 2026-12-27 22:40 Asia/Shanghai 之后 · 产品经理PRD 2 评审，针对代码提交 `afab68c60289b3afd70e4cbaa62e1b751df1144b`。不是全栈自己对照。
+- 结论：退回。
+- 顺序：计划提交 `babe60367d3e170768f17c3d5969cdabb90da9e4` 的父提交是 origin/main `d78067743ddcca36e19edd49d9543ccadfb44eb6`，只含 `_bmad-output/plan-shop-chest.md`，计划 md5 `d544cd4896ef8a9907a4e969d039336e`。第一笔代码 `909e93a96747db7670ca6723d32ca65d9a5dca35` 的父提交是这份计划。其后是 `2e5193ddfc32e2da37bff1d061228b99019d0120` 和 `afab68c60289b3afd70e4cbaa62e1b751df1144b`。未合 main、未推送、未部署、未打包。只改了 Android、iOS 和服务端，没有鸿蒙文件。
+- 必改：
+  1. 每日任务多出来的三张卡，标题写成了按钮文字「Share a deck」「Start a quiz」「Study today」。Gizmo 参考图 daily-request-02、03、04 的任务标题分别是「Share decks with 3 people」「Answer 10 questions」「Get a 10-day streak」。其中 `study_today` 的奖励 800、目标 10 来自 10 天连胜卡，但进度在今天已学习时直接记成目标值，不是连胜天数。请按参考图改回任务标题，并让这张卡的进度按它自己的目标计算。中文标题没有确认来源，不要自行翻译。
+  2. 宝箱数量大于 0 时，点「打开」没有进行中保护。Android 和 iOS 连续点两次会发两次 `POST /v1/economy/shop/chests/open`，每次都是新的幂等键。有多个未开宝箱时，一次可能打开两个。请求返回前不要再发开启请求。
+  3. Android 开宝箱音效在 `SoundPool.load` 完成前就调用 `play`。每个音效第一次播放可能没有声音。请在加载完成后再播，不要改音效文件，也不要把三次点击写成已经各有不同音效。
+- 已核对、不作为这次退回理由：
+  - 传说精华 ×75 默认不上架，首页不画这张卡，用户走不到该金币不足弹层。确认口径没有给出进入方式，不要求新造入口。
+  - 深色模式用临时整页反色，没有写成已确认的深色配色。
+  - 直播对局保持未完成。关注记录已接到查找好友的「关注」。
+  - 三次点击复用 `chest_tap`。
+  - 选择卡组行和搜索框使用已有公共组件，没有改公共组件内部样式。
+  - 多选分享在点人物行时提交全部 packIds；只勾选一个时提交这一个卡组。其他入口的人物行仍只改本地「已分享」。
+  - 领取飞入使用服务端 `claimed_coins`，没有把 +50 当成领取数量。
+- 开放、不挡这次退回：关闭知识包分享后回到选择卡组；领取失败和商城加载失败没有已定文案；宝箱奖品在未定概率时按上架商品加金币等概率抽取；宝箱或深色模式金币不足按购买失败。
+- 编译与单元测试：全栈报告 Android 编译通过、iOS 编译通过、knowledge 测试通过；server 仍有 3 项原有练习流程失败，Android 单元测试仍有原有的 MeRootSearchTest 失败。本次评审没有重跑编译和测试，也没有做界面自测。
