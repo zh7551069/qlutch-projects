@@ -529,7 +529,7 @@ private fun SourceMenu(modifier: Modifier, onRow: (String) -> Unit) {
             .width(200.dp)
             .shadow(8.dp, RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White),
+            .background(cn.com.qlutch.app.ui.qlutchSurface()),
     ) {
         ImportSheetLogic.sourceRows.forEachIndexed { index, label ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(line))
@@ -599,7 +599,7 @@ private fun SampleThumb(slot: SampleSlot, onClose: () -> Unit) {
             }
         }
         Box(
-            Modifier.align(Alignment.TopEnd).padding(4.dp).size(20.dp).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White).quietClick(onClose),
+            Modifier.align(Alignment.TopEnd).padding(4.dp).size(20.dp).shadow(2.dp, CircleShape).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).quietClick(onClose),
             contentAlignment = Alignment.Center,
         ) { CloseMark(Modifier.size(10.dp)) }
     }
@@ -615,7 +615,7 @@ private fun PhotoThumb(image: ImageBitmap, onClose: () -> Unit) {
     Box(Modifier.size(80.dp).clip(RoundedCornerShape(16.dp))) {
         Image(image, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(
-            Modifier.align(Alignment.TopEnd).padding(4.dp).size(20.dp).shadow(1.dp, CircleShape).clip(CircleShape).background(Color.White).quietClick(onClose),
+            Modifier.align(Alignment.TopEnd).padding(4.dp).size(20.dp).shadow(1.dp, CircleShape).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).quietClick(onClose),
             contentAlignment = Alignment.Center,
         ) { CloseMark(Modifier.size(10.dp)) }
     }
@@ -624,7 +624,7 @@ private fun PhotoThumb(image: ImageBitmap, onClose: () -> Unit) {
 @Composable
 private fun AddTile(onClick: () -> Unit) {
     Box(
-        Modifier.size(80.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).quietClick(onClick),
+        Modifier.size(80.dp).clip(RoundedCornerShape(16.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).quietClick(onClick),
         contentAlignment = Alignment.Center,
     ) { PlusMark(Modifier.size(20.dp)) }
 }
@@ -632,10 +632,10 @@ private fun AddTile(onClick: () -> Unit) {
 @Composable
 private fun Shutter(modifier: Modifier, onClick: () -> Unit) {
     Box(
-        modifier.size(76.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(Color.White).border(4.dp, play, CircleShape).quietClick(onClick),
+        modifier.size(76.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).border(4.dp, play, CircleShape).quietClick(onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(58.dp).clip(CircleShape).border(1.5.dp, line, CircleShape).background(Color.White))
+        Box(Modifier.size(58.dp).clip(CircleShape).border(1.5.dp, line, CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()))
     }
 }
 

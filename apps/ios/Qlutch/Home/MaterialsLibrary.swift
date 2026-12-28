@@ -135,7 +135,7 @@ struct MaterialsLibraryPane: View {
                                 micAsk = true
                             }
                         } label: {
-                            BridgeArt(name: "mic").frame(width: bridgePx(24, scale), height: bridgePx(24, scale)).frame(width: bridgePx(50, scale), height: bridgePx(50, scale)).background(Color.white).clipShape(Circle())
+                            BridgeArt(name: "mic").frame(width: bridgePx(24, scale), height: bridgePx(24, scale)).frame(width: bridgePx(50, scale), height: bridgePx(50, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
                         }.buttonStyle(.plain)
                     }
                     Button { onOpenCourse("") } label: {
@@ -148,7 +148,7 @@ struct MaterialsLibraryPane: View {
                         .clipShape(RoundedRectangle(cornerRadius: bridgePx(25, scale)))
                     }.buttonStyle(.plain)
                     Button { polish() } label: {
-                        BridgeArt(name: "sparkle").frame(width: bridgePx(26, scale), height: bridgePx(26, scale)).frame(width: bridgePx(50, scale), height: bridgePx(50, scale)).background(Color.white).clipShape(Circle())
+                        BridgeArt(name: "sparkle").frame(width: bridgePx(26, scale), height: bridgePx(26, scale)).frame(width: bridgePx(50, scale), height: bridgePx(50, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
                     }.buttonStyle(.plain)
                 }
                 if recordState != "idle" {
@@ -156,10 +156,10 @@ struct MaterialsLibraryPane: View {
                         HStack {
                             if recordState == "paused" {
                                 Button { NoteRecorder.shared.resume(); recordState = "recording" } label: {
-                                    BridgeArt(name: "mic").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(Color.white).clipShape(Circle())
+                                    BridgeArt(name: "mic").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
                                 }
                                 Button { NoteRecorder.shared.discard(); recordSeconds = 0; recordState = "idle" } label: {
-                                    BridgeArt(name: "trash").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(Color.white).clipShape(Circle())
+                                    BridgeArt(name: "trash").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
                                 }
                             } else {
                                 Button { NoteRecorder.shared.pause(); recordState = "paused" } label: {
@@ -167,7 +167,7 @@ struct MaterialsLibraryPane: View {
                                         RoundedRectangle(cornerRadius: 1).fill(Color(red: 15/255, green: 23/255, blue: 42/255)).frame(width: bridgePx(3, scale), height: bridgePx(14, scale))
                                         RoundedRectangle(cornerRadius: 1).fill(Color(red: 15/255, green: 23/255, blue: 42/255)).frame(width: bridgePx(3, scale), height: bridgePx(14, scale))
                                     }
-                                    .frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(Color.white).clipShape(Circle())
+                                    .frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
                                 }
                             }
                             Spacer()
@@ -192,7 +192,7 @@ struct MaterialsLibraryPane: View {
                     .background(Color(red: 15/255, green: 23/255, blue: 42/255))
                     .clipShape(RoundedRectangle(cornerRadius: bridgePx(28, scale)))
                     .padding(bridgePx(6, scale))
-                    .background(Color.white)
+                    .background(QlutchDarkTheme.surface(Color.white))
                     .clipShape(RoundedRectangle(cornerRadius: bridgePx(16, scale)))
                     .shadow(color: Color.black.opacity(0.08), radius: bridgePx(6, scale), y: bridgePx(2, scale))
                 }
@@ -414,7 +414,7 @@ struct MaterialsLibraryPane: View {
                         }
                         Text("编辑题卡").font(.system(size: bridgePx(16, scale), weight: .bold)).frame(maxWidth: .infinity)
                         Button { saveEdit() } label: {
-                            BridgeArt(name: "check").frame(width: bridgePx(18, scale), height: bridgePx(18, scale)).frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(Color.white).clipShape(Circle())
+                            BridgeArt(name: "check").frame(width: bridgePx(18, scale), height: bridgePx(18, scale)).frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
                         }.disabled(!dirty).opacity(dirty ? 1 : 0.4)
                     }
                     if edit?.type == "single_choice" {
@@ -566,7 +566,7 @@ struct MaterialsLibraryPane: View {
                 }
                 .padding(.horizontal, bridgePx(16, scale))
                 .frame(height: bridgePx(55, scale))
-                .background(Color.white)
+                .background(QlutchDarkTheme.surface(Color.white))
                 .overlay(RoundedRectangle(cornerRadius: bridgePx(27.5, scale)).stroke(Color(red: 236/255, green: 237/255, blue: 240/255), lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: bridgePx(27.5, scale)))
                 Text("正在移动 \(selected.count) 张").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(Color(red: 92/255, green: 104/255, blue: 120/255))
@@ -826,7 +826,7 @@ struct MaterialsLibraryPane: View {
     }
 
     private func shortcut(_ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(label).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255)).frame(width: 157, height: 125).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 22)) }
+        Button(action: action) { Text(label).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255)).frame(width: 157, height: 125).background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 22)) }
     }
 
     private func cardRow(_ card: LibraryCard) -> some View {
@@ -834,7 +834,7 @@ struct MaterialsLibraryPane: View {
             Text(card.title)
             Spacer()
             Button("更多") { menuCard = card }
-        }.padding(16).background(Color.white).overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(red: 226/255, green: 229/255, blue: 236/255), lineWidth: 1)).clipShape(RoundedRectangle(cornerRadius: 16))
+        }.padding(16).background(QlutchDarkTheme.surface(Color.white)).overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(red: 226/255, green: 229/255, blue: 236/255), lineWidth: 1)).clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
     private func openLesson(hasCourse: Bool) {

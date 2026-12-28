@@ -557,7 +557,7 @@ slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
         .padding(.trailing, 14 * s)
         .frame(maxWidth: fillWidth ? .infinity : nil)
         .frame(width: fillWidth ? nil : HomeV1Spec.continueCardW * s, height: HomeV1Spec.continueCardH * s)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * s))
+        .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 24 * s))
         .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
     }
 
@@ -582,7 +582,7 @@ slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
         .padding(.horizontal, pad * s)
         .frame(maxWidth: fillWidth ? .infinity : nil)
         .frame(width: fillWidth ? nil : w * s, height: h * s)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 16 * s))
+        .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 16 * s))
         .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
     }
 
@@ -605,7 +605,7 @@ slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
             .padding(.horizontal, 16 * s)
             .frame(maxWidth: .infinity)
             .frame(height: 90.1 * s)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 16 * s))
+            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 16 * s))
             .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
         }
         .buttonStyle(.plain)
@@ -637,7 +637,7 @@ slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
         .background(alignment: .leading) {
             bar.frame(width: barWidth * s).frame(maxHeight: .infinity)
         }
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 16 * s))
         .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
     }
@@ -670,7 +670,7 @@ slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
                 VStack(alignment: .leading, spacing: 6 * s) {
                     Text(HomeV1Spec.liveTitle)
                         .font(qlutchFont("NotoSansSC-Medium", 17 * s))
-                        .foregroundStyle(Color(red: 16 / 255, green: 21 / 255, blue: 43 / 255))
+                        .foregroundStyle(QlutchDarkTheme.ink(Color(red: 16 / 255, green: 21 / 255, blue: 43 / 255)))
                         .lineLimit(1)
                     HStack(spacing: 6 * s) {
                         Circle()
@@ -678,7 +678,7 @@ slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
                             .frame(width: 8 * s, height: 8 * s)
                         Text(HomeV1Spec.livePlayers)
                             .font(qlutchFont("NotoSansSC-Medium", 14 * s))
-                            .foregroundStyle(Color(red: 108 / 255, green: 117 / 255, blue: 128 / 255))
+                            .foregroundStyle(QlutchDarkTheme.muted(Color(red: 108 / 255, green: 117 / 255, blue: 128 / 255)))
                             .lineLimit(1)
                     }
                 }
@@ -687,7 +687,7 @@ slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
             .padding(.horizontal, 16 * s)
             .padding(.vertical, 12 * s)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 16 * s))
+            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 16 * s))
             .shadow(color: HomeV1Tone.shadow, radius: 10 * s, y: 3 * s)
         }
         .buttonStyle(.plain)
@@ -705,7 +705,7 @@ slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
             .padding(.leading, 16 * s)
             .padding(.trailing, 18 * s)
             .frame(width: 256 * s, height: 40.2 * s)
-            .background(Color.white, in: Capsule())
+            .background(QlutchDarkTheme.surface(Color.white), in: Capsule())
             .shadow(color: HomeV1Tone.shadow, radius: 8 * s, y: 3 * s)
         }
         .buttonStyle(.plain)
@@ -955,11 +955,11 @@ enum HomeV1Art {
 private enum HomeV1Tone {
     private static let pageLight = Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255)
     static var page: Color { QlutchDarkTheme.page(pageLight) }
-    static let ink = Color(red: 18 / 255, green: 23 / 255, blue: 39 / 255)
-    static let inkSoft = Color(red: 19 / 255, green: 23 / 255, blue: 35 / 255)
-    static let meta = Color(red: 60 / 255, green: 67 / 255, blue: 76 / 255)
-    static let seeAll = Color(red: 22 / 255, green: 25 / 255, blue: 37 / 255)
-    static let placeholder = Color(red: 106 / 255, green: 116 / 255, blue: 131 / 255)
+    static var ink: Color { QlutchDarkTheme.ink(Color(red: 18 / 255, green: 23 / 255, blue: 39 / 255)) }
+    static var inkSoft: Color { QlutchDarkTheme.ink(Color(red: 19 / 255, green: 23 / 255, blue: 35 / 255)) }
+    static var meta: Color { QlutchDarkTheme.muted(Color(red: 60 / 255, green: 67 / 255, blue: 76 / 255)) }
+    static var seeAll: Color { QlutchDarkTheme.ink(Color(red: 22 / 255, green: 25 / 255, blue: 37 / 255)) }
+    static var placeholder: Color { QlutchDarkTheme.muted(Color(red: 106 / 255, green: 116 / 255, blue: 131 / 255)) }
     static let shadow = Color(red: 18 / 255, green: 23 / 255, blue: 39 / 255).opacity(0.10)
     static let lime = Color(red: 163 / 255, green: 230 / 255, blue: 54 / 255)
     static let indigo = Color(red: 129 / 255, green: 140 / 255, blue: 248 / 255)

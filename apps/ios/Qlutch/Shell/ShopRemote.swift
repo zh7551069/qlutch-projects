@@ -193,6 +193,12 @@ final class DarkModeCenter: ObservableObject {
         active = snapshot.darkModePurchased && snapshot.darkModeEnabled
         QlutchDarkTheme.active = active
     }
+
+    func clear() {
+        purchased = false
+        active = false
+        QlutchDarkTheme.active = false
+    }
 }
 
 @MainActor

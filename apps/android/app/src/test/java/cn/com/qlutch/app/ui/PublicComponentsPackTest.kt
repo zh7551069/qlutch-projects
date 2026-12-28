@@ -139,7 +139,7 @@ class PublicComponentsPackTest {
         assertFalse(iosFeed.contains("MomentReactionSheet("))
         // 阴影必须先于白底：dropShadow 叠在白底之上会把动态卡整张压成灰色（截图回归）。
         val shadowAt = moment.indexOf("bridgeCardShadow")
-        val whiteAt = moment.indexOf("background(PublicTone.white)")
+        val whiteAt = moment.indexOf("qlutchSurface(PublicTone.white)")
         assertTrue(shadowAt in 0 until whiteAt)
         // 添加表情图标：24 画布（弧 + 右上加号按 figma 容器框烘焙），不能退回 18 框或 0×0 画布。
         assertTrue(moment.contains("Box(Modifier.size(d(24f)))"))

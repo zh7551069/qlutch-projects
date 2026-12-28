@@ -103,7 +103,7 @@ extension View {
     func meFeedCard(radius: CGFloat = 18) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return self
-            .background(Color.white)
+            .background(QlutchDarkTheme.surface(Color.white))
             .clipShape(shape)
             .overlay(shape.stroke(Color(meHex: 0xE1E8F0).opacity(0.06), lineWidth: 1))
             .shadow(color: Color(meHex: 0x0F172A, alpha: 0.05), radius: 9, x: 0, y: 7)
@@ -233,7 +233,7 @@ struct MeNoticeRow: View {
                 Rectangle().fill(MeV2Tone.noticeDivider).frame(height: 1).padding(.horizontal, 16)
             }
         }
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
     }
 
     @ViewBuilder private var avatar: some View {
@@ -334,7 +334,7 @@ struct MeNoticeRow: View {
             PublicRasterImage(asset: asset)
                 .frame(width: glyphW, height: glyphH)
                 .frame(width: 40.2, height: 40.2)
-                .background(Color.white)
+                .background(QlutchDarkTheme.surface(Color.white))
                 .clipShape(Circle())
                 .overlay(Circle().stroke(MeV2Tone.fieldBorder, lineWidth: 1.5))
         }

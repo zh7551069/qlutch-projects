@@ -132,11 +132,11 @@ struct StudyResumeCard: View {
                 VStack(alignment: .leading, spacing: 1 * scale) {
                     Text(title)
                         .font(qlutchFont("NotoSansSC-SemiBold", 17 * scale))
-                        .foregroundStyle(studyInk)
+                        .foregroundStyle(QlutchDarkTheme.ink(studyInk))
                         .lineLimit(1)
                     Text(subtitle)
                         .font(qlutchFont("NotoSansSC-Regular", 14 * scale))
-                        .foregroundStyle(studyInk)
+                        .foregroundStyle(QlutchDarkTheme.ink(studyInk))
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -144,7 +144,7 @@ struct StudyResumeCard: View {
             .padding(.horizontal, studyCardPad * scale)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: studyCardHeight * scale)
-            .background(PublicTone.white, in: shape)
+            .background(QlutchDarkTheme.surface(PublicTone.white), in: shape)
             .overlay(shape.strokeBorder(active ? studySelected : studyLine, lineWidth: (active ? 2 : 1) * scale))
             .shadow(color: studyInk.opacity(0.06), radius: 9 * scale, x: 0, y: 6 * scale)
         }

@@ -244,7 +244,7 @@ internal fun RecordPage(
         if (state.menu) {
             Box(Modifier.fillMaxSize().noRipple { apply(RecordEvent.DismissMenu) })
             Column(
-                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 64.dp, end = 16.dp).width(220.dp).clip(RoundedCornerShape(16.dp)).background(Color.White),
+                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 64.dp, end = 16.dp).width(220.dp).clip(RoundedCornerShape(16.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()),
             ) {
                 MenuRow(RecordPageLogic.COPY_QUIZ) { apply(RecordEvent.Quiz) }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(line))
@@ -287,7 +287,7 @@ private fun Footer(state: RecordState, onEvent: (RecordEvent) -> Unit) {
         when (state.frame) {
             RecordFrame.Capture -> {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color.White).padding(8.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(
@@ -319,7 +319,7 @@ private fun Footer(state: RecordState, onEvent: (RecordEvent) -> Unit) {
             }
             RecordFrame.Insufficient, RecordFrame.Saved -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).background(Color.White).border(1.dp, line, RoundedCornerShape(20.dp)))
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).border(1.dp, line, RoundedCornerShape(20.dp)))
                     Action(RecordPageLogic.COPY_AGAIN, true, Modifier.weight(1f)) { onEvent(RecordEvent.Again(java.util.UUID.randomUUID().toString())) }
                 }
             }

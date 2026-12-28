@@ -687,7 +687,7 @@ private fun DetailNav(
                     Modifier
                         .size(d(40f, scale))
                         .clip(CircleShape)
-                        .background(Color.White)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                         .clickable(onClick = onMore),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -746,7 +746,7 @@ private fun OwnerChip(scale: Float) {
             .padding(start = d(16f, scale), top = d(12f, scale))
             .height(d(42.1f, scale))
             .clip(RoundedCornerShape(d(21.05f, scale)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(d(0.93f, scale), hairline, RoundedCornerShape(d(21.05f, scale)))
             .padding(start = d(8f, scale), end = d(12f, scale)),
         verticalAlignment = Alignment.CenterVertically,
@@ -1035,7 +1035,7 @@ private fun MaterialsList(
                         .fillMaxWidth()
                         .shadow(d(1f, scale), RoundedCornerShape(d(16f, scale)))
                         .clip(RoundedCornerShape(d(16f, scale)))
-                        .background(Color.White)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                         .padding(d(16f, scale)),
                 )
             }
@@ -1048,7 +1048,7 @@ private fun MaterialsList(
                     modifier = Modifier
                         .height(d(32.55f, scale))
                         .clip(RoundedCornerShape(d(16.3f, scale)))
-                        .background(Color.White)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                         .border(d(1f, scale), Color(0xFFE8E9EB), RoundedCornerShape(d(16.3f, scale)))
                         .clickable(onClick = onExpand)
                         .padding(horizontal = d(18f, scale), vertical = d(7f, scale)),
@@ -1083,7 +1083,7 @@ private fun EarnCard(scale: Float, onClick: () -> Unit) {
             .height(d(98f, scale))
             .shadow(d(2f, scale), RoundedCornerShape(d(16f, scale)))
             .clip(RoundedCornerShape(d(16f, scale)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .clickable(onClick = onClick)
             .padding(horizontal = d(16f, scale)),
         verticalAlignment = Alignment.CenterVertically,
@@ -1104,7 +1104,7 @@ private fun ActionTile(scale: Float, art: String, label: String, modifier: Modif
             .height(d(96f, scale))
             .shadow(d(2f, scale), RoundedCornerShape(d(16f, scale)))
             .clip(RoundedCornerShape(d(16f, scale)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -1131,7 +1131,7 @@ private fun HighlightBar(scale: Float, onClick: () -> Unit) {
             .fillMaxWidth()
             .height(d(39.62f, scale))
             .clip(RoundedCornerShape(d(20f, scale)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(d(1f, scale), hintLine, RoundedCornerShape(d(20f, scale)))
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.Center,
@@ -1149,7 +1149,7 @@ private fun NoteCard(scale: Float, title: String, modifier: Modifier) {
             .height(d(124f, scale))
             .shadow(d(1f, scale), RoundedCornerShape(d(16f, scale)))
             .clip(RoundedCornerShape(d(16f, scale)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .padding(d(12f, scale)),
     ) {
         Text(title, color = cardInk, fontFamily = semi, fontSize = (14f * scale).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -1163,7 +1163,7 @@ private fun ImportCard(scale: Float, title: String) {
             .fillMaxWidth()
             .shadow(d(1f, scale), RoundedCornerShape(d(16f, scale)))
             .clip(RoundedCornerShape(d(16f, scale)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .padding(d(12f, scale)),
     ) {
         Box(
@@ -1236,7 +1236,7 @@ private fun LiveCard(scale: Float, onStart: () -> Unit) {
             .height(d(98f, scale))
             .shadow(d(2f, scale), RoundedCornerShape(d(16f, scale)))
             .clip(RoundedCornerShape(d(16f, scale)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .padding(horizontal = d(16f, scale)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1253,7 +1253,7 @@ private fun LiveCard(scale: Float, onStart: () -> Unit) {
             modifier = Modifier
                 .height(d(27.86f, scale))
                 .clip(RoundedCornerShape(d(14f, scale)))
-                .background(Color.White)
+                .background(cn.com.qlutch.app.ui.qlutchSurface())
                 .border(d(1f, scale), liveLine, RoundedCornerShape(d(14f, scale)))
                 .clickable(onClick = onStart)
                 .padding(horizontal = d(16f, scale), vertical = d(5f, scale)),
@@ -1279,7 +1279,7 @@ private fun RankRow(scale: Float, name: String, xp: String, rank: Long, you: Boo
             DetailImage("avatar", Modifier.padding(start = d(8f, scale)).size(d(26f, scale)).clip(CircleShape))
         } else {
             Box(
-                Modifier.padding(start = d(8f, scale)).size(d(26f, scale)).clip(CircleShape).background(Color.White),
+                Modifier.padding(start = d(8f, scale)).size(d(26f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(name.take(1), color = youGreen, fontFamily = semi, fontSize = (12f * scale).sp)
@@ -1329,7 +1329,7 @@ private fun KnowledgeSheet(scale: Float, onDismiss: () -> Unit, onImport: () -> 
                 .padding(horizontal = d(16.1f, scale))
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(d(30.95f, scale)))
-                .background(Color.White)
+                .background(cn.com.qlutch.app.ui.qlutchSurface())
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .padding(d(16f, scale)),
             verticalArrangement = Arrangement.spacedBy(d(8f, scale)),
@@ -1349,7 +1349,7 @@ private fun SheetRow(scale: Float, art: String, title: String, subtitle: String,
             .fillMaxWidth()
             .heightIn(min = d(94.7f, scale))
             .clip(RoundedCornerShape(d(21.05f, scale)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(d(1.86f, scale), rowLine, RoundedCornerShape(d(21.05f, scale)))
             .clickable(onClick = onClick)
             .padding(horizontal = d(16f, scale), vertical = d(12f, scale)),

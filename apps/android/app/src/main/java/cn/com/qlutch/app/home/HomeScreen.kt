@@ -321,7 +321,7 @@ internal fun TabCenterBump(contentWidthDp: Float, selected: Boolean, onClick: ()
                     .offset(x = bleed, y = bleed)
                     .size(diameter)
                     .bridgeDropShadow(CircleShape, blur, drop)
-                    .background(Color.White, CircleShape),
+                    .background(cn.com.qlutch.app.ui.qlutchSurface(), CircleShape),
             )
             Canvas(Modifier.fillMaxSize()) {
                 val unit = px(1f).toPx()
@@ -344,7 +344,7 @@ internal fun TabCenterBump(contentWidthDp: Float, selected: Boolean, onClick: ()
             Modifier
                 .fillMaxSize()
                 .clip(CircleShape)
-                .background(Color.White, CircleShape)
+                .background(cn.com.qlutch.app.ui.qlutchSurface(), CircleShape)
                 .then(Modifier.clickable(onClick = onClick))
                 .semantics {
                     role = Role.Tab

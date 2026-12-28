@@ -284,7 +284,7 @@ internal fun MaterialsLibraryPane(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale))) {
                     if (recordState == "idle") {
                         Box(
-                            Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(Color.White).clickable {
+                            Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
                                 val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
                                 if (granted) {
                                     if (NoteRecorder.start(context)) { recordSeconds = 0; recordState = "recording" }
@@ -307,7 +307,7 @@ internal fun MaterialsLibraryPane(
                         Text("开始学习", color = Color.White, fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
                     }
                     Box(
-                        Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(Color.White).clickable {
+                        Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
                             val id = note?.material_id ?: return@clickable
                             scope.launch {
                                 val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/materials/$id/polish", accessToken, "{}") }
@@ -320,7 +320,7 @@ internal fun MaterialsLibraryPane(
                 }
                 if (recordState != "idle") {
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(16f, scale))).background(Color.White).padding(bridgeDp(6f, scale)),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(16f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(bridgeDp(6f, scale)),
                     ) {
                         Column(
                             Modifier.fillMaxWidth().height(bridgeDp(108f, scale)).clip(RoundedCornerShape(bridgeDp(28f, scale))).background(Color(0xFF0F172A)).padding(bridgeDp(10f, scale)),
@@ -328,18 +328,18 @@ internal fun MaterialsLibraryPane(
                         ) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 if (recordState == "paused") {
-                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color.White).clickable {
+                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
                                         NoteRecorder.resume()
                                         recordState = "recording"
                                     }, contentAlignment = Alignment.Center) { BridgeImage("mic", Modifier.size(bridgeDp(20f, scale))) }
                                     Spacer(Modifier.width(bridgeDp(10f, scale)))
-                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color.White).clickable {
+                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
                                         NoteRecorder.discard()
                                         recordSeconds = 0
                                         recordState = "idle"
                                     }, contentAlignment = Alignment.Center) { BridgeImage("trash", Modifier.size(bridgeDp(20f, scale))) }
                                 } else {
-                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color.White).clickable {
+                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
                                         NoteRecorder.pause()
                                         recordState = "paused"
                                     }, contentAlignment = Alignment.Center) {
@@ -632,7 +632,7 @@ internal fun MaterialsLibraryPane(
                         }
                         Text("编辑题卡", modifier = Modifier.weight(1f), color = Color.Black, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         Box(
-                            Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color.White).clickable(enabled = dirty) {
+                            Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable(enabled = dirty) {
                                 val saved = edit ?: return@clickable
                                 scope.launch {
                                     val payload = JSONObject().put("card_type", saved.type).put("stem", editStem)
@@ -763,7 +763,7 @@ internal fun MaterialsLibraryPane(
             if (screen == "move-target") {
                 BridgeSheetHeader("选择卡组", scale, { screen = "home"; selected = emptySet() })
                 Row(
-                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(Color.White).border(bridgeDp(1f, scale), Color(0xFFECEDF0), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
+                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), Color(0xFFECEDF0), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     BridgeImage("search", Modifier.size(bridgeDp(26f, scale)))
@@ -800,7 +800,7 @@ internal fun MaterialsLibraryPane(
             if (screen == "pick-parent") {
                 BridgeSheetHeader("选择卡组", scale, { screen = "subdeck" })
                 Row(
-                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(Color.White).border(bridgeDp(1f, scale), Color(0xFFECEDF0), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
+                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), Color(0xFFECEDF0), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     BridgeImage("search", Modifier.size(bridgeDp(26f, scale)))

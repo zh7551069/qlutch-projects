@@ -243,7 +243,7 @@ struct FriendsPage: View {
                         Text("打招呼").font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.ink)
                     }
                     .padding(.leading, 10).padding(.trailing, 14).frame(height: 36)
-                    .background(Color.white).clipShape(Capsule())
+                    .background(QlutchDarkTheme.surface(Color.white)).clipShape(Capsule())
                     .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
                 }.buttonStyle(.plain)
             } else {
@@ -356,7 +356,7 @@ struct FriendsPage: View {
                     Text("今天").font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted).padding(.vertical, 8)
                     ForEach(messages, id: \.message_id) { message in
                         Text(message.body).font(qlutchFont("NotoSansSC-Regular", 16)).padding(.horizontal, 14).padding(.vertical, 10)
-                            .background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16))
+                            .background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 16))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     Text("15:05").font(qlutchFont("NotoSansSC-Regular", 11)).foregroundStyle(ShellTone.muted).frame(maxWidth: .infinity, alignment: .leading)
@@ -419,7 +419,7 @@ struct FriendsPage: View {
         Button(action: action) {
             Text(label).font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(ShellTone.ink)
                 .padding(.horizontal, 14).frame(height: 36)
-                .background(Color.white).clipShape(Capsule())
+                .background(QlutchDarkTheme.surface(Color.white)).clipShape(Capsule())
                 .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
         }.buttonStyle(.plain)
     }
@@ -449,7 +449,7 @@ struct FriendsPage: View {
             Text(empty).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
             Button(action, action: tap).font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(ShellTone.brand).buttonStyle(.plain)
         }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16))
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
     private var quizSheet: some View {

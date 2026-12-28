@@ -379,7 +379,7 @@ private fun DefinitionBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
             .fillMaxWidth()
             .widthIn(max = d(350f))
             .clip(RoundedCornerShape(d(22f)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(d(1.5f), border, RoundedCornerShape(d(22f)))
             .padding(start = d(18f), end = d(18f), top = d(16f), bottom = d(18f)),
         verticalArrangement = Arrangement.spacedBy(d(2f)),
@@ -462,7 +462,7 @@ private fun BorderedTextModule(
             .fillMaxWidth()
             .widthIn(max = d(350f))
             .clip(RoundedCornerShape(d(22f)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(d(1.5f), border, RoundedCornerShape(d(22f)))
             .padding(start = d(18f), end = d(18f), top = d(18f), bottom = d(20f)),
         verticalArrangement = Arrangement.spacedBy(d(8f)),
@@ -521,7 +521,7 @@ private fun ComparisonBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
                         Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(d(16f)))
-                            .background(Color.White)
+                            .background(cn.com.qlutch.app.ui.qlutchSurface())
                             .padding(start = d(12f), end = d(12f), top = d(12f), bottom = d(14f)),
                     ) {
                         if (item.title.isNotBlank()) {

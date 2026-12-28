@@ -487,7 +487,7 @@ struct PackPage: View {
                 PackMoreDots(tint: titleInk, dot: 3.8 * scale, pitch: 5.9 * scale)
                     .frame(width: 28 * scale, height: 28 * scale)
                     .frame(width: 40 * scale, height: 40 * scale)
-                    .background(Color.white, in: Circle())
+                    .background(QlutchDarkTheme.surface(Color.white), in: Circle())
             }
             .buttonStyle(.plain)
             .popover(isPresented: $moreMenuOpen, attachmentAnchor: .point(.bottom)) {
@@ -552,7 +552,7 @@ struct PackPage: View {
         .padding(.leading, px(8, scale))
         .padding(.trailing, px(12, scale))
         .frame(height: px(42.1, scale))
-        .background(Color.white, in: Capsule())
+        .background(QlutchDarkTheme.surface(Color.white), in: Capsule())
         .overlay(Capsule().stroke(hairline, lineWidth: px(0.93, scale)))
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, px(16, scale))
@@ -834,7 +834,7 @@ struct PackPage: View {
                             .foregroundStyle(cardInk)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(px(16, scale))
-                            .background(Color.white, in: RoundedRectangle(cornerRadius: px(16, scale)))
+                            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: px(16, scale)))
                     }
                     HStack {
                         Spacer()
@@ -844,7 +844,7 @@ struct PackPage: View {
                                 .foregroundStyle(cardInk)
                                 .padding(.horizontal, px(18, scale))
                                 .frame(height: px(32.55, scale))
-                                .background(Color.white, in: RoundedRectangle(cornerRadius: px(16.3, scale)))
+                                .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: px(16.3, scale)))
                                 .overlay(RoundedRectangle(cornerRadius: px(16.3, scale)).stroke(Color(red: 232 / 255, green: 233 / 255, blue: 235 / 255), lineWidth: px(1, scale)))
                         }
                         .buttonStyle(.plain)
@@ -889,7 +889,7 @@ struct PackPage: View {
             .padding(.horizontal, px(16, scale))
             .frame(maxWidth: .infinity)
             .frame(height: px(98, scale))
-            .background(Color.white, in: RoundedRectangle(cornerRadius: px(16, scale)))
+            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: px(16, scale)))
         }
         .buttonStyle(.plain)
     }
@@ -902,7 +902,7 @@ struct PackPage: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: px(96, scale))
-            .background(Color.white, in: RoundedRectangle(cornerRadius: px(16, scale)))
+            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: px(16, scale)))
         }
         .buttonStyle(.plain)
     }
@@ -926,7 +926,7 @@ struct PackPage: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: px(39.62, scale))
-            .background(Color.white, in: RoundedRectangle(cornerRadius: px(20, scale)))
+            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: px(20, scale)))
             .overlay(RoundedRectangle(cornerRadius: px(20, scale)).stroke(hintLine, lineWidth: px(1, scale)))
         }
         .buttonStyle(.plain)
@@ -941,7 +941,7 @@ struct PackPage: View {
             .padding(px(12, scale))
             .frame(maxWidth: .infinity)
             .frame(height: px(124, scale))
-            .background(Color.white, in: RoundedRectangle(cornerRadius: px(16, scale)))
+            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: px(16, scale)))
     }
 
     private func importCard(_ scale: CGFloat, _ title: String) -> some View {
@@ -955,7 +955,7 @@ struct PackPage: View {
         }
         .padding(px(12, scale))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: px(16, scale)))
+        .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: px(16, scale)))
     }
 
     private func boardList(_ scale: CGFloat, _ friends: [KnowledgePackLeaderboardEntry], _ selfRow: KnowledgePackLeaderboardEntry?) -> some View {
@@ -1005,14 +1005,14 @@ struct PackPage: View {
                     .foregroundStyle(cardInk)
                     .padding(.horizontal, px(16, scale))
                     .frame(height: px(27.86, scale))
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: px(14, scale)))
+                    .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: px(14, scale)))
                     .overlay(RoundedRectangle(cornerRadius: px(14, scale)).stroke(liveLine, lineWidth: px(1, scale)))
             }
             .buttonStyle(.plain)
         }
         .padding(.horizontal, px(16, scale))
         .frame(height: px(98, scale))
-        .background(Color.white, in: RoundedRectangle(cornerRadius: px(16, scale)))
+        .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: px(16, scale)))
     }
 
     private func rankRow(_ scale: CGFloat, _ name: String, _ xp: String, _ rank: Int, _ you: Bool) -> some View {
@@ -1029,7 +1029,7 @@ struct PackPage: View {
                     .font(qlutchFont("NotoSansSC-Medium", px(12, scale)))
                     .foregroundStyle(youGreen)
                     .frame(width: px(26, scale), height: px(26, scale))
-                    .background(Color.white, in: Circle())
+                    .background(QlutchDarkTheme.surface(Color.white), in: Circle())
             }
             Text(name).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(youGreen).lineLimit(1)
             Spacer(minLength: 0)
@@ -1071,7 +1071,7 @@ struct PackPage: View {
                 sheetRow(scale, "sheet-notes", PackPageLogic.rowNotes, PackPageLogic.subNotes) { TopToastCenter.shared.showCapsule(PackPageLogic.toastClosed) }
             }
             .padding(px(16, scale))
-            .background(Color.white, in: RoundedRectangle(cornerRadius: px(30.95, scale)))
+            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: px(30.95, scale)))
             .contentShape(Rectangle())
             .onTapGesture {}
             .padding(.horizontal, px(16.1, scale))
@@ -1094,7 +1094,7 @@ struct PackPage: View {
             .padding(.vertical, px(12, scale))
             .frame(maxWidth: .infinity)
             .frame(minHeight: px(94.7, scale))
-            .background(Color.white, in: RoundedRectangle(cornerRadius: px(21.05, scale)))
+            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: px(21.05, scale)))
             .overlay(RoundedRectangle(cornerRadius: px(21.05, scale)).stroke(rowLine, lineWidth: px(1.86, scale)))
         }
         .buttonStyle(.plain)

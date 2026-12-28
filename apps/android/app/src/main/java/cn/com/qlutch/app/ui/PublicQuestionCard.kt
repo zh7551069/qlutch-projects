@@ -252,7 +252,7 @@ private fun PublicQuestionToolChip(
             .height(d(44f))
             .clip(RoundedCornerShape(999.dp))
             .alpha(if (tool.muted) 0.4f else 1f)
-            .background(if (active) questionSoft else Color.White)
+            .background(if (active) questionSoft else qlutchSurface())
             .border(d(1.5f), if (active) questionTheme else questionLine, RoundedCornerShape(999.dp))
             .clickable(enabled = tool.enabled, onClick = onClick)
             .padding(horizontal = d(10f)),
@@ -276,7 +276,7 @@ private fun PublicQuestionToolChip(
 @Composable
 private fun PublicQuestionVerdictMark(correct: Boolean, size: Dp) {
     val fg = if (correct) PublicQuestionTone.correct else PublicQuestionTone.wrong
-    Box(Modifier.size(size).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size * 0.375f)) {
             val strokeW = size.toPx() * 0.06f
             if (correct) {

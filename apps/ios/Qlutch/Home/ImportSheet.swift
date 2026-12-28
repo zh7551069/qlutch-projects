@@ -712,7 +712,7 @@ struct ImportSheetHost: View {
             }
         }
         .frame(width: 200)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
+        .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 16))
         .shadow(color: Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255).opacity(0.2), radius: 10, y: 8)
     }
 
@@ -772,7 +772,7 @@ struct ImportSheetHost: View {
                     .font(.system(size: 8, weight: .bold))
                     .foregroundStyle(HomeTone.ink)
                     .frame(width: 20, height: 20)
-                    .background(Color.white, in: Circle())
+                    .background(QlutchDarkTheme.surface(Color.white), in: Circle())
             }
             .padding(4)
         }
@@ -795,7 +795,7 @@ struct ImportSheetHost: View {
                     .font(.system(size: 8, weight: .bold))
                     .foregroundStyle(HomeTone.ink)
                     .frame(width: 20, height: 20)
-                    .background(Color.white, in: Circle())
+                    .background(QlutchDarkTheme.surface(Color.white), in: Circle())
             }
             .padding(4)
         }

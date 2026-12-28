@@ -50,7 +50,7 @@ struct LearnFlowCard<Content: View>: View {
                     .padding(.top, 20)
                     .padding(.bottom, 16)
                     .frame(width: 358 * scale)
-                    .background(Color.white)
+                    .background(QlutchDarkTheme.surface(Color.white))
                     .clipShape(RoundedRectangle(cornerRadius: 32))
                     .shadow(color: Color.black.opacity(0.18), radius: 18, y: 8)
             }
@@ -71,7 +71,7 @@ struct TallFlowCard<Content: View>: View {
                 PublicScrim(onDismiss: onDismiss)
                 VStack(spacing: 0) { content }
                     .frame(width: proxy.size.width, height: max(0, proxy.size.height * 0.8), alignment: .top)
-                    .background(Color.white)
+                    .background(QlutchDarkTheme.surface(Color.white))
                     .clipShape(RoundedRectangle(cornerRadius: 32))
                     .shadow(color: Color.black.opacity(0.18), radius: 18, y: 8)
             }
@@ -150,7 +150,7 @@ private struct MoreModesRow: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: 52)
-            .background(Color.white)
+            .background(QlutchDarkTheme.surface(Color.white))
             .clipShape(RoundedRectangle(cornerRadius: 22))
             .overlay(RoundedRectangle(cornerRadius: 22).stroke(ShellTone.line, lineWidth: 1.5))
         }
@@ -512,7 +512,7 @@ private struct RepeatCard: View {
             }
             .padding(.horizontal, 14)
             .frame(width: 236, height: 92, alignment: .leading)
-            .background(Color.white)
+            .background(QlutchDarkTheme.surface(Color.white))
             .clipShape(RoundedRectangle(cornerRadius: 20))
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(selected ? ShellTone.mintLine : ShellTone.line, lineWidth: selected ? 2 : 1.5))
         }

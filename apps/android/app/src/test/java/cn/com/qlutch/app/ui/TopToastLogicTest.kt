@@ -50,7 +50,7 @@ class TopToastLogicTest {
         assertTrue(ios.contains("func authLogoClearance"))
         assertTrue(ios.contains("func chrome("))
         assertTrue(ios.contains("func textMaxWidth"))
-        assertTrue(ios.contains(".background(Color.white)"))
+        assertTrue(ios.contains("QlutchDarkTheme.surface(Color.white)"))
         assertTrue(ios.contains("HStack(alignment: .center"))
         assertTrue(ios.contains("TopToastLogic.glyph"))
         assertFalse(ios.contains(".frame(width: TopToastLogic.px(TopToastLogic.barWidth"))

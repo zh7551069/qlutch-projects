@@ -1336,7 +1336,7 @@ private fun PracticeQuestionCoverFace(
                 ),
             )
             .clip(cardShape)
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .padding(d(16f)),
         verticalArrangement = Arrangement.spacedBy(if (hinted) d(4f) else d(12f)),
     ) {
@@ -1363,7 +1363,7 @@ private fun PracticeQuestionCoverFace(
         if (!snap.showOptions && !snap.browsing) {
             val thinkShape = RoundedCornerShape(d(24f))
             Column(
-                Modifier.fillMaxWidth().clip(thinkShape).background(Color.White).border(d(1f), Color(0xFFE4E8F5), thinkShape),
+                Modifier.fillMaxWidth().clip(thinkShape).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), Color(0xFFE4E8F5), thinkShape),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Column(
@@ -1628,7 +1628,7 @@ val typeLabel = when {
                             ),
                         )
                         .clip(cardShape)
-                        .background(Color.White)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                         .padding(d(16f)),
                     verticalArrangement = Arrangement.spacedBy(if (hinted) d(4f) else d(12f)),
                 ) {
@@ -1675,7 +1675,7 @@ val typeLabel = when {
                     if (!hint.isNullOrBlank()) Text(hint, color = muted, fontFamily = regular, fontSize = spx(14f))
                     val thinkShape = RoundedCornerShape(d(24f))
                     Column(
-                        Modifier.fillMaxWidth().clip(thinkShape).background(Color.White).border(d(1f), Color(0xFFE4E8F5), thinkShape),
+                        Modifier.fillMaxWidth().clip(thinkShape).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), Color(0xFFE4E8F5), thinkShape),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Column(
@@ -1846,7 +1846,7 @@ private fun ResultPage(
                     }
                     Spacer(Modifier.height(d(16f)))
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(d(22f))).background(Color.White).padding(d(18f)),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(d(22f))).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(d(18f)),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(d(10f)),
                     ) {
@@ -1873,7 +1873,7 @@ private fun ResultPage(
                         Column(verticalArrangement = Arrangement.spacedBy(d(10f)), modifier = Modifier.fillMaxWidth()) {
                             answeredRows.forEach { row ->
                                 Column(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(d(20f))).background(Color.White).border(1.dp, Color(0xFFE8EAF4), RoundedCornerShape(d(20f))).padding(horizontal = d(12f), vertical = d(14f)),
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(d(20f))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(1.dp, Color(0xFFE8EAF4), RoundedCornerShape(d(20f))).padding(horizontal = d(12f), vertical = d(14f)),
                                     verticalArrangement = Arrangement.spacedBy(d(6f)),
                                 ) {
                                     Text(row.stem, color = Color(0xFF2D3154), fontFamily = regular, fontSize = spx(15f))
@@ -2100,7 +2100,7 @@ private fun SolutionPage(
                             .height(d(36f))
                             .focusRequester(askFocus)
                             .clip(RoundedCornerShape(d(18f)))
-                            .background(Color.White)
+                            .background(cn.com.qlutch.app.ui.qlutchSurface())
                             .border(d(1f), Color(0xFFE0E5F2), RoundedCornerShape(d(18f)))
                             .padding(horizontal = d(14f)),
                         decorationBox = { inner ->
@@ -2119,7 +2119,7 @@ private fun SolutionPage(
                         Text("↑", color = Color.White, fontFamily = medium, fontSize = spx(18f))
                     }
                     Box(
-                        Modifier.size(d(36f)).clip(CircleShape).background(Color.White).border(d(1f), Color(0xFFE0E5F2), CircleShape).clickable {
+                        Modifier.size(d(36f)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), Color(0xFFE0E5F2), CircleShape).clickable {
                             draft = ""
                             asking = false
                         },
@@ -2268,7 +2268,7 @@ private fun FocusSheet(reduceMotion: Boolean, onClose: () -> Unit, onSkip: () ->
             }
             Text("开通VIP，进入无限制专注心模式", color = Color(0xFF5A6082), fontFamily = regular, fontSize = 12.sp)
             Box(
-                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(Color.White).border(1.5.dp, Color(0xFFE0E5F2), RoundedCornerShape(999.dp)).clickable(onClick = onSkip),
+                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).border(1.5.dp, Color(0xFFE0E5F2), RoundedCornerShape(999.dp)).clickable(onClick = onSkip),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(PracticeRules.SKIP_COINS, color = ink, fontFamily = semi, fontSize = 14.sp)
@@ -2291,7 +2291,7 @@ private fun HintShopSheet(reduceMotion: Boolean, onClose: () -> Unit, onBuyPack:
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("今日提示已用完或库存不足。可购买提示包，或开通 Unlimited。", color = Color(0xFF5A6082), fontFamily = regular, fontSize = 13.sp)
             Box(
-                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(Color.White).border(1.5.dp, Color(0xFFE0E5F2), RoundedCornerShape(999.dp)).clickable(onClick = onBuyPack),
+                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).border(1.5.dp, Color(0xFFE0E5F2), RoundedCornerShape(999.dp)).clickable(onClick = onBuyPack),
                 contentAlignment = Alignment.Center,
             ) {
                 Text("购买提示包", color = ink, fontFamily = semi, fontSize = 14.sp)
@@ -2410,7 +2410,7 @@ private fun TopStat(icon: androidx.compose.ui.graphics.ImageBitmap?, value: Stri
 @Composable
 private fun CircleButton(onClick: () -> Unit, close: Boolean = false, size: androidx.compose.ui.unit.Dp = 40.dp, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(size).clip(CircleShape).background(Color.White).clickable(onClick = onClick),
+        modifier.size(size).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(if (close) "×" else "←", color = ink, fontFamily = semi, fontSize = 18.sp)
@@ -2423,7 +2423,7 @@ private fun Tool(label: String, scale: Float, modifier: Modifier, icon: androidx
         modifier
             .height((44f * scale).dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border((1f * scale).dp, Color(0xFFE4E8F5), RoundedCornerShape(999.dp))
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy((6f * scale).dp, Alignment.CenterHorizontally),
@@ -2443,7 +2443,7 @@ private fun PendingRow(label: String, onClick: () -> Unit) {
         color = ink,
         fontFamily = semi,
         fontSize = 15.sp,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White).clickable(onClick = onClick).padding(14.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable(onClick = onClick).padding(14.dp),
     )
 }
 
@@ -2454,7 +2454,7 @@ private fun SoftNav(label: String, enabled: Boolean, scale: Float, modifier: Mod
         modifier
             .height((44f * scale).dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border((1f * scale).dp, Color(0xFFE6E8F0), RoundedCornerShape(999.dp))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -2473,7 +2473,7 @@ private fun OutlineNav(label: String, enabled: Boolean, scale: Float, modifier: 
         modifier
             .height((44f * scale).dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border((1f * scale).dp, Color(0xFFE6E8F0), RoundedCornerShape(999.dp))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -2734,7 +2734,7 @@ private fun QuizCardActionMenu(scale: Float, onPick: () -> Unit) {
                 ),
             )
             .clip(shape)
-            .background(Color.White),
+            .background(cn.com.qlutch.app.ui.qlutchSurface()),
     ) {
         rows.forEachIndexed { index, (label, icon) ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(d(1f)).background(Color(0xFFEDEEF2)))
@@ -2772,7 +2772,7 @@ private fun rememberTargetBadge(context: android.content.Context): androidx.comp
 @Composable
 private fun OptionVerdictMark(correct: Boolean, size: androidx.compose.ui.unit.Dp) {
     val fg = if (correct) Color(0xFF10B981) else Color(0xFFEF4444)
-    Box(Modifier.size(size).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size * 0.375f)) {
             val strokeW = size.toPx() * 0.06f
             if (correct) {

@@ -326,7 +326,7 @@ private fun OutlineScreen(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(d(14f)))
-                                .background(Color.White)
+                                .background(cn.com.qlutch.app.ui.qlutchSurface())
                                 .border(d(borderW), borderColor, RoundedCornerShape(d(14f)))
                                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
                                     if (state.editingOutline) {
@@ -483,7 +483,7 @@ private fun OutlineScreen(
                         .statusBarsPadding()
                         .padding(top = d(52f), end = d(16f))
                         .clip(RoundedCornerShape(d(14f)))
-                        .background(Color.White)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                         .border(d(1f), CardLine, RoundedCornerShape(d(14f)))
                         .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {},
                 ) {
@@ -508,7 +508,7 @@ private fun OutlineScreen(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(d(20f)))
-                        .background(Color.White)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                         .padding(d(20f)),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -701,7 +701,7 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
                                         .weight(1f)
                                         .focusRequester(askFocus)
                                         .clip(RoundedCornerShape(d(27f)))
-                                        .background(Color.White)
+                                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                                         .border(d(1.5f), Color(0xFFE4E8F5), RoundedCornerShape(d(27f)))
                                         .padding(horizontal = d(20f), vertical = d(14f)),
                                     textStyle = TextStyle(color = Ink, fontSize = (14f * scale).sp),
@@ -886,7 +886,7 @@ private fun LightTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = d(12f), vertical = d(4f)), verticalAlignment = Alignment.CenterVertically) {
         CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize()) }
         Spacer(Modifier.weight(1f))
-        Row(Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White).border(d(1f), Color(0xFFE4E8F5), RoundedCornerShape(999.dp)).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = {}).padding(horizontal = d(12f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.clip(RoundedCornerShape(999.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), Color(0xFFE4E8F5), RoundedCornerShape(999.dp)).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = {}).padding(horizontal = d(12f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
             CourseStrokeIcon(CourseFramePaths.STACK, Color(0xFF5B6185), 14f, 14f, scale)
             Spacer(Modifier.width(d(6f)))
             Text("第 " + stepIndex + " 步", color = Color(0xFF20244A), fontSize = (13f * scale).sp, fontWeight = FontWeight.Medium)
@@ -916,7 +916,7 @@ private fun CourseStatsCapsule(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(d(18f)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(d(1f), CardLine, RoundedCornerShape(d(18f)))
             .padding(horizontal = d(12f), vertical = d(10f)),
         verticalAlignment = Alignment.CenterVertically,
@@ -972,7 +972,7 @@ private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (C
 @Composable
 private fun ConversationChip(label: String, scale: Float, onClick: (() -> Unit)? = null) {
     val d = { px: Float -> designDp(px, scale) }
-    var m = Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White).border(d(1f), Color(0xFFE4E8F5), RoundedCornerShape(999.dp))
+    var m = Modifier.clip(RoundedCornerShape(999.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), Color(0xFFE4E8F5), RoundedCornerShape(999.dp))
     if (onClick != null) m = m.clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onClick)
     val iconColor = Color(0xFF5B6185)
     Row(m.padding(horizontal = d(12f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(5f))) {
@@ -1105,7 +1105,7 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
         if (input) {
             LaunchedEffect(Unit) { focus.requestFocus() }
             Row(Modifier.fillMaxWidth().padding(start = d(12f), end = d(12f), top = d(8f), bottom = d(8f)).navigationBarsPadding(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-                Box(Modifier.weight(1f).clip(RoundedCornerShape(d(22f))).background(Color.White).border(d(1f), Color(0xFFE4E8F5), RoundedCornerShape(d(22f))).padding(horizontal = d(14f), vertical = d(10f))) {
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(d(22f))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), Color(0xFFE4E8F5), RoundedCornerShape(d(22f))).padding(horizontal = d(14f), vertical = d(10f))) {
                     BasicTextField(
                         value = state.askDraft,
                         onValueChange = { onChange(state.copy(askDraft = it)) },
@@ -1568,7 +1568,7 @@ private fun CourseStepPickerSheet(state: CourseLogic.State, scale: Float, onChan
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = d(22f), topEnd = d(22f)))
-                .background(Color.White)
+                .background(cn.com.qlutch.app.ui.qlutchSurface())
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {}
                 .navigationBarsPadding()
                 .padding(horizontal = d(16f), vertical = d(12f)),

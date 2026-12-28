@@ -356,7 +356,7 @@ internal fun MeInviteCard(contentWidthDp: Float, onInvite: () -> Unit) {
                     .fillMaxWidth()
                     .height(px(MeDynamicSpec.inviteButtonHeightDp.toFloat()))
                     .clip(RoundedCornerShape(px(MeDynamicSpec.findRadiusDp.toFloat())))
-                    .background(Color.White),
+                    .background(cn.com.qlutch.app.ui.qlutchSurface()),
                 contentAlignment = Alignment.Center,
             ) {
                 Text("邀请好友", style = MeDynamicType.inviteButton(contentWidthDp))
@@ -411,7 +411,7 @@ internal fun MeFriendCard(contentWidthDp: Float, onPlay: () -> Unit) {
             )
             .meHairline(shape, MeDynamicTone.cardHairline, px(1f))
             .clip(shape)
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .padding(horizontal = px(MeDynamicSpec.friendCardPadHDp.toFloat()))
             .padding(
                 top = px(MeDynamicSpec.friendCardPadTopDp.toFloat()),

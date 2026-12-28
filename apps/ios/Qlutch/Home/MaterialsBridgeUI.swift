@@ -25,7 +25,7 @@ func bridgePx(_ px: CGFloat, _ scale: CGFloat) -> CGFloat { px * scale }
 
 extension View {
     func bridgeCard(_ scale: CGFloat, radius: CGFloat = 22) -> some View {
-        self.background(Color.white)
+        self.background(QlutchDarkTheme.surface(Color.white))
             .clipShape(RoundedRectangle(cornerRadius: bridgePx(radius, scale)))
             .shadow(color: Color.black.opacity(0.05), radius: bridgePx(5, scale), y: bridgePx(2, scale))
     }
@@ -41,7 +41,7 @@ struct BridgeCircleButton: View {
             BridgeArt(name: icon)
                 .frame(width: bridgePx(size * 0.42, scale), height: bridgePx(size * 0.42, scale))
                 .frame(width: bridgePx(size, scale), height: bridgePx(size, scale))
-                .background(Color.white)
+                .background(QlutchDarkTheme.surface(Color.white))
                 .clipShape(Circle())
                 .shadow(color: Color.black.opacity(0.06), radius: bridgePx(4, scale), y: bridgePx(2, scale))
         }.buttonStyle(.plain)
@@ -202,7 +202,7 @@ struct BridgeMenu: View {
             }
         }
         .frame(width: bridgePx(213, scale))
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: bridgePx(16, scale)))
         .shadow(color: Color.black.opacity(0.12), radius: bridgePx(12, scale), y: bridgePx(8, scale))
     }
@@ -220,7 +220,7 @@ struct BridgeSettingRow: View {
             Button(action: onToggle) {
                 ZStack(alignment: on ? .trailing : .leading) {
                     Capsule().fill(on ? Color(red: 35/255, green: 197/255, blue: 96/255) : Color(red: 229/255, green: 231/255, blue: 235/255))
-                    Circle().fill(Color.white).frame(width: bridgePx(26, scale), height: bridgePx(26, scale)).padding(bridgePx(3, scale))
+                    Circle().fill(QlutchDarkTheme.surface(Color.white)).frame(width: bridgePx(26, scale), height: bridgePx(26, scale)).padding(bridgePx(3, scale))
                 }
                 .frame(width: bridgePx(50, scale), height: bridgePx(32, scale))
             }.buttonStyle(.plain)

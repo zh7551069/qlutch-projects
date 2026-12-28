@@ -451,7 +451,7 @@ struct MeHomePage: View {
                             .foregroundStyle(ShellTone.ink)
                             .padding(.horizontal, 12)
                             .frame(height: 36)
-                            .background(Color.white)
+                            .background(QlutchDarkTheme.surface(Color.white))
                             .clipShape(RoundedRectangle(cornerRadius: 18))
                             .overlay(RoundedRectangle(cornerRadius: 18).stroke(ShellTone.line, lineWidth: 1.5))
                     }
@@ -682,7 +682,7 @@ struct MeHomePage: View {
                     )
                 }
             }
-            .background(Color.white)
+            .background(QlutchDarkTheme.surface(Color.white))
         }
     }
 
@@ -704,7 +704,7 @@ struct MeHomePage: View {
                 }
                 .buttonStyle(.plain)
                 ZStack {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white)
+                    RoundedRectangle(cornerRadius: 16, style: .continuous).fill(QlutchDarkTheme.surface(Color.white))
                     RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color(meHex: 0xE1E8F0).opacity(0.06), lineWidth: 1)
                     MeCamera(tint: ShellTone.ink, side: 18)
                 }
@@ -1183,7 +1183,7 @@ struct MeHomePage: View {
                     Circle().stroke(color == nil ? MeV2Tone.fieldBorder : Color.clear, lineWidth: 1.5)
                 )
             if selected {
-                Circle().fill(Color.white).frame(width: 43, height: 43)
+                Circle().fill(QlutchDarkTheme.surface(Color.white)).frame(width: 43, height: 43)
                 Circle()
                     .fill(color.map { Color(meHex: $0) } ?? Color.white)
                     .frame(width: 39, height: 39)
@@ -1792,7 +1792,7 @@ private struct MeInviteCard: View {
                         .foregroundStyle(ShellTone.ink)
                         .frame(maxWidth: .infinity)
                         .frame(height: 44)
-                        .background(Color.white)
+                        .background(QlutchDarkTheme.surface(Color.white))
                         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
                 .buttonStyle(.plain)
@@ -1844,7 +1844,7 @@ private struct MeFriendCard: View {
         .padding(.top, 14)
         .padding(.bottom, 13)
         .frame(width: 168, height: 139, alignment: .top)
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color(meHex: 0x0F172A).opacity(0.03), lineWidth: 1))
     }
@@ -1939,7 +1939,7 @@ private struct MePersonCard: View {
                     .font(meFont("NotoSansSC-Medium", 13))
                     .foregroundStyle(followed ? ShellTone.muted : ShellTone.ink)
                     .frame(width: 160, height: 40)
-                    .background(Color.white)
+                    .background(QlutchDarkTheme.surface(Color.white))
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(MeV2Tone.pillLine, lineWidth: 1.5))
             }
@@ -2347,7 +2347,7 @@ private struct MeForgotBanner: View {
         }
         .padding(.horizontal, 14)
         .frame(height: 64)
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .shadow(color: Color(meHex: 0x0F172A, alpha: 0.12), radius: 14, x: 0, y: 8)
         .padding(.horizontal, 16)

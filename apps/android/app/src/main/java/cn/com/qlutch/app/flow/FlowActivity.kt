@@ -1495,7 +1495,7 @@ private fun ZooFace(index: Int, prominence: Float) {
                 spotColor = Color(0x1F0F172A),
             )
             .clip(CircleShape)
-            .background(QlutchTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .padding(ring),
     ) {
         Image(
@@ -1636,7 +1636,7 @@ private fun PermissionContactsScreen(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(22.dp))
-                        .background(QlutchTone.white),
+                        .background(cn.com.qlutch.app.ui.qlutchSurface()),
                 ) {
                     PermissionLine("开启通讯录", "帮你找到也在用的同学", contacts) { onContacts(!contacts) }
                     Box(Modifier.fillMaxWidth().height(1.dp).background(QlutchTone.line))

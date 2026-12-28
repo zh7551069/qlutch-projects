@@ -46,11 +46,11 @@ struct StreakCalendarSheet: View {
                 VStack(spacing: 4) {
                     Text("\(snapshot.streakCount) 天")
                         .font(qlutchFont("NotoSansSC-ExtraBold", 18))
-                        .foregroundStyle(Color(red: 22/255, green: 28/255, blue: 42/255))
+                        .foregroundStyle(QlutchDarkTheme.ink(Color(red: 22/255, green: 28/255, blue: 42/255)))
                         .frame(maxWidth: .infinity)
                     Text("连胜")
                         .font(qlutchFont("NotoSansSC-ExtraBold", 54))
-                        .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+                        .foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)))
                         .frame(maxWidth: .infinity)
                 }
                 if snapshot.upgradeCard.visible {
@@ -78,12 +78,12 @@ struct StreakCalendarSheet: View {
             Image(icon).resizable().scaledToFit().frame(width: 28, height: 28)
             Text("\(count)")
                 .font(qlutchFont("NotoSansSC-ExtraBold", 18))
-                .foregroundStyle(Color(red: 22/255, green: 28/255, blue: 42/255))
+                .foregroundStyle(QlutchDarkTheme.ink(Color(red: 22/255, green: 28/255, blue: 42/255)))
             Spacer(minLength: 0)
         }
         .padding(.leading, 10)
         .frame(width: 86, height: 42)
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 21))
         .overlay(
             RoundedRectangle(cornerRadius: 21)
@@ -147,14 +147,14 @@ struct StreakUpgradeReminderCard: View {
             if card.isMax {
                 Text("已到最高等级")
                     .font(qlutchFont("NotoSansSC-ExtraBold", 18))
-                    .foregroundStyle(Color(red: 18/255, green: 24/255, blue: 40/255))
+                    .foregroundStyle(QlutchDarkTheme.ink(Color(red: 18/255, green: 24/255, blue: 40/255)))
                     .frame(maxWidth: .infinity)
             } else if !card.nextTier.isEmpty {
                 Text("→")
                     .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(Color(red: 92/255, green: 100/255, blue: 116/255))
+                    .foregroundStyle(QlutchDarkTheme.muted(Color(red: 92/255, green: 100/255, blue: 116/255)))
                     .frame(width: 30, height: 54)
-                    .background(Color.white)
+                    .background(QlutchDarkTheme.surface(Color.white))
                     .overlay(RoundedRectangle(cornerRadius: 15).stroke(Color(red: 232/255, green: 233/255, blue: 236/255), lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 15))
                     .offset(x: -15)
@@ -175,10 +175,10 @@ struct StreakUpgradeReminderCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("还差 \(card.questionsToNext) 题")
                         .font(qlutchFont("NotoSansSC-ExtraBold", 18))
-                        .foregroundStyle(Color(red: 18/255, green: 24/255, blue: 40/255))
+                        .foregroundStyle(QlutchDarkTheme.ink(Color(red: 18/255, green: 24/255, blue: 40/255)))
                     Text("升到" + StreakTierName.zh(card.nextTier))
                         .font(qlutchFont("NotoSansSC-Regular", 14))
-                        .foregroundStyle(Color(red: 92/255, green: 100/255, blue: 116/255))
+                        .foregroundStyle(QlutchDarkTheme.muted(Color(red: 92/255, green: 100/255, blue: 116/255)))
                 }
                 .padding(.leading, 12)
                 Spacer(minLength: 8)
@@ -186,7 +186,7 @@ struct StreakUpgradeReminderCard: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 96)
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 28))
         .overlay(RoundedRectangle(cornerRadius: 28).stroke(Color(red: 236/255, green: 237/255, blue: 240/255), lineWidth: 1.2))
     }

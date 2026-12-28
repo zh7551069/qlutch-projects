@@ -109,12 +109,18 @@ import cn.com.qlutch.app.shell.WalletCoinsCenter
  * Scale is computed once from the screen width and passed down.
  */
 
-private val ink = Color(0xFF121727)
-private val inkSoft = Color(0xFF131723)
-private val meta = Color(0xFF3C434C)
-private val seeAll = Color(0xFF161925)
-private val placeholder = Color(0xFF6A7483)
-private val paper = Color(0xFFFFFFFF)
+private val ink: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF121727)
+private val inkSoft: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF131723)
+private val meta: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else Color(0xFF3C434C)
+private val seeAll: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF161925)
+private val placeholder: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else Color(0xFF6A7483)
+private val paper: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFFFFFFFF)
 private val cardShadow = Color(0xFF121727)
 private val lime = Color(0xFFA3E636)
 private val indigo = Color(0xFF818CF8)
@@ -125,8 +131,10 @@ private val badgePurple = Color(0xFF7B3BEA)
 private val fabGround = Color(0xFF10172A)
 private val hairline = Color(0xFFE5E8ED)
 private val dotInk = Color(0xFF121729)
-private val liveTitleInk = Color(0xFF10152B)
-private val liveMetaInk = Color(0xFF6C7580)
+private val liveTitleInk: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF10152B)
+private val liveMetaInk: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else Color(0xFF6C7580)
 private val liveDot = Color(0xFF17A34C)
 private val regular = FontFamily(Font(R.font.noto_sans_sc_regular))
 private val medium = FontFamily(Font(R.font.noto_sans_sc_medium, FontWeight.Medium))

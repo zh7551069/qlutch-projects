@@ -69,7 +69,7 @@ internal fun BridgeCircleButton(scale: Float, icon: String, size: Float = 42f, o
             .size(bridgeDp(size, scale))
             .shadow(bridgeDp(4f, scale), CircleShape)
             .clip(CircleShape)
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -104,6 +104,7 @@ internal fun BridgePrimaryButton(
     }
 }
 
+@Composable
 internal fun Modifier.bridgeCard(scale: Float, radius: Float = 22f): Modifier {
     val shape = RoundedCornerShape(bridgeDp(radius, scale))
     return this
@@ -118,7 +119,7 @@ internal fun Modifier.bridgeCard(scale: Float, radius: Float = 22f): Modifier {
             ),
         )
         .clip(shape)
-        .background(Color.White)
+        .background(cn.com.qlutch.app.ui.qlutchSurface())
 }
 
 @Composable
@@ -256,7 +257,7 @@ internal fun BridgeMenu(
                 ),
             )
             .clip(shape)
-            .background(Color.White),
+            .background(cn.com.qlutch.app.ui.qlutchSurface()),
     ) {
         rows.forEachIndexed { index, row ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFF1F2F5)))
@@ -301,7 +302,7 @@ internal fun BridgeSettingRow(label: String, on: Boolean, scale: Float, onToggle
             Modifier.width(bridgeDp(50f, scale)).height(bridgeDp(32f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(if (on) Color(0xFF23C560) else Color(0xFFE5E7EB)).clickable(onClick = onToggle).padding(bridgeDp(3f, scale)),
             contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
-            Box(Modifier.size(bridgeDp(26f, scale)).clip(CircleShape).background(Color.White))
+            Box(Modifier.size(bridgeDp(26f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()))
         }
     }
 }

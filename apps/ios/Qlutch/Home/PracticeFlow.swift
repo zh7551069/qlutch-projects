@@ -930,7 +930,7 @@ struct PracticeFlow: View {
                         .frame(maxWidth: .infinity).frame(height: 56 * scale)
                 }
                 .frame(maxWidth: .infinity)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * scale))
+                .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 24 * scale))
                 .overlay(RoundedRectangle(cornerRadius: 24 * scale).stroke(Color(red: 228/255, green: 232/255, blue: 245/255), lineWidth: 1 * scale))
             } else {
                     let revealMode = judged?.action == PracticeAnswerActionReveal
@@ -978,7 +978,7 @@ struct PracticeFlow: View {
         }
         .padding(16 * scale)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * scale))
+        .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 24 * scale))
         .shadow(color: Color(red: 32/255, green: 36/255, blue: 74/255).opacity(0.06), radius: 12 * scale, x: 0, y: 8 * scale)
     }
 
@@ -1112,7 +1112,7 @@ struct PracticeFlow: View {
                                     .frame(maxWidth: .infinity).frame(height: 56 * scale)
                             }
                             .frame(maxWidth: .infinity)
-                            .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * scale))
+                            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 24 * scale))
                             .overlay(RoundedRectangle(cornerRadius: 24 * scale).stroke(Color(red: 228/255, green: 232/255, blue: 245/255), lineWidth: 1 * scale))
                         } else {
                             let shownVerdicts = judged?.card_id == card.card_id ? (judged?.option_verdicts ?? []) : (card.option_verdicts ?? [])
@@ -1178,7 +1178,7 @@ struct PracticeFlow: View {
                     }
                     .padding(16 * scale)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * scale))
+                    .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 24 * scale))
                     .shadow(color: Color(red: 32/255, green: 36/255, blue: 74/255).opacity(0.06), radius: 12 * scale, x: 0, y: 8 * scale)
                     .rotation3DEffect(.degrees(Double(cardRotationY)), axis: (x: 0, y: 1, z: 0), perspective: 0.65)
                     .offset(x: cardOffsetX * scale)
@@ -1833,7 +1833,7 @@ struct PracticeFlow: View {
             .frame(maxWidth: .infinity).frame(height: 44 * scale)
         }
         .disabled(!enabled)
-        .background(Color.white, in: Capsule())
+        .background(QlutchDarkTheme.surface(Color.white), in: Capsule())
         .overlay(Capsule().stroke(Color(red: 230/255, green: 232/255, blue: 240/255), lineWidth: 1 * scale))
     }
 
@@ -1852,7 +1852,7 @@ struct PracticeFlow: View {
             .frame(maxWidth: .infinity).frame(height: 44 * scale)
         }
         .disabled(!enabled)
-        .background(Color.white, in: Capsule())
+        .background(QlutchDarkTheme.surface(Color.white), in: Capsule())
         .overlay(Capsule().stroke(Color(red: 230/255, green: 232/255, blue: 240/255), lineWidth: 1 * scale))
     }
 
@@ -2661,7 +2661,7 @@ private struct QuizCardActionMenu: View {
             }
         }
         .frame(width: 210 * scale)
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(shape)
         .shadow(color: Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.16), radius: 18 * scale, x: 0, y: 6 * scale)
     }

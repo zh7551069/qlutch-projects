@@ -158,6 +158,13 @@ internal object DarkModeCenter {
         active = snapshot.darkModePurchased && snapshot.darkModeEnabled
         revision += 1
     }
+
+    fun clear() {
+        purchased = false
+        active = false
+        loadedFor = ""
+        revision += 1
+    }
 }
 
 /** 商城成功后把钱包余额同步到仍停留的首页、「我的」和进程内缓存。 */

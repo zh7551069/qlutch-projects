@@ -184,7 +184,7 @@ internal fun StudyResumeCard(
                 ),
             )
             .clip(shape)
-            .background(PublicTone.white)
+            .background(qlutchSurface())
             .border(d(if (active) 2f else 1f), if (active) StudySelected else StudyLine, shape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -215,13 +215,13 @@ internal fun StudyResumeCard(
         ) {
             Text(
                 title,
-                style = publicText(17f * scale, StudyInk, StudySemi, TextAlign.Start, 24f * scale),
+                style = publicText(17f * scale, if (qlutchDarkActive()) qlutchInk(StudyInk) else StudyInk, StudySemi, TextAlign.Start, 24f * scale),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 subtitle,
-                style = publicText(14f * scale, StudyInk, PublicRegular, TextAlign.Start, 20f * scale),
+                style = publicText(14f * scale, if (qlutchDarkActive()) qlutchInk(StudyInk) else StudyInk, PublicRegular, TextAlign.Start, 20f * scale),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

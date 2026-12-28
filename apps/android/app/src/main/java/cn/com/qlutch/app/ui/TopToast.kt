@@ -193,7 +193,7 @@ private fun TopToastCard(
     val frame = topToastFrame(now - notice.shownAtMs, heightDesign, reduceMotion)
     val translationPx = topToastPx(frame.translationDesign, scale) * density.density
     val shape = RoundedCornerShape(topToastPx(TopToastLogic.RADIUS, scale).dp)
-    val ink = Color(TopToastLogic.INK)
+    val ink = qlutchInk(Color(TopToastLogic.INK))
     Row(
         modifier
             .widthIn(max = topToastBarMax(scale).dp)
@@ -215,7 +215,7 @@ private fun TopToastCard(
                     alpha = TopToastLogic.SHADOW_ALPHA,
                 ),
             )
-            .background(Color.White, shape)
+            .background(qlutchSurface(Color.White), shape)
             .clip(shape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -344,7 +344,7 @@ private fun TopToastClose(scale: Float) {
             height = 9.5f,
             stroke = TopToastLogic.CLOSE_STROKE,
             fill = false,
-            color = Color(TopToastLogic.INK),
+            color = qlutchInk(Color(TopToastLogic.INK)),
         )
         TopToastMark(
             scale = scale,
@@ -357,7 +357,7 @@ private fun TopToastClose(scale: Float) {
             height = 9.5f,
             stroke = TopToastLogic.CLOSE_STROKE,
             fill = false,
-            color = Color(TopToastLogic.INK),
+            color = qlutchInk(Color(TopToastLogic.INK)),
         )
     }
 }

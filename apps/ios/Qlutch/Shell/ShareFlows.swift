@@ -301,7 +301,7 @@ struct PackShareCard: View {
         .padding(.trailing, 16 * scale)
         .frame(maxWidth: .infinity)
         .frame(height: 76 * scale)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 16 * scale))
+        .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 16 * scale))
         .clipShape(RoundedRectangle(cornerRadius: 16 * scale))
         .overlay(RoundedRectangle(cornerRadius: 16 * scale).strokeBorder(ShellTone.line, lineWidth: 1 * scale))
     }
@@ -328,7 +328,7 @@ struct PackSharePanel: View {
             .padding(.vertical, 8 * scale)
         }
         .padding(12 * scale)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * scale))
+        .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 24 * scale))
         .overlay(RoundedRectangle(cornerRadius: 24 * scale).strokeBorder(ShellTone.line, lineWidth: 1 * scale))
         .shadow(color: Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.09), radius: 8 * scale, x: 0, y: 0)
         .shadow(color: Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.06), radius: 12 * scale, x: 0, y: 2)
@@ -370,7 +370,7 @@ struct SharePersonRow: View {
                     .lineLimit(1)
                     .padding(.horizontal, 18 * scale)
                     .frame(height: 34 * scale)
-                    .background(Color.white, in: Capsule())
+                    .background(QlutchDarkTheme.surface(Color.white), in: Capsule())
                     .overlay(Capsule().strokeBorder(ShellTone.line, lineWidth: 1.5 * scale))
             }
             .buttonStyle(.plain)
@@ -426,7 +426,7 @@ struct ShareToSheet: View {
                     .foregroundStyle(ShellTone.ink)
                     .padding(.horizontal, 16 * scale)
                     .frame(height: 34 * scale)
-                    .background(Color.white, in: Capsule())
+                    .background(QlutchDarkTheme.surface(Color.white), in: Capsule())
                     .overlay(Capsule().strokeBorder(ShellTone.line, lineWidth: 1.5 * scale))
                 }
                 .buttonStyle(.plain)
@@ -772,7 +772,7 @@ struct FindFriendsPage: View {
             }
             .padding(.horizontal, 16 * scale)
             .frame(height: 40 * scale)
-            .background(Color.white, in: Capsule())
+            .background(QlutchDarkTheme.surface(Color.white), in: Capsule())
             .overlay(Capsule().strokeBorder(ShellTone.line, lineWidth: 1 * scale))
         }
         .buttonStyle(.plain)

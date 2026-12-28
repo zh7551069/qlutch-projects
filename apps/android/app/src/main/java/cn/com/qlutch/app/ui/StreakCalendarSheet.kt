@@ -109,7 +109,7 @@ internal fun StreakCalendarSheet(
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         snapshot.streakCount.toString() + " 天",
-                        color = Color(0xFF161C2A),
+                        color = qlutchInk(Color(0xFF161C2A)),
                         fontSize = (18f * scale).sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = PublicBold,
@@ -117,7 +117,7 @@ internal fun StreakCalendarSheet(
                     )
                     Text(
                         "连胜",
-                        color = Color(0xFF0F172A),
+                        color = qlutchInk(Color(0xFF0F172A)),
                         fontSize = (54f * scale).sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = PublicBold,
@@ -144,7 +144,7 @@ private fun InventoryChip(icon: Int, count: Int, scale: Float, onClick: (() -> U
             .height(d(42f))
             .shadow(d(3f), shape, ambientColor = Color(0x12283046), spotColor = Color(0x12283046))
             .clip(shape)
-            .background(Color.White)
+            .background(qlutchSurface())
             .border(d(1.2f), Color(0xFFE8E9EC), shape)
             .then(
                 if (onClick == null) Modifier else Modifier.clickable(
@@ -160,7 +160,7 @@ private fun InventoryChip(icon: Int, count: Int, scale: Float, onClick: (() -> U
         Image(painterResource(icon), null, Modifier.size(d(28f)), contentScale = ContentScale.Fit)
         Text(
             count.toString(),
-            color = Color(0xFF161C2A),
+            color = qlutchInk(Color(0xFF161C2A)),
             fontSize = (18f * scale).sp,
             fontWeight = FontWeight.ExtraBold,
             fontFamily = PublicBold,
@@ -199,7 +199,7 @@ internal fun StreakUpgradeReminderCard(card: StreakUpgradeCard, scale: Float) {
             .fillMaxWidth()
             .height(d(96f))
             .clip(RoundedCornerShape(d(28f)))
-            .background(Color.White)
+            .background(qlutchSurface())
             .border(d(1.2f), Color(0xFFECEDEF), RoundedCornerShape(d(28f))),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -238,7 +238,7 @@ internal fun StreakUpgradeReminderCard(card: StreakUpgradeCard, scale: Float) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Text(
                     "已到最高等级",
-                    color = Color(0xFF121828),
+                    color = qlutchInk(Color(0xFF121828)),
                     fontSize = (18f * scale).sp,
                     fontWeight = FontWeight.ExtraBold,
                     fontFamily = PublicBold,
@@ -251,11 +251,11 @@ internal fun StreakUpgradeReminderCard(card: StreakUpgradeCard, scale: Float) {
                     .width(d(30f))
                     .height(d(54f))
                     .clip(RoundedCornerShape(d(15f)))
-                    .background(Color.White)
+                    .background(qlutchSurface())
                     .border(d(1f), Color(0xFFE8E9EC), RoundedCornerShape(d(15f))),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("→", color = Color(0xFF5C6474), fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)
+                Text("→", color = qlutchMuted(Color(0xFF5C6474)), fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.width(d(18f)))
             Box(Modifier.size(d(68f)), contentAlignment = Alignment.Center) {
@@ -282,14 +282,14 @@ internal fun StreakUpgradeReminderCard(card: StreakUpgradeCard, scale: Float) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                 Text(
                     "还差 " + card.questionsToNext + " 题",
-                    color = Color(0xFF121828),
+                    color = qlutchInk(Color(0xFF121828)),
                     fontSize = (18f * scale).sp,
                     fontWeight = FontWeight.ExtraBold,
                     fontFamily = PublicBold,
                 )
                 Text(
                     "升到" + StreakTier.zh(card.nextTier),
-                    color = Color(0xFF5C6474),
+                    color = qlutchMuted(Color(0xFF5C6474)),
                     fontSize = (14f * scale).sp,
                     fontWeight = FontWeight.Normal,
                 )

@@ -60,7 +60,7 @@ internal fun LiveHomeSkeleton(bottomInset: Dp, modifier: Modifier = Modifier) {
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(28.dp))
-                    .background(Color.White)
+                    .background(cn.com.qlutch.app.ui.qlutchSurface())
                     .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp),
             ) {
                 Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -113,7 +113,7 @@ internal fun LiveHomeSkeleton(bottomInset: Dp, modifier: Modifier = Modifier) {
                             Modifier
                                 .width(200.dp)
                                 .clip(RoundedCornerShape(20.dp))
-                                .background(Color.White)
+                                .background(cn.com.qlutch.app.ui.qlutchSurface())
                                 .padding(start = 14.dp, end = 14.dp, top = 13.dp, bottom = 14.dp),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -146,7 +146,7 @@ internal fun LiveHomeSkeleton(bottomInset: Dp, modifier: Modifier = Modifier) {
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color.White)
+                            .background(cn.com.qlutch.app.ui.qlutchSurface())
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -205,7 +205,7 @@ internal fun PackHomeSkeleton(mineTab: Boolean, modifier: Modifier = Modifier) {
                         .fillMaxWidth()
                         .height(78.dp)
                         .clip(RoundedCornerShape(24.dp))
-                        .background(Color.White),
+                        .background(cn.com.qlutch.app.ui.qlutchSurface()),
                 ) {
                     Row(
                         Modifier.fillMaxSize().padding(horizontal = 14.dp),
@@ -240,7 +240,7 @@ internal fun PackHomeSkeleton(mineTab: Boolean, modifier: Modifier = Modifier) {
                         .fillMaxWidth()
                         .height(94.dp)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(Color.White),
+                        .background(cn.com.qlutch.app.ui.qlutchSurface()),
                 ) {
                     Row(
                         Modifier.fillMaxSize().padding(horizontal = 14.dp),
@@ -357,7 +357,7 @@ internal fun MeTabSkeleton(contentWidthDp: Float, modifier: Modifier = Modifier)
                             .weight(1f)
                             .height(d(132f))
                             .clip(RoundedCornerShape(d(18f)))
-                            .background(Color.White)
+                            .background(cn.com.qlutch.app.ui.qlutchSurface())
                             .padding(d(14f)),
                         verticalArrangement = Arrangement.spacedBy(d(8f)),
                     ) {

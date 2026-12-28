@@ -142,8 +142,8 @@ class StudyResumeCardTest {
             "internal const val STUDY_RING_LABEL = 12.5f",
             "labelColor = StudyRingLabel,",
             "labelFontSize = (STUDY_RING_LABEL * scale).sp,",
-            "style = publicText(17f * scale, StudyInk, StudySemi, TextAlign.Start, 24f * scale),",
-            "style = publicText(14f * scale, StudyInk, PublicRegular, TextAlign.Start, 20f * scale),",
+            "style = publicText(17f * scale, if (qlutchDarkActive()) qlutchInk(StudyInk) else StudyInk, StudySemi, TextAlign.Start, 24f * scale),",
+            "style = publicText(14f * scale, if (qlutchDarkActive()) qlutchInk(StudyInk) else StudyInk, PublicRegular, TextAlign.Start, 20f * scale),",
             "verticalArrangement = Arrangement.spacedBy(d(1f)),",
             "alpha = 0.06f,",
         )) assertTrue("android missing: $text", android.contains(text))

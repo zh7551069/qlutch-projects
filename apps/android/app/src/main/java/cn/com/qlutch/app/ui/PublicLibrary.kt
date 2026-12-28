@@ -338,7 +338,7 @@ internal fun CircleIconButton(
 ) {
     val d = { px: Float -> designDp(px, scale) }
     val shape = CircleShape
-    val fill = if (style == CircleIconStyle.Default) PublicTone.white else PublicTone.ghost
+    val fill = if (style == CircleIconStyle.Default) qlutchSurface() else PublicTone.ghost
     Box(modifier.size(d(diameter))) {
         Box(
             Modifier
@@ -550,7 +550,7 @@ internal fun SearchCapsule(
                     ),
                 )
                 .clip(shape)
-                .background(PublicTone.white)
+                .background(qlutchSurface())
                 .then(edge)
                 .padding(start = d(metrics.paddingX), end = d(endPad)),
             verticalAlignment = Alignment.CenterVertically,
@@ -838,7 +838,7 @@ internal fun ResourceChip(
                     ),
                 )
                 .clip(shape)
-                .background(PublicTone.white)
+                .background(qlutchSurface())
                 .border(d(1.5f), PublicTone.line, shape)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -906,7 +906,7 @@ internal fun PublicAvatar(
     var face = Modifier
         .size(d(size.content))
         .clip(clip)
-        .background(PublicTone.white)
+        .background(qlutchSurface())
     if (onClick != null) {
         face = face.clickable(
             interactionSource = remember { MutableInteractionSource() },
@@ -933,7 +933,7 @@ internal fun PublicAvatar(
                     .size(d(22f))
                     .shadow(d(1f), CircleShape)
                     .clip(CircleShape)
-                    .background(PublicTone.white)
+                    .background(qlutchSurface())
                     .border(d(1.5f), PublicTone.line, CircleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },

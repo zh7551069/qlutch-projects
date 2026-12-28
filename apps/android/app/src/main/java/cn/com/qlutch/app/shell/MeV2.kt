@@ -371,7 +371,7 @@ internal fun MeToggle(on: Boolean, onChange: (Boolean) -> Unit, contentWidthDp: 
                 .dropShadow(RoundedCornerShape(50), Shadow(radius = 1.dp, offset = DpOffset(0.dp, px(1f)), color = Color(0x290F172A)))
                 .requiredSize(px(MeV2Spec.toggleKnob.toFloat()))
                 .clip(CircleShape)
-                .background(Color.White),
+                .background(cn.com.qlutch.app.ui.qlutchSurface()),
         )
     }
 }
@@ -916,7 +916,7 @@ private fun MeNoticeIconButton(
             .then(modifier)
             .requiredSize(px(40.2f))
             .clip(CircleShape)
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(px(1.5f), MeV2Tone.fieldBorder, CircleShape),
         contentAlignment = Alignment.Center,
     ) {

@@ -156,7 +156,7 @@ struct PopularPackSection: View {
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                             }
                             .frame(width: 280, height: 108)
-                            .background(Color.white)
+                            .background(QlutchDarkTheme.surface(Color.white))
                             .clipShape(RoundedRectangle(cornerRadius: 22))
                         }
                         .buttonStyle(.plain)
@@ -241,7 +241,7 @@ struct SchoolLockedPage: View {
                 YouRankRow()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 24))
+            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 24))
             .clipShape(RoundedRectangle(cornerRadius: 24))
         }
         .padding(16)

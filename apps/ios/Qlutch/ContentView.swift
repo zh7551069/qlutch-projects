@@ -67,6 +67,7 @@ struct RootView: View {
             accessToken = ""
             purpose = FlowLogic.purposeLogin
             phase = "flow"
+            DarkModeCenter.shared.clear()
         }
         .onReceive(NotificationCenter.default.publisher(for: .qlutchOpenAiChat)) { note in
             NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)

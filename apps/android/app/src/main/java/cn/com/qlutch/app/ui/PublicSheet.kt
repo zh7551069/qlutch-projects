@@ -189,7 +189,7 @@ internal fun PublicScrim(
         modifier
             .fillMaxSize()
             .graphicsLayer { alpha = layer }
-            .background(Color(PublicSheetSpec.SCRIM))
+            .background(if (qlutchDarkActive()) QlutchDarkTheme.scrim.copy(alpha = 0.4f) else Color(PublicSheetSpec.SCRIM))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -244,7 +244,7 @@ internal fun PublicSheet(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = scrim }
-                .background(Color(PublicSheetSpec.SCRIM))
+                .background(if (qlutchDarkActive()) QlutchDarkTheme.scrim.copy(alpha = 0.4f) else Color(PublicSheetSpec.SCRIM))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -263,7 +263,7 @@ internal fun PublicSheet(
                 .sheetTravel(travel)
                 .sheetShadows(shape, scale)
                 .clip(shape)
-                .background(Color.White)
+                .background(qlutchSurface())
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -419,7 +419,7 @@ internal fun MomentReactionSheet(
                     Modifier
                         .size(d(48f))
                         .clip(RoundedCornerShape(d(24f)))
-                        .background(PublicTone.white)
+                        .background(qlutchSurface())
                         .border(d(1.5f), PublicTone.line, RoundedCornerShape(d(24f)))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },

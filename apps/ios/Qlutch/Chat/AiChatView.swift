@@ -400,7 +400,7 @@ struct AiChatView: View {
             .buttonStyle(.plain)
         }
         .frame(width: 210)
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .shadow(color: ink.opacity(0.16), radius: 18, x: 0, y: 6)
     }
@@ -417,7 +417,7 @@ struct AiChatView: View {
             // Match PackPage: 40 white circle, no edge, PackMoreDots.
             Button(action: { showMore = true }) {
                 ZStack {
-                    Circle().fill(Color.white).frame(width: 40 * scale, height: 40 * scale)
+                    Circle().fill(QlutchDarkTheme.surface(Color.white)).frame(width: 40 * scale, height: 40 * scale)
                     PackMoreDots(tint: ink, dot: 3.8 * scale, pitch: 5.9 * scale)
                         .frame(width: 28 * scale, height: 28 * scale)
                 }
@@ -535,7 +535,7 @@ struct AiChatView: View {
         }
         .padding(.horizontal, 14 * scale)
         .padding(.vertical, 12 * scale)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 20 * scale))
+        .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 20 * scale))
         .shadow(color: Color.black.opacity(0.08), radius: 8, y: 3)
         .onTapGesture {
             Task {
@@ -737,7 +737,7 @@ struct AiChatView: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white)
+            .background(QlutchDarkTheme.surface(Color.white))
             .clipShape(RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(cardLine, lineWidth: 1))
         }
@@ -843,7 +843,7 @@ struct AiChatView: View {
                 set: { state.gear.targetCards = $0.filter(\.isNumber) }
             ))
             .padding(12)
-            .background(Color.white)
+            .background(QlutchDarkTheme.surface(Color.white))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(cardLine, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
@@ -855,7 +855,7 @@ struct AiChatView: View {
             ), axis: .vertical)
             .frame(minHeight: 96, alignment: .top)
             .padding(12)
-            .background(Color.white)
+            .background(QlutchDarkTheme.surface(Color.white))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(cardLine, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }

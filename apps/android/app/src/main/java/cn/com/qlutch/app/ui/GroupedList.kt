@@ -208,7 +208,7 @@ internal fun GroupedListRow(
                                 ),
                             )
                             .clip(CircleShape)
-                            .background(PublicTone.white),
+                            .background(qlutchSurface()),
                     )
                 }
             }

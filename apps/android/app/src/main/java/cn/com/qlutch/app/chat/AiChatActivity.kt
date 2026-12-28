@@ -842,7 +842,7 @@ internal fun AiChatScreen(
                                     Modifier
                                         .size(64.dp)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(Color.White)
+                                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                                         .clickable { previewPath = path },
                                 ) {
                                     if (bmp != null) {
@@ -1070,7 +1070,7 @@ internal fun AiChatScreen(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Color.White)
+                                .background(cn.com.qlutch.app.ui.qlutchSurface())
                                 .border(1.dp, CardLine, RoundedCornerShape(16.dp))
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1313,7 +1313,7 @@ internal fun AiChatScreen(
                     Modifier
                         .size(designDp(40f, scale))
                         .clip(CircleShape)
-                        .background(Color.White)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                         .clickable(onClick = { showMore = true }),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -1484,7 +1484,7 @@ internal fun AiChatScreen(
                 Column(
                     Modifier
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -1639,7 +1639,7 @@ private fun AiChatMoreMenu(scale: Float, onDelete: () -> Unit) {
         Modifier
             .width((210f * scale).dp)
             .clip(shape)
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(1.dp, Color(0xFFEDEEF2), shape),
     ) {
         Row(
@@ -2139,7 +2139,7 @@ private fun SessionCourseCard(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .clickable(onClick = onOpen)
             .padding(horizontal = (14f * scale).dp, vertical = (12f * scale).dp),
         verticalAlignment = Alignment.CenterVertically,

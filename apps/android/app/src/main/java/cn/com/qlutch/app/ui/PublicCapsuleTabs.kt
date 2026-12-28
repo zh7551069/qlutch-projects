@@ -58,7 +58,7 @@ internal fun PublicCapsuleTabs(
                 maxLines = 1,
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(if (on) CapsuleSelectedBg else Color.White)
+                    .background(if (on) CapsuleSelectedBg else qlutchSurface())
                     .border(
                         width = d(1f),
                         color = if (on) CapsuleSelectedBg else CapsuleOutline,

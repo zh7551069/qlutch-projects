@@ -181,7 +181,7 @@ struct PublicRewardCardOverlay: View {
                         }
                         .padding(.horizontal, 10 * scale)
                         .padding(.vertical, 4 * scale)
-                        .background(Color.white, in: Capsule())
+                        .background(QlutchDarkTheme.surface(Color.white), in: Capsule())
                         .padding(.top, 45 * scale)
                     }
                     .offset(y: phase == 0 ? 36 : (phase == 2 ? -28 : 0))
@@ -296,7 +296,7 @@ private struct PublicRewardCardBody: View {
             if !dayLabel.isEmpty {
                 Text(dayLabel)
                     .font(qlutchFont("NotoSansSC-SemiBold", 28 * scale))
-                    .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+                    .foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)))
                 Spacer().frame(height: 13 * scale)
             }
             HStack(spacing: 8 * scale) {
@@ -313,7 +313,7 @@ private struct PublicRewardCardBody: View {
         }
         .padding(14 * scale)
         .frame(width: cardWidth * scale)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: cornerRadius * scale, style: .continuous))
+        .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: cornerRadius * scale, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: cornerRadius * scale, style: .continuous)
                 .strokeBorder(borderColor(streakCard: streakCard), lineWidth: (streakCard || bordered) ? 1 * scale : 0)

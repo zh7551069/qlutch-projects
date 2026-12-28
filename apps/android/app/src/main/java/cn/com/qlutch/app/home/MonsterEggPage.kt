@@ -120,7 +120,7 @@ fun MonsterEggPage(
                         .fillMaxWidth()
                         .shadow(d(8f), RoundedCornerShape(d(18f)))
                         .clip(RoundedCornerShape(d(18f)))
-                        .background(Color.White)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                         .border(d(1f), Color(0xFFE8E8EE), RoundedCornerShape(d(18f)))
                         .padding(d(16f)),
                 ) {

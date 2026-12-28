@@ -95,7 +95,7 @@ struct GroupedListRow<Icon: View>: View {
                     ZStack {
                         if hasIcon { leadingIcon().frame(width: 18 * scale, height: 18 * scale) }
                         else if trailing == .Danger {
-                            Circle().stroke(PublicTone.ink, lineWidth: 1.5 * scale).frame(width: 8 * scale, height: 8 * scale)
+                            Circle().stroke(QlutchDarkTheme.ink(PublicTone.ink), lineWidth: 1.5 * scale).frame(width: 8 * scale, height: 8 * scale)
                         }
                     }
                     .frame(width: 36 * scale, height: 36 * scale)
@@ -125,7 +125,7 @@ struct GroupedListRow<Icon: View>: View {
                     Button(action: { if enabled { onToggle?(!toggleOn) } }) {
                         ZStack(alignment: toggleOn ? .trailing : .leading) {
                             Capsule().fill(toggleOn ? PublicTone.teal : PublicTone.line)
-                            Circle().fill(PublicTone.white)
+                            Circle().fill(QlutchDarkTheme.surface(PublicTone.white))
                                 .frame(width: 24 * scale, height: 24 * scale)
                                 .shadow(color: Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.16), radius: 1.5 * scale, y: 1 * scale)
                                 .padding(2 * scale)
@@ -136,7 +136,7 @@ struct GroupedListRow<Icon: View>: View {
                     .disabled(!enabled)
                 }
                 if groupedListShowsChevron(trailing) {
-                    PublicIconMark(icon: .Chevron, tint: PublicTone.ink.opacity(0.5))
+                    PublicIconMark(icon: .Chevron, tint: QlutchDarkTheme.ink(PublicTone.ink).opacity(0.5))
                         .frame(width: 16 * scale, height: 16 * scale)
                 }
             }

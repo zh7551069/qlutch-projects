@@ -89,7 +89,7 @@ struct MonsterEggPage: View {
                         Spacer(minLength: 0)
                     }
                     .padding(16 * scale)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 18 * scale))
+                    .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 18 * scale))
                     .overlay(RoundedRectangle(cornerRadius: 18 * scale).stroke(Color(red: 232/255, green: 232/255, blue: 238/255), lineWidth: 1))
                     .shadow(color: .black.opacity(0.06), radius: 8 * scale, y: 4 * scale)
                     .padding(.top, 28 * scale)

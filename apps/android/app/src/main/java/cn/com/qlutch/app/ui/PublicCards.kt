@@ -124,7 +124,7 @@ internal fun RankEntryCard(
             .requiredHeight(d(84f))
             .shadow(d(4f), shape, ambientColor = PublicTone.cardShadow, spotColor = PublicTone.cardShadow)
             .clip(shape)
-            .background(PublicTone.white)
+            .background(qlutchSurface(PublicTone.white))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -136,12 +136,12 @@ internal fun RankEntryCard(
     ) {
         Box(Modifier.size(d(48f)), contentAlignment = Alignment.Center) { emblem() }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(1f))) {
-            Text(schoolName, style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start, 22f * scale), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, style = publicText(13f * scale, PublicTone.muted, PublicRegular, TextAlign.Start, 18f * scale), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(schoolName, style = publicText(16f * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start, 22f * scale), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = publicText(13f * scale, qlutchMuted(PublicTone.muted), PublicRegular, TextAlign.Start, 18f * scale), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(d(1f))) {
-            Text(countText, style = publicText(20f * scale, PublicTone.ink, PublicBold, TextAlign.End, 24f * scale), maxLines = 1)
-            Text(unitText, style = publicText(11f * scale, PublicTone.muted, PublicRegular, TextAlign.End, 14f * scale), maxLines = 1)
+            Text(countText, style = publicText(20f * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.End, 24f * scale), maxLines = 1)
+            Text(unitText, style = publicText(11f * scale, qlutchMuted(PublicTone.muted), PublicRegular, TextAlign.End, 14f * scale), maxLines = 1)
         }
     }
 }
@@ -199,7 +199,7 @@ internal fun KnowledgePack(
                 ),
             )
             .clip(shape)
-            .background(PublicTone.white)
+            .background(qlutchSurface(PublicTone.white))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -231,14 +231,14 @@ internal fun KnowledgePack(
         ) {
             Text(
                 title,
-                style = publicText(titleSize * scale, PublicTone.ink, PublicBold, TextAlign.Start, titleLine * scale),
+                style = publicText(titleSize * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start, titleLine * scale),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 meta,
                 modifier = Modifier.padding(top = d(2f)),
-                style = publicText(metaSize * scale, PublicTone.muted, PublicRegular, TextAlign.Start, metaLine * scale),
+                style = publicText(metaSize * scale, qlutchMuted(PublicTone.muted), PublicRegular, TextAlign.Start, metaLine * scale),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -255,7 +255,7 @@ internal fun KnowledgePack(
                     }
                     Text(
                         author,
-                        style = publicText(12f * scale, PublicTone.muted, PublicRegular, TextAlign.Start, 16f * scale),
+                        style = publicText(12f * scale, qlutchMuted(PublicTone.muted), PublicRegular, TextAlign.Start, 16f * scale),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -291,7 +291,7 @@ internal fun KnowledgePack(
                     contentAlignment = Alignment.Center,
                 ) {
                     PackMoreDots(
-                        tint = PublicTone.muted,
+                        tint = qlutchMuted(PublicTone.muted),
                         dot = d(PACK_DOTS_DOT),
                         pitch = d(PACK_DOTS_PITCH),
                         modifier = Modifier.fillMaxSize(),
@@ -331,7 +331,7 @@ internal fun KnowledgePack(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                PublicIconMark(PublicIcon.Close, Modifier.size(d(16f)), PublicTone.ink)
+                PublicIconMark(PublicIcon.Close, Modifier.size(d(16f)), qlutchInk(PublicTone.ink))
             }
         }
     }
@@ -409,7 +409,7 @@ internal fun PackActionMenu(
                 ),
             )
             .clip(shape)
-            .background(PublicTone.white),
+            .background(qlutchSurface(PublicTone.white)),
     ) {
         PackMenuAction.entries.forEachIndexed { index, action ->
             if (index > 0) {
@@ -430,11 +430,12 @@ internal fun PackActionMenu(
             ) {
                 Text(
                     action.label,
-                    style = publicText(16f * scale, PublicTone.ink, PublicRegular, TextAlign.Start, 20f * scale),
+                    style = publicText(16f * scale, if (qlutchDarkActive()) qlutchInk(PublicTone.ink) else PublicTone.ink, PublicRegular, TextAlign.Start, 20f * scale),
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
-                Canvas(Modifier.size(d(24f))) { drawPhosphor(packMenuPhosphor(action), PublicTone.ink) }
+                val menuInk = qlutchInk(PublicTone.ink) // PublicTone.ink
+                Canvas(Modifier.size(d(24f))) { drawPhosphor(packMenuPhosphor(action), if (menuInk == PublicTone.ink) PublicTone.ink else menuInk) }
             }
         }
     }
@@ -522,7 +523,7 @@ internal fun ChallengeCard(
             .height(d(heightPx))
             .bridgeCardShadow(shape, scale)
             .clip(shape)
-            .background(PublicTone.white),
+            .background(qlutchSurface(PublicTone.white)),
     ) {
         Column(
             Modifier
@@ -540,8 +541,8 @@ internal fun ChallengeCard(
             ) {
                 Box(Modifier.size(d(50.1f)).clip(CircleShape)) { avatar() }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(2f))) {
-                    Text(name, style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(packName, style = publicText(14f * scale, PublicTone.muted, PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(name, style = publicText(16f * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(packName, style = publicText(14f * scale, qlutchMuted(PublicTone.muted), PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             // 头像排贴顶、按钮贴底：默认 139 卡两排间距 12.3（原 12）；161 高卡按参考图拉开到 34.3。
@@ -614,18 +615,19 @@ internal fun personCardSubtitleSize(layout: PersonCardLayout): Float =
 
 @Composable
 private fun PersonCloseMark(modifier: Modifier = Modifier) {
+    val closeInk = qlutchInk(PublicTone.ink)
     Canvas(modifier) {
         val s = size.minDimension
         val width = s * (1.5f / 18f)
         drawLine(
-            PublicTone.ink,
+            closeInk,
             Offset(s * 4.5f / 18f, s * 4.5f / 18f),
             Offset(s * 13.5f / 18f, s * 13.5f / 18f),
             strokeWidth = width,
             cap = StrokeCap.Round,
         )
         drawLine(
-            PublicTone.ink,
+            closeInk,
             Offset(s * 13.5f / 18f, s * 4.5f / 18f),
             Offset(s * 4.5f / 18f, s * 13.5f / 18f),
             strokeWidth = width,
@@ -650,14 +652,14 @@ private fun RowScope.PersonIdentity(
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(2f))) {
         Text(
             name,
-            style = publicText(personCardNameSize(layout) * scale, PublicTone.ink, PublicBold, TextAlign.Start),
+            style = publicText(personCardNameSize(layout) * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (subtitle.isNotEmpty()) {
             Text(
                 subtitle,
-                style = publicText(personCardSubtitleSize(layout) * scale, PublicTone.muted, PublicRegular, TextAlign.Start),
+                style = publicText(personCardSubtitleSize(layout) * scale, qlutchMuted(PublicTone.muted), PublicRegular, TextAlign.Start),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -697,7 +699,7 @@ internal fun PersonCard(
                 .width(d(personCardWidth(layout)))
                 .bridgeCardShadow(shape, scale)
                 .clip(shape)
-                .background(PublicTone.white)
+                .background(qlutchSurface(PublicTone.white))
                 .padding(d(16f)),
             verticalArrangement = Arrangement.spacedBy(d(16f)),
         ) {
@@ -790,8 +792,8 @@ internal fun EmptyState(
         ) {
             PublicRasterImage(art, Modifier.size(d(72f)))
         }
-        Text(title, style = publicText(28f * scale, PublicTone.ink, PublicBold), textAlign = TextAlign.Center)
-        Text(subtitle, style = publicText(15f * scale, PublicTone.muted, PublicRegular), textAlign = TextAlign.Center)
+        Text(title, style = publicText(28f * scale, qlutchInk(PublicTone.ink), PublicBold), textAlign = TextAlign.Center)
+        Text(subtitle, style = publicText(15f * scale, qlutchMuted(PublicTone.muted), PublicRegular), textAlign = TextAlign.Center)
         if (kind != EmptyKind.TitleOnly && primaryLabel.isNotEmpty()) {
             ActionButton(ActionButtonType.Primary, primaryLabel, onPrimary, scale = scale)
         }
@@ -825,7 +827,7 @@ internal fun ContinueLearnCard(
             .requiredHeight(d(80f))
             .shadow(d(4f), shape, ambientColor = PublicTone.cardShadow, spotColor = PublicTone.cardShadow)
             .clip(shape)
-            .background(PublicTone.white)
+            .background(qlutchSurface(PublicTone.white))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -842,8 +844,8 @@ internal fun ContinueLearnCard(
             PublicRasterImage(cover, Modifier.size(d(36f)))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(4f))) {
-            Text(title, style = publicText(14f * scale, PublicTone.ink, PublicBold, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(meta, style = publicText(12f * scale, PublicTone.muted, PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = publicText(14f * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(meta, style = publicText(12f * scale, qlutchMuted(PublicTone.muted), PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -871,7 +873,7 @@ internal fun RecentTalkCard(
             .requiredHeight(d(68f))
             .shadow(d(4f), shape, ambientColor = PublicTone.cardShadow, spotColor = PublicTone.cardShadow)
             .clip(shape)
-            .background(PublicTone.white)
+            .background(qlutchSurface(PublicTone.white))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -888,8 +890,8 @@ internal fun RecentTalkCard(
             PublicRasterImage(illustration, Modifier.size(d(32f)))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(4f))) {
-            Text(title, style = publicText(14f * scale, PublicTone.ink, PublicBold, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(meta, style = publicText(12f * scale, PublicTone.muted, PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = publicText(14f * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(meta, style = publicText(12f * scale, qlutchMuted(PublicTone.muted), PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -912,7 +914,7 @@ internal fun PublicListRow(
     val sized = if (matchParentWidth) modifier.fillMaxWidth() else modifier.width(d(358f))
     Row(
         sized
-            .background(PublicTone.white)
+            .background(qlutchSurface(PublicTone.white))
             .drawWithContent {
                 drawContent()
                 val stroke = d(1f).toPx()
@@ -939,13 +941,13 @@ internal fun PublicListRow(
             Box(Modifier.size(d(18f))) { icon() }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(2f))) {
-            Text(title, style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start, 22f * scale), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = publicText(16f * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start, 22f * scale), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (kind == ListRowKind.ChevronSub && !subtitle.isNullOrEmpty()) {
-                Text(subtitle, style = publicText(12f * scale, PublicTone.muted, PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = publicText(12f * scale, qlutchMuted(PublicTone.muted), PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (showChevron) {
-            PublicIconMark(PublicIcon.Chevron, Modifier.size(d(16f)), PublicTone.ink.copy(alpha = 0.5f))
+            PublicIconMark(PublicIcon.Chevron, Modifier.size(d(16f)), qlutchInk(PublicTone.ink).copy(alpha = 0.5f))
         }
     }
 }
@@ -969,7 +971,7 @@ internal fun PageTopBar(
         CircleIconButton(onClick = onLeadingClick, style = leadingStyle, scale = scale, icon = leading)
         Text(
             title,
-            style = publicText(17f * scale, PublicTone.ink, PublicBold),
+            style = publicText(17f * scale, qlutchInk(PublicTone.ink), PublicBold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -997,7 +999,7 @@ internal fun RankRow(
     var row = modifier
         .width(d(358f))
         .requiredHeight(d(if (self) 64f else 52f))
-        .background(if (self) PublicTone.xpWash else PublicTone.white)
+        .background(if (self) PublicTone.xpWash else qlutchSurface(PublicTone.white))
         .padding(horizontal = d(16f))
     if (onClick != null) {
         row = row.clickable(
@@ -1018,14 +1020,14 @@ internal fun RankRow(
                 RankKind.Medal3 -> MedalMark(Color(0xFFD4924A), Color(0xFFF0C08A), Modifier.size(d(28f)))
                 RankKind.Rank, RankKind.Self -> Text(
                     rankLabel,
-                    style = publicText(16f * scale, if (self) PublicTone.muted else PublicTone.muted, PublicBold),
+                    style = publicText(16f * scale, if (self) qlutchMuted(PublicTone.muted) else qlutchMuted(PublicTone.muted), PublicBold),
                 )
             }
         }
         Box(Modifier.size(d(36f)).clip(CircleShape)) { avatar() }
         Text(
             name,
-            style = publicText((if (self) 16f else 15f) * scale, PublicTone.ink, PublicBold, TextAlign.Start),
+            style = publicText((if (self) 16f else 15f) * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -1114,7 +1116,7 @@ internal fun PublicSidebar(
                         alpha = 0.16f,
                     ),
                 )
-                .background(PublicTone.white)
+                .background(qlutchSurface(PublicTone.white))
                 .padding(start = d(16f), end = d(12f), top = d(20f) + safeTop, bottom = d(20f) + safeBottom),
             horizontalAlignment = Alignment.Start,
         ) {
@@ -1130,7 +1132,7 @@ internal fun PublicSidebar(
             ) {
                 Text(
                     historyTitle,
-                    style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start),
+                    style = publicText(16f * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start),
                     modifier = Modifier.weight(1f),
                 )
                 Box(
@@ -1158,7 +1160,7 @@ internal fun PublicSidebar(
             }
             Row(
                 Modifier
-                    .background(PublicTone.white, chipShape)
+                    .background(qlutchSurface(PublicTone.white), chipShape)
                     .drawWithContent {
                         drawContent()
                         val stroke = d(1.5f).toPx()
@@ -1179,7 +1181,7 @@ internal fun PublicSidebar(
                 Text(
                     accountName,
                     modifier = Modifier.weight(1f, fill = false),
-                    style = publicText(14f * scale, PublicTone.ink, PublicBold, TextAlign.Start),
+                    style = publicText(14f * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1211,14 +1213,14 @@ private fun SidebarFlatRow(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(2f))) {
             Text(
                 entry.title,
-                style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start, 22f * scale),
+                style = publicText(16f * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start, 22f * scale),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (hasSub) {
                 Text(
                     entry.subtitle!!,
-                    style = publicText(12f * scale, PublicTone.muted, PublicRegular, TextAlign.Start, 16f * scale),
+                    style = publicText(12f * scale, qlutchMuted(PublicTone.muted), PublicRegular, TextAlign.Start, 16f * scale),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1269,15 +1271,15 @@ internal fun MomentCard(
             // 阴影必须先于白底：dropShadow 画在后续 background 之下，否则会把整张卡压成灰色。
             .bridgeCardShadow(shape, scale)
             .clip(shape)
-            .background(PublicTone.white)
+            .background(qlutchSurface(PublicTone.white))
             .padding(start = d(14f), end = d(14f), top = d(14f), bottom = d(12f)),
         verticalArrangement = Arrangement.spacedBy(d(10f)),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(10f))) {
             Box(Modifier.size(d(40f)).clip(CircleShape)) { avatar() }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(1f))) {
-                Text(name, style = publicText(15f * scale, PublicTone.ink, PublicBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(time, style = publicText(12f * scale, PublicTone.muted, PublicRegular), maxLines = 1)
+                Text(name, style = publicText(15f * scale, qlutchInk(PublicTone.ink), PublicBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(time, style = publicText(12f * scale, qlutchMuted(PublicTone.muted), PublicRegular), maxLines = 1)
             }
         }
         Row(
@@ -1292,7 +1294,7 @@ internal fun MomentCard(
         ) {
             Text(
                 body,
-                style = publicText(18f * scale, PublicTone.ink, PublicBold, TextAlign.Start, 24f * scale),
+                style = publicText(18f * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start, 24f * scale),
                 modifier = Modifier.weight(1f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -1307,7 +1309,7 @@ internal fun MomentCard(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
             MomentChip(
                 onClick = onLike,
-                container = if (liked) MomentLikeBg else PublicTone.white,
+                container = if (liked) MomentLikeBg else qlutchSurface(PublicTone.white),
                 line = if (liked) MomentLikeLine else PublicTone.line,
                 scale = scale,
             ) {
@@ -1315,7 +1317,7 @@ internal fun MomentCard(
                     if (liked) {
                         PublicRasterImage(PublicRaster.HeartRed, Modifier.fillMaxSize())
                     } else {
-                        PublicIconMark(PublicIcon.Heart, Modifier.fillMaxSize(), tint = PublicTone.ink)
+                        PublicIconMark(PublicIcon.Heart, Modifier.fillMaxSize(), tint = qlutchInk(PublicTone.ink))
                     }
                 }
                 if (likeCount.isNotEmpty()) {
@@ -1323,19 +1325,19 @@ internal fun MomentCard(
                 }
             }
             reactions.forEach { reaction ->
-                MomentChip(container = PublicTone.white, line = PublicTone.line, scale = scale, onClick = {}) {
+                MomentChip(container = qlutchSurface(PublicTone.white), line = qlutchBorder(PublicTone.line), scale = scale, onClick = {}) {
                     Box(Modifier.size(d(24f)), contentAlignment = Alignment.Center) {
                         PublicRasterImage(reaction.asset, Modifier.fillMaxSize())
                     }
                     if (reaction.count.isNotEmpty()) {
-                        Text(reaction.count, style = publicText(12f * scale, PublicTone.ink, PublicBold), maxLines = 1)
+                        Text(reaction.count, style = publicText(12f * scale, qlutchInk(PublicTone.ink), PublicBold), maxLines = 1)
                     }
                 }
             }
-            MomentChip(container = PublicTone.white, line = PublicTone.line, scale = scale, onClick = onAddReaction) {
+            MomentChip(container = qlutchSurface(PublicTone.white), line = qlutchBorder(PublicTone.line), scale = scale, onClick = onAddReaction) {
                 // 动态卡 figma 的添加表情图标是 24 画布（弧 17.5 + 右上加号越出 18 框），chip 内容高正好 24。
                 Box(Modifier.size(d(24f))) {
-                    PublicIconMark(PublicIcon.AddReaction, Modifier.fillMaxSize(), tint = PublicTone.ink)
+                    PublicIconMark(PublicIcon.AddReaction, Modifier.fillMaxSize(), tint = qlutchInk(PublicTone.ink))
                 }
             }
         }
@@ -1460,7 +1462,7 @@ internal fun ChallengeFriendCard(
             .height(d(161f))
             .bridgeCardShadow(shape, scale)
             .clip(shape)
-            .background(PublicTone.white),
+            .background(qlutchSurface(PublicTone.white)),
     ) {
         Column(
             Modifier.fillMaxSize().padding(start = d(16f), end = d(16f), top = d(24f), bottom = d(16f)),
@@ -1480,9 +1482,9 @@ internal fun ChallengeFriendCard(
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(2f))) {
-                    Text(name, style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(school, style = publicText(15f * scale, PublicTone.muted, PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(packName, style = publicText(15f * scale, PublicTone.muted, PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(name, style = publicText(16f * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(school, style = publicText(15f * scale, qlutchMuted(PublicTone.muted), PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(packName, style = publicText(15f * scale, qlutchMuted(PublicTone.muted), PublicRegular, TextAlign.Start), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -1501,7 +1503,7 @@ internal fun ChallengeFriendCard(
                     Modifier
                         .size(d(40.24f))
                         .clip(CircleShape)
-                        .background(PublicTone.white)
+                        .background(qlutchSurface(PublicTone.white))
                         .border(d(1.5f), PublicTone.line, CircleShape)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },

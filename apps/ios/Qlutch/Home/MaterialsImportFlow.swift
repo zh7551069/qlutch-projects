@@ -99,7 +99,7 @@ struct ImportResultHost: View {
                     .padding(.horizontal, bridgePx(16, scale))
                     .padding(.vertical, bridgePx(16, scale))
                     .frame(width: bridgePx(354, scale), alignment: .leading)
-                    .background(Color.white)
+                    .background(QlutchDarkTheme.surface(Color.white))
                     .clipShape(RoundedRectangle(cornerRadius: bridgePx(24, scale)))
                     .shadow(color: Color.black.opacity(0.08), radius: bridgePx(8, scale), y: bridgePx(2, scale))
                     .padding(.top, bridgePx(56, scale))
@@ -466,7 +466,7 @@ struct MaterialsImportFlow: View {
                             ImportDraft.sources = sources
                             if sources.isEmpty { stage = "step1" }
                         } label: {
-                            BridgeArt(name: "close").frame(width: bridgePx(12, scale), height: bridgePx(12, scale)).frame(width: bridgePx(28, scale), height: bridgePx(28, scale)).background(Color.white).clipShape(Circle())
+                            BridgeArt(name: "close").frame(width: bridgePx(12, scale), height: bridgePx(12, scale)).frame(width: bridgePx(28, scale), height: bridgePx(28, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
                         }
                         .buttonStyle(.plain)
                         .padding(bridgePx(6, scale))

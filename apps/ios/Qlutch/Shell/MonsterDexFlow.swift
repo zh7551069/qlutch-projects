@@ -194,14 +194,14 @@ struct MonsterDexPage: View {
                                     }
                                     Spacer()
                                     Text("›").font(.system(size: 22, weight: .bold))
-                                }.padding(14).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 18))
+                                }.padding(14).background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 18))
                             }.buttonStyle(.plain)
                         } else {
                             VStack(spacing: 12) {
                                 Text("学习来获得怪物蛋").font(.system(size: 15, weight: .medium))
                                 EggImage(name: "egg-intact").frame(width: 88, height: 88)
                                 Button("学习", action: onStudy).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 28).padding(.vertical, 10).background(Color(red: 0.11, green: 0.12, blue: 0.2)).clipShape(RoundedRectangle(cornerRadius: 12))
-                            }.frame(maxWidth: .infinity).padding(16).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 18))
+                            }.frame(maxWidth: .infinity).padding(16).background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 18))
                         }
                         Text("活跃怪物 (" + String(min(equipped.count, equipSlots)) + ")").font(.system(size: 15, weight: .semibold))
                         HStack(spacing: 10) {
@@ -216,7 +216,7 @@ struct MonsterDexPage: View {
                                         } else {
                                             Text("空槽").foregroundStyle(.secondary)
                                         }
-                                    }.frame(width: 160, height: 150).background(Color.white).overlay(RoundedRectangle(cornerRadius: 16).stroke(m != nil ? Color(red: 0, green: 0.75, blue: 0.65) : .clear, lineWidth: 2)).clipShape(RoundedRectangle(cornerRadius: 16))
+                                    }.frame(width: 160, height: 150).background(QlutchDarkTheme.surface(Color.white)).overlay(RoundedRectangle(cornerRadius: 16).stroke(m != nil ? Color(red: 0, green: 0.75, blue: 0.65) : .clear, lineWidth: 2)).clipShape(RoundedRectangle(cornerRadius: 16))
                                 }.buttonStyle(.plain)
                             }
                         }
@@ -417,8 +417,8 @@ struct MonsterDetailPage: View {
             HStack {
                 Text("🔥"); Text(monster.bonusText).font(.system(size: 14, weight: .semibold)); Spacer()
                 if equippedIds.contains(monster.id) { Text("已装备").foregroundStyle(Color(red: 0, green: 0.75, blue: 0.65)) }
-            }.padding().background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16)).padding(.horizontal)
-            Text("喂养以升到 " + String(monster.level + 1) + " 级").frame(maxWidth: .infinity, alignment: .leading).padding().background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16)).padding(.horizontal).foregroundStyle(.secondary)
+            }.padding().background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 16)).padding(.horizontal)
+            Text("喂养以升到 " + String(monster.level + 1) + " 级").frame(maxWidth: .infinity, alignment: .leading).padding().background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 16)).padding(.horizontal).foregroundStyle(.secondary)
             Spacer()
         }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97)))
     }
@@ -437,7 +437,7 @@ struct MonsterGridView: View {
                         VStack {
                             PetImage(assetKey: m.assetKey, owned: m.owned).frame(width: 56, height: 56)
                             Text(m.owned ? m.nameZh : ("#" + String(format: "%02d", m.id))).font(.system(size: 10)).lineLimit(1)
-                        }.padding(6).background(Color.white).overlay(RoundedRectangle(cornerRadius: 12).stroke(m.id == highlightId ? Color(red: 0, green: 0.75, blue: 0.65) : .clear, lineWidth: 2)).clipShape(RoundedRectangle(cornerRadius: 12))
+                        }.padding(6).background(QlutchDarkTheme.surface(Color.white)).overlay(RoundedRectangle(cornerRadius: 12).stroke(m.id == highlightId ? Color(red: 0, green: 0.75, blue: 0.65) : .clear, lineWidth: 2)).clipShape(RoundedRectangle(cornerRadius: 12))
                     }.buttonStyle(.plain)
                 }
             }.padding(12)

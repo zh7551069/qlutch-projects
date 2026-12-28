@@ -43,7 +43,7 @@ struct StreakReminderPage: View {
                     }
                         .frame(maxWidth: .infinity)
                         .frame(height: 52 * scale)
-                        .background(Color.white)
+                        .background(QlutchDarkTheme.surface(Color.white))
                         .overlay(
                             RoundedRectangle(cornerRadius: 26 * scale)
                                 .stroke(Color(red: 228/255, green: 232/255, blue: 245/255), lineWidth: 1.5)

@@ -272,7 +272,7 @@ internal fun QrCard(payload: String, scale: Float = 1f) {
             .height(d(236f))
             .shadow(d(8f), RoundedCornerShape(d(20f)))
             .clip(RoundedCornerShape(d(20f)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(d(1f), ShellTone.line, RoundedCornerShape(d(20f))),
         contentAlignment = Alignment.Center,
     ) {
@@ -382,7 +382,7 @@ internal fun PackShareCard(title: String, sheets: String, scale: Float = 1f) {
             .fillMaxWidth()
             .height(d(76f))
             .clip(RoundedCornerShape(d(16f)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(d(1f), ShellTone.line, RoundedCornerShape(d(16f))),
     ) {
         Box(Modifier.width(d(10f)).fillMaxHeight().background(Color(0xFFA3E636)))
@@ -427,7 +427,7 @@ internal fun PackSharePanel(
             .fillMaxWidth()
             .bridgeCardShadow(panelShape, scale)
             .clip(panelShape)
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(d(1f), ShellTone.line, panelShape)
             .padding(d(12f)),
         verticalArrangement = Arrangement.spacedBy(d(10f)),
@@ -496,7 +496,7 @@ internal fun SharePersonRow(
             Modifier
                 .height(d(34f))
                 .clip(pill)
-                .background(Color.White)
+                .background(cn.com.qlutch.app.ui.qlutchSurface())
                 .border(d(1.5f), ShellTone.line, pill)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -549,7 +549,7 @@ internal fun ShareToSheet(urlString: String, scale: Float = 1f, onDismiss: () ->
                 Modifier
                     .height(d(34f))
                     .clip(RoundedCornerShape(d(17f)))
-                    .background(Color.White)
+                    .background(cn.com.qlutch.app.ui.qlutchSurface())
                     .border(d(1.5f), ShellTone.line, RoundedCornerShape(d(17f)))
                     .then(rememberQuietClick {
                         clipboard.setText(AnnotatedString(urlString))
@@ -946,7 +946,7 @@ private fun ExpandPill(title: String, scale: Float, onClick: () -> Unit) {
             Modifier
                 .height(d(40f))
                 .clip(RoundedCornerShape(d(22f)))
-                .background(Color.White)
+                .background(cn.com.qlutch.app.ui.qlutchSurface())
                 .border(d(1f), ShellTone.line, RoundedCornerShape(d(22f)))
                 .then(rememberQuietClick(onClick))
                 .padding(horizontal = d(16f)),

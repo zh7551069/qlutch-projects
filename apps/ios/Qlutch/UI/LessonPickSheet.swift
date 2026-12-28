@@ -56,7 +56,7 @@ struct LessonPickSheet: View {
                 title: AnyView(
                     Text("选择课程")
                         .font(qlutchFont("NotoSansSC-SemiBold", 18))
-                        .foregroundStyle(PublicTone.ink)
+                        .foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
                         .frame(maxWidth: .infinity, alignment: .center)
                 ),
                 minHeight: minH,
@@ -121,7 +121,7 @@ struct LessonPickSheet: View {
                 prompt: Text("我想学…").foregroundStyle(lessonHint)
             )
             .font(qlutchFont("NotoSansSC-Regular", 17 * scale))
-            .foregroundStyle(PublicTone.ink)
+            .foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
             .autocorrectionDisabled()
             .frame(minHeight: 24 * scale, alignment: .leading)
             // 输入框有内容时右下角自动出现发送消息按钮（深色圆钮 + 向上箭头）。
@@ -174,7 +174,7 @@ struct LessonPickSheet: View {
         .padding(.top, 18 * scale)
         .padding(.bottom, 12 * scale)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(PublicTone.white, in: shape)
+        .background(QlutchDarkTheme.surface(PublicTone.white), in: shape)
         .overlay(shape.strokeBorder(lessonCardLine, lineWidth: 1 * scale))
         .shadow(color: lessonInk.opacity(0.06), radius: 9 * scale, x: 0, y: 6 * scale)
     }
@@ -249,7 +249,7 @@ struct LessonSourceMenu: View {
             }
         }
         .frame(width: 200 * scale)
-        .background(PublicTone.white, in: shape)
+        .background(QlutchDarkTheme.surface(PublicTone.white), in: shape)
         .overlay(shape.strokeBorder(lessonMenuLine, lineWidth: 1 * scale))
         .shadow(color: lessonInk.opacity(0.16), radius: 9 * scale, x: 0, y: 6 * scale)
     }

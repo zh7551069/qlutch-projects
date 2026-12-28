@@ -363,7 +363,7 @@ internal fun OtpCells(code: String) {
                 modifier = Modifier
                     .size(width = 48.dp, height = 56.dp)
                     .clip(shape)
-                    .background(QlutchTone.white)
+                    .background(cn.com.qlutch.app.ui.qlutchSurface())
                     .border(if (focused) 2.dp else 1.dp, if (focused) QlutchTone.focus else QlutchTone.line, shape),
                 contentAlignment = Alignment.Center,
             ) {
@@ -392,7 +392,7 @@ internal fun LineField(
             .fillMaxWidth()
             .height(50.dp)
             .clip(shape)
-            .background(QlutchTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(1.dp, QlutchTone.line, shape)
             .padding(horizontal = 20.dp),
         decorationBox = { inner ->
@@ -419,7 +419,7 @@ internal fun NotesField(value: String, onValueChange: (String) -> Unit) {
             .fillMaxWidth()
             .height(220.dp)
             .clip(shape)
-            .background(QlutchTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(1.dp, QlutchTone.line, shape)
             .padding(16.dp),
     )
@@ -442,7 +442,7 @@ internal fun ClosedChannel(label: String, mark: @Composable () -> Unit, onClosed
             .fillMaxWidth()
             .requiredHeight(50.dp)
             .clip(RoundedCornerShape(25.dp))
-            .background(QlutchTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(1.dp, QlutchTone.line, RoundedCornerShape(25.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -518,7 +518,7 @@ internal fun PhoneField(
             .fillMaxWidth()
             .height(50.dp)
             .clip(shape)
-            .background(QlutchTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(1.dp, QlutchTone.line, shape)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -571,7 +571,7 @@ internal fun LanguageChip(label: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(QlutchTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(1.dp, QlutchTone.line, RoundedCornerShape(20.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -731,7 +731,7 @@ internal fun ImportChip(
                 ),
             )
             .clip(shape)
-            .background(QlutchTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

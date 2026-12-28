@@ -141,7 +141,7 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
         BoxWithConstraints {
         val scale = publicContentScale(maxWidth.value)
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(24f, scale))).background(Color.White).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(24f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
             verticalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale)),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -361,7 +361,7 @@ internal fun MaterialsImportFlow(
                         Spacer(Modifier.width(bridgeDp(6f, scale)))
                         Text("保存题卡到", color = Color(0xFF101628), fontSize = bridgeSp(17f, scale), fontWeight = FontWeight.Bold)
                     }
-                    Box(Modifier.size(bridgeDp(42f, scale)).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(bridgeDp(42f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()), contentAlignment = Alignment.Center) {
                         BridgeImage("gear", Modifier.size(bridgeDp(20f, scale)))
                     }
                 }
@@ -508,7 +508,7 @@ internal fun MaterialsImportFlow(
                                 Text(source.name, color = Color(0xFF141A29), fontSize = bridgeSp(11f, scale), maxLines = 2)
                             }
                             Box(
-                                Modifier.align(Alignment.TopEnd).padding(bridgeDp(6f, scale)).size(bridgeDp(28f, scale)).clip(CircleShape).background(Color.White).clickable {
+                                Modifier.align(Alignment.TopEnd).padding(bridgeDp(6f, scale)).size(bridgeDp(28f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
                                     sources = sources.filterIndexed { i, _ -> i != index }
                                     ImportDraft.sources = sources
                                     if (sources.isEmpty()) stage = "step1"

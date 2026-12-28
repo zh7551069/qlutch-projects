@@ -128,7 +128,7 @@ let CircleIconBadge = Color(red: 255 / 255, green: 59 / 255, blue: 48 / 255)
 
 struct PublicIconMark: View {
     let icon: PublicIcon
-    var tint: Color = PublicTone.ink
+    var tint: Color = QlutchDarkTheme.ink(PublicTone.ink)
     var body: some View {
         Canvas { context, size in
             let s = min(size.width, size.height)
@@ -200,10 +200,10 @@ struct CircleIconButton<Icon: View>: View {
         Button(action: action) {
             ZStack {
                 if style == .Default && showEdge {
-                    Circle().fill(PublicTone.white)
+                    Circle().fill(QlutchDarkTheme.surface(PublicTone.white))
                         .overlay(Circle().strokeBorder(CircleIconEdge, lineWidth: 1.5 * scale))
                 } else if style == .Default {
-                    Circle().fill(PublicTone.white)
+                    Circle().fill(QlutchDarkTheme.surface(PublicTone.white))
                 } else {
                     Circle().fill(PublicTone.ghost)
                 }
@@ -246,8 +246,8 @@ func searchCapsuleMetrics(_ height: SearchCapsuleHeight) -> SearchCapsuleMetrics
             height: 44, radius: 22, paddingX: 20, icon: 17, gap: 11, font: 14,
             placeholder: Color(red: 146 / 255, green: 152 / 255, blue: 188 / 255),
             placeholderUI: UIColor(red: 146 / 255, green: 152 / 255, blue: 188 / 255, alpha: 1),
-            text: PublicTone.ink,
-            iconTint: PublicTone.ink,
+            text: QlutchDarkTheme.ink(PublicTone.ink),
+            iconTint: QlutchDarkTheme.ink(PublicTone.ink),
             inset: Color(red: 230 / 255, green: 231 / 255, blue: 233 / 255)
         )
     case .Size52:
@@ -255,7 +255,7 @@ func searchCapsuleMetrics(_ height: SearchCapsuleHeight) -> SearchCapsuleMetrics
             height: 52, radius: 26, paddingX: 23, icon: 22, gap: 10, font: 14,
             placeholder: Color(red: 110 / 255, green: 123 / 255, blue: 142 / 255),
             placeholderUI: UIColor(red: 110 / 255, green: 123 / 255, blue: 142 / 255, alpha: 1),
-            text: PublicTone.ink,
+            text: QlutchDarkTheme.ink(PublicTone.ink),
             iconTint: Color(red: 110 / 255, green: 123 / 255, blue: 142 / 255),
             inset: Color(red: 236 / 255, green: 236 / 255, blue: 236 / 255)
         )
@@ -293,14 +293,14 @@ struct SearchClearMark: View {
             let side = min(size.width, size.height)
             let width = side * 1.4 / 18
             let rect = CGRect(x: width / 2, y: width / 2, width: side - width, height: side - width)
-            context.stroke(Path(ellipseIn: rect), with: .color(PublicTone.ink), style: StrokeStyle(lineWidth: width, lineCap: .round))
+            context.stroke(Path(ellipseIn: rect), with: .color(QlutchDarkTheme.ink(PublicTone.ink)), style: StrokeStyle(lineWidth: width, lineCap: .round))
             let inset = side * 5.2 / 18
             var path = Path()
             path.move(to: CGPoint(x: inset, y: inset))
             path.addLine(to: CGPoint(x: side - inset, y: side - inset))
             path.move(to: CGPoint(x: side - inset, y: inset))
             path.addLine(to: CGPoint(x: inset, y: side - inset))
-            context.stroke(path, with: .color(PublicTone.ink), style: StrokeStyle(lineWidth: width, lineCap: .round))
+            context.stroke(path, with: .color(QlutchDarkTheme.ink(PublicTone.ink)), style: StrokeStyle(lineWidth: width, lineCap: .round))
         }
     }
 }
@@ -316,7 +316,7 @@ struct SearchDismissMark: View {
             path.addLine(to: CGPoint(x: side - inset, y: side - inset))
             path.move(to: CGPoint(x: side - inset, y: inset))
             path.addLine(to: CGPoint(x: inset, y: side - inset))
-            context.stroke(path, with: .color(PublicTone.ink), style: StrokeStyle(lineWidth: width, lineCap: .round))
+            context.stroke(path, with: .color(QlutchDarkTheme.ink(PublicTone.ink)), style: StrokeStyle(lineWidth: width, lineCap: .round))
         }
     }
 }
@@ -393,7 +393,7 @@ struct SearchCapsule: View {
             stack
                 .frame(width: fillWidth ? nil : widthPx * scale, height: 44 * scale)
                 .frame(maxWidth: fillWidth ? .infinity : nil)
-                .background(PublicTone.white, in: RoundedRectangle(cornerRadius: metrics.radius * scale))
+                .background(QlutchDarkTheme.surface(PublicTone.white), in: RoundedRectangle(cornerRadius: metrics.radius * scale))
                 .overlay {
                     if showEdge {
                         RoundedRectangle(cornerRadius: metrics.radius * scale).strokeBorder(metrics.inset, lineWidth: 1 * scale)
@@ -404,7 +404,7 @@ struct SearchCapsule: View {
             stack
                 .frame(width: fillWidth ? nil : widthPx * scale, height: 52 * scale)
                 .frame(maxWidth: fillWidth ? .infinity : nil)
-                .background(PublicTone.white, in: RoundedRectangle(cornerRadius: metrics.radius * scale))
+                .background(QlutchDarkTheme.surface(PublicTone.white), in: RoundedRectangle(cornerRadius: metrics.radius * scale))
                 .overlay {
                     if showEdge {
                         RoundedRectangle(cornerRadius: metrics.radius * scale).strokeBorder(metrics.inset, lineWidth: 1 * scale)
@@ -530,14 +530,14 @@ struct SectionHeader: View {
         HStack {
             Text(title)
                 .font(qlutchFont("NotoSansSC-SemiBold", 17 * scale))
-                .foregroundStyle(PublicTone.ink)
+                .foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
                 .lineLimit(1)
             Spacer(minLength: 8)
             switch trailing {
             case .ViewAll:
                 Button(viewAllLabel, action: onAction)
                     .font(qlutchFont("NotoSansSC-Regular", 13 * scale))
-                    .foregroundStyle(PublicTone.muted)
+                    .foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted))
                     .buttonStyle(.plain)
             case .Plus:
                 Button(action: onAction) {
@@ -717,13 +717,13 @@ struct ResourceChip<Icon: View>: View {
                 icon().frame(width: 24 * scale, height: 24 * scale)
                 Text(value)
                     .font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
-                    .foregroundStyle(PublicTone.ink)
+                    .foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
                     .lineLimit(1)
             }
             .padding(.leading, 6 * scale)
             .padding(.trailing, 10 * scale)
             .frame(minWidth: 55 * scale, minHeight: 40 * scale)
-            .background(PublicTone.white, in: Capsule())
+            .background(QlutchDarkTheme.surface(PublicTone.white), in: Capsule())
             .overlay(Capsule().stroke(PublicTone.line, lineWidth: 1.5 * scale))
             .shadow(color: PublicTone.navy.opacity(0.04), radius: 0, x: 0, y: 1 * scale)
         }
@@ -809,7 +809,7 @@ struct PublicAvatar<Face: View>: View {
                 Button(action: onEdit) {
                     PublicIconMark(icon: .Edit).frame(width: 12 * scale, height: 12 * scale)
                         .frame(width: 22 * scale, height: 22 * scale)
-                        .background(PublicTone.white, in: Circle())
+                        .background(QlutchDarkTheme.surface(PublicTone.white), in: Circle())
                         .overlay(Circle().stroke(PublicTone.line, lineWidth: 1.5 * scale))
                 }
                 .buttonStyle(.plain)

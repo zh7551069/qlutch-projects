@@ -235,7 +235,7 @@ internal fun PublicRewardCardOverlay(
                         .align(Alignment.TopCenter)
                         .padding(top = d(badgeTop))
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color.White)
+                        .background(qlutchSurface())
                         .padding(horizontal = d(10f), vertical = d(4f)),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(d(6f)),
@@ -378,7 +378,7 @@ private fun PublicRewardCardBody(
                 }
             )
             .clip(shape)
-            .background(Color.White)
+            .background(qlutchSurface())
             .padding(d(14f)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -394,7 +394,7 @@ private fun PublicRewardCardBody(
             }
         }
         if (dayLabel.isNotEmpty()) {
-            Text(dayLabel, color = ink, fontFamily = semi, fontSize = spx(28f))
+            Text(dayLabel, color = qlutchInk(ink), fontFamily = semi, fontSize = spx(28f))
             Spacer(Modifier.height(d(13f)))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(d(8f))) {

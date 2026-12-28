@@ -265,7 +265,7 @@ struct PackHomePage: View {
         }
         .padding(.leading, 0).padding(.trailing, 8)
         .frame(height: 94)
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .padding(.horizontal, 16)
         .padding(.vertical, 5)
@@ -311,7 +311,7 @@ struct PackHomePage: View {
                     }
                 }
                 .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.white).clipShape(RoundedRectangle(cornerRadius: 20))
+                .background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 20))
                 .padding(.horizontal, 16)
             }
         }

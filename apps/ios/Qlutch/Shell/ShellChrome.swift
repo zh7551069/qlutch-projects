@@ -262,7 +262,7 @@ struct ShellActionMenu: View {
         }
         .frame(width: 210)
         .padding(.vertical, 6)
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .shadow(color: Color.black.opacity(0.12), radius: 12, y: 6)
     }
@@ -309,7 +309,7 @@ struct PlusMenu: View {
         }
         .frame(width: 280)
         .padding(.vertical, 6)
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .shadow(color: Color.black.opacity(0.16), radius: 16, y: 8)
     }
@@ -326,7 +326,7 @@ struct FilterChip: View {
             }
             .padding(.horizontal, 14)
             .frame(height: 36)
-            .background(Color.white)
+            .background(QlutchDarkTheme.surface(Color.white))
             .clipShape(Capsule())
             .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
         }

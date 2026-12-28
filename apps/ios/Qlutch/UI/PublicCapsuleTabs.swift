@@ -25,7 +25,7 @@ struct PublicCapsuleTabs: View {
                     .foregroundStyle(on ? Color.white : ink)
                     .padding(.horizontal, 14 * scale)
                     .padding(.vertical, 8 * scale)
-                    .background(on ? selectedBg : Color.white, in: Capsule())
+                    .background(on ? selectedBg : QlutchDarkTheme.surface(Color.white), in: Capsule())
                     .overlay(Capsule().stroke(on ? selectedBg : outline, lineWidth: 1 * scale))
                     .onTapGesture { onSelect(tab.id) }
             }

@@ -148,7 +148,7 @@ internal fun LessonPickSheet(
                         ),
                     )
                     .clip(sheetShape)
-                    .background(PublicTone.white)
+                    .background(qlutchSurface())
                     .border(d(1f), LessonCardLine, sheetShape)
                     // 右/下内边距同为 12：发送消息按钮（44 盒内右下对齐的 Ø36 圆钮）与消息框右边缘、下边缘间距相等。
                     .padding(start = d(20f), end = d(12f), top = d(18f), bottom = d(12f)),
@@ -300,7 +300,7 @@ internal fun LessonSourceMenu(
                 ),
             )
             .clip(shape)
-            .background(PublicTone.white)
+            .background(qlutchSurface())
             .border(d(1f), LessonMenuLine, shape),
     ) {
         LessonSource.entries.forEachIndexed { index, source ->
