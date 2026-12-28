@@ -182,7 +182,11 @@ internal fun MeHomePage(
         onDispose { worker.interrupt() }
     }
     val walletRevision = WalletCoinsCenter.revision
+    // 只响应本页仍在组合期间发生的同步。再次进入时不重放上一次商城余额。
+    var seenWalletRevision by remember { mutableIntStateOf(walletRevision) }
     LaunchedEffect(walletRevision, accessToken) {
+        if (walletRevision == seenWalletRevision) return@LaunchedEffect
+        seenWalletRevision = walletRevision
         val synced = WalletCoinsCenter.coins
         if (walletRevision > 0 && WalletCoinsCenter.token == accessToken && synced != null) {
             account = account.copy(coins = synced)
