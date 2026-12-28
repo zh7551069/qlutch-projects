@@ -22,4 +22,10 @@ internal object HomeV1Cache {
         this.presentation = presentation
         this.packs = packs
     }
+
+    fun updateCoins(accessToken: String, coins: Int) {
+        if (accessToken.isEmpty() || token != accessToken) return
+        val current = presentation ?: return
+        presentation = current.copy(origin = HomeRules.ORIGIN_SERVER, coins = coins.toString())
+    }
 }

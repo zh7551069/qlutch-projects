@@ -135,6 +135,7 @@ struct ShopFlow: View {
         if res.ok, let snap = res.snapshot {
             snapshot = snap
             DarkModeCenter.shared.apply(snap)
+            WalletCoinsCenter.shared.apply(accessToken: accessToken, value: snap.coins)
             return true
         }
         return false
@@ -330,6 +331,7 @@ struct ShopFlow: View {
         try? await Task.sleep(nanoseconds: flyActive ? 900_000_000 : 450_000_000)
         snapshot = snap
         DarkModeCenter.shared.apply(snap)
+        WalletCoinsCenter.shared.apply(accessToken: accessToken, value: snap.coins)
         flyActive = false
         claimedFlash = []
         claimBusy = false

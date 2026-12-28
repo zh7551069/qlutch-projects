@@ -259,6 +259,25 @@ func TestHomeListsOwnedPacksAndContinueProgress(t *testing.T) {
 	}
 }
 
+func TestHomeWalletCoinsMatchEconomy(t *testing.T) {
+	h := newIdentity(t)
+	userID, access := h.readyHomeUser(t, "13800010961", "钱包")
+	know := h.api.Knowledge()
+	if err := know.TestingSetEconomyCoins(context.Background(), userID, 321); err != nil {
+		t.Fatal(err)
+	}
+	got, err := h.client.GetHome(context.Background(), qlutchapi.CallMeta{Bearer: access})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.StatusCode != http.StatusOK {
+		t.Fatalf("home = %d", got.StatusCode)
+	}
+	if got.Body.Wallet.Coins != 321 {
+		t.Fatalf("wallet coins = %d", got.Body.Wallet.Coins)
+	}
+}
+
 func (h *identityHarness) readyHomeUser(t *testing.T, phone, nickname string) (string, string) {
 	t.Helper()
 	sent := h.send(t, "home-"+phone, "+86", phone, "register", nil)

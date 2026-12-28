@@ -181,6 +181,17 @@ internal fun MeHomePage(
         worker.start()
         onDispose { worker.interrupt() }
     }
+    val walletRevision = WalletCoinsCenter.revision
+    // 只响应本页仍在组合期间发生的同步。再次进入时不重放上一次商城余额。
+    var seenWalletRevision by remember { mutableIntStateOf(walletRevision) }
+    LaunchedEffect(walletRevision, accessToken) {
+        if (walletRevision == seenWalletRevision) return@LaunchedEffect
+        seenWalletRevision = walletRevision
+        val synced = WalletCoinsCenter.coins
+        if (walletRevision > 0 && WalletCoinsCenter.token == accessToken && synced != null) {
+            account = account.copy(coins = synced)
+        }
+    }
     val pending = { showCapsule(ShellCopy.pending) }
     // 动态记录点赞 / 表情选择 / 表情弹框索引：提升到页面根部，弹框全屏固定底部（不随内容滚动）。
     val momentLiked = remember { mutableStateListOf(false, false, false, false) }

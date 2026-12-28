@@ -194,6 +194,23 @@ final class DarkModeCenter: ObservableObject {
     }
 }
 
+@MainActor
+final class WalletCoinsCenter: ObservableObject {
+    static let shared = WalletCoinsCenter()
+    @Published private(set) var coins: Int?
+    @Published private(set) var token = ""
+    @Published private(set) var revision = 0
+
+    func apply(accessToken: String, value: Int) {
+        guard !accessToken.isEmpty else { return }
+        token = accessToken
+        coins = value
+        ShellCache.shared.updateCoins(accessToken, value)
+        HomeV1Cache.shared.updateCoins(accessToken, value)
+        revision += 1
+    }
+}
+
 enum ShopRules {
     static let holdMs: Double = 1200
 

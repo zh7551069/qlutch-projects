@@ -32,6 +32,14 @@ final class ShellCache: @unchecked Sendable {
         return next
     }
 
+    func updateCoins(_ accessToken: String, _ coins: Int) {
+        guard !accessToken.isEmpty else { return }
+        switchToken(accessToken)
+        guard var existing = account else { return }
+        existing.coins = coins
+        account = existing
+    }
+
     func packs(for accessToken: String) -> PackCache? {
         guard !accessToken.isEmpty, token == accessToken else { return nil }
         return packs

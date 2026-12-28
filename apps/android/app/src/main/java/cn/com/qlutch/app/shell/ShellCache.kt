@@ -27,6 +27,13 @@ internal object ShellCache {
      * - 带 authMessage 的失效结果不写缓存（保留已有内容，交给登录过期流程）；
      * - 空壳（userId / 昵称 / 头像 / 金币都没有，通常是传输失败）不覆盖已有内容。
      */
+    fun updateCoins(accessToken: String, coins: Long) {
+        if (accessToken.isEmpty()) return
+        switchToken(accessToken)
+        val existing = account ?: return
+        account = existing.copy(coins = coins)
+    }
+
     fun storeAccount(accessToken: String, next: ShellAccount): ShellAccount {
         switchToken(accessToken)
         val existing = account

@@ -1,5 +1,7 @@
 package cn.com.qlutch.app.shell
 
+import cn.com.qlutch.app.home.HomeV1Cache
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -155,6 +157,25 @@ internal object DarkModeCenter {
     fun apply(snapshot: ShopSnapshot) {
         purchased = snapshot.darkModePurchased
         active = snapshot.darkModePurchased && snapshot.darkModeEnabled
+        revision += 1
+    }
+}
+
+/** 商城成功后把钱包余额同步到仍停留的首页、「我的」和进程内缓存。 */
+internal object WalletCoinsCenter {
+    var coins by mutableStateOf<Long?>(null)
+        private set
+    var token by mutableStateOf("")
+        private set
+    var revision by mutableIntStateOf(0)
+        private set
+
+    fun apply(accessToken: String, value: Int) {
+        if (accessToken.isEmpty()) return
+        token = accessToken
+        coins = value.toLong()
+        ShellCache.updateCoins(accessToken, value.toLong())
+        HomeV1Cache.updateCoins(accessToken, value)
         revision += 1
     }
 }
