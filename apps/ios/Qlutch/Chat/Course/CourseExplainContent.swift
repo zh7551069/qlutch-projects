@@ -111,8 +111,8 @@ struct CourseExplainContent: View {
                         }
                         .frame(width: 24 * scale)
                         VStack(alignment: .leading, spacing: 4 * scale) {
-                            Text(item.title).font(.system(size: 14 * scale, weight: .bold)).underline().foregroundStyle(QlutchDarkTheme.ink(ink))
-                            Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(3 * scale)
+                            Text(item.title).font(.system(size: 14 * scale, weight: .bold)).underline().foregroundStyle(ink)
+                            Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
                         }
                         .padding(.top, 1)
                         .padding(.bottom, last ? 0 : 14 * scale)
@@ -221,13 +221,13 @@ struct CourseExplainContent: View {
             if !block.text.isEmpty {
                 Text(block.text)
                     .font(.system(size: 17 * scale))
-                    .foregroundStyle(QlutchDarkTheme.ink(ink))
+                    .foregroundStyle(ink)
                     .lineSpacing(13 * scale)
                     .padding(.leading, 40 * scale)
             }
             ForEach(Array(block.items.enumerated()), id: \.offset) { _, item in
                 VStack(alignment: .leading, spacing: 2 * scale) {
-                    Text(item.title).font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink))
+                    Text(item.title).font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink)
                     if !item.body.isEmpty {
                         Text(item.body).font(.system(size: 15 * scale)).foregroundStyle(muted)
                     }
@@ -255,7 +255,7 @@ struct CourseExplainContent: View {
                 }
             }
             if !block.text.isEmpty {
-                Text(block.text).font(.system(size: 17 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(12 * scale)
+                Text(block.text).font(.system(size: 17 * scale)).foregroundStyle(ink).lineSpacing(12 * scale)
             }
             ForEach(Array(block.items.enumerated()), id: \.offset) { idx, item in
                 let last = idx == block.items.count - 1
@@ -275,10 +275,10 @@ struct CourseExplainContent: View {
                         Text(item.title.isEmpty ? item.body : item.title)
                             .font(.system(size: 17 * scale, weight: .bold))
                             .underline()
-                            .foregroundStyle(QlutchDarkTheme.ink(ink))
+                            .foregroundStyle(ink)
                             .lineSpacing(12 * scale)
                         if !item.title.isEmpty && !item.body.isEmpty {
-                            Text(item.body).font(.system(size: 17 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(12 * scale)
+                            Text(item.body).font(.system(size: 17 * scale)).foregroundStyle(ink).lineSpacing(12 * scale)
                         }
                     }
                     .padding(.bottom, last ? 0 : 14 * scale)
@@ -349,7 +349,7 @@ struct CourseExplainContent: View {
             if !body.isEmpty {
                 Text(body)
                     .font(.system(size: 17 * scale))
-                    .foregroundStyle(QlutchDarkTheme.ink(ink))
+                    .foregroundStyle(ink)
                     .lineSpacing(13 * scale)
                     .padding(.leading, 40 * scale)
             }
@@ -418,7 +418,7 @@ struct CourseExplainContent: View {
             }
             if !block.text.isEmpty {
                 (Text("差别：").font(.system(size: 17 * scale, weight: .bold)) + Text(diff).font(.system(size: 17 * scale)))
-                    .foregroundStyle(QlutchDarkTheme.ink(ink))
+                    .foregroundStyle(ink)
                     .lineSpacing(13 * scale)
                     .padding(.horizontal, 2 * scale)
             }

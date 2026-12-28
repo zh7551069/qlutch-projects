@@ -517,6 +517,7 @@ struct OptionSheet<Rows: View>: View {
             VStack(spacing: 8) {
                 TextField(searchHint, text: $query)
                     .font(qlutchFont("NotoSansSC-Regular", 15))
+                    .foregroundStyle(QlutchDarkTheme.ink(QlutchTone.ink))
                     .padding(.horizontal, 16)
                     .frame(height: 44)
                     .background(QlutchTone.page)

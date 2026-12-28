@@ -37,7 +37,7 @@ private fun morphPentagonRadius(angle: Float): Float {
 internal fun PublicMorphLoading(
     scale: Float,
     modifier: Modifier = Modifier,
-    color: Color = MorphInk,
+    color: Color = qlutchInk(MorphInk),
 ) {
     var elapsedMs by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {

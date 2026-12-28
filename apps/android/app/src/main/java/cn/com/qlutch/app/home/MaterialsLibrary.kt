@@ -344,8 +344,8 @@ internal fun MaterialsLibraryPane(
                                         recordState = "paused"
                                     }, contentAlignment = Alignment.Center) {
                                         Row(horizontalArrangement = Arrangement.spacedBy(bridgeDp(4f, scale))) {
-                                            Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(14f, scale)).background(Color(0xFF0F172A)))
-                                            Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(14f, scale)).background(Color(0xFF0F172A)))
+                                            Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(14f, scale)).background(cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A))))
+                                            Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(14f, scale)).background(cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A))))
                                         }
                                     }
                                 }
@@ -359,7 +359,7 @@ internal fun MaterialsLibraryPane(
                                 Text(String.format("%02d:%02d", recordSeconds / 60, recordSeconds % 60), color = Color.White, fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
                             }
                             Box(
-                                Modifier.fillMaxWidth().height(bridgeDp(46f, scale)).clip(RoundedCornerShape(bridgeDp(23f, scale))).background(if (recordState == "paused") Color.White else Color(0xFFE5E7EB)).clickable(enabled = recordState == "paused") {
+                                Modifier.fillMaxWidth().height(bridgeDp(46f, scale)).clip(RoundedCornerShape(bridgeDp(23f, scale))).background(if (recordState == "paused") { if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White } else Color(0xFFE5E7EB)).then(if (recordState == "paused" && cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.border, RoundedCornerShape(bridgeDp(23f, scale))) else Modifier).clickable(enabled = recordState == "paused") {
                                     val noteId = note?.material_id ?: return@clickable
                                     NoteRecorder.stop()
                                     val file = NoteRecorder.file ?: return@clickable
@@ -380,7 +380,7 @@ internal fun MaterialsLibraryPane(
                                 },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("生成笔记", color = if (recordState == "paused") Color(0xFF0F172A) else Color(0xFFB0B4BA), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
+                                Text("生成笔记", color = if (recordState == "paused") cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A)) else Color(0xFFB0B4BA), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -805,7 +805,7 @@ internal fun MaterialsLibraryPane(
                 ) {
                     BridgeImage("search", Modifier.size(bridgeDp(26f, scale)))
                     Spacer(Modifier.width(bridgeDp(10f, scale)))
-                    BasicTextField(deckQuery, { deckQuery = it }, modifier = Modifier.weight(1f), decorationBox = { inner ->
+                    BasicTextField(deckQuery, { deckQuery = it }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726))), decorationBox = { inner ->
                         if (deckQuery.isBlank()) Text("搜索我的卡组", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF6B798D)), fontSize = bridgeSp(16f, scale))
                         inner()
                     })
@@ -879,6 +879,7 @@ internal fun MaterialsLibraryPane(
                         BasicTextField(
                             value,
                             { next -> extraNames = extraNames.toMutableList().also { it[index] = next } },
+                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726))),
                             modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E3E8)), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)),
                             decorationBox = { inner ->
                                 if (value.isBlank()) Text("例如：酶", color = Color(0xFF9EA6B2), fontSize = bridgeSp(16f, scale))
@@ -944,7 +945,7 @@ internal fun MaterialsLibraryPane(
     deckEdit?.let { deck ->
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)), verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale))) {
             BridgeSheetHeader("编辑", scale, { deckEdit = null })
-            BasicTextField(deckEditName, { deckEditName = it }, modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E3E8)), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)))
+            BasicTextField(deckEditName, { deckEditName = it }, textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726))), modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E3E8)), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)))
             Box(Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(Color(0xFF0B1220)).clickable {
                 scope.launch {
                     val body = JSONObject().put("title", deckEditName.trim()).toString()

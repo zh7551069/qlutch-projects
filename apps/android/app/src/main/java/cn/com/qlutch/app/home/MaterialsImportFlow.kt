@@ -390,7 +390,7 @@ internal fun MaterialsImportFlow(
                 }
                 BridgeSettingRow("给 AI 添加说明", instructionOn, scale) { instructionOn = !instructionOn }
                 if (instructionOn) {
-                    BasicTextField(instruction, { instruction = it }, modifier = Modifier.fillMaxWidth().height(bridgeDp(116f, scale)).clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFECEEF2)), RoundedCornerShape(bridgeDp(18f, scale))).padding(bridgeDp(16f, scale)), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(15f, scale)))
+                    BasicTextField(instruction, { instruction = it }, modifier = Modifier.fillMaxWidth().height(bridgeDp(116f, scale)).clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFECEEF2)), RoundedCornerShape(bridgeDp(18f, scale))).padding(bridgeDp(16f, scale)), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(15f, scale), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF101628))))
                 }
                 BridgeSettingRow("保留原文", keepOn, scale) {
                     keepOn = !keepOn

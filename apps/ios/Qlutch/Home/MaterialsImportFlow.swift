@@ -373,6 +373,7 @@ struct MaterialsImportFlow: View {
             TextField("输入数字", text: $targetCards)
                 .keyboardType(.numberPad)
                 .font(.system(size: bridgePx(15, scale)))
+                .foregroundStyle(QlutchDarkTheme.ink(Color(red: 16/255, green: 22/255, blue: 40/255)))
                 .padding(.horizontal, bridgePx(16, scale))
                 .frame(height: bridgePx(52, scale))
                 .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(QlutchDarkTheme.border(Color(red: 236/255, green: 238/255, blue: 242/255)), lineWidth: 1))
@@ -381,6 +382,7 @@ struct MaterialsImportFlow: View {
         if instructionOn {
             TextField("可填写希望关注的主题等补充说明", text: $instruction, axis: .vertical)
                 .font(.system(size: bridgePx(15, scale)))
+                .foregroundStyle(QlutchDarkTheme.ink(Color(red: 16/255, green: 22/255, blue: 40/255)))
                 .padding(bridgePx(16, scale))
                 .frame(height: bridgePx(116, scale), alignment: .topLeading)
                 .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(QlutchDarkTheme.border(Color(red: 236/255, green: 238/255, blue: 242/255)), lineWidth: 1))

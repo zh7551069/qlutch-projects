@@ -47,7 +47,7 @@ struct CourseFlowView: View {
     }
 
     private let theme = Color(red: 108/255, green: 92/255, blue: 231/255)
-    private let contentBg = Color(red: 1, green: 1, blue: 254/255)
+    private var contentBg: Color { QlutchDarkTheme.page(Color(red: 1, green: 1, blue: 254/255)) }
     private let ink = Color(red: 15/255, green: 23/255, blue: 42/255)
     private let muted = Color(red: 100/255, green: 116/255, blue: 139/255)
     private let lavender = Color(red: 244/255, green: 240/255, blue: 1)
@@ -183,7 +183,7 @@ struct CourseFlowView: View {
                 }
                 if state.screen == .outlineGenerating {
                     if state.loadError.isEmpty {
-                        PublicMorphLoading(scale: scale, color: ink)
+                        PublicMorphLoading(scale: scale, color: QlutchDarkTheme.ink(ink))
                     } else {
                         Color.clear.frame(width: 16 * scale, height: 16 * scale)
                     }
@@ -196,7 +196,8 @@ struct CourseFlowView: View {
         } else {
         // 章节页（OutlineDone）：课程标题和铅笔放进滚动内容，向上滑进固定页头一带时按 Bridge 帧 02 变淡为 rgb(217,219,224)。
         let titleFade = Double(min(max(outlineScrollY / (72 * scale), 0), 1))
-        let titleColor = Color(red: (15 + (217 - 15) * titleFade) / 255, green: (23 + (219 - 23) * titleFade) / 255, blue: (42 + (224 - 42) * titleFade) / 255)
+        let titleStart = QlutchDarkTheme.active ? (247.0, 248.0, 255.0) : (15.0, 23.0, 42.0)
+        let titleColor = Color(red: (titleStart.0 + (217 - titleStart.0) * titleFade) / 255, green: (titleStart.1 + (219 - titleStart.1) * titleFade) / 255, blue: (titleStart.2 + (224 - titleStart.2) * titleFade) / 255)
         ZStack(alignment: .topTrailing) {
             VStack(alignment: .leading, spacing: 12 * scale) {
                 ScrollView {
@@ -867,9 +868,9 @@ struct CourseFlowView: View {
             CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
             Spacer()
             HStack(spacing: 6 * scale) {
-                CourseFilledIcon(path: CourseFramePaths.route, color: Color(red: 15/255, green: 23/255, blue: 42/255)).frame(width: 16 * scale, height: 16 * scale)
-                Text("步骤 \(CourseLogic.displayStep(state))").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)))
-                Image(systemName: "chevron.down").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 91/255, green: 97/255, blue: 133/255)))
+                CourseFilledIcon(path: CourseFramePaths.route, color: scrolledUnder ? Color(red: 15/255, green: 23/255, blue: 42/255) : QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255))).frame(width: 16 * scale, height: 16 * scale)
+                Text("步骤 \(CourseLogic.displayStep(state))").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(scrolledUnder ? Color(red: 32/255, green: 36/255, blue: 74/255) : QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)))
+                Image(systemName: "chevron.down").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(scrolledUnder ? Color(red: 91/255, green: 97/255, blue: 133/255) : QlutchDarkTheme.muted(Color(red: 91/255, green: 97/255, blue: 133/255)))
             }
             .padding(.horizontal, 14 * scale).padding(.vertical, 8 * scale)
             .background(Capsule().fill(scrolledUnder ? Color(red: 241/255, green: 242/255, blue: 245/255) : QlutchDarkTheme.surface(Color.white)))
@@ -965,7 +966,7 @@ struct CourseFlowView: View {
                 if label == "更多细节" {
                     CourseStrokeIcon(paths: [CourseFramePaths.lines], color: Color(red: 91/255, green: 97/255, blue: 133/255), size: 14 * scale, strokeUnits: 14)
                 } else if label == "讲解" || label == "讲得简单一点" {
-                    CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: Color(red: 32/255, green: 36/255, blue: 74/255), size: 14 * scale, strokeUnits: 14)
+                    CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)), size: 14 * scale, strokeUnits: 14)
                 } else if label == "提问" || label == "提个问题" {
                     CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: Color(red: 91/255, green: 97/255, blue: 133/255), size: 14 * scale, strokeUnits: 14)
                 }
@@ -1010,7 +1011,7 @@ struct CourseFlowView: View {
                     Text(CourseLogic.conversationIntro).font(.system(size: 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(3 * scale)
                     HStack {
                         Spacer(minLength: 40 * scale)
-                        Text(state.askUser.isEmpty ? CourseLogic.conversationUser : state.askUser).font(.system(size: 14 * scale, weight: .medium)).foregroundStyle(QlutchDarkTheme.ink(ink))
+                        Text(state.askUser.isEmpty ? CourseLogic.conversationUser : state.askUser).font(.system(size: 14 * scale, weight: .medium)).foregroundStyle(ink)
                             .padding(.horizontal, 14 * scale).padding(.vertical, 10 * scale)
                             .background(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 16 * scale, bottomLeading: 16 * scale, bottomTrailing: 4 * scale, topTrailing: 16 * scale)).fill(Color(red: 239/255, green: 235/255, blue: 1)))
                     }
@@ -1219,7 +1220,7 @@ struct CourseFlowView: View {
         Button(action: action) {
             HStack(spacing: 4 * scale) {
                 CourseAssetImage(name: icon).frame(width: 18 * scale, height: 18 * scale)
-                Text(label).font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(active ? theme : ink).lineLimit(1)
+                Text(label).font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(active ? theme : QlutchDarkTheme.ink(ink)).lineLimit(1)
             }
             .frame(maxWidth: .infinity).frame(height: 44 * scale)
             .background(Capsule().fill(active ? Color(red: 239/255, green: 235/255, blue: 1) : QlutchDarkTheme.surface(Color.white)))
@@ -1260,11 +1261,11 @@ struct CourseFlowView: View {
                     CircleIconButton(diameter: 36, iconSize: 18, action: { state = CourseLogic.pageForward(state) }) { BoldArcArrow(left: false) }
                 } else if state.screen == .stepExplain {
                     CircleIconButton(diameter: 36, iconSize: 20, action: { explainAskOpen = true }) {
-                        CourseFilledIcon(path: CourseFramePaths.bubbleDots, color: Color(red: 32/255, green: 36/255, blue: 74/255))
+                        CourseFilledIcon(path: CourseFramePaths.bubbleDots, color: QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)))
                     }
                 } else {
                     CircleIconButton(diameter: 36, iconSize: 16, action: { state = CourseLogic.openAskFollowup(state) }) {
-                        CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: Color(red: 32/255, green: 36/255, blue: 74/255), size: 16 * scale, strokeUnits: 14)
+                        CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)), size: 16 * scale, strokeUnits: 14)
                     }
                 }
             } else {
@@ -1291,7 +1292,7 @@ private struct BoldArcArrow: View {
             let dx = (size.width - side) / 2
             let dy = (size.height - side) / 2
             path = path.applying(CGAffineTransform(translationX: dx, y: dy))
-            ctx.fill(path, with: .color(.black))
+            ctx.fill(path, with: .color(QlutchDarkTheme.ink(.black)))
         }
     }
 }

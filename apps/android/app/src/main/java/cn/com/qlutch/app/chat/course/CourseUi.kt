@@ -78,7 +78,8 @@ private fun themeColor(state: CourseLogic.State): Color = runCatching {
     Color(android.graphics.Color.parseColor(state.accentColor.ifBlank { "#6C5CE7" }))
 }.getOrDefault(ThemeFallback)
 private val Theme get() = ThemeFallback
-private val ContentBg = Color(0xFFFFFFFE)
+private val ContentBg: Color
+    get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFFFFFFFE)
 private val Ink = Color(0xFF0F172A)
 private val Muted = Color(0xFF64748B)
 private val Lavender = Color(0xFFF4F0FF)
@@ -871,7 +872,7 @@ private fun CourseTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit, onSt
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(d(6f)),
         ) {
-            val stepTint = cn.com.qlutch.app.ui.qlutchInk(Ink)
+            val stepTint = if (scrolledUnder) Ink else cn.com.qlutch.app.ui.qlutchInk(Ink)
             Box(Modifier.size(d(16f))) { CourseFilledIcon(CourseFramePaths.ROUTE, stepTint) }
             Text("步骤 " + stepIndex, color = stepTint, fontSize = (14f * scale).sp, fontWeight = FontWeight.SemiBold)
             Canvas(Modifier.size(d(14f))) { drawPhosphor(PhosphorIcon.CaretDown, stepTint) }
@@ -1054,7 +1055,7 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
             Text(CourseLogic.conversationIntro, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Text(
-                    if (state.askUser.isBlank()) CourseLogic.conversationUser else state.askUser, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (14f * scale).sp, fontWeight = FontWeight.Medium,
+                    if (state.askUser.isBlank()) CourseLogic.conversationUser else state.askUser, color = Ink, fontSize = (14f * scale).sp, fontWeight = FontWeight.Medium,
                     modifier = Modifier.widthIn(max = d(280f)).clip(RoundedCornerShape(topStart = d(16f), topEnd = d(16f), bottomEnd = d(4f), bottomStart = d(16f))).background(Color(0xFFEFEBFF)).padding(horizontal = d(14f), vertical = d(10f)),
                 )
             }
@@ -1499,11 +1500,12 @@ private fun CourseBottomBar(state: CourseLogic.State, scale: Float, onChange: (C
 private fun BoldArrowIcon(left: Boolean) {
     val pathData = if (left) CoursePhosphorBold.ARROW_ARC_LEFT else CoursePhosphorBold.ARROW_ARC_RIGHT
     val vectorPath = remember(pathData) { PathParser().parsePathString(pathData).toPath() }
+    val arrowColor = cn.com.qlutch.app.ui.qlutchInk(Color.Black)
     Canvas(Modifier.fillMaxSize()) {
         val s = size.minDimension / 256f
         translate(left = (size.width - 256f * s) / 2f, top = (size.height - 256f * s) / 2f) {
             scale(scaleX = s, scaleY = s, pivot = Offset.Zero) {
-                drawPath(path = vectorPath, color = Color.Black)
+                drawPath(path = vectorPath, color = arrowColor)
             }
         }
     }

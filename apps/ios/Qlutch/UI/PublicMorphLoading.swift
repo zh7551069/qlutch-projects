@@ -5,7 +5,7 @@ import SwiftUI
 /// 用 TimelineView(.animation) 按时间驱动，系统「减少动态效果」开启时仍播放。
 struct PublicMorphLoading: View {
     let scale: CGFloat
-    var color: Color = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
+    var color: Color = QlutchDarkTheme.ink(Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255))
     private let period: Double = 1.5
     private let swingDegrees: Double = 65
     private let pentagonScale: Double = 0.76

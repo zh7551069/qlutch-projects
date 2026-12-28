@@ -186,7 +186,7 @@ internal fun RecordPage(
                 if (RecordPageLogic.showsInsufficient(state)) {
                     Text(
                         RecordPageLogic.COPY_INSUFFICIENT,
-                        color = cn.com.qlutch.app.ui.qlutchInk(ink),
+                        color = ink,
                         fontSize = 16.sp,
                         lineHeight = 24.sp,
                         fontFamily = WelcomeType.notoRegular,

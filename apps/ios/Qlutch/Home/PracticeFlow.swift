@@ -1458,7 +1458,7 @@ struct PracticeFlow: View {
                 topStat(icons.coin, "\(coinsTotal)", scale)
                 topStat(icons.xp, "\(xpTotal)", scale)
                     .font(qlutchFont("NotoSansSC-SemiBold", 12 * scale))
-                    .foregroundStyle(QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)))
+                    .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
                     .padding(.horizontal, 10 * scale).padding(.vertical, 6 * scale)
                     .background(Color(red: 255/255, green: 246/255, blue: 219/255), in: Capsule())
             }
@@ -1556,6 +1556,7 @@ struct PracticeFlow: View {
                         }
                         TextField("", text: $followup)
                             .font(qlutchFont("NotoSansSC-Regular", 13 * scale))
+                            .foregroundStyle(QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)))
                             .padding(.horizontal, 14 * scale)
                             .submitLabel(.send)
                             .onSubmit { sendFollow() }
@@ -1623,8 +1624,8 @@ struct PracticeFlow: View {
         let styles = ["Mixed", "Multiple choice only", "Typing preferred", "Flashcards only"]
         func radio(_ selected: Bool, _ enabled: Bool) -> some View {
             ZStack {
-                Circle().strokeBorder(selected ? ink : (enabled ? Color(red: 156/255, green: 163/255, blue: 175/255) : line), lineWidth: 1.5)
-                if selected { Circle().fill(ink).frame(width: 12, height: 12) }
+                Circle().strokeBorder(selected ? QlutchDarkTheme.ink(ink) : (enabled ? Color(red: 156/255, green: 163/255, blue: 175/255) : line), lineWidth: 1.5)
+                if selected { Circle().fill(QlutchDarkTheme.ink(ink)).frame(width: 12, height: 12) }
             }
             .frame(width: 22, height: 22)
         }

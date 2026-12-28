@@ -1708,7 +1708,7 @@ private fun PermissionLocationScreen(onBack: () -> Unit, onContinue: () -> Unit,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     style = qlutchText(
                         FlowLogic.LOCATION_CAPTION_SP,
-                        Color.Black,
+                        cn.com.qlutch.app.ui.qlutchInk(Color.Black),
                         WelcomeType.notoSemiBold,
                         FontWeight.SemiBold,
                         TextAlign.Center,

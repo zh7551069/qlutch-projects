@@ -339,7 +339,7 @@ private struct PublicRewardCardBody: View {
     private func chip(_ text: String, _ bg: Color, _ scale: CGFloat) -> some View {
         Text(text)
             .font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
-            .foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)))
+            .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
             .padding(.horizontal, 12 * scale)
             .padding(.vertical, 6 * scale)
             .background(bg, in: Capsule())

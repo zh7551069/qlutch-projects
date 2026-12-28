@@ -928,7 +928,7 @@ struct MomentCard<Avatar: View>: View {
                 Spacer(minLength: 0)
             }
             HStack(spacing: 8 * scale) {
-                Text(text).font(qlutchFont("NotoSansSC-SemiBold", 18 * scale)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink)).lineLimit(2)
+                Text(text).font(qlutchFont("NotoSansSC-SemiBold", 18 * scale)).foregroundStyle(PublicTone.ink).lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 ZStack {
                     if kind == .Upgrade {

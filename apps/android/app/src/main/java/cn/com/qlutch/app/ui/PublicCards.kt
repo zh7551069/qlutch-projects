@@ -1297,7 +1297,7 @@ internal fun MomentCard(
         ) {
             Text(
                 body,
-                style = publicText(18f * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start, 24f * scale),
+                style = publicText(18f * scale, PublicTone.ink, PublicBold, TextAlign.Start, 24f * scale),
                 modifier = Modifier.weight(1f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

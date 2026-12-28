@@ -2157,8 +2157,9 @@ private fun QuizSettingsSheet(
     var lightning by remember { mutableStateOf(false) }
     var spelling by remember { mutableStateOf(true) }
     val styles = listOf("Mixed", "Multiple choice only", "Typing preferred", "Flashcards only")
-    val groupInk = Color(0xFF3F4A5A)
-    val rowInk = Color(0xFF1F2937)
+    val groupInk = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF3F4A5A))
+    val rowInk = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF1F2937))
+    val radioInk = cn.com.qlutch.app.ui.qlutchInk(ink)
     val line = Color(0xFFE5E7EB)
     @Composable
     fun groupLabel(text: String) {
@@ -2167,10 +2168,10 @@ private fun QuizSettingsSheet(
     @Composable
     fun radio(selected: Boolean, enabled: Boolean) {
         Box(
-            Modifier.size(22.dp).clip(CircleShape).border(1.5.dp, if (selected) ink else if (enabled) Color(0xFF9CA3AF) else cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE5E7EB)), CircleShape),
+            Modifier.size(22.dp).clip(CircleShape).border(1.5.dp, if (selected) radioInk else if (enabled) Color(0xFF9CA3AF) else cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE5E7EB)), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            if (selected) Box(Modifier.size(12.dp).clip(CircleShape).background(ink))
+            if (selected) Box(Modifier.size(12.dp).clip(CircleShape).background(radioInk))
         }
     }
     @Composable
@@ -2242,7 +2243,7 @@ private fun QuizSettingsSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
-                Canvas(Modifier.size(20.dp)) { drawPhosphor(PhosphorIcon.UploadSimple, ink) }
+                Canvas(Modifier.size(20.dp)) { drawPhosphor(PhosphorIcon.UploadSimple, radioInk) }
                 Text("Share quiz", color = rowInk, fontFamily = semi, fontSize = 16.sp)
             }
         }

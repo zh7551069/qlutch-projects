@@ -842,6 +842,7 @@ struct AiChatView: View {
                 get: { state.gear.targetCards },
                 set: { state.gear.targetCards = $0.filter(\.isNumber) }
             ))
+            .foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)))
             .padding(12)
             .background(QlutchDarkTheme.surface(Color.white))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(QlutchDarkTheme.border(cardLine), lineWidth: 1))
@@ -853,6 +854,7 @@ struct AiChatView: View {
                 get: { state.gear.aiNote },
                 set: { state.gear.aiNote = $0 }
             ), axis: .vertical)
+            .foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)))
             .frame(minHeight: 96, alignment: .top)
             .padding(12)
             .background(QlutchDarkTheme.surface(Color.white))

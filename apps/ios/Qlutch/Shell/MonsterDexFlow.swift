@@ -358,7 +358,7 @@ struct HatchRevealPage: View {
             Text(monster.nameZh).font(.system(size: 32, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
             Text("普通").foregroundStyle(QlutchDarkTheme.ink(Color.primary)).padding(.horizontal, 10).padding(.vertical, 4).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(RoundedRectangle(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1))
             PetImage(assetKey: monster.assetKey, owned: true).frame(width: 200, height: 200)
-            HStack { Text("🔥"); Text(monster.bonusText).font(.system(size: 15, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)) }
+            HStack { Text("🔥"); Text(monster.bonusText).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255)) }
                 .padding().background(Color(red: 1, green: 0.96, blue: 0.9)).clipShape(RoundedRectangle(cornerRadius: 14))
             Button("继续", action: onClose).buttonStyle(.borderedProminent)
             Spacer()

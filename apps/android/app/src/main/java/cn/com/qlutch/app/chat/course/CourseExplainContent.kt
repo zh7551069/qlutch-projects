@@ -272,7 +272,7 @@ private fun CaseBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
         if (block.text.isNotBlank()) {
             Text(
                 block.text,
-                color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk),
+                color = ExplainInk,
                 fontSize = (17f * scale).sp,
                 fontWeight = FontWeight.Normal,
                 lineHeight = (30f * scale).sp,
@@ -281,7 +281,7 @@ private fun CaseBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
         }
         block.items.forEach { item ->
             Column(Modifier.padding(start = d(40f))) {
-                Text(item.title, color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk), fontSize = (17f * scale).sp, fontWeight = FontWeight.SemiBold)
+                Text(item.title, color = ExplainInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.SemiBold)
                 if (item.body.isNotBlank()) {
                     Text(item.body, color = ExplainMuted, fontSize = (15f * scale).sp, lineHeight = (24f * scale).sp)
                 }
@@ -318,7 +318,7 @@ private fun ProcessBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
             }
         }
         if (block.text.isNotBlank()) {
-            Text(block.text, color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk), fontSize = (17f * scale).sp, lineHeight = (29f * scale).sp)
+            Text(block.text, color = ExplainInk, fontSize = (17f * scale).sp, lineHeight = (29f * scale).sp)
         }
         block.items.forEachIndexed { idx, item ->
             val last = idx == block.items.lastIndex
@@ -337,7 +337,7 @@ private fun ProcessBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
                 Column(Modifier.weight(1f).padding(bottom = if (last) 0.dp else d(14f))) {
                     Text(
                         item.title.ifBlank { item.body },
-                        color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk),
+                        color = ExplainInk,
                         fontSize = (17f * scale).sp,
                         fontWeight = FontWeight.Bold,
                         lineHeight = (29f * scale).sp,
@@ -345,7 +345,7 @@ private fun ProcessBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
                     )
                     if (item.title.isNotBlank() && item.body.isNotBlank()) {
                         Spacer(Modifier.height(d(2f)))
-                        Text(item.body, color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk), fontSize = (17f * scale).sp, lineHeight = (29f * scale).sp)
+                        Text(item.body, color = ExplainInk, fontSize = (17f * scale).sp, lineHeight = (29f * scale).sp)
                     }
                 }
             }
@@ -438,7 +438,7 @@ private fun TintedTextModule(
         if (body.isNotBlank()) {
             Text(
                 body,
-                color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk),
+                color = ExplainInk,
                 fontSize = (17f * scale).sp,
                 lineHeight = (30f * scale).sp,
                 modifier = Modifier.padding(start = d(40f)),
@@ -541,7 +541,7 @@ private fun ComparisonBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("差别：") }
                     append(block.text.removePrefix("差别：").removePrefix("差别:"))
                 },
-                color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk),
+                color = ExplainInk,
                 fontSize = (17f * scale).sp,
                 lineHeight = (30f * scale).sp,
                 modifier = Modifier.padding(horizontal = d(2f)),

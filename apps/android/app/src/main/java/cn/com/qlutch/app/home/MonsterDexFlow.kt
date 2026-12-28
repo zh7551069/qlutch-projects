@@ -593,7 +593,7 @@ private fun BonusBar(text: String, scale: Float) {
     ) {
         Text("🔥", fontSize = spx(18f))
         Spacer(Modifier.width(d(8f)))
-        Text(text, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = spx(15f), fontWeight = FontWeight.SemiBold)
+        Text(text, color = Ink, fontSize = spx(15f), fontWeight = FontWeight.SemiBold)
     }
 }
 

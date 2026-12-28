@@ -612,6 +612,7 @@ struct ImportSheetHost: View {
             Text("视频链接").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink)).frame(maxWidth: .infinity, alignment: .leading)
             TextField("粘贴抖音、B 站等视频链接", text: videoBinding)
                 .font(qlutchFont("NotoSansSC-Regular", 15))
+                .foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                 .padding(.horizontal, 20)
                 .frame(height: 50)
                 .overlay(Capsule().stroke(HomeTone.line, lineWidth: 1))

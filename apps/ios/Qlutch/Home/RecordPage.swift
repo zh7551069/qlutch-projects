@@ -388,7 +388,7 @@ struct RecordPage: View {
                 if RecordPageLogic.showsInsufficient(state) {
                     Text(RecordPageLogic.copyInsufficient)
                         .font(qlutchFont("NotoSansSC-Regular", 16))
-                        .foregroundStyle(QlutchDarkTheme.ink(RecordTone.ink))
+                        .foregroundStyle(RecordTone.ink)
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(RecordTone.dock, in: RoundedRectangle(cornerRadius: 12))
