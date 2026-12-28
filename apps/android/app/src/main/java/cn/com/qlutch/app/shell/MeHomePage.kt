@@ -102,6 +102,9 @@ internal fun MeHomePage(
     openSettingsToken: Int = 0,
     onBackToHome: () -> Unit = {},
     onOpenLive: () -> Unit = {},
+    // 首页金币或连胜日历冰晶进入的商城点「前往设置」时递增。设置返回不落到「我的」商城，而是交回壳层回到原商城。
+    shopSettingsToken: Int = 0,
+    onShopSettingsBack: () -> Unit = {},
 ) {
     // 切 tab 回来页面会被重建：先用进程内缓存同步回填账号（不再弹骨架屏），同时在后台照常发请求静态刷新。
     val cachedAccount = remember(accessToken) { ShellCache.accountFor(accessToken) }
@@ -120,6 +123,14 @@ internal fun MeHomePage(
         if (openSettingsToken > 0) place = MePlace.Settings
     }
     var shopReturn by remember { mutableStateOf(false) }
+    var shopSettingsExternal by remember { mutableStateOf(false) }
+    LaunchedEffect(shopSettingsToken) {
+        if (shopSettingsToken > 0) {
+            shopReturn = true
+            shopSettingsExternal = true
+            place = MePlace.Settings
+        }
+    }
     var darkBusy by remember { mutableStateOf(false) }
     val darkScope = rememberCoroutineScope()
     LaunchedEffect(place, accessToken) {
@@ -197,7 +208,12 @@ internal fun MeHomePage(
             MePlace.Creator -> MePlace.Account
             MePlace.Security -> MePlace.Settings
             MePlace.SecurityBound -> MePlace.Security
-            MePlace.Settings -> if (shopReturn) MePlace.Shop else MePlace.Root
+            MePlace.Settings -> if (shopSettingsExternal) {
+                shopSettingsExternal = false
+                shopReturn = false
+                onShopSettingsBack()
+                MePlace.Root
+            } else if (shopReturn) MePlace.Shop else MePlace.Root
             MePlace.Shop -> MePlace.Root
             else -> MePlace.Root
         }

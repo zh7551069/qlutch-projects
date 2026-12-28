@@ -8,15 +8,21 @@ struct MeHomePage: View {
     /// 设置页「退出登录」：清本地会话 + 后台 revoke 服务端会话（RootView 监听会话清空后回登录页）。
     var onLogout: () -> Void = {}
     var onOpenLive: () -> Void = {}
+    /// 首页金币或连胜日历冰晶进入的商城点「前往设置」时递增。设置返回不落到「我的」商城，而是交回壳层回到原商城。
+    var shopSettingsToken: Int = 0
+    var onShopSettingsBack: () -> Void = {}
+    @State private var shopSettingsExternal = false
     @ObservedObject private var darkMode = DarkModeCenter.shared
     @State private var shopReturn = false
 
-    init(accessToken: String, hidesDock: Binding<Bool>, openSettingsToken: Int = 0, onLogout: @escaping () -> Void = {}, onOpenLive: @escaping () -> Void = {}) {
+    init(accessToken: String, hidesDock: Binding<Bool>, openSettingsToken: Int = 0, onLogout: @escaping () -> Void = {}, onOpenLive: @escaping () -> Void = {}, shopSettingsToken: Int = 0, onShopSettingsBack: @escaping () -> Void = {}) {
         self.accessToken = accessToken
         self._hidesDock = hidesDock
         self.openSettingsToken = openSettingsToken
         self.onLogout = onLogout
         self.onOpenLive = onOpenLive
+        self.shopSettingsToken = shopSettingsToken
+        self.onShopSettingsBack = onShopSettingsBack
         // 切 tab 回来页面会被重建：先用进程内缓存同步回填账号（不再弹骨架屏），同时在后台照常发请求静态刷新。
         let cached = ShellCache.shared.account(for: accessToken)
         _account = State(initialValue: cached ?? .empty)
@@ -100,7 +106,15 @@ struct MeHomePage: View {
             case .creator: place = .account
             case .security: place = .settings
             case .securityBound: place = .security
-            case .settings: place = shopReturn ? .shop : .root
+            case .settings:
+                if shopSettingsExternal {
+                    shopSettingsExternal = false
+                    shopReturn = false
+                    onShopSettingsBack()
+                    place = .root
+                } else {
+                    place = shopReturn ? .shop : .root
+                }
             case .shop: place = .root
             default: place = .root
             }
@@ -211,7 +225,19 @@ struct MeHomePage: View {
         .onChange(of: openSettingsToken) { _, token in
             if token > 0 { place = .settings }
         }
+        .onChange(of: shopSettingsToken) { _, token in
+            if token > 0 {
+                shopReturn = true
+                shopSettingsExternal = true
+                place = .settings
+            }
+        }
         .onAppear {
+            if shopSettingsToken > 0 {
+                shopReturn = true
+                shopSettingsExternal = true
+                place = .settings
+            }
             MeV2TextScale.factor = MeHomeRules.typeScale(typeSize)
             hidesDock = dockHidden
         }

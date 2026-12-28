@@ -270,8 +270,8 @@ enum ShopRules {
         case "live": return "开始直播"
         case "find_friends": return "查找好友"
         case "share_deck": return "分享卡组"
-        case "start_quiz": return "Start a quiz"
-        case "study_today": return quest.questId == "streak_5" ? "" : "Study today"
+        case "start_quiz": return "开始学习"
+        case "study_today": return quest.questId == "streak_5" ? "" : "今天学习"
         default: return ""
         }
     }

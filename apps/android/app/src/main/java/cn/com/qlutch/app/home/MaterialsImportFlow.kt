@@ -158,7 +158,7 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
                 }
                 "success" -> {
                     val count = ImportResultCenter.cardCount ?: 0
-                    Text(count.toString() + " cards created — import complete", color = Color(0xFF737885), fontSize = bridgeSp(14f, scale))
+                    Text(count.toString() + " 张题卡，导入完成", color = Color(0xFF737885), fontSize = bridgeSp(14f, scale))
                     Row(
                         Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).background(Color(0xFF0D1429)).clickable {
                             ImportResultCenter.visible = false
@@ -171,7 +171,7 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
                     ) {
                         BridgeImage("quiz-gamepad", Modifier.size(bridgeDp(22f, scale)))
                         Spacer(Modifier.width(bridgeDp(8f, scale)))
-                        Text("Start quiz", color = Color.White, fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold)
+                        Text("开始学习", color = Color.White, fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold)
                     }
                 }
                 "failed" -> {
@@ -359,13 +359,13 @@ internal fun MaterialsImportFlow(
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         BridgeImage("pencil", Modifier.size(bridgeDp(20f, scale)))
                         Spacer(Modifier.width(bridgeDp(6f, scale)))
-                        Text("Save cards into", color = Color(0xFF101628), fontSize = bridgeSp(17f, scale), fontWeight = FontWeight.Bold)
+                        Text("保存题卡到", color = Color(0xFF101628), fontSize = bridgeSp(17f, scale), fontWeight = FontWeight.Bold)
                     }
                     Box(Modifier.size(bridgeDp(42f, scale)).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
                         BridgeImage("gear", Modifier.size(bridgeDp(20f, scale)))
                     }
                 }
-                Text("Select deck", color = Color(0xFF1C2937), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
+                Text("选择卡组", color = Color(0xFF1C2937), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
                 Row(
                     Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))).border(bridgeDp(1f, scale), Color(0xFFE2EAF0), RoundedCornerShape(bridgeDp(16f, scale))).clickable { settings = false; pickDeck = true }.padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
@@ -376,34 +376,34 @@ internal fun MaterialsImportFlow(
                     BridgeImage("caret-down", Modifier.size(bridgeDp(16f, scale)))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    Text("New deck", color = Color(0xFF101628), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { ImportDraft.sources = sources; ImportDraft.resumeSave = true; onNewSubdeck() })
+                    Text("新建卡组", color = Color(0xFF101628), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { ImportDraft.sources = sources; ImportDraft.resumeSave = true; onNewSubdeck() })
                     Spacer(Modifier.width(bridgeDp(6f, scale)))
                     BridgeImage("plus", Modifier.size(bridgeDp(15f, scale)))
                 }
                 Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFDFE6EB)))
-                BridgeSettingRow("Target number of cards", targetOn, scale) { targetOn = !targetOn }
+                BridgeSettingRow("目标题卡数", targetOn, scale) { targetOn = !targetOn }
                 if (targetOn) {
                     BasicTextField(targetCards, { targetCards = it.filter(Char::isDigit) }, modifier = Modifier.fillMaxWidth().height(bridgeDp(52f, scale)).clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFECEEF2), RoundedCornerShape(bridgeDp(18f, scale))).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(14f, scale)), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(15f, scale), color = Color(0xFF101628)), decorationBox = { inner ->
-                        if (targetCards.isBlank()) Text("Enter number", color = Color(0xFF5E6879), fontSize = bridgeSp(15f, scale))
+                        if (targetCards.isBlank()) Text("输入数字", color = Color(0xFF5E6879), fontSize = bridgeSp(15f, scale))
                         inner()
                     })
                 }
-                BridgeSettingRow("Add instructions to AI", instructionOn, scale) { instructionOn = !instructionOn }
+                BridgeSettingRow("给 AI 添加说明", instructionOn, scale) { instructionOn = !instructionOn }
                 if (instructionOn) {
                     BasicTextField(instruction, { instruction = it }, modifier = Modifier.fillMaxWidth().height(bridgeDp(116f, scale)).clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFECEEF2), RoundedCornerShape(bridgeDp(18f, scale))).padding(bridgeDp(16f, scale)), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(15f, scale)))
                 }
-                BridgeSettingRow("Preserve exact wording", keepOn, scale) {
+                BridgeSettingRow("保留原文", keepOn, scale) {
                     keepOn = !keepOn
                     keepOriginal = keepOn
                 }
-                BridgePrimaryButton("Save", scale) { settings = false }
+                BridgePrimaryButton("保存", scale) { settings = false }
             }
             pickDeck -> {
-                BridgeSheetHeader("Select deck", scale, { pickDeck = false })
+                BridgeSheetHeader("选择卡组", scale, { pickDeck = false })
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BridgeImage("folder-plus", Modifier.size(bridgeDp(18f, scale)))
                     Spacer(Modifier.width(bridgeDp(12f, scale)))
-                    Text("My decks", color = Color(0xFF000007), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                    Text("我的卡组", color = Color(0xFF000007), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                 }
                 decks.forEach { deck ->
                     Row(
@@ -419,7 +419,7 @@ internal fun MaterialsImportFlow(
                         Text(deck.title, color = Color(0xFF000006), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                     }
                 }
-                Text("New deck", color = Color(0xFF101628), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.End).clickable { ImportDraft.sources = sources; ImportDraft.resumeSave = true; onNewSubdeck() })
+                Text("新建卡组", color = Color(0xFF101628), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.End).clickable { ImportDraft.sources = sources; ImportDraft.resumeSave = true; onNewSubdeck() })
             }
             saveInto -> {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -427,13 +427,13 @@ internal fun MaterialsImportFlow(
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         BridgeImage("pencil", Modifier.size(bridgeDp(20f, scale)))
                         Spacer(Modifier.width(bridgeDp(6f, scale)))
-                        Text("Save cards into", color = Color(0xFF101628), fontSize = bridgeSp(17f, scale), fontWeight = FontWeight.Bold)
+                        Text("保存题卡到", color = Color(0xFF101628), fontSize = bridgeSp(17f, scale), fontWeight = FontWeight.Bold)
                     }
                     Box(Modifier.size(bridgeDp(42f, scale)).clip(CircleShape).clickable { settings = true }, contentAlignment = Alignment.Center) {
                         BridgeImage("gear", Modifier.size(bridgeDp(20f, scale)))
                     }
                 }
-                Text("Select deck", color = Color(0xFF1C2937), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
+                Text("选择卡组", color = Color(0xFF1C2937), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
                 Row(
                     Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))).border(bridgeDp(1f, scale), Color(0xFFE2EAF0), RoundedCornerShape(bridgeDp(16f, scale))).clickable { pickDeck = true }.padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
@@ -444,11 +444,11 @@ internal fun MaterialsImportFlow(
                     BridgeImage("caret-down", Modifier.size(bridgeDp(16f, scale)))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    Text("New deck", color = Color(0xFF101628), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { ImportDraft.sources = sources; ImportDraft.resumeSave = true; onNewSubdeck() })
+                    Text("新建卡组", color = Color(0xFF101628), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { ImportDraft.sources = sources; ImportDraft.resumeSave = true; onNewSubdeck() })
                     Spacer(Modifier.width(bridgeDp(6f, scale)))
                     BridgeImage("plus", Modifier.size(bridgeDp(15f, scale)))
                 }
-                BridgePrimaryButton(if (busy) "保存中" else "Save", scale, enabled = !busy && sources.isNotEmpty(), color = Color(0xFF101428)) {
+                BridgePrimaryButton(if (busy) "保存中" else "保存", scale, enabled = !busy && sources.isNotEmpty(), color = Color(0xFF101428)) {
                     busy = true
                     val chosen = sources
                     val dest = targetId
@@ -481,23 +481,23 @@ internal fun MaterialsImportFlow(
                 }
             }
             stage == "paste" -> {
-                BridgeSheetHeader("Import from notes", scale, onClose)
+                BridgeSheetHeader("从笔记导入", scale, onClose)
                 BasicTextField(
                     paste,
                     { paste = it },
                     modifier = Modifier.fillMaxWidth().height(bridgeDp(206f, scale)).clip(RoundedCornerShape(bridgeDp(22f, scale))).background(Color(0xFFFBFBFC)).border(bridgeDp(1f, scale), Color(0xFFE5E8ED), RoundedCornerShape(bridgeDp(22f, scale))).padding(bridgeDp(16f, scale)),
                     textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = Color(0xFF121726)),
                     decorationBox = { inner ->
-                        if (paste.isBlank()) Text("Paste your notes...", color = Color(0xFF808B9C), fontSize = bridgeSp(16f, scale))
+                        if (paste.isBlank()) Text("在这里粘贴笔记…", color = Color(0xFF808B9C), fontSize = bridgeSp(16f, scale))
                         inner()
                     },
                 )
-                BridgePrimaryButton("Continue", scale, enabled = paste.isNotBlank(), color = Color(0xFF0D1429)) {
+                BridgePrimaryButton("继续", scale, enabled = paste.isNotBlank(), color = Color(0xFF0D1429)) {
                     add(ImportSource("note", "note", "text/plain", paste.toByteArray(), "paste_note"))
                 }
             }
             stage == "step1" -> {
-                BridgeSheetHeader("Importing " + sources.size + " source", scale, onClose)
+                BridgeSheetHeader("正在导入 " + sources.size + " 个来源", scale, onClose)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
                     sources.forEachIndexed { index, source ->
                         Box(Modifier.width(bridgeDp(98f, scale)).height(bridgeDp(98f, scale)).clip(RoundedCornerShape(bridgeDp(22f, scale))).background(Color(0xFFF7F8FA))) {
@@ -526,7 +526,7 @@ internal fun MaterialsImportFlow(
                     ) { Text("+", color = Color(0xFF141A29), fontSize = bridgeSp(40f, scale)) }
                 }
                 if (photoMenu) {
-                    BridgeOptionList(scale, listOf("Camera", "Photos", "Image from files")) { index ->
+                    BridgeOptionList(scale, listOf("拍照", "相册", "从文件选择")) { index ->
                         when (index) {
                             0 -> camera.launch(null)
                             1 -> photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -534,7 +534,7 @@ internal fun MaterialsImportFlow(
                         }
                     }
                 }
-                BridgePrimaryButton("Import", scale, enabled = sources.isNotEmpty()) { saveInto = true }
+                BridgePrimaryButton("导入", scale, enabled = sources.isNotEmpty()) { saveInto = true }
             }
             else -> {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -542,12 +542,12 @@ internal fun MaterialsImportFlow(
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         BridgeImage("pencil", Modifier.size(bridgeDp(24f, scale)))
                         Spacer(Modifier.width(bridgeDp(6f, scale)))
-                        Text("Magic Import", color = Color(0xFF050D1F), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
+                        Text("魔法导入", color = Color(0xFF050D1F), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
                     }
                     BridgeCircleButton(scale, "close", 42f, onClose)
                 }
                 if (photoMenu) {
-                    BridgeOptionList(scale, listOf("Camera", "Photos", "Image from files")) { index ->
+                    BridgeOptionList(scale, listOf("拍照", "相册", "从文件选择")) { index ->
                         when (index) {
                             0 -> camera.launch(null)
                             1 -> photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -556,11 +556,11 @@ internal fun MaterialsImportFlow(
                     }
                 } else {
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1.5f, scale), Color(0xFFE1E8EF), RoundedCornerShape(bridgeDp(24f, scale)))) {
-                        BridgeImportRow("Photograph your notes", "ill-import", scale) { photoMenu = true }
+                        BridgeImportRow("拍摄你的笔记", "ill-import", scale) { photoMenu = true }
                         Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFE9EEF2)))
                         BridgeImportRow("PDF", "pdf-badge", scale) { pdf.launch("application/pdf") }
                         Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFE9EEF2)))
-                        BridgeImportRow("Paste notes", "ill-notes", scale) { stage = "paste" }
+                        BridgeImportRow("粘贴笔记", "ill-notes", scale) { stage = "paste" }
                     }
                 }
             }

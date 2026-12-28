@@ -7,6 +7,7 @@ struct StreakCalendarSheet: View {
     var onShare: () -> Void = {}
     let onGoLearn: () -> Void
     let onTapMissedDay: (String) -> Void
+    var onOpenShop: () -> Void = {}
 
     private var goLabel: String {
         if snapshot.upgradeCard.isMax { return "去拿缟玛瑙连胜" }
@@ -32,7 +33,10 @@ struct StreakCalendarSheet: View {
         ) {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 10) {
-                    inventory(icon: "streak_ice", count: snapshot.freezeInventory)
+                    Button(action: onOpenShop) {
+                        inventory(icon: "streak_ice", count: snapshot.freezeInventory)
+                    }
+                    .buttonStyle(.plain)
                     inventory(icon: "streak_wrench", count: snapshot.repairInventory)
                     Spacer()
                     CircleIconButton(diameter: 42, action: onDismiss) {

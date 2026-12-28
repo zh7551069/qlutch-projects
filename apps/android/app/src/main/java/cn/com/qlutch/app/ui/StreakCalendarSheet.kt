@@ -46,6 +46,7 @@ internal fun StreakCalendarSheet(
     onShare: () -> Unit = {},
     onGoLearn: () -> Unit,
     onTapMissedDay: (String) -> Unit,
+    onOpenShop: () -> Unit = {},
 ) {
     val goLabel = when {
         snapshot.upgradeCard.isMax -> "去拿缟玛瑙连胜"
@@ -94,7 +95,7 @@ internal fun StreakCalendarSheet(
                 verticalArrangement = Arrangement.spacedBy(d(16f)),
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    InventoryChip(R.drawable.streak_ice, snapshot.freezeInventory, scale)
+                    InventoryChip(R.drawable.streak_ice, snapshot.freezeInventory, scale, onClick = onOpenShop)
                     Spacer(Modifier.width(d(10f)))
                     InventoryChip(R.drawable.streak_wrench, snapshot.repairInventory, scale)
                     Spacer(Modifier.weight(1f))
@@ -134,7 +135,7 @@ internal fun StreakCalendarSheet(
 }
 
 @Composable
-private fun InventoryChip(icon: Int, count: Int, scale: Float) {
+private fun InventoryChip(icon: Int, count: Int, scale: Float, onClick: (() -> Unit)? = null) {
     fun d(px: Float) = designDp(px, scale)
     val shape = RoundedCornerShape(d(21f))
     Row(
@@ -145,6 +146,13 @@ private fun InventoryChip(icon: Int, count: Int, scale: Float) {
             .clip(shape)
             .background(Color.White)
             .border(d(1.2f), Color(0xFFE8E9EC), shape)
+            .then(
+                if (onClick == null) Modifier else Modifier.clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onClick,
+                ),
+            )
             .padding(start = d(10f)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(d(4f)),

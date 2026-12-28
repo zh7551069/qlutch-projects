@@ -74,7 +74,7 @@ struct ImportResultHost: View {
                                 Text(step).font(.system(size: bridgePx(15, scale))).foregroundStyle(Color(red: 115/255, green: 120/255, blue: 133/255))
                             }
                         } else if center.phase == "success" {
-                            Text("\(center.cardCount ?? 0) cards created — import complete").font(.system(size: bridgePx(14, scale))).foregroundStyle(Color(red: 115/255, green: 120/255, blue: 133/255))
+                            Text("\(center.cardCount ?? 0) 张题卡，导入完成").font(.system(size: bridgePx(14, scale))).foregroundStyle(Color(red: 115/255, green: 120/255, blue: 133/255))
                             Button {
                                 center.visible = false
                                 center.phase = "idle"
@@ -83,7 +83,7 @@ struct ImportResultHost: View {
                             } label: {
                                 HStack(spacing: bridgePx(8, scale)) {
                                     BridgeArt(name: "quiz-gamepad").frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
-                                    Text("Start quiz").font(.system(size: bridgePx(15, scale), weight: .semibold)).foregroundStyle(.white)
+                                    Text("开始学习").font(.system(size: bridgePx(15, scale), weight: .semibold)).foregroundStyle(.white)
                                 }
                                 .frame(maxWidth: .infinity)
                                 .frame(height: bridgePx(40, scale))
@@ -323,7 +323,7 @@ struct MaterialsImportFlow: View {
             BridgeCircleButton(scale: scale, icon: leading, action: onLeading)
             HStack(spacing: bridgePx(6, scale)) {
                 BridgeArt(name: "pencil").frame(width: bridgePx(20, scale), height: bridgePx(20, scale))
-                Text(title).font(.system(size: bridgePx(title == "Magic Import" ? 18 : 17, scale), weight: .bold)).foregroundStyle(Color(red: 16/255, green: 22/255, blue: 40/255))
+                Text(title).font(.system(size: bridgePx(title == "魔法导入" ? 18 : 17, scale), weight: .bold)).foregroundStyle(Color(red: 16/255, green: 22/255, blue: 40/255))
             }
             .frame(maxWidth: .infinity)
             if let trailing {
@@ -353,7 +353,7 @@ struct MaterialsImportFlow: View {
             Spacer()
             Button { rememberDraft(); onNewSubdeck() } label: {
                 HStack(spacing: bridgePx(6, scale)) {
-                    Text("New deck").font(.system(size: bridgePx(13, scale), weight: .semibold)).foregroundStyle(Color(red: 16/255, green: 22/255, blue: 40/255))
+                    Text("新建卡组").font(.system(size: bridgePx(13, scale), weight: .semibold)).foregroundStyle(Color(red: 16/255, green: 22/255, blue: 40/255))
                     BridgeArt(name: "plus").frame(width: bridgePx(15, scale), height: bridgePx(15, scale))
                 }
             }.buttonStyle(.plain)
@@ -361,42 +361,42 @@ struct MaterialsImportFlow: View {
     }
 
     @ViewBuilder private func settingsPane(_ scale: CGFloat) -> some View {
-        titleRow("Save cards into", scale: scale, leading: "close", onLeading: { settings = false }, trailing: {
+        titleRow("保存题卡到", scale: scale, leading: "close", onLeading: { settings = false }, trailing: {
             AnyView(BridgeArt(name: "gear").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(42, scale), height: bridgePx(42, scale)))
         })
-        Text("Select deck").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(Color(red: 28/255, green: 41/255, blue: 55/255))
+        Text("选择卡组").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(Color(red: 28/255, green: 41/255, blue: 55/255))
         deckField(scale: scale) { settings = false; pickDeck = true }
         newDeckLink(scale: scale)
         Color(red: 223/255, green: 230/255, blue: 235/255).frame(height: bridgePx(1, scale))
-        BridgeSettingRow(label: "Target number of cards", on: targetOn, scale: scale) { targetOn.toggle() }
+        BridgeSettingRow(label: "目标题卡数", on: targetOn, scale: scale) { targetOn.toggle() }
         if targetOn {
-            TextField("Enter number", text: $targetCards)
+            TextField("输入数字", text: $targetCards)
                 .keyboardType(.numberPad)
                 .font(.system(size: bridgePx(15, scale)))
                 .padding(.horizontal, bridgePx(16, scale))
                 .frame(height: bridgePx(52, scale))
                 .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(Color(red: 236/255, green: 238/255, blue: 242/255), lineWidth: 1))
         }
-        BridgeSettingRow(label: "Add instructions to AI", on: instructionOn, scale: scale) { instructionOn.toggle() }
+        BridgeSettingRow(label: "给 AI 添加说明", on: instructionOn, scale: scale) { instructionOn.toggle() }
         if instructionOn {
-            TextField("Add any special instructions e.g. topics to focus on", text: $instruction, axis: .vertical)
+            TextField("可填写希望关注的主题等补充说明", text: $instruction, axis: .vertical)
                 .font(.system(size: bridgePx(15, scale)))
                 .padding(bridgePx(16, scale))
                 .frame(height: bridgePx(116, scale), alignment: .topLeading)
                 .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(Color(red: 236/255, green: 238/255, blue: 242/255), lineWidth: 1))
         }
-        BridgeSettingRow(label: "Preserve exact wording", on: keepOn, scale: scale) {
+        BridgeSettingRow(label: "保留原文", on: keepOn, scale: scale) {
             keepOn.toggle()
             keepOriginal = keepOn
         }
-        BridgePrimaryButton(label: "Save", scale: scale) { settings = false }
+        BridgePrimaryButton(label: "保存", scale: scale) { settings = false }
     }
 
     @ViewBuilder private func pickDeckPane(_ scale: CGFloat) -> some View {
-        BridgeSheetHeader(title: "Select deck", scale: scale, onClose: { pickDeck = false })
+        BridgeSheetHeader(title: "选择卡组", scale: scale, onClose: { pickDeck = false })
         HStack(spacing: bridgePx(12, scale)) {
             BridgeArt(name: "folder-plus").frame(width: bridgePx(18, scale), height: bridgePx(18, scale))
-            Text("My decks").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(Color(red: 0/255, green: 0/255, blue: 7/255))
+            Text("我的卡组").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(Color(red: 0/255, green: 0/255, blue: 7/255))
         }
         ForEach(decks) { deck in
             Button {
@@ -415,22 +415,22 @@ struct MaterialsImportFlow: View {
     }
 
     @ViewBuilder private func saveIntoPane(_ scale: CGFloat) -> some View {
-        titleRow("Save cards into", scale: scale, leading: "close", onLeading: onClose, trailing: {
+        titleRow("保存题卡到", scale: scale, leading: "close", onLeading: onClose, trailing: {
             AnyView(Button { settings = true } label: {
                 BridgeArt(name: "gear").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(42, scale), height: bridgePx(42, scale))
             }.buttonStyle(.plain))
         })
-        Text("Select deck").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(Color(red: 28/255, green: 41/255, blue: 55/255))
+        Text("选择卡组").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(Color(red: 28/255, green: 41/255, blue: 55/255))
         deckField(scale: scale) { pickDeck = true }
         newDeckLink(scale: scale)
-        BridgePrimaryButton(label: busy ? "保存中" : "Save", scale: scale, enabled: !busy && !sources.isEmpty, color: Color(red: 16/255, green: 20/255, blue: 40/255)) { submit() }
+        BridgePrimaryButton(label: busy ? "保存中" : "保存", scale: scale, enabled: !busy && !sources.isEmpty, color: Color(red: 16/255, green: 20/255, blue: 40/255)) { submit() }
     }
 
     @ViewBuilder private func pastePane(_ scale: CGFloat) -> some View {
-        BridgeSheetHeader(title: "Import from notes", scale: scale, onClose: onClose)
+        BridgeSheetHeader(title: "从笔记导入", scale: scale, onClose: onClose)
         ZStack(alignment: .topLeading) {
             if paste.isEmpty {
-                Text("Paste your notes...").font(.system(size: bridgePx(16, scale))).foregroundStyle(Color(red: 128/255, green: 139/255, blue: 156/255)).padding(bridgePx(16, scale))
+                Text("在这里粘贴笔记…").font(.system(size: bridgePx(16, scale))).foregroundStyle(Color(red: 128/255, green: 139/255, blue: 156/255)).padding(bridgePx(16, scale))
             }
             TextEditor(text: $paste)
                 .font(.system(size: bridgePx(16, scale)))
@@ -441,13 +441,13 @@ struct MaterialsImportFlow: View {
         .background(Color(red: 251/255, green: 251/255, blue: 252/255))
         .clipShape(RoundedRectangle(cornerRadius: bridgePx(22, scale)))
         .overlay(RoundedRectangle(cornerRadius: bridgePx(22, scale)).stroke(Color(red: 229/255, green: 232/255, blue: 237/255), lineWidth: 1))
-        BridgePrimaryButton(label: "Continue", scale: scale, enabled: !paste.isEmpty, color: Color(red: 13/255, green: 20/255, blue: 41/255)) {
+        BridgePrimaryButton(label: "继续", scale: scale, enabled: !paste.isEmpty, color: Color(red: 13/255, green: 20/255, blue: 41/255)) {
             add(ImportSourceItem(kind: "note", name: "note", contentType: "text/plain", bytes: Data(paste.utf8), source: "paste_note"))
         }
     }
 
     @ViewBuilder private func stepPane(_ scale: CGFloat) -> some View {
-        BridgeSheetHeader(title: "Importing \(sources.count) source", scale: scale, onClose: onClose)
+        BridgeSheetHeader(title: "正在导入 \(sources.count) 个来源", scale: scale, onClose: onClose)
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: bridgePx(8, scale)) {
                 ForEach(sources) { source in
@@ -482,13 +482,13 @@ struct MaterialsImportFlow: View {
             }
         }
         if photoMenu {
-            BridgeOptionList(scale: scale, labels: ["Camera", "Photos", "Image from files"]) { index in
+            BridgeOptionList(scale: scale, labels: ["拍照", "相册", "从文件选择"]) { index in
                 if index == 0 { showCamera = true }
                 else if index == 1 { photoPickerShown = true }
                 else { showImageFile = true }
             }
         }
-        BridgePrimaryButton(label: "Import", scale: scale, enabled: !sources.isEmpty) { saveInto = true }
+        BridgePrimaryButton(label: "导入", scale: scale, enabled: !sources.isEmpty) { saveInto = true }
     }
 
     @ViewBuilder private func magicPane(_ scale: CGFloat) -> some View {
@@ -496,23 +496,23 @@ struct MaterialsImportFlow: View {
             Color.clear.frame(width: bridgePx(42, scale), height: bridgePx(42, scale))
             HStack(spacing: bridgePx(6, scale)) {
                 BridgeArt(name: "pencil").frame(width: bridgePx(24, scale), height: bridgePx(24, scale))
-                Text("Magic Import").font(.system(size: bridgePx(18, scale), weight: .bold)).foregroundStyle(Color(red: 5/255, green: 13/255, blue: 31/255))
+                Text("魔法导入").font(.system(size: bridgePx(18, scale), weight: .bold)).foregroundStyle(Color(red: 5/255, green: 13/255, blue: 31/255))
             }.frame(maxWidth: .infinity)
             BridgeCircleButton(scale: scale, icon: "close", action: onClose)
         }
         if photoMenu {
-            BridgeOptionList(scale: scale, labels: ["Camera", "Photos", "Image from files"]) { index in
+            BridgeOptionList(scale: scale, labels: ["拍照", "相册", "从文件选择"]) { index in
                 if index == 0 { showCamera = true }
                 else if index == 1 { photoPickerShown = true }
                 else { showImageFile = true }
             }
         } else {
             VStack(spacing: 0) {
-                BridgeImportRow(label: "Photograph your notes", icon: "ill-import", scale: scale) { photoMenu = true }
+                BridgeImportRow(label: "拍摄你的笔记", icon: "ill-import", scale: scale) { photoMenu = true }
                 Color(red: 233/255, green: 238/255, blue: 242/255).frame(height: bridgePx(1, scale))
                 BridgeImportRow(label: "PDF", icon: "pdf-badge", scale: scale) { showPDF = true }
                 Color(red: 233/255, green: 238/255, blue: 242/255).frame(height: bridgePx(1, scale))
-                BridgeImportRow(label: "Paste notes", icon: "ill-notes", scale: scale) { stage = "paste" }
+                BridgeImportRow(label: "粘贴笔记", icon: "ill-notes", scale: scale) { stage = "paste" }
             }
             .overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(Color(red: 225/255, green: 232/255, blue: 239/255), lineWidth: bridgePx(1.5, scale)))
             .clipShape(RoundedRectangle(cornerRadius: bridgePx(24, scale)))
@@ -523,9 +523,9 @@ struct MaterialsImportFlow: View {
 
     private var photoChoices: some View {
         VStack(alignment: .leading) {
-            Button("Camera") { showCamera = true }
-            Button("Photos") { photoPickerShown = true }
-            Button("Image from files") { showImageFile = true }
+            Button("拍照") { showCamera = true }
+            Button("相册") { photoPickerShown = true }
+            Button("从文件选择") { showImageFile = true }
         }
     }
 

@@ -164,6 +164,13 @@ private fun Shell(accessToken: String) {
     var learnMode by remember { mutableStateOf(LearnMode.Memory) }
     var streakCalendarOpen by remember { mutableStateOf(false) }
     var streakSnapshot by remember { mutableStateOf<cn.com.qlutch.app.ui.StreakSnapshot?>(null) }
+    // 首页顶部金币、连胜日历左上角冰晶进入的商城。shopFromCalendar 为真时，返回回到仍打开的连胜日历。
+    var shopOpen by remember { mutableStateOf(false) }
+    var shopFromCalendar by remember { mutableStateOf(false) }
+    // 从这两个入口的商城进入设置：设置画在「我的」里，返回时回到商城和原来的 Tab。
+    var shopSettingsOpen by remember { mutableStateOf(false) }
+    var shopSettingsToken by remember { mutableStateOf(0) }
+    var shopReturnTab by remember { mutableStateOf(0) }
     var openPointPickOnArrive by remember { mutableStateOf(false) }
     var autoStartPractice by remember { mutableStateOf(false) }
     var returnToPackPick by remember { mutableStateOf(false) }
@@ -343,6 +350,7 @@ private fun Shell(accessToken: String) {
                         onSchoolChange = { homeSchool = it },
                         onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },
                         onOpenStreakCalendar = { streakCalendarOpen = true },
+                        onOpenShop = { shopFromCalendar = false; shopOpen = true },
                         onOpenPack = openPack,
                         onContinuePractice = { id ->
                             if (id.isNotEmpty()) {
@@ -386,6 +394,13 @@ private fun Shell(accessToken: String) {
                 MeHomePage(
                     accessToken = accessToken,
                     bottomInset = bottomInset,
+                    shopSettingsToken = shopSettingsToken,
+                    onShopSettingsBack = {
+                        shopSettingsToken = 0
+                        shopSettingsOpen = false
+                        selected = shopReturnTab
+                        shopOpen = true
+                    },
                     versionName = BuildConfig.VERSION_NAME,
                     versionCode = BuildConfig.VERSION_CODE.toString(),
                     onDockHidden = { hideDock = it },
@@ -465,7 +480,7 @@ AnimatedVisibility(
                 onDismiss = { packPickOpen = false },
             )
         }
-        if (!homeDrawer && !homeImport && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty() && !hideDock) {
+        if (!homeDrawer && !homeImport && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty() && !hideDock && !shopOpen) {
             TabFooter(selected, bottomInset) { selected = it }
         }
         // 首页右下角圆钮：画在底部 Tab（含渐变透明遮罩）之上，不再被遮罩盖住一部分；
@@ -515,7 +530,7 @@ AnimatedVisibility(
         }
         // 连胜日历画在底部 Tab 和右下角圆钮之后，弹框盖住这两处；zIndex 高于其它壳层弹层。
         Box(Modifier.zIndex(10f)) {
-            if (streakCalendarOpen) {
+            if (streakCalendarOpen && !shopSettingsOpen) {
                 LaunchedEffect(accessToken, streakCalendarOpen) {
                     if (!streakCalendarOpen) return@LaunchedEffect
                     val key = cn.com.qlutch.app.ui.StreakLocalCache.userKeyFromToken(accessToken)
@@ -535,6 +550,7 @@ AnimatedVisibility(
                         snapshot = snap,
                         onDismiss = { streakCalendarOpen = false; streakSnapshot = null },
                         onShare = {},
+                        onOpenShop = { shopFromCalendar = true; shopOpen = true },
                         onGoLearn = {
                             streakCalendarOpen = false
                             streakSnapshot = null
@@ -564,6 +580,31 @@ AnimatedVisibility(
                         },
                     )
                 }
+            }
+        }
+        // 新入口的商城画在连胜日历（zIndex 10）之上；从冰晶进入时日历保持打开，返回后仍看到日历。
+        if (shopOpen) {
+            Box(Modifier.fillMaxSize().zIndex(11f)) {
+                cn.com.qlutch.app.shell.ShopFlow(
+                    accessToken = accessToken,
+                    onBack = { shopOpen = false },
+                    onOpenSettings = {
+                        shopOpen = false
+                        shopSettingsOpen = true
+                        shopReturnTab = selected
+                        selected = 4
+                        shopSettingsToken += 1
+                    },
+                    onOpenLive = {
+                        shopOpen = false
+                        if (shopFromCalendar) {
+                            streakCalendarOpen = false
+                            streakSnapshot = null
+                        }
+                        selected = 1
+                    },
+                    onAuthExpired = onAuthExpired,
+                )
             }
         }
     }
