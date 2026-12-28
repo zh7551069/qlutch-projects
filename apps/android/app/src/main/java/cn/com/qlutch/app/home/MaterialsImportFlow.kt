@@ -158,7 +158,7 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
                 }
                 "success" -> {
                     val count = ImportResultCenter.cardCount ?: 0
-                    Text(count.toString() + " 张题卡，导入完成", color = Color(0xFF737885), fontSize = bridgeSp(14f, scale))
+                    Text("已生成 " + count.toString() + " 张题卡，导入完成", color = Color(0xFF737885), fontSize = bridgeSp(14f, scale))
                     Row(
                         Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).background(Color(0xFF0D1429)).clickable {
                             ImportResultCenter.visible = false

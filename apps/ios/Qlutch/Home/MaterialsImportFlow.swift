@@ -74,7 +74,7 @@ struct ImportResultHost: View {
                                 Text(step).font(.system(size: bridgePx(15, scale))).foregroundStyle(Color(red: 115/255, green: 120/255, blue: 133/255))
                             }
                         } else if center.phase == "success" {
-                            Text("\(center.cardCount ?? 0) 张题卡，导入完成").font(.system(size: bridgePx(14, scale))).foregroundStyle(Color(red: 115/255, green: 120/255, blue: 133/255))
+                            Text("已生成 \(center.cardCount ?? 0) 张题卡，导入完成").font(.system(size: bridgePx(14, scale))).foregroundStyle(Color(red: 115/255, green: 120/255, blue: 133/255))
                             Button {
                                 center.visible = false
                                 center.phase = "idle"

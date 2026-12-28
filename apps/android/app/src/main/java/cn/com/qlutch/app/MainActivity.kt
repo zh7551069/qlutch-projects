@@ -9,6 +9,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -584,7 +586,13 @@ AnimatedVisibility(
         }
         // 新入口的商城画在连胜日历（zIndex 10）之上；从冰晶进入时日历保持打开，返回后仍看到日历。
         if (shopOpen) {
-            Box(Modifier.fillMaxSize().zIndex(11f)) {
+            Box(
+                Modifier.fillMaxSize().zIndex(11f).clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                ),
+            ) {
                 cn.com.qlutch.app.shell.ShopFlow(
                     accessToken = accessToken,
                     onBack = { shopOpen = false },
