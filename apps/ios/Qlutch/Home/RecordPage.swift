@@ -364,7 +364,7 @@ struct RecordPage: View {
             if state.menu { menu }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RecordTone.page)
+        .background(RecordTone.page.ignoresSafeArea())
         .task { await boot() }
         .task(id: "\(state.frame)-\(state.paused)-\(state.draftId)-\(session.running)") { await ticks() }
         .task(id: uploadNonce) { await submitIfNeeded() }

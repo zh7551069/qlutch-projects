@@ -40,7 +40,7 @@ struct LiveHomePage: View {
                 }
                 .padding(.bottom, 130)
             }
-            .background(ShellTone.page)
+            .background(ShellTone.page.ignoresSafeArea())
             // 顶部资源芯片固定在顶部，不随页面滚动（滚动列内保留同款占位保持原布局）；背景为渐变透明（顶部实色→底部透明）。
             chipRow
                 .frame(maxWidth: .infinity)

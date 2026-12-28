@@ -290,7 +290,8 @@ internal fun HomeV1Screen(
     }
     val coins = if (view.origin == HomeRules.ORIGIN_SERVER && view.coins != HomeRules.PLACEHOLDER) view.coins else HomeV1Spec.COIN_PLACEHOLDER
     val streak = remember(accessToken) { SavedStreak.read(context, accessToken) }
-    Box(Modifier.fillMaxSize().background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight)) {
+    val homePage = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight
+    Box(Modifier.fillMaxSize().background(homePage).drawStatusBarBand(homePage)) {
         val scroll = rememberScrollState()
         Box(
             Modifier
@@ -633,7 +634,7 @@ internal fun HomeV1Screen(
         }
         val digging = mining
         if (digging != null) {
-            Box(Modifier.fillMaxSize().background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight)) {
+            Box(Modifier.fillMaxSize().background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight).drawStatusBarBand(androidx.compose.ui.res.colorResource(cn.com.qlutch.app.R.color.page_background))) {
                 WaitScreen(
                     jobId = digging.jobId,
                     generation = digging.generation,

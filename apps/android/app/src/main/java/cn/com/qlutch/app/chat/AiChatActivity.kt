@@ -142,6 +142,12 @@ private val NoteMuted = Color(0xFF5B6185)
 class AiChatActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 窗口铺到状态栏下，页面背景进入状态栏。不改导航栏。
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            window.isStatusBarContrastEnforced = false
+        }
         val fromFlow = intent.getBooleanExtra(EXTRA_FROM_FLOW, false)
         val paths = intent.getStringArrayListExtra(EXTRA_PHOTO_PATHS).orEmpty()
         val sessionId = intent.getStringExtra(EXTRA_SESSION_ID).orEmpty()
@@ -1532,8 +1538,24 @@ internal fun AiChatScreen(
             var offset by remember(path) { mutableStateOf(Offset.Zero) }
             Dialog(
                 onDismissRequest = { previewPath = null },
-                properties = DialogProperties(usePlatformDefaultWidth = false),
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
             ) {
+                val previewView = LocalView.current
+                SideEffect {
+                    val dialogWindow = generateSequence(previewView.parent) { (it as? android.view.View)?.parent }
+                        .filterIsInstance<androidx.compose.ui.window.DialogWindowProvider>()
+                        .firstOrNull()
+                        ?.window
+                        ?: (previewView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+                    if (dialogWindow != null) {
+                        dialogWindow.statusBarColor = android.graphics.Color.TRANSPARENT
+                        if (android.os.Build.VERSION.SDK_INT >= 29) {
+                            dialogWindow.isStatusBarContrastEnforced = false
+                        }
+                        // 黑底预览：浅色状态栏图标。只改这个弹层窗口，关闭后聊天页窗口保持原图标颜色。
+                        WindowCompat.getInsetsController(dialogWindow, previewView).isAppearanceLightStatusBars = false
+                    }
+                }
                 Box(
                     Modifier
                         .fillMaxSize()

@@ -180,7 +180,7 @@ internal fun RecordPage(
     DisposableEffect(packId) {
         onDispose { session.release() }
     }
-    Box(Modifier.fillMaxSize().background(page)) {
+    Box(Modifier.fillMaxSize().background(page).drawStatusBarBand(page)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             NavBar(state, { apply(RecordEvent.Back) }, { apply(RecordEvent.OpenMenu) })
             Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
