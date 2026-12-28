@@ -423,7 +423,7 @@ class PublicLibraryTest {
         val iosPack = repoFile("apps/ios/Qlutch/Home/PackPage.swift").readText()
         val iosShare = iosPack.substring(iosPack.indexOf("func shareButton"), iosPack.indexOf("func knowledgeSheet"))
         assertTrue(iosShare.contains("ActionButton(type: .Secondary"))
-        assertTrue(iosShare.contains("glyph(.share, PublicTone.ink)"))
+        assertTrue(iosShare.contains("glyph(.share, QlutchDarkTheme.ink(PublicTone.ink))"))
         assertTrue(iosShare.contains(".padding(.vertical, px(8, scale))"))
         assertFalse(iosShare.contains("NotoSansSC-SemiBold"))
         assertFalse(iosShare.contains(".stroke("))
