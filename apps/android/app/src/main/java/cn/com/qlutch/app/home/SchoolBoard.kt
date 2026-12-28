@@ -120,7 +120,9 @@ fun SchoolLockedPage(schoolName: String, onBack: () -> Unit, onPending: () -> Un
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Center,
             )
+            Box(Modifier.size(designDp(40f, scale)), contentAlignment = Alignment.Center) {}
         }
         Column(
             Modifier
