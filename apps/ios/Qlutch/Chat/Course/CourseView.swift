@@ -964,11 +964,11 @@ struct CourseFlowView: View {
         Button(action: action) {
             HStack(spacing: 5 * scale) {
                 if label == "更多细节" {
-                    CourseStrokeIcon(paths: [CourseFramePaths.lines], color: Color(red: 91/255, green: 97/255, blue: 133/255), size: 14 * scale, strokeUnits: 14)
+                    CourseStrokeIcon(paths: [CourseFramePaths.lines], color: QlutchDarkTheme.muted(Color(red: 91/255, green: 97/255, blue: 133/255)), size: 14 * scale, strokeUnits: 14)
                 } else if label == "讲解" || label == "讲得简单一点" {
                     CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)), size: 14 * scale, strokeUnits: 14)
                 } else if label == "提问" || label == "提个问题" {
-                    CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: Color(red: 91/255, green: 97/255, blue: 133/255), size: 14 * scale, strokeUnits: 14)
+                    CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: QlutchDarkTheme.muted(Color(red: 91/255, green: 97/255, blue: 133/255)), size: 14 * scale, strokeUnits: 14)
                 }
                 Text(label).font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 91/255, green: 97/255, blue: 133/255)))
             }

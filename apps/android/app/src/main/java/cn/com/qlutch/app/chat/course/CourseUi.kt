@@ -976,7 +976,7 @@ private fun ConversationChip(label: String, scale: Float, onClick: (() -> Unit)?
     val d = { px: Float -> designDp(px, scale) }
     var m = Modifier.clip(RoundedCornerShape(999.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F5)), RoundedCornerShape(999.dp))
     if (onClick != null) m = m.clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onClick)
-    val iconColor = Color(0xFF5B6185)
+    val iconColor = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF5B6185))
     Row(m.padding(horizontal = d(12f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(5f))) {
         when (label) {
             "更多细节" -> CourseStrokeIcon(CourseFramePaths.LINES, iconColor, 14f, 14f, scale)

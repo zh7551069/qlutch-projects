@@ -1533,7 +1533,8 @@ val typeLabel = when {
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    Canvas(Modifier.size(d(14f))) { drawPhosphor(PhosphorIcon.CaretDown, ink) }
+                    val caretInk = cn.com.qlutch.app.ui.qlutchInk(ink)
+                    Canvas(Modifier.size(d(14f))) { drawPhosphor(PhosphorIcon.CaretDown, caretInk) }
                 }
                 CircleIconButton(
                     onClick = onSettings,
@@ -2460,7 +2461,7 @@ private fun SoftNav(label: String, enabled: Boolean, scale: Float, modifier: Mod
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        val tint = if (enabled) ink else muted.copy(alpha = 0.45f)
+        val tint = if (enabled) cn.com.qlutch.app.ui.qlutchInk(ink) else muted.copy(alpha = 0.45f)
         Canvas(Modifier.size((20f * scale).dp)) {
             drawSkipMark(previous = leading, color = tint)
         }
@@ -2479,7 +2480,7 @@ private fun OutlineNav(label: String, enabled: Boolean, scale: Float, modifier: 
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        val tint = if (enabled) ink else muted.copy(alpha = 0.45f)
+        val tint = if (enabled) cn.com.qlutch.app.ui.qlutchInk(ink) else muted.copy(alpha = 0.45f)
         Canvas(Modifier.size((20f * scale).dp)) {
             drawSkipMark(previous = !trailing, color = tint)
         }

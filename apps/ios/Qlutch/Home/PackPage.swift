@@ -1089,7 +1089,7 @@ struct PackPage: View {
                     Text(subtitle).font(qlutchFont("NotoSansSC-Regular", px(14, scale))).foregroundStyle(sheetSub).lineLimit(2)
                 }
                 Spacer()
-                glyph(.chevron, Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255))
+                glyph(.chevron, QlutchDarkTheme.muted(Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255)))
                     .frame(width: px(8.36, scale), height: px(15.17, scale))
             }
             .padding(.horizontal, px(16, scale))

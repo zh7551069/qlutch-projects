@@ -79,7 +79,7 @@ struct PublicQuestionCardBody: View {
             if let hintText, !hintText.isEmpty {
                 Text(hintText)
                     .font(qlutchFont("NotoSansSC-Regular", 14 * scale))
-                    .foregroundStyle(PublicQuestionTone.muted)
+                    .foregroundStyle(QlutchDarkTheme.muted(PublicQuestionTone.muted))
             }
             ForEach(options) { option in
                 PublicQuestionOptionRow(option: option, scale: scale) {

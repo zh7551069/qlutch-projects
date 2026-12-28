@@ -1828,7 +1828,7 @@ struct PracticeFlow: View {
     private func softNav(_ title: String, enabled: Bool, scale: CGFloat, leading: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Canvas { context, size in
-                drawSkipMark(context, previous: leading, color: enabled ? Color(red: 32/255, green: 36/255, blue: 74/255) : Color.secondary.opacity(0.45), size: size)
+                drawSkipMark(context, previous: leading, color: enabled ? QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)) : Color.secondary.opacity(0.45), size: size)
             }
             .frame(width: 20 * scale, height: 20 * scale)
             .frame(maxWidth: .infinity).frame(height: 44 * scale)
@@ -1847,7 +1847,7 @@ struct PracticeFlow: View {
     private func outlineNav(_ title: String, enabled: Bool, scale: CGFloat, trailing: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Canvas { context, size in
-                drawSkipMark(context, previous: !trailing, color: enabled ? Color(red: 32/255, green: 36/255, blue: 74/255) : Color.secondary.opacity(0.45), size: size)
+                drawSkipMark(context, previous: !trailing, color: enabled ? QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)) : Color.secondary.opacity(0.45), size: size)
             }
             .frame(width: 20 * scale, height: 20 * scale)
             .frame(maxWidth: .infinity).frame(height: 44 * scale)

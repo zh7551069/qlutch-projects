@@ -199,8 +199,8 @@ internal object MeV2Type {
     /** 通知页（附件版）：正文 16/21（粗名 + 常规）、说明/副文 15/21、时间 14/20。 */
     fun noticeName(w: Float) = meStyle(meSc, FontWeight.Bold, 16, 21, if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else MeV2Tone.noticeInk, w)
     fun noticeRest(w: Float) = meStyle(meSc, FontWeight.Normal, 16, 21, if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else MeV2Tone.noticeInk, w)
-    fun noticeNote(w: Float) = meStyle(meSc, FontWeight.Normal, 15, 21, MeV2Tone.noticeBody, w)
-    fun noticeTime(w: Float) = meStyle(meSc, FontWeight.Normal, 14, 20, MeV2Tone.noticeTime, w)
+    fun noticeNote(w: Float) = meStyle(meSc, FontWeight.Normal, 15, 21, if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else MeV2Tone.noticeBody, w)
+    fun noticeTime(w: Float) = meStyle(meSc, FontWeight.Normal, 14, 20, if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else MeV2Tone.noticeTime, w)
 
     /** 表单标签 13 bold 灰、学校空态 20/24。 */
     fun labelSm(w: Float) = meStyle(meSc, FontWeight.Bold, 13, 18, ShellTone.muted, w)

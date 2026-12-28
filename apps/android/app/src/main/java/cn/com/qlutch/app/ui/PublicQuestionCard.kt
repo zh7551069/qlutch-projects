@@ -138,7 +138,7 @@ internal fun PublicQuestionCardBody(
             fontSize = (20f * scale).sp,
         )
         if (!hintText.isNullOrBlank()) {
-            Text(hintText, color = questionMuted, fontFamily = questionRegular, fontSize = (14f * scale).sp)
+            Text(hintText, color = qlutchMuted(questionMuted), fontFamily = questionRegular, fontSize = (14f * scale).sp)
         }
         options.forEach { option ->
             PublicQuestionOptionRow(option = option, scale = scale, onClick = { onOptionClick(option.id) })

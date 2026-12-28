@@ -258,39 +258,39 @@ struct MeNoticeRow: View {
                 Text("有人").font(bold).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
                 Text(" 关注了你！").font(regular).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
             }
-            Text("回关对方").font(noteFont).foregroundStyle(MeV2Tone.noticeBody)
-            Text(item.time).font(timeFont).foregroundStyle(MeV2Tone.noticeTime)
+            Text("回关对方").font(noteFont).foregroundStyle(QlutchDarkTheme.muted(MeV2Tone.noticeBody))
+            Text(item.time).font(timeFont).foregroundStyle(QlutchDarkTheme.muted(MeV2Tone.noticeTime))
         case .overtook:
             HStack(spacing: 0) {
                 Text("⚔️ ").font(regular).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
                 Text(item.name).font(bold).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
                 Text(" 超越了你").font(regular).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
             }
-            Text(item.detail).font(noteFont).foregroundStyle(MeV2Tone.noticeBody)
+            Text(item.detail).font(noteFont).foregroundStyle(QlutchDarkTheme.muted(MeV2Tone.noticeBody))
                 .fixedSize(horizontal: false, vertical: true)
-            Text(item.time).font(timeFont).foregroundStyle(MeV2Tone.noticeTime)
+            Text(item.time).font(timeFont).foregroundStyle(QlutchDarkTheme.muted(MeV2Tone.noticeTime))
         case .followRequest:
             HStack(spacing: 0) {
                 Text(item.name).font(bold).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
                 Text(" 想请你回关").font(regular).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
             }
-            Text("回关对方").font(noteFont).foregroundStyle(MeV2Tone.noticeBody)
-            Text(item.time).font(timeFont).foregroundStyle(MeV2Tone.noticeTime)
+            Text("回关对方").font(noteFont).foregroundStyle(QlutchDarkTheme.muted(MeV2Tone.noticeBody))
+            Text(item.time).font(timeFont).foregroundStyle(QlutchDarkTheme.muted(MeV2Tone.noticeTime))
         case .followed:
             HStack(spacing: 0) {
                 Text(item.name).font(bold).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
                 Text(" 关注了你！").font(regular).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
             }
-            Text(item.time).font(timeFont).foregroundStyle(MeV2Tone.noticeTime)
+            Text(item.time).font(timeFont).foregroundStyle(QlutchDarkTheme.muted(MeV2Tone.noticeTime))
         case .friendMessage:
             HStack(spacing: 0) {
                 Text(item.name).font(bold).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
                 Text(" 发来一条消息").font(regular).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
             }
             if !item.note.isEmpty {
-                Text(item.note).font(noteFont).foregroundStyle(MeV2Tone.noticeBody)
+                Text(item.note).font(noteFont).foregroundStyle(QlutchDarkTheme.muted(MeV2Tone.noticeBody))
             }
-            Text(item.time).font(timeFont).foregroundStyle(MeV2Tone.noticeTime)
+            Text(item.time).font(timeFont).foregroundStyle(QlutchDarkTheme.muted(MeV2Tone.noticeTime))
         }
     }
 
