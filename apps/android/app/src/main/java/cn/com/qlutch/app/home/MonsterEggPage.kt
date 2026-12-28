@@ -93,16 +93,16 @@ fun MonsterEggPage(
                 verticalArrangement = Arrangement.Center,
             ) {
                 if (holdingEgg) {
-                    Text("You found a", color = ink, fontSize = spx(16f), fontWeight = FontWeight.Medium)
+                    Text("You found a", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = spx(16f), fontWeight = FontWeight.Medium)
                     Text(
                         "Monster egg",
-                        color = ink,
+                        color = cn.com.qlutch.app.ui.qlutchInk(ink),
                         fontSize = spx(34f),
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(top = d(6f), bottom = d(28f)),
                     )
                 } else {
-                    Text("Monster egg", color = ink, fontSize = spx(34f), fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = d(28f)))
+                    Text("Monster egg", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = spx(34f), fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = d(28f)))
                 }
                 if (eggBitmap != null) {
                     Image(
@@ -121,7 +121,7 @@ fun MonsterEggPage(
                         .shadow(d(8f), RoundedCornerShape(d(18f)))
                         .clip(RoundedCornerShape(d(18f)))
                         .background(cn.com.qlutch.app.ui.qlutchSurface())
-                        .border(d(1f), Color(0xFFE8E8EE), RoundedCornerShape(d(18f)))
+                        .border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE8E8EE)), RoundedCornerShape(d(18f)))
                         .padding(d(16f)),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(12f))) {
@@ -142,7 +142,7 @@ fun MonsterEggPage(
                             }
                         }
                         Column(Modifier.weight(1f)) {
-                            Text("Keep going!", color = ink, fontSize = spx(17f), fontWeight = FontWeight.Bold)
+                            Text("Keep going!", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = spx(17f), fontWeight = FontWeight.Bold)
                             val body = if (holdingEgg) {
                                 val n = max(0, remainingQuestions)
                                 "Answer " + n + " more questions to hatch your egg!"

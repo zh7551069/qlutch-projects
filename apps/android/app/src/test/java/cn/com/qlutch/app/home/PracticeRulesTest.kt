@@ -85,7 +85,7 @@ class PracticeRulesTest {
         val source = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/PracticeFlow.kt").readText()
         val question = source.substringAfter("private fun QuestionPage(").substringBefore("private fun answerLabelFor")
         val stem = question.indexOf("card.stem")
-        val card = question.indexOf("color = Color(0xFF20244A)")
+        val card = question.indexOf("color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF20244A))")
         assertTrue(card in 0 until stem)
         assertTrue(question.contains("RoundedCornerShape(d(24f))"))
         assertTrue(question.contains("先想出答案，再看选项"))

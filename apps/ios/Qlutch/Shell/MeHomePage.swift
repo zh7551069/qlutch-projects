@@ -1180,7 +1180,7 @@ struct MeHomePage: View {
                 .fill(color.map { Color(meHex: $0) } ?? Color.white)
                 .frame(width: outer, height: outer)
                 .overlay(
-                    Circle().stroke(color == nil ? MeV2Tone.fieldBorder : Color.clear, lineWidth: 1.5)
+                    Circle().stroke(color == nil ? QlutchDarkTheme.border(MeV2Tone.fieldBorder) : Color.clear, lineWidth: 1.5)
                 )
             if selected {
                 Circle().fill(QlutchDarkTheme.surface(Color.white)).frame(width: 43, height: 43)
@@ -1288,11 +1288,11 @@ struct MeHomePage: View {
                             .foregroundStyle(selected ? Color.white : ShellTone.ink)
                             .frame(maxWidth: .infinity)
                             .frame(height: 48)
-                            .background(selected ? MeV2Tone.navy : Color.white)
+                            .background(selected ? MeV2Tone.navy : QlutchDarkTheme.surface(Color.white))
                             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                    .stroke(selected ? Color.clear : MeV2Tone.fieldBorder, lineWidth: 1.5)
+                                    .stroke(selected ? Color.clear : QlutchDarkTheme.border(MeV2Tone.fieldBorder), lineWidth: 1.5)
                             )
                     }
                     .buttonStyle(.plain)
@@ -1941,7 +1941,7 @@ private struct MePersonCard: View {
                     .frame(width: 160, height: 40)
                     .background(QlutchDarkTheme.surface(Color.white))
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(MeV2Tone.pillLine, lineWidth: 1.5))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(QlutchDarkTheme.border(MeV2Tone.pillLine), lineWidth: 1.5))
             }
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)

@@ -19,7 +19,7 @@ struct MonsterEggPage: View {
                     Button(action: onClose) {
                         Text("×")
                             .font(qlutchFont("NotoSansSC-SemiBold", 22 * scale))
-                            .foregroundStyle(ink)
+                            .foregroundStyle(QlutchDarkTheme.ink(ink))
                             .frame(width: 36 * scale, height: 36 * scale)
                             .background(Color(red: 232/255, green: 232/255, blue: 238/255), in: Circle())
                     }
@@ -34,16 +34,16 @@ struct MonsterEggPage: View {
                     if holdingEgg {
                         Text("You found a")
                             .font(qlutchFont("NotoSansSC-Medium", 16 * scale))
-                            .foregroundStyle(ink)
+                            .foregroundStyle(QlutchDarkTheme.ink(ink))
                         Text("Monster egg")
                             .font(qlutchFont("NotoSansSC-Bold", 34 * scale))
-                            .foregroundStyle(ink)
+                            .foregroundStyle(QlutchDarkTheme.ink(ink))
                             .padding(.top, 6 * scale)
                             .padding(.bottom, 28 * scale)
                     } else {
                         Text("Monster egg")
                             .font(qlutchFont("NotoSansSC-Bold", 34 * scale))
-                            .foregroundStyle(ink)
+                            .foregroundStyle(QlutchDarkTheme.ink(ink))
                             .padding(.bottom, 28 * scale)
                     }
 
@@ -78,7 +78,7 @@ struct MonsterEggPage: View {
                         VStack(alignment: .leading, spacing: 4 * scale) {
                             Text("Keep going!")
                                 .font(qlutchFont("NotoSansSC-Bold", 17 * scale))
-                                .foregroundStyle(ink)
+                                .foregroundStyle(QlutchDarkTheme.ink(ink))
                             Text(holdingEgg
                                   ? "Answer \(max(0, remainingQuestions)) more questions to hatch your egg!"
                                   : "Answer questions to find your egg!")
@@ -90,7 +90,7 @@ struct MonsterEggPage: View {
                     }
                     .padding(16 * scale)
                     .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 18 * scale))
-                    .overlay(RoundedRectangle(cornerRadius: 18 * scale).stroke(Color(red: 232/255, green: 232/255, blue: 238/255), lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: 18 * scale).stroke(QlutchDarkTheme.border(Color(red: 232/255, green: 232/255, blue: 238/255)), lineWidth: 1))
                     .shadow(color: .black.opacity(0.06), radius: 8 * scale, y: 4 * scale)
                     .padding(.top, 28 * scale)
                     .padding(.horizontal, 24 * scale)

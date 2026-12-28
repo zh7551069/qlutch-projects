@@ -67,8 +67,8 @@ class LessonPickSheetTest {
         // 「+」号：墨迹 13.3×13.3 设计 px、描边 1.5、圆头、#0F172A；左缘与输入文案左缘对齐（距卡片左 20），
         // 墨迹在 44 盒内中心 y = 29.35 → 底缘距卡片底同为 20（左/底间距一致）
         assertTrue(sheet.contains("Canvas(Modifier.size(d(44f))) {\n                            val k = size.width / 44f\n                            val sw = 1.5f * k\n                            val cx = 6.65f * k\n                            val cy = 29.35f * k\n                            val half = (13.3f - 1.5f) / 2f * k"))
-        assertTrue(sheet.contains("drawLine(LessonInk, Offset(cx - half, cy), Offset(cx + half, cy), sw, cap = StrokeCap.Round)"))
-        assertTrue(sheet.contains("drawLine(LessonInk, Offset(cx, cy - half), Offset(cx, cy + half), sw, cap = StrokeCap.Round)"))
+        assertTrue(sheet.contains("drawLine(plusInk, Offset(cx - half, cy), Offset(cx + half, cy), sw, cap = StrokeCap.Round)"))
+        assertTrue(sheet.contains("drawLine(plusInk, Offset(cx, cy - half), Offset(cx, cy + half), sw, cap = StrokeCap.Round)"))
         assertFalse(sheet.contains("drawPhosphor(PhosphorIcon.Plus, LessonInk)"))
         // 外层 44 触控盒不能 clip(CircleShape)：否则右下对齐的 Ø36 圆钮右下角会被 44 圆形裁掉
         val sendTouch = sheet.substringAfter("if (goal.isNotBlank()) {").substringBefore("contentDescription = \"发送消息\" }")

@@ -22,7 +22,7 @@ struct PublicCapsuleTabs: View {
                 let on = tab.id == selectedId
                 Text(tab.label)
                     .font(qlutchFont(on ? "NotoSansSC-Bold" : "NotoSansSC-Medium", 13 * scale))
-                    .foregroundStyle(on ? Color.white : ink)
+                    .foregroundStyle(on ? Color.white : QlutchDarkTheme.ink(ink))
                     .padding(.horizontal, 14 * scale)
                     .padding(.vertical, 8 * scale)
                     .background(on ? selectedBg : QlutchDarkTheme.surface(Color.white), in: Capsule())

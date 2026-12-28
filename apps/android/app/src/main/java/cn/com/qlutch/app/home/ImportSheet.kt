@@ -288,7 +288,7 @@ internal fun ImportSheetHost(
                     {
                         Text(
                             text,
-                            color = ink,
+                            color = cn.com.qlutch.app.ui.qlutchInk(ink),
                             fontSize = 17.sp,
                             fontFamily = bold,
                             fontWeight = FontWeight.Bold,
@@ -355,7 +355,7 @@ private fun ChoosePackSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) 
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Box(Modifier.size(12.dp).clip(RoundedCornerShape(4.dp)).background(packColor(title)))
-                    Text(title, color = ink, fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
+                    Text(title, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -365,15 +365,15 @@ private fun ChoosePackSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) 
 @Composable
 private fun RecordSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("选择知识包", color = ink, fontSize = 13.sp, fontFamily = regular)
+        Text("选择知识包", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 13.sp, fontFamily = regular)
         val recordTitle = ImportSheetLogic.recordPackTitle(state)
         Row(
-            Modifier.fillMaxWidth().height(50.dp).border(1.dp, line, RoundedCornerShape(25.dp)).padding(horizontal = 16.dp).quietClick { onEvent(ImportEvent.TogglePacks) },
+            Modifier.fillMaxWidth().height(50.dp).border(1.dp, cn.com.qlutch.app.ui.qlutchBorder(line), RoundedCornerShape(25.dp)).padding(horizontal = 16.dp).quietClick { onEvent(ImportEvent.TogglePacks) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(Modifier.size(12.dp).clip(RoundedCornerShape(4.dp)).background(packColor(recordTitle)))
-            Text(recordTitle, color = ink, fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(recordTitle, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Chevron()
         }
         if (state.packMenu) {
@@ -386,13 +386,13 @@ private fun RecordSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Box(Modifier.size(12.dp).clip(RoundedCornerShape(4.dp)).background(packColor(title)))
-                        Text(title, color = ink, fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
+                        Text(title, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
         }
         Row(Modifier.fillMaxWidth().quietClick { onEvent(ImportEvent.NewPack) }, horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            Text("新建知识包", color = ink, fontSize = 14.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
+            Text("新建知识包", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 14.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.width(4.dp))
             PlusMark(Modifier.size(20.dp))
         }
@@ -407,12 +407,12 @@ private fun NoteSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
         BasicTextField(
             value = state.note,
             onValueChange = { onEvent(ImportEvent.Note(it)) },
-            textStyle = TextStyle(color = ink, fontSize = 15.sp, lineHeight = 22.sp, fontFamily = regular),
+            textStyle = TextStyle(color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 15.sp, lineHeight = 22.sp, fontFamily = regular),
             cursorBrush = SolidColor(play),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 220.dp)
-                .border(1.dp, line, RoundedCornerShape(22.dp))
+                .border(1.dp, cn.com.qlutch.app.ui.qlutchBorder(line), RoundedCornerShape(22.dp))
                 .padding(16.dp),
             decorationBox = { inner ->
                 Box {
@@ -431,13 +431,13 @@ private fun NoteSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
 @Composable
 private fun VideoSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("视频链接", color = ink, fontSize = 13.sp, fontFamily = regular)
+        Text("视频链接", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 13.sp, fontFamily = regular)
         BasicTextField(
             value = state.videoLink,
             onValueChange = { onEvent(ImportEvent.Video(it)) },
-            textStyle = TextStyle(color = ink, fontSize = 15.sp, fontFamily = regular),
+            textStyle = TextStyle(color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 15.sp, fontFamily = regular),
             cursorBrush = SolidColor(play),
-            modifier = Modifier.fillMaxWidth().height(50.dp).border(1.dp, line, RoundedCornerShape(25.dp)).padding(horizontal = 20.dp, vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth().height(50.dp).border(1.dp, cn.com.qlutch.app.ui.qlutchBorder(line), RoundedCornerShape(25.dp)).padding(horizontal = 20.dp, vertical = 14.dp),
             decorationBox = { inner ->
                 Box {
                     if (state.videoLink.isEmpty()) {
@@ -470,7 +470,7 @@ private fun PhotoFrame(
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Glyph("拍照", Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(ImportSheetLogic.TITLE_PHOTO, color = ink, fontSize = 17.sp, fontFamily = bold, fontWeight = FontWeight.Bold)
+                    Text(ImportSheetLogic.TITLE_PHOTO, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 17.sp, fontFamily = bold, fontWeight = FontWeight.Bold)
                 }
                 CloseButton { onEvent(ImportEvent.Close) }
             }
@@ -539,7 +539,7 @@ private fun SourceMenu(modifier: Modifier, onRow: (String) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Glyph(label, Modifier.size(20.dp))
-                Text(label, color = ink, fontSize = 15.sp, fontFamily = mediumFace, fontWeight = FontWeight.Medium)
+                Text(label, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 15.sp, fontFamily = mediumFace, fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -635,7 +635,7 @@ private fun Shutter(modifier: Modifier, onClick: () -> Unit) {
         modifier.size(76.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).border(4.dp, play, CircleShape).quietClick(onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(58.dp).clip(CircleShape).border(1.5.dp, line, CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()))
+        Box(Modifier.size(58.dp).clip(CircleShape).border(1.5.dp, cn.com.qlutch.app.ui.qlutchBorder(line), CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()))
     }
 }
 
@@ -669,14 +669,14 @@ private fun UploadingOverlay() {
 @Composable
 private fun EntryRow(label: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().border(1.dp, line, RoundedCornerShape(22.dp)).quietClick(onClick).padding(16.dp),
+        Modifier.fillMaxWidth().border(1.dp, cn.com.qlutch.app.ui.qlutchBorder(line), RoundedCornerShape(22.dp)).quietClick(onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(well), contentAlignment = Alignment.Center) {
             Glyph(label, Modifier.size(20.dp))
         }
-        Text(label, color = ink, fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
+        Text(label, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -721,8 +721,9 @@ private fun CloseButton(onClick: () -> Unit) {
 
 @Composable
 private fun Chevron() {
+    val paintInk = cn.com.qlutch.app.ui.qlutchInk(ink)
     Canvas(Modifier.size(16.dp)) {
-        val paint = ink
+        val paint = paintInk
         drawLine(paint, Offset(size.width * 0.2f, size.height * 0.34f), Offset(size.width * 0.5f, size.height * 0.66f), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
         drawLine(paint, Offset(size.width * 0.5f, size.height * 0.66f), Offset(size.width * 0.8f, size.height * 0.34f), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
     }
@@ -730,73 +731,76 @@ private fun Chevron() {
 
 @Composable
 private fun PlusMark(modifier: Modifier) {
+    val glyphInk = cn.com.qlutch.app.ui.qlutchInk(ink)
     Canvas(modifier) {
         val c = Offset(size.width / 2f, size.height / 2f)
         val h = size.minDimension * 0.32f
-        drawLine(ink, Offset(c.x - h, c.y), Offset(c.x + h, c.y), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
-        drawLine(ink, Offset(c.x, c.y - h), Offset(c.x, c.y + h), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(glyphInk, Offset(c.x - h, c.y), Offset(c.x + h, c.y), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(glyphInk, Offset(c.x, c.y - h), Offset(c.x, c.y + h), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
     }
 }
 
 @Composable
 private fun CloseMark(modifier: Modifier) {
+    val glyphInk = cn.com.qlutch.app.ui.qlutchInk(ink)
     Canvas(modifier) {
-        drawLine(ink, Offset(0f, 0f), Offset(size.width, size.height), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
-        drawLine(ink, Offset(size.width, 0f), Offset(0f, size.height), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(glyphInk, Offset(0f, 0f), Offset(size.width, size.height), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(glyphInk, Offset(size.width, 0f), Offset(0f, size.height), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
     }
 }
 
 @Composable
 private fun Glyph(name: String, modifier: Modifier) {
+    val glyphInk = cn.com.qlutch.app.ui.qlutchInk(ink)
     Canvas(modifier) {
         val w = size.width
         val h = size.height
         val stroke = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
         when (name) {
             "拍照", "相册" -> {
-                drawRoundRect(ink, topLeft = Offset(w * 0.08f, h * 0.28f), size = Size(w * 0.84f, h * 0.56f), cornerRadius = CornerRadius(w * 0.12f), style = stroke)
-                drawCircle(ink, radius = w * 0.16f, center = Offset(w * 0.5f, h * 0.56f), style = stroke)
-                drawRoundRect(ink, topLeft = Offset(w * 0.32f, h * 0.14f), size = Size(w * 0.28f, h * 0.16f), cornerRadius = CornerRadius(w * 0.06f), style = stroke)
+                drawRoundRect(glyphInk, topLeft = Offset(w * 0.08f, h * 0.28f), size = Size(w * 0.84f, h * 0.56f), cornerRadius = CornerRadius(w * 0.12f), style = stroke)
+                drawCircle(glyphInk, radius = w * 0.16f, center = Offset(w * 0.5f, h * 0.56f), style = stroke)
+                drawRoundRect(glyphInk, topLeft = Offset(w * 0.32f, h * 0.14f), size = Size(w * 0.28f, h * 0.16f), cornerRadius = CornerRadius(w * 0.06f), style = stroke)
             }
             "PDF", "从文件选择" -> {
-                drawRoundRect(ink, topLeft = Offset(w * 0.22f, h * 0.08f), size = Size(w * 0.5f, h * 0.84f), cornerRadius = CornerRadius(w * 0.06f), style = stroke)
-                drawLine(ink, Offset(w * 0.34f, h * 0.42f), Offset(w * 0.66f, h * 0.42f), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
-                drawLine(ink, Offset(w * 0.34f, h * 0.58f), Offset(w * 0.6f, h * 0.58f), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
+                drawRoundRect(glyphInk, topLeft = Offset(w * 0.22f, h * 0.08f), size = Size(w * 0.5f, h * 0.84f), cornerRadius = CornerRadius(w * 0.06f), style = stroke)
+                drawLine(glyphInk, Offset(w * 0.34f, h * 0.42f), Offset(w * 0.66f, h * 0.42f), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(glyphInk, Offset(w * 0.34f, h * 0.58f), Offset(w * 0.6f, h * 0.58f), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
             }
             "视频链接", "视频" -> {
-                drawRoundRect(ink, topLeft = Offset(w * 0.08f, h * 0.22f), size = Size(w * 0.84f, h * 0.56f), cornerRadius = CornerRadius(w * 0.1f), style = stroke)
-                drawLine(ink, Offset(w * 0.42f, h * 0.38f), Offset(w * 0.62f, h * 0.5f), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
-                drawLine(ink, Offset(w * 0.62f, h * 0.5f), Offset(w * 0.42f, h * 0.62f), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+                drawRoundRect(glyphInk, topLeft = Offset(w * 0.08f, h * 0.22f), size = Size(w * 0.84f, h * 0.56f), cornerRadius = CornerRadius(w * 0.1f), style = stroke)
+                drawLine(glyphInk, Offset(w * 0.42f, h * 0.38f), Offset(w * 0.62f, h * 0.5f), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(glyphInk, Offset(w * 0.62f, h * 0.5f), Offset(w * 0.42f, h * 0.62f), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
             }
             "ISBN" -> {
                 val bars = listOf(0.12f, 0.22f, 0.3f, 0.4f, 0.48f, 0.58f, 0.66f, 0.76f, 0.86f)
                 bars.forEachIndexed { index, x ->
                     val width = if (index % 3 == 0) 2.2.dp.toPx() else 1.2.dp.toPx()
-                    drawLine(ink, Offset(w * x, h * 0.22f), Offset(w * x, h * 0.78f), strokeWidth = width, cap = StrokeCap.Butt)
+                    drawLine(glyphInk, Offset(w * x, h * 0.22f), Offset(w * x, h * 0.78f), strokeWidth = width, cap = StrokeCap.Butt)
                 }
             }
             "书名" -> {
-                drawRoundRect(ink, topLeft = Offset(w * 0.12f, h * 0.16f), size = Size(w * 0.36f, h * 0.68f), cornerRadius = CornerRadius(w * 0.04f), style = stroke)
-                drawRoundRect(ink, topLeft = Offset(w * 0.48f, h * 0.16f), size = Size(w * 0.36f, h * 0.68f), cornerRadius = CornerRadius(w * 0.04f), style = stroke)
+                drawRoundRect(glyphInk, topLeft = Offset(w * 0.12f, h * 0.16f), size = Size(w * 0.36f, h * 0.68f), cornerRadius = CornerRadius(w * 0.04f), style = stroke)
+                drawRoundRect(glyphInk, topLeft = Offset(w * 0.48f, h * 0.16f), size = Size(w * 0.36f, h * 0.68f), cornerRadius = CornerRadius(w * 0.04f), style = stroke)
             }
             "笔记" -> {
-                drawRoundRect(ink, topLeft = Offset(w * 0.22f, h * 0.1f), size = Size(w * 0.56f, h * 0.8f), cornerRadius = CornerRadius(w * 0.08f), style = stroke)
-                drawLine(ink, Offset(w * 0.34f, h * 0.36f), Offset(w * 0.66f, h * 0.36f), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
-                drawLine(ink, Offset(w * 0.34f, h * 0.52f), Offset(w * 0.66f, h * 0.52f), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
+                drawRoundRect(glyphInk, topLeft = Offset(w * 0.22f, h * 0.1f), size = Size(w * 0.56f, h * 0.8f), cornerRadius = CornerRadius(w * 0.08f), style = stroke)
+                drawLine(glyphInk, Offset(w * 0.34f, h * 0.36f), Offset(w * 0.66f, h * 0.36f), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(glyphInk, Offset(w * 0.34f, h * 0.52f), Offset(w * 0.66f, h * 0.52f), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
             }
             "录音" -> {
-                drawRoundRect(ink, topLeft = Offset(w * 0.34f, h * 0.1f), size = Size(w * 0.32f, h * 0.48f), cornerRadius = CornerRadius(w * 0.16f), style = stroke)
-                drawArc(ink, startAngle = 20f, sweepAngle = 140f, useCenter = false, topLeft = Offset(w * 0.22f, h * 0.28f), size = Size(w * 0.56f, h * 0.46f), style = stroke)
-                drawLine(ink, Offset(w * 0.5f, h * 0.7f), Offset(w * 0.5f, h * 0.86f), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+                drawRoundRect(glyphInk, topLeft = Offset(w * 0.34f, h * 0.1f), size = Size(w * 0.32f, h * 0.48f), cornerRadius = CornerRadius(w * 0.16f), style = stroke)
+                drawArc(glyphInk, startAngle = 20f, sweepAngle = 140f, useCenter = false, topLeft = Offset(w * 0.22f, h * 0.28f), size = Size(w * 0.56f, h * 0.46f), style = stroke)
+                drawLine(glyphInk, Offset(w * 0.5f, h * 0.7f), Offset(w * 0.5f, h * 0.86f), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
             }
             "知识包" -> {
-                drawRoundRect(ink, topLeft = Offset(w * 0.16f, h * 0.28f), size = Size(w * 0.68f, h * 0.18f), cornerRadius = CornerRadius(w * 0.04f), style = stroke)
-                drawRoundRect(ink, topLeft = Offset(w * 0.16f, h * 0.5f), size = Size(w * 0.68f, h * 0.18f), cornerRadius = CornerRadius(w * 0.04f), style = stroke)
-                drawRoundRect(ink, topLeft = Offset(w * 0.16f, h * 0.72f), size = Size(w * 0.68f, h * 0.16f), cornerRadius = CornerRadius(w * 0.04f), style = stroke)
+                drawRoundRect(glyphInk, topLeft = Offset(w * 0.16f, h * 0.28f), size = Size(w * 0.68f, h * 0.18f), cornerRadius = CornerRadius(w * 0.04f), style = stroke)
+                drawRoundRect(glyphInk, topLeft = Offset(w * 0.16f, h * 0.5f), size = Size(w * 0.68f, h * 0.18f), cornerRadius = CornerRadius(w * 0.04f), style = stroke)
+                drawRoundRect(glyphInk, topLeft = Offset(w * 0.16f, h * 0.72f), size = Size(w * 0.68f, h * 0.16f), cornerRadius = CornerRadius(w * 0.04f), style = stroke)
             }
             "搜索" -> {
-                drawCircle(ink, radius = w * 0.28f, center = Offset(w * 0.42f, h * 0.42f), style = stroke)
-                drawLine(ink, Offset(w * 0.64f, h * 0.64f), Offset(w * 0.84f, h * 0.84f), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
+                drawCircle(glyphInk, radius = w * 0.28f, center = Offset(w * 0.42f, h * 0.42f), style = stroke)
+                drawLine(glyphInk, Offset(w * 0.64f, h * 0.64f), Offset(w * 0.84f, h * 0.84f), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
             }
         }
     }

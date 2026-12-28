@@ -464,7 +464,7 @@ internal fun MeField(
             .fillMaxWidth()
             .height(px(heightDp))
             .clip(RoundedCornerShape(px(MeV2Spec.inputRadius.toFloat())))
-            .background(if (gray) MeV2Tone.fieldBg else Color.White)
+            .background(if (gray) MeV2Tone.fieldBg else cn.com.qlutch.app.ui.qlutchSurface())
             .then(
                 if (gray) Modifier else Modifier.border(
                     px(1.5f),
@@ -743,7 +743,7 @@ internal val meNoticeDemoItems = listOf(
 /** 通知页固定顶栏（参考附件）：白底渐变（[Color.White] → 透明）。 */
 @Composable
 internal fun MeNoticeTopBar(title: String, contentWidthDp: Float, onBack: () -> Unit) {
-    MeGradientTopBar(title, contentWidthDp, onBack, Color.White)
+    MeGradientTopBar(title, contentWidthDp, onBack, cn.com.qlutch.app.ui.qlutchSurface())
 }
 
 /**
@@ -775,7 +775,7 @@ internal fun MeGradientTopBar(title: String, contentWidthDp: Float, onBack: () -
             )
             Text(
                 title,
-                style = publicText(17f * scale, PublicTone.ink, PublicBold),
+                style = publicText(17f * scale, cn.com.qlutch.app.ui.qlutchInk(PublicTone.ink), PublicBold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -917,7 +917,7 @@ private fun MeNoticeIconButton(
             .requiredSize(px(40.2f))
             .clip(CircleShape)
             .background(cn.com.qlutch.app.ui.qlutchSurface())
-            .border(px(1.5f), MeV2Tone.fieldBorder, CircleShape),
+            .border(px(1.5f), cn.com.qlutch.app.ui.qlutchBorder(MeV2Tone.fieldBorder), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         PublicRasterImage(raster, Modifier.requiredSize(px(glyphWPx), px(glyphHPx)))

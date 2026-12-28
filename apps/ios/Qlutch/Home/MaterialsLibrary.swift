@@ -94,7 +94,7 @@ struct MaterialsLibraryPane: View {
             } else if pageScreen == "cards" {
                 HStack(spacing: bridgePx(8, scale)) {
                     BridgeCircleButton(scale: scale, icon: "back", size: 46) { screen = "home" }
-                    Text("题卡").font(.system(size: bridgePx(25, scale), weight: .bold)).foregroundStyle(Color(red: 8/255, green: 16/255, blue: 36/255))
+                    Text("题卡").font(.system(size: bridgePx(25, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 8/255, green: 16/255, blue: 36/255)))
                     Spacer()
                 }
                 HStack(spacing: bridgePx(10, scale)) {
@@ -105,7 +105,7 @@ struct MaterialsLibraryPane: View {
                 .frame(height: bridgePx(50, scale))
                 .bridgeCard(scale, radius: 25)
                 HStack {
-                    Text("题卡 (\(items.count))").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(Color(red: 16/255, green: 22/255, blue: 40/255))
+                    Text("题卡 (\(items.count))").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 16/255, green: 22/255, blue: 40/255)))
                     Spacer()
                     BridgeArt(name: "sort").frame(width: bridgePx(18, scale), height: bridgePx(18, scale))
                 }
@@ -119,8 +119,8 @@ struct MaterialsLibraryPane: View {
                     BridgeCircleButton(scale: scale, icon: "share-arrow") { ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId)) }
                     BridgeCircleButton(scale: scale, icon: "more") { noteMenu = true }
                 }
-                Text(note?.filename?.isEmpty == false ? note!.filename! : packTitle).font(.system(size: bridgePx(25, scale), weight: .bold)).foregroundStyle(Color(red: 4/255, green: 10/255, blue: 27/255))
-                Text(noteText).font(.system(size: bridgePx(16, scale), weight: .medium)).foregroundStyle(Color(red: 6/255, green: 10/255, blue: 22/255))
+                Text(note?.filename?.isEmpty == false ? note!.filename! : packTitle).font(.system(size: bridgePx(25, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 4/255, green: 10/255, blue: 27/255)))
+                Text(noteText).font(.system(size: bridgePx(16, scale), weight: .medium)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 6/255, green: 10/255, blue: 22/255)))
                 HStack(spacing: bridgePx(12, scale)) {
                     if recordState == "idle" {
                         Button {
@@ -181,7 +181,7 @@ struct MaterialsLibraryPane: View {
                                 .foregroundStyle(.white)
                         }
                         Button { generateNotes() } label: {
-                            Text("生成笔记").font(.system(size: bridgePx(16, scale), weight: .semibold)).foregroundStyle(recordState == "paused" ? Color(red: 15/255, green: 23/255, blue: 42/255) : Color(red: 176/255, green: 180/255, blue: 186/255))
+                            Text("生成笔记").font(.system(size: bridgePx(16, scale), weight: .semibold)).foregroundStyle(recordState == "paused" ? QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)) : Color(red: 176/255, green: 180/255, blue: 186/255))
                                 .frame(maxWidth: .infinity).frame(height: bridgePx(46, scale))
                                 .background(recordState == "paused" ? Color.white : Color(red: 229/255, green: 231/255, blue: 235/255))
                                 .clipShape(RoundedRectangle(cornerRadius: bridgePx(23, scale)))
@@ -294,7 +294,7 @@ struct MaterialsLibraryPane: View {
                                     Button { importStart = "import"; importOpen = true } label: {
                                         VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
                                             ImportThumbView(item: item, accessToken: accessToken, scale: scale)
-                                            Text(item.filename?.isEmpty == false ? item.filename! : item.content_type).font(.system(size: bridgePx(16, scale))).foregroundStyle(Color(red: 31/255, green: 36/255, blue: 46/255)).lineLimit(1)
+                                            Text(item.filename?.isEmpty == false ? item.filename! : item.content_type).font(.system(size: bridgePx(16, scale))).foregroundStyle(QlutchDarkTheme.ink(Color(red: 31/255, green: 36/255, blue: 46/255))).lineLimit(1)
                                         }
                                         .padding(bridgePx(12, scale))
                                         .frame(width: bridgePx(233, scale), height: bridgePx(175, scale), alignment: .topLeading)
@@ -423,9 +423,9 @@ struct MaterialsLibraryPane: View {
                                 Button { editMode = mode } label: {
                                     Text(mode == "text" ? "文本题" : "选择题")
                                         .font(.system(size: bridgePx(14, scale), weight: editMode == mode ? .semibold : .regular))
-                                        .foregroundStyle(editMode == mode ? Color(red: 22/255, green: 30/255, blue: 46/255) : Color(red: 115/255, green: 128/255, blue: 148/255))
+                                        .foregroundStyle(editMode == mode ? QlutchDarkTheme.ink(Color(red: 22/255, green: 30/255, blue: 46/255)) : Color(red: 115/255, green: 128/255, blue: 148/255))
                                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                        .background(editMode == mode ? Color.white : Color.clear)
+                                        .background(editMode == mode ? QlutchDarkTheme.surface(Color.white) : Color.clear)
                                         .clipShape(RoundedRectangle(cornerRadius: bridgePx(20, scale)))
                                 }.buttonStyle(.plain)
                             }
@@ -435,10 +435,10 @@ struct MaterialsLibraryPane: View {
                         .background(Color(red: 241/255, green: 244/255, blue: 249/255))
                         .clipShape(RoundedRectangle(cornerRadius: bridgePx(25, scale)))
                     }
-                    Text("正面").font(.system(size: bridgePx(13, scale), weight: .semibold)).foregroundStyle(Color(red: 15/255, green: 32/255, blue: 52/255))
+                    Text("正面").font(.system(size: bridgePx(13, scale), weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 32/255, blue: 52/255)))
                     TextField("", text: $editStem).font(.system(size: bridgePx(16, scale), weight: .medium))
                     Rectangle().fill(Color(red: 232/255, green: 235/255, blue: 239/255)).frame(height: 1)
-                    Text("背面").font(.system(size: bridgePx(13, scale), weight: .semibold)).foregroundStyle(Color(red: 15/255, green: 32/255, blue: 52/255))
+                    Text("背面").font(.system(size: bridgePx(13, scale), weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 32/255, blue: 52/255)))
                     if edit?.type == "single_choice" && editMode == "text" {
                         TextField("", text: Binding(
                             get: { editOptions.first(where: { editCorrect.contains($0.0) })?.1 ?? "" },
@@ -462,7 +462,7 @@ struct MaterialsLibraryPane: View {
                         }
                         .padding(2)
                         .frame(height: bridgePx(48, scale))
-                        .overlay(RoundedRectangle(cornerRadius: bridgePx(12, scale)).stroke(Color(red: 224/255, green: 229/255, blue: 240/255), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: bridgePx(12, scale)).stroke(QlutchDarkTheme.border(Color(red: 224/255, green: 229/255, blue: 240/255)), lineWidth: 1))
                     } else {
                         if edit?.type == "multiple_choice" {
                             Text("适用 (\(editOptions.filter { editCorrect.contains($0.0) }.count))")
@@ -512,18 +512,18 @@ struct MaterialsLibraryPane: View {
                                     }
                                     .padding(.horizontal, bridgePx(14, scale))
                                     .frame(height: bridgePx(48, scale))
-                                    .background(on && edit?.type == "single_choice" ? Color(red: 223/255, green: 246/255, blue: 232/255) : Color.white)
+                                    .background(on && edit?.type == "single_choice" ? Color(red: 223/255, green: 246/255, blue: 232/255) : QlutchDarkTheme.surface(Color.white))
                                 }
                             }
                         }
-                        .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(Color(red: 229/255, green: 235/255, blue: 242/255), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(QlutchDarkTheme.border(Color(red: 229/255, green: 235/255, blue: 242/255)), lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: bridgePx(18, scale)))
                         let canAdd = !editStem.isEmpty && editOptions.allSatisfy { !$0.1.isEmpty }
                         Button("添加选项") { editOptions.append(("opt_" + String(editOptions.count + 1), "")) }
                             .font(.system(size: bridgePx(16, scale), weight: .semibold))
-                            .foregroundStyle(canAdd ? Color(red: 20/255, green: 26/255, blue: 41/255) : Color(red: 115/255, green: 128/255, blue: 148/255))
+                            .foregroundStyle(canAdd ? QlutchDarkTheme.ink(Color(red: 20/255, green: 26/255, blue: 41/255)) : Color(red: 115/255, green: 128/255, blue: 148/255))
                             .frame(maxWidth: .infinity).frame(height: bridgePx(50, scale))
-                            .overlay(RoundedRectangle(cornerRadius: bridgePx(25, scale)).stroke(Color(red: 224/255, green: 229/255, blue: 240/255), lineWidth: 1))
+                            .overlay(RoundedRectangle(cornerRadius: bridgePx(25, scale)).stroke(QlutchDarkTheme.border(Color(red: 224/255, green: 229/255, blue: 240/255)), lineWidth: 1))
                             .disabled(!canAdd)
                         if edit?.type == "multiple_choice" {
                             Text("不适用 (\(editOptions.filter { !editCorrect.contains($0.0) }.count))")
@@ -550,7 +550,7 @@ struct MaterialsLibraryPane: View {
                                     }
                                 }
                             }
-                            .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(Color(red: 229/255, green: 235/255, blue: 242/255), lineWidth: 1))
+                            .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(QlutchDarkTheme.border(Color(red: 229/255, green: 235/255, blue: 242/255)), lineWidth: 1))
                         }
                     }
                 }
@@ -567,7 +567,7 @@ struct MaterialsLibraryPane: View {
                 .padding(.horizontal, bridgePx(16, scale))
                 .frame(height: bridgePx(55, scale))
                 .background(QlutchDarkTheme.surface(Color.white))
-                .overlay(RoundedRectangle(cornerRadius: bridgePx(27.5, scale)).stroke(Color(red: 236/255, green: 237/255, blue: 240/255), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: bridgePx(27.5, scale)).stroke(QlutchDarkTheme.border(Color(red: 236/255, green: 237/255, blue: 240/255)), lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: bridgePx(27.5, scale)))
                 Text("正在移动 \(selected.count) 张").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(Color(red: 92/255, green: 104/255, blue: 120/255))
                 ForEach(decks.filter { $0.id != packId && (deckQuery.isEmpty || $0.title.contains(deckQuery)) }) { deck in
@@ -634,25 +634,25 @@ struct MaterialsLibraryPane: View {
                         HStack(spacing: bridgePx(8, scale)) {
                             Text("位于：").font(.system(size: bridgePx(15, scale))).foregroundStyle(Color(red: 115/255, green: 122/255, blue: 140/255))
                             RoundedRectangle(cornerRadius: bridgePx(4, scale)).fill(Color(red: 250/255, green: 148/255, blue: 61/255)).frame(width: bridgePx(16, scale), height: bridgePx(16, scale))
-                            Text(parentTitle.isEmpty ? packTitle : parentTitle).font(.system(size: bridgePx(15, scale), weight: .semibold)).foregroundStyle(Color(red: 18/255, green: 23/255, blue: 38/255)).lineLimit(1)
+                            Text(parentTitle.isEmpty ? packTitle : parentTitle).font(.system(size: bridgePx(15, scale), weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 18/255, green: 23/255, blue: 38/255))).lineLimit(1)
                             Spacer()
                             BridgeArt(name: "caret-down").frame(width: bridgePx(16, scale), height: bridgePx(16, scale))
                         }
                         .padding(.horizontal, bridgePx(16, scale))
                         .frame(height: bridgePx(40, scale))
-                        .overlay(RoundedRectangle(cornerRadius: bridgePx(20, scale)).stroke(Color(red: 219/255, green: 224/255, blue: 232/255), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: bridgePx(20, scale)).stroke(QlutchDarkTheme.border(Color(red: 219/255, green: 224/255, blue: 232/255)), lineWidth: 1))
                     }.buttonStyle(.plain)
-                    Text("卡组名称").font(.system(size: bridgePx(14, scale), weight: .semibold)).foregroundStyle(Color(red: 31/255, green: 36/255, blue: 51/255))
+                    Text("卡组名称").font(.system(size: bridgePx(14, scale), weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 31/255, green: 36/255, blue: 51/255)))
                     TextField("例如：酶", text: $subdeckName)
                         .font(.system(size: bridgePx(16, scale)))
                         .padding(.horizontal, bridgePx(20, scale))
                         .frame(height: bridgePx(48, scale))
-                        .overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(Color(red: 224/255, green: 227/255, blue: 232/255), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(QlutchDarkTheme.border(Color(red: 224/255, green: 227/255, blue: 232/255)), lineWidth: 1))
                     ForEach(extraNames.indices, id: \.self) { index in
                         TextField("例如：酶", text: Binding(get: { extraNames.indices.contains(index) ? extraNames[index] : "" }, set: { if extraNames.indices.contains(index) { extraNames[index] = $0 } }))
                             .padding(.horizontal, bridgePx(20, scale))
                             .frame(height: bridgePx(48, scale))
-                            .overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(Color(red: 224/255, green: 227/255, blue: 232/255), lineWidth: 1))
+                            .overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(QlutchDarkTheme.border(Color(red: 224/255, green: 227/255, blue: 232/255)), lineWidth: 1))
                     }
                     let anotherOn = !subdeckName.trimmingCharacters(in: .whitespaces).isEmpty && extraNames.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
                     HStack {
@@ -691,14 +691,14 @@ struct MaterialsLibraryPane: View {
             if let deck = deckEdit {
                 VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
                     BridgeSheetHeader(title: "编辑", scale: scale, onClose: { deckEdit = nil })
-                    TextField("卡组名称", text: $deckEditName).font(.system(size: bridgePx(16, scale))).padding(.horizontal, bridgePx(20, scale)).frame(height: bridgePx(48, scale)).overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(Color(red: 224/255, green: 227/255, blue: 232/255), lineWidth: 1))
+                    TextField("卡组名称", text: $deckEditName).font(.system(size: bridgePx(16, scale))).padding(.horizontal, bridgePx(20, scale)).frame(height: bridgePx(48, scale)).overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(QlutchDarkTheme.border(Color(red: 224/255, green: 227/255, blue: 232/255)), lineWidth: 1))
                     Button {
                         Task {
                             let res = await MaterialsLibraryRemote.request("PATCH", "/v1/knowledge/packs/\(deck.id)", token: accessToken, body: ["title": deckEditName.trimmingCharacters(in: .whitespaces)])
                             if (200..<300).contains(res.0) { deckEdit = nil; await reload() }
                         }
                     } label: {
-                        Text("保存").font(.system(size: bridgePx(16, scale), weight: .semibold)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: bridgePx(50, scale)).background(Color(red: 11/255, green: 18/255, blue: 32/255)).clipShape(RoundedRectangle(cornerRadius: bridgePx(25, scale)))
+                        Text("保存").font(.system(size: bridgePx(16, scale), weight: .semibold)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: bridgePx(50, scale)).background(QlutchDarkTheme.ink(Color(red: 11/255, green: 18/255, blue: 32/255))).clipShape(RoundedRectangle(cornerRadius: bridgePx(25, scale)))
                     }.buttonStyle(.plain)
                 }
                 .padding(bridgePx(16, scale))
@@ -741,7 +741,7 @@ struct MaterialsLibraryPane: View {
                     HStack {
                         Text("已选 \(selected.count)").font(.system(size: bridgePx(14, scale), weight: .medium)).foregroundStyle(Color(red: 89/255, green: 97/255, blue: 112/255))
                         Spacer()
-                        Button("全选") { selected = Set(items.map(\.id)) }.font(.system(size: bridgePx(14, scale), weight: .semibold)).foregroundStyle(Color(red: 15/255, green: 23/255, blue: 41/255))
+                        Button("全选") { selected = Set(items.map(\.id)) }.font(.system(size: bridgePx(14, scale), weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 41/255)))
                     }
                     BridgePrimaryButton(label: "移动", scale: scale, enabled: !selected.isEmpty) {
                         screen = "move-target"
@@ -759,7 +759,7 @@ struct MaterialsLibraryPane: View {
                     HStack {
                         Text("已选 \(selected.count)").font(.system(size: bridgePx(14, scale), weight: .medium)).foregroundStyle(Color(red: 89/255, green: 97/255, blue: 112/255))
                         Spacer()
-                        Button("全选") { selected = Set(items.map(\.id)) }.font(.system(size: bridgePx(14, scale), weight: .semibold)).foregroundStyle(Color(red: 15/255, green: 23/255, blue: 41/255))
+                        Button("全选") { selected = Set(items.map(\.id)) }.font(.system(size: bridgePx(14, scale), weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 41/255)))
                     }
                     BridgePrimaryButton(label: "删除", scale: scale, enabled: !selected.isEmpty, color: Color(red: 219/255, green: 38/255, blue: 38/255), icon: "trash") { deleteSelected() }
                 }
@@ -834,7 +834,7 @@ struct MaterialsLibraryPane: View {
             Text(card.title)
             Spacer()
             Button("更多") { menuCard = card }
-        }.padding(16).background(QlutchDarkTheme.surface(Color.white)).overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(red: 226/255, green: 229/255, blue: 236/255), lineWidth: 1)).clipShape(RoundedRectangle(cornerRadius: 16))
+        }.padding(16).background(QlutchDarkTheme.surface(Color.white)).overlay(RoundedRectangle(cornerRadius: 16).stroke(QlutchDarkTheme.border(Color(red: 226/255, green: 229/255, blue: 236/255)), lineWidth: 1)).clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
     private func openLesson(hasCourse: Bool) {

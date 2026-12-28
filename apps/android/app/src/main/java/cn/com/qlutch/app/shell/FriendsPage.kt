@@ -419,7 +419,7 @@ internal fun FriendsPage(bottomInset: Dp, accessToken: String, onLive: () -> Uni
             }
         }
         if (qr.isNotEmpty()) {
-            Box(Modifier.align(Alignment.Center).padding(24.dp).clip(RoundedCornerShape(16.dp)).background(ShellTone.white).padding(16.dp)) {
+            Box(Modifier.align(Alignment.Center).padding(24.dp).clip(RoundedCornerShape(16.dp)).background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white)).padding(16.dp)) {
                 Column {
                     Text("二维码", color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
                     Text(qr, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
@@ -497,7 +497,7 @@ private fun ChatRow(chat: ChatPreview, onOpen: () -> Unit, onWave: () -> Unit) {
                 rememberQuietClick(onWave)
                     .height(36.dp)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(ShellTone.white)
+                    .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
                     .border(1.5.dp, ShellTone.line, RoundedCornerShape(18.dp))
                     .padding(start = 10.dp, end = 14.dp),
                 contentAlignment = Alignment.Center,
@@ -658,7 +658,7 @@ private fun ChatBody(
             Text("13:54", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = TextAlign.Center)
             Text("今天", color = ShellTone.muted, fontFamily = shellRegular, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), textAlign = TextAlign.Center)
             messages.forEach { message ->
-                Column(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(16.dp)).background(ShellTone.white).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Column(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(16.dp)).background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white)).padding(horizontal = 14.dp, vertical = 10.dp)) {
                     Text(message.body, color = ShellTone.ink, fontFamily = shellRegular, fontSize = 16.sp)
                 }
                 Text(ShellRules.clockLabel(message.sent_at), color = ShellTone.muted, fontSize = 11.sp, fontFamily = shellRegular, modifier = Modifier.padding(top = 4.dp))
@@ -699,7 +699,7 @@ private fun ChatBody(
 @Composable
 private fun Pill(label: String, onClick: () -> Unit) {
     Box(
-        rememberQuietClick(onClick).height(36.dp).clip(RoundedCornerShape(18.dp)).background(ShellTone.white).border(1.5.dp, ShellTone.line, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp),
+        rememberQuietClick(onClick).height(36.dp).clip(RoundedCornerShape(18.dp)).background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white)).border(1.5.dp, ShellTone.line, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = ShellTone.ink, fontFamily = shellSemi, fontSize = 14.sp) }
 }
@@ -728,7 +728,7 @@ private fun FilesBody(
 
 @Composable
 private fun FileBlock(title: String, empty: String, action: String, onAction: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(16.dp)).background(ShellTone.white).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(16.dp)).background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white)).padding(16.dp)) {
         Text(title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp)
         Text(empty, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
         Text(action, color = ShellTone.brand, fontFamily = shellSemi, fontSize = 14.sp, modifier = rememberQuietClick(onAction))

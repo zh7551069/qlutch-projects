@@ -127,7 +127,7 @@ private struct LearnModeRow: View {
             }
             .padding(.horizontal, 14)
             .frame(height: 75)
-            .background(selected ? ShellTone.mint : Color.white)
+            .background(selected ? ShellTone.mint : QlutchDarkTheme.surface(Color.white))
             .clipShape(RoundedRectangle(cornerRadius: 22))
             .overlay(RoundedRectangle(cornerRadius: 22).stroke(selected ? ShellTone.mintLine : ShellTone.line, lineWidth: selected ? 2 : 1.5))
         }

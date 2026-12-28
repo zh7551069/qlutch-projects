@@ -291,7 +291,7 @@ struct ShopFlow: View {
                         .frame(height: 52 * scale)
                         .background(justClaimed ? Color(red: 167/255, green: 173/255, blue: 200/255) : (claimable ? shopPrimaryFill : shopSurface))
                         .clipShape(Capsule())
-                        .overlay(Capsule().stroke(justClaimed ? Color.clear : (QlutchDarkTheme.active ? (claimable ? QlutchDarkTheme.primaryStroke : QlutchDarkTheme.border) : (claimable ? Color.clear : Color(red: 225/255, green: 230/255, blue: 240/255))), lineWidth: QlutchDarkTheme.active && claimable && !justClaimed ? 2 : 1))
+                        .overlay(Capsule().stroke(justClaimed ? Color.clear : (QlutchDarkTheme.active ? (claimable ? QlutchDarkTheme.primaryStroke : QlutchDarkTheme.border) : (claimable ? Color.clear : QlutchDarkTheme.border(Color(red: 225/255, green: 230/255, blue: 240/255)))), lineWidth: QlutchDarkTheme.active && claimable && !justClaimed ? 2 : 1))
                 }
                 .padding(.top, 12 * scale)
             }
@@ -517,7 +517,7 @@ struct ShopFlow: View {
                 Button { ShareFlowCenter.shared.openInvite() } label: {
                     HStack(spacing: 8 * scale) {
                         shopArt("shop_invite_icon", 18.75 * scale, height: 13.76 * scale)
-                        Text("邀请好友").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(shopInk)
+                        Text("邀请好友").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(Color(red: 28/255, green: 33/255, blue: 70/255))
                     }
                         .frame(maxWidth: .infinity)
                         .frame(height: 52 * scale)

@@ -408,7 +408,7 @@ internal fun MomentReactionSheet(
     val d = { px: Float -> designDp(px, scale) }
     PublicSheet(
         onDismiss = onDismiss,
-        title = { Text("添加表情", style = publicText(16f * scale, PublicTone.ink, PublicBold)) },
+        title = { Text("添加表情", style = publicText(16f * scale, qlutchInk(PublicTone.ink), PublicBold)) },
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = d(16f), vertical = d(8f)),
@@ -420,7 +420,7 @@ internal fun MomentReactionSheet(
                         .size(d(48f))
                         .clip(RoundedCornerShape(d(24f)))
                         .background(qlutchSurface())
-                        .border(d(1.5f), PublicTone.line, RoundedCornerShape(d(24f)))
+                        .border(d(1.5f), qlutchBorder(PublicTone.line), RoundedCornerShape(d(24f)))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,

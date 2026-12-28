@@ -75,7 +75,7 @@ struct PublicQuestionCardBody: View {
             }
             Text(stem)
                 .font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
-                .foregroundStyle(PublicQuestionTone.ink)
+                .foregroundStyle(QlutchDarkTheme.ink(PublicQuestionTone.ink))
             if let hintText, !hintText.isEmpty {
                 Text(hintText)
                     .font(qlutchFont("NotoSansSC-Regular", 14 * scale))
@@ -133,7 +133,7 @@ private struct PublicQuestionOptionRow: View {
                     TrueFalseLeadingGlyphPublic(isTrue: option.trueFalseIsTrue, scale: scale)
                     Text(option.text)
                         .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
-                        .foregroundStyle(PublicQuestionTone.trueFalseInk)
+                        .foregroundStyle(QlutchDarkTheme.ink(PublicQuestionTone.trueFalseInk))
                         .fixedSize(horizontal: false, vertical: true)
                     if option.trueFalseCenter {
                         Spacer(minLength: 0)
@@ -189,12 +189,12 @@ private struct PublicQuestionToolChip: View {
                 }
                 Text(tool.label)
                     .font(qlutchFont("NotoSansSC-Medium", 13 * scale))
-                    .foregroundStyle(tool.active ? PublicQuestionTone.theme : PublicQuestionTone.ink)
+                    .foregroundStyle(tool.active ? PublicQuestionTone.theme : QlutchDarkTheme.ink(PublicQuestionTone.ink))
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 44 * scale)
-            .background(Capsule().fill(tool.active ? PublicQuestionTone.soft : Color.white))
+            .background(Capsule().fill(tool.active ? PublicQuestionTone.soft : QlutchDarkTheme.surface(Color.white)))
             .overlay(Capsule().stroke(tool.active ? PublicQuestionTone.theme : PublicQuestionTone.line, lineWidth: 1.5 * scale))
             .opacity(tool.muted ? 0.4 : 1)
         }

@@ -36,7 +36,7 @@ struct PublicConfirmDialog: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 12 * scale)
-                button(topLabel, filled: false, fill: cardBg, text: titleColor, stroke: dark ? QlutchDarkTheme.border : PublicTone.line, action: onTop)
+                button(topLabel, filled: false, fill: cardBg, text: titleColor, stroke: dark ? QlutchDarkTheme.border : QlutchDarkTheme.border(PublicTone.line), action: onTop)
                     .padding(.top, 26 * scale)
                 button(
                     bottomLabel,
@@ -68,7 +68,7 @@ struct PublicConfirmDialog: View {
         strokeWidth: CGFloat = 1.5,
         action: @escaping () -> Void
     ) -> some View {
-        let edge = stroke ?? (filled ? nil : PublicTone.line)
+        let edge = stroke ?? (filled ? nil : QlutchDarkTheme.border(PublicTone.line))
         return Button(action: action) {
             Text(label)
                 .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))

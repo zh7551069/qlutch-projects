@@ -284,7 +284,7 @@ private fun KeyCap(
     val fill = when {
         done -> ShellTone.brand
         alt -> ShellTone.keyAlt
-        else -> ShellTone.key
+        else -> if (DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else ShellTone.key
     }
     val color = if (done) ShellTone.white else ShellTone.ink
     Box(
@@ -347,7 +347,7 @@ internal fun ShellActionMenu(rows: List<String>, onPick: (String) -> Unit) {
             .width(210.dp)
             .shadow(12.dp, RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp))
-            .background(ShellTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
             .padding(vertical = 6.dp),
     ) {
         rows.forEach { label ->
@@ -386,7 +386,7 @@ internal fun PlusMenu(rows: List<Pair<String, String>>, onPick: (String) -> Unit
             .width(280.dp)
             .shadow(16.dp, RoundedCornerShape(20.dp))
             .clip(RoundedCornerShape(20.dp))
-            .background(ShellTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
             .padding(vertical = 6.dp),
     ) {
         rows.forEach { (title, sub) ->
@@ -414,7 +414,7 @@ internal fun FilterChip(label: String, onClick: () -> Unit) {
         rememberQuietClick(onClick)
             .height(36.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(ShellTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
             .border(1.5.dp, ShellTone.line, RoundedCornerShape(18.dp))
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

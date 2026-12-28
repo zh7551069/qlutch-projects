@@ -258,7 +258,7 @@ private const val MOMENT_ADD_FACE_D =
     "M 8.38 13.929 C 8.749 14.515 9.259 14.997 9.863 15.331 C 10.467 15.665 11.146 15.84 11.835 15.84 C 12.525 15.84 13.204 15.665 13.808 15.331 C 14.412 14.997 14.922 14.515 15.291 13.929 M 8.964 9.824 L 8.974 9.824 M 13.841 9.824 L 13.85 9.824 M 18.211 2.983 L 18.211 8.847 M 15.291 5.915 L 21.131 5.915"
 
 @Composable
-internal fun PublicIconMark(icon: PublicIcon, modifier: Modifier = Modifier, tint: Color = PublicTone.ink) {
+internal fun PublicIconMark(icon: PublicIcon, modifier: Modifier = Modifier, tint: Color = qlutchInk(PublicTone.ink)) {
     Canvas(modifier) {
         val s = size.minDimension
         val stroke = Stroke(width = s * (1.5f / 24f), cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -353,10 +353,11 @@ internal fun CircleIconButton(
                 ),
         ) {
             if (style == CircleIconStyle.Default && showEdge) {
+                val edge = qlutchBorder(CircleIconEdge)
                 Canvas(Modifier.fillMaxSize()) {
                     val stroke = size.minDimension * (1.5f / diameter)
                     drawCircle(
-                        color = CircleIconEdge,
+                        color = edge,
                         radius = size.minDimension / 2f - stroke / 2f,
                         style = Stroke(width = stroke),
                     )
@@ -524,8 +525,8 @@ internal fun SearchCapsule(
         )
     }
     val placeholderColor = Color(metrics.placeholderRgb)
-    val textColor = Color(metrics.textRgb)
-    val edge = if (showEdge) Modifier.border(d(1f), Color(metrics.insetRgb), shape) else Modifier
+    val textColor = qlutchInk(Color(metrics.textRgb))
+    val edge = if (showEdge) Modifier.border(d(1f), qlutchBorder(Color(metrics.insetRgb)), shape) else Modifier
     val fieldStyle = publicText(metrics.font * scale, textColor, PublicRegular, TextAlign.Start)
     val drawDismiss = searchCapsuleMountsDismiss(onDismiss != null, showDismiss)
     val mountsSubmit = searchCapsuleMountsSubmit(submitState, text)
@@ -661,7 +662,7 @@ internal fun SectionHeader(
     ) {
         Text(
             title,
-            style = publicText(17f * scale, PublicTone.ink, PublicBold, TextAlign.Start, 24f * scale),
+            style = publicText(17f * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start, 24f * scale),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -839,7 +840,7 @@ internal fun ResourceChip(
                 )
                 .clip(shape)
                 .background(qlutchSurface())
-                .border(d(1.5f), PublicTone.line, shape)
+                .border(d(1.5f), qlutchBorder(PublicTone.line), shape)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -853,7 +854,7 @@ internal fun ResourceChip(
             Box(Modifier.size(d(24f)), contentAlignment = Alignment.Center) {
                 if (icon != null) icon() else ChipGlyph(resolved, Modifier.fillMaxSize())
             }
-            Text(value, style = publicText(13f * scale, PublicTone.ink, PublicBold), maxLines = 1)
+            Text(value, style = publicText(13f * scale, qlutchInk(PublicTone.ink), PublicBold), maxLines = 1)
         }
         if (resourceChipShowsBadge(badge)) {
             Box(
@@ -934,7 +935,7 @@ internal fun PublicAvatar(
                     .shadow(d(1f), CircleShape)
                     .clip(CircleShape)
                     .background(qlutchSurface())
-                    .border(d(1.5f), PublicTone.line, CircleShape)
+                    .border(d(1.5f), qlutchBorder(PublicTone.line), CircleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,

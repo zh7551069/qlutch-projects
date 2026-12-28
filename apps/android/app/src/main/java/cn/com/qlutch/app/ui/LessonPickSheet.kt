@@ -116,7 +116,7 @@ internal fun LessonPickSheet(
         title = {
             Text(
                 "选择课程",
-                style = publicText(18f * scale, PublicTone.ink, PublicBold, TextAlign.Center),
+                style = publicText(18f * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Center),
                 maxLines = 1,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -149,15 +149,15 @@ internal fun LessonPickSheet(
                     )
                     .clip(sheetShape)
                     .background(qlutchSurface())
-                    .border(d(1f), LessonCardLine, sheetShape)
+                    .border(d(1f), qlutchBorder(LessonCardLine), sheetShape)
                     // 右/下内边距同为 12：发送消息按钮（44 盒内右下对齐的 Ø36 圆钮）与消息框右边缘、下边缘间距相等。
                     .padding(start = d(20f), end = d(12f), top = d(18f), bottom = d(12f)),
             ) {
                 BasicTextField(
                     value = goal,
                     onValueChange = { goal = it.take(60) },
-                    textStyle = publicText(17f * scale, PublicTone.ink, PublicRegular, TextAlign.Start, 24f * scale),
-                    cursorBrush = SolidColor(PublicTone.ink),
+                    textStyle = publicText(17f * scale, qlutchInk(PublicTone.ink), PublicRegular, TextAlign.Start, 24f * scale),
+                    cursorBrush = SolidColor(qlutchInk(PublicTone.ink)),
                     modifier = Modifier.fillMaxWidth().heightIn(min = d(24f)),
                     decorationBox = { inner ->
                         Box {
@@ -193,14 +193,15 @@ internal fun LessonPickSheet(
                             )
                             .semantics { contentDescription = "添加学习来源" },
                     ) {
+                        val plusInk = qlutchInk(LessonInk)
                         Canvas(Modifier.size(d(44f))) {
                             val k = size.width / 44f
                             val sw = 1.5f * k
                             val cx = 6.65f * k
                             val cy = 29.35f * k
                             val half = (13.3f - 1.5f) / 2f * k
-                            drawLine(LessonInk, Offset(cx - half, cy), Offset(cx + half, cy), sw, cap = StrokeCap.Round)
-                            drawLine(LessonInk, Offset(cx, cy - half), Offset(cx, cy + half), sw, cap = StrokeCap.Round)
+                            drawLine(plusInk, Offset(cx - half, cy), Offset(cx + half, cy), sw, cap = StrokeCap.Round)
+                            drawLine(plusInk, Offset(cx, cy - half), Offset(cx, cy + half), sw, cap = StrokeCap.Round)
                         }
                         if (menuOpen) {
                             val density = LocalDensity.current
@@ -258,7 +259,7 @@ internal fun LessonPickSheet(
                 ) {
                     Text(
                         StudyResumeLogic.TITLE,
-                        style = publicText(17f * scale, StudyInk, StudySemi, TextAlign.Start, 24f * scale),
+                        style = publicText(17f * scale, qlutchInk(StudyInk), StudySemi, TextAlign.Start, 24f * scale),
                         maxLines = 1,
                     )
                     resume.forEach { item ->
@@ -301,7 +302,7 @@ internal fun LessonSourceMenu(
             )
             .clip(shape)
             .background(qlutchSurface())
-            .border(d(1f), LessonMenuLine, shape),
+            .border(d(1f), qlutchBorder(LessonMenuLine), shape),
     ) {
         LessonSource.entries.forEachIndexed { index, source ->
             if (index > 0) {
@@ -322,7 +323,7 @@ internal fun LessonSourceMenu(
             ) {
                 Text(
                     source.label,
-                    style = publicText(17f * scale, LessonInk, PublicRegular, TextAlign.Start, 22f * scale),
+                    style = publicText(17f * scale, qlutchInk(LessonInk), PublicRegular, TextAlign.Start, 22f * scale),
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
@@ -377,6 +378,7 @@ private fun LessonSourceIcon(source: LessonSource, scale: Float) {
         }
         return
     }
+    val sourceInk = qlutchInk(LessonInk)
     Canvas(slot) {
         val u = size.minDimension / 24f
         val sw = 2f * u
@@ -416,32 +418,32 @@ private fun LessonSourceIcon(source: LessonSource, scale: Float) {
             LessonSource.Notes -> {
                 // 剪贴板，外沿 1..23（22×22）。
                 drawRoundRect(
-                    LessonInk,
+                    sourceInk,
                     topLeft = Offset(2f * u, 4f * u),
                     size = Size(20f * u, 18f * u),
                     cornerRadius = CornerRadius(2.5f * u),
                     style = stroke,
                 )
                 drawRoundRect(
-                    LessonInk,
+                    sourceInk,
                     topLeft = Offset(7f * u, 2f * u),
                     size = Size(10f * u, 4f * u),
                     cornerRadius = CornerRadius(1.2f * u),
                     style = Stroke(width = sw),
                 )
-                drawLine(LessonInk, Offset(6.5f * u, 11.5f * u), Offset(17.5f * u, 11.5f * u), sw, cap = StrokeCap.Round)
-                drawLine(LessonInk, Offset(6.5f * u, 16f * u), Offset(15f * u, 16f * u), sw, cap = StrokeCap.Round)
+                drawLine(sourceInk, Offset(6.5f * u, 11.5f * u), Offset(17.5f * u, 11.5f * u), sw, cap = StrokeCap.Round)
+                drawLine(sourceInk, Offset(6.5f * u, 16f * u), Offset(15f * u, 16f * u), sw, cap = StrokeCap.Round)
             }
             LessonSource.Photo -> {
                 // 相片框 + 太阳 + 山线，外沿 1..23（22×22）。
                 drawRoundRect(
-                    LessonInk,
+                    sourceInk,
                     topLeft = Offset(2f * u, 2f * u),
                     size = Size(20f * u, 20f * u),
                     cornerRadius = CornerRadius(3f * u),
                     style = stroke,
                 )
-                drawCircle(LessonInk, radius = 1.8f * u, center = Offset(8.2f * u, 8.2f * u), style = Stroke(width = sw))
+                drawCircle(sourceInk, radius = 1.8f * u, center = Offset(8.2f * u, 8.2f * u), style = Stroke(width = sw))
                 drawPath(
                     Path().apply {
                         moveTo(4.5f * u, 19f * u)
@@ -450,7 +452,7 @@ private fun LessonSourceIcon(source: LessonSource, scale: Float) {
                         lineTo(15.5f * u, 14f * u)
                         lineTo(19.5f * u, 18.5f * u)
                     },
-                    LessonInk,
+                    sourceInk,
                     style = stroke,
                 )
             }
@@ -464,7 +466,7 @@ private fun LessonSourceIcon(source: LessonSource, scale: Float) {
                         lineTo(2f * u, 22f * u)
                         lineTo(22f * u, 22f * u)
                     },
-                    LessonInk,
+                    sourceInk,
                     style = stroke,
                 )
             }

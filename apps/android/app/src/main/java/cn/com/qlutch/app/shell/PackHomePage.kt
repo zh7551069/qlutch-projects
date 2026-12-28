@@ -449,7 +449,7 @@ private fun DeckRow(deck: DemoDeck, onOpen: () -> Unit, onMore: () -> Unit) {
             .fillMaxWidth()
             .height(94.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(ShellTone.white),
+            .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.padding(vertical = 24.dp).width(6.dp).height(46.dp).clip(RoundedCornerShape(topEnd = 6.dp, bottomEnd = 6.dp)).background(deck.bar))
@@ -484,7 +484,7 @@ private fun OfficialBody(
         Text("官方知识包", color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp, modifier = Modifier.padding(bottom = 8.dp))
         rows.forEach { deck ->
             Column(
-                rememberQuietClick { onOpen(deck.packId) }.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(20.dp)).background(ShellTone.white).padding(16.dp),
+                rememberQuietClick { onOpen(deck.packId) }.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(20.dp)).background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white)).padding(16.dp),
             ) {
                 Text(deck.title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(deck.sheets, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))

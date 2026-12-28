@@ -49,7 +49,7 @@ func circleIconDraw(_ context: GraphicsContext, _ kind: CircleIconKind, _ tint: 
 
 struct CircleIconMark: View {
     let kind: CircleIconKind
-    var tint: Color = PublicTone.ink
+    var tint: Color = QlutchDarkTheme.ink(PublicTone.ink)
 
     var body: some View {
         Canvas { context, size in

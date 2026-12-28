@@ -754,7 +754,7 @@ private fun OwnerChip(scale: Float) {
             .height(d(42.1f, scale))
             .clip(RoundedCornerShape(d(21.05f, scale)))
             .background(cn.com.qlutch.app.ui.qlutchSurface())
-            .border(d(0.93f, scale), hairline, RoundedCornerShape(d(21.05f, scale)))
+            .border(d(0.93f, scale), cn.com.qlutch.app.ui.qlutchBorder(hairline), RoundedCornerShape(d(21.05f, scale)))
             .padding(start = d(8f, scale), end = d(12f, scale)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1057,7 +1057,7 @@ private fun MaterialsList(
                         .height(d(32.55f, scale))
                         .clip(RoundedCornerShape(d(16.3f, scale)))
                         .background(cn.com.qlutch.app.ui.qlutchSurface())
-                        .border(d(1f, scale), Color(0xFFE8E9EB), RoundedCornerShape(d(16.3f, scale)))
+                        .border(d(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE8E9EB)), RoundedCornerShape(d(16.3f, scale)))
                         .clickable(onClick = onExpand)
                         .padding(horizontal = d(18f, scale), vertical = d(7f, scale)),
                 )
@@ -1262,7 +1262,7 @@ private fun LiveCard(scale: Float, onStart: () -> Unit) {
                 .height(d(27.86f, scale))
                 .clip(RoundedCornerShape(d(14f, scale)))
                 .background(cn.com.qlutch.app.ui.qlutchSurface())
-                .border(d(1f, scale), liveLine, RoundedCornerShape(d(14f, scale)))
+                .border(d(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(liveLine), RoundedCornerShape(d(14f, scale)))
                 .clickable(onClick = onStart)
                 .padding(horizontal = d(16f, scale), vertical = d(5f, scale)),
         )
@@ -1358,7 +1358,7 @@ private fun SheetRow(scale: Float, art: String, title: String, subtitle: String,
             .heightIn(min = d(94.7f, scale))
             .clip(RoundedCornerShape(d(21.05f, scale)))
             .background(cn.com.qlutch.app.ui.qlutchSurface())
-            .border(d(1.86f, scale), rowLine, RoundedCornerShape(d(21.05f, scale)))
+            .border(d(1.86f, scale), cn.com.qlutch.app.ui.qlutchBorder(rowLine), RoundedCornerShape(d(21.05f, scale)))
             .clickable(onClick = onClick)
             .padding(horizontal = d(16f, scale), vertical = d(12f, scale)),
         verticalAlignment = Alignment.CenterVertically,

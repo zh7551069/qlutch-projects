@@ -157,7 +157,7 @@ struct CourseFlowView: View {
                 HStack {
                     let generating = state.screen == .outlineGenerating
                     CircleIconButton(action: onClose) { CircleIconMark(kind: generating ? .Back : .Close) }
-                    Text(generating ? "课程内容" : "课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink).frame(maxWidth: .infinity)
+                    Text(generating ? "课程内容" : "课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink)).frame(maxWidth: .infinity)
                     CircleIconButton(action: {
                         if !generating {
                             state.showMoreMenu.toggle()
@@ -166,7 +166,7 @@ struct CourseFlowView: View {
                     }) { CircleIconMark(kind: .More) }
                 }
                 HStack(alignment: .center, spacing: 8 * scale) {
-                    Text(state.courseTitle).font(.system(size: 26 * scale, weight: .bold)).foregroundStyle(ink)
+                    Text(state.courseTitle).font(.system(size: 26 * scale, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(ink))
                     if state.screen == .outlineGenerating {
                         // 生成中与 5bccd908 一致：标题旁铅笔空点按，不进入编辑。
                         CircleIconButton(style: .Ghost, diameter: 28, showEdge: false, iconSize: 16, action: {}) {
@@ -224,14 +224,14 @@ struct CourseFlowView: View {
                                     HStack {
                                         VStack(alignment: .leading, spacing: 4 * scale) {
                                             Text("步骤 \(step.index)").font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(themeColor)
-                                            Text(step.title).font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(ink)
+                                            Text(step.title).font(.system(size: 16 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink))
                                         }
                                         Spacer()
                                         if state.editingOutline {
                                             ZStack {
                                                 RoundedRectangle(cornerRadius: 6 * scale)
-                                                    .fill(checked ? themeColor : Color.white)
-                                                    .overlay(RoundedRectangle(cornerRadius: 6 * scale).stroke(checked ? themeColor : cardLine, lineWidth: 1.5))
+                                                    .fill(checked ? themeColor : QlutchDarkTheme.surface(Color.white))
+                                                    .overlay(RoundedRectangle(cornerRadius: 6 * scale).stroke(checked ? themeColor : QlutchDarkTheme.border(cardLine), lineWidth: 1.5))
                                                     .frame(width: 22 * scale, height: 22 * scale)
                                                 if checked {
                                                     Text("✓").font(.system(size: 13 * scale, weight: .bold)).foregroundStyle(.white)
@@ -244,8 +244,8 @@ struct CourseFlowView: View {
                                     .padding(14 * scale)
                                     .background(
                                         RoundedRectangle(cornerRadius: 14 * scale)
-                                            .stroke(state.editingOutline ? themeColor : cardLine, lineWidth: state.editingOutline ? 2 : 1)
-                                            .background(RoundedRectangle(cornerRadius: 14 * scale).fill(Color.white))
+                                            .stroke(state.editingOutline ? themeColor : QlutchDarkTheme.border(cardLine), lineWidth: state.editingOutline ? 2 : 1)
+                                            .background(RoundedRectangle(cornerRadius: 14 * scale).fill(QlutchDarkTheme.surface(Color.white)))
                                     )
                                 }
                                 .buttonStyle(.plain)
@@ -277,7 +277,7 @@ struct CourseFlowView: View {
                     HStack {
                         let generating = state.screen == .outlineGenerating
                         CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
-                        Text("课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink).frame(maxWidth: .infinity)
+                        Text("课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink)).frame(maxWidth: .infinity)
                         CircleIconButton(action: {
                             if true {
                                 state.showMoreMenu.toggle()
@@ -309,7 +309,7 @@ struct CourseFlowView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                .background(RoundedRectangle(cornerRadius: 14 * scale).fill(Color.white).overlay(RoundedRectangle(cornerRadius: 14 * scale).stroke(cardLine)))
+                .background(RoundedRectangle(cornerRadius: 14 * scale).fill(QlutchDarkTheme.surface(Color.white)).overlay(RoundedRectangle(cornerRadius: 14 * scale).stroke(QlutchDarkTheme.border(cardLine))))
                 .padding(.top, 52 * scale)
                 .padding(.trailing, 16 * scale)
             }
@@ -654,11 +654,11 @@ struct CourseFlowView: View {
             Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { state.showStepPicker = false }
             VStack(alignment: .leading, spacing: 12 * scale) {
                 HStack {
-                    Text("课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink).frame(maxWidth: .infinity)
+                    Text("课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink)).frame(maxWidth: .infinity)
                     CircleIconButton(action: { state.showStepPicker = false }) { CircleIconMark(kind: .Close) }
                 }
                 Text("课程").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(muted)
-                Text(state.courseTitle).font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(ink)
+                Text(state.courseTitle).font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(ink))
                 ScrollView {
                     VStack(spacing: 8 * scale) {
                         ForEach(CourseLogic.outlineStepsFor(state), id: \.originalIndex) { step in
@@ -675,7 +675,7 @@ struct CourseFlowView: View {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 2 * scale) {
                                         Text("步骤 \(step.index)").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(themeColor)
-                                        Text(step.title).font(.system(size: 15 * scale, weight: .semibold)).foregroundStyle(ink)
+                                        Text(step.title).font(.system(size: 15 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink))
                                     }
                                     Spacer()
                                     if learned {
@@ -688,10 +688,10 @@ struct CourseFlowView: View {
                                 .padding(12 * scale)
                                 .background(
                                     RoundedRectangle(cornerRadius: 14 * scale)
-                                        .fill(learned ? Color(red: 232/255, green: 248/255, blue: 242/255) : (current ? Color(red: 241/255, green: 243/255, blue: 249/255) : Color.white))
+                                        .fill(learned ? Color(red: 232/255, green: 248/255, blue: 242/255) : (current ? Color(red: 241/255, green: 243/255, blue: 249/255) : QlutchDarkTheme.surface(Color.white)))
                                         .overlay(
                                             RoundedRectangle(cornerRadius: 14 * scale)
-                                                .stroke(learned ? Color(red: 0, green: 191/255, blue: 166/255) : (current ? Color.clear : cardLine))
+                                                .stroke(learned ? Color(red: 0, green: 191/255, blue: 166/255) : (current ? Color.clear : QlutchDarkTheme.border(cardLine)))
                                         )
                                 )
                             }
@@ -704,7 +704,7 @@ struct CourseFlowView: View {
             .padding(16 * scale)
             .background(
                 UnevenRoundedRectangle(cornerRadii: .init(topLeading: 22 * scale, bottomLeading: 0, bottomTrailing: 0, topTrailing: 22 * scale))
-                    .fill(Color.white)
+                    .fill(QlutchDarkTheme.surface(Color.white))
             )
         }
     }
@@ -730,9 +730,9 @@ struct CourseFlowView: View {
                 Button(action: { state.focusExhausted = false }) {
                     Text(PracticeRules.skipCoins)
                         .font(qlutchFont("NotoSansSC-SemiBold", 14))
-                        .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+                        .foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)))
                         .frame(maxWidth: .infinity).frame(height: 52)
-                        .background(Capsule().fill(Color.white).overlay(Capsule().stroke(Color(red: 224/255, green: 229/255, blue: 242/255), lineWidth: 1.5)))
+                        .background(Capsule().fill(QlutchDarkTheme.surface(Color.white)).overlay(Capsule().stroke(QlutchDarkTheme.border(Color(red: 224/255, green: 229/255, blue: 242/255)), lineWidth: 1.5)))
                 }
                 .buttonStyle(.plain)
                 Button(action: { state.focusExhausted = false }) {
@@ -841,11 +841,11 @@ struct CourseFlowView: View {
     private var explainAskBar: some View {
         HStack(spacing: 8 * scale) {
             TextField("提个问题…", text: Binding(get: { state.askDraft }, set: { state.askDraft = $0 }))
-                .font(.system(size: 14 * scale)).foregroundStyle(ink)
+                .font(.system(size: 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink))
                 .focused($askFocused)
                 .submitLabel(.send)
                 .padding(.horizontal, 20 * scale).padding(.vertical, 14 * scale)
-                .background(Capsule().fill(Color.white))
+                .background(Capsule().fill(QlutchDarkTheme.surface(Color.white)))
                 .overlay(Capsule().stroke(lineColor, lineWidth: 1.5 * scale))
                 .onSubmit { Task { await sendExplainAsk() } }
             CircleIconButton(diameter: 46, iconSize: 22, action: {
@@ -868,11 +868,11 @@ struct CourseFlowView: View {
             Spacer()
             HStack(spacing: 6 * scale) {
                 CourseFilledIcon(path: CourseFramePaths.route, color: Color(red: 15/255, green: 23/255, blue: 42/255)).frame(width: 16 * scale, height: 16 * scale)
-                Text("步骤 \(CourseLogic.displayStep(state))").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                Text("步骤 \(CourseLogic.displayStep(state))").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)))
                 Image(systemName: "chevron.down").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
             }
             .padding(.horizontal, 14 * scale).padding(.vertical, 8 * scale)
-            .background(Capsule().fill(scrolledUnder ? Color(red: 241/255, green: 242/255, blue: 245/255) : Color.white))
+            .background(Capsule().fill(scrolledUnder ? Color(red: 241/255, green: 242/255, blue: 245/255) : QlutchDarkTheme.surface(Color.white)))
             .overlay(Capsule().stroke(scrolledUnder ? Color.clear : lineColor, lineWidth: 1 * scale))
             .onTapGesture { state.showStepPicker = true }
             Spacer()
@@ -894,7 +894,7 @@ struct CourseFlowView: View {
                 Image(systemName: "chevron.down").font(.system(size: 11 * scale, weight: .semibold)).foregroundStyle(ink2)
             }
             .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
-            .background(Capsule().fill(Color.white))
+            .background(Capsule().fill(QlutchDarkTheme.surface(Color.white)))
             .overlay(Capsule().stroke(lineColor, lineWidth: 1 * scale))
             .onTapGesture { /* 步骤下拉点按结果未定义 */ }
             Spacer()
@@ -910,11 +910,11 @@ struct CourseFlowView: View {
         return HStack(spacing: 10 * scale) {
             HStack(spacing: 4 * scale) {
                 CourseAssetImage(name: "key").frame(width: 18 * scale, height: 18 * scale)
-                Text("\(state.keys)").font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(ink)
+                Text("\(state.keys)").font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink))
             }
             HStack(spacing: 4 * scale) {
                 CourseAssetImage(name: "red-heart").frame(width: 18 * scale, height: 18 * scale)
-                Text("\(state.hearts)").font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(ink)
+                Text("\(state.hearts)").font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink))
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
@@ -930,7 +930,7 @@ struct CourseFlowView: View {
         }
         .padding(.horizontal, 12 * scale)
         .padding(.vertical, 10 * scale)
-        .background(RoundedRectangle(cornerRadius: 18 * scale).fill(Color.white).overlay(RoundedRectangle(cornerRadius: 18 * scale).stroke(cardLine)))
+        .background(RoundedRectangle(cornerRadius: 18 * scale).fill(QlutchDarkTheme.surface(Color.white)).overlay(RoundedRectangle(cornerRadius: 18 * scale).stroke(QlutchDarkTheme.border(cardLine))))
     }
 
 
@@ -972,7 +972,7 @@ struct CourseFlowView: View {
                 Text(label).font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
             }
                 .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
-                .background(Capsule().fill(Color.white))
+                .background(Capsule().fill(QlutchDarkTheme.surface(Color.white)))
                 .overlay(Capsule().stroke(lineColor, lineWidth: 1 * scale))
         }.buttonStyle(.plain)
     }
@@ -980,7 +980,7 @@ struct CourseFlowView: View {
     private func aiWho(copy: Bool = false) -> some View {
         HStack(spacing: 8 * scale) {
             Image("ai_chat_avatar").resizable().scaledToFill().frame(width: 24 * scale, height: 24 * scale).clipShape(Circle())
-            Text("Qlutch AI").font(.system(size: 14 * scale, weight: .bold)).foregroundStyle(ink)
+            Text("Qlutch AI").font(.system(size: 14 * scale, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(ink))
             Spacer()
             if copy {
                 CourseStrokeIcon(paths: [CourseFramePaths.copyFront, CourseFramePaths.copyBack], color: Color(red: 146/255, green: 152/255, blue: 188/255), size: 14 * scale, strokeUnits: 14)
@@ -993,7 +993,7 @@ struct CourseFlowView: View {
         VStack(alignment: .leading, spacing: 8 * scale) {
             aiWho(copy: true)
             (Text(text) + Text(" ") + Text(Image(uiImage: CourseCheckImage.image)).baselineOffset(-2 * scale))
-                .font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                .font(.system(size: 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(3 * scale)
         }
         .padding(.top, 2 * scale)
     }
@@ -1007,30 +1007,30 @@ struct CourseFlowView: View {
             statsCapsule.padding(.horizontal, 16 * scale).padding(.vertical, 12 * scale)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12 * scale) {
-                    Text(CourseLogic.conversationIntro).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                    Text(CourseLogic.conversationIntro).font(.system(size: 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(3 * scale)
                     HStack {
                         Spacer(minLength: 40 * scale)
-                        Text(state.askUser.isEmpty ? CourseLogic.conversationUser : state.askUser).font(.system(size: 14 * scale, weight: .medium)).foregroundStyle(ink)
+                        Text(state.askUser.isEmpty ? CourseLogic.conversationUser : state.askUser).font(.system(size: 14 * scale, weight: .medium)).foregroundStyle(QlutchDarkTheme.ink(ink))
                             .padding(.horizontal, 14 * scale).padding(.vertical, 10 * scale)
                             .background(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 16 * scale, bottomLeading: 16 * scale, bottomTrailing: 4 * scale, topTrailing: 16 * scale)).fill(Color(red: 239/255, green: 235/255, blue: 1)))
                     }
                     VStack(alignment: .leading, spacing: 8 * scale) {
                         aiWho(copy: true)
-                        Text(state.askReplied ? state.askLead : CourseLogic.conversationReplyLead).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                        Text(state.askReplied ? state.askLead : CourseLogic.conversationReplyLead).font(.system(size: 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(3 * scale)
                         VStack(alignment: .leading, spacing: 2 * scale) {
                             if !state.askReplied {
                                 ForEach(CourseLogic.conversationBullets, id: \.0) { bullet in
                                     HStack(alignment: .top, spacing: 6 * scale) {
-                                        Text("•").font(.system(size: 14 * scale)).foregroundStyle(ink)
-                                        (Text(bullet.0).fontWeight(.bold) + Text(bullet.1)).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                                        Text("•").font(.system(size: 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink))
+                                        (Text(bullet.0).fontWeight(.bold) + Text(bullet.1)).font(.system(size: 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(3 * scale)
                                     }
                                     .padding(.leading, 6 * scale)
                                 }
                             } else {
                                 ForEach(Array(state.askBullets.enumerated()), id: \.offset) { _, bullet in
                                     HStack(alignment: .top, spacing: 6 * scale) {
-                                        Text("•").font(.system(size: 14 * scale)).foregroundStyle(ink)
-                                        (Text(bullet.lead).fontWeight(.bold) + Text(bullet.text)).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                                        Text("•").font(.system(size: 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink))
+                                        (Text(bullet.lead).fontWeight(.bold) + Text(bullet.text)).font(.system(size: 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(3 * scale)
                                     }
                                     .padding(.leading, 6 * scale)
                                 }
@@ -1049,10 +1049,10 @@ struct CourseFlowView: View {
             if input {
                 HStack(spacing: 8 * scale) {
                     TextField(CourseLogic.askPlaceholder, text: Binding(get: { state.askDraft }, set: { state.askDraft = $0 }))
-                        .font(.system(size: 14 * scale)).foregroundStyle(ink)
+                        .font(.system(size: 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink))
                         .focused($askFocused)
                         .padding(.horizontal, 14 * scale).padding(.vertical, 10 * scale)
-                        .background(Capsule().fill(Color.white))
+                        .background(Capsule().fill(QlutchDarkTheme.surface(Color.white)))
                         .overlay(Capsule().stroke(lineColor, lineWidth: 1 * scale))
                         .onSubmit { Task { await sendAsk() } }
                     CircleIconButton(diameter: 36, iconSize: 16, action: {
@@ -1222,8 +1222,8 @@ struct CourseFlowView: View {
                 Text(label).font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(active ? theme : ink).lineLimit(1)
             }
             .frame(maxWidth: .infinity).frame(height: 44 * scale)
-            .background(Capsule().fill(active ? Color(red: 239/255, green: 235/255, blue: 1) : Color.white))
-            .overlay(Capsule().stroke(active ? theme : cardLine, lineWidth: 1.5 * scale))
+            .background(Capsule().fill(active ? Color(red: 239/255, green: 235/255, blue: 1) : QlutchDarkTheme.surface(Color.white)))
+            .overlay(Capsule().stroke(active ? theme : QlutchDarkTheme.border(cardLine), lineWidth: 1.5 * scale))
             .opacity(muted ? 0.4 : 1)
         }.buttonStyle(.plain)
     }

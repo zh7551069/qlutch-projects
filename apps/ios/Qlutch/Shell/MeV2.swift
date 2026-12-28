@@ -163,7 +163,7 @@ struct MeNoticeTopBar: View {
     let onBack: () -> Void
 
     var body: some View {
-        MeGradientTopBar(title: title, onBack: onBack, background: Color.white)
+        MeGradientTopBar(title: title, onBack: onBack, background: QlutchDarkTheme.surface(Color.white))
     }
 }
 
@@ -181,7 +181,7 @@ struct MeGradientTopBar: View {
             CircleIconButton(style: .Default, scale: 1, action: onBack) { CircleIconMark(kind: .Back) }
             Text(title)
                 .font(qlutchFont("NotoSansSC-SemiBold", 17))
-                .foregroundStyle(PublicTone.ink)
+                .foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
             Color.clear.frame(width: 40, height: 40)
@@ -255,37 +255,37 @@ struct MeNoticeRow: View {
         switch item.state {
         case .followBack:
             HStack(spacing: 0) {
-                Text("有人").font(bold).foregroundStyle(MeV2Tone.noticeInk)
-                Text(" 关注了你！").font(regular).foregroundStyle(MeV2Tone.noticeInk)
+                Text("有人").font(bold).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
+                Text(" 关注了你！").font(regular).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
             }
             Text("回关对方").font(noteFont).foregroundStyle(MeV2Tone.noticeBody)
             Text(item.time).font(timeFont).foregroundStyle(MeV2Tone.noticeTime)
         case .overtook:
             HStack(spacing: 0) {
-                Text("⚔️ ").font(regular).foregroundStyle(MeV2Tone.noticeInk)
-                Text(item.name).font(bold).foregroundStyle(MeV2Tone.noticeInk)
-                Text(" 超越了你").font(regular).foregroundStyle(MeV2Tone.noticeInk)
+                Text("⚔️ ").font(regular).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
+                Text(item.name).font(bold).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
+                Text(" 超越了你").font(regular).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
             }
             Text(item.detail).font(noteFont).foregroundStyle(MeV2Tone.noticeBody)
                 .fixedSize(horizontal: false, vertical: true)
             Text(item.time).font(timeFont).foregroundStyle(MeV2Tone.noticeTime)
         case .followRequest:
             HStack(spacing: 0) {
-                Text(item.name).font(bold).foregroundStyle(MeV2Tone.noticeInk)
-                Text(" 想请你回关").font(regular).foregroundStyle(MeV2Tone.noticeInk)
+                Text(item.name).font(bold).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
+                Text(" 想请你回关").font(regular).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
             }
             Text("回关对方").font(noteFont).foregroundStyle(MeV2Tone.noticeBody)
             Text(item.time).font(timeFont).foregroundStyle(MeV2Tone.noticeTime)
         case .followed:
             HStack(spacing: 0) {
-                Text(item.name).font(bold).foregroundStyle(MeV2Tone.noticeInk)
-                Text(" 关注了你！").font(regular).foregroundStyle(MeV2Tone.noticeInk)
+                Text(item.name).font(bold).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
+                Text(" 关注了你！").font(regular).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
             }
             Text(item.time).font(timeFont).foregroundStyle(MeV2Tone.noticeTime)
         case .friendMessage:
             HStack(spacing: 0) {
-                Text(item.name).font(bold).foregroundStyle(MeV2Tone.noticeInk)
-                Text(" 发来一条消息").font(regular).foregroundStyle(MeV2Tone.noticeInk)
+                Text(item.name).font(bold).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
+                Text(" 发来一条消息").font(regular).foregroundStyle(QlutchDarkTheme.ink(MeV2Tone.noticeInk))
             }
             if !item.note.isEmpty {
                 Text(item.note).font(noteFont).foregroundStyle(MeV2Tone.noticeBody)
@@ -336,7 +336,7 @@ struct MeNoticeRow: View {
                 .frame(width: 40.2, height: 40.2)
                 .background(QlutchDarkTheme.surface(Color.white))
                 .clipShape(Circle())
-                .overlay(Circle().stroke(MeV2Tone.fieldBorder, lineWidth: 1.5))
+                .overlay(Circle().stroke(QlutchDarkTheme.border(MeV2Tone.fieldBorder), lineWidth: 1.5))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -575,11 +575,11 @@ struct MeField: View {
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: height)
-        .background(gray ? MeV2Tone.fieldBg : Color.white)
+        .background(gray ? MeV2Tone.fieldBg : QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(gray ? Color.clear : MeV2Tone.fieldBorder, lineWidth: 1.5)
+                .stroke(gray ? Color.clear : QlutchDarkTheme.border(MeV2Tone.fieldBorder), lineWidth: 1.5)
         )
     }
 }

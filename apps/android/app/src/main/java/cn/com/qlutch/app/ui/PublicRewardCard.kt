@@ -372,8 +372,8 @@ private fun PublicRewardCardBody(
             )
             .then(
                 when {
-                    streakCard -> Modifier.border(d(1f), Color(0xFFECECEC), shape)
-                    bordered -> Modifier.border(d(1f), Color(0xFFE0E5F2), shape)
+                    streakCard -> Modifier.border(d(1f), qlutchBorder(Color(0xFFECECEC)), shape)
+                    bordered -> Modifier.border(d(1f), qlutchBorder(Color(0xFFE0E5F2)), shape)
                     else -> Modifier
                 }
             )

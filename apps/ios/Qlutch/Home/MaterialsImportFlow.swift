@@ -63,7 +63,7 @@ struct ImportResultHost: View {
                     VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
                         HStack(spacing: bridgePx(9, scale)) {
                             RoundedRectangle(cornerRadius: bridgePx(6, scale)).fill(Color(red: 251/255, green: 147/255, blue: 60/255)).frame(width: bridgePx(24, scale), height: bridgePx(24, scale))
-                            Text(center.currentPackTitle).font(.system(size: bridgePx(14, scale), weight: .bold)).foregroundStyle(Color(red: 18/255, green: 23/255, blue: 38/255)).lineLimit(1)
+                            Text(center.currentPackTitle).font(.system(size: bridgePx(14, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 18/255, green: 23/255, blue: 38/255))).lineLimit(1)
                             Spacer()
                             Button { center.closeDialog() } label: {
                                 BridgeArt(name: "toast-close").frame(width: bridgePx(14, scale), height: bridgePx(14, scale)).frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
@@ -323,7 +323,7 @@ struct MaterialsImportFlow: View {
             BridgeCircleButton(scale: scale, icon: leading, action: onLeading)
             HStack(spacing: bridgePx(6, scale)) {
                 BridgeArt(name: "pencil").frame(width: bridgePx(20, scale), height: bridgePx(20, scale))
-                Text(title).font(.system(size: bridgePx(title == "魔法导入" ? 18 : 17, scale), weight: .bold)).foregroundStyle(Color(red: 16/255, green: 22/255, blue: 40/255))
+                Text(title).font(.system(size: bridgePx(title == "魔法导入" ? 18 : 17, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 16/255, green: 22/255, blue: 40/255)))
             }
             .frame(maxWidth: .infinity)
             if let trailing {
@@ -338,13 +338,13 @@ struct MaterialsImportFlow: View {
         Button(action: action) {
             HStack(spacing: bridgePx(10, scale)) {
                 RoundedRectangle(cornerRadius: bridgePx(4, scale)).fill(Color(red: 252/255, green: 146/255, blue: 58/255)).frame(width: bridgePx(15, scale), height: bridgePx(15, scale))
-                Text(targetTitle.isEmpty ? packTitle : targetTitle).font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(Color(red: 16/255, green: 22/255, blue: 40/255)).lineLimit(1)
+                Text(targetTitle.isEmpty ? packTitle : targetTitle).font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 16/255, green: 22/255, blue: 40/255))).lineLimit(1)
                 Spacer()
                 BridgeArt(name: "caret-down").frame(width: bridgePx(16, scale), height: bridgePx(16, scale))
             }
             .padding(.horizontal, bridgePx(16, scale))
             .frame(height: bridgePx(50, scale))
-            .overlay(RoundedRectangle(cornerRadius: bridgePx(16, scale)).stroke(Color(red: 226/255, green: 234/255, blue: 240/255), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: bridgePx(16, scale)).stroke(QlutchDarkTheme.border(Color(red: 226/255, green: 234/255, blue: 240/255)), lineWidth: 1))
         }.buttonStyle(.plain)
     }
 
@@ -353,7 +353,7 @@ struct MaterialsImportFlow: View {
             Spacer()
             Button { rememberDraft(); onNewSubdeck() } label: {
                 HStack(spacing: bridgePx(6, scale)) {
-                    Text("新建卡组").font(.system(size: bridgePx(13, scale), weight: .semibold)).foregroundStyle(Color(red: 16/255, green: 22/255, blue: 40/255))
+                    Text("新建卡组").font(.system(size: bridgePx(13, scale), weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 16/255, green: 22/255, blue: 40/255)))
                     BridgeArt(name: "plus").frame(width: bridgePx(15, scale), height: bridgePx(15, scale))
                 }
             }.buttonStyle(.plain)
@@ -364,7 +364,7 @@ struct MaterialsImportFlow: View {
         titleRow("保存题卡到", scale: scale, leading: "close", onLeading: { settings = false }, trailing: {
             AnyView(BridgeArt(name: "gear").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(42, scale), height: bridgePx(42, scale)))
         })
-        Text("选择卡组").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(Color(red: 28/255, green: 41/255, blue: 55/255))
+        Text("选择卡组").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 28/255, green: 41/255, blue: 55/255)))
         deckField(scale: scale) { settings = false; pickDeck = true }
         newDeckLink(scale: scale)
         Color(red: 223/255, green: 230/255, blue: 235/255).frame(height: bridgePx(1, scale))
@@ -375,7 +375,7 @@ struct MaterialsImportFlow: View {
                 .font(.system(size: bridgePx(15, scale)))
                 .padding(.horizontal, bridgePx(16, scale))
                 .frame(height: bridgePx(52, scale))
-                .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(Color(red: 236/255, green: 238/255, blue: 242/255), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(QlutchDarkTheme.border(Color(red: 236/255, green: 238/255, blue: 242/255)), lineWidth: 1))
         }
         BridgeSettingRow(label: "给 AI 添加说明", on: instructionOn, scale: scale) { instructionOn.toggle() }
         if instructionOn {
@@ -383,7 +383,7 @@ struct MaterialsImportFlow: View {
                 .font(.system(size: bridgePx(15, scale)))
                 .padding(bridgePx(16, scale))
                 .frame(height: bridgePx(116, scale), alignment: .topLeading)
-                .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(Color(red: 236/255, green: 238/255, blue: 242/255), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(QlutchDarkTheme.border(Color(red: 236/255, green: 238/255, blue: 242/255)), lineWidth: 1))
         }
         BridgeSettingRow(label: "保留原文", on: keepOn, scale: scale) {
             keepOn.toggle()
@@ -396,7 +396,7 @@ struct MaterialsImportFlow: View {
         BridgeSheetHeader(title: "选择卡组", scale: scale, onClose: { pickDeck = false })
         HStack(spacing: bridgePx(12, scale)) {
             BridgeArt(name: "folder-plus").frame(width: bridgePx(18, scale), height: bridgePx(18, scale))
-            Text("我的卡组").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(Color(red: 0/255, green: 0/255, blue: 7/255))
+            Text("我的卡组").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 0/255, green: 0/255, blue: 7/255)))
         }
         ForEach(decks) { deck in
             Button {
@@ -406,7 +406,7 @@ struct MaterialsImportFlow: View {
             } label: {
                 HStack(spacing: bridgePx(16, scale)) {
                     RoundedRectangle(cornerRadius: bridgePx(4, scale)).fill(deck.parent.isEmpty ? Color(red: 251/255, green: 147/255, blue: 60/255) : Color(red: 163/255, green: 230/255, blue: 54/255)).frame(width: bridgePx(16, scale), height: bridgePx(16, scale))
-                    Text(deck.title).font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(Color(red: 0/255, green: 0/255, blue: 6/255))
+                    Text(deck.title).font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 0/255, green: 0/255, blue: 6/255)))
                     Spacer()
                 }.frame(height: bridgePx(40, scale))
             }.buttonStyle(.plain)
@@ -420,7 +420,7 @@ struct MaterialsImportFlow: View {
                 BridgeArt(name: "gear").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(42, scale), height: bridgePx(42, scale))
             }.buttonStyle(.plain))
         })
-        Text("选择卡组").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(Color(red: 28/255, green: 41/255, blue: 55/255))
+        Text("选择卡组").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 28/255, green: 41/255, blue: 55/255)))
         deckField(scale: scale) { pickDeck = true }
         newDeckLink(scale: scale)
         BridgePrimaryButton(label: busy ? "保存中" : "保存", scale: scale, enabled: !busy && !sources.isEmpty, color: Color(red: 16/255, green: 20/255, blue: 40/255)) { submit() }
@@ -440,7 +440,7 @@ struct MaterialsImportFlow: View {
         .frame(height: bridgePx(206, scale))
         .background(Color(red: 251/255, green: 251/255, blue: 252/255))
         .clipShape(RoundedRectangle(cornerRadius: bridgePx(22, scale)))
-        .overlay(RoundedRectangle(cornerRadius: bridgePx(22, scale)).stroke(Color(red: 229/255, green: 232/255, blue: 237/255), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: bridgePx(22, scale)).stroke(QlutchDarkTheme.border(Color(red: 229/255, green: 232/255, blue: 237/255)), lineWidth: 1))
         BridgePrimaryButton(label: "继续", scale: scale, enabled: !paste.isEmpty, color: Color(red: 13/255, green: 20/255, blue: 41/255)) {
             add(ImportSourceItem(kind: "note", name: "note", contentType: "text/plain", bytes: Data(paste.utf8), source: "paste_note"))
         }
@@ -455,7 +455,7 @@ struct MaterialsImportFlow: View {
                         VStack(spacing: bridgePx(6, scale)) {
                             BridgeArt(name: source.kind == "pdf" ? "pdf-icon" : (source.kind == "note" ? "ill-notes" : "ill-import"))
                                 .frame(width: bridgePx(source.kind == "pdf" ? 32 : 36, scale), height: bridgePx(source.kind == "pdf" ? 32 : 36, scale))
-                            Text(source.name).font(.system(size: bridgePx(11, scale))).foregroundStyle(Color(red: 20/255, green: 26/255, blue: 41/255)).lineLimit(2).multilineTextAlignment(.center)
+                            Text(source.name).font(.system(size: bridgePx(11, scale))).foregroundStyle(QlutchDarkTheme.ink(Color(red: 20/255, green: 26/255, blue: 41/255))).lineLimit(2).multilineTextAlignment(.center)
                         }
                         .padding(bridgePx(8, scale))
                         .frame(width: bridgePx(98, scale), height: bridgePx(98, scale))
@@ -475,9 +475,9 @@ struct MaterialsImportFlow: View {
                 Button {
                     if sources.last?.kind == "photo" { photoMenu = true } else { stage = "magic" }
                 } label: {
-                    Text("+").font(.system(size: bridgePx(40, scale))).foregroundStyle(Color(red: 20/255, green: 26/255, blue: 41/255))
+                    Text("+").font(.system(size: bridgePx(40, scale))).foregroundStyle(QlutchDarkTheme.ink(Color(red: 20/255, green: 26/255, blue: 41/255)))
                         .frame(width: bridgePx(95, scale), height: bridgePx(98, scale))
-                        .overlay(RoundedRectangle(cornerRadius: bridgePx(22, scale)).stroke(Color(red: 229/255, green: 229/255, blue: 232/255), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: bridgePx(22, scale)).stroke(QlutchDarkTheme.border(Color(red: 229/255, green: 229/255, blue: 232/255)), lineWidth: 1))
                 }.buttonStyle(.plain)
             }
         }
@@ -496,7 +496,7 @@ struct MaterialsImportFlow: View {
             Color.clear.frame(width: bridgePx(42, scale), height: bridgePx(42, scale))
             HStack(spacing: bridgePx(6, scale)) {
                 BridgeArt(name: "pencil").frame(width: bridgePx(24, scale), height: bridgePx(24, scale))
-                Text("魔法导入").font(.system(size: bridgePx(18, scale), weight: .bold)).foregroundStyle(Color(red: 5/255, green: 13/255, blue: 31/255))
+                Text("魔法导入").font(.system(size: bridgePx(18, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 5/255, green: 13/255, blue: 31/255)))
             }.frame(maxWidth: .infinity)
             BridgeCircleButton(scale: scale, icon: "close", action: onClose)
         }
@@ -514,7 +514,7 @@ struct MaterialsImportFlow: View {
                 Color(red: 233/255, green: 238/255, blue: 242/255).frame(height: bridgePx(1, scale))
                 BridgeImportRow(label: "粘贴笔记", icon: "ill-notes", scale: scale) { stage = "paste" }
             }
-            .overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(Color(red: 225/255, green: 232/255, blue: 239/255), lineWidth: bridgePx(1.5, scale)))
+            .overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(QlutchDarkTheme.border(Color(red: 225/255, green: 232/255, blue: 239/255)), lineWidth: bridgePx(1.5, scale)))
             .clipShape(RoundedRectangle(cornerRadius: bridgePx(24, scale)))
         }
     }

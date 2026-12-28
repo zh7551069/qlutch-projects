@@ -145,7 +145,7 @@ private fun InventoryChip(icon: Int, count: Int, scale: Float, onClick: (() -> U
             .shadow(d(3f), shape, ambientColor = Color(0x12283046), spotColor = Color(0x12283046))
             .clip(shape)
             .background(qlutchSurface())
-            .border(d(1.2f), Color(0xFFE8E9EC), shape)
+            .border(d(1.2f), qlutchBorder(Color(0xFFE8E9EC)), shape)
             .then(
                 if (onClick == null) Modifier else Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -200,7 +200,7 @@ internal fun StreakUpgradeReminderCard(card: StreakUpgradeCard, scale: Float) {
             .height(d(96f))
             .clip(RoundedCornerShape(d(28f)))
             .background(qlutchSurface())
-            .border(d(1.2f), Color(0xFFECEDEF), RoundedCornerShape(d(28f))),
+            .border(d(1.2f), qlutchBorder(Color(0xFFECEDEF)), RoundedCornerShape(d(28f))),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -252,7 +252,7 @@ internal fun StreakUpgradeReminderCard(card: StreakUpgradeCard, scale: Float) {
                     .height(d(54f))
                     .clip(RoundedCornerShape(d(15f)))
                     .background(qlutchSurface())
-                    .border(d(1f), Color(0xFFE8E9EC), RoundedCornerShape(d(15f))),
+                    .border(d(1f), qlutchBorder(Color(0xFFE8E9EC)), RoundedCornerShape(d(15f))),
                 contentAlignment = Alignment.Center,
             ) {
                 Text("→", color = qlutchMuted(Color(0xFF5C6474)), fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)

@@ -165,6 +165,7 @@ internal fun KnowledgePack(
     scale: Float = 1f,
 ) {
     val d = { px: Float -> designDp(px, scale) }
+    val packLine = qlutchBorder(PublicTone.line)
     var menuOpen by remember { mutableStateOf(false) }
     val width = if (layout == PackLayout.HorizontalCard) 280f else 358f
     val height = when (layout) {
@@ -210,7 +211,7 @@ internal fun KnowledgePack(
                 val strokePx = d(1f).toPx()
                 val inset = strokePx / 2f
                 drawRoundRect(
-                    color = PublicTone.line,
+                    color = packLine,
                     topLeft = Offset(inset, inset),
                     size = Size(
                         (size.width - strokePx).coerceAtLeast(0f),
@@ -911,6 +912,7 @@ internal fun PublicListRow(
     scale: Float = 1f,
 ) {
     val d = { px: Float -> designDp(px, scale) }
+    val rowLine = qlutchBorder(PublicTone.line)
     val sized = if (matchParentWidth) modifier.fillMaxWidth() else modifier.width(d(358f))
     Row(
         sized
@@ -919,7 +921,7 @@ internal fun PublicListRow(
                 drawContent()
                 val stroke = d(1f).toPx()
                 drawRect(
-                    color = PublicTone.line,
+                    color = rowLine,
                     topLeft = Offset(stroke / 2f, stroke / 2f),
                     size = Size(size.width - stroke, size.height - stroke),
                     style = Stroke(width = stroke),
@@ -1088,6 +1090,7 @@ internal fun PublicSidebar(
     safeBottom: Dp = 0.dp,
 ) {
     val d = { px: Float -> designDp(px, scale) }
+    val sideLine = qlutchBorder(PublicTone.line)
     val chipShape = RoundedCornerShape(d(22f))
     val historyScroll = rememberScrollState()
     Box(modifier.fillMaxSize()) {
@@ -1166,7 +1169,7 @@ internal fun PublicSidebar(
                         val stroke = d(1.5f).toPx()
                         val inset = stroke / 2f
                         drawRoundRect(
-                            color = PublicTone.line,
+                            color = sideLine,
                             topLeft = Offset(inset, inset),
                             size = Size(size.width - stroke, size.height - stroke),
                             cornerRadius = CornerRadius((d(22f).toPx() - inset).coerceAtLeast(0f)),
@@ -1287,7 +1290,7 @@ internal fun MomentCard(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(d(16f)))
                 .background(MomentBodyBg)
-                .border(1.dp, MomentBodyLine, RoundedCornerShape(d(16f)))
+                .border(1.dp, qlutchBorder(MomentBodyLine), RoundedCornerShape(d(16f)))
                 .padding(horizontal = d(14f), vertical = d(16f)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(d(8f)),
@@ -1310,7 +1313,7 @@ internal fun MomentCard(
             MomentChip(
                 onClick = onLike,
                 container = if (liked) MomentLikeBg else qlutchSurface(PublicTone.white),
-                line = if (liked) MomentLikeLine else PublicTone.line,
+                line = if (liked) MomentLikeLine else qlutchBorder(PublicTone.line),
                 scale = scale,
             ) {
                 Box(Modifier.size(d(24f)), contentAlignment = Alignment.Center) {
@@ -1504,7 +1507,7 @@ internal fun ChallengeFriendCard(
                         .size(d(40.24f))
                         .clip(CircleShape)
                         .background(qlutchSurface(PublicTone.white))
-                        .border(d(1.5f), PublicTone.line, CircleShape)
+                        .border(d(1.5f), qlutchBorder(PublicTone.line), CircleShape)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,

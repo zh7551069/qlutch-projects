@@ -270,7 +270,7 @@ struct LiveHomePage: View {
                         .clipShape(Capsule())
                 }
                 .padding(12)
-                .background(row.selfRow ? ShellTone.mint : Color.white)
+                .background(row.selfRow ? ShellTone.mint : QlutchDarkTheme.surface(Color.white))
                 .clipShape(RoundedRectangle(cornerRadius: 16))
             }
             ShellSecondaryButton(label: "查找好友") { ShareFlowCenter.shared.openFind() }

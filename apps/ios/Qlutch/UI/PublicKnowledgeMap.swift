@@ -37,7 +37,7 @@ struct PublicKnowledgeMap: View {
                 VStack(alignment: .leading, spacing: px(4, scale)) {
                     Text(node.title)
                         .font(qlutchFont("NotoSansSC-Medium", px(14, scale)))
-                        .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+                        .foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)))
                         .lineLimit(2)
                     Text(PackPageLogic.questionLine(node.cardCount))
                         .font(qlutchFont("NotoSansSC-Regular", px(12, scale)))
@@ -76,7 +76,7 @@ struct PublicKnowledgeMap: View {
                 detailImage("plus-node").frame(width: px(mapNodeSide, scale), height: px(mapNodeSide, scale))
                 Text(PackPageLogic.addPoint)
                     .font(qlutchFont("NotoSansSC-Medium", px(14, scale)))
-                    .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+                    .foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)))
                     .padding(.top, px(PackPageLogic.addPointTitleTopInset(), scale))
                 Spacer(minLength: 0)
             }

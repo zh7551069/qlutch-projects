@@ -226,7 +226,7 @@ internal fun BridgeCardFace(
                     .align(Alignment.CenterEnd)
                     .size(bridgeDp(23f, scale))
                     .clip(RoundedCornerShape(bridgeDp(6f, scale)))
-                    .background(if (selected) Color(0xFF0F1729) else Color.White)
+                    .background(if (selected) Color(0xFF0F1729) else cn.com.qlutch.app.ui.qlutchSurface())
                     .border(bridgeDp(1.6f, scale), if (selected) Color(0xFF0F1729) else Color(0xFF384254), RoundedCornerShape(bridgeDp(6f, scale))),
                 contentAlignment = Alignment.Center,
             ) {
@@ -265,7 +265,7 @@ internal fun BridgeMenu(
                 Modifier.fillMaxWidth().height(bridgeDp(42f, scale)).clickable { onPick(index) }.padding(horizontal = bridgeDp(16f, scale)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(row.first, modifier = Modifier.weight(1f), color = Color(0xFF0F172A), fontSize = bridgeSp(16f, scale))
+                Text(row.first, modifier = Modifier.weight(1f), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A)), fontSize = bridgeSp(16f, scale))
                 if (row.second != null) BridgeImage(row.second!!, Modifier.size(bridgeDp(22f, scale)))
             }
         }
@@ -297,7 +297,7 @@ internal fun BridgeSheetHeader(
 @Composable
 internal fun BridgeSettingRow(label: String, on: Boolean, scale: Float, onToggle: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(bridgeDp(36f, scale)), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, modifier = Modifier.weight(1f), color = Color(0xFF101628), fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.Medium)
+        Text(label, modifier = Modifier.weight(1f), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF101628)), fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.Medium)
         Box(
             Modifier.width(bridgeDp(50f, scale)).height(bridgeDp(32f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(if (on) Color(0xFF23C560) else Color(0xFFE5E7EB)).clickable(onClick = onToggle).padding(bridgeDp(3f, scale)),
             contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
@@ -324,7 +324,7 @@ internal fun BridgeImportRow(label: String, icon: String, scale: Float, onClick:
 
 @Composable
 internal fun BridgeOptionList(scale: Float, labels: List<String>, onPick: (Int) -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1.5f, scale), Color(0xFFE1E8EF), RoundedCornerShape(bridgeDp(24f, scale)))) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1.5f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE1E8EF)), RoundedCornerShape(bridgeDp(24f, scale)))) {
         labels.forEachIndexed { index, label ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFE9EEF2)))
             BridgeImportRow(label, if (index == 2) "src-files" else if (index == 1) "src-photos" else "src-camera", scale) { onPick(index) }

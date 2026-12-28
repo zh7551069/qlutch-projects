@@ -231,7 +231,7 @@ internal fun MaterialsLibraryPane(
         Modifier.fillMaxWidth().padding(start = bridgeDp(16f, scale), end = bridgeDp(16f, scale), top = bridgeDp(16f, scale), bottom = bridgeDp(128f, scale)),
         verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
     ) {
-        if (loadFailed) Text("加载失败", color = Color(0xFF0F172A), fontSize = bridgeSp(14f, scale))
+        if (loadFailed) Text("加载失败", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A)), fontSize = bridgeSp(14f, scale))
         if (screen == "delete" || screen == "move") {
             cardItems.forEach { card ->
                 val on = card.id in selected
@@ -256,7 +256,7 @@ internal fun MaterialsLibraryPane(
                         query,
                         { query = it },
                         modifier = Modifier.weight(1f),
-                        textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF101628), fontSize = bridgeSp(16f, scale)),
+                        textStyle = androidx.compose.ui.text.TextStyle(color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF101628)), fontSize = bridgeSp(16f, scale)),
                         decorationBox = { inner ->
                             if (query.isBlank()) Text("搜索题卡…", color = Color(0xFF69778B), fontSize = bridgeSp(16f, scale))
                             inner()
@@ -264,7 +264,7 @@ internal fun MaterialsLibraryPane(
                     )
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("题卡 (" + cardItems.size + ")", color = Color(0xFF101628), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                    Text("题卡 (" + cardItems.size + ")", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF101628)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                     BridgeImage("sort", Modifier.size(bridgeDp(18f, scale)))
                 }
                 cardItems.filter { query.isBlank() || it.title.contains(query) }.forEach { card ->
@@ -676,7 +676,7 @@ internal fun MaterialsLibraryPane(
                         }, textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF080C16), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Medium), modifier = Modifier.fillMaxWidth().padding(vertical = bridgeDp(8f, scale)))
                     } else if (current?.type == "true_false") {
                         Row(
-                            Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(12f, scale))).border(bridgeDp(1f, scale), Color(0xFFE0E5F0), RoundedCornerShape(bridgeDp(12f, scale))).padding(bridgeDp(2f, scale)),
+                            Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(12f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E5F0)), RoundedCornerShape(bridgeDp(12f, scale))).padding(bridgeDp(2f, scale)),
                         ) {
                             editOptions.forEach { option ->
                                 val on = option.first in editCorrect
@@ -694,7 +694,7 @@ internal fun MaterialsLibraryPane(
                         Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(Color(0xFFEDF0F7)).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(6f, scale))) {
                             Text("适用 (" + apply.size + ")", color = Color(0xFF1A2133), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
                         }
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFE5EBF2), RoundedCornerShape(bridgeDp(18f, scale)))) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE5EBF2)), RoundedCornerShape(bridgeDp(18f, scale)))) {
                             apply.forEach { option ->
                                 Row(Modifier.fillMaxWidth().padding(horizontal = bridgeDp(14f, scale), vertical = bridgeDp(12f, scale)), verticalAlignment = Alignment.CenterVertically) {
                                     BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF292E3D), fontSize = bridgeSp(15f, scale)))
@@ -707,7 +707,7 @@ internal fun MaterialsLibraryPane(
                         }
                         val canAdd = editStem.isNotBlank() && editOptions.all { it.second.isNotBlank() }
                         Box(
-                            Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(if (canAdd) Color.White else Color(0xFFE5EBF2)).border(bridgeDp(1f, scale), Color(0xFFE0E5F0), RoundedCornerShape(bridgeDp(25f, scale))).clickable(enabled = canAdd) {
+                            Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(if (canAdd) cn.com.qlutch.app.ui.qlutchSurface() else cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE5EBF2))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E5F0)), RoundedCornerShape(bridgeDp(25f, scale))).clickable(enabled = canAdd) {
                                 editOptions = editOptions + (("opt_" + (editOptions.size + 1)) to "")
                             },
                             contentAlignment = Alignment.Center,
@@ -715,7 +715,7 @@ internal fun MaterialsLibraryPane(
                         Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(Color(0xFFEDF0F7)).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(6f, scale))) {
                             Text("不适用 (" + deny.size + ")", color = Color(0xFF1A2133), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
                         }
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFE5EBF2), RoundedCornerShape(bridgeDp(18f, scale)))) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE5EBF2)), RoundedCornerShape(bridgeDp(18f, scale)))) {
                             deny.forEach { option ->
                                 Row(Modifier.fillMaxWidth().padding(horizontal = bridgeDp(14f, scale), vertical = bridgeDp(12f, scale)), verticalAlignment = Alignment.CenterVertically) {
                                     BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF292E3D), fontSize = bridgeSp(15f, scale)))
@@ -733,11 +733,11 @@ internal fun MaterialsLibraryPane(
                                 Text(editOptions.size.toString() + " 个选项", color = Color(0xFF1A2133), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
                             }
                         }
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFE5EBF2), RoundedCornerShape(bridgeDp(18f, scale)))) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE5EBF2)), RoundedCornerShape(bridgeDp(18f, scale)))) {
                             editOptions.forEach { option ->
                                 val on = option.first in editCorrect
                                 Row(
-                                    Modifier.fillMaxWidth().background(if (on) Color(0xFFDFF6E8) else Color.White).padding(horizontal = bridgeDp(14f, scale), vertical = bridgeDp(12f, scale)),
+                                    Modifier.fillMaxWidth().background(if (on) Color(0xFFDFF6E8) else cn.com.qlutch.app.ui.qlutchSurface()).padding(horizontal = bridgeDp(14f, scale), vertical = bridgeDp(12f, scale)),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(color = if (on) Color(0xFF387A57) else Color(0xFF2E3342), fontSize = bridgeSp(15f, scale)))
@@ -751,7 +751,7 @@ internal fun MaterialsLibraryPane(
                         }
                         val canAdd = editStem.isNotBlank() && editOptions.all { it.second.isNotBlank() }
                         Box(
-                            Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).border(bridgeDp(1f, scale), Color(0xFFE0E5F0), RoundedCornerShape(bridgeDp(25f, scale))).clickable(enabled = canAdd) {
+                            Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E5F0)), RoundedCornerShape(bridgeDp(25f, scale))).clickable(enabled = canAdd) {
                                 editOptions = editOptions + (("opt_" + (editOptions.size + 1)) to "")
                             },
                             contentAlignment = Alignment.Center,
@@ -763,7 +763,7 @@ internal fun MaterialsLibraryPane(
             if (screen == "move-target") {
                 BridgeSheetHeader("选择卡组", scale, { screen = "home"; selected = emptySet() })
                 Row(
-                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), Color(0xFFECEDF0), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
+                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFECEDF0)), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     BridgeImage("search", Modifier.size(bridgeDp(26f, scale)))
@@ -800,7 +800,7 @@ internal fun MaterialsLibraryPane(
             if (screen == "pick-parent") {
                 BridgeSheetHeader("选择卡组", scale, { screen = "subdeck" })
                 Row(
-                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), Color(0xFFECEDF0), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
+                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFECEDF0)), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     BridgeImage("search", Modifier.size(bridgeDp(26f, scale)))
@@ -815,7 +815,7 @@ internal fun MaterialsLibraryPane(
                     Spacer(Modifier.width(bridgeDp(12f, scale)))
                     Text("我的卡组", color = Color(0xFF000007), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                 }
-                if (deckPickFailed) Text("加载失败", color = Color(0xFF0F172A), fontSize = bridgeSp(14f, scale))
+                if (deckPickFailed) Text("加载失败", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A)), fontSize = bridgeSp(14f, scale))
                 else decks.filter { deckQuery.isBlank() || it.title.contains(deckQuery) }.forEach { deck ->
                     Row(
                         Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clickable {
@@ -842,7 +842,7 @@ internal fun MaterialsLibraryPane(
                 ) {
                     BridgeSheetHeader("添加子卡组", scale, { screen = "home" })
                     Row(
-                        Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).border(bridgeDp(1f, scale), Color(0xFFDBE0E8), RoundedCornerShape(bridgeDp(20f, scale))).clickable {
+                        Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFDBE0E8)), RoundedCornerShape(bridgeDp(20f, scale))).clickable {
                             screen = "pick-parent"
                             scope.launch {
                                 val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/catalog/mine", accessToken) }
@@ -868,7 +868,7 @@ internal fun MaterialsLibraryPane(
                     BasicTextField(
                         subdeckName,
                         { subdeckName = it },
-                        modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1f, scale), Color(0xFFE0E3E8), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)),
+                        modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E3E8)), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)),
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = Color(0xFF121726)),
                         decorationBox = { inner ->
                             if (subdeckName.isBlank()) Text("例如：酶", color = Color(0xFF9EA6B2), fontSize = bridgeSp(16f, scale))
@@ -879,7 +879,7 @@ internal fun MaterialsLibraryPane(
                         BasicTextField(
                             value,
                             { next -> extraNames = extraNames.toMutableList().also { it[index] = next } },
-                            modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1f, scale), Color(0xFFE0E3E8), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)),
+                            modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E3E8)), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)),
                             decorationBox = { inner ->
                                 if (value.isBlank()) Text("例如：酶", color = Color(0xFF9EA6B2), fontSize = bridgeSp(16f, scale))
                                 inner()
@@ -944,7 +944,7 @@ internal fun MaterialsLibraryPane(
     deckEdit?.let { deck ->
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)), verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale))) {
             BridgeSheetHeader("编辑", scale, { deckEdit = null })
-            BasicTextField(deckEditName, { deckEditName = it }, modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).border(bridgeDp(1f, scale), Color(0xFFE0E3E8), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)))
+            BasicTextField(deckEditName, { deckEditName = it }, modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E3E8)), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)))
             Box(Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(Color(0xFF0B1220)).clickable {
                 scope.launch {
                     val body = JSONObject().put("title", deckEditName.trim()).toString()

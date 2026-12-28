@@ -205,7 +205,7 @@ struct ShellKeyboard: View {
                 .font(qlutchFont("NotoSansSC-Medium", 14))
                 .foregroundStyle(done ? Color.white : ShellTone.ink)
                 .frame(minWidth: label.count > 1 ? 44 : 32, minHeight: 42)
-                .background(done ? ShellTone.brand : (alt ? ShellTone.keyAlt : Color.white))
+                .background(done ? ShellTone.brand : (alt ? ShellTone.keyAlt : QlutchDarkTheme.surface(Color.white)))
                 .clipShape(RoundedRectangle(cornerRadius: 6))
         }
         .buttonStyle(.plain)
@@ -360,7 +360,7 @@ struct IconButton: View {
             if let kind = circleIconKind(for: mark) {
                 CircleIconMark(kind: kind)
             } else {
-                Text(mark).font(.system(size: 16)).foregroundStyle(PublicTone.ink)
+                Text(mark).font(.system(size: 16)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
             }
         }
     }

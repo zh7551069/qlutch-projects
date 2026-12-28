@@ -319,7 +319,7 @@ private struct TopToastCard: View {
             TopToastBadge(kind: notice.kind, scale: scale)
             Text(notice.message)
                 .font(qlutchFont("NotoSansSC-SemiBold", TopToastLogic.px(TopToastLogic.font, scale)))
-                .foregroundStyle(ink)
+                .foregroundStyle(QlutchDarkTheme.ink(ink))
                 .lineSpacing(TopToastLogic.px(TopToastLogic.line - TopToastLogic.font, scale))
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)

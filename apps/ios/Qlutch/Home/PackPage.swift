@@ -227,7 +227,7 @@ struct PackPage: View {
                 if snap.missing {
                     VStack(alignment: .leading, spacing: px(12, scale)) {
                         navCircle(scale, .back, onLeave)
-                        Text(PackPageLogic.notFound).font(qlutchFont("NotoSansSC-Medium", px(16, scale))).foregroundStyle(titleInk)
+                        Text(PackPageLogic.notFound).font(qlutchFont("NotoSansSC-Medium", px(16, scale))).foregroundStyle(QlutchDarkTheme.ink(titleInk))
                         Spacer()
                     }
                     .padding(px(16, scale))
@@ -466,7 +466,7 @@ struct PackPage: View {
             if let stickyTitle, !stickyTitle.isEmpty {
                 Text(stickyTitle)
                     .font(qlutchFont("NotoSansSC-SemiBold", px(16, scale)))
-                    .foregroundStyle(titleInk)
+                    .foregroundStyle(QlutchDarkTheme.ink(titleInk))
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, px(8, scale))
@@ -537,7 +537,7 @@ struct PackPage: View {
     private func titleRow(_ scale: CGFloat) -> some View {
         HStack(spacing: px(12, scale)) {
             detailImage("chip").frame(width: px(26.93, scale), height: px(26.62, scale)).clipShape(RoundedRectangle(cornerRadius: px(6, scale)))
-            Text(snap.title).font(qlutchFont("NotoSansSC-Medium", px(20, scale))).foregroundStyle(titleInk).lineLimit(1)
+            Text(snap.title).font(qlutchFont("NotoSansSC-Medium", px(20, scale))).foregroundStyle(QlutchDarkTheme.ink(titleInk)).lineLimit(1)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, px(16, scale))
@@ -547,13 +547,13 @@ struct PackPage: View {
     private func ownerChip(_ scale: CGFloat) -> some View {
         HStack(spacing: px(9, scale)) {
             detailImage("avatar").frame(width: px(26.31, scale), height: px(26.31, scale)).clipShape(Circle())
-            Text(PackPageLogic.owned).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(titleInk)
+            Text(PackPageLogic.owned).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(QlutchDarkTheme.ink(titleInk))
         }
         .padding(.leading, px(8, scale))
         .padding(.trailing, px(12, scale))
         .frame(height: px(42.1, scale))
         .background(QlutchDarkTheme.surface(Color.white), in: Capsule())
-        .overlay(Capsule().stroke(hairline, lineWidth: px(0.93, scale)))
+        .overlay(Capsule().stroke(QlutchDarkTheme.border(hairline), lineWidth: px(0.93, scale)))
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, px(16, scale))
         .padding(.top, px(12, scale))
@@ -599,7 +599,7 @@ struct PackPage: View {
             HStack(alignment: .center, spacing: px(titleGap, scale)) {
                 nodeArt(scale, PackPageLogic.pathFace(node.crystal, current: node.isCurrent), node.progress, pulsing: !(node.cardGeneration ?? "").isEmpty)
                 VStack(alignment: .leading, spacing: px(4, scale)) {
-                    Text(node.title).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(titleInk).lineLimit(2)
+                    Text(node.title).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(QlutchDarkTheme.ink(titleInk)).lineLimit(2)
                     Text(PackPageLogic.questionLine(node.cardCount)).font(qlutchFont("NotoSansSC-Regular", px(12, scale))).foregroundStyle(tabMuted)
                 }
                 Spacer(minLength: 0)
@@ -639,7 +639,7 @@ struct PackPage: View {
                 detailImage("plus-node").frame(width: px(68.4, scale), height: px(68.4, scale))
                 Text(PackPageLogic.addPoint)
                     .font(qlutchFont("NotoSansSC-Medium", px(14, scale)))
-                    .foregroundStyle(titleInk)
+                    .foregroundStyle(QlutchDarkTheme.ink(titleInk))
                     .padding(.top, px(PackPageLogic.addPointTitleTopInset(), scale))
                 Spacer(minLength: 0)
             }
@@ -845,7 +845,7 @@ struct PackPage: View {
                                 .padding(.horizontal, px(18, scale))
                                 .frame(height: px(32.55, scale))
                                 .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: px(16.3, scale)))
-                                .overlay(RoundedRectangle(cornerRadius: px(16.3, scale)).stroke(Color(red: 232 / 255, green: 233 / 255, blue: 235 / 255), lineWidth: px(1, scale)))
+                                .overlay(RoundedRectangle(cornerRadius: px(16.3, scale)).stroke(QlutchDarkTheme.border(Color(red: 232 / 255, green: 233 / 255, blue: 235 / 255)), lineWidth: px(1, scale)))
                         }
                         .buttonStyle(.plain)
                         Spacer()
@@ -1083,7 +1083,7 @@ struct PackPage: View {
             HStack(spacing: px(12, scale)) {
                 detailImage(art).frame(width: px(40, scale), height: px(40, scale))
                 VStack(alignment: .leading, spacing: px(2, scale)) {
-                    Text(title).font(qlutchFont("NotoSansSC-Medium", px(18, scale))).foregroundStyle(sheetInk)
+                    Text(title).font(qlutchFont("NotoSansSC-Medium", px(18, scale))).foregroundStyle(QlutchDarkTheme.ink(sheetInk))
                     Text(subtitle).font(qlutchFont("NotoSansSC-Regular", px(14, scale))).foregroundStyle(sheetSub).lineLimit(2)
                 }
                 Spacer()

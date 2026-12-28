@@ -292,7 +292,7 @@ class PublicLibraryTest {
         val ios = repoFile("apps/ios/Qlutch/UI/PublicLibrary.swift").readText()
         val iosButton = ios.substring(ios.indexOf("struct CircleIconButton"), ios.indexOf("struct SearchCapsule"))
         assertTrue(iosButton.contains("var iconSize: CGFloat = 20"))
-        assertTrue(iosButton.contains("Circle().strokeBorder(CircleIconEdge, lineWidth: 1.5 * scale)"))
+        assertTrue(iosButton.contains("Circle().strokeBorder(QlutchDarkTheme.border(CircleIconEdge), lineWidth: 1.5 * scale)"))
         assertTrue(iosButton.contains("CircleIconBadge"))
         assertTrue(iosButton.contains(".offset(x: 28 * scale, y: 2 * scale)"))
         assertFalse(iosButton.contains(".shadow("))

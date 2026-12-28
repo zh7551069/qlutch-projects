@@ -179,13 +179,13 @@ internal fun StudyResumeCard(
                     radius = d(18f),
                     spread = 0.dp,
                     offset = DpOffset(0.dp, d(6f)),
-                    color = StudyInk,
+                    color = qlutchInk(StudyInk),
                     alpha = 0.06f,
                 ),
             )
             .clip(shape)
             .background(qlutchSurface())
-            .border(d(if (active) 2f else 1f), if (active) StudySelected else StudyLine, shape)
+            .border(d(if (active) 2f else 1f), if (active) StudySelected else qlutchBorder(StudyLine), shape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

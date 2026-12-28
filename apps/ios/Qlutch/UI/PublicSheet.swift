@@ -326,7 +326,7 @@ struct MomentReactionSheet: View {
                         .frame(width: 32 * scale, height: 32 * scale)
                         .frame(width: 48 * scale, height: 48 * scale)
                         .background(QlutchDarkTheme.surface(PublicTone.white), in: Capsule())
-                        .overlay(Capsule().stroke(PublicTone.line, lineWidth: 1.5))
+                        .overlay(Capsule().stroke(QlutchDarkTheme.border(PublicTone.line), lineWidth: 1.5))
                         .contentShape(Capsule())
                         .onTapGesture { onPick(asset) }
                 }

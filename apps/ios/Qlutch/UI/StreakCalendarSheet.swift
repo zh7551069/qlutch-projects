@@ -87,7 +87,7 @@ struct StreakCalendarSheet: View {
         .clipShape(RoundedRectangle(cornerRadius: 21))
         .overlay(
             RoundedRectangle(cornerRadius: 21)
-                .stroke(Color(red: 232/255, green: 233/255, blue: 236/255), lineWidth: 1.2)
+                .stroke(QlutchDarkTheme.border(Color(red: 232/255, green: 233/255, blue: 236/255)), lineWidth: 1.2)
         )
         .shadow(
             color: Color(red: 40/255, green: 48/255, blue: 70/255).opacity(0.07),
@@ -155,12 +155,12 @@ struct StreakUpgradeReminderCard: View {
                     .foregroundStyle(QlutchDarkTheme.muted(Color(red: 92/255, green: 100/255, blue: 116/255)))
                     .frame(width: 30, height: 54)
                     .background(QlutchDarkTheme.surface(Color.white))
-                    .overlay(RoundedRectangle(cornerRadius: 15).stroke(Color(red: 232/255, green: 233/255, blue: 236/255), lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: 15).stroke(QlutchDarkTheme.border(Color(red: 232/255, green: 233/255, blue: 236/255)), lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 15))
                     .offset(x: -15)
                 ZStack {
                     Circle()
-                        .stroke(Color(red: 232/255, green: 233/255, blue: 236/255), lineWidth: 6)
+                        .stroke(QlutchDarkTheme.border(Color(red: 232/255, green: 233/255, blue: 236/255)), lineWidth: 6)
                         .frame(width: 68, height: 68)
                     Circle()
                         .trim(from: 0, to: CGFloat(min(max(card.progress, 0), 1)))
@@ -188,7 +188,7 @@ struct StreakUpgradeReminderCard: View {
         .frame(height: 96)
         .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 28))
-        .overlay(RoundedRectangle(cornerRadius: 28).stroke(Color(red: 236/255, green: 237/255, blue: 240/255), lineWidth: 1.2))
+        .overlay(RoundedRectangle(cornerRadius: 28).stroke(QlutchDarkTheme.border(Color(red: 236/255, green: 237/255, blue: 240/255)), lineWidth: 1.2))
     }
 }
 

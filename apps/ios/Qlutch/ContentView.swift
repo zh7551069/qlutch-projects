@@ -618,7 +618,7 @@ struct RootView: View {
             ZStack(alignment: .top) {
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: px(TabBarMetrics.islandRadius))
-                        .fill(Color.white)
+                        .fill(QlutchDarkTheme.surface(Color.white))
                         .shadow(
                             color: HomeTone.tabShadow,
                             radius: px(TabBarMetrics.islandShadowRadius),

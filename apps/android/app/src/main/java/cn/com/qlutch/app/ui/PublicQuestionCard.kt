@@ -133,7 +133,7 @@ internal fun PublicQuestionCardBody(
         }
         Text(
             stem,
-            color = questionInk,
+            color = qlutchInk(questionInk),
             fontFamily = questionSemi,
             fontSize = (20f * scale).sp,
         )
@@ -253,7 +253,7 @@ private fun PublicQuestionToolChip(
             .clip(RoundedCornerShape(999.dp))
             .alpha(if (tool.muted) 0.4f else 1f)
             .background(if (active) questionSoft else qlutchSurface())
-            .border(d(1.5f), if (active) questionTheme else questionLine, RoundedCornerShape(999.dp))
+            .border(d(1.5f), if (active) questionTheme else qlutchBorder(questionLine), RoundedCornerShape(999.dp))
             .clickable(enabled = tool.enabled, onClick = onClick)
             .padding(horizontal = d(10f)),
         verticalAlignment = Alignment.CenterVertically,
@@ -265,7 +265,7 @@ private fun PublicQuestionToolChip(
         }
         Text(
             tool.label,
-            color = if (active) questionTheme else questionInk,
+            color = if (active) questionTheme else qlutchInk(questionInk),
             fontFamily = questionMedium,
             fontSize = (13f * scale).sp,
             maxLines = 1,

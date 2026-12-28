@@ -463,7 +463,7 @@ private fun ShopHome(
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().height(d(68f)).padding(start = d(16f), end = d(16f), top = d(16f))) {
             Box(
-                Modifier.size(d(40f)).clip(CircleShape).background(shopSurface()).border(d(1f), shopBorder(Color(0xFFE4E8F0)), CircleShape).then(rememberQuietClick(onBack)).align(Alignment.CenterStart),
+                Modifier.size(d(40f)).clip(CircleShape).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), CircleShape).then(rememberQuietClick(onBack)).align(Alignment.CenterStart),
                 contentAlignment = Alignment.Center,
             ) {
                 ShopImage("shop_back", Modifier.size(d(7f), d(13f)))
@@ -471,7 +471,7 @@ private fun ShopHome(
             Text("商城", color = shopInkColor(), fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
             if (snapshot != null) {
                 Row(
-                    Modifier.align(Alignment.CenterEnd).height(d(36f)).clip(RoundedCornerShape(d(18f))).background(shopSurface()).border(d(1f), shopBorder(Color(0xFFE4E8F0)), RoundedCornerShape(d(18f))).padding(start = d(6f), end = d(12f)),
+                    Modifier.align(Alignment.CenterEnd).height(d(36f)).clip(RoundedCornerShape(d(18f))).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), RoundedCornerShape(d(18f))).padding(start = d(6f), end = d(12f)),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(d(6f)),
                 ) {
@@ -491,7 +491,7 @@ private fun ShopHome(
             Row(Modifier.fillMaxWidth().padding(start = d(16f), end = d(16f), top = d(20f), bottom = d(10f)), verticalAlignment = Alignment.CenterVertically) {
                 Text("每日任务", color = shopInkColor(), fontSize = (22f * scale).sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
                 Row(
-                    Modifier.height(d(36f)).clip(RoundedCornerShape(d(18f))).background(shopSurface()).border(d(1f), shopBorder(Color(0xFFE6EAF1)), RoundedCornerShape(d(18f))).then(rememberQuietClick(onClaimAll)).padding(horizontal = d(14f)),
+                    Modifier.height(d(36f)).clip(RoundedCornerShape(d(18f))).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE6EAF1))), RoundedCornerShape(d(18f))).then(rememberQuietClick(onClaimAll)).padding(horizontal = d(14f)),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(d(8f)),
                 ) {
@@ -511,7 +511,7 @@ private fun ShopHome(
                 Box(Modifier.fillMaxWidth().height(d(150f)), contentAlignment = Alignment.Center) {
                     ShopImage("shop_chest", Modifier.size(d(140f), d(138f)))
                     Box(
-                        Modifier.align(Alignment.BottomCenter).offset(x = d(36f), y = d(-6f)).height(d(28f)).clip(RoundedCornerShape(d(14f))).background(shopSurface()).border(d(1f), shopBorder(Color(0xFFE4E8F0)), RoundedCornerShape(d(14f))).padding(horizontal = d(8f)),
+                        Modifier.align(Alignment.BottomCenter).offset(x = d(36f), y = d(-6f)).height(d(28f)).clip(RoundedCornerShape(d(14f))).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), RoundedCornerShape(d(14f))).padding(horizontal = d(8f)),
                         contentAlignment = Alignment.Center,
                     ) { Text(snapshot.chestCount.toString(), color = shopInkColor(), fontSize = (14f * scale).sp, fontWeight = FontWeight.Black) }
                 }
@@ -574,7 +574,7 @@ private fun ShopHome(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                         ShopImage("shop_invite_icon", Modifier.size(d(18.75f), d(13.76f)))
-                        Text("邀请好友", color = shopInkColor(), fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
+                        Text("邀请好友", color = ShopInkLight, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -654,7 +654,7 @@ private fun QuestCard(quest: ShopQuest, scale: Float, onQuest: (ShopQuest) -> Un
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(12f))) {
             Box(Modifier.size(d(68f), d(72f))) {
                 ShopImage("shop_quest_coin", Modifier.size(d(68f)))
-                Box(Modifier.offset(x = d(17f), y = d(54f)).clip(RoundedCornerShape(d(10f))).background(shopSurface()).border(d(1f), shopBorder(Color(0xFFE4E8F0)), RoundedCornerShape(d(10f))).padding(horizontal = d(6f))) {
+                Box(Modifier.offset(x = d(17f), y = d(54f)).clip(RoundedCornerShape(d(10f))).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), RoundedCornerShape(d(10f))).padding(horizontal = d(6f))) {
                     Text(quest.rewardCoins.toString(), color = shopInkColor(), fontSize = (12f * scale).sp, fontWeight = FontWeight.Bold)
                 }
             }
@@ -680,7 +680,7 @@ private fun QuestCard(quest: ShopQuest, scale: Float, onQuest: (ShopQuest) -> Un
                         cn.com.qlutch.app.ui.qlutchDarkActive() && claimable && !justClaimed -> Modifier.border(d(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(d(26f)))
                         cn.com.qlutch.app.ui.qlutchDarkActive() && !claimable && !justClaimed -> Modifier.border(d(1.5f), cn.com.qlutch.app.ui.QlutchDarkTheme.border, RoundedCornerShape(d(26f)))
                         claimable || justClaimed -> Modifier
-                        else -> Modifier.border(d(1f), Color(0xFFE1E6F0), RoundedCornerShape(d(26f)))
+                        else -> Modifier.border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE1E6F0)), RoundedCornerShape(d(26f)))
                     },
                 )
                 .then(rememberQuietClick { onQuest(quest) }),
@@ -705,7 +705,7 @@ private fun SkuCard(sku: ShopSku, scale: Float, onClick: () -> Unit) {
     ) {
         Box(Modifier.fillMaxWidth().height(d(96f)), contentAlignment = Alignment.Center) {
             ShopImage(ShopRules.productImage(sku.product), Modifier.size(d(78f)))
-            Box(Modifier.align(Alignment.BottomEnd).height(d(28f)).clip(RoundedCornerShape(d(14f))).background(shopSurface()).border(d(1f), shopBorder(Color(0xFFE4E8F0)), RoundedCornerShape(d(14f))).padding(horizontal = d(7f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.align(Alignment.BottomEnd).height(d(28f)).clip(RoundedCornerShape(d(14f))).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), RoundedCornerShape(d(14f))).padding(horizontal = d(7f)), contentAlignment = Alignment.Center) {
                 Text("×" + sku.quantity, color = shopInkColor(), fontSize = (13f * scale).sp, fontWeight = FontWeight.Black)
             }
         }
@@ -713,7 +713,7 @@ private fun SkuCard(sku: ShopSku, scale: Float, onClick: () -> Unit) {
         if (egg.isNotEmpty()) Text(egg, color = shopInkColor(), fontSize = (14f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = d(4f)))
         if (sku.product == "monster_slot") Text("怪兽栏位", color = shopInkColor(), fontSize = (14f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = d(4f)))
         Row(
-            Modifier.padding(top = d(10f)).fillMaxWidth().height(d(40f)).clip(RoundedCornerShape(d(20f))).background(shopSurface()).border(d(1f), shopBorder(Color(0xFFE4E8F0)), RoundedCornerShape(d(20f))),
+            Modifier.padding(top = d(10f)).fillMaxWidth().height(d(40f)).clip(RoundedCornerShape(d(20f))).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), RoundedCornerShape(d(20f))),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
@@ -851,7 +851,7 @@ private fun PurchaseSheet(
             Box(Modifier.fillMaxWidth().height(d(204f)).padding(top = d(36f)), contentAlignment = Alignment.Center) {
                 ShopImage(ShopRules.productImage(sku.product), Modifier.size(d(140f)))
                 Box(
-                    Modifier.align(Alignment.BottomEnd).padding(end = d(108f), bottom = d(10f)).height(d(28f)).clip(RoundedCornerShape(d(14f))).background(shopSurface()).border(d(1f), shopBorder(Color(0xFFE4E8F0)), RoundedCornerShape(d(14f))).padding(horizontal = d(7f)),
+                    Modifier.align(Alignment.BottomEnd).padding(end = d(108f), bottom = d(10f)).height(d(28f)).clip(RoundedCornerShape(d(14f))).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), RoundedCornerShape(d(14f))).padding(horizontal = d(7f)),
                     contentAlignment = Alignment.Center,
                 ) { Text("×" + sku.quantity, color = shopInkColor(), fontSize = (13f * scale).sp, fontWeight = FontWeight.Black) }
             }
@@ -1018,7 +1018,7 @@ private fun SelectDecksPage(
         Box(Modifier.fillMaxWidth().height(d(68f)).padding(top = d(8f))) {
             Text("选择卡组", color = shopInkColor(), fontSize = (18f * scale).sp, fontWeight = FontWeight.Black, modifier = Modifier.align(Alignment.Center))
             Box(
-                Modifier.align(Alignment.CenterEnd).padding(end = d(16f)).size(d(40f)).clip(CircleShape).background(shopSurface()).border(d(1f), shopBorder(Color(0xFFE4E8F0)), CircleShape).then(rememberQuietClick(onClose)),
+                Modifier.align(Alignment.CenterEnd).padding(end = d(16f)).size(d(40f)).clip(CircleShape).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), CircleShape).then(rememberQuietClick(onClose)),
                 contentAlignment = Alignment.Center,
             ) { ShopImage("shop_close", Modifier.size(d(12f))) }
         }

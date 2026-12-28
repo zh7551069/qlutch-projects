@@ -126,7 +126,7 @@ struct PublicKnowledgePack<Avatar: View>: View {
             .frame(width: width * scale, height: height * scale)
             .background(QlutchDarkTheme.surface(PublicTone.white), in: shape)
             .clipShape(shape)
-            .overlay(shape.strokeBorder(PublicTone.line, lineWidth: 1 * scale))
+            .overlay(shape.strokeBorder(QlutchDarkTheme.border(PublicTone.line), lineWidth: 1 * scale))
         }
         .buttonStyle(.plain)
         .overlay(alignment: .trailing) { trailing }
@@ -672,7 +672,7 @@ struct PublicListRow<Icon: View>: View {
             .frame(maxWidth: matchParentWidth ? .infinity : nil)
             .frame(width: matchParentWidth ? nil : 358 * scale)
             .background(QlutchDarkTheme.surface(PublicTone.white))
-            .overlay(Rectangle().strokeBorder(PublicTone.line, lineWidth: 1 * scale))
+            .overlay(Rectangle().strokeBorder(QlutchDarkTheme.border(PublicTone.line), lineWidth: 1 * scale))
         }
         .buttonStyle(.plain)
     }
@@ -735,14 +735,14 @@ struct RankRow<Face: View>: View {
             Spacer(minLength: 0)
             Text(experience)
                 .font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
-                .foregroundStyle(selfRow ? PublicTone.white : PublicTone.xpInk)
+                .foregroundStyle(selfRow ? PublicTone.white : QlutchDarkTheme.ink(PublicTone.xpInk))
                 .padding(.horizontal, (selfRow ? 12 : 10) * scale)
                 .frame(height: (selfRow ? 28 : 26) * scale)
                 .background(selfRow ? PublicTone.brand : PublicTone.xpWash, in: Capsule())
         }
         .padding(.horizontal, 16 * scale)
         .frame(width: 358 * scale, height: (selfRow ? 64 : 52) * scale)
-        .background(selfRow ? PublicTone.xpWash : PublicTone.white)
+        .background(selfRow ? PublicTone.xpWash : QlutchDarkTheme.surface(PublicTone.white))
         .contentShape(Rectangle())
         .onTapGesture { onClick?() }
     }
@@ -839,7 +839,7 @@ struct PublicSidebar<Face: View, Mark: View>: View {
                     .padding(.trailing, 14 * scale)
                     .padding(.vertical, 8 * scale)
                     .background(QlutchDarkTheme.surface(PublicTone.white), in: RoundedRectangle(cornerRadius: 22 * scale))
-                    .overlay(RoundedRectangle(cornerRadius: 22 * scale).strokeBorder(PublicTone.line, lineWidth: 1.5 * scale))
+                    .overlay(RoundedRectangle(cornerRadius: 22 * scale).strokeBorder(QlutchDarkTheme.border(PublicTone.line), lineWidth: 1.5 * scale))
                     .layoutPriority(1)
                     Spacer(minLength: 0)
                 }
@@ -944,7 +944,7 @@ struct MomentCard<Avatar: View>: View {
             .background(MomentBodyBg, in: RoundedRectangle(cornerRadius: 16 * scale))
             .overlay(RoundedRectangle(cornerRadius: 16 * scale).stroke(MomentBodyLine, lineWidth: 1))
             HStack(spacing: 8 * scale) {
-                MomentChip(container: liked ? MomentLikeBg : PublicTone.white, line: liked ? MomentLikeLine : PublicTone.line, scale: scale, action: onLike) {
+                MomentChip(container: liked ? MomentLikeBg : QlutchDarkTheme.surface(PublicTone.white), line: liked ? MomentLikeLine : QlutchDarkTheme.border(PublicTone.line), scale: scale, action: onLike) {
                     ZStack {
                         if liked {
                             PublicRasterImage(asset: .heartRed).frame(width: 24 * scale, height: 24 * scale)
@@ -958,14 +958,14 @@ struct MomentCard<Avatar: View>: View {
                     }
                 }
                 ForEach(reactions.indices, id: \.self) { i in
-                    MomentChip(container: PublicTone.white, line: PublicTone.line, scale: scale, action: {}) {
+                    MomentChip(container: QlutchDarkTheme.surface(PublicTone.white), line: QlutchDarkTheme.border(PublicTone.line), scale: scale, action: {}) {
                         PublicRasterImage(asset: reactions[i].asset).frame(width: 24 * scale, height: 24 * scale)
                         if !reactions[i].count.isEmpty {
                             Text(reactions[i].count).font(qlutchFont("NotoSansSC-SemiBold", 12 * scale)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
                         }
                     }
                 }
-                MomentChip(container: PublicTone.white, line: PublicTone.line, scale: scale, action: onAddReaction) {
+                MomentChip(container: QlutchDarkTheme.surface(PublicTone.white), line: QlutchDarkTheme.border(PublicTone.line), scale: scale, action: onAddReaction) {
                     // 动态卡 figma 的添加表情图标是 24 画布（弧 17.5 + 右上加号越出 18 框），chip 内容高正好 24。
                     PublicIconMark(icon: .AddReaction, tint: QlutchDarkTheme.ink(PublicTone.ink)).frame(width: 24 * scale, height: 24 * scale)
                 }
@@ -1119,7 +1119,7 @@ struct ChallengeFriendCard<Face: View>: View {
                         .frame(width: 40.24 * scale, height: 40.24 * scale)
                         .background(QlutchDarkTheme.surface(PublicTone.white))
                         .clipShape(Circle())
-                        .overlay(Circle().stroke(PublicTone.line, lineWidth: 1.5 * scale))
+                        .overlay(Circle().stroke(QlutchDarkTheme.border(PublicTone.line), lineWidth: 1.5 * scale))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("招手")

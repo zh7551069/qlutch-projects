@@ -1218,7 +1218,7 @@ private fun LoadingPage(
                     val active = index == glyph
                     Text(
                         char.toString(),
-                        color = ink,
+                        color = cn.com.qlutch.app.ui.qlutchInk(ink),
                         fontFamily = semi,
                         fontSize = if (active) (28f * scale * 1.28f).sp else (28f * scale).sp,
                         modifier = Modifier.graphicsLayer {
@@ -1262,7 +1262,7 @@ private fun ReadingLoadingGif(modifier: Modifier) {
 private fun FailedPage(message: String, onLeave: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
         CircleButton(onLeave)
-        Text(message, color = ink, fontFamily = semi, fontSize = 18.sp, modifier = Modifier.padding(top = 28.dp))
+        Text(message, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = 18.sp, modifier = Modifier.padding(top = 28.dp))
     }
 }
 
@@ -1331,7 +1331,7 @@ private fun PracticeQuestionCoverFace(
                     radius = d(24f),
                     spread = 0.dp,
                     offset = DpOffset(0.dp, d(8f)),
-                    color = Color(0xFF20244A),
+                    color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF20244A)),
                     alpha = 0.06f,
                 ),
             )
@@ -1358,12 +1358,12 @@ private fun PracticeQuestionCoverFace(
                 modifier = Modifier.size(d(PACK_DOTS_BOX)),
             )
         }
-        Text(PracticeRules.displayStem(card.stem, snap.pointTitle), color = ink, fontFamily = semi, fontSize = spx(20f))
+        Text(PracticeRules.displayStem(card.stem, snap.pointTitle), color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(20f))
         if (!snap.hint.isNullOrBlank()) Text(snap.hint, color = muted, fontFamily = regular, fontSize = spx(14f))
         if (!snap.showOptions && !snap.browsing) {
             val thinkShape = RoundedCornerShape(d(24f))
             Column(
-                Modifier.fillMaxWidth().clip(thinkShape).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), Color(0xFFE4E8F5), thinkShape),
+                Modifier.fillMaxWidth().clip(thinkShape).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F5)), thinkShape),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Column(
@@ -1372,10 +1372,10 @@ private fun PracticeQuestionCoverFace(
                     verticalArrangement = Arrangement.spacedBy(d(14f)),
                 ) {
                     RecallThinkMark(d(48f))
-                    Text("先想出答案，再看选项", color = ink, fontFamily = regular, fontSize = spx(16f))
+                    Text("先想出答案，再看选项", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = regular, fontSize = spx(16f))
                 }
                 Box(Modifier.fillMaxWidth().height(d(56f)), contentAlignment = Alignment.Center) {
-                    Text("显示选项", color = ink, fontFamily = semi, fontSize = spx(16f))
+                    Text("显示选项", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(16f))
                 }
             }
         } else {
@@ -1526,7 +1526,7 @@ val typeLabel = when {
                     )
                     Text(
                         packTitle.ifBlank { PracticeRules.DISPLAY },
-                        color = ink,
+                        color = cn.com.qlutch.app.ui.qlutchInk(ink),
                         fontFamily = semi,
                         fontSize = spx(15f),
                         maxLines = 1,
@@ -1623,7 +1623,7 @@ val typeLabel = when {
                                 radius = d(24f),
                                 spread = 0.dp,
                                 offset = DpOffset(0.dp, d(8f)),
-                                color = Color(0xFF20244A),
+                                color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF20244A)),
                                 alpha = 0.06f,
                             ),
                         )
@@ -1671,11 +1671,11 @@ val typeLabel = when {
                     }
                 }
                 if (!showOptions && !browsing) {
-                    Text(PracticeRules.displayStem(card.stem, pointTitle), color = ink, fontFamily = semi, fontSize = spx(20f))
+                    Text(PracticeRules.displayStem(card.stem, pointTitle), color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(20f))
                     if (!hint.isNullOrBlank()) Text(hint, color = muted, fontFamily = regular, fontSize = spx(14f))
                     val thinkShape = RoundedCornerShape(d(24f))
                     Column(
-                        Modifier.fillMaxWidth().clip(thinkShape).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), Color(0xFFE4E8F5), thinkShape),
+                        Modifier.fillMaxWidth().clip(thinkShape).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F5)), thinkShape),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Column(
@@ -1684,13 +1684,13 @@ val typeLabel = when {
                             verticalArrangement = Arrangement.spacedBy(d(14f)),
                         ) {
                             RecallThinkMark(d(48f))
-                            Text("先想出答案，再看选项", color = ink, fontFamily = regular, fontSize = spx(16f))
+                            Text("先想出答案，再看选项", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = regular, fontSize = spx(16f))
                         }
                         Box(
                             Modifier.fillMaxWidth().height(d(56f)).clickable(onClick = onShowOptions),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("显示选项", color = ink, fontFamily = semi, fontSize = spx(16f))
+                            Text("显示选项", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(16f))
                         }
                     }
                 } else {
@@ -1850,7 +1850,7 @@ private fun ResultPage(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(d(10f)),
                     ) {
-                        Text(nodeTitle.ifBlank { "知识点" }, color = ink, fontFamily = semi, fontSize = spx(16f))
+                        Text(nodeTitle.ifBlank { "知识点" }, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(16f))
                         ResultAccuracyRing(
                             size = d(121f),
                             coinsEarned = result?.coins_earned ?: 0L,
@@ -1868,12 +1868,12 @@ private fun ResultPage(
                     }
                     if (answeredRows.isNotEmpty()) {
                         Spacer(Modifier.height(d(16f)))
-                        Text("已作答", color = ink, fontFamily = semi, fontSize = spx(14f), modifier = Modifier.fillMaxWidth())
+                        Text("已作答", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(14f), modifier = Modifier.fillMaxWidth())
                         Spacer(Modifier.height(d(10f)))
                         Column(verticalArrangement = Arrangement.spacedBy(d(10f)), modifier = Modifier.fillMaxWidth()) {
                             answeredRows.forEach { row ->
                                 Column(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(d(20f))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(1.dp, Color(0xFFE8EAF4), RoundedCornerShape(d(20f))).padding(horizontal = d(12f), vertical = d(14f)),
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(d(20f))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(1.dp, cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE8EAF4)), RoundedCornerShape(d(20f))).padding(horizontal = d(12f), vertical = d(14f)),
                                     verticalArrangement = Arrangement.spacedBy(d(6f)),
                                 ) {
                                     Text(row.stem, color = Color(0xFF2D3154), fontFamily = regular, fontSize = spx(15f))
@@ -1978,9 +1978,9 @@ private fun SolutionPage(
                     Modifier.align(Alignment.CenterStart).padding(start = d(16f)).size(d(36f)).clickable(onClick = onBack),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("×", color = ink, fontFamily = semi, fontSize = spx(22f))
+                    Text("×", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(22f))
                 }
-                Text(PracticeRules.DISPLAY, modifier = Modifier.align(Alignment.Center), color = ink, fontFamily = semi, fontSize = spx(16f))
+                Text(PracticeRules.DISPLAY, modifier = Modifier.align(Alignment.Center), color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(16f))
             }
             Row(
                 Modifier.fillMaxWidth().height(d(20f)).padding(horizontal = d(20f)),
@@ -2017,20 +2017,20 @@ private fun SolutionPage(
                         } else {
                             Box(Modifier.size(d(36f)).clip(CircleShape).background(brandSoft))
                         }
-                        Text(PracticeRules.SOLUTION_AUTHOR, color = ink, fontFamily = semi, fontSize = spx(14f))
+                        Text(PracticeRules.SOLUTION_AUTHOR, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(14f))
                     }
                 }
-                Text(title.ifBlank { PracticeRules.SOLUTION }, color = ink, fontFamily = semi, fontSize = if (asking) spx(16f) else spx(20f))
+                Text(title.ifBlank { PracticeRules.SOLUTION }, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = if (asking) spx(16f) else spx(20f))
                 laid.paragraphs.forEach { paragraph ->
-                    Text(paragraph, color = ink, fontFamily = regular, fontSize = spx(15f), lineHeight = if (asking) spx(22f) else spx(28f))
+                    Text(paragraph, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = regular, fontSize = spx(15f), lineHeight = if (asking) spx(22f) else spx(28f))
                 }
                 if (!asking) {
                     Column(verticalArrangement = Arrangement.spacedBy(d(10f))) {
-                        Text(PracticeRules.KEY_POINTS, color = ink, fontFamily = semi, fontSize = spx(16f))
+                        Text(PracticeRules.KEY_POINTS, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(16f))
                         laid.points.forEach { point ->
                             Row(horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.Top) {
                                 Box(Modifier.padding(top = d(6f)).size(d(6f)).clip(CircleShape).background(brand))
-                                Text(PracticeRules.displayOption(point, title), color = ink, fontFamily = regular, fontSize = spx(13f), modifier = Modifier.weight(1f))
+                                Text(PracticeRules.displayOption(point, title), color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = regular, fontSize = spx(13f), modifier = Modifier.weight(1f))
                             }
                         }
                     }
@@ -2048,11 +2048,11 @@ private fun SolutionPage(
                         if (icons.fox != null) {
                             Image(icons.fox, contentDescription = null, modifier = Modifier.size(d(28f)).clip(CircleShape), contentScale = ContentScale.Fit)
                         }
-                        Text(PracticeRules.SOLUTION_AUTHOR, color = ink, fontFamily = semi, fontSize = spx(13f))
+                        Text(PracticeRules.SOLUTION_AUTHOR, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(13f))
                     }
-                    if (plain) Text(PracticeRules.PLAIN_TITLE, color = ink, fontFamily = semi, fontSize = spx(15f))
+                    if (plain) Text(PracticeRules.PLAIN_TITLE, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(15f))
                     if (turn.reply.isNotEmpty()) {
-                        Text(turn.reply, color = ink, fontFamily = regular, fontSize = spx(15f), lineHeight = spx(28f))
+                        Text(turn.reply, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = regular, fontSize = spx(15f), lineHeight = spx(28f))
                     }
                 }
             }
@@ -2061,11 +2061,11 @@ private fun SolutionPage(
                     Modifier.fillMaxWidth().padding(horizontal = d(20f)).padding(bottom = d(8f)),
                     verticalArrangement = Arrangement.spacedBy(d(6f)),
                 ) {
-                    Text(PracticeRules.KEY_POINTS, color = ink, fontFamily = semi, fontSize = spx(16f))
+                    Text(PracticeRules.KEY_POINTS, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(16f))
                     laid.points.forEach { point ->
                         Row(horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.Top) {
                             Box(Modifier.padding(top = d(6f)).size(d(6f)).clip(CircleShape).background(brand))
-                            Text(PracticeRules.displayOption(point, title), color = ink, fontFamily = regular, fontSize = spx(13f), modifier = Modifier.weight(1f))
+                            Text(PracticeRules.displayOption(point, title), color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = regular, fontSize = spx(13f), modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -2091,7 +2091,7 @@ private fun SolutionPage(
                     BasicTextField(
                         value = draft,
                         onValueChange = { draft = it },
-                        textStyle = TextStyle(color = ink, fontFamily = regular, fontSize = spx(13f)),
+                        textStyle = TextStyle(color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = regular, fontSize = spx(13f)),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = { sendDraft() }),
@@ -2101,7 +2101,7 @@ private fun SolutionPage(
                             .focusRequester(askFocus)
                             .clip(RoundedCornerShape(d(18f)))
                             .background(cn.com.qlutch.app.ui.qlutchSurface())
-                            .border(d(1f), Color(0xFFE0E5F2), RoundedCornerShape(d(18f)))
+                            .border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E5F2)), RoundedCornerShape(d(18f)))
                             .padding(horizontal = d(14f)),
                         decorationBox = { inner ->
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
@@ -2119,13 +2119,13 @@ private fun SolutionPage(
                         Text("↑", color = Color.White, fontFamily = medium, fontSize = spx(18f))
                     }
                     Box(
-                        Modifier.size(d(36f)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), Color(0xFFE0E5F2), CircleShape).clickable {
+                        Modifier.size(d(36f)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E5F2)), CircleShape).clickable {
                             draft = ""
                             asking = false
                         },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("×", color = ink, fontFamily = semi, fontSize = spx(14f))
+                        Text("×", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(14f))
                     }
                 }
             }
@@ -2167,7 +2167,7 @@ private fun QuizSettingsSheet(
     @Composable
     fun radio(selected: Boolean, enabled: Boolean) {
         Box(
-            Modifier.size(22.dp).clip(CircleShape).border(1.5.dp, if (selected) ink else if (enabled) Color(0xFF9CA3AF) else Color(0xFFE5E7EB), CircleShape),
+            Modifier.size(22.dp).clip(CircleShape).border(1.5.dp, if (selected) ink else if (enabled) Color(0xFF9CA3AF) else cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE5E7EB)), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             if (selected) Box(Modifier.size(12.dp).clip(CircleShape).background(ink))
@@ -2213,20 +2213,20 @@ private fun QuizSettingsSheet(
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
             groupLabel("Preferred question style")
-            Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, line, shape)) {
+            Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, cn.com.qlutch.app.ui.qlutchBorder(line), shape)) {
                 styles.forEachIndexed { index, label ->
                     if (index > 0) divider()
                     choiceRow(label, selected = style == index) { style = index }
                 }
             }
             groupLabel("Spaced repetition")
-            Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, line, shape)) {
+            Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, cn.com.qlutch.app.ui.qlutchBorder(line), shape)) {
                 choiceRow("All cards ($allCards)", selected = true) {}
                 divider()
                 choiceRow("Due cards ($dueCards)", selected = false, enabled = dueCards > 0) {}
             }
             groupLabel("Settings")
-            Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, line, shape)) {
+            Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, cn.com.qlutch.app.ui.qlutchBorder(line), shape)) {
                 toggleRow("Hide options initially", hideOptions) {
                     hideOptions = it
                     onHideOptionsInitially(it)
@@ -2238,7 +2238,7 @@ private fun QuizSettingsSheet(
             }
             Row(
                 Modifier.fillMaxWidth().padding(top = 16.dp).height(52.dp).clip(RoundedCornerShape(999.dp))
-                    .border(1.dp, line, RoundedCornerShape(999.dp)).clickable(onClick = onShare),
+                    .border(1.dp, cn.com.qlutch.app.ui.qlutchBorder(line), RoundedCornerShape(999.dp)).clickable(onClick = onShare),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
@@ -2268,10 +2268,10 @@ private fun FocusSheet(reduceMotion: Boolean, onClose: () -> Unit, onSkip: () ->
             }
             Text("开通VIP，进入无限制专注心模式", color = Color(0xFF5A6082), fontFamily = regular, fontSize = 12.sp)
             Box(
-                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).border(1.5.dp, Color(0xFFE0E5F2), RoundedCornerShape(999.dp)).clickable(onClick = onSkip),
+                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).border(1.5.dp, cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E5F2)), RoundedCornerShape(999.dp)).clickable(onClick = onSkip),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(PracticeRules.SKIP_COINS, color = ink, fontFamily = semi, fontSize = 14.sp)
+                Text(PracticeRules.SKIP_COINS, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = 14.sp)
             }
             Box(
                 Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(brand).clickable(onClick = onVip),
@@ -2291,10 +2291,10 @@ private fun HintShopSheet(reduceMotion: Boolean, onClose: () -> Unit, onBuyPack:
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("今日提示已用完或库存不足。可购买提示包，或开通 Unlimited。", color = Color(0xFF5A6082), fontFamily = regular, fontSize = 13.sp)
             Box(
-                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).border(1.5.dp, Color(0xFFE0E5F2), RoundedCornerShape(999.dp)).clickable(onClick = onBuyPack),
+                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).border(1.5.dp, cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E5F2)), RoundedCornerShape(999.dp)).clickable(onClick = onBuyPack),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("购买提示包", color = ink, fontFamily = semi, fontSize = 14.sp)
+                Text("购买提示包", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = 14.sp)
             }
             Box(
                 Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(brand).clickable(onClick = onUnlimited),
@@ -2403,7 +2403,7 @@ private fun TopStat(icon: androidx.compose.ui.graphics.ImageBitmap?, value: Stri
         if (icon != null) {
             Image(icon, contentDescription = null, modifier = Modifier.size(iconSize), contentScale = ContentScale.Fit)
         }
-        Text(value, color = ink, fontFamily = semi, fontSize = textSize)
+        Text(value, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = textSize)
     }
 }
 
@@ -2413,7 +2413,7 @@ private fun CircleButton(onClick: () -> Unit, close: Boolean = false, size: andr
         modifier.size(size).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(if (close) "×" else "←", color = ink, fontFamily = semi, fontSize = 18.sp)
+        Text(if (close) "×" else "←", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = 18.sp)
     }
 }
 
@@ -2424,7 +2424,7 @@ private fun Tool(label: String, scale: Float, modifier: Modifier, icon: androidx
             .height((44f * scale).dp)
             .clip(RoundedCornerShape(999.dp))
             .background(cn.com.qlutch.app.ui.qlutchSurface())
-            .border((1f * scale).dp, Color(0xFFE4E8F5), RoundedCornerShape(999.dp))
+            .border((1f * scale).dp, cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F5)), RoundedCornerShape(999.dp))
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy((6f * scale).dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -2432,7 +2432,7 @@ private fun Tool(label: String, scale: Float, modifier: Modifier, icon: androidx
         if (icon != null) {
             Image(icon, contentDescription = null, modifier = Modifier.size((20f * scale).dp), contentScale = ContentScale.Fit)
         }
-        Text(label, color = ink, fontFamily = medium, fontSize = (13f * scale).sp)
+        Text(label, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = medium, fontSize = (13f * scale).sp)
     }
 }
 
@@ -2440,7 +2440,7 @@ private fun Tool(label: String, scale: Float, modifier: Modifier, icon: androidx
 private fun PendingRow(label: String, onClick: () -> Unit) {
     Text(
         label,
-        color = ink,
+        color = cn.com.qlutch.app.ui.qlutchInk(ink),
         fontFamily = semi,
         fontSize = 15.sp,
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable(onClick = onClick).padding(14.dp),
@@ -2455,7 +2455,7 @@ private fun SoftNav(label: String, enabled: Boolean, scale: Float, modifier: Mod
             .height((44f * scale).dp)
             .clip(RoundedCornerShape(999.dp))
             .background(cn.com.qlutch.app.ui.qlutchSurface())
-            .border((1f * scale).dp, Color(0xFFE6E8F0), RoundedCornerShape(999.dp))
+            .border((1f * scale).dp, cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE6E8F0)), RoundedCornerShape(999.dp))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -2474,7 +2474,7 @@ private fun OutlineNav(label: String, enabled: Boolean, scale: Float, modifier: 
             .height((44f * scale).dp)
             .clip(RoundedCornerShape(999.dp))
             .background(cn.com.qlutch.app.ui.qlutchSurface())
-            .border((1f * scale).dp, Color(0xFFE6E8F0), RoundedCornerShape(999.dp))
+            .border((1f * scale).dp, cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE6E8F0)), RoundedCornerShape(999.dp))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -2729,7 +2729,7 @@ private fun QuizCardActionMenu(scale: Float, onPick: () -> Unit) {
                     radius = d(18f),
                     spread = 0.dp,
                     offset = DpOffset(0.dp, d(6f)),
-                    color = Color(0xFF0F172A),
+                    color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A)),
                     alpha = 0.16f,
                 ),
             )
@@ -2750,7 +2750,7 @@ private fun QuizCardActionMenu(scale: Float, onPick: () -> Unit) {
                     .padding(horizontal = d(16f)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(label, color = ink, fontFamily = regular, fontSize = (16f * scale).sp, modifier = Modifier.weight(1f))
+                Text(label, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = regular, fontSize = (16f * scale).sp, modifier = Modifier.weight(1f))
                 Canvas(Modifier.size(d(24f))) { drawPhosphor(icon, ink) }
             }
         }

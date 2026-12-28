@@ -983,7 +983,7 @@ private fun MePersonCard(contentWidthDp: Float, person: MePerson, onDismiss: () 
                 .requiredSize(px(160f), px(40f))
                 .clip(RoundedCornerShape(px(20f)))
                 .background(cn.com.qlutch.app.ui.qlutchSurface())
-                .border(px(1.5f), MeV2Tone.pillLine, RoundedCornerShape(px(20f))),
+                .border(px(1.5f), cn.com.qlutch.app.ui.qlutchBorder(MeV2Tone.pillLine), RoundedCornerShape(px(20f))),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -2140,7 +2140,7 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
                                 .requiredSize(px(47f))
                                 .clip(CircleShape)
                                 .background(color ?: Color.White)
-                                .then(if (color == null) Modifier.border(px(1.5f), MeV2Tone.fieldBorder, CircleShape) else Modifier),
+                                .then(if (color == null) Modifier.border(px(1.5f), cn.com.qlutch.app.ui.qlutchBorder(MeV2Tone.fieldBorder), CircleShape) else Modifier),
                         )
                         Box(Modifier.requiredSize(px(43f)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()))
                         Box(Modifier.requiredSize(px(39f)).clip(CircleShape).background(color ?: Color.White))
@@ -2152,7 +2152,7 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
                                 .background(color ?: Color.White)
                                 .then(
                                     if (color == null) {
-                                        Modifier.border(px(1.5f), MeV2Tone.fieldBorder, CircleShape)
+                                        Modifier.border(px(1.5f), cn.com.qlutch.app.ui.qlutchBorder(MeV2Tone.fieldBorder), CircleShape)
                                     } else {
                                         Modifier
                                     },
@@ -2307,12 +2307,12 @@ private fun GradeSheet(contentWidthDp: Float, picked: String, onPick: (String) -
                     .fillMaxWidth()
                     .height(px(48f))
                     .clip(RoundedCornerShape(px(24f)))
-                    .background(if (selected) MeV2Tone.navy else Color.White)
+                    .background(if (selected) MeV2Tone.navy else cn.com.qlutch.app.ui.qlutchSurface())
                     .then(
                         if (selected) {
                             Modifier
                         } else {
-                            Modifier.border(px(1.5f), MeV2Tone.fieldBorder, RoundedCornerShape(px(24f)))
+                            Modifier.border(px(1.5f), cn.com.qlutch.app.ui.qlutchBorder(MeV2Tone.fieldBorder), RoundedCornerShape(px(24f)))
                         },
                     ),
                 contentAlignment = Alignment.Center,

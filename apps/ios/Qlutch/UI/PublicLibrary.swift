@@ -201,7 +201,7 @@ struct CircleIconButton<Icon: View>: View {
             ZStack {
                 if style == .Default && showEdge {
                     Circle().fill(QlutchDarkTheme.surface(PublicTone.white))
-                        .overlay(Circle().strokeBorder(CircleIconEdge, lineWidth: 1.5 * scale))
+                        .overlay(Circle().strokeBorder(QlutchDarkTheme.border(CircleIconEdge), lineWidth: 1.5 * scale))
                 } else if style == .Default {
                     Circle().fill(QlutchDarkTheme.surface(PublicTone.white))
                 } else {
@@ -724,7 +724,7 @@ struct ResourceChip<Icon: View>: View {
             .padding(.trailing, 10 * scale)
             .frame(minWidth: 55 * scale, minHeight: 40 * scale)
             .background(QlutchDarkTheme.surface(PublicTone.white), in: Capsule())
-            .overlay(Capsule().stroke(PublicTone.line, lineWidth: 1.5 * scale))
+            .overlay(Capsule().stroke(QlutchDarkTheme.border(PublicTone.line), lineWidth: 1.5 * scale))
             .shadow(color: PublicTone.navy.opacity(0.04), radius: 0, x: 0, y: 1 * scale)
         }
         .buttonStyle(.plain)
@@ -810,7 +810,7 @@ struct PublicAvatar<Face: View>: View {
                     PublicIconMark(icon: .Edit).frame(width: 12 * scale, height: 12 * scale)
                         .frame(width: 22 * scale, height: 22 * scale)
                         .background(QlutchDarkTheme.surface(PublicTone.white), in: Circle())
-                        .overlay(Circle().stroke(PublicTone.line, lineWidth: 1.5 * scale))
+                        .overlay(Circle().stroke(QlutchDarkTheme.border(PublicTone.line), lineWidth: 1.5 * scale))
                 }
                 .buttonStyle(.plain)
             }

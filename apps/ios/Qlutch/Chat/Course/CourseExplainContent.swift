@@ -65,7 +65,7 @@ struct CourseExplainContent: View {
             if !stepTitle.isEmpty {
                 Text(stepTitle)
                     .font(.system(size: 26 * scale, weight: .bold))
-                    .foregroundStyle(ink)
+                    .foregroundStyle(QlutchDarkTheme.ink(ink))
                     .tracking(-0.2 * scale)
                     .lineSpacing(10 * scale)
                     .frame(maxWidth: 350 * scale, alignment: .leading)
@@ -88,7 +88,7 @@ struct CourseExplainContent: View {
     @ViewBuilder
     private var legacyFallback: some View {
         if !legacyLead.isEmpty {
-            Text(legacyLead).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+            Text(legacyLead).font(.system(size: 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(3 * scale)
                 .frame(maxWidth: 350 * scale, alignment: .leading)
         }
         if !legacyItems.isEmpty {
@@ -111,8 +111,8 @@ struct CourseExplainContent: View {
                         }
                         .frame(width: 24 * scale)
                         VStack(alignment: .leading, spacing: 4 * scale) {
-                            Text(item.title).font(.system(size: 14 * scale, weight: .bold)).underline().foregroundStyle(ink)
-                            Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+                            Text(item.title).font(.system(size: 14 * scale, weight: .bold)).underline().foregroundStyle(QlutchDarkTheme.ink(ink))
+                            Text(item.body).font(.system(size: 13 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(3 * scale)
                         }
                         .padding(.top, 1)
                         .padding(.bottom, last ? 0 : 14 * scale)
@@ -126,7 +126,7 @@ struct CourseExplainContent: View {
             .frame(maxWidth: 350 * scale, alignment: .leading)
         }
         if !legacyClosing.isEmpty {
-            Text(legacyClosing).font(.system(size: 14 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+            Text(legacyClosing).font(.system(size: 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(3 * scale)
                 .frame(maxWidth: 350 * scale, alignment: .leading)
         }
     }
@@ -202,7 +202,7 @@ struct CourseExplainContent: View {
             }
         }
         return Text(attributed)
-            .foregroundStyle(ink)
+            .foregroundStyle(QlutchDarkTheme.ink(ink))
             .lineSpacing(14 * scale)
             .frame(maxWidth: 350 * scale, alignment: .leading)
     }
@@ -221,13 +221,13 @@ struct CourseExplainContent: View {
             if !block.text.isEmpty {
                 Text(block.text)
                     .font(.system(size: 17 * scale))
-                    .foregroundStyle(ink)
+                    .foregroundStyle(QlutchDarkTheme.ink(ink))
                     .lineSpacing(13 * scale)
                     .padding(.leading, 40 * scale)
             }
             ForEach(Array(block.items.enumerated()), id: \.offset) { _, item in
                 VStack(alignment: .leading, spacing: 2 * scale) {
-                    Text(item.title).font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(ink)
+                    Text(item.title).font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink))
                     if !item.body.isEmpty {
                         Text(item.body).font(.system(size: 15 * scale)).foregroundStyle(muted)
                     }
@@ -255,7 +255,7 @@ struct CourseExplainContent: View {
                 }
             }
             if !block.text.isEmpty {
-                Text(block.text).font(.system(size: 17 * scale)).foregroundStyle(ink).lineSpacing(12 * scale)
+                Text(block.text).font(.system(size: 17 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(12 * scale)
             }
             ForEach(Array(block.items.enumerated()), id: \.offset) { idx, item in
                 let last = idx == block.items.count - 1
@@ -275,10 +275,10 @@ struct CourseExplainContent: View {
                         Text(item.title.isEmpty ? item.body : item.title)
                             .font(.system(size: 17 * scale, weight: .bold))
                             .underline()
-                            .foregroundStyle(ink)
+                            .foregroundStyle(QlutchDarkTheme.ink(ink))
                             .lineSpacing(12 * scale)
                         if !item.title.isEmpty && !item.body.isEmpty {
-                            Text(item.body).font(.system(size: 17 * scale)).foregroundStyle(ink).lineSpacing(12 * scale)
+                            Text(item.body).font(.system(size: 17 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(12 * scale)
                         }
                     }
                     .padding(.bottom, last ? 0 : 14 * scale)
@@ -300,7 +300,7 @@ struct CourseExplainContent: View {
                 Text("本步目标").font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(accent)
             }
             if !body.isEmpty {
-                Text(body).font(.system(size: 17 * scale)).foregroundStyle(ink).lineSpacing(14 * scale)
+                Text(body).font(.system(size: 17 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(14 * scale)
             }
         }
         .frame(maxWidth: 350 * scale, alignment: .leading)
@@ -317,13 +317,13 @@ struct CourseExplainContent: View {
             HStack(spacing: 10 * scale) {
                 moduleIconCircle(iconBg, .bookBookmark)
                 if !block.title.isEmpty {
-                    Text(block.title).font(.system(size: 19 * scale, weight: .bold)).foregroundStyle(ink)
+                    Text(block.title).font(.system(size: 19 * scale, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(ink))
                 }
             }
             if !block.text.isEmpty {
                 Text(block.text)
                     .font(.system(size: 17 * scale))
-                    .foregroundStyle(ink)
+                    .foregroundStyle(QlutchDarkTheme.ink(ink))
                     .lineSpacing(13 * scale)
                     .padding(.leading, 40 * scale)
                     .padding(.top, 6 * scale)
@@ -333,7 +333,7 @@ struct CourseExplainContent: View {
         .frame(maxWidth: 350 * scale, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 22 * scale)
-                .fill(Color.white)
+                .fill(QlutchDarkTheme.surface(Color.white))
                 .overlay(RoundedRectangle(cornerRadius: 22 * scale).stroke(border, lineWidth: 1.5 * scale))
         )
     }
@@ -349,7 +349,7 @@ struct CourseExplainContent: View {
             if !body.isEmpty {
                 Text(body)
                     .font(.system(size: 17 * scale))
-                    .foregroundStyle(ink)
+                    .foregroundStyle(QlutchDarkTheme.ink(ink))
                     .lineSpacing(13 * scale)
                     .padding(.leading, 40 * scale)
             }
@@ -370,7 +370,7 @@ struct CourseExplainContent: View {
             if !body.isEmpty {
                 Text(body)
                     .font(.system(size: 17 * scale))
-                    .foregroundStyle(ink)
+                    .foregroundStyle(QlutchDarkTheme.ink(ink))
                     .lineSpacing(13 * scale)
                     .padding(.leading, 40 * scale)
             }
@@ -379,7 +379,7 @@ struct CourseExplainContent: View {
         .frame(maxWidth: 350 * scale, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 22 * scale)
-                .fill(Color.white)
+                .fill(QlutchDarkTheme.surface(Color.white))
                 .overlay(RoundedRectangle(cornerRadius: 22 * scale).stroke(border, lineWidth: 1.5 * scale))
         )
     }
@@ -404,21 +404,21 @@ struct CourseExplainContent: View {
                     ForEach(Array(columns.enumerated()), id: \.offset) { _, item in
                         VStack(alignment: .leading, spacing: 4 * scale) {
                             if !item.title.isEmpty {
-                                Text(item.title).font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(ink)
+                                Text(item.title).font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(ink))
                             }
                             if !item.body.isEmpty {
-                                Text(item.body).font(.system(size: 15 * scale)).foregroundStyle(ink).lineSpacing(9 * scale)
+                                Text(item.body).font(.system(size: 15 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(9 * scale)
                             }
                         }
                         .padding(EdgeInsets(top: 12 * scale, leading: 12 * scale, bottom: 14 * scale, trailing: 12 * scale))
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 16 * scale).fill(Color.white))
+                        .background(RoundedRectangle(cornerRadius: 16 * scale).fill(QlutchDarkTheme.surface(Color.white)))
                     }
                 }
             }
             if !block.text.isEmpty {
                 (Text("差别：").font(.system(size: 17 * scale, weight: .bold)) + Text(diff).font(.system(size: 17 * scale)))
-                    .foregroundStyle(ink)
+                    .foregroundStyle(QlutchDarkTheme.ink(ink))
                     .lineSpacing(13 * scale)
                     .padding(.horizontal, 2 * scale)
             }
@@ -433,12 +433,12 @@ struct CourseExplainContent: View {
     private func unknownBlock(_ block: CourseRemote.ExplainBlockPayload) -> some View {
         let text = block.text.isEmpty ? block.title : block.text
         if !text.isEmpty {
-            Text(text).font(.system(size: 15 * scale)).foregroundStyle(ink).lineSpacing(3 * scale)
+            Text(text).font(.system(size: 15 * scale)).foregroundStyle(QlutchDarkTheme.ink(ink)).lineSpacing(3 * scale)
                 .frame(maxWidth: 350 * scale, alignment: .leading)
         }
         ForEach(Array(block.items.enumerated()), id: \.offset) { _, item in
             VStack(alignment: .leading, spacing: 4 * scale) {
-                Text(item.title).font(.system(size: 15 * scale, weight: .semibold)).underline().foregroundStyle(ink)
+                Text(item.title).font(.system(size: 15 * scale, weight: .semibold)).underline().foregroundStyle(QlutchDarkTheme.ink(ink))
                 if !item.body.isEmpty {
                     Text(item.body).font(.system(size: 14 * scale)).foregroundStyle(muted)
                 }

@@ -94,7 +94,7 @@ struct LessonPickSheet: View {
             VStack(alignment: .leading, spacing: 12 * scale) {
                 Text(StudyResumeLogic.title)
                     .font(qlutchFont("NotoSansSC-SemiBold", 17 * scale))
-                    .foregroundStyle(studyInk)
+                    .foregroundStyle(QlutchDarkTheme.ink(studyInk))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 ForEach(resume) { item in
                     StudyResumeCard(
@@ -195,7 +195,7 @@ private struct LessonPlusMark: View {
             path.addLine(to: CGPoint(x: cx + half, y: cy))
             path.move(to: CGPoint(x: cx, y: cy - half))
             path.addLine(to: CGPoint(x: cx, y: cy + half))
-            context.stroke(path, with: .color(lessonInk), style: StrokeStyle(lineWidth: sw, lineCap: .round))
+            context.stroke(path, with: .color(QlutchDarkTheme.ink(lessonInk)), style: StrokeStyle(lineWidth: sw, lineCap: .round))
         }
     }
 }
@@ -236,7 +236,7 @@ struct LessonSourceMenu: View {
                     HStack(spacing: 8 * scale) {
                         Text(source.label)
                             .font(qlutchFont("NotoSansSC-Regular", 17 * scale))
-                            .foregroundStyle(lessonInk)
+                            .foregroundStyle(QlutchDarkTheme.ink(lessonInk))
                             .lineLimit(1)
                         Spacer(minLength: 0)
                         LessonSourceIcon(source: source, scale: scale)
@@ -323,27 +323,27 @@ private struct LessonSourceIcon: View {
                     stroke(&context, play, lessonPdfRed, sw)
                 case .notes:
                     let board = Path(roundedRect: CGRect(x: 2 * u, y: 4 * u, width: 20 * u, height: 18 * u), cornerRadius: 2.5 * u)
-                    stroke(&context, board, lessonInk, sw)
+                    stroke(&context, board, QlutchDarkTheme.ink(lessonInk), sw)
                     let clip = Path(roundedRect: CGRect(x: 7 * u, y: 2 * u, width: 10 * u, height: 4 * u), cornerRadius: 1.2 * u)
-                    stroke(&context, clip, lessonInk, sw)
+                    stroke(&context, clip, QlutchDarkTheme.ink(lessonInk), sw)
                     var lines = Path()
                     lines.move(to: CGPoint(x: 6.5 * u, y: 11.5 * u))
                     lines.addLine(to: CGPoint(x: 17.5 * u, y: 11.5 * u))
                     lines.move(to: CGPoint(x: 6.5 * u, y: 16 * u))
                     lines.addLine(to: CGPoint(x: 15 * u, y: 16 * u))
-                    stroke(&context, lines, lessonInk, sw)
+                    stroke(&context, lines, QlutchDarkTheme.ink(lessonInk), sw)
                 case .photo:
                     let frame = Path(roundedRect: CGRect(x: 2 * u, y: 2 * u, width: 20 * u, height: 20 * u), cornerRadius: 3 * u)
-                    stroke(&context, frame, lessonInk, sw)
+                    stroke(&context, frame, QlutchDarkTheme.ink(lessonInk), sw)
                     let sun = Path(ellipseIn: CGRect(x: 8.2 * u - 1.8 * u, y: 8.2 * u - 1.8 * u, width: 3.6 * u, height: 3.6 * u))
-                    stroke(&context, sun, lessonInk, sw)
+                    stroke(&context, sun, QlutchDarkTheme.ink(lessonInk), sw)
                     var mountain = Path()
                     mountain.move(to: CGPoint(x: 4.5 * u, y: 19 * u))
                     mountain.addLine(to: CGPoint(x: 9.5 * u, y: 13 * u))
                     mountain.addLine(to: CGPoint(x: 13 * u, y: 16.5 * u))
                     mountain.addLine(to: CGPoint(x: 15.5 * u, y: 14 * u))
                     mountain.addLine(to: CGPoint(x: 19.5 * u, y: 18.5 * u))
-                    stroke(&context, mountain, lessonInk, sw)
+                    stroke(&context, mountain, QlutchDarkTheme.ink(lessonInk), sw)
                 case .equation:
                     var sigma = Path()
                     sigma.move(to: CGPoint(x: 22 * u, y: 2 * u))
@@ -351,7 +351,7 @@ private struct LessonSourceIcon: View {
                     sigma.addLine(to: CGPoint(x: 12.5 * u, y: 12 * u))
                     sigma.addLine(to: CGPoint(x: 2 * u, y: 22 * u))
                     sigma.addLine(to: CGPoint(x: 22 * u, y: 22 * u))
-                    stroke(&context, sigma, lessonInk, sw)
+                    stroke(&context, sigma, QlutchDarkTheme.ink(lessonInk), sw)
                 case .pdf:
                     break
                 }

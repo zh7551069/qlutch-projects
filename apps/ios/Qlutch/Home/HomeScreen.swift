@@ -138,7 +138,7 @@ struct TabCenterBump: View {
 
     var body: some View {
         Circle()
-            .fill(Color.white)
+            .fill(QlutchDarkTheme.surface(Color.white))
             .frame(width: px(TabBarMetrics.bumpDiameter), height: px(TabBarMetrics.bumpDiameter))
             .overlay(alignment: .top) {
                 HomeAsset(name: HomeArt.tabPk)

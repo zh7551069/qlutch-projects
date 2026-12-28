@@ -51,7 +51,7 @@ internal fun PublicCapsuleTabs(
             val on = tab.id == selectedId
             Text(
                 tab.label,
-                color = if (on) Color.White else CapsuleInk,
+                color = if (on) Color.White else qlutchInk(CapsuleInk),
                 fontFamily = if (on) PublicBold else PublicRegular,
                 fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                 fontSize = (13f * scale).sp,
@@ -61,7 +61,7 @@ internal fun PublicCapsuleTabs(
                     .background(if (on) CapsuleSelectedBg else qlutchSurface())
                     .border(
                         width = d(1f),
-                        color = if (on) CapsuleSelectedBg else CapsuleOutline,
+                        color = if (on) CapsuleSelectedBg else qlutchBorder(CapsuleOutline),
                         shape = RoundedCornerShape(999.dp),
                     )
                     .clickable(
