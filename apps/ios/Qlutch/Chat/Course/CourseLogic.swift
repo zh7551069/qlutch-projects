@@ -550,8 +550,9 @@ enum CourseLogic {
             n.maxCombo = r.maxCombo
             n.yellowHearts = r.yellowHearts
             n.blocksByStep = r.blocksByStep
-            n.hintRemaining = 5
-            n.keys = n.hintRemaining
+            n.hintRemaining = r.hintRemaining
+            n.hintInventory = r.hintInventory
+            n.keys = r.hintRemaining + r.hintInventory
             var mapped: [String: CourseAnswerRecord] = [:]
             for (key, value) in r.answerResults {
                 mapped[key] = CourseAnswerRecord(

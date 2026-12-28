@@ -34,6 +34,8 @@ enum CourseRemote {
         var combo: Int = 0
         var maxCombo: Int = 0
         var yellowHearts: Int = 0
+        var hintRemaining: Int = 5
+        var hintInventory: Int = 0
         var blocksByStep: [Int: [ExplainBlockPayload]] = [:]
         var s03PromptMismatch: String = ""
         var message: String = ""
@@ -137,6 +139,8 @@ enum CourseRemote {
                 combo: progress["combo"] as? Int ?? 0,
                 maxCombo: progress["max_combo"] as? Int ?? 0,
                 yellowHearts: progress["yellow_hearts"] as? Int ?? 0,
+                hintRemaining: Self.jsonInt(root["hint_remaining_today"], fallback: 5),
+                hintInventory: Self.jsonInt(root["hint_inventory"], fallback: 0),
                 blocksByStep: parseBlocksByStep(payload: payload, root: root),
                 s03PromptMismatch: root["s03_prompt_mismatch"] as? String ?? ""
             )
@@ -196,6 +200,8 @@ enum CourseRemote {
                 combo: progress["combo"] as? Int ?? 0,
                 maxCombo: progress["max_combo"] as? Int ?? 0,
                 yellowHearts: progress["yellow_hearts"] as? Int ?? 0,
+                hintRemaining: Self.jsonInt(root["hint_remaining_today"], fallback: 5),
+                hintInventory: Self.jsonInt(root["hint_inventory"], fallback: 0),
                 blocksByStep: parseBlocksByStep(payload: payload, root: root),
                 s03PromptMismatch: root["s03_prompt_mismatch"] as? String ?? ""
             )
@@ -568,12 +574,21 @@ enum CourseRemote {
                 combo: progress["combo"] as? Int ?? 0,
                 maxCombo: progress["max_combo"] as? Int ?? 0,
                 yellowHearts: progress["yellow_hearts"] as? Int ?? 0,
+                hintRemaining: Self.jsonInt(root["hint_remaining_today"], fallback: 5),
+                hintInventory: Self.jsonInt(root["hint_inventory"], fallback: 0),
                 blocksByStep: parseBlocksByStep(payload: payload, root: root),
                 s03PromptMismatch: root["s03_prompt_mismatch"] as? String ?? ""
             )
         } catch {
             return EnsureResult(ok: false, message: "课程生成失败")
         }
+    }
+
+
+    private static func jsonInt(_ value: Any?, fallback: Int) -> Int {
+        if let n = value as? Int { return n }
+        if let n = value as? NSNumber { return n.intValue }
+        return fallback
     }
 
     private static func parseBlocksByStep(payload: CourseContentPayload, root: [String: Any]) -> [Int: [ExplainBlockPayload]] {

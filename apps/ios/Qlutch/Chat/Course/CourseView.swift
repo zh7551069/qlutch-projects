@@ -403,7 +403,7 @@ struct CourseFlowView: View {
         var next = state
         next.hintRemaining = result.hintRemaining
         next.hintInventory = result.hintInventory
-        next.keys = result.hintRemaining + result.hintInventory + result.hintInventory
+        next.keys = result.hintRemaining + result.hintInventory
         next.screen = .hint
         if !result.removeOptionId.isEmpty {
             next.eliminatedOptionIds.insert(result.removeOptionId)
