@@ -291,7 +291,9 @@ internal fun HomeV1Screen(
     val coins = if (view.origin == HomeRules.ORIGIN_SERVER && view.coins != HomeRules.PLACEHOLDER) view.coins else HomeV1Spec.COIN_PLACEHOLDER
     val streak = remember(accessToken) { SavedStreak.read(context, accessToken) }
     val homePage = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight
-    Box(Modifier.fillMaxSize().background(homePage).drawStatusBarBand(homePage)) {
+    // 侧边栏在首页列的状态栏留白里，遮罩盖不到状态栏。打开时状态栏仍用壳层色，不跟首页深色。
+    val statusBand = if (drawer) androidx.compose.ui.res.colorResource(cn.com.qlutch.app.R.color.page_background) else homePage
+    Box(Modifier.fillMaxSize().background(homePage).drawStatusBarBand(statusBand)) {
         val scroll = rememberScrollState()
         Box(
             Modifier
