@@ -8,8 +8,8 @@ baseline_revision: 'f2465860f5f3d2ea36ca29f1cde41bd27f4b431c'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
+review: product
+review_source: 产品经理PRD
 lenses_ran: []
 review_loop_iteration: 0
 context:
@@ -300,6 +300,11 @@ context:
 无。上一稿的两条已由变更条 v0.1.6 定下：学习材料题卡页、笔记页、编辑题卡页的返回和笔记页更多纳入；返回线宽按绝对设计点 2.5，图标盒 18 时不缩成 2.25。对照 origin/main `f2465860`，第 15 项的阴影、图片图标和直径 46 或 42 与变更条一致，没有新的口径冲突。
 
 ## 评审
+
+- 结论：通过。分支 `cursor/header-back-more-20261228` tip `70fc7977835553db242963dd2badb4042f90a849`。
+- 必改：无。
+- 建议：无。
+- 评审文件：`/Users/zenghui/Documents/code/qlutch/v1.0.0/产品/评审 · 页头返回与更多按钮统一（产品经理复评 · 2026-12-28）.md`
 
 ## Plan Change Log
 
