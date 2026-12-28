@@ -56,7 +56,7 @@ fun MonsterEggPage(
             }
         }.getOrNull()
     }
-    val paper = Color(0xFFF7F7F8)
+    val paper = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFFF7F7F8)
     val ink = Color(0xFF1C1F33)
     val muted = Color(0xFF6B7280)
     val navy = Color(0xFF1C1F33)

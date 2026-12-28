@@ -67,7 +67,7 @@ struct StreakReminderPage: View {
                 .padding(.bottom, 40 * scale)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.white)
+            .background(QlutchDarkTheme.page(Color.white))
         }
     }
 }

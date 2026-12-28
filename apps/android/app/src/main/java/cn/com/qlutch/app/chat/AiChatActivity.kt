@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.core.view.WindowCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import android.graphics.Rect
 import android.view.ViewTreeObserver
 import androidx.compose.ui.graphics.Brush
@@ -126,7 +128,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.launch
 import kotlin.concurrent.thread
 
-private val PageBg = Color(0xFFF6F8FF)
+private val PageBgLight = Color(0xFFF6F8FF)
+private val PageBg: Color
+    get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else PageBgLight
 private val Ink = Color(0xFF0F172A)
 private val Muted = Color(0xFF64748B)
 private val CardLine = Color(0xFFE4E8F5)
@@ -146,6 +150,13 @@ class AiChatActivity : ComponentActivity() {
         val lessonCourseId = intent.getStringExtra(EXTRA_COURSE_ID).orEmpty()
         setContent {
             QlutchSurface {
+                val dark = cn.com.qlutch.app.ui.qlutchDarkActive()
+                val view = LocalView.current
+                SideEffect {
+                    val window = (view.context as ComponentActivity).window
+                    // Dark theme: light status bar icons. Off: restore dark icons. Do not change navigation bar.
+                    WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !dark
+                }
                 AiChatScreen(
                     fromFlow = fromFlow,
                     photoPaths = paths,

@@ -681,7 +681,7 @@ struct PracticeFlow: View {
         GeometryReader { geo in
             let scale = min(min(geo.size.width, 430) / 390, 430 / 390)
             ZStack(alignment: .top) {
-                (phase == .loading ? Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255) : Color(red: 246 / 255, green: 248 / 255, blue: 1)).ignoresSafeArea()
+                (phase == .loading ? QlutchDarkTheme.page(Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255)) : QlutchDarkTheme.page(Color(red: 246 / 255, green: 248 / 255, blue: 1))).ignoresSafeArea()
                 switch phase {
                 case .loading: loadingPage(scale: scale, screenWidth: geo.size.width)
                 case .failed: failedPage
@@ -1265,7 +1265,7 @@ struct PracticeFlow: View {
 
     private func resultPage(scale: CGFloat) -> some View {
         let titleInk = Color(red: 28/255, green: 31/255, blue: 51/255)
-        let page = Color(red: 249/255, green: 250/255, blue: 252/255)
+        let page = QlutchDarkTheme.page(Color(red: 249/255, green: 250/255, blue: 252/255))
         return ZStack(alignment: .bottom) {
             ScrollView {
                 VStack(spacing: 12 * scale) {
@@ -1590,7 +1590,7 @@ struct PracticeFlow: View {
             }
         }
         .padding(.horizontal, 20 * scale)
-        .background(Color(red: 246/255, green: 248/255, blue: 255/255))
+        .background(QlutchDarkTheme.page(Color(red: 246/255, green: 248/255, blue: 255/255)))
     }
 
     private func sendFollow() {
@@ -2710,7 +2710,7 @@ struct PracticeLoadingCover: View {
         GeometryReader { geo in
             let scale = min(geo.size.width, 430) / 390
             ZStack {
-                Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255).ignoresSafeArea()
+                QlutchDarkTheme.page(Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255)).ignoresSafeArea()
                 VStack {
                     HStack {
                         Button(action: onLeave) {

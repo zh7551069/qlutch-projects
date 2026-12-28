@@ -625,7 +625,8 @@ private extension RecordState {
 }
 
 private enum RecordTone {
-    static let page = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
+    private static let pageLight = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
+    static var page: Color { QlutchDarkTheme.page(pageLight) }
     static let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
     static let muted = Color(red: 124 / 255, green: 132 / 255, blue: 143 / 255)
     static let slate = Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255)

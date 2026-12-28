@@ -134,7 +134,9 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.mutableFloatStateOf
 
-private val pageBg = Color(0xFFF9FAFC)
+private val pageBgLight = Color(0xFFF9FAFC)
+private val pageBg: Color
+    get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageBgLight
 private val titleInk = Color(0xFF0A1018)
 private val cardInk = Color(0xFF111111)
 private val tabMuted = Color(0xFF5D6977)

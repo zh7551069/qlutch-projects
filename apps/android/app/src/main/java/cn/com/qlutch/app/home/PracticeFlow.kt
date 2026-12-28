@@ -141,7 +141,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 
 private const val PracticeFocusCooldownCode = "PRACTICE_FOCUS_COOLDOWN"
 private const val PracticeActionMismatchCode = "PRACTICE_ACTION_MISMATCH"
-private val paper = Color(0xFFF6F8FF)
+private val paperLight = Color(0xFFF6F8FF)
+private val paper: Color
+    get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else paperLight
 private val ink = Color(0xFF20244A)
 private val muted = Color(0xFF9298BC)
 private val brand = Color(0xFF6C5CE7)
@@ -149,7 +151,9 @@ private val brandSoft = Color(0xFFE4DEFF)
 private val correctBg = Color(0xFFD9F7EF)
 private val wrongBg = Color(0xFFFFE8E8)
 private val optionBg = Color(0xFFF3F1FA)
-private val loadBg = Color(0xFFF2F5F7)
+private val loadBgLight = Color(0xFFF2F5F7)
+private val loadBg: Color
+    get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else loadBgLight
 private val semi = FontFamily(Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold))
 private val extrabold = FontFamily(Font(R.font.noto_sans_sc_extrabold, FontWeight.ExtraBold))
 private val medium = FontFamily(Font(R.font.noto_sans_sc_medium, FontWeight.Medium))

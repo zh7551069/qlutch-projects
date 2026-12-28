@@ -285,7 +285,7 @@ struct MaterialsImportFlow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(minHeight: max(0, geo.size.height - bridgePx(sheetTop, scale)), alignment: .top)
-            .background(Color.white)
+            .background(QlutchDarkTheme.surface(Color.white))
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             .padding(.top, bridgePx(sheetTop, scale))
         }

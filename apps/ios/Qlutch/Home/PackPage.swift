@@ -413,7 +413,7 @@ struct PackPage: View {
         let imports = snap.materials.filter { $0.source != PackPageLogic.noteSource }
         let friends = snap.board.filter { !$0.is_self }
         let selfRow = snap.board.first { $0.is_self }
-        let pageColor = Color(red: 249/255, green: 250/255, blue: 252/255)
+        let pageColor = QlutchDarkTheme.page(Color(red: 249/255, green: 250/255, blue: 252/255))
         return ZStack(alignment: .bottom) {
             ScrollViewReader { scrollProxy in
             ScrollView {
@@ -1130,7 +1130,7 @@ struct PackPage: View {
         GlyphShape(kind: kind).stroke(color, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
     }
 
-    private var pageColor: Color { Color(red: 249 / 255, green: 250 / 255, blue: 252 / 255) }
+    private var pageColor: Color { QlutchDarkTheme.page(Color(red: 249 / 255, green: 250 / 255, blue: 252 / 255)) }
     private var titleInk: Color { Color(red: 10 / 255, green: 16 / 255, blue: 24 / 255) }
     private var cardInk: Color { Color(red: 17 / 255, green: 17 / 255, blue: 17 / 255) }
     private var tabMuted: Color { Color(red: 93 / 255, green: 105 / 255, blue: 119 / 255) }

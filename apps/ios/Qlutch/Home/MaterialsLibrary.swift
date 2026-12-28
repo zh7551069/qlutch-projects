@@ -555,7 +555,7 @@ struct MaterialsLibraryPane: View {
                     }
                 }
                 .padding(bridgePx(16, scale))
-                .background(Color.white)
+                .background(QlutchDarkTheme.surface(Color.white))
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             }
             if screen == "move-target" {
@@ -685,7 +685,7 @@ struct MaterialsLibraryPane: View {
                     BridgePrimaryButton(label: "添加卡组", scale: scale, enabled: canAdd, color: Color(red: 102/255, green: 117/255, blue: 143/255)) { addSubdeck() }
                 }
                 .padding(bridgePx(16, scale))
-                .background(Color.white)
+                .background(QlutchDarkTheme.surface(Color.white))
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             }
             if let deck = deckEdit {
@@ -702,7 +702,7 @@ struct MaterialsLibraryPane: View {
                     }.buttonStyle(.plain)
                 }
                 .padding(bridgePx(16, scale))
-                .background(Color.white)
+                .background(QlutchDarkTheme.surface(Color.white))
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             }
             if let deck = deckMove {
@@ -724,14 +724,14 @@ struct MaterialsLibraryPane: View {
                     }
                 }
                 .padding(bridgePx(16, scale))
-                .background(Color.white)
+                .background(QlutchDarkTheme.surface(Color.white))
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .background(screen == "delete" || screen == "move" || importOpen ? Color.clear : Color.white)
+                .background(screen == "delete" || screen == "move" || importOpen ? Color.clear : QlutchDarkTheme.surface(Color.white))
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
                 .padding(.top, bridgePx(sheetTop, scale))
                 }
@@ -750,7 +750,7 @@ struct MaterialsLibraryPane: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: bridgePx(245, scale), alignment: .top)
                 .padding(bridgePx(16, scale))
-                .background(Color.white)
+                .background(QlutchDarkTheme.surface(Color.white))
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             }
             if screen == "delete" {
@@ -765,7 +765,7 @@ struct MaterialsLibraryPane: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: bridgePx(245, scale), alignment: .top)
                 .padding(bridgePx(16, scale))
-                .background(Color.white)
+                .background(QlutchDarkTheme.surface(Color.white))
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             }
             }

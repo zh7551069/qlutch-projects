@@ -615,14 +615,14 @@ internal fun MaterialsLibraryPane(
             }
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.BottomCenter) {
                 Column(
-                    Modifier.fillMaxSize().padding(top = bridgeDp(sheetTop, scale)).then(if (screen == "delete" || screen == "move" || importOpen) Modifier else Modifier.clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White)).verticalScroll(rememberScrollState()),
+                    Modifier.fillMaxSize().padding(top = bridgeDp(sheetTop, scale)).then(if (screen == "delete" || screen == "move" || importOpen) Modifier else Modifier.clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White)).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
                 ) {
             if (screen == "edit") {
                 val current = edit
                 val dirty = current != null && (editStem != current.stem || editOptions != current.options || editCorrect != current.correct) && editStem.isNotBlank() && editOptions.all { it.second.isNotBlank() }
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -837,7 +837,7 @@ internal fun MaterialsLibraryPane(
             }
             if (screen == "subdeck") {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
                 ) {
                     BridgeSheetHeader("添加子卡组", scale, { screen = "home" })
@@ -942,7 +942,7 @@ internal fun MaterialsLibraryPane(
                 }
             }
     deckEdit?.let { deck ->
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)), verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale))) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)), verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale))) {
             BridgeSheetHeader("编辑", scale, { deckEdit = null })
             BasicTextField(deckEditName, { deckEditName = it }, modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).border(bridgeDp(1f, scale), Color(0xFFE0E3E8), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)))
             Box(Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(Color(0xFF0B1220)).clickable {
@@ -958,7 +958,7 @@ internal fun MaterialsLibraryPane(
     }
     deckMove?.let { deck ->
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)),
             verticalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale)),
         ) {
             BridgeSheetHeader("选择卡组", scale, { deckMove = null })
@@ -999,7 +999,7 @@ internal fun MaterialsLibraryPane(
                 }
             if (screen == "move") {
                 Column(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
                 ) {
                     BridgeSheetHeader("移动题卡", scale, { screen = "home"; selected = emptySet() })
@@ -1018,7 +1018,7 @@ internal fun MaterialsLibraryPane(
             }
             if (screen == "delete") {
                 Column(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
                 ) {
                     BridgeSheetHeader("删除题卡", scale, { screen = "home"; selected = emptySet() })

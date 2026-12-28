@@ -7,7 +7,7 @@ struct MonsterEggPage: View {
     let onClose: () -> Void
     let onContinue: () -> Void
 
-    private let paper = Color(red: 247/255, green: 247/255, blue: 248/255)
+    private var paper: Color { QlutchDarkTheme.page(Color(red: 247/255, green: 247/255, blue: 248/255)) }
     private let ink = Color(red: 28/255, green: 31/255, blue: 51/255)
     private let muted = Color(red: 107/255, green: 114/255, blue: 128/255)
 

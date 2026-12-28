@@ -52,7 +52,7 @@ internal fun StreakReminderPage(
     onContinue: () -> Unit,
     onShare: () -> Unit = {},
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White)) {
         val scale = publicContentScale(maxWidth.value)
         fun d(px: Float) = designDp(px, scale)
         Column(

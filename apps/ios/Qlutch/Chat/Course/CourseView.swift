@@ -56,7 +56,7 @@ struct CourseFlowView: View {
     private let correctFill = Color(red: 216/255, green: 248/255, blue: 239/255)
     private let correctStroke = Color(red: 0, green: 191/255, blue: 166/255)
     private let correctText = Color(red: 0, green: 125/255, blue: 104/255)
-    private let pageGray = Color(red: 243/255, green: 244/255, blue: 248/255)
+    private var pageGray: Color { QlutchDarkTheme.page(Color(red: 243/255, green: 244/255, blue: 248/255)) }
     private let cardLine = Color(red: 230/255, green: 231/255, blue: 233/255)
 
     private var themeColor: Color {
@@ -85,7 +85,7 @@ struct CourseFlowView: View {
                         (onFinishedGoHome ?? onClose)()
                     }
                 )
-                .background(Color.white.ignoresSafeArea())
+                .background(QlutchDarkTheme.surface(Color.white).ignoresSafeArea())
             }
         }
         .onChange(of: state.courseFinished) { _, finished in
@@ -191,7 +191,7 @@ struct CourseFlowView: View {
                 }
             }
             .padding(.horizontal, 16 * scale)
-            .background(Color.white.ignoresSafeArea())
+            .background(QlutchDarkTheme.surface(Color.white).ignoresSafeArea())
         }
         } else {
         // 章节页（OutlineDone）：课程标题和铅笔放进滚动内容，向上滑进固定页头一带时按 Bridge 帧 02 变淡为 rgb(217,219,224)。
@@ -272,7 +272,7 @@ struct CourseFlowView: View {
                 }
             }
             .padding(.horizontal, 16 * scale)
-            .background(Color.white.ignoresSafeArea())
+            .background(QlutchDarkTheme.surface(Color.white).ignoresSafeArea())
             VStack(alignment: .leading, spacing: 0) {
                     HStack {
                         let generating = state.screen == .outlineGenerating
@@ -288,7 +288,7 @@ struct CourseFlowView: View {
             }
             .padding(.horizontal, 16 * scale)
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .background(Color.white.ignoresSafeArea(edges: .top))
+            .background(QlutchDarkTheme.surface(Color.white).ignoresSafeArea(edges: .top))
 
 
             if state.showMoreMenu && state.screen != .outlineGenerating {

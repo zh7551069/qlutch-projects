@@ -87,7 +87,9 @@ private val WrongText = Color(0xFFB23A52)
 private val CorrectFill = Color(0xFFD8F8EF)
 private val CorrectStroke = Color(0xFF00BFA6)
 private val CorrectText = Color(0xFF007D68)
-private val PageGray = Color(0xFFF3F4F8)
+private val pageGrayLight = Color(0xFFF3F4F8)
+private val PageGray: Color
+    get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageGrayLight
 private val CardLine = Color(0xFFE6E7E9)
 
 internal object CoursePhosphorBold {
@@ -229,7 +231,7 @@ private fun OutlineScreen(
     val visible = CourseLogic.outlineVisibleSteps(state)
     val hidden = CourseLogic.remainingHiddenCount(state)
     val canStart = CourseLogic.canStartCourse(state) && !starting && !regenerating && !deleting
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White)) {
         if (state.screen == CourseLogic.Screen.OutlineGenerating) {
         // 生成中页面与 5bccd908 一致。
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = d(16f))) {
@@ -448,7 +450,7 @@ private fun OutlineScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = d(12f)),
                 )
             }
-            Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = d(16f))) {
+            Column(Modifier.fillMaxWidth().background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(horizontal = d(16f))) {
             Row(Modifier.fillMaxWidth().padding(vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
                 CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) {
                     CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize())

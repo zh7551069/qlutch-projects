@@ -92,7 +92,9 @@ import cn.com.qlutch.app.ui.SearchCapsule
 import cn.com.qlutch.app.welcome.WelcomeType
 import kotlinx.coroutines.delay
 
-private val photoPage = Color(0xFFF9FAFC)
+private val photoPageLight = Color(0xFFF9FAFC)
+private val photoPage: Color
+    get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else photoPageLight
 private val ink = Color(0xFF0F172A)
 private val muted = Color(0xFF7C848F)
 private val slate = Color(0xFF64748B)

@@ -60,7 +60,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private val page = Color(0xFFF6F8FF)
+private val pageLight = Color(0xFFF6F8FF)
+private val page: Color
+    get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight
 private val ink = Color(0xFF0F172A)
 private val muted = Color(0xFF7C848F)
 private val slate = Color(0xFF64748B)

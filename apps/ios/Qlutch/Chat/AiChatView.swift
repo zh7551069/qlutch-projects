@@ -65,7 +65,7 @@ struct AiChatView: View {
     @State private var pageBottomY: CGFloat = 0
     @State private var keyboardFrame: CGRect = .null
 
-    private let pageBg = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
+    private var pageBg: Color { QlutchDarkTheme.page(Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)) }
     private let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
     private let muted = Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255)
     private let cardLine = Color(red: 228 / 255, green: 232 / 255, blue: 245 / 255)

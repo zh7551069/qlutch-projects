@@ -953,7 +953,8 @@ enum HomeV1Art {
 }
 
 private enum HomeV1Tone {
-    static let page = Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255)
+    private static let pageLight = Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255)
+    static var page: Color { QlutchDarkTheme.page(pageLight) }
     static let ink = Color(red: 18 / 255, green: 23 / 255, blue: 39 / 255)
     static let inkSoft = Color(red: 19 / 255, green: 23 / 255, blue: 35 / 255)
     static let meta = Color(red: 60 / 255, green: 67 / 255, blue: 76 / 255)

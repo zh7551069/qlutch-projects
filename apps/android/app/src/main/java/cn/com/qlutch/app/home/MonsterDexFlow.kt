@@ -68,7 +68,9 @@ import kotlin.math.min
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val Paper = Color(0xFFF7F7F8)
+private val paperLight = Color(0xFFF7F7F8)
+private val Paper: Color
+    get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else paperLight
 private val Ink = Color(0xFF1C1F33)
 private val Muted = Color(0xFF6B7280)
 private val Mint = Color(0xFF00BFA6)

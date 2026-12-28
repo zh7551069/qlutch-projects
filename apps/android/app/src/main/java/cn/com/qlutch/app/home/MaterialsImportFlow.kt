@@ -349,7 +349,7 @@ internal fun MaterialsImportFlow(
     val screenH = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
     Column(Modifier.fillMaxWidth().padding(top = bridgeDp(sheetTop, scale))) {
     Column(
-        Modifier.fillMaxWidth().heightIn(min = (screenH - sheetTop * scale).dp).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
+        Modifier.fillMaxWidth().heightIn(min = (screenH - sheetTop * scale).dp).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
         verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
     ) {
         when {

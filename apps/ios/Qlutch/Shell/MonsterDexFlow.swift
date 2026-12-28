@@ -231,7 +231,7 @@ struct MonsterDexPage: View {
                     MonsterGridView(items: items, highlightId: 0, onClick: { if $0.owned { onOpenDetail($0.id) } })
                 }
             }
-        }.background(Color(red: 0.97, green: 0.97, blue: 0.97)).ignoresSafeArea(edges: .bottom)
+        }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97))).ignoresSafeArea(edges: .bottom)
     }
 }
 
@@ -288,7 +288,7 @@ struct EggHatchPage: View {
             }.frame(width: 240, height: 240).padding(.top, 28).onTapGesture { tap() }
             if progress <= 0 && !finishing { Text("↑").font(.system(size: 28, weight: .bold)).foregroundStyle(Color(red: 0, green: 0.75, blue: 0.65)) }
             Spacer()
-        }.background(Color(red: 0.97, green: 0.97, blue: 0.97))
+        }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97)))
     }
 
     private func tap() {
@@ -362,7 +362,7 @@ struct HatchRevealPage: View {
                 .padding().background(Color(red: 1, green: 0.96, blue: 0.9)).clipShape(RoundedRectangle(cornerRadius: 14))
             Button("继续", action: onClose).buttonStyle(.borderedProminent)
             Spacer()
-        }.background(Color(red: 0.97, green: 0.97, blue: 0.97)).onAppear(perform: onAppear)
+        }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97))).onAppear(perform: onAppear)
     }
 }
 
@@ -379,7 +379,7 @@ struct MonsterCollectPage: View {
             Text("已加入图鉴").font(.system(size: 18, weight: .semibold)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal)
             MonsterGridView(items: items, highlightId: highlightId, onClick: { onCell($0.id) })
             Button("继续", action: onContinue).buttonStyle(.borderedProminent).padding()
-        }.background(Color(red: 0.97, green: 0.97, blue: 0.97)).onAppear {
+        }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97))).onAppear {
             Task { try? await Task.sleep(nanoseconds: 400_000_000); onLanded() }
         }
     }
@@ -420,7 +420,7 @@ struct MonsterDetailPage: View {
             }.padding().background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16)).padding(.horizontal)
             Text("喂养以升到 " + String(monster.level + 1) + " 级").frame(maxWidth: .infinity, alignment: .leading).padding().background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16)).padding(.horizontal).foregroundStyle(.secondary)
             Spacer()
-        }.background(Color(red: 0.97, green: 0.97, blue: 0.97))
+        }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97)))
     }
 }
 
