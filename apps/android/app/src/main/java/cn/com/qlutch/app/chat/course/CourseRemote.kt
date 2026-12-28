@@ -25,6 +25,7 @@ internal data class CourseRemoteResult(
     val maxCombo: Int = 0,
     val yellowHearts: Int = 0,
     val hintRemaining: Int = 5,
+    val hintInventory: Int = 0,
     val blocksByStep: Map<Int, List<CourseLogicExt.ExplainBlock>> = emptyMap(),
     val s03PromptMismatch: String = "",
     val message: String = "",
@@ -44,6 +45,7 @@ internal data class CourseAnswerRemoteResult(
     val focusRemaining: Int = 0,
     val yellowHeartCount: Int = 0,
     val hintRemaining: Int = 0,
+    val hintInventory: Int = 0,
     val checkIn: Boolean = false,
     val eggDropped: Boolean = false,
     val yellowDropped: Boolean = false,
@@ -62,6 +64,7 @@ internal data class CourseHintRemoteResult(
     val answerFirstLetter: String = "",
     val text: String = "",
     val hintRemaining: Int = 0,
+    val hintInventory: Int = 0,
     val message: String = "",
 )
 
@@ -188,6 +191,7 @@ internal object CourseRemote {
                 focusRemaining = root.optInt("focus_remaining"),
                 yellowHeartCount = root.optInt("yellow_heart_count"),
                 hintRemaining = root.optInt("hint_remaining_today"),
+                hintInventory = root.optInt("hint_inventory"),
                 checkIn = root.optBoolean("check_in"),
                 eggDropped = root.optBoolean("egg_dropped"),
                 yellowDropped = root.optBoolean("yellow_dropped"),
@@ -217,6 +221,7 @@ internal object CourseRemote {
                 answerFirstLetter = hint.optString("answer_first_letter"),
                 text = hint.optString("text"),
                 hintRemaining = root.optInt("hint_remaining_today"),
+                hintInventory = root.optInt("hint_inventory"),
             )
         }.getOrElse { CourseHintRemoteResult(false, status, message = "提示解析失败") }
     }
@@ -260,6 +265,8 @@ internal object CourseRemote {
                 combo = progress.optInt("combo"),
                 maxCombo = progress.optInt("max_combo"),
                 yellowHearts = progress.optInt("yellow_hearts"),
+                hintRemaining = root.optInt("hint_remaining_today", 5),
+                hintInventory = root.optInt("hint_inventory"),
                 blocksByStep = parsed.blocksByStep,
                 s03PromptMismatch = root.optString("s03_prompt_mismatch"),
                 raw = text,

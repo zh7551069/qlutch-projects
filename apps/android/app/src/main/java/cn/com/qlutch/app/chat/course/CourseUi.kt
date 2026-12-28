@@ -169,6 +169,7 @@ internal fun CourseFlow(
                                 maxCombo = result.maxCombo,
                                 yellowHearts = result.yellowHearts,
                                 hintRemaining = result.hintRemaining,
+                                hintInventory = result.hintInventory,
                                 blocksByStep = result.blocksByStep,
                             )
                         )
@@ -399,6 +400,7 @@ private fun OutlineScreen(
                                             maxCombo = 0,
                                             yellowHearts = result.yellowHearts,
                                             hintRemaining = result.hintRemaining,
+                                            hintInventory = result.hintInventory,
                                             blocksByStep = result.blocksByStep,
                                         ),
                                     )
@@ -1315,6 +1317,7 @@ private fun QuizBody(
                                         focusRemaining = result.focusRemaining,
                                         yellowHearts = result.yellowHeartCount,
                                         hintRemaining = result.hintRemaining,
+                                        hintInventory = result.hintInventory,
                                         checkIn = result.checkIn,
                                         eggDropped = result.eggDropped,
                                         focusExhausted = result.focusExhausted,
@@ -1346,7 +1349,7 @@ private fun QuizBody(
                                     return@launch
                                 }
                                 cn.com.qlutch.app.home.PracticeSound.play(context, "hint_reveal")
-                                var next = state.copy(hintRemaining = result.hintRemaining, keys = result.hintRemaining, screen = CourseLogic.Screen.Hint)
+                                var next = state.copy(hintRemaining = result.hintRemaining, hintInventory = result.hintInventory, keys = result.hintRemaining + result.hintInventory, screen = CourseLogic.Screen.Hint)
                                 if (result.removeOptionId.isNotBlank()) {
                                     next = next.copy(eliminatedOptionIds = next.eliminatedOptionIds + result.removeOptionId)
                                 }
@@ -1382,6 +1385,7 @@ private fun QuizBody(
                                         focusRemaining = result.focusRemaining,
                                         yellowHearts = result.yellowHeartCount,
                                         hintRemaining = result.hintRemaining,
+                                        hintInventory = result.hintInventory,
                                         checkIn = result.checkIn,
                                         eggDropped = result.eggDropped,
                                         focusExhausted = result.focusExhausted,

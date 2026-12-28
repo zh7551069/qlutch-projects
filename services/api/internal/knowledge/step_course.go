@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/zh7551069/qlutch-projects/services/airuntime"
+	"github.com/zh7551069/qlutch-projects/services/api/internal/identity"
 )
 
 type stepCourseRow struct {
@@ -161,7 +162,7 @@ func (s *Service) EnsureStepCourse(ctx context.Context, accessToken, packID, nod
 		promptMismatch = mismatch
 	}
 	if existing, err := s.store.FindStepCourse(ctx, account.UserID, packID, nodeID); err == nil && existing != nil && existing.DeletedAt == nil {
-		body := s.stepCourseDTO(existing, promptMismatch)
+		body := s.stepCourseDTO(ctx, account, existing, promptMismatch)
 		return Result{Status: 200, Body: body}
 	}
 	content, genErr := s.generateStepCourse(ctx, pack, nodeID)
@@ -212,9 +213,9 @@ func (s *Service) EnsureStepCourse(ctx context.Context, accessToken, packID, nod
 	}
 	stored, err := s.store.FindStepCourse(ctx, account.UserID, packID, nodeID)
 	if err != nil || stored == nil {
-		return Result{Status: 200, Body: s.stepCourseDTO(&row, promptMismatch)}
+		return Result{Status: 200, Body: s.stepCourseDTO(ctx, account, &row, promptMismatch)}
 	}
-	return Result{Status: 200, Body: s.stepCourseDTO(stored, promptMismatch)}
+	return Result{Status: 200, Body: s.stepCourseDTO(ctx, account, stored, promptMismatch)}
 }
 
 func (s *Service) AskStepCourse(ctx context.Context, accessToken, packID, courseID string, raw []byte) Result {
@@ -285,7 +286,7 @@ func (s *Service) findStepCourseByID(ctx context.Context, userID, packID, course
 	return row, nil
 }
 
-func (s *Service) stepCourseDTO(row *stepCourseRow, promptMismatch ...string) []byte {
+func (s *Service) stepCourseDTO(ctx context.Context, account identity.AccountSnapshot, row *stepCourseRow, promptMismatch ...string) []byte {
 	var content any
 	_ = json.Unmarshal(row.ContentJSON, &content)
 	var askLog any
@@ -320,6 +321,8 @@ func (s *Service) stepCourseDTO(row *stepCourseRow, promptMismatch ...string) []
 		"answer_results":        answers,
 		"created_at":            row.CreatedAt.UTC().Format(time.RFC3339Nano),
 		"updated_at":            row.UpdatedAt.UTC().Format(time.RFC3339Nano),
+		"hint_remaining_today":  s.hintRemainingToday(ctx, account.UserID),
+		"hint_inventory":        s.hintInventoryOf(ctx, account.UserID, account),
 	}
 	if len(promptMismatch) > 0 && promptMismatch[0] != "" {
 		out["s03_prompt_mismatch"] = promptMismatch[0]

@@ -103,9 +103,9 @@ func (s *Service) RegenerateStepCourse(ctx context.Context, accessToken, packID,
 	}
 	stored, err := s.store.FindStepCourse(ctx, account.UserID, packID, found.NodeID)
 	if err != nil || stored == nil {
-		return Result{Status: 200, Body: s.stepCourseDTO(&row, mismatch)}
+		return Result{Status: 200, Body: s.stepCourseDTO(ctx, account, &row, mismatch)}
 	}
-	return Result{Status: 200, Body: s.stepCourseDTO(stored, mismatch)}
+	return Result{Status: 200, Body: s.stepCourseDTO(ctx, account, stored, mismatch)}
 }
 
 func (s *Service) SaveStepCourseDeletedSteps(ctx context.Context, accessToken, packID, courseID string, raw []byte) Result {
@@ -134,7 +134,7 @@ func (s *Service) SaveStepCourseDeletedSteps(ctx context.Context, accessToken, p
 	}
 	found.DeletedStepIndexes = payload
 	found.UpdatedAt = now
-	return Result{Status: 200, Body: s.stepCourseDTO(found)}
+	return Result{Status: 200, Body: s.stepCourseDTO(ctx, account, found)}
 }
 
 func (s *Service) SaveStepCourseProgress(ctx context.Context, accessToken, packID, courseID string, raw []byte) Result {
@@ -163,7 +163,7 @@ func (s *Service) SaveStepCourseProgress(ctx context.Context, accessToken, packI
 	}
 	found.ProgressJSON = payload
 	found.UpdatedAt = now
-	return Result{Status: 200, Body: s.stepCourseDTO(found)}
+	return Result{Status: 200, Body: s.stepCourseDTO(ctx, account, found)}
 }
 
 func (s *Service) AnswerStepCourseQuestion(ctx context.Context, accessToken, packID, courseID string, raw []byte) Result {
@@ -235,6 +235,7 @@ func (s *Service) AnswerStepCourseQuestion(ctx context.Context, accessToken, pac
 		"focus_remaining":      wallet.Focus,
 		"yellow_heart_count":   progress.YellowHearts,
 		"hint_remaining_today": s.hintRemainingToday(ctx, account.UserID),
+		"hint_inventory":       s.hintInventoryOf(ctx, account.UserID, account),
 		"check_in":             false,
 		"egg_dropped":          false,
 		"focus_exhausted":      false,
@@ -337,6 +338,7 @@ func (s *Service) AnswerStepCourseQuestion(ctx context.Context, accessToken, pac
 	out["focus_remaining"] = wallet.Focus
 	out["yellow_heart_count"] = progress.YellowHearts
 	out["hint_remaining_today"] = s.hintRemainingToday(ctx, account.UserID)
+	out["hint_inventory"] = s.hintInventoryOf(ctx, account.UserID, account)
 	if isCorrect {
 		out["streak_day_count"] = streakDayCountForAnswerResponse(wallet, day)
 		practiceDay := s.practiceDay()
@@ -374,7 +376,8 @@ func (s *Service) HintStepCourseQuestion(ctx context.Context, accessToken, packI
 		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 	}
 	q := step.Questions[req.QuestionIndex]
-	if herr := s.consumeCourseHintQuota(ctx, account.UserID, account); herr != nil {
+	dedupe := fmt.Sprintf("%s:%s:step:%d:q:%d:hint", packID, courseID, req.StepIndex, req.QuestionIndex)
+	if herr := s.consumeCourseHintQuota(ctx, account.UserID, account, dedupe); herr != nil {
 		return Result{Err: herr}
 	}
 	key := fmt.Sprintf("step:%d:q:%d", req.StepIndex, req.QuestionIndex)
@@ -399,6 +402,7 @@ func (s *Service) HintStepCourseQuestion(ctx context.Context, accessToken, packI
 			"text":                q.Hint.Text,
 		},
 		"hint_remaining_today": s.hintRemainingToday(ctx, account.UserID),
+		"hint_inventory":       s.hintInventoryOf(ctx, account.UserID, account),
 		"answer_results":       results,
 	})
 	return Result{Status: 200, Body: body}
@@ -430,21 +434,43 @@ func (s *Service) hintRemainingToday(ctx context.Context, userID string) int {
 	return hintRemaining(quota.Hint)
 }
 
-func (s *Service) consumeCourseHintQuota(ctx context.Context, userID string, account identity.AccountSnapshot) *Error {
+func (s *Service) hintInventoryOf(ctx context.Context, userID string, account identity.AccountSnapshot) int {
+	day := s.practiceDay()
+	wallet, err := s.loadWallet(ctx, userID, day, account)
+	if err != nil {
+		return 0
+	}
+	return wallet.HintInventory
+}
+
+func (s *Service) consumeCourseHintQuota(ctx context.Context, userID string, account identity.AccountSnapshot, dedupeKey string) *Error {
 	day := s.practiceDay()
 	quota, err := s.store.PracticeQuota(ctx, userID, day)
 	if err != nil {
 		return codeErr("INTERNAL")
 	}
-	if quota.Hint >= hintDailyCapDefault {
-		return codeErr("PRACTICE_HINT_EXHAUSTED")
-	}
 	wallet, werr := s.loadWallet(ctx, userID, day, account)
 	if werr != nil {
 		return codeErr("INTERNAL")
 	}
-	if err := s.commitEconomy(ctx, wallet, nil, day, 0, practiceQuota{Hint: 1}, nil, "", nil); err != nil {
-		return codeErr("INTERNAL")
+	remainingToday := hintRemaining(quota.Hint)
+	switch {
+	case remainingToday > 0:
+		if err := s.commitEconomy(ctx, wallet, nil, day, 0, practiceQuota{Hint: 1}, nil, "", nil); err != nil {
+			return codeErr("INTERNAL")
+		}
+	case wallet.HintInventory > 0:
+		if err := s.applyLedger(ctx, wallet, ledgerEntry{
+			UserID: wallet.UserID, Asset: "hint_inventory", Delta: -1, Source: "course.hint_use",
+			DedupeKey: dedupeKey, RefType: "course_hint", RefID: dedupeKey,
+		}); err != nil {
+			return codeErr("INTERNAL")
+		}
+		if err := s.commitEconomy(ctx, wallet, nil, day, 0, practiceQuota{}, nil, "", nil); err != nil {
+			return codeErr("INTERNAL")
+		}
+	default:
+		return codeErr("PRACTICE_HINT_EXHAUSTED")
 	}
 	return nil
 }

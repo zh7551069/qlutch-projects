@@ -127,5 +127,5 @@ func (s *Service) EnsureStepCourseNewVersion(ctx context.Context, accessToken, p
 	if err := s.store.UpsertStepCourse(ctx, row); err != nil {
 		return Result{Err: codeErr("INTERNAL")}
 	}
-	return Result{Status: 200, Body: s.stepCourseDTO(&row)}
+	return Result{Status: 200, Body: s.stepCourseDTO(ctx, account, &row)}
 }

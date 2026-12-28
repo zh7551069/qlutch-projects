@@ -892,21 +892,21 @@ func (s *Service) CreatePracticeHint(ctx context.Context, accessToken, idemKey, 
 		if werr != nil {
 			return Result{Err: codeErr("INTERNAL")}
 		}
-		if quota.Hint >= hintDailyCapDefault {
-			return Result{Err: codeErr("PRACTICE_HINT_EXHAUSTED")}
-		}
-		if session.SessionFreeHints > 0 {
-			session.SessionFreeHints--
-		} else if wallet.HintInventory > 0 {
+		remainingToday := hintRemaining(quota.Hint)
+		useDaily := false
+		switch {
+		case remainingToday > 0:
+			useDaily = true
+		case wallet.HintInventory > 0:
 			if err := s.applyLedger(ctx, wallet, ledgerEntry{
 				UserID: wallet.UserID, Asset: "hint_inventory", Delta: -1, Source: "quiz.hint_use",
 				DedupeKey: session.ID + ":" + card.ID + ":hint", RefType: "practice_card", RefID: card.ID,
 			}); err != nil {
 				return Result{Err: codeErr("INTERNAL")}
 			}
-		} else if wallet.HintInventory == 0 && session.SessionFreeHints == 0 {
-			// baseline learning path: allow daily quota without purchased inventory
-		} else {
+		case session.SessionFreeHints > 0:
+			session.SessionFreeHints--
+		default:
 			return Result{Err: codeErr("PRACTICE_HINT_EXHAUSTED")}
 		}
 		text := practiceHintText(card)
@@ -923,13 +923,17 @@ func (s *Service) CreatePracticeHint(ctx context.Context, accessToken, idemKey, 
 			}
 		}
 		rt.HintUsed++
-		quota.Hint++
+		delta := practiceQuota{}
+		if useDaily {
+			quota.Hint++
+			delta = practiceQuota{Hint: 1}
+		}
 		session.HintInventory = wallet.HintInventory
 		result := s.marshal(http.StatusOK, hintView(card.ID, text, hintRemaining(quota.Hint), account, rt.Eliminated, session.HintInventory, session.SessionFreeHints))
 		if result.Err != nil {
 			return result
 		}
-		if err := s.commitEconomy(ctx, wallet, session, day, practiceDailyLimit, practiceQuota{Hint: 1}, nil, "", nil); err != nil {
+		if err := s.commitEconomy(ctx, wallet, session, day, practiceDailyLimit, delta, nil, "", nil); err != nil {
 			if err == errQuota {
 				return Result{Err: codeErr("PRACTICE_HINT_EXHAUSTED")}
 			}
@@ -1526,7 +1530,7 @@ type hintViewBody struct {
 	HintText   string      `json:"hint_text"`
 	Remaining  int         `json:"hint_remaining_today"`
 	Eliminated []string    `json:"eliminated_option_ids,omitempty"`
-	Inventory  int         `json:"hint_inventory,omitempty"`
+	Inventory  int         `json:"hint_inventory"`
 	FreeLeft   int         `json:"session_free_hints_remaining,omitempty"`
 	Account    accountView `json:"account"`
 	NextStep   string      `json:"next_step"`

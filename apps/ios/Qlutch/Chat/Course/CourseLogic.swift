@@ -53,6 +53,7 @@ struct CourseState: Equatable {
     var maxCombo: Int = 0
     var yellowHearts: Int = 0
     var hintRemaining: Int = 5
+    var hintInventory: Int = 0
     var editingOutline: Bool = false
     var uncheckedOriginalIndexes: Set<Int> = []
     var outlineExpanded: Bool = false
@@ -427,6 +428,7 @@ enum CourseLogic {
         focusRemaining: Int,
         yellowHearts: Int,
         hintRemaining: Int,
+        hintInventory: Int,
         checkIn: Bool,
         eggDropped: Bool,
         focusExhausted: Bool,
@@ -441,7 +443,8 @@ enum CourseLogic {
         n.hearts = focusRemaining
         n.yellowHearts = yellowHearts
         n.hintRemaining = hintRemaining
-        n.keys = hintRemaining
+        n.hintInventory = hintInventory
+        n.keys = hintRemaining + hintInventory
         n.xp = courseXp
         n.focusExhausted = focusExhausted
         n.combo = correct ? combo : 0
@@ -574,6 +577,7 @@ enum CourseLogic {
         focusRemaining: Int,
         yellowHearts: Int,
         hintRemaining: Int,
+        hintInventory: Int,
         checkIn: Bool,
         eggDropped: Bool,
         focusExhausted: Bool,
@@ -594,7 +598,8 @@ enum CourseLogic {
         n.hearts = focusRemaining
         n.yellowHearts = yellowHearts
         n.hintRemaining = hintRemaining
-        n.keys = hintRemaining
+        n.hintInventory = hintInventory
+        n.keys = hintRemaining + hintInventory
         n.xp = courseXp
         n.focusExhausted = focusExhausted
         n.lastXpGain = xpDelta

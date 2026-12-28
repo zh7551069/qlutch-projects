@@ -268,6 +268,8 @@ type practiceSessionSnap struct {
 	Experience        int                `json:"experience"`
 	ElapsedMs         int64              `json:"elapsed_ms"`
 	PracticeRemaining int                `json:"practice_remaining_today"`
+	HintRemaining     int                `json:"hint_remaining_today"`
+	HintInventory     int                `json:"hint_inventory"`
 	Total             int                `json:"total_count"`
 	Current           string             `json:"current_card_id"`
 	Cards             []practiceCardSnap `json:"cards"`
