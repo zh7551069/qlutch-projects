@@ -309,10 +309,11 @@ struct MeNoticeRow: View {
             Button(action: onFollowBack) {
                 Text("回关")
                     .font(meFont("NotoSansSC-SemiBold", 15))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(QlutchDarkTheme.active ? QlutchDarkTheme.ink : Color.white)
                     .frame(width: 127.5, height: 40.2)
-                    .background(MeV2Tone.navy)
+                    .background(QlutchDarkTheme.active ? QlutchDarkTheme.page : MeV2Tone.navy)
                     .clipShape(Capsule())
+                    .overlay(Capsule().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
             }
             .buttonStyle(.plain)
         case .followRequest:

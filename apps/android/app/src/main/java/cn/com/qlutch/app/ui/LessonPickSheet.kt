@@ -235,7 +235,7 @@ internal fun LessonPickSheet(
                             contentAlignment = Alignment.BottomEnd,
                         ) {
                             Box(
-                                Modifier.size(d(36f)).clip(CircleShape).background(LessonInk),
+                                Modifier.size(d(36f)).clip(CircleShape).background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else LessonInk).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, CircleShape) else Modifier),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Canvas(Modifier.size(d(18f))) {

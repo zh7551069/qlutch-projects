@@ -58,7 +58,7 @@ class LessonPickSheetTest {
         assertTrue(sheet.contains("if (goal.isNotBlank()) {"))
         assertTrue(sheet.contains("onClick = { onSend(goal.trim()) }"))
         assertTrue(sheet.contains("contentDescription = \"发送消息\""))
-        assertTrue(sheet.contains("Modifier.size(d(36f)).clip(CircleShape).background(LessonInk)"))
+        assertTrue(sheet.contains("Modifier.size(d(36f)).clip(CircleShape).background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else LessonInk)"))
         assertTrue(sheet.indexOf("if (goal.isNotBlank()) {") > sheet.indexOf("onClick = { menuOpen = true }"))
         // 间距：搜索胶囊与上方关闭圆钮留 16 设计 px；发送按钮在 44 盒内右下对齐，卡片右/下内边距同为 12
         assertTrue(sheet.contains("Column(Modifier.padding(top = d(16f)), verticalArrangement = Arrangement.spacedBy(d(18f))) {"))
@@ -73,7 +73,7 @@ class LessonPickSheetTest {
         // 外层 44 触控盒不能 clip(CircleShape)：否则右下对齐的 Ø36 圆钮右下角会被 44 圆形裁掉
         val sendTouch = sheet.substringAfter("if (goal.isNotBlank()) {").substringBefore("contentDescription = \"发送消息\" }")
         assertFalse(sendTouch.contains("clip(CircleShape)"))
-        assertTrue(sheet.contains("Modifier.size(d(36f)).clip(CircleShape).background(LessonInk)"))
+        assertTrue(sheet.contains("Modifier.size(d(36f)).clip(CircleShape).background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else LessonInk)"))
         // 来源菜单右侧线性图标统一 24 设计 px 方盒、2 单位描边、外沿 1..23（22×22）
         val iconFn = sheet.substringAfter("private fun LessonSourceIcon(")
         assertTrue(iconFn.contains("val slot = Modifier.size(d(24f))"))
@@ -97,7 +97,7 @@ class LessonPickSheetTest {
         assertTrue(ios.contains("if !goal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {"))
         assertTrue(ios.contains("onSend(goal.trimmingCharacters(in: .whitespacesAndNewlines))"))
         assertTrue(ios.contains(".accessibilityLabel(\"发送消息\")"))
-        assertTrue(ios.contains("Circle()\n                                .fill(lessonInk)\n                                .frame(width: 36 * scale, height: 36 * scale)"))
+        assertTrue(ios.contains("Circle()\n                                .fill(QlutchDarkTheme.active ? QlutchDarkTheme.page : lessonInk)\n                                .frame(width: 36 * scale, height: 36 * scale)"))
         assertTrue(ios.contains("private struct LessonSendArrow: View"))
         assertTrue(ios.contains("private struct LessonPlusMark: View"))
         assertTrue(ios.contains("let sw = 1.5 * k\n            let cx = 6.65 * k\n            let cy = 29.35 * k\n            let half = (13.3 - 1.5) / 2 * k"))

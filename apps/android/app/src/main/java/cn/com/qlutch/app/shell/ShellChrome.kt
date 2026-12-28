@@ -475,7 +475,8 @@ internal fun PageFab(onClick: () -> Unit) {
             .size(PageFabSpec.DIAMETER.dp)
             .shadow(8.dp, CircleShape)
             .clip(CircleShape)
-            .background(ShellTone.button),
+            .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else ShellTone.button)
+            .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(2.dp, cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, CircleShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(PageFabSpec.PLUS_INK.dp)) {

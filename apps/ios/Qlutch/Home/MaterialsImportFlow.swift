@@ -83,12 +83,13 @@ struct ImportResultHost: View {
                             } label: {
                                 HStack(spacing: bridgePx(8, scale)) {
                                     BridgeArt(name: "quiz-gamepad").frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
-                                    Text("开始学习").font(.system(size: bridgePx(15, scale), weight: .semibold)).foregroundStyle(.white)
+                                    Text("开始学习").font(.system(size: bridgePx(15, scale), weight: .semibold)).foregroundStyle(QlutchDarkTheme.active ? QlutchDarkTheme.ink : .white)
                                 }
                                 .frame(maxWidth: .infinity)
                                 .frame(height: bridgePx(40, scale))
-                                .background(Color(red: 13/255, green: 20/255, blue: 41/255))
+                                .background(QlutchDarkTheme.active ? QlutchDarkTheme.page : Color(red: 13/255, green: 20/255, blue: 41/255))
                                 .clipShape(RoundedRectangle(cornerRadius: bridgePx(20, scale)))
+                                .overlay(RoundedRectangle(cornerRadius: bridgePx(20, scale)).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
                             }.buttonStyle(.plain)
                         } else if center.phase == "failed" {
                             Text(center.fileName.isEmpty ? "上一次导入的材料，生成题卡失败" : "\(center.fileName)，生成题卡失败")

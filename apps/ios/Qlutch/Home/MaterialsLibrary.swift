@@ -141,11 +141,12 @@ struct MaterialsLibraryPane: View {
                     Button { onOpenCourse("") } label: {
                         HStack(spacing: bridgePx(8, scale)) {
                             BridgeArt(name: "study-gamepad").frame(width: bridgePx(28, scale), height: bridgePx(21, scale))
-                            Text("开始学习").font(.system(size: bridgePx(18, scale), weight: .bold)).foregroundStyle(.white)
+                            Text("开始学习").font(.system(size: bridgePx(18, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.active ? QlutchDarkTheme.ink : .white)
                         }
                         .frame(maxWidth: .infinity).frame(height: bridgePx(50, scale))
-                        .background(Color(red: 15/255, green: 23/255, blue: 42/255))
+                        .background(QlutchDarkTheme.active ? QlutchDarkTheme.page : Color(red: 15/255, green: 23/255, blue: 42/255))
                         .clipShape(RoundedRectangle(cornerRadius: bridgePx(25, scale)))
+                        .overlay(RoundedRectangle(cornerRadius: bridgePx(25, scale)).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
                     }.buttonStyle(.plain)
                     Button { polish() } label: {
                         BridgeArt(name: "sparkle").frame(width: bridgePx(26, scale), height: bridgePx(26, scale)).frame(width: bridgePx(50, scale), height: bridgePx(50, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())

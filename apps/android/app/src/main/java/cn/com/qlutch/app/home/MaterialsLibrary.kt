@@ -298,13 +298,13 @@ internal fun MaterialsLibraryPane(
                         ) { BridgeImage("mic", Modifier.size(bridgeDp(24f, scale))) }
                     }
                     Row(
-                        Modifier.weight(1f).height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(Color(0xFF0F172A)).clickable { onOpenCourse("") },
+                        Modifier.weight(1f).height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFF0F172A)).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(bridgeDp(2f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(bridgeDp(25f, scale))) else Modifier).clickable { onOpenCourse("") },
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         BridgeImage("study-gamepad", Modifier.size(bridgeDp(28f, scale)))
                         Spacer(Modifier.width(bridgeDp(8f, scale)))
-                        Text("开始学习", color = Color.White, fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
+                        Text("开始学习", color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White, fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
                     }
                     Box(
                         Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
@@ -946,14 +946,14 @@ internal fun MaterialsLibraryPane(
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)), verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale))) {
             BridgeSheetHeader("编辑", scale, { deckEdit = null })
             BasicTextField(deckEditName, { deckEditName = it }, textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726))), modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E3E8)), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)))
-            Box(Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(Color(0xFF0B1220)).clickable {
+            Box(Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFF0B1220)).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(bridgeDp(2f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(bridgeDp(25f, scale))) else Modifier).clickable {
                 scope.launch {
                     val body = JSONObject().put("title", deckEditName.trim()).toString()
                     val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("PATCH", "/v1/knowledge/packs/" + deck.id, accessToken, body) }
                     if (MaterialsLibraryRemote.ok(res.first)) { deckEdit = null; reload() }
                 }
             }, contentAlignment = Alignment.Center) {
-                Text("保存", color = Color.White, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
+                Text("保存", color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
             }
         }
     }

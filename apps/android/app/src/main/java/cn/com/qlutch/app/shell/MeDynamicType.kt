@@ -292,7 +292,8 @@ internal fun MeFindFriendsButton(contentWidthDp: Float, onClick: () -> Unit) {
                 height = px(MeDynamicSpec.findHeightDp.toFloat()),
             )
             .clip(RoundedCornerShape(px(MeDynamicSpec.findRadiusDp.toFloat())))
-            .background(ShellTone.button)
+            .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else ShellTone.button)
+            .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(px(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(px(MeDynamicSpec.findRadiusDp.toFloat()))) else Modifier)
             .padding(
                 start = px(MeDynamicSpec.findPadStartDp.toFloat()),
                 end = px(MeDynamicSpec.findPadEndDp.toFloat()),

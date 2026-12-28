@@ -1649,12 +1649,13 @@ private fun MePlanCard(contentWidthDp: Float, onPending: () -> Unit) {
                     .fillMaxWidth()
                     .height(px(48f))
                     .clip(RoundedCornerShape(px(24f)))
-                    .background(MeV2Tone.navy),
+                    .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else MeV2Tone.navy)
+                    .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(px(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(px(24f))) else Modifier),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(px(8f), Alignment.CenterHorizontally),
             ) {
                 PublicRasterImage(PublicRaster.Rocket, Modifier.requiredSize(px(22f)))
-                Text("试用无限版", style = MeV2Type.button(contentWidthDp))
+                Text("试用无限版", style = meStyle(meSc, FontWeight.Bold, 16, 22, if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White, contentWidthDp))
             }
         }
     }
@@ -1937,10 +1938,11 @@ private fun MeSocialRow(contentWidthDp: Float, google: Boolean, onBind: () -> Un
                 // 原始 APP：Link 按钮 0.2476W=96.6pt 宽 × 40.3pt 高（figma 稿 64×34）。
                 .requiredSize(px(96.6f), px(40.3f))
                 .clip(RoundedCornerShape(px(20.1f)))
-                .background(MeV2Tone.navy),
+                .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else MeV2Tone.navy)
+                .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(px(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(px(20.1f))) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            Text("绑定", style = meStyle(meSc, FontWeight.Bold, 14, 20, Color.White, contentWidthDp))
+            Text("绑定", style = meStyle(meSc, FontWeight.Bold, 14, 20, if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White, contentWidthDp))
         }
     }
 }
@@ -2307,10 +2309,10 @@ private fun GradeSheet(contentWidthDp: Float, picked: String, onPick: (String) -
                     .fillMaxWidth()
                     .height(px(48f))
                     .clip(RoundedCornerShape(px(24f)))
-                    .background(if (selected) MeV2Tone.navy else cn.com.qlutch.app.ui.qlutchSurface())
+                    .background(if (selected) (if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else MeV2Tone.navy) else cn.com.qlutch.app.ui.qlutchSurface())
                     .then(
                         if (selected) {
-                            Modifier
+                            if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(px(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(px(24f))) else Modifier
                         } else {
                             Modifier.border(px(1.5f), cn.com.qlutch.app.ui.qlutchBorder(MeV2Tone.fieldBorder), RoundedCornerShape(px(24f)))
                         },
@@ -2319,7 +2321,7 @@ private fun GradeSheet(contentWidthDp: Float, picked: String, onPick: (String) -
             ) {
                 Text(
                     grade,
-                    style = meStyle(meSc, FontWeight.Bold, 15, 22, if (selected) Color.White else ShellTone.ink, contentWidthDp),
+                    style = meStyle(meSc, FontWeight.Bold, 15, 22, if (selected) (if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White) else ShellTone.ink, contentWidthDp),
                 )
             }
         }

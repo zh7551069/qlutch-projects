@@ -677,7 +677,8 @@ struct PackPage: View {
                         glyph(.plus, .white)
                             .frame(width: px(23.83, scale), height: px(23.83, scale))
                             .frame(width: px(63.76, scale), height: px(63.76, scale))
-                            .background(titleInk, in: Circle())
+                            .background(QlutchDarkTheme.active ? QlutchDarkTheme.page : titleInk, in: Circle())
+                            .overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
                     }
                     .buttonStyle(.plain)
                 }
@@ -685,11 +686,12 @@ struct PackPage: View {
             Button { startPointPick() } label: {
                 HStack(spacing: px(8, scale)) {
                     detailImage("deck").frame(width: px(25.38, scale), height: px(16.71, scale))
-                    Text(PackPageLogic.start).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(.white)
+                    Text(PackPageLogic.start).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(QlutchDarkTheme.active ? QlutchDarkTheme.ink : .white)
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: px(50.45, scale))
-                .background(titleInk, in: RoundedRectangle(cornerRadius: px(25.22, scale)))
+                .background(QlutchDarkTheme.active ? QlutchDarkTheme.page : titleInk, in: RoundedRectangle(cornerRadius: px(25.22, scale)))
+                .overlay(RoundedRectangle(cornerRadius: px(25.22, scale)).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
             }
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity)

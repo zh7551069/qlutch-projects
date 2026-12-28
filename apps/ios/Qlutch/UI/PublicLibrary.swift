@@ -382,7 +382,8 @@ struct SearchCapsule: View {
                     }
                     .frame(width: side * 16 / 28 * scale, height: side * 16 / 28 * scale)
                     .frame(width: side * scale, height: side * scale)
-                    .background(Color(red: 18 / 255, green: 24 / 255, blue: 44 / 255), in: Circle())
+                    .background(QlutchDarkTheme.active ? QlutchDarkTheme.page : Color(red: 18 / 255, green: 24 / 255, blue: 44 / 255), in: Circle())
+                    .overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
                 }
                 .buttonStyle(.plain)
             }

@@ -317,11 +317,11 @@ private fun LearningEggCard(scale: Float, onStudy: () -> Unit) {
         if (egg != null) Image(egg, null, Modifier.size(d(88f)), contentScale = ContentScale.Fit)
         Spacer(Modifier.height(d(12f)))
         Box(
-            Modifier.clip(RoundedCornerShape(d(12f))).background(Ink)
+            Modifier.clip(RoundedCornerShape(d(12f))).background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Ink).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(d(12f))) else Modifier)
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onStudy)
                 .padding(horizontal = d(28f), vertical = d(10f)),
         ) {
-            Text("学习", color = Color.White, fontSize = spx(14f), fontWeight = FontWeight.SemiBold)
+            Text("学习", color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White, fontSize = spx(14f), fontWeight = FontWeight.SemiBold)
         }
     }
 }

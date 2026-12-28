@@ -1285,14 +1285,14 @@ struct MeHomePage: View {
                     } label: {
                         Text(item)
                             .font(meFont("NotoSansSC-SemiBold", 15))
-                            .foregroundStyle(selected ? Color.white : ShellTone.ink)
+                            .foregroundStyle(selected ? (QlutchDarkTheme.active ? QlutchDarkTheme.ink : Color.white) : ShellTone.ink)
                             .frame(maxWidth: .infinity)
                             .frame(height: 48)
-                            .background(selected ? MeV2Tone.navy : QlutchDarkTheme.surface(Color.white))
+                            .background(selected ? (QlutchDarkTheme.active ? QlutchDarkTheme.page : MeV2Tone.navy) : QlutchDarkTheme.surface(Color.white))
                             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                    .stroke(selected ? Color.clear : QlutchDarkTheme.border(MeV2Tone.fieldBorder), lineWidth: 1.5)
+                                    .stroke(selected ? (QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear) : QlutchDarkTheme.border(MeV2Tone.fieldBorder), lineWidth: selected && QlutchDarkTheme.active ? 2 : 1.5)
                             )
                     }
                     .buttonStyle(.plain)
@@ -1719,13 +1719,14 @@ private struct MeFindFriendsButton: View {
                 MeAddFriendGlyph()
                 Text("查找好友")
                     .font(meFont("NotoSansSC-SemiBold", 15))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(QlutchDarkTheme.active ? QlutchDarkTheme.ink : .white)
             }
             .padding(.leading, 14)
             .padding(.trailing, 16)
             .frame(width: 114, height: 44)
-            .background(ShellTone.button)
+            .background(QlutchDarkTheme.active ? QlutchDarkTheme.page : ShellTone.button)
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
         }
         .buttonStyle(.plain)
     }
@@ -2149,12 +2150,13 @@ private struct MePlanCard: View {
                         PublicRasterImage(asset: .rocket).frame(width: 22, height: 22)
                         Text("试用无限版")
                             .font(meFont("NotoSansSC-SemiBold", 16))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(QlutchDarkTheme.active ? QlutchDarkTheme.ink : .white)
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: 48)
-                    .background(MeV2Tone.navy)
+                    .background(QlutchDarkTheme.active ? QlutchDarkTheme.page : MeV2Tone.navy)
                     .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
                 }
                 .buttonStyle(.plain)
             }
@@ -2307,11 +2309,12 @@ private struct MeSocialRow: View {
             Button(action: onBind) {
                 Text("绑定")
                     .font(meFont("NotoSansSC-SemiBold", 14))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(QlutchDarkTheme.active ? QlutchDarkTheme.ink : .white)
                     // 原始 APP：Link 按钮 0.2476W=96.6pt 宽 × 40.3pt 高（figma 稿 64×34）。
                     .frame(width: 96.6, height: 40.3)
-                    .background(MeV2Tone.navy)
+                    .background(QlutchDarkTheme.active ? QlutchDarkTheme.page : MeV2Tone.navy)
                     .clipShape(RoundedRectangle(cornerRadius: 20.1, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20.1, style: .continuous).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
             }
             .buttonStyle(.plain)
         }

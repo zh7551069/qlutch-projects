@@ -160,7 +160,7 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
                     val count = ImportResultCenter.cardCount ?: 0
                     Text("已生成 " + count.toString() + " 张题卡，导入完成", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(14f, scale))
                     Row(
-                        Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).background(Color(0xFF0D1429)).clickable {
+                        Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFF0D1429)).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(bridgeDp(2f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(bridgeDp(20f, scale))) else Modifier).clickable {
                             ImportResultCenter.visible = false
                             ImportResultCenter.phase = "idle"
                             ImportResultCenter.quizPackId = ImportResultCenter.currentPackId
@@ -171,7 +171,7 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
                     ) {
                         BridgeImage("quiz-gamepad", Modifier.size(bridgeDp(22f, scale)))
                         Spacer(Modifier.width(bridgeDp(8f, scale)))
-                        Text("开始学习", color = Color.White, fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold)
+                        Text("开始学习", color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White, fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold)
                     }
                 }
                 "failed" -> {

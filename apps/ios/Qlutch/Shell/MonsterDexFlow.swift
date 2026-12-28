@@ -200,7 +200,7 @@ struct MonsterDexPage: View {
                             VStack(spacing: 12) {
                                 Text("学习来获得怪物蛋").font(.system(size: 15, weight: .medium))
                                 EggImage(name: "egg-intact").frame(width: 88, height: 88)
-                                Button("学习", action: onStudy).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 28).padding(.vertical, 10).background(Color(red: 0.11, green: 0.12, blue: 0.2)).clipShape(RoundedRectangle(cornerRadius: 12))
+                                Button("学习", action: onStudy).font(.system(size: 14, weight: .semibold)).foregroundStyle(QlutchDarkTheme.active ? QlutchDarkTheme.ink : .white).padding(.horizontal, 28).padding(.vertical, 10).background(QlutchDarkTheme.active ? QlutchDarkTheme.page : Color(red: 0.11, green: 0.12, blue: 0.2)).clipShape(RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
                             }.frame(maxWidth: .infinity).padding(16).background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 18))
                         }
                         Text("活跃怪物 (" + String(min(equipped.count, equipSlots)) + ")").font(.system(size: 15, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))

@@ -972,7 +972,8 @@ private fun BoxScope.LearnBar(
                     .size(d(63.76f, scale))
                     .shadow(d(8f, scale), CircleShape)
                     .clip(CircleShape)
-                    .background(titleInk)
+                    .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else titleInk)
+                    .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(2f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, CircleShape) else Modifier)
                     .clickable(onClick = onAdd),
                 contentAlignment = Alignment.Center,
             ) {
@@ -984,7 +985,8 @@ private fun BoxScope.LearnBar(
                 .fillMaxWidth()
                 .height(d(50.45f, scale))
                 .clip(RoundedCornerShape(d(25.22f, scale)))
-                .background(titleInk)
+                .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else titleInk)
+                .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(2f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(d(25.22f, scale))) else Modifier)
                 .clickable(onClick = onStart),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
@@ -992,7 +994,7 @@ private fun BoxScope.LearnBar(
             DetailImage("deck", Modifier.size(d(25.38f, scale), d(16.71f, scale)))
             Text(
                 PackPageLogic.START,
-                color = Color.White,
+                color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White,
                 fontFamily = semi,
                 fontSize = (14f * scale).sp,
                 modifier = Modifier.padding(start = d(8f, scale)),

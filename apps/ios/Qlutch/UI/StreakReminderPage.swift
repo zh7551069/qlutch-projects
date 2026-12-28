@@ -55,11 +55,12 @@ struct StreakReminderPage: View {
                 Button(action: onContinue) {
                     Text("继续")
                         .font(.system(size: 16 * scale, weight: .bold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(QlutchDarkTheme.active ? QlutchDarkTheme.ink : Color.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52 * scale)
-                        .background(Color(red: 15/255, green: 23/255, blue: 42/255))
+                        .background(QlutchDarkTheme.active ? QlutchDarkTheme.page : Color(red: 15/255, green: 23/255, blue: 42/255))
                         .clipShape(RoundedRectangle(cornerRadius: 26 * scale))
+                        .overlay(RoundedRectangle(cornerRadius: 26 * scale).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 16 * scale)

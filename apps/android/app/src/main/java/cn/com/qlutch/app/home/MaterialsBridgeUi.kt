@@ -86,12 +86,16 @@ internal fun BridgePrimaryButton(
     icon: String? = null,
     onClick: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(bridgeDp(25f, scale))
+    val navyPrimary = color == Color(0xFF0B1220) || color == Color(0xFF101428) || color == Color(0xFF0D1429)
+    val themed = enabled && navyPrimary && cn.com.qlutch.app.ui.qlutchDarkActive()
     Row(
         Modifier
             .fillMaxWidth()
             .height(bridgeDp(50f, scale))
-            .clip(RoundedCornerShape(bridgeDp(25f, scale)))
-            .background(if (enabled) color else Color(0xFF66758F))
+            .clip(shape)
+            .background(if (!enabled) Color(0xFF66758F) else if (themed) cn.com.qlutch.app.ui.QlutchDarkTheme.page else color)
+            .then(if (themed) Modifier.border(bridgeDp(2f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, shape) else Modifier)
             .clickable(enabled = enabled, onClick = onClick),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
@@ -100,7 +104,7 @@ internal fun BridgePrimaryButton(
             BridgeImage(icon, Modifier.size(bridgeDp(22f, scale)))
             Spacer(Modifier.width(bridgeDp(8f, scale)))
         }
-        Text(label, color = Color.White, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
+        Text(label, color = if (themed) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -226,8 +230,8 @@ internal fun BridgeCardFace(
                     .align(Alignment.CenterEnd)
                     .size(bridgeDp(23f, scale))
                     .clip(RoundedCornerShape(bridgeDp(6f, scale)))
-                    .background(if (selected) Color(0xFF0F1729) else cn.com.qlutch.app.ui.qlutchSurface())
-                    .border(bridgeDp(1.6f, scale), if (selected) Color(0xFF0F1729) else Color(0xFF384254), RoundedCornerShape(bridgeDp(6f, scale))),
+                    .background(if (selected) (if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFF0F1729)) else cn.com.qlutch.app.ui.qlutchSurface())
+                    .border(bridgeDp(1.6f, scale), if (selected) (if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke else Color(0xFF0F1729)) else Color(0xFF384254), RoundedCornerShape(bridgeDp(6f, scale))),
                 contentAlignment = Alignment.Center,
             ) {
                 if (selected) BridgeImage("check", Modifier.size(bridgeDp(14f, scale)))

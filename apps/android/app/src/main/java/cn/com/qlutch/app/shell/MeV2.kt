@@ -872,10 +872,11 @@ internal fun MeNoticeRow(
                         .width(px(127.5f))
                         .height(px(40.2f))
                         .clip(RoundedCornerShape(px(20.1f)))
-                        .background(MeV2Tone.navy),
+                        .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else MeV2Tone.navy)
+                        .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(px(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(px(20.1f))) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("回关", style = meStyle(meSc, FontWeight.Bold, 15, 20, Color.White, contentWidthDp))
+                    Text("回关", style = meStyle(meSc, FontWeight.Bold, 15, 20, if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White, contentWidthDp))
                 }
                 MeNoticeState.FollowRequest -> MeNoticeIconButton(
                     PublicRaster.WaveHand, 24f, 24f, contentWidthDp, onWave,

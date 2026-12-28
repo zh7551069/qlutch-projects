@@ -380,7 +380,10 @@ struct PageFab: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                Circle().fill(ShellTone.button)
+                Circle().fill(QlutchDarkTheme.active ? QlutchDarkTheme.page : ShellTone.button)
+                if QlutchDarkTheme.active {
+                    Circle().stroke(QlutchDarkTheme.primaryStroke, lineWidth: 2)
+                }
                 PageFabPlus()
                     .stroke(Color.white, style: StrokeStyle(lineWidth: PageFabSpec.plusStroke, lineCap: .round))
                     .frame(width: PageFabSpec.plusInk - PageFabSpec.plusStroke, height: PageFabSpec.plusInk - PageFabSpec.plusStroke)

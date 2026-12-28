@@ -610,7 +610,8 @@ internal fun SearchCapsule(
                     Modifier
                         .size(d(side))
                         .clip(CircleShape)
-                        .background(Color(0xFF12182C))
+                        .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFF12182C))
+                        .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, CircleShape) else Modifier)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,

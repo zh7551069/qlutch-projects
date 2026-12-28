@@ -154,8 +154,9 @@ struct LessonPickSheet: View {
                     Button(action: { onSend(goal.trimmingCharacters(in: .whitespacesAndNewlines)) }) {
                         ZStack {
                             Circle()
-                                .fill(lessonInk)
+                                .fill(QlutchDarkTheme.active ? QlutchDarkTheme.page : lessonInk)
                                 .frame(width: 36 * scale, height: 36 * scale)
+                                .overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
                             LessonSendArrow()
                                 .frame(width: 18 * scale, height: 18 * scale)
                         }

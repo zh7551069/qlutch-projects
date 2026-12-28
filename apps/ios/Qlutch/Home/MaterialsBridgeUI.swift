@@ -55,16 +55,26 @@ struct BridgePrimaryButton: View {
     var color: Color = Color(red: 11/255, green: 18/255, blue: 32/255)
     var icon: String? = nil
     let action: () -> Void
+    private var themedPrimary: Bool {
+        let navy = color == Color(red: 11/255, green: 18/255, blue: 32/255)
+            || color == Color(red: 16/255, green: 20/255, blue: 40/255)
+            || color == Color(red: 13/255, green: 20/255, blue: 41/255)
+        return enabled && navy && QlutchDarkTheme.active
+    }
     var body: some View {
         Button(action: action) {
             HStack(spacing: bridgePx(8, scale)) {
                 if let icon { BridgeArt(name: icon).frame(width: bridgePx(22, scale), height: bridgePx(22, scale)) }
-                Text(label).font(.system(size: bridgePx(16, scale), weight: .semibold)).foregroundStyle(.white)
+                Text(label).font(.system(size: bridgePx(16, scale), weight: .semibold)).foregroundStyle(themedPrimary ? QlutchDarkTheme.ink : .white)
             }
             .frame(maxWidth: .infinity)
             .frame(height: bridgePx(50, scale))
-            .background(enabled ? color : Color(red: 102/255, green: 117/255, blue: 143/255))
+            .background(enabled ? (themedPrimary ? QlutchDarkTheme.page : color) : Color(red: 102/255, green: 117/255, blue: 143/255))
             .clipShape(RoundedRectangle(cornerRadius: bridgePx(25, scale)))
+            .overlay(
+                RoundedRectangle(cornerRadius: bridgePx(25, scale))
+                    .stroke(themedPrimary ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: themedPrimary ? 2 : 0)
+            )
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
@@ -148,8 +158,8 @@ struct BridgeCardFace: View {
             }
             if let selected {
                 RoundedRectangle(cornerRadius: bridgePx(6, scale))
-                    .fill(selected ? Color(red: 15/255, green: 23/255, blue: 41/255) : QlutchDarkTheme.surface(Color.white))
-                    .overlay(RoundedRectangle(cornerRadius: bridgePx(6, scale)).stroke(Color(red: 56/255, green: 66/255, blue: 84/255), lineWidth: selected ? 0 : 1.6))
+                    .fill(selected ? (QlutchDarkTheme.active ? QlutchDarkTheme.page : Color(red: 15/255, green: 23/255, blue: 41/255)) : QlutchDarkTheme.surface(Color.white))
+                    .overlay(RoundedRectangle(cornerRadius: bridgePx(6, scale)).stroke(selected && QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color(red: 56/255, green: 66/255, blue: 84/255), lineWidth: selected ? (QlutchDarkTheme.active ? 1.6 : 0) : 1.6))
                     .frame(width: bridgePx(23, scale), height: bridgePx(23, scale))
                     .overlay {
                         if selected { BridgeArt(name: "check").frame(width: bridgePx(14, scale), height: bridgePx(14, scale)) }
