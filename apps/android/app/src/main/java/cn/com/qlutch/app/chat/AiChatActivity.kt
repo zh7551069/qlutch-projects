@@ -92,6 +92,7 @@ import cn.com.qlutch.app.ui.SearchCapsuleHeight
 import cn.com.qlutch.app.ui.PublicMorphLoading
 import cn.com.qlutch.app.ui.ActionButtonType
 import cn.com.qlutch.app.ui.CircleIconButton
+import cn.com.qlutch.app.ui.HeaderBackChevron
 import cn.com.qlutch.app.ui.designDp
 import cn.com.qlutch.app.ui.PackMoreDots
 import cn.com.qlutch.app.ui.PACK_DOTS_PITCH
@@ -1295,9 +1296,14 @@ internal fun AiChatScreen(
             CircleIconButton(
                 onClick = { leave(AiChatLogic.backGoesHome(fromFlow, savedSuccessfully)) },
                 scale = scale,
+                showEdge = false,
                 modifier = Modifier.align(Alignment.CenterStart),
             ) {
-                PublicIconMark(PublicIcon.Back, Modifier.fillMaxSize(), cn.com.qlutch.app.ui.qlutchInk(PublicTone.ink))
+                HeaderBackChevron(
+                    Modifier.fillMaxSize(),
+                    tint = cn.com.qlutch.app.ui.qlutchInk(PublicTone.ink),
+                    scale = scale,
+                )
             }
             Text(
                 "聊天",

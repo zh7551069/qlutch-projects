@@ -138,6 +138,7 @@ import android.graphics.drawable.Animatable
 import android.graphics.drawable.AnimatedImageDrawable
 import android.widget.ImageView
 import androidx.compose.ui.viewinterop.AndroidView
+import cn.com.qlutch.app.ui.HeaderBackChevron
 
 private const val PracticeFocusCooldownCode = "PRACTICE_FOCUS_COOLDOWN"
 private const val PracticeActionMismatchCode = "PRACTICE_ACTION_MISMATCH"
@@ -2415,7 +2416,11 @@ private fun CircleButton(onClick: () -> Unit, close: Boolean = false, size: andr
         modifier.size(size).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(if (close) "×" else "←", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = 18.sp)
+        if (close) {
+            Text("×", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = 18.sp)
+        } else {
+            HeaderBackChevron(Modifier.size(20.dp), box = 20f)
+        }
     }
 }
 

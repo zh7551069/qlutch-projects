@@ -72,6 +72,11 @@ import androidx.compose.ui.window.Dialog
 import cn.com.qlutch.app.ui.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import cn.com.qlutch.app.ui.HeaderBackChevron
+import cn.com.qlutch.app.ui.PackMoreDots
+import cn.com.qlutch.app.ui.PACK_DOTS_DOT
+import cn.com.qlutch.app.ui.PACK_DOTS_PITCH
+import cn.com.qlutch.app.ui.PACK_DOTS_BOX
 
 private val ThemeFallback = Color(0xFF6C5CE7)
 private fun themeColor(state: CourseLogic.State): Color = runCatching {
@@ -238,8 +243,14 @@ private fun OutlineScreen(
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = d(16f))) {
             val generating = state.screen == CourseLogic.Screen.OutlineGenerating
             Row(Modifier.fillMaxWidth().padding(vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
-                CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) {
-                    CircleIconMark(if (generating) CircleIconKind.Back else CircleIconKind.Close, Modifier.fillMaxSize())
+                if (generating) {
+                    CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f, showEdge = false) {
+                        HeaderBackChevron(Modifier.fillMaxSize(), scale = scale, box = 18f)
+                    }
+                } else {
+                    CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) {
+                        CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize())
+                    }
                 }
                 Text(if (generating) "课程内容" else "课程", Modifier.weight(1f), color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (17f * scale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 CircleIconButton(
@@ -249,7 +260,15 @@ private fun OutlineScreen(
                     scale = scale,
                     diameter = 36f,
                     iconSize = 18f,
-                ) { CircleIconMark(CircleIconKind.More, Modifier.fillMaxSize()) }
+                    showEdge = false,
+                ) {
+                    PackMoreDots(
+                        tint = cn.com.qlutch.app.ui.qlutchInk(Ink),
+                        dot = d(PACK_DOTS_DOT),
+                        pitch = d(PACK_DOTS_PITCH),
+                        modifier = Modifier.size(d(PACK_DOTS_BOX)),
+                    )
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(state.courseTitle, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (26f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
@@ -465,7 +484,15 @@ private fun OutlineScreen(
                     scale = scale,
                     diameter = 36f,
                     iconSize = 18f,
-                ) { CircleIconMark(CircleIconKind.More, Modifier.fillMaxSize()) }
+                    showEdge = false,
+                ) {
+                    PackMoreDots(
+                        tint = cn.com.qlutch.app.ui.qlutchInk(Ink),
+                        dot = designDp(PACK_DOTS_DOT, scale),
+                        pitch = designDp(PACK_DOTS_PITCH, scale),
+                        modifier = Modifier.size(designDp(PACK_DOTS_BOX, scale)),
+                    )
+                }
             }
             }
         }

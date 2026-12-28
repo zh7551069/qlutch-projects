@@ -106,6 +106,7 @@ import cn.com.qlutch.app.ui.ActionButton
 import cn.com.qlutch.app.ui.SkeletonBlock
 import cn.com.qlutch.app.ui.ActionButtonType
 import cn.com.qlutch.app.ui.CircleIconButton
+import cn.com.qlutch.app.ui.HeaderBackChevron
 import cn.com.qlutch.app.ui.CircleIconKind
 import cn.com.qlutch.app.ui.CircleIconMark
 import cn.com.qlutch.app.ui.ClosedToast
@@ -713,6 +714,15 @@ private fun DetailNav(
 
 @Composable
 private fun NavCircle(scale: Float, glyph: Glyph, onClick: () -> Unit) {
+    if (glyph == Glyph.Back) {
+        CircleIconButton(
+            onClick = onClick,
+            scale = scale,
+            showEdge = false,
+            icon = { HeaderBackChevron(Modifier.fillMaxSize(), scale = scale) },
+        )
+        return
+    }
     val kind = when (glyph) {
         Glyph.Back -> CircleIconKind.Back
         Glyph.Share -> CircleIconKind.Share
@@ -1456,10 +1466,18 @@ private fun DetailImage(name: String, modifier: Modifier) {
 
 @Composable
 internal fun CircleButton(onClick: () -> Unit, close: Boolean = false) {
-    CircleIconButton(
-        onClick = onClick,
-        icon = { CircleIconMark(if (close) CircleIconKind.Close else CircleIconKind.Back, Modifier.fillMaxSize()) },
-    )
+    if (close) {
+        CircleIconButton(
+            onClick = onClick,
+            icon = { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize()) },
+        )
+    } else {
+        CircleIconButton(
+            onClick = onClick,
+            showEdge = false,
+            icon = { HeaderBackChevron(Modifier.fillMaxSize()) },
+        )
+    }
 }
 
 internal fun decodePackBitmap(stream: java.io.InputStream): androidx.compose.ui.graphics.ImageBitmap? {

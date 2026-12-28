@@ -178,7 +178,7 @@ struct MeGradientTopBar: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            CircleIconButton(style: .Default, scale: 1, action: onBack) { CircleIconMark(kind: .Back) }
+            CircleIconButton(style: .Default, scale: 1, showEdge: false, action: onBack) { HeaderBackChevron() }
             Text(title)
                 .font(qlutchFont("NotoSansSC-SemiBold", 17))
                 .foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))

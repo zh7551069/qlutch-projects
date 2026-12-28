@@ -174,7 +174,13 @@ struct MonsterDexPage: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button(action: onBack) { Text("←").font(.system(size: 18, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) }
+                Button(action: onBack) {
+                    HeaderBackChevron(box: 18)
+                        .frame(width: 36, height: 36)
+                        .background(QlutchDarkTheme.surface(Color.white))
+                        .clipShape(Circle())
+                }
+                .buttonStyle(.plain)
                 Spacer()
                 Text("怪物图鉴").font(.system(size: 17, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                 Spacer()

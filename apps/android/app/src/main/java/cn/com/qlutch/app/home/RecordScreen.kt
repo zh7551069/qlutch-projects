@@ -50,6 +50,12 @@ import cn.com.qlutch.app.splash.ReduceMotion
 import cn.com.qlutch.app.ui.ActionButton
 import cn.com.qlutch.app.ui.ActionButtonType
 import cn.com.qlutch.app.ui.CircleIconButton
+import cn.com.qlutch.app.ui.HeaderBackChevron
+import cn.com.qlutch.app.ui.PackMoreDots
+import cn.com.qlutch.app.ui.PACK_DOTS_DOT
+import cn.com.qlutch.app.ui.PACK_DOTS_PITCH
+import cn.com.qlutch.app.ui.PACK_DOTS_BOX
+import cn.com.qlutch.app.ui.designDp
 import cn.com.qlutch.app.ui.CircleIconKind
 import cn.com.qlutch.app.ui.CircleIconMark
 import cn.com.qlutch.app.ui.PublicSheet
@@ -352,10 +358,29 @@ private fun MenuRow(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun CircleButton(onClick: () -> Unit, kind: CircleIconKind) {
-    CircleIconButton(
-        onClick = onClick,
-        icon = { CircleIconMark(kind, Modifier.fillMaxSize()) },
-    )
+    when (kind) {
+        CircleIconKind.Back -> CircleIconButton(
+            onClick = onClick,
+            showEdge = false,
+            icon = { HeaderBackChevron(Modifier.fillMaxSize()) },
+        )
+        CircleIconKind.More -> CircleIconButton(
+            onClick = onClick,
+            showEdge = false,
+            icon = {
+                PackMoreDots(
+                    tint = cn.com.qlutch.app.ui.qlutchInk(ink),
+                    dot = designDp(PACK_DOTS_DOT, 1f),
+                    pitch = designDp(PACK_DOTS_PITCH, 1f),
+                    modifier = Modifier.size(designDp(PACK_DOTS_BOX, 1f)),
+                )
+            },
+        )
+        else -> CircleIconButton(
+            onClick = onClick,
+            icon = { CircleIconMark(kind, Modifier.fillMaxSize()) },
+        )
+    }
 }
 
 @Composable

@@ -242,7 +242,7 @@ internal fun MaterialsLibraryPane(
         } else when (pageScreen) {
             "cards" -> {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    BridgeCircleButton(scale, "back", 46f) { screen = "home" }
+                    BridgeCircleButton(scale, "back", 46f, elevated = false) { screen = "home" }
                     Spacer(Modifier.width(bridgeDp(8f, scale)))
                     Text("题卡", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF081024)), fontSize = bridgeSp(25f, scale), fontWeight = FontWeight.Bold)
                 }
@@ -273,10 +273,10 @@ internal fun MaterialsLibraryPane(
             }
             "note" -> {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    BridgeCircleButton(scale, "back", 42f) { screen = "home"; note = null }
+                    BridgeCircleButton(scale, "back", 42f, elevated = false) { screen = "home"; note = null }
                     Row(horizontalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale))) {
                         BridgeCircleButton(scale, "share-arrow", 42f) { ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId)) }
-                        BridgeCircleButton(scale, "more", 42f) { noteMenu = true }
+                        BridgeCircleButton(scale, "more", 42f, elevated = false) { noteMenu = true }
                     }
                 }
                 Text(note?.filename?.takeIf { it.isNotBlank() } ?: packTitle, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF040A1B)), fontSize = bridgeSp(25f, scale), fontWeight = FontWeight.Bold)
@@ -626,7 +626,7 @@ internal fun MaterialsLibraryPane(
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        BridgeCircleButton(scale, "back", 46f) {
+                        BridgeCircleButton(scale, "back", 46f, elevated = false) {
                             val changed = current != null && (editStem != current.stem || editOptions != current.options || editCorrect != current.correct)
                             if (changed) confirmExitEdit = true else screen = "home"
                         }

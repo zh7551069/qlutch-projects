@@ -532,7 +532,7 @@ private struct CircleBackButton: View {
     let action: () -> Void
 
     var body: some View {
-        CircleIconButton(action: action) { CircleIconMark(kind: .Back) }
+        CircleIconButton(showEdge: false, action: action) { HeaderBackChevron() }
     }
 }
 

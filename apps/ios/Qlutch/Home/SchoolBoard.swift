@@ -181,8 +181,8 @@ struct SchoolLockedPage: View {
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                 HStack {
-                    CircleIconButton(action: onBack) {
-                        CircleIconMark(kind: .Back)
+                    CircleIconButton(showEdge: false, action: onBack) {
+                        HeaderBackChevron()
                     }
                     .accessibilityLabel(SchoolBoard.back)
                     Spacer()

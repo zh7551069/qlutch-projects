@@ -35,6 +35,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.com.qlutch.app.ui.HeaderBackChevron
+import cn.com.qlutch.app.ui.PackMoreDots
+import cn.com.qlutch.app.ui.PACK_DOTS_DOT
+import cn.com.qlutch.app.ui.PACK_DOTS_PITCH
+import cn.com.qlutch.app.ui.PACK_DOTS_BOX
 
 internal fun bridgeDp(px: Float, scale: Float) = (px * scale).dp
 internal fun bridgeSp(px: Float, scale: Float) = (px * scale).sp
@@ -63,17 +68,34 @@ internal fun BridgeSectionTitle(text: String, scale: Float) {
 }
 
 @Composable
-internal fun BridgeCircleButton(scale: Float, icon: String, size: Float = 42f, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(bridgeDp(size, scale))
-            .shadow(bridgeDp(4f, scale), CircleShape)
-            .clip(CircleShape)
-            .background(cn.com.qlutch.app.ui.qlutchSurface())
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        BridgeImage(icon, Modifier.size(bridgeDp(size * 0.42f, scale)))
+internal fun BridgeCircleButton(
+    scale: Float,
+    icon: String,
+    size: Float = 42f,
+    elevated: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val base = Modifier
+        .size(bridgeDp(size, scale))
+        .then(if (elevated) Modifier.shadow(bridgeDp(4f, scale), CircleShape) else Modifier)
+        .clip(CircleShape)
+        .background(cn.com.qlutch.app.ui.qlutchSurface())
+        .clickable(onClick = onClick)
+    Box(base, contentAlignment = Alignment.Center) {
+        when {
+            !elevated && icon == "back" -> HeaderBackChevron(
+                Modifier.size(bridgeDp(20f, scale)),
+                scale = scale,
+                box = 20f,
+            )
+            !elevated && icon == "more" -> PackMoreDots(
+                tint = cn.com.qlutch.app.ui.qlutchInk(BridgeInk),
+                dot = bridgeDp(PACK_DOTS_DOT, scale),
+                pitch = bridgeDp(PACK_DOTS_PITCH, scale),
+                modifier = Modifier.size(bridgeDp(PACK_DOTS_BOX, scale)),
+            )
+            else -> BridgeImage(icon, Modifier.size(bridgeDp(size * 0.42f, scale)))
+        }
     }
 }
 
@@ -285,7 +307,7 @@ internal fun BridgeSheetHeader(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BridgeCircleButton(scale, leading, 42f, onClose)
+        BridgeCircleButton(scale, leading, 42f, onClick = onClose)
         Text(
             title,
             modifier = Modifier.weight(1f),

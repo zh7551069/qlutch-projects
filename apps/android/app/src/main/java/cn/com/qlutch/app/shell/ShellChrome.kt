@@ -65,6 +65,7 @@ import cn.com.qlutch.app.ui.PublicScrim
 import cn.com.qlutch.app.ui.PublicSheet
 import cn.com.qlutch.app.ui.publicContentScale
 import cn.com.qlutch.app.splash.ReduceMotion
+import cn.com.qlutch.app.ui.HeaderBackChevron
 
 internal object ShellTone {
     // Light literals kept; getters follow DarkModeCenter.active (purchased && enabled).
@@ -447,6 +448,12 @@ internal fun CooldownChip(streak: Int = 0) {
 
 @Composable
 internal fun IconButton(mark: String, onClick: () -> Unit) {
+    if (mark == "‹") {
+        CircleIconButton(onClick = onClick, showEdge = false) {
+            HeaderBackChevron(Modifier.fillMaxSize())
+        }
+        return
+    }
     val kind = circleIconKindForMark(mark)
     CircleIconButton(onClick = onClick) {
         if (kind == null) {

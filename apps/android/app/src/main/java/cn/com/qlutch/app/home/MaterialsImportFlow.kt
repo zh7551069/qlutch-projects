@@ -423,7 +423,7 @@ internal fun MaterialsImportFlow(
             }
             saveInto -> {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    BridgeCircleButton(scale, "close", 42f, onClose)
+                    BridgeCircleButton(scale, "close", 42f, onClick = onClose)
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         BridgeImage("pencil", Modifier.size(bridgeDp(20f, scale)))
                         Spacer(Modifier.width(bridgeDp(6f, scale)))
@@ -544,7 +544,7 @@ internal fun MaterialsImportFlow(
                         Spacer(Modifier.width(bridgeDp(6f, scale)))
                         Text("魔法导入", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF050D1F)), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
                     }
-                    BridgeCircleButton(scale, "close", 42f, onClose)
+                    BridgeCircleButton(scale, "close", 42f, onClick = onClose)
                 }
                 if (photoMenu) {
                     BridgeOptionList(scale, listOf("拍照", "相册", "从文件选择")) { index ->

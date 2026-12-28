@@ -406,7 +406,7 @@ struct RecordPage: View {
 
     private var nav: some View {
         HStack {
-            CircleIconButton(action: { apply(.back) }) { CircleIconMark(kind: .Back) }
+            CircleIconButton(showEdge: false, action: { apply(.back) }) { HeaderBackChevron() }
             Spacer()
             if RecordPageLogic.showsSegment(state) {
                 Text(RecordPageLogic.copySegment)
@@ -422,7 +422,10 @@ struct RecordPage: View {
             if state.frame == .permission {
                 Color.clear.frame(width: 40, height: 40)
             } else {
-                CircleIconButton(action: { apply(.openMenu) }) { CircleIconMark(kind: .More) }
+                CircleIconButton(showEdge: false, action: { apply(.openMenu) }) {
+                    PackMoreDots(tint: QlutchDarkTheme.ink(RecordTone.ink), dot: 3.8, pitch: 5.9)
+                        .frame(width: 28, height: 28)
+                }
             }
         }
         .padding(.horizontal, 16)

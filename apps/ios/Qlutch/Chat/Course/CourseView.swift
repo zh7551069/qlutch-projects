@@ -156,14 +156,21 @@ struct CourseFlowView: View {
             VStack(alignment: .leading, spacing: 12 * scale) {
                 HStack {
                     let generating = state.screen == .outlineGenerating
-                    CircleIconButton(action: onClose) { CircleIconMark(kind: generating ? .Back : .Close) }
+                    if generating {
+                        CircleIconButton(showEdge: false, action: onClose) { HeaderBackChevron(scale: scale) }
+                    } else {
+                        CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
+                    }
                     Text(generating ? "课程内容" : "课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink)).frame(maxWidth: .infinity)
-                    CircleIconButton(action: {
+                    CircleIconButton(showEdge: false, action: {
                         if !generating {
                             state.showMoreMenu.toggle()
                             state.showDeleteConfirm = false
                         }
-                    }) { CircleIconMark(kind: .More) }
+                    }) {
+                        PackMoreDots(tint: QlutchDarkTheme.ink(ink), dot: 3.8 * scale, pitch: 5.9 * scale)
+                            .frame(width: 28 * scale, height: 28 * scale)
+                    }
                 }
                 HStack(alignment: .center, spacing: 8 * scale) {
                     Text(state.courseTitle).font(.system(size: 26 * scale, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(ink))
@@ -279,12 +286,15 @@ struct CourseFlowView: View {
                         let generating = state.screen == .outlineGenerating
                         CircleIconButton(action: onClose) { CircleIconMark(kind: .Close) }
                         Text("课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink)).frame(maxWidth: .infinity)
-                        CircleIconButton(action: {
+                        CircleIconButton(showEdge: false, action: {
                             if true {
                                 state.showMoreMenu.toggle()
                                 state.showDeleteConfirm = false
                             }
-                        }) { CircleIconMark(kind: .More) }
+                        }) {
+                            PackMoreDots(tint: QlutchDarkTheme.ink(ink), dot: 3.8 * scale, pitch: 5.9 * scale)
+                                .frame(width: 28 * scale, height: 28 * scale)
+                        }
                     }
             }
             .padding(.horizontal, 16 * scale)

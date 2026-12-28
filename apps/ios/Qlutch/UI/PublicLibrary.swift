@@ -184,6 +184,33 @@ func phosphorFill(_ context: GraphicsContext, _ icon: PhosphorIcon, _ tint: Colo
 
 enum CircleIconStyle { case Default, Ghost }
 
+/// Header back chevron stroke in design points; absolute, not icon-box/24.
+let HEADER_BACK_STROKE: CGFloat = 2.5
+
+/// Left chevron for unified page-header back buttons. Stroke is HEADER_BACK_STROKE * scale.
+struct HeaderBackChevron: View {
+    var tint: Color = QlutchDarkTheme.ink(PublicTone.ink)
+    var scale: CGFloat = 1
+    var box: CGFloat = 20
+
+    var body: some View {
+        Canvas { context, size in
+            let s = min(size.width, size.height)
+            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x / 24 * s, y: y / 24 * s) }
+            var path = Path()
+            path.move(to: p(14.5, 5))
+            path.addLine(to: p(8, 12))
+            path.addLine(to: p(14.5, 19))
+            context.stroke(
+                path,
+                with: .color(tint),
+                style: StrokeStyle(lineWidth: HEADER_BACK_STROKE * scale, lineCap: .round, lineJoin: .round)
+            )
+        }
+        .frame(width: box * scale, height: box * scale)
+    }
+}
+
 struct CircleIconButton<Icon: View>: View {
     var style: CircleIconStyle = .Default
     var badge = false

@@ -67,6 +67,7 @@ import cn.com.qlutch.app.ui.PublicCapsuleTabs
 import kotlin.math.min
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import cn.com.qlutch.app.ui.HeaderBackChevron
 
 private val paperLight = Color(0xFFF7F7F8)
 private val Paper: Color
@@ -374,6 +375,16 @@ private fun rememberAssetBitmap(path: String): androidx.compose.ui.graphics.Imag
 private fun CircleIconButton(label: String, onClick: () -> Unit, scale: Float) {
     fun d(v: Float) = (v * scale).dp
     fun spx(v: Float) = (v * scale).sp
+    if (label == "←") {
+        Box(
+            Modifier.size(d(36f)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface())
+                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            HeaderBackChevron(Modifier.size(d(18f)), scale = scale, box = 18f)
+        }
+        return
+    }
     Box(
         Modifier.size(d(36f)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFE8E8EE))).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE8E8EE)), CircleShape) else Modifier)
             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onClick),
