@@ -451,7 +451,7 @@ struct AiChatView: View {
                                     .frame(width: 64, height: 64)
                                     .clipShape(RoundedRectangle(cornerRadius: 12))
                                 Circle().fill(Color.white.opacity(0.92)).frame(width: 18, height: 18)
-                                    .overlay(PublicIconMark(icon: .Search, tint: QlutchDarkTheme.ink(PublicTone.ink)).frame(width: 12, height: 12))
+                                    .overlay(PublicIconMark(icon: .Search, tint: PublicTone.ink).frame(width: 12, height: 12))
                                     .padding(4)
                             }
                             .onTapGesture { previewURL = url }

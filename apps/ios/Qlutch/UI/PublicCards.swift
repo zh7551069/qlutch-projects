@@ -730,12 +730,12 @@ struct RankRow<Face: View>: View {
             avatar().frame(width: 36 * scale, height: 36 * scale).clipShape(Circle())
             Text(name)
                 .font(qlutchFont("NotoSansSC-SemiBold", (selfRow ? 16 : 15) * scale))
-                .foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
+                .foregroundStyle(selfRow ? PublicTone.ink : QlutchDarkTheme.ink(PublicTone.ink))
                 .lineLimit(1)
             Spacer(minLength: 0)
             Text(experience)
                 .font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
-                .foregroundStyle(selfRow ? PublicTone.white : QlutchDarkTheme.ink(PublicTone.xpInk))
+                .foregroundStyle(selfRow ? PublicTone.white : PublicTone.xpInk)
                 .padding(.horizontal, (selfRow ? 12 : 10) * scale)
                 .frame(height: (selfRow ? 28 : 26) * scale)
                 .background(selfRow ? PublicTone.brand : PublicTone.xpWash, in: Capsule())
@@ -753,7 +753,7 @@ struct RankRow<Face: View>: View {
         case .Medal2: MedalMark(outer: Color(red: 197 / 255, green: 204 / 255, blue: 214 / 255), inner: Color(red: 232 / 255, green: 237 / 255, blue: 243 / 255))
         case .Medal3: MedalMark(outer: Color(red: 212 / 255, green: 146 / 255, blue: 74 / 255), inner: Color(red: 240 / 255, green: 192 / 255, blue: 138 / 255))
         case .Rank, .Me:
-            Text(rankLabel).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted))
+            Text(rankLabel).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(kind == .Me ? PublicTone.muted : QlutchDarkTheme.muted(PublicTone.muted))
         }
     }
 }

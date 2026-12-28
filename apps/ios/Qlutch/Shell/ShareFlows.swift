@@ -251,7 +251,7 @@ struct QrCard: View {
                     .scaledToFit()
                     .frame(width: 200 * scale, height: 200 * scale)
             } else {
-                Text("空").font(qlutchFont("NotoSansSC-Regular", 14 * scale)).foregroundStyle(ShellTone.muted)
+                Text("空").font(qlutchFont("NotoSansSC-Regular", 14 * scale)).foregroundStyle(Color(red: 91 / 255, green: 97 / 255, blue: 133 / 255))
             }
         }
         .frame(maxWidth: .infinity)

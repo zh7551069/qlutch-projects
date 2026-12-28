@@ -1022,14 +1022,14 @@ internal fun RankRow(
                 RankKind.Medal3 -> MedalMark(Color(0xFFD4924A), Color(0xFFF0C08A), Modifier.size(d(28f)))
                 RankKind.Rank, RankKind.Self -> Text(
                     rankLabel,
-                    style = publicText(16f * scale, if (self) qlutchMuted(PublicTone.muted) else qlutchMuted(PublicTone.muted), PublicBold),
+                    style = publicText(16f * scale, if (self) PublicTone.muted else qlutchMuted(PublicTone.muted), PublicBold),
                 )
             }
         }
         Box(Modifier.size(d(36f)).clip(CircleShape)) { avatar() }
         Text(
             name,
-            style = publicText((if (self) 16f else 15f) * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start),
+            style = publicText((if (self) 16f else 15f) * scale, if (self) PublicTone.ink else qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
