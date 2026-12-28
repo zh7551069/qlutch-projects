@@ -34,6 +34,8 @@ enum CourseRemote {
         var combo: Int = 0
         var maxCombo: Int = 0
         var yellowHearts: Int = 0
+        var hintRemaining: Int = 5
+        var hintInventory: Int = 0
         var blocksByStep: [Int: [ExplainBlockPayload]] = [:]
         var s03PromptMismatch: String = ""
         var message: String = ""
@@ -137,6 +139,8 @@ enum CourseRemote {
                 combo: progress["combo"] as? Int ?? 0,
                 maxCombo: progress["max_combo"] as? Int ?? 0,
                 yellowHearts: progress["yellow_hearts"] as? Int ?? 0,
+                hintRemaining: Self.jsonInt(root["hint_remaining_today"], fallback: 5),
+                hintInventory: Self.jsonInt(root["hint_inventory"], fallback: 0),
                 blocksByStep: parseBlocksByStep(payload: payload, root: root),
                 s03PromptMismatch: root["s03_prompt_mismatch"] as? String ?? ""
             )
@@ -196,6 +200,8 @@ enum CourseRemote {
                 combo: progress["combo"] as? Int ?? 0,
                 maxCombo: progress["max_combo"] as? Int ?? 0,
                 yellowHearts: progress["yellow_hearts"] as? Int ?? 0,
+                hintRemaining: Self.jsonInt(root["hint_remaining_today"], fallback: 5),
+                hintInventory: Self.jsonInt(root["hint_inventory"], fallback: 0),
                 blocksByStep: parseBlocksByStep(payload: payload, root: root),
                 s03PromptMismatch: root["s03_prompt_mismatch"] as? String ?? ""
             )
@@ -324,6 +330,7 @@ enum CourseRemote {
         var focusRemaining: Int = 0
         var yellowHeartCount: Int = 0
         var hintRemaining: Int = 0
+        var hintInventory: Int = 0
         var checkIn: Bool = false
         var eggDropped: Bool = false
         var yellowDropped: Bool = false
@@ -341,6 +348,7 @@ enum CourseRemote {
         var answerFirstLetter: String = ""
         var text: String = ""
         var hintRemaining: Int = 0
+        var hintInventory: Int = 0
         var message: String = ""
     }
 
@@ -469,6 +477,7 @@ enum CourseRemote {
                 focusRemaining: root["focus_remaining"] as? Int ?? 0,
                 yellowHeartCount: root["yellow_heart_count"] as? Int ?? 0,
                 hintRemaining: root["hint_remaining_today"] as? Int ?? 0,
+                hintInventory: root["hint_inventory"] as? Int ?? 0,
                 checkIn: root["check_in"] as? Bool ?? false,
                 eggDropped: root["egg_dropped"] as? Bool ?? false,
                 yellowDropped: root["yellow_dropped"] as? Bool ?? false,
@@ -529,7 +538,8 @@ enum CourseRemote {
                 removeOptionId: hint["remove_option_id"] as? String ?? "",
                 answerFirstLetter: hint["answer_first_letter"] as? String ?? "",
                 text: hint["text"] as? String ?? "",
-                hintRemaining: root["hint_remaining_today"] as? Int ?? 0
+                hintRemaining: root["hint_remaining_today"] as? Int ?? 0,
+                hintInventory: root["hint_inventory"] as? Int ?? 0
             )
         } catch {
             return HintRemoteResult(ok: false, message: "提示失败")
@@ -564,12 +574,21 @@ enum CourseRemote {
                 combo: progress["combo"] as? Int ?? 0,
                 maxCombo: progress["max_combo"] as? Int ?? 0,
                 yellowHearts: progress["yellow_hearts"] as? Int ?? 0,
+                hintRemaining: Self.jsonInt(root["hint_remaining_today"], fallback: 5),
+                hintInventory: Self.jsonInt(root["hint_inventory"], fallback: 0),
                 blocksByStep: parseBlocksByStep(payload: payload, root: root),
                 s03PromptMismatch: root["s03_prompt_mismatch"] as? String ?? ""
             )
         } catch {
             return EnsureResult(ok: false, message: "课程生成失败")
         }
+    }
+
+
+    private static func jsonInt(_ value: Any?, fallback: Int) -> Int {
+        if let n = value as? Int { return n }
+        if let n = value as? NSNumber { return n.intValue }
+        return fallback
     }
 
     private static func parseBlocksByStep(payload: CourseContentPayload, root: [String: Any]) -> [Int: [ExplainBlockPayload]] {

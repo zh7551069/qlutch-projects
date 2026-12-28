@@ -563,6 +563,7 @@ struct PracticeFlow: View {
         _answeredRows = State(initialValue: rows)
         _showOptions = State(initialValue: options)
         _hintLeft = State(initialValue: opened.hint_remaining_today)
+        _hintInventory = State(initialValue: opened.hint_inventory ?? 0)
         _focusLeft = State(initialValue: opened.focus_remaining)
         _yellowHearts = State(initialValue: opened.yellow_heart_count ?? 0)
         _blueHearts = State(initialValue: opened.blue_heart_inventory ?? 0)
@@ -581,6 +582,7 @@ struct PracticeFlow: View {
     @State private var hints: [String: String] = [:]
     @State private var eliminated: [String: Set<String>] = [:]
     @State private var hintLeft = 0
+    @State private var hintInventory = 0
     @State private var solutionLeft = 0
     @State private var yellowHearts = 0
     @State private var blueHearts = 0
@@ -799,6 +801,7 @@ struct PracticeFlow: View {
 
     private func syncTop(_ live: PracticeSession, answer: PracticeAnswerResponse? = nil) {
         hintLeft = answer?.hint_remaining_today ?? live.hint_remaining_today
+        hintInventory = answer?.hint_inventory ?? live.hint_inventory ?? 0
         focusLeft = answer?.focus_remaining ?? live.focus_remaining
         yellowHearts = answer?.yellow_heart_count ?? live.yellow_heart_count ?? 0
         blueHearts = answer?.blue_heart_inventory ?? live.blue_heart_inventory ?? 0
@@ -1040,7 +1043,7 @@ struct PracticeFlow: View {
                 }
                 .padding(.horizontal, 24 * scale)
                 HStack(spacing: 12 * scale) {
-                    topStat(icons.key, "\(hintLeft)", scale)
+                    topStat(icons.key, "\(hintLeft + hintInventory)", scale)
                     topStat(icons.redHeart, "\(focusLeft)", scale)
                     if blueHearts > 0 { topStat(icons.blueHeart, "\(blueHearts)", scale) }
                     if yellowHearts > 0 { topStat(icons.yellowHeart, "\(yellowHearts)", scale) }
@@ -1448,7 +1451,7 @@ struct PracticeFlow: View {
             }
             .frame(height: 20 * scale)
             HStack(spacing: 12 * scale) {
-                topStat(icons.key, "\(hintLeft)", scale)
+                topStat(icons.key, "\(hintLeft + hintInventory)", scale)
                 topStat(icons.redHeart, "\(focusLeft)", scale)
                 topStat(icons.blueHeart, "\(blueHearts)", scale)
                 Spacer()
@@ -2127,6 +2130,7 @@ struct PracticeFlow: View {
             PracticeSound.play("hint_reveal")
             hints[card.card_id] = value.hint_text
             hintLeft = value.hint_remaining_today
+            hintInventory = value.hint_inventory ?? 0
             // 服务端有排除结果就用服务端；旧后端（未部署）不返回时，客户端用题卡正确答案自行置灰一个错误选项。
             let serverElim = value.eliminated_option_ids ?? []
             if !serverElim.isEmpty {

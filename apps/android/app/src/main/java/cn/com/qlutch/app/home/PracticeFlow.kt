@@ -437,6 +437,7 @@ internal fun PracticeFlow(
                         hint = hints[card.card_id],
                         eliminatedIds = eliminated[card.card_id].orEmpty(),
                         hintLeft = hintLeft,
+                        hintInventory = hintInventory,
                         focusLeft = focusLeft,
                         yellowHearts = yellowHearts,
                         blueHearts = blueHearts,
@@ -857,7 +858,7 @@ internal fun PracticeFlow(
                                         PracticeSound.play(context, "hint_reveal")
                                         hints = hints + (card.card_id to response.value.hint_text)
                                         hintLeft = response.value.hint_remaining_today.toInt()
-                                        response.value.hint_inventory?.let { hintInventory = it.toInt() }
+                                        hintInventory = (response.value.hint_inventory ?: 0L).toInt()
                                         // 服务端有排除结果就用服务端；旧后端（未部署）不返回时，客户端用题卡正确答案自行置灰一个错误选项。
                                         val serverElim = response.value.eliminated_option_ids.orEmpty()
                                         val elimIds = if (serverElim.isNotEmpty()) {
@@ -1061,6 +1062,7 @@ internal fun PracticeFlow(
                 answered = session?.answered_count?.toInt() ?: 0,
                 total = session?.total_count?.toInt() ?: 0,
                 hintLeft = hintLeft,
+                hintInventory = hintInventory,
                 focusLeft = focusLeft,
                 blueHearts = blueHearts,
                 coins = coinsChip, xpTotal = xpTotalChip,
@@ -1436,6 +1438,7 @@ private fun QuestionPage(
     hint: String?,
     eliminatedIds: Set<String>,
     hintLeft: Int,
+    hintInventory: Int,
     focusLeft: Int,
     yellowHearts: Int,
     blueHearts: Int,
@@ -1554,7 +1557,7 @@ val typeLabel = when {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(d(12f)),
             ) {
-                TopStat(icons.key, hintLeft.toString(), d(22f), spx(16f))
+                TopStat(icons.key, (hintLeft + hintInventory).toString(), d(22f), spx(16f))
                 TopStat(icons.redHeart, focusLeft.toString(), d(22f), spx(16f))
                 if (blueHearts > 0) TopStat(icons.blueHeart, blueHearts.toString(), d(22f), spx(16f))
                 if (yellowHearts > 0) TopStat(icons.yellowHeart, yellowHearts.toString(), d(22f), spx(16f))
@@ -1931,6 +1934,7 @@ private fun SolutionPage(
     answered: Int,
     total: Int,
     hintLeft: Int,
+    hintInventory: Int,
     focusLeft: Int,
     blueHearts: Int,
     coins: Int,
@@ -1990,7 +1994,7 @@ private fun SolutionPage(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(d(12f)), verticalAlignment = Alignment.CenterVertically) {
-                    TopStat(icons.key, hintLeft.toString(), d(22f), spx(13f))
+                    TopStat(icons.key, (hintLeft + hintInventory).toString(), d(22f), spx(13f))
                     TopStat(icons.redHeart, focusLeft.toString(), d(22f), spx(13f))
                     TopStat(icons.blueHeart, blueHearts.toString(), d(22f), spx(13f))
                 }

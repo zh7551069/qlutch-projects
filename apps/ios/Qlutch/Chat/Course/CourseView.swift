@@ -402,7 +402,8 @@ struct CourseFlowView: View {
         PracticeSound.play("hint_reveal")
         var next = state
         next.hintRemaining = result.hintRemaining
-        next.keys = result.hintRemaining
+        next.hintInventory = result.hintInventory
+        next.keys = result.hintRemaining + result.hintInventory
         next.screen = .hint
         if !result.removeOptionId.isEmpty {
             next.eliminatedOptionIds.insert(result.removeOptionId)
@@ -443,7 +444,7 @@ struct CourseFlowView: View {
             courseXp: result.courseXp,
             focusRemaining: result.focusRemaining,
             yellowHearts: result.yellowHeartCount,
-            hintRemaining: result.hintRemaining,
+            hintRemaining: result.hintRemaining, hintInventory: result.hintInventory,
             checkIn: result.checkIn,
             eggDropped: result.eggDropped,
             focusExhausted: result.focusExhausted,
@@ -531,7 +532,7 @@ struct CourseFlowView: View {
             courseXp: result.courseXp,
             focusRemaining: result.focusRemaining,
             yellowHearts: result.yellowHeartCount,
-            hintRemaining: result.hintRemaining,
+            hintRemaining: result.hintRemaining, hintInventory: result.hintInventory,
             checkIn: result.checkIn,
             eggDropped: result.eggDropped,
             focusExhausted: result.focusExhausted,

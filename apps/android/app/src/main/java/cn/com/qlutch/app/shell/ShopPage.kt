@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -527,7 +528,7 @@ private fun ShopHome(
             }
 
             SectionTitle("功能", scale)
-            DarkModeCard(snapshot, scale, buyDark)
+            if (!snapshot.darkModePurchased) DarkModeCard(snapshot, scale, buyDark)
 
             Spacer(Modifier.height(d(12f)))
             Box(Modifier.padding(horizontal = d(16f)).fillMaxWidth().height(d(193f)).clip(RoundedCornerShape(d(24f))).background(Brush.linearGradient(listOf(Color(0xFF2C1768), Color(0xFF5B21B6), Color(0xFF7C3AED))))) {
@@ -597,7 +598,16 @@ private fun ClaimFly(coins: Int, scale: Float) {
 private fun Badge(count: Int, scale: Float) {
     val d = { px: Float -> designDp(px, scale) }
     Box(Modifier.size(d(20f)).clip(CircleShape).background(ShopRed), contentAlignment = Alignment.Center) {
-        Text(count.toString(), color = Color.White, fontSize = (12f * scale).sp, fontWeight = FontWeight.Bold)
+        Text(
+            count.toString(),
+            color = Color.White,
+            fontSize = (11f * scale).sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            lineHeight = (11f * scale).sp,
+            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -640,8 +650,12 @@ private fun QuestCard(quest: ShopQuest, scale: Float, onQuest: (ShopQuest) -> Un
                 .then(rememberQuietClick { onQuest(quest) }),
             contentAlignment = Alignment.Center,
         ) {
-            Text(label, color = if (claimable || justClaimed) Color.White else ShopInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
-            if (claimable) Box(Modifier.align(Alignment.CenterEnd).padding(end = d(16f))) { Badge(1, scale) }
+            Box {
+                Text(label, color = if (claimable || justClaimed) Color.White else ShopInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
+                if (claimable) {
+                    Box(Modifier.align(Alignment.TopEnd).offset(x = d(10f), y = -d(10f))) { Badge(1, scale) }
+                }
+            }
         }
     }
 }
@@ -725,7 +739,14 @@ private fun HoldButton(
         contentAlignment = Alignment.Center,
     ) {
         if ((holding || busy) && progress > 0f) {
-            Box(Modifier.align(Alignment.CenterStart).fillMaxWidth(if (busy) 1f else progress).height(d(52f)).background(ShopNavy))
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .fillMaxWidth(if (busy) 1f else progress)
+                    .height(d(52f))
+                    .clip(RoundedCornerShape(d(26f)))
+                    .background(ShopNavy),
+            )
         }
         when {
             purchased -> Text("已购买", color = ShopInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)

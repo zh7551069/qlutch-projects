@@ -192,7 +192,9 @@ struct ShopFlow: View {
                         productSections(snapshot, scale: scale)
 
                         sectionTitle("功能", scale: scale)
-                        darkCard(snapshot, scale: scale)
+                        if !snapshot.darkModePurchased {
+                            darkCard(snapshot, scale: scale)
+                        }
                         inviteBanner(scale: scale)
                     }
                     .padding(.bottom, 28 * scale)
@@ -270,9 +272,12 @@ struct ShopFlow: View {
                         Text(label)
                             .font(qlutchFont("NotoSansSC-Bold", 17 * scale))
                             .foregroundStyle(claimable || justClaimed ? Color.white : shopInk)
-                        if claimable {
-                            HStack { Spacer(); badge(1, scale: scale).padding(.trailing, 16 * scale) }
-                        }
+                            .overlay(alignment: .topTrailing) {
+                                if claimable {
+                                    badge(1, scale: scale)
+                                        .offset(x: 10 * scale, y: -10 * scale)
+                                }
+                            }
                     }
                         .frame(maxWidth: .infinity)
                         .frame(height: 52 * scale)
@@ -527,10 +532,14 @@ struct ShopFlow: View {
     }
 
     private func badge(_ count: Int, scale: CGFloat) -> some View {
-        Text(String(count)).font(qlutchFont("NotoSansSC-Bold", 12 * scale)).foregroundStyle(Color.white)
-            .frame(width: 20 * scale, height: 20 * scale)
-            .background(Color(red: 240/255, green: 68/255, blue: 56/255))
-            .clipShape(Circle())
+        ZStack {
+            Circle().fill(Color(red: 240/255, green: 68/255, blue: 56/255))
+            Text(String(count))
+                .font(qlutchFont("NotoSansSC-Bold", 11 * scale))
+                .foregroundStyle(Color.white)
+                .multilineTextAlignment(.center)
+        }
+        .frame(width: 20 * scale, height: 20 * scale)
     }
 }
 
@@ -589,7 +598,11 @@ private struct HoldBuyButton: View {
         ZStack(alignment: .leading) {
             (darkStyle ? Color.white : Color(red: 241/255, green: 243/255, blue: 248/255))
             if holding || busy {
-                shopNavy.frame(maxWidth: .infinity).scaleEffect(x: busy ? 1 : progress, y: 1, anchor: .leading)
+                GeometryReader { geo in
+                    Capsule()
+                        .fill(shopNavy)
+                        .frame(width: max(0, geo.size.width * (busy ? 1 : progress)), height: geo.size.height)
+                }
             }
             HStack(spacing: 6 * scale) {
                 if purchased {
