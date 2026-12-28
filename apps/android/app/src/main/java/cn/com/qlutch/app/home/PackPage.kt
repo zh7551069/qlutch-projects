@@ -1325,7 +1325,7 @@ private fun SharePackButton(scale: Float, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.padding(vertical = d(8f, scale)),
         scale = scale,
-        icon = { GlyphMark(Glyph.Share, PublicTone.ink, Modifier.fillMaxSize()) },
+        icon = { GlyphMark(Glyph.Share, cn.com.qlutch.app.ui.qlutchInk(PublicTone.ink), Modifier.fillMaxSize()) },
     )
 }
 
@@ -1370,7 +1370,7 @@ private fun SheetRow(scale: Float, art: String, title: String, subtitle: String,
             Text(title, color = sheetInk, fontFamily = semi, fontSize = (18f * scale).sp)
             Text(subtitle, color = sheetSub, fontFamily = regular, fontSize = (14f * scale).sp, maxLines = 2, modifier = Modifier.padding(top = d(2f, scale)))
         }
-        GlyphMark(Glyph.Chevron, Color(0xFF64748B), Modifier.size(d(8.36f, scale), d(15.17f, scale)))
+        GlyphMark(Glyph.Chevron, cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF64748B)), Modifier.size(d(8.36f, scale), d(15.17f, scale)))
     }
 }
 

@@ -417,7 +417,7 @@ private fun NoteSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
             decorationBox = { inner ->
                 Box {
                     if (state.note.isEmpty()) {
-                        Text("在这里粘贴笔记…", color = slate, fontSize = 15.sp, lineHeight = 22.sp, fontFamily = regular)
+                        Text("在这里粘贴笔记…", color = cn.com.qlutch.app.ui.qlutchMuted(slate), fontSize = 15.sp, lineHeight = 22.sp, fontFamily = regular)
                     }
                     inner()
                 }
@@ -441,7 +441,7 @@ private fun VideoSheet(state: ImportState, onEvent: (ImportEvent) -> Unit) {
             decorationBox = { inner ->
                 Box {
                     if (state.videoLink.isEmpty()) {
-                        Text("粘贴抖音、B 站等视频链接", color = slate, fontSize = 15.sp, fontFamily = regular)
+                        Text("粘贴抖音、B 站等视频链接", color = cn.com.qlutch.app.ui.qlutchMuted(slate), fontSize = 15.sp, fontFamily = regular)
                     }
                     inner()
                 }
@@ -706,7 +706,7 @@ private fun PlayButton(label: String, enabled: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun Privacy(size: Int) {
-    Text(ImportSheetLogic.PRIVACY, color = muted, fontSize = size.sp, fontFamily = regular, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    Text(ImportSheetLogic.PRIVACY, color = cn.com.qlutch.app.ui.qlutchMuted(muted), fontSize = size.sp, fontFamily = regular, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
 }
 
 @Composable

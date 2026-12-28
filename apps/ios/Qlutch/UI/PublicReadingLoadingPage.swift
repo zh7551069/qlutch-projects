@@ -19,7 +19,7 @@ struct PublicReadingLoadingPage: View {
                 ReadingStage()
                 Text(FlowLogic.waitFootnote)
                     .font(qlutchFont("NotoSansSC-Medium", 16))
-                    .foregroundStyle(QlutchTone.slate)
+                    .foregroundStyle(QlutchDarkTheme.muted(QlutchTone.slate))
                     .multilineTextAlignment(.center)
                     .frame(width: 358)
                     .padding(.top, 20)
@@ -35,7 +35,7 @@ struct PublicReadingLoadingPage: View {
                 if !statusText.isEmpty {
                     Text(statusText)
                         .font(qlutchFont("NotoSansSC-Regular", 13))
-                        .foregroundStyle(QlutchTone.footer)
+                        .foregroundStyle(QlutchDarkTheme.muted(QlutchTone.footer))
                         .padding(.top, 12)
                 }
                 Spacer()

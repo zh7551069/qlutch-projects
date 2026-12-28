@@ -142,7 +142,7 @@ struct PopularPackSection: View {
                                 VStack(alignment: .leading, spacing: 0) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(pack.title).font(.system(size: 16, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
-                                        Text(pack.cards).font(.system(size: 13)).foregroundStyle(HomeTone.muted)
+                                        Text(pack.cards).font(.system(size: 13)).foregroundStyle(QlutchDarkTheme.muted(HomeTone.muted))
                                     }
                                     Spacer(minLength: 0)
                                     HStack(spacing: 8) {
@@ -208,7 +208,7 @@ struct SchoolLockedPage: View {
                         .lineSpacing(4)
                     VStack(spacing: 6) {
                         GhostMark()
-                        Text(SchoolBoard.ghost).font(.system(size: 13)).foregroundStyle(HomeTone.muted)
+                        Text(SchoolBoard.ghost).font(.system(size: 13)).foregroundStyle(QlutchDarkTheme.muted(HomeTone.muted))
                     }
                     .padding(.top, 20)
                 }

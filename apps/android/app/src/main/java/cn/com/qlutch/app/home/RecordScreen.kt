@@ -179,9 +179,9 @@ internal fun RecordPage(
             NavBar(state, { apply(RecordEvent.Back) }, { apply(RecordEvent.OpenMenu) })
             Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(RecordPageLogic.COPY_TITLE, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 20.sp, fontFamily = WelcomeType.notoExtraBold, fontWeight = FontWeight.Bold)
-                Text(RecordPageLogic.packLine(state.packTitle), color = slate, fontSize = 14.sp, fontFamily = WelcomeType.notoRegular)
+                Text(RecordPageLogic.packLine(state.packTitle), color = cn.com.qlutch.app.ui.qlutchMuted(slate), fontSize = 14.sp, fontFamily = WelcomeType.notoRegular)
                 if (state.frame == RecordFrame.Permission) {
-                    Text(RecordPageLogic.COPY_HINT, color = muted, fontSize = 16.sp, fontFamily = WelcomeType.notoRegular)
+                    Text(RecordPageLogic.COPY_HINT, color = cn.com.qlutch.app.ui.qlutchMuted(muted), fontSize = 16.sp, fontFamily = WelcomeType.notoRegular)
                 }
                 if (RecordPageLogic.showsInsufficient(state)) {
                     Text(
@@ -196,7 +196,7 @@ internal fun RecordPage(
                 if (state.frame == RecordFrame.Failed) {
                     Text(state.notice, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 16.sp, lineHeight = 24.sp, fontFamily = WelcomeType.notoRegular)
                     if (state.denied) {
-                        Text(RecordPageLogic.COPY_SETTINGS, color = slate, fontSize = 14.sp, fontFamily = WelcomeType.notoRegular)
+                        Text(RecordPageLogic.COPY_SETTINGS, color = cn.com.qlutch.app.ui.qlutchMuted(slate), fontSize = 14.sp, fontFamily = WelcomeType.notoRegular)
                     }
                 }
             }
@@ -223,10 +223,10 @@ internal fun RecordPage(
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(RecordPageLogic.permissionCopy(state.packTitle), color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 16.sp, lineHeight = 24.sp, fontFamily = WelcomeType.notoRegular)
                 if (state.denied) {
-                    Text(RecordPageLogic.COPY_SETTINGS, color = slate, fontSize = 14.sp, lineHeight = 20.sp, fontFamily = WelcomeType.notoRegular)
+                    Text(RecordPageLogic.COPY_SETTINGS, color = cn.com.qlutch.app.ui.qlutchMuted(slate), fontSize = 14.sp, lineHeight = 20.sp, fontFamily = WelcomeType.notoRegular)
                     Text("去设置打开", color = brand, fontSize = 16.sp, fontFamily = WelcomeType.notoSemiBold, fontWeight = FontWeight.SemiBold, modifier = Modifier.noRipple { apply(RecordEvent.Settings) })
                 }
-                Text(RecordPageLogic.COPY_PRIVACY, color = muted, fontSize = 12.sp, fontFamily = WelcomeType.notoRegular, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text(RecordPageLogic.COPY_PRIVACY, color = cn.com.qlutch.app.ui.qlutchMuted(muted), fontSize = 12.sp, fontFamily = WelcomeType.notoRegular, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 Box(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(brand).noRipple { apply(RecordEvent.Continue) }, contentAlignment = Alignment.Center) {
                     Text(RecordPageLogic.COPY_CONTINUE, color = Color.White, fontSize = 16.sp, fontFamily = WelcomeType.notoSemiBold, fontWeight = FontWeight.SemiBold)
                 }

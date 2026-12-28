@@ -131,7 +131,7 @@ struct PromptRow: View {
                 if let subtitle {
                     Text(subtitle)
                         .font(qlutchFont("NotoSansSC-Medium", 16))
-                        .foregroundStyle(QlutchTone.slate)
+                        .foregroundStyle(QlutchDarkTheme.muted(QlutchTone.slate))
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }

@@ -1057,7 +1057,7 @@ struct PackPage: View {
                 )
             )
         }) {
-            glyph(.share, PublicTone.ink)
+            glyph(.share, QlutchDarkTheme.ink(PublicTone.ink))
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, px(8, scale))

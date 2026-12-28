@@ -13,7 +13,7 @@ enum HomeImportGlyph {
 }
 
 struct HomeImportPlusMark: View {
-    var tint: Color = PublicTone.navy
+    var tint: Color = QlutchDarkTheme.ink(PublicTone.navy)
     var body: some View {
         PhosphorMark(icon: .plus, tint: tint)
     }
@@ -21,7 +21,7 @@ struct HomeImportPlusMark: View {
 
 struct HomeQuickIconMark: View {
     let kind: HomeQuickIcon
-    var tint: Color = PublicTone.navy
+    var tint: Color = QlutchDarkTheme.ink(PublicTone.navy)
     var body: some View {
         PhosphorMark(icon: phosphor, tint: tint)
     }

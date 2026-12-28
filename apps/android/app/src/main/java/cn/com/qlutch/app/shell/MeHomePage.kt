@@ -2067,7 +2067,7 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
             ) {
                 Text(
                     if (isCustom) "自定义" else "头像",
-                    style = meStyle(meSc, if (selected) FontWeight.Bold else FontWeight.Normal, 16, 22, if (selected) ShellTone.ink else Color(0xFF9298BC), contentWidthDp),
+                    style = meStyle(meSc, if (selected) FontWeight.Bold else FontWeight.Normal, 16, 22, if (selected) ShellTone.ink else if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else Color(0xFF9298BC), contentWidthDp),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.Center),
                 )

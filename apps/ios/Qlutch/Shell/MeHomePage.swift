@@ -1138,7 +1138,7 @@ struct MeHomePage: View {
         Button(action: action) {
             Text(label)
                 .font(meFont(selected ? "NotoSansSC-SemiBold" : "NotoSansSC-Regular", 16))
-                .foregroundStyle(selected ? ShellTone.ink : MeV2Tone.tabIdle)
+                .foregroundStyle(selected ? ShellTone.ink : QlutchDarkTheme.muted(MeV2Tone.tabIdle))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
         }
@@ -1611,7 +1611,7 @@ private struct MeTabs: View {
                 } label: {
                     Text(MeHomeRules.tabs[index])
                         .font(meFont(tab == item ? "NotoSansSC-SemiBold" : "NotoSansSC-Regular", 16))
-                        .foregroundStyle(tab == item ? ShellTone.ink : MeV2Tone.tabIdle)
+                        .foregroundStyle(tab == item ? ShellTone.ink : QlutchDarkTheme.muted(MeV2Tone.tabIdle))
                         .frame(maxHeight: .infinity)
                         .contentShape(Rectangle())
                 }

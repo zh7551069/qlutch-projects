@@ -1352,14 +1352,14 @@ private fun PracticeQuestionCoverFace(
             if (badgeStatus != null) CardStatusLabel(badgeStatus, scale) else Text(badge, color = greenNew, fontFamily = semi, fontSize = spx(13f))
             Spacer(Modifier.weight(1f))
             PackMoreDots(
-                tint = ink,
+                tint = cn.com.qlutch.app.ui.qlutchInk(ink),
                 dot = d(PACK_DOTS_DOT),
                 pitch = d(PACK_DOTS_PITCH),
                 modifier = Modifier.size(d(PACK_DOTS_BOX)),
             )
         }
         Text(PracticeRules.displayStem(card.stem, snap.pointTitle), color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(20f))
-        if (!snap.hint.isNullOrBlank()) Text(snap.hint, color = muted, fontFamily = regular, fontSize = spx(14f))
+        if (!snap.hint.isNullOrBlank()) Text(snap.hint, color = cn.com.qlutch.app.ui.qlutchMuted(muted), fontFamily = regular, fontSize = spx(14f))
         if (!snap.showOptions && !snap.browsing) {
             val thinkShape = RoundedCornerShape(d(24f))
             Column(
@@ -1554,7 +1554,7 @@ val typeLabel = when {
                 Box(Modifier.weight(1f).height(d(6f)).clip(RoundedCornerShape(99.dp)).background(Color(0xFFE4E8F5))) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(themeColor))
                 }
-                Text(PracticeRules.progress(answered, total), color = muted, fontFamily = semi, fontSize = spx(12f))
+                Text(PracticeRules.progress(answered, total), color = cn.com.qlutch.app.ui.qlutchMuted(muted), fontFamily = semi, fontSize = spx(12f))
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = d(24f)),
@@ -1653,7 +1653,7 @@ val typeLabel = when {
                             contentAlignment = Alignment.Center,
                         ) {
                             PackMoreDots(
-                                tint = ink,
+                                tint = cn.com.qlutch.app.ui.qlutchInk(ink),
                                 dot = d(PACK_DOTS_DOT),
                                 pitch = d(PACK_DOTS_PITCH),
                                 modifier = Modifier.size(d(PACK_DOTS_BOX)),
@@ -1672,7 +1672,7 @@ val typeLabel = when {
                 }
                 if (!showOptions && !browsing) {
                     Text(PracticeRules.displayStem(card.stem, pointTitle), color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = semi, fontSize = spx(20f))
-                    if (!hint.isNullOrBlank()) Text(hint, color = muted, fontFamily = regular, fontSize = spx(14f))
+                    if (!hint.isNullOrBlank()) Text(hint, color = cn.com.qlutch.app.ui.qlutchMuted(muted), fontFamily = regular, fontSize = spx(14f))
                     val thinkShape = RoundedCornerShape(d(24f))
                     Column(
                         Modifier.fillMaxWidth().clip(thinkShape).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F5)), thinkShape),
@@ -1832,8 +1832,8 @@ private fun ResultPage(
                 ) {
                     Spacer(Modifier.height(d(8f)))
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("答题", color = titleInk, fontFamily = extrabold, fontSize = spx(14f))
-                        Text("完成", color = titleInk, fontFamily = extrabold, fontSize = spx(34f), modifier = Modifier.padding(top = d(2f)))
+                        Text("答题", color = cn.com.qlutch.app.ui.qlutchInk(titleInk), fontFamily = extrabold, fontSize = spx(14f))
+                        Text("完成", color = cn.com.qlutch.app.ui.qlutchInk(titleInk), fontFamily = extrabold, fontSize = spx(34f), modifier = Modifier.padding(top = d(2f)))
                     }
                     Row(Modifier.padding(top = d(12f)), horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.CenterVertically) {
                         val mul = PublicRewardCardFactory.comboMultiplierLabel(maxCombo)
@@ -2752,7 +2752,7 @@ private fun QuizCardActionMenu(scale: Float, onPick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(label, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = regular, fontSize = (16f * scale).sp, modifier = Modifier.weight(1f))
-                Canvas(Modifier.size(d(24f))) { drawPhosphor(icon, ink) }
+                Canvas(Modifier.size(d(24f))) { drawPhosphor(icon, cn.com.qlutch.app.ui.qlutchInk(ink)) }
             }
         }
     }

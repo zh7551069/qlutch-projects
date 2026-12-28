@@ -478,7 +478,7 @@ internal fun MeField(
         if (readOnly) {
             BasicText(
                 if (value.isEmpty()) placeholder else value,
-                style = if (value.isEmpty()) MeV2Type.inputHint(contentWidthDp) else MeV2Type.inputValue(contentWidthDp),
+                style = if (value.isEmpty()) meStyle(meSc, FontWeight.Normal, 16, 22, if (!gray && cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else MeV2Tone.placeholder, contentWidthDp) else MeV2Type.inputValue(contentWidthDp),
                 maxLines = if (singleLine) 1 else 8,
             )
         } else {
@@ -491,7 +491,7 @@ internal fun MeField(
                     cursorBrush = SolidColor(ShellTone.ink),
                     decorationBox = { inner ->
                         if (value.isEmpty()) {
-                            Text(placeholder, style = MeV2Type.inputHint(contentWidthDp), maxLines = 1)
+                            Text(placeholder, style = meStyle(meSc, FontWeight.Normal, 16, 22, if (!gray && cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else MeV2Tone.placeholder, contentWidthDp), maxLines = 1)
                         } else {
                             inner()
                         }

@@ -360,7 +360,13 @@ struct HatchRevealPage: View {
             PetImage(assetKey: monster.assetKey, owned: true).frame(width: 200, height: 200)
             HStack { Text("🔥"); Text(monster.bonusText).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255)) }
                 .padding().background(Color(red: 1, green: 0.96, blue: 0.9)).clipShape(RoundedRectangle(cornerRadius: 14))
-            Button("继续", action: onClose).buttonStyle(.borderedProminent)
+            Group {
+                if QlutchDarkTheme.active {
+                    ActionButton(type: .Primary, label: "继续", action: onClose)
+                } else {
+                    Button("继续", action: onClose).buttonStyle(.borderedProminent)
+                }
+            }
             Spacer()
         }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97))).onAppear(perform: onAppear)
     }
@@ -378,7 +384,13 @@ struct MonsterCollectPage: View {
             HStack { Spacer(); Button(action: onClose) { Text("×").font(.system(size: 18, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) } }.padding()
             Text("已加入图鉴").font(.system(size: 18, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal)
             MonsterGridView(items: items, highlightId: highlightId, onClick: { onCell($0.id) })
-            Button("继续", action: onContinue).buttonStyle(.borderedProminent).padding()
+            Group {
+                if QlutchDarkTheme.active {
+                    ActionButton(type: .Primary, label: "继续", action: onContinue)
+                } else {
+                    Button("继续", action: onContinue).buttonStyle(.borderedProminent)
+                }
+            }.padding()
         }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97))).onAppear {
             Task { try? await Task.sleep(nanoseconds: 400_000_000); onLanded() }
         }

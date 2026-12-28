@@ -381,9 +381,9 @@ struct RecordPage: View {
             nav
             VStack(alignment: .leading, spacing: 8) {
                 Text(RecordPageLogic.copyTitle).font(qlutchFont("NotoSansSC-SemiBold", 20)).foregroundStyle(QlutchDarkTheme.ink(RecordTone.ink))
-                Text(RecordPageLogic.packLine(state.packTitle)).font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(RecordTone.slate)
+                Text(RecordPageLogic.packLine(state.packTitle)).font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(QlutchDarkTheme.muted(RecordTone.slate))
                 if state.frame == .permission {
-                    Text(RecordPageLogic.copyHint).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(RecordTone.muted)
+                    Text(RecordPageLogic.copyHint).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(QlutchDarkTheme.muted(RecordTone.muted))
                 }
                 if RecordPageLogic.showsInsufficient(state) {
                     Text(RecordPageLogic.copyInsufficient)
@@ -497,10 +497,10 @@ struct RecordPage: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text(RecordPageLogic.permissionCopy(state.packTitle)).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(QlutchDarkTheme.ink(RecordTone.ink))
                 if state.denied {
-                    Text(RecordPageLogic.copySettings).font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(RecordTone.slate)
+                    Text(RecordPageLogic.copySettings).font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(QlutchDarkTheme.muted(RecordTone.slate))
                     Button("去设置打开") { apply(.settings) }.font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(RecordTone.brand)
                 }
-                Text(RecordPageLogic.copyPrivacy).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(RecordTone.muted).frame(maxWidth: .infinity)
+                Text(RecordPageLogic.copyPrivacy).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(QlutchDarkTheme.muted(RecordTone.muted)).frame(maxWidth: .infinity)
                 action(RecordPageLogic.copyContinue, enabled: true) { apply(.continueTap) }
                 ActionButton(type: .Text, label: RecordPageLogic.copyLater, scale: scale, action: { apply(.later) })
                     .frame(maxWidth: .infinity)

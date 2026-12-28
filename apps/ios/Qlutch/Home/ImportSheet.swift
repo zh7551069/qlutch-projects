@@ -856,7 +856,7 @@ struct ImportSheetHost: View {
     private func privacy(_ size: CGFloat) -> some View {
         Text(ImportSheetLogic.privacy)
             .font(qlutchFont("NotoSansSC-Regular", size))
-            .foregroundStyle(HomeTone.muted)
+            .foregroundStyle(QlutchDarkTheme.muted(HomeTone.muted))
             .frame(maxWidth: .infinity)
     }
 

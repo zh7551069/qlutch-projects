@@ -440,7 +440,7 @@ struct CourseExplainContent: View {
             VStack(alignment: .leading, spacing: 4 * scale) {
                 Text(item.title).font(.system(size: 15 * scale, weight: .semibold)).underline().foregroundStyle(QlutchDarkTheme.ink(ink))
                 if !item.body.isEmpty {
-                    Text(item.body).font(.system(size: 14 * scale)).foregroundStyle(muted)
+                    Text(item.body).font(.system(size: 14 * scale)).foregroundStyle(QlutchDarkTheme.muted(muted))
                 }
             }
             .frame(maxWidth: 350 * scale, alignment: .leading)

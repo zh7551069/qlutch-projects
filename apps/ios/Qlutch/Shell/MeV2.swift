@@ -541,7 +541,7 @@ struct MeField: View {
             if readOnly {
                 Text(text.isEmpty ? placeholder : text)
                     .font(meFont("NotoSansSC-Regular", 16))
-                    .foregroundStyle(text.isEmpty ? MeV2Tone.placeholder : ShellTone.muted)
+                    .foregroundStyle(text.isEmpty ? ((!gray && QlutchDarkTheme.active) ? QlutchDarkTheme.muted : MeV2Tone.placeholder) : ShellTone.muted)
                     .lineLimit(singleLine ? 1 : 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
@@ -549,7 +549,7 @@ struct MeField: View {
                     if text.isEmpty {
                         Text(placeholder)
                             .font(meFont("NotoSansSC-Regular", 16))
-                            .foregroundStyle(MeV2Tone.placeholder)
+                            .foregroundStyle((!gray && QlutchDarkTheme.active) ? QlutchDarkTheme.muted : MeV2Tone.placeholder)
                             .lineLimit(1)
                     }
                     TextField("", text: $text, axis: singleLine ? .horizontal : .vertical)

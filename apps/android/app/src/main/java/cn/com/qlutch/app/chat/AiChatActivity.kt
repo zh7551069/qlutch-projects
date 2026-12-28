@@ -1098,14 +1098,14 @@ internal fun AiChatScreen(
                                     val elapsed = ((nowMs - startedAt) / 1000L).coerceAtLeast(0L)
                                     Text(
                                         AiChatLogic.elapsedLabel(elapsed),
-                                        color = Muted,
+                                        color = cn.com.qlutch.app.ui.qlutchMuted(Muted),
                                         fontSize = 13.sp,
                                         maxLines = 1,
                                     )
                                 }
                                 Text(
                                     if (stopping) "停止中…" else "停止",
-                                    color = if (stopping) Muted else cn.com.qlutch.app.ui.qlutchInk(Ink),
+                                    color = if (stopping) cn.com.qlutch.app.ui.qlutchMuted(Muted) else cn.com.qlutch.app.ui.qlutchInk(Ink),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
@@ -1140,10 +1140,10 @@ internal fun AiChatScreen(
                                         verticalAlignment = Alignment.Top,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        Text("✓", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("✓", color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                         Text(
                                             step.text,
-                                            color = Muted,
+                                            color = cn.com.qlutch.app.ui.qlutchMuted(Muted),
                                             fontSize = 13.sp,
                                             lineHeight = 19.sp,
                                         )
@@ -1152,7 +1152,7 @@ internal fun AiChatScreen(
                                 if (state.generatedCount > 0 || state.latestCardTitle.isNotBlank()) {
                                     Text(AiChatLogic.progressLabel(state.generatedCount, state.failedCount), color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                     if (state.latestCardTitle.isNotBlank()) {
-                                        Text("最近生成：" + state.latestCardTitle, color = Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Text("最近生成：" + state.latestCardTitle, color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -1169,7 +1169,7 @@ internal fun AiChatScreen(
                         if (backgroundGenerating > 0) {
                             Text(
                                 "其余 " + backgroundGenerating + " 个知识点正在后台继续生成题卡，可先查看知识包",
-                                color = Muted,
+                                color = cn.com.qlutch.app.ui.qlutchMuted(Muted),
                                 fontSize = 13.sp,
                             )
                         }
@@ -1297,7 +1297,7 @@ internal fun AiChatScreen(
                 scale = scale,
                 modifier = Modifier.align(Alignment.CenterStart),
             ) {
-                PublicIconMark(PublicIcon.Back, Modifier.fillMaxSize(), PublicTone.ink)
+                PublicIconMark(PublicIcon.Back, Modifier.fillMaxSize(), cn.com.qlutch.app.ui.qlutchInk(PublicTone.ink))
             }
             Text(
                 "聊天",
@@ -1405,7 +1405,7 @@ internal fun AiChatScreen(
                     )
                 },
             ) {
-                Text("新知识包名称", color = Muted, fontSize = 13.sp)
+                Text("新知识包名称", color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
                 SaveNameField(
                     value = state.packName,
@@ -1441,7 +1441,7 @@ internal fun AiChatScreen(
                         value = state.gear.aiNote,
                         onValueChange = { state = state.copy(gear = state.gear.copy(aiNote = it)) },
                         modifier = Modifier.fillMaxWidth().height(96.dp),
-                        placeholder = { Text("可填写希望关注的主题等补充说明", color = Muted) },
+                        placeholder = { Text("可填写希望关注的主题等补充说明", color = cn.com.qlutch.app.ui.qlutchMuted(Muted)) },
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = cn.com.qlutch.app.ui.qlutchSurface(),
                             unfocusedContainerColor = cn.com.qlutch.app.ui.qlutchSurface(),
@@ -1711,7 +1711,7 @@ private fun SaveNameField(
             textStyle = TextStyle(color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = 15.sp),
             singleLine = true,
             decorationBox = { inner ->
-                if (value.isEmpty()) Text(placeholder, color = Muted, fontSize = 15.sp)
+                if (value.isEmpty()) Text(placeholder, color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = 15.sp)
                 inner()
             },
         )

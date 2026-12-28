@@ -1097,7 +1097,7 @@ private fun MenuDots(modifier: Modifier) {
 
 @Composable
 private fun PlusMark(modifier: Modifier) {
-    Canvas(modifier) { drawPhosphor(PhosphorIcon.Plus, dotInk) }
+    Canvas(modifier) { drawPhosphor(PhosphorIcon.Plus, if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else dotInk) }
 }
 
 @Composable

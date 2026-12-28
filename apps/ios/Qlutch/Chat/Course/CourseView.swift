@@ -170,14 +170,14 @@ struct CourseFlowView: View {
                     if state.screen == .outlineGenerating {
                         // 生成中与 5bccd908 一致：标题旁铅笔空点按，不进入编辑。
                         CircleIconButton(style: .Ghost, diameter: 28, showEdge: false, iconSize: 16, action: {}) {
-                            CircleIconMark(kind: .Edit, tint: muted)
+                            CircleIconMark(kind: .Edit, tint: QlutchDarkTheme.muted(muted))
                         }
                     } else {
                         CircleIconButton(style: .Ghost, diameter: 28, showEdge: false, iconSize: 16, action: {
                             if state.editingOutline { state.editingOutline = false }
                             else { state = CourseLogic.toggleEditOutline(state) }
                         }) {
-                            CircleIconMark(kind: state.editingOutline ? .Close : .Edit, tint: muted)
+                            CircleIconMark(kind: state.editingOutline ? .Close : .Edit, tint: QlutchDarkTheme.muted(muted))
                         }
                     }
                 }
@@ -209,7 +209,7 @@ struct CourseFlowView: View {
                                 if state.editingOutline { state.editingOutline = false }
                                 else { state = CourseLogic.toggleEditOutline(state) }
                             }) {
-                                CircleIconMark(kind: state.editingOutline ? .Close : .Edit, tint: muted)
+                                CircleIconMark(kind: state.editingOutline ? .Close : .Edit, tint: QlutchDarkTheme.muted(muted))
                             }
                         }
                         Color.clear.frame(height: 6 * scale)
@@ -239,7 +239,7 @@ struct CourseFlowView: View {
                                                 }
                                             }
                                         } else {
-                                            Image(systemName: "chevron.right").foregroundStyle(muted)
+                                            Image(systemName: "chevron.right").foregroundStyle(QlutchDarkTheme.muted(muted))
                                         }
                                     }
                                     .padding(14 * scale)
@@ -658,7 +658,7 @@ struct CourseFlowView: View {
                     Text("课程").font(.system(size: 17 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink)).frame(maxWidth: .infinity)
                     CircleIconButton(action: { state.showStepPicker = false }) { CircleIconMark(kind: .Close) }
                 }
-                Text("课程").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(muted)
+                Text("课程").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.muted(muted))
                 Text(state.courseTitle).font(.system(size: 16 * scale, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(ink))
                 ScrollView {
                     VStack(spacing: 8 * scale) {
@@ -683,7 +683,7 @@ struct CourseFlowView: View {
                                         Text("✓").font(.system(size: 16 * scale, weight: .bold))
                                             .foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
                                     } else if !current {
-                                        Image(systemName: "chevron.right").foregroundStyle(muted)
+                                        Image(systemName: "chevron.right").foregroundStyle(QlutchDarkTheme.muted(muted))
                                     }
                                 }
                                 .padding(12 * scale)
@@ -927,7 +927,7 @@ struct CourseFlowView: View {
             CourseAssetImage(name: "xp-badge").frame(width: 18 * scale, height: 18 * scale)
             Text(CourseLogic.xpLabel(state.xp))
                 .font(.system(size: 13 * scale, weight: .semibold))
-                .foregroundStyle(state.xp > 0 ? Color(red: 5/255, green: 150/255, blue: 105/255) : muted)
+                .foregroundStyle(state.xp > 0 ? Color(red: 5/255, green: 150/255, blue: 105/255) : QlutchDarkTheme.muted(muted))
         }
         .padding(.horizontal, 12 * scale)
         .padding(.vertical, 10 * scale)
@@ -984,7 +984,7 @@ struct CourseFlowView: View {
             Text("Qlutch AI").font(.system(size: 14 * scale, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(ink))
             Spacer()
             if copy {
-                CourseStrokeIcon(paths: [CourseFramePaths.copyFront, CourseFramePaths.copyBack], color: Color(red: 146/255, green: 152/255, blue: 188/255), size: 14 * scale, strokeUnits: 14)
+                CourseStrokeIcon(paths: [CourseFramePaths.copyFront, CourseFramePaths.copyBack], color: QlutchDarkTheme.muted(Color(red: 146/255, green: 152/255, blue: 188/255)), size: 14 * scale, strokeUnits: 14)
             }
         }
     }
@@ -1062,7 +1062,7 @@ struct CourseFlowView: View {
                         } else {
                             Task { await sendAsk() }
                         }
-                    }) { CircleIconMark(kind: .Close, tint: muted) }
+                    }) { CircleIconMark(kind: .Close, tint: QlutchDarkTheme.muted(muted)) }
                 }
                 .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
                 .onAppear { askFocused = true }

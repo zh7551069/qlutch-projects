@@ -83,7 +83,7 @@ struct MonsterEggPage: View {
                                   ? "Answer \(max(0, remainingQuestions)) more questions to hatch your egg!"
                                   : "Answer questions to find your egg!")
                                 .font(qlutchFont("NotoSansSC-Regular", 14 * scale))
-                                .foregroundStyle(muted)
+                                .foregroundStyle(QlutchDarkTheme.muted(muted))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 0)

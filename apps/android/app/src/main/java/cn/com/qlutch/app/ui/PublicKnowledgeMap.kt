@@ -133,10 +133,10 @@ private fun MapPathNode(
     ) {
         MapNodeArt(scale, face, node.progress, rippling = node.isCurrent, pulsing = !node.cardGeneration.isNullOrEmpty())
         Column(Modifier.padding(start = d(titleGap, scale)).weight(1f)) {
-            Text(node.title, color = titleInk, fontFamily = semi, fontSize = (14f * scale).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(node.title, color = qlutchInk(titleInk), fontFamily = semi, fontSize = (14f * scale).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 PackPageLogic.questionLine(node.cardCount),
-                color = tabMuted,
+                color = qlutchMuted(tabMuted),
                 fontFamily = regular,
                 fontSize = (12f * scale).sp,
                 modifier = Modifier.padding(top = d(4f, scale)),
@@ -304,7 +304,7 @@ private fun MapAddPoint(scale: Float, indent: Int, onAdd: () -> Unit) {
         MapDetailImage("plus-node", Modifier.size(d(MAP_NODE_SIDE, scale)))
         Text(
             PackPageLogic.ADD_POINT,
-            color = titleInk,
+            color = qlutchInk(titleInk),
             fontFamily = semi,
             fontSize = (14f * scale).sp,
             modifier = Modifier.padding(

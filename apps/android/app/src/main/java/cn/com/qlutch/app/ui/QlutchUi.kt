@@ -286,7 +286,7 @@ internal fun PromptRow(title: String, subtitle: String? = null) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = qlutchText(22, QlutchTone.ink, bold, FontWeight.Bold, TextAlign.Start, 28))
             if (subtitle != null) {
-                Text(subtitle, style = qlutchText(16, QlutchTone.slate, semi, FontWeight.SemiBold, TextAlign.Start, 22))
+                Text(subtitle, style = qlutchText(16, qlutchMuted(QlutchTone.slate), semi, FontWeight.SemiBold, TextAlign.Start, 22))
             }
         }
     }
@@ -646,7 +646,7 @@ internal fun OptionSheet(
                     decorationBox = { inner ->
                         Box {
                             if (query.isEmpty()) {
-                                Text(searchHint, style = qlutchText(15, QlutchTone.slate, regular, FontWeight.Normal, TextAlign.Start))
+                                Text(searchHint, style = qlutchText(15, qlutchMuted(QlutchTone.slate), regular, FontWeight.Normal, TextAlign.Start))
                             }
                             inner()
                         }
@@ -682,7 +682,7 @@ internal fun SheetRow(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = qlutchText(16, QlutchTone.ink, semi, FontWeight.SemiBold, TextAlign.Start))
             if (subtitle != null) {
-                Text(subtitle, style = qlutchText(13, QlutchTone.slate, regular, FontWeight.Normal, TextAlign.Start))
+                Text(subtitle, style = qlutchText(13, qlutchMuted(QlutchTone.slate), regular, FontWeight.Normal, TextAlign.Start))
             }
         }
         Canvas(Modifier.size(24.dp)) {

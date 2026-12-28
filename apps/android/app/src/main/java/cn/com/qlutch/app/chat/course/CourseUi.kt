@@ -257,7 +257,7 @@ private fun OutlineScreen(
                 if (state.screen == CourseLogic.Screen.OutlineGenerating) {
                     // 生成中与 5bccd908 一致：标题旁铅笔空点按，不进入编辑。
                     CircleIconButton(onClick = {}, scale = scale, diameter = 28f, iconSize = 16f, showEdge = false, style = CircleIconStyle.Ghost) {
-                        CircleIconMark(CircleIconKind.Edit, Modifier.fillMaxSize(), tint = Muted)
+                        CircleIconMark(CircleIconKind.Edit, Modifier.fillMaxSize(), tint = cn.com.qlutch.app.ui.qlutchMuted(Muted))
                     }
                 } else {
                     CircleIconButton(
@@ -274,7 +274,7 @@ private fun OutlineScreen(
                         CircleIconMark(
                             if (state.editingOutline) CircleIconKind.Close else CircleIconKind.Edit,
                             Modifier.fillMaxSize(),
-                            tint = Muted,
+                            tint = cn.com.qlutch.app.ui.qlutchMuted(Muted),
                         )
                     }
                 }
@@ -314,7 +314,7 @@ private fun OutlineScreen(
                             CircleIconMark(
                                 if (state.editingOutline) CircleIconKind.Close else CircleIconKind.Edit,
                                 Modifier.fillMaxSize(),
-                                tint = Muted,
+                                tint = cn.com.qlutch.app.ui.qlutchMuted(Muted),
                             )
                         }
                     }
@@ -358,7 +358,7 @@ private fun OutlineScreen(
                                     }
                                 }
                             } else {
-                                Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.CaretRight, Muted) }
+                                Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.CaretRight, cn.com.qlutch.app.ui.qlutchMuted(Muted)) }
                             }
                         }
                     }
@@ -710,7 +710,7 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                                     keyboardActions = KeyboardActions(onSend = { sendExplainAsk() }),
                                     decorationBox = { inner ->
-                                        if (state.askDraft.isEmpty()) Text("提个问题…", color = Muted, fontSize = (14f * scale).sp)
+                                        if (state.askDraft.isEmpty()) Text("提个问题…", color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = (14f * scale).sp)
                                         inner()
                                     },
                                 )
@@ -937,7 +937,7 @@ private fun CourseStatsCapsule(
         if (xpBmp != null) Image(xpBmp, null, Modifier.size(d(18f)))
         Text(
             CourseLogic.xpLabel(xp),
-            color = if (xp > 0) Color(0xFF059669) else Muted,
+            color = if (xp > 0) Color(0xFF059669) else cn.com.qlutch.app.ui.qlutchMuted(Muted),
             fontSize = (13f * scale).sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -1114,12 +1114,12 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
                         textStyle = TextStyle(color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (14f * scale).sp),
                         singleLine = true,
                         decorationBox = { inner ->
-                            if (state.askDraft.isEmpty()) Text(CourseLogic.askPlaceholder, color = Color(0xFF9298BC), fontSize = (14f * scale).sp)
+                            if (state.askDraft.isEmpty()) Text(CourseLogic.askPlaceholder, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF9298BC)), fontSize = (14f * scale).sp)
                             inner()
                         },
                     )
                 }
-                CircleIconButton(onClick = { if (state.askDraft.isBlank()) onChange(CourseLogic.closeAskInput(state)) else sendAsk() }, scale = scale, diameter = 36f, iconSize = 16f) { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize(), tint = Muted) }
+                CircleIconButton(onClick = { if (state.askDraft.isBlank()) onChange(CourseLogic.closeAskInput(state)) else sendAsk() }, scale = scale, diameter = 36f, iconSize = 16f) { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize(), tint = cn.com.qlutch.app.ui.qlutchMuted(Muted)) }
             }
         } else {
             CourseBottomBar(state, scale, onChange, accessToken, packId)
@@ -1550,7 +1550,7 @@ private fun CourseFilledIcon(pathData: String, color: Color) {
 
 @Composable
 private fun CourseCopyIcon(scale: Float) {
-    CourseStrokeIcon(CourseFramePaths.COPY_FRONT, Color(0xFF9298BC), 14f, 14f, scale, extraPath = CourseFramePaths.COPY_BACK)
+    CourseStrokeIcon(CourseFramePaths.COPY_FRONT, cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF9298BC)), 14f, 14f, scale, extraPath = CourseFramePaths.COPY_BACK)
 }
 
 @Composable
@@ -1581,7 +1581,7 @@ private fun CourseStepPickerSheet(state: CourseLogic.State, scale: Float, onChan
                     CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize())
                 }
             }
-            Text("课程", color = Muted, fontSize = (12f * scale).sp, fontWeight = FontWeight.SemiBold)
+            Text("课程", color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = (12f * scale).sp, fontWeight = FontWeight.SemiBold)
             Text(state.courseTitle, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(d(12f)))
             Column(verticalArrangement = Arrangement.spacedBy(d(8f)), modifier = Modifier.heightIn(max = d(420f)).verticalScroll(rememberScrollState())) {
@@ -1617,7 +1617,7 @@ private fun CourseStepPickerSheet(state: CourseLogic.State, scale: Float, onChan
                         if (learned) {
                             Text("✓", color = Color(0xFF00BFA6), fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)
                         } else if (!current) {
-                            Canvas(Modifier.size(d(16f))) { drawPhosphor(PhosphorIcon.CaretRight, Muted) }
+                            Canvas(Modifier.size(d(16f))) { drawPhosphor(PhosphorIcon.CaretRight, cn.com.qlutch.app.ui.qlutchMuted(Muted)) }
                         }
                     }
                 }

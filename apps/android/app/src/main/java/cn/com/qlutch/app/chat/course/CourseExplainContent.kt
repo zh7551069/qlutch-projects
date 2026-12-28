@@ -193,7 +193,7 @@ private fun LegacyExplainFallback(
             Text(item.title, color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk), fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
             if (item.body.isNotBlank()) {
                 Spacer(Modifier.height(d(4f)))
-                Text(item.body, color = ExplainMuted, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
+                Text(item.body, color = cn.com.qlutch.app.ui.qlutchMuted(ExplainMuted), fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
             }
         }
     }
@@ -562,7 +562,7 @@ private fun UnknownBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
             Text(item.title, color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk), fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
             if (item.body.isNotBlank()) {
                 Spacer(Modifier.height(d(4f)))
-                Text(item.body, color = ExplainMuted, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
+                Text(item.body, color = cn.com.qlutch.app.ui.qlutchMuted(ExplainMuted), fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
             }
         }
     }

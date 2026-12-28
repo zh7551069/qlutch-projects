@@ -208,7 +208,7 @@ internal object MeDynamicType {
     fun follow(contentWidthDp: Float) = meStyle(meSc, FontWeight.Bold, MeDynamicSpec.followFontSp, MeDynamicSpec.followLineSp, ShellTone.ink, contentWidthDp)
     fun find(contentWidthDp: Float) = meStyle(meSc, FontWeight.Bold, MeDynamicSpec.findFontSp, MeDynamicSpec.findLineSp, Color.White, contentWidthDp)
     fun tabOn(contentWidthDp: Float) = meStyle(meSc, FontWeight.Bold, MeDynamicSpec.tabFontSp, MeDynamicSpec.tabLineSp, ShellTone.ink, contentWidthDp, align = TextAlign.Center)
-    fun tabOff(contentWidthDp: Float) = meStyle(meSc, FontWeight.Normal, MeDynamicSpec.tabFontSp, MeDynamicSpec.tabLineSp, MeDynamicTone.tabIdle, contentWidthDp, align = TextAlign.Center)
+    fun tabOff(contentWidthDp: Float) = meStyle(meSc, FontWeight.Normal, MeDynamicSpec.tabFontSp, MeDynamicSpec.tabLineSp, if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else MeDynamicTone.tabIdle, contentWidthDp, align = TextAlign.Center)
     fun kicker(contentWidthDp: Float) = meStyle(meSc, FontWeight.Normal, MeDynamicSpec.kickerFontSp, MeDynamicSpec.kickerLineSp, MeDynamicTone.white95, contentWidthDp, align = TextAlign.Center)
     fun figure(contentWidthDp: Float) = meStyle(meNumber, FontWeight.Bold, MeDynamicSpec.numberFontSp, MeDynamicSpec.numberLineSp, Color.White, contentWidthDp, MeDynamicSpec.numberTrackingEm, italic = true, align = TextAlign.Center)
     fun inviteSub(contentWidthDp: Float) = meStyle(meSc, FontWeight.Normal, MeDynamicSpec.inviteSubFontSp, MeDynamicSpec.inviteSubLineSp, MeDynamicTone.white95, contentWidthDp, align = TextAlign.Center)

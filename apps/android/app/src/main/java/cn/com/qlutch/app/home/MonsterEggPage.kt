@@ -149,7 +149,7 @@ fun MonsterEggPage(
                             } else {
                                 "Answer questions to find your egg!"
                             }
-                            Text(body, color = muted, fontSize = spx(14f), modifier = Modifier.padding(top = d(4f)))
+                            Text(body, color = cn.com.qlutch.app.ui.qlutchMuted(muted), fontSize = spx(14f), modifier = Modifier.padding(top = d(4f)))
                         }
                     }
                 }

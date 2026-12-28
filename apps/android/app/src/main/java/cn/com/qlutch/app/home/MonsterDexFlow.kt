@@ -264,7 +264,7 @@ private fun MonsterDexPage(
                             .padding(vertical = d(14f)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("购买更多槽位 · 500 金币", color = Muted, fontSize = spx(14f), fontWeight = FontWeight.Medium)
+                        Text("购买更多槽位 · 500 金币", color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = spx(14f), fontWeight = FontWeight.Medium)
                     }
                     Spacer(Modifier.height(d(24f)))
                 }
@@ -273,7 +273,7 @@ private fun MonsterDexPage(
                 Column(Modifier.weight(1f).padding(horizontal = d(16f))) {
                     Spacer(Modifier.height(d(8f)))
                     Text("" + ownedCount + " / 30", color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = spx(28f), fontWeight = FontWeight.Bold)
-                    Text("已收集", color = Muted, fontSize = spx(13f))
+                    Text("已收集", color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = spx(13f))
                     Spacer(Modifier.height(d(12f)))
                     MonsterGrid(items = items, highlightId = 0, scale = scale, onClick = { if (it.owned) onOpenDetail(it.id) }, modifier = Modifier.weight(1f))
                 }
@@ -297,7 +297,7 @@ private fun ReadyEggCard(scale: Float, onOpen: () -> Unit) {
         Spacer(Modifier.width(d(12f)))
         Column(Modifier.weight(1f)) {
             Text("可以开蛋了！", color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = spx(16f), fontWeight = FontWeight.SemiBold)
-            Text("点击打开恐龙蛋", color = Muted, fontSize = spx(13f))
+            Text("点击打开恐龙蛋", color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = spx(13f))
         }
         Text("›", color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = spx(22f), fontWeight = FontWeight.Bold)
     }
@@ -338,7 +338,7 @@ private fun EquippedCard(monster: MonsterItem?, scale: Float, onClick: () -> Uni
             .padding(d(10f)),
     ) {
         if (monster == null) {
-            Text("空槽", color = Muted, fontSize = spx(13f), modifier = Modifier.align(Alignment.Center))
+            Text("空槽", color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = spx(13f), modifier = Modifier.align(Alignment.Center))
         } else {
             val bmp = rememberAssetBitmap(MonsterCatalog.colorPath(monster.assetKey))
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -352,7 +352,7 @@ private fun EquippedCard(monster: MonsterItem?, scale: Float, onClick: () -> Uni
                     }
                 }
                 Text(monster.nameZh, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = spx(13f), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(monster.bonusText, color = Muted, fontSize = spx(11f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(monster.bonusText, color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = spx(11f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -488,7 +488,7 @@ private fun EggHatchPage(
             ) {
                 Text("打开你的恐龙蛋", color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = spx(22f), fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(d(8f)))
-                Text(hint, color = Muted, fontSize = spx(14f))
+                Text(hint, color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = spx(14f))
                 Spacer(Modifier.height(d(28f)))
                 Box(
                     Modifier.size(d(240f)).clickable(
@@ -555,7 +555,7 @@ private fun HatchRevealPage(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text("你发现了", color = Muted, fontSize = spx(14f))
+                Text("你发现了", color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = spx(14f))
                 Spacer(Modifier.height(d(6f)))
                 Text(monster.nameZh, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = spx(32f), fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(d(6f)))
@@ -686,7 +686,7 @@ private fun MonsterDetailPage(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = d(20f)),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("怪物 #" + monster.id.toString().padStart(2, '0'), color = Muted, fontSize = spx(13f))
+                Text("怪物 #" + monster.id.toString().padStart(2, '0'), color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = spx(13f))
                 Text(monster.nameZh, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = spx(28f), fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(d(6f)))
                 RarityChip("普通", scale)
@@ -725,7 +725,7 @@ private fun MonsterDetailPage(
                         .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = {})
                         .padding(d(14f)),
                 ) {
-                    Text("喂养以升到 " + (monster.level + 1) + " 级", color = Muted, fontSize = spx(14f))
+                    Text("喂养以升到 " + (monster.level + 1) + " 级", color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = spx(14f))
                 }
                 Spacer(Modifier.height(d(24f)))
             }
@@ -765,7 +765,7 @@ private fun MonsterGrid(
                 Spacer(Modifier.height(d(4f)))
                 Text(
                     if (m.owned) m.nameZh else "#" + m.id.toString().padStart(2, '0'),
-                    color = if (m.owned) Ink else Color(0xFFC9D5E1),
+                    color = if (m.owned) cn.com.qlutch.app.ui.qlutchInk(Ink) else Color(0xFFC9D5E1),
                     fontSize = spx(10f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -912,7 +912,7 @@ struct PracticeFlow: View {
                     Text(badge).foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
                 }
                 Spacer()
-                PackMoreDots(tint: Color(red: 32/255, green: 36/255, blue: 74/255), dot: 3.8 * scale, pitch: 5.9 * scale)
+                PackMoreDots(tint: QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)), dot: 3.8 * scale, pitch: 5.9 * scale)
                     .frame(width: 28 * scale, height: 28 * scale)
             }
             if !showOptions && !browsing {
@@ -1021,7 +1021,7 @@ struct PracticeFlow: View {
                             .font(qlutchFont("NotoSansSC-SemiBold", 15 * scale))
                             .foregroundStyle(QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)))
                             .lineLimit(1)
-                        Canvas { context, size in phosphorFill(context, .caretDown, Color(red: 32/255, green: 36/255, blue: 74/255), size) }
+                        Canvas { context, size in phosphorFill(context, .caretDown, QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)), size) }
                             .frame(width: 14 * scale, height: 14 * scale)
                     }
                     .padding(.horizontal, 64 * scale)
@@ -1086,7 +1086,7 @@ struct PracticeFlow: View {
                             }
                             Spacer()
                             Button { cardMenuOpen = true } label: {
-                                PackMoreDots(tint: Color(red: 32/255, green: 36/255, blue: 74/255), dot: 3.8 * scale, pitch: 5.9 * scale)
+                                PackMoreDots(tint: QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)), dot: 3.8 * scale, pitch: 5.9 * scale)
                                     .frame(width: 28 * scale, height: 28 * scale)
                             }
                             .buttonStyle(.plain)
@@ -1700,7 +1700,7 @@ struct PracticeFlow: View {
                     )
                 } label: {
                     HStack(spacing: 8) {
-                        Canvas { context, size in phosphorFill(context, .uploadSimple, ink, size) }.frame(width: 20, height: 20)
+                        Canvas { context, size in phosphorFill(context, .uploadSimple, QlutchDarkTheme.ink(ink), size) }.frame(width: 20, height: 20)
                         Text("Share quiz").font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(QlutchDarkTheme.ink(rowInk))
                     }
                     .frame(maxWidth: .infinity).frame(height: 52)
@@ -2639,7 +2639,7 @@ private struct QuizCardActionMenu: View {
         VStack(spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 if index > 0 {
-                    Color(red: 237 / 255, green: 238 / 255, blue: 242 / 255)
+                    QlutchDarkTheme.border(Color(red: 237 / 255, green: 238 / 255, blue: 242 / 255))
                         .frame(height: 1 * scale)
                 }
                 Button { onPick() } label: {
@@ -2650,7 +2650,7 @@ private struct QuizCardActionMenu: View {
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Canvas { context, size in
-                            phosphorFill(context, row.1, PublicTone.ink, size)
+                            phosphorFill(context, row.1, QlutchDarkTheme.ink(PublicTone.ink), size)
                         }
                         .frame(width: 24 * scale, height: 24 * scale)
                     }
