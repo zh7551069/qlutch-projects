@@ -91,9 +91,9 @@ func defaultShopQuests() []shopQuestDef {
 		{ID: "live_win", Title: "赢得一场直播对局", Reward: 150, Target: 1, Action: "live"},
 		{ID: "follow_3", Title: "关注 3 位好友", Reward: 100, Target: 3, Action: "find_friends"},
 		// 下面三张任务卡没有画在分层稿上。标题、奖励和目标取 Gizmo 参考截图 daily-request-02、03、04。按钮文字不是标题。中文标题没有确认来源，不翻译。
-		{ID: "share_deck", Title: "Share decks with 3 people", Reward: 50, Target: 3, Action: "share_deck"},
-		{ID: "quiz_10", Title: "Answer 10 questions", Reward: 50, Target: 10, Action: "start_quiz"},
-		{ID: "study_today", Title: "Get a 10-day streak", Reward: 800, Target: 10, Action: "study_today"},
+		{ID: "share_deck", Title: "向 3 人分享卡组", Reward: 50, Target: 3, Action: "share_deck"},
+		{ID: "quiz_10", Title: "回答 10 道题", Reward: 50, Target: 10, Action: "start_quiz"},
+		{ID: "study_today", Title: "连续学习 10 天", Reward: 800, Target: 10, Action: "study_today"},
 	}
 }
 

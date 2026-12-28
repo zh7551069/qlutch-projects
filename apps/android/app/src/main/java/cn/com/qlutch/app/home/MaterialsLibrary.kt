@@ -244,7 +244,7 @@ internal fun MaterialsLibraryPane(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     BridgeCircleButton(scale, "back", 46f) { screen = "home" }
                     Spacer(Modifier.width(bridgeDp(8f, scale)))
-                    Text("Cards", color = Color(0xFF081024), fontSize = bridgeSp(25f, scale), fontWeight = FontWeight.Bold)
+                    Text("题卡", color = Color(0xFF081024), fontSize = bridgeSp(25f, scale), fontWeight = FontWeight.Bold)
                 }
                 Row(
                     Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).bridgeCard(scale, 25f).padding(horizontal = bridgeDp(16f, scale)),
@@ -258,13 +258,13 @@ internal fun MaterialsLibraryPane(
                         modifier = Modifier.weight(1f),
                         textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF101628), fontSize = bridgeSp(16f, scale)),
                         decorationBox = { inner ->
-                            if (query.isBlank()) Text("Search cards...", color = Color(0xFF69778B), fontSize = bridgeSp(16f, scale))
+                            if (query.isBlank()) Text("搜索题卡…", color = Color(0xFF69778B), fontSize = bridgeSp(16f, scale))
                             inner()
                         },
                     )
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Cards (" + cardItems.size + ")", color = Color(0xFF101628), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                    Text("题卡 (" + cardItems.size + ")", color = Color(0xFF101628), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                     BridgeImage("sort", Modifier.size(bridgeDp(18f, scale)))
                 }
                 cardItems.filter { query.isBlank() || it.title.contains(query) }.forEach { card ->
@@ -304,7 +304,7 @@ internal fun MaterialsLibraryPane(
                     ) {
                         BridgeImage("study-gamepad", Modifier.size(bridgeDp(28f, scale)))
                         Spacer(Modifier.width(bridgeDp(8f, scale)))
-                        Text("Study", color = Color.White, fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
+                        Text("开始学习", color = Color.White, fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
                     }
                     Box(
                         Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(Color.White).clickable {
@@ -380,7 +380,7 @@ internal fun MaterialsLibraryPane(
                                 },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("Generate notes", color = if (recordState == "paused") Color(0xFF0F172A) else Color(0xFFB0B4BA), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
+                                Text("生成笔记", color = if (recordState == "paused") Color(0xFF0F172A) else Color(0xFFB0B4BA), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -392,22 +392,22 @@ internal fun MaterialsLibraryPane(
                 } else if (!empty) {
                     BridgeShareCard(scale) { ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId)) }
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
-                        BridgeShortcut("Add import", "ill-import", scale, 161f, 126f) { importStart = "import"; importOpen = true }
-                        BridgeShortcut("Add notes", "ill-notes", scale, 161f, 126f) { importStart = "notes"; importOpen = true }
-                        BridgeShortcut("Add a lesson", "ill-lesson", scale, 161f, 126f) {
+                        BridgeShortcut("添加导入", "ill-import", scale, 161f, 126f) { importStart = "import"; importOpen = true }
+                        BridgeShortcut("添加笔记", "ill-notes", scale, 161f, 126f) { importStart = "notes"; importOpen = true }
+                        BridgeShortcut("添加课程", "ill-lesson", scale, 161f, 126f) {
                             context.startActivity(AiChatActivity.intent(context).putExtra(AiChatActivity.EXTRA_PACK_ID, packId).putExtra(AiChatActivity.EXTRA_SELECT_STEP, true).putExtra(AiChatActivity.EXTRA_SHOW_REGEN, lessons.isNotEmpty()).putExtra(AiChatActivity.EXTRA_COURSE_ID, lessons.firstOrNull()?.id.orEmpty()))
                         }
-                        BridgeShortcut("Add a subdeck", null, scale, 161f, 126f) { screen = "subdeck" }
+                        BridgeShortcut("添加子卡组", null, scale, 161f, 126f) { screen = "subdeck" }
                     }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(bridgeDp(17f, scale))) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale))) {
-                            BridgeShortcut("Add import", "ill-import-empty", scale, 173f, 138f) { importStart = "import"; importOpen = true }
-                            BridgeShortcut("Add PDF", "ill-pdf", scale, 173f, 138f) { importStart = "pdf"; importOpen = true }
+                            BridgeShortcut("添加导入", "ill-import-empty", scale, 173f, 138f) { importStart = "import"; importOpen = true }
+                            BridgeShortcut("添加 PDF", "ill-pdf", scale, 173f, 138f) { importStart = "pdf"; importOpen = true }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale))) {
-                            BridgeShortcut("Add notes", "ill-notes-empty", scale, 173f, 138f) { importStart = "notes"; importOpen = true }
-                            BridgeShortcut("Add a lesson", "ill-lesson", scale, 173f, 138f) {
+                            BridgeShortcut("添加笔记", "ill-notes-empty", scale, 173f, 138f) { importStart = "notes"; importOpen = true }
+                            BridgeShortcut("添加课程", "ill-lesson", scale, 173f, 138f) {
                                 context.startActivity(AiChatActivity.intent(context).putExtra(AiChatActivity.EXTRA_PACK_ID, packId).putExtra(AiChatActivity.EXTRA_SELECT_STEP, true).putExtra(AiChatActivity.EXTRA_SHOW_REGEN, false))
                             }
                         }
@@ -416,7 +416,7 @@ internal fun MaterialsLibraryPane(
                 if (!empty) {
                     if (subdecks.isNotEmpty()) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            BridgeSectionTitle("Subdecks (" + subdecks.size + ")", scale)
+                            BridgeSectionTitle("子卡组 (" + subdecks.size + ")", scale)
                             Box(Modifier.size(bridgeDp(18f, scale)).clickable { screen = "subdeck" }, contentAlignment = Alignment.Center) {
                                 BridgeImage("plus", Modifier.size(bridgeDp(18f, scale)))
                             }
@@ -439,7 +439,7 @@ internal fun MaterialsLibraryPane(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             BridgeImage("star", Modifier.size(bridgeDp(22f, scale)))
                             Spacer(Modifier.width(bridgeDp(6f, scale)))
-                            BridgeSectionTitle("Starred cards (" + starred.size + ")", scale)
+                            BridgeSectionTitle("收藏题卡 (" + starred.size + ")", scale)
                         }
                         starred.forEach { card -> BridgeCardFace(card.title, answers[card.id], scale, onMore = { menuCard = card }) }
                         Row(
@@ -449,11 +449,11 @@ internal fun MaterialsLibraryPane(
                         ) {
                             BridgeImage("gamepad", Modifier.size(bridgeDp(26f, scale)))
                             Spacer(Modifier.width(bridgeDp(8f, scale)))
-                            Text("Study starred cards", color = BridgeInk, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                            Text("学习收藏题卡", color = BridgeInk, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                         }
                     }
                     if (cardItems.isNotEmpty()) {
-                        BridgeSectionTitle("Cards (" + cardItems.size + ")", scale)
+                        BridgeSectionTitle("题卡 (" + cardItems.size + ")", scale)
                         cardItems.take(3).forEach { card -> BridgeCardFace(card.title, answers[card.id], scale, onMore = { menuCard = card }) }
                         if (cardItems.size > 3) {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -461,13 +461,13 @@ internal fun MaterialsLibraryPane(
                                     Modifier.height(bridgeDp(40f, scale)).bridgeCard(scale, 20f).clickable { screen = "cards" }.padding(horizontal = bridgeDp(22f, scale)),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text("View all", color = BridgeInk, fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Bold)
+                                    Text("查看全部", color = BridgeInk, fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
                     }
                     if (liveNotes.isNotEmpty()) {
-                        BridgeSectionTitle("Notes (" + liveNotes.size + ")", scale)
+                        BridgeSectionTitle("笔记 (" + liveNotes.size + ")", scale)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
                             liveNotes.forEach { item ->
                                 Column(
@@ -489,7 +489,7 @@ internal fun MaterialsLibraryPane(
                         }
                     }
                     if (liveImports.isNotEmpty()) {
-                        BridgeSectionTitle("Imports (" + liveImports.size + ")", scale)
+                        BridgeSectionTitle("导入 (" + liveImports.size + ")", scale)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(9f, scale))) {
                             liveImports.forEach { item ->
                                 Column(
@@ -503,7 +503,7 @@ internal fun MaterialsLibraryPane(
                         }
                     }
                     if (lessons.isNotEmpty()) {
-                        BridgeSectionTitle("Lessons (" + lessons.size + ")", scale)
+                        BridgeSectionTitle("课程 (" + lessons.size + ")", scale)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(9f, scale))) {
                             lessons.forEach { lesson ->
                                 Column(
@@ -630,7 +630,7 @@ internal fun MaterialsLibraryPane(
                             val changed = current != null && (editStem != current.stem || editOptions != current.options || editCorrect != current.correct)
                             if (changed) confirmExitEdit = true else screen = "home"
                         }
-                        Text("Edit card", modifier = Modifier.weight(1f), color = Color.Black, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text("编辑题卡", modifier = Modifier.weight(1f), color = Color.Black, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         Box(
                             Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color.White).clickable(enabled = dirty) {
                                 val saved = edit ?: return@clickable
@@ -653,7 +653,7 @@ internal fun MaterialsLibraryPane(
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = bridgeDp(20f, scale)).height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(Color(0xFFF1F4F9)).padding(bridgeDp(5f, scale)),
                         ) {
-                            listOf("text" to "Card text", "choice" to "Multiple choice").forEach { (mode, label) ->
+                            listOf("text" to "文本题", "choice" to "选择题").forEach { (mode, label) ->
                                 val on = editMode == mode
                                 Box(
                                     Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(bridgeDp(20f, scale))).background(if (on) Color.White else Color.Transparent).clickable { editMode = mode },
@@ -664,10 +664,10 @@ internal fun MaterialsLibraryPane(
                             }
                         }
                     }
-                    Text("Front", color = Color(0xFF0F2034), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold)
+                    Text("正面", color = Color(0xFF0F2034), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold)
                     BasicTextField(editStem, { editStem = it }, textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF080C16), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Medium), modifier = Modifier.fillMaxWidth().padding(vertical = bridgeDp(8f, scale)))
                     Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFE8EBEF)))
-                    Text("Back", color = Color(0xFF0F2034), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold)
+                    Text("背面", color = Color(0xFF0F2034), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold)
                     if (current?.type == "single_choice" && editMode == "text") {
                         val correctId = editCorrect.firstOrNull()
                         val back = editOptions.firstOrNull { it.first == correctId }?.second ?: ""
@@ -692,7 +692,7 @@ internal fun MaterialsLibraryPane(
                         val apply = editOptions.filter { it.first in editCorrect }
                         val deny = editOptions.filter { it.first !in editCorrect }
                         Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(Color(0xFFEDF0F7)).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(6f, scale))) {
-                            Text("Does apply (" + apply.size + ")", color = Color(0xFF1A2133), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
+                            Text("适用 (" + apply.size + ")", color = Color(0xFF1A2133), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
                         }
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFE5EBF2), RoundedCornerShape(bridgeDp(18f, scale)))) {
                             apply.forEach { option ->
@@ -711,9 +711,9 @@ internal fun MaterialsLibraryPane(
                                 editOptions = editOptions + (("opt_" + (editOptions.size + 1)) to "")
                             },
                             contentAlignment = Alignment.Center,
-                        ) { Text("Add option", color = if (canAdd) Color(0xFF141A29) else Color(0xFF738094), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold) }
+                        ) { Text("添加选项", color = if (canAdd) Color(0xFF141A29) else Color(0xFF738094), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold) }
                         Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(Color(0xFFEDF0F7)).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(6f, scale))) {
-                            Text("Doesn't apply (" + deny.size + ")", color = Color(0xFF1A2133), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
+                            Text("不适用 (" + deny.size + ")", color = Color(0xFF1A2133), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
                         }
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFE5EBF2), RoundedCornerShape(bridgeDp(18f, scale)))) {
                             deny.forEach { option ->
@@ -730,7 +730,7 @@ internal fun MaterialsLibraryPane(
                         val back = editOptions.firstOrNull { it.first == correctId }?.second ?: ""
                         if (current?.type == "single_choice") {
                             Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(bridgeDp(17f, scale))).background(Color(0xFFEDF0F7)).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(6f, scale))) {
-                                Text(editOptions.size.toString() + " options", color = Color(0xFF1A2133), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
+                                Text(editOptions.size.toString() + " 个选项", color = Color(0xFF1A2133), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
                             }
                         }
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFE5EBF2), RoundedCornerShape(bridgeDp(18f, scale)))) {
@@ -755,13 +755,13 @@ internal fun MaterialsLibraryPane(
                                 editOptions = editOptions + (("opt_" + (editOptions.size + 1)) to "")
                             },
                             contentAlignment = Alignment.Center,
-                        ) { Text("Add option", color = if (canAdd) Color(0xFF141A29) else Color(0xFFB0B4BA), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold) }
+                        ) { Text("添加选项", color = if (canAdd) Color(0xFF141A29) else Color(0xFFB0B4BA), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold) }
                         if (back.isBlank()) Spacer(Modifier.height(0.dp))
                     }
                 }
             }
             if (screen == "move-target") {
-                BridgeSheetHeader("Select deck", scale, { screen = "home"; selected = emptySet() })
+                BridgeSheetHeader("选择卡组", scale, { screen = "home"; selected = emptySet() })
                 Row(
                     Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(Color.White).border(bridgeDp(1f, scale), Color(0xFFECEDF0), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
@@ -769,11 +769,11 @@ internal fun MaterialsLibraryPane(
                     BridgeImage("search", Modifier.size(bridgeDp(26f, scale)))
                     Spacer(Modifier.width(bridgeDp(10f, scale)))
                     BasicTextField(deckQuery, { deckQuery = it }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = Color(0xFF000007)), decorationBox = { inner ->
-                        if (deckQuery.isBlank()) Text("Search my decks", color = Color(0xFF4E6078), fontSize = bridgeSp(16f, scale))
+                        if (deckQuery.isBlank()) Text("搜索我的卡组", color = Color(0xFF4E6078), fontSize = bridgeSp(16f, scale))
                         inner()
                     })
                 }
-                Text("Moving " + selected.size + " card", color = Color(0xFF5C6878), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
+                Text("正在移动 " + selected.size + " 张", color = Color(0xFF5C6878), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
                 decks.filter { it.id != packId && (deckQuery.isBlank() || it.title.contains(deckQuery)) }.forEach { deck ->
                     Row(
                         Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clickable {
@@ -798,7 +798,7 @@ internal fun MaterialsLibraryPane(
                 }
             }
             if (screen == "pick-parent") {
-                BridgeSheetHeader("Select deck", scale, { screen = "subdeck" })
+                BridgeSheetHeader("选择卡组", scale, { screen = "subdeck" })
                 Row(
                     Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(Color.White).border(bridgeDp(1f, scale), Color(0xFFECEDF0), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
@@ -806,14 +806,14 @@ internal fun MaterialsLibraryPane(
                     BridgeImage("search", Modifier.size(bridgeDp(26f, scale)))
                     Spacer(Modifier.width(bridgeDp(10f, scale)))
                     BasicTextField(deckQuery, { deckQuery = it }, modifier = Modifier.weight(1f), decorationBox = { inner ->
-                        if (deckQuery.isBlank()) Text("Search my decks", color = Color(0xFF6B798D), fontSize = bridgeSp(16f, scale))
+                        if (deckQuery.isBlank()) Text("搜索我的卡组", color = Color(0xFF6B798D), fontSize = bridgeSp(16f, scale))
                         inner()
                     })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BridgeImage("folder-plus", Modifier.size(bridgeDp(18f, scale)))
                     Spacer(Modifier.width(bridgeDp(12f, scale)))
-                    Text("My decks", color = Color(0xFF000007), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                    Text("我的卡组", color = Color(0xFF000007), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                 }
                 if (deckPickFailed) Text("加载失败", color = Color(0xFF0F172A), fontSize = bridgeSp(14f, scale))
                 else decks.filter { deckQuery.isBlank() || it.title.contains(deckQuery) }.forEach { deck ->
@@ -840,7 +840,7 @@ internal fun MaterialsLibraryPane(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
                 ) {
-                    BridgeSheetHeader("Add subdeck", scale, { screen = "home" })
+                    BridgeSheetHeader("添加子卡组", scale, { screen = "home" })
                     Row(
                         Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).border(bridgeDp(1f, scale), Color(0xFFDBE0E8), RoundedCornerShape(bridgeDp(20f, scale))).clickable {
                             screen = "pick-parent"
@@ -857,21 +857,21 @@ internal fun MaterialsLibraryPane(
                         }.padding(horizontal = bridgeDp(16f, scale)),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("In:", color = Color(0xFF737A8C), fontSize = bridgeSp(15f, scale))
+                        Text("位于：", color = Color(0xFF737A8C), fontSize = bridgeSp(15f, scale))
                         Spacer(Modifier.width(bridgeDp(8f, scale)))
                         Box(Modifier.size(bridgeDp(16f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(Color(0xFFFA943D)))
                         Spacer(Modifier.width(bridgeDp(8f, scale)))
                         Text(parentTitle, modifier = Modifier.weight(1f), color = Color(0xFF121726), fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold, maxLines = 1)
                         BridgeImage("caret-down", Modifier.size(bridgeDp(16f, scale)))
                     }
-                    Text("Deck name", color = Color(0xFF1F2433), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
+                    Text("卡组名称", color = Color(0xFF1F2433), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
                     BasicTextField(
                         subdeckName,
                         { subdeckName = it },
                         modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1f, scale), Color(0xFFE0E3E8), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)),
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = Color(0xFF121726)),
                         decorationBox = { inner ->
-                            if (subdeckName.isBlank()) Text("E.g. Enzymes", color = Color(0xFF9EA6B2), fontSize = bridgeSp(16f, scale))
+                            if (subdeckName.isBlank()) Text("例如：酶", color = Color(0xFF9EA6B2), fontSize = bridgeSp(16f, scale))
                             inner()
                         },
                     )
@@ -881,7 +881,7 @@ internal fun MaterialsLibraryPane(
                             { next -> extraNames = extraNames.toMutableList().also { it[index] = next } },
                             modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1f, scale), Color(0xFFE0E3E8), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)),
                             decorationBox = { inner ->
-                                if (value.isBlank()) Text("E.g. Enzymes", color = Color(0xFF9EA6B2), fontSize = bridgeSp(16f, scale))
+                                if (value.isBlank()) Text("例如：酶", color = Color(0xFF9EA6B2), fontSize = bridgeSp(16f, scale))
                                 inner()
                             },
                         )
@@ -890,9 +890,9 @@ internal fun MaterialsLibraryPane(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                         BridgeImage("plus", Modifier.size(bridgeDp(14f, scale)))
                         Spacer(Modifier.width(bridgeDp(4f, scale)))
-                        Text("Add another", color = if (anotherOn) Color(0xFF627088) else Color(0xFFB0B4BA), fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(enabled = anotherOn) { extraNames = extraNames + "" })
+                        Text("再添加一个", color = if (anotherOn) Color(0xFF627088) else Color(0xFFB0B4BA), fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(enabled = anotherOn) { extraNames = extraNames + "" })
                     }
-                    Text("Colour", color = Color(0xFF1F2433), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
+                    Text("颜色", color = Color(0xFF1F2433), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
                         listOf(0xFFFB933C, 0xFFFBBF23, 0xFFA3E636, 0xFF2DD4C0, 0xFF38BDF8, 0xFF818CF8, 0xFFC085FD, 0xFFF472B6).forEachIndexed { index, swatch ->
                             Box(Modifier.size(bridgeDp(56f, scale)).clickable { subdeckColour = index }, contentAlignment = Alignment.Center) {
@@ -905,7 +905,7 @@ internal fun MaterialsLibraryPane(
                         }
                     }
                     val canAdd = subdeckName.isNotBlank() && extraNames.all { it.isNotBlank() }
-                    BridgePrimaryButton("Add deck", scale, enabled = canAdd, color = Color(0xFF66758F)) {
+                    BridgePrimaryButton("添加卡组", scale, enabled = canAdd, color = Color(0xFF66758F)) {
                         scope.launch {
                             val payload = JSONObject().put("title", subdeckName.trim()).put("parent_pack_id", parentId)
                             val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/packs", accessToken, payload.toString()) }
@@ -961,7 +961,7 @@ internal fun MaterialsLibraryPane(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
             verticalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale)),
         ) {
-            BridgeSheetHeader("Select deck", scale, { deckMove = null })
+            BridgeSheetHeader("选择卡组", scale, { deckMove = null })
             decks.filter { it.id != deck.id }.forEach { target ->
                 Row(
                     Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clickable {
@@ -1002,12 +1002,12 @@ internal fun MaterialsLibraryPane(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
                 ) {
-                    BridgeSheetHeader("Move cards", scale, { screen = "home"; selected = emptySet() })
+                    BridgeSheetHeader("移动题卡", scale, { screen = "home"; selected = emptySet() })
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(selected.size.toString() + " selected", color = Color(0xFF596770), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
-                        Text("Select all", color = Color(0xFF0F1729), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { selected = cardItems.map { it.id }.toSet() })
+                        Text("已选 " + selected.size.toString(), color = Color(0xFF596770), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
+                        Text("全选", color = Color(0xFF0F1729), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { selected = cardItems.map { it.id }.toSet() })
                     }
-                    BridgePrimaryButton("Move", scale, enabled = selected.isNotEmpty(), color = Color(0xFF0B1220)) {
+                    BridgePrimaryButton("移动", scale, enabled = selected.isNotEmpty(), color = Color(0xFF0B1220)) {
                         screen = "move-target"
                         scope.launch {
                             val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/deck-targets", accessToken) }
@@ -1021,12 +1021,12 @@ internal fun MaterialsLibraryPane(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
                 ) {
-                    BridgeSheetHeader("Delete cards", scale, { screen = "home"; selected = emptySet() })
+                    BridgeSheetHeader("删除题卡", scale, { screen = "home"; selected = emptySet() })
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(selected.size.toString() + " selected", color = Color(0xFF596770), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
-                        Text("Select all", color = Color(0xFF0F1729), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { selected = cardItems.map { it.id }.toSet() })
+                        Text("已选 " + selected.size.toString(), color = Color(0xFF596770), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
+                        Text("全选", color = Color(0xFF0F1729), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { selected = cardItems.map { it.id }.toSet() })
                     }
-                    BridgePrimaryButton("Delete", scale, enabled = selected.isNotEmpty(), color = Color(0xFFDB2626), icon = "trash") {
+                    BridgePrimaryButton("删除", scale, enabled = selected.isNotEmpty(), color = Color(0xFFDB2626), icon = "trash") {
                         scope.launch {
                             val payload = JSONObject().put("card_ids", JSONArray(selected.toList()))
                             val res = withContext(Dispatchers.IO) {

@@ -4,9 +4,9 @@ import "testing"
 
 func TestExtraDailyQuestTitlesFollowReferenceCards(t *testing.T) {
 	want := map[string]string{
-		"share_deck":  "Share decks with 3 people",
-		"quiz_10":     "Answer 10 questions",
-		"study_today": "Get a 10-day streak",
+		"share_deck":  "向 3 人分享卡组",
+		"quiz_10":     "回答 10 道题",
+		"study_today": "连续学习 10 天",
 	}
 	for _, def := range defaultShopQuests() {
 		if title, ok := want[def.ID]; ok && def.Title != title {

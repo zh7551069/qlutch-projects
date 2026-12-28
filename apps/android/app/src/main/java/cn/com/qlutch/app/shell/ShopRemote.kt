@@ -230,8 +230,8 @@ internal object ShopRules {
         quest.action == "live" -> "开始直播"
         quest.action == "find_friends" -> "查找好友"
         quest.action == "share_deck" -> "分享卡组"
-        quest.action == "start_quiz" -> "Start a quiz"
-        quest.action == "study_today" -> if (quest.questId == "streak_5") "" else "Study today"
+        quest.action == "start_quiz" -> "开始学习"
+        quest.action == "study_today" -> if (quest.questId == "streak_5") "" else "今天学习"
         else -> ""
     }
 

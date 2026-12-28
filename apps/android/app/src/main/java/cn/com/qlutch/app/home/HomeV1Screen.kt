@@ -151,6 +151,7 @@ internal fun HomeV1Screen(
     onSchoolChange: (Boolean) -> Unit,
     onBeginLearn: () -> Unit,
     onOpenStreakCalendar: () -> Unit = {},
+    onOpenShop: () -> Unit = {},
     onOpenPack: (String) -> Unit,
     onContinuePractice: (String) -> Unit = onOpenPack,
     onContinueCourse: (packId: String, courseId: String, nodeId: String) -> Unit = { _, _, _ -> },
@@ -501,7 +502,7 @@ internal fun HomeV1Screen(
                 .background(Brush.verticalGradient(listOf(page, page.copy(alpha = 0f))))
                 .padding(bottom = d(10f)),
         ) {
-            TopBand(scale, coins, streak, onMenu = { drawer = true }, onOpenStreakCalendar = onOpenStreakCalendar)
+            TopBand(scale, coins, streak, onMenu = { drawer = true }, onOpenStreakCalendar = onOpenStreakCalendar, onOpenShop = onOpenShop)
         }
         // 悬浮球固定右下角，不随内容滚动；悬在底部 Tab 上方留白处。
         // 壳层用 HomeV1FloatingButton 把圆钮画在底部 Tab 渐变遮罩之上时传 showFab = false，页面内不再重复画。
@@ -659,7 +660,7 @@ private fun Gap(px: Float, scale: Float) {
 }
 
 @Composable
-private fun TopBand(scale: Float, coins: String, streak: Int, onMenu: () -> Unit, onOpenStreakCalendar: () -> Unit) {
+private fun TopBand(scale: Float, coins: String, streak: Int, onMenu: () -> Unit, onOpenStreakCalendar: () -> Unit, onOpenShop: () -> Unit) {
     val d = { px: Float -> (px * scale).dp }
     Row(
         Modifier
@@ -675,7 +676,7 @@ private fun TopBand(scale: Float, coins: String, streak: Int, onMenu: () -> Unit
             icon = { CircleIconMark(CircleIconKind.Menu, Modifier.fillMaxSize()) },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.CenterVertically) {
-            ResourceChip(ResourceChipKind.Coins, coins, onClick = { showCapsule(ShellCopy.pendingDev) }, scale = scale)
+            ResourceChip(ResourceChipKind.Coins, coins, onClick = onOpenShop, scale = scale)
             ResourceChip(
                 if (streak > 0) ResourceChipKind.Streak else ResourceChipKind.StreakZero,
                 streak.toString(),

@@ -103,8 +103,8 @@ struct BridgeShareCard: View {
             HStack(spacing: bridgePx(10, scale)) {
                 BridgeArt(name: "coin").frame(width: bridgePx(34, scale), height: bridgePx(34, scale))
                 VStack(alignment: .leading, spacing: bridgePx(2, scale)) {
-                    Text("Share deck → earn coins").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(Color(red: 13/255, green: 18/255, blue: 31/255))
-                    Text("+250 coins per save").font(.system(size: bridgePx(14, scale), weight: .medium)).foregroundStyle(Color(red: 70/255, green: 78/255, blue: 92/255))
+                    Text("分享知识包，赚金币").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(Color(red: 13/255, green: 18/255, blue: 31/255))
+                    Text("每次保存 +250 金币").font(.system(size: bridgePx(14, scale), weight: .medium)).foregroundStyle(Color(red: 70/255, green: 78/255, blue: 92/255))
                 }
                 Spacer()
                 BridgeArt(name: "share-arrow").frame(width: bridgePx(24, scale), height: bridgePx(24, scale))

@@ -218,6 +218,13 @@ struct RootView: View {
     @State private var learnMode = LearnMode.memory
     @State private var streakCalendarOpen = false
     @State private var streakSnapshot: StreakSnapshot? = nil
+    // 首页顶部金币、连胜日历左上角冰晶进入的商城。shopFromCalendar 为真时，返回回到仍打开的连胜日历。
+    @State private var shopOpen = false
+    @State private var shopFromCalendar = false
+    // 从这两个入口的商城进入设置：设置画在「我的」里，返回时回到商城和原来的 Tab。
+    @State private var shopSettingsOpen = false
+    @State private var shopSettingsToken = 0
+    @State private var shopReturnTab = ShellTab.home
     @State private var hidesDock = false
     @State private var tabContentWidth: CGFloat = 390
     @State private var tabSafeBottom: CGFloat = 0
@@ -238,6 +245,7 @@ struct RootView: View {
                         onSchoolChange: { homeSchool = $0 },
                         onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); learnFlowAnimate { beginOpen = true } } },
                         onOpenStreakCalendar: { streakCalendarOpen = true },
+                        onOpenShop: { shopFromCalendar = false; shopOpen = true },
                         onOpenPack: { id in
                             if !id.isEmpty {
                                 // 普通进详情不得沿用「接着学」残留的 autoStart，否则会直接进答题页。
@@ -282,7 +290,12 @@ struct RootView: View {
                 case .live:
                     LiveHomePage(accessToken: accessToken)
                 case .profile:
-                    MeHomePage(accessToken: accessToken, hidesDock: $hidesDock, openSettingsToken: openMeSettingsToken, onLogout: { AuthSession.shared.logout() }, onOpenLive: { tab = .live })
+                    MeHomePage(accessToken: accessToken, hidesDock: $hidesDock, openSettingsToken: openMeSettingsToken, onLogout: { AuthSession.shared.logout() }, onOpenLive: { tab = .live }, shopSettingsToken: shopSettingsToken, onShopSettingsBack: {
+                        shopSettingsToken = 0
+                        shopSettingsOpen = false
+                        tab = shopReturnTab
+                        shopOpen = true
+                    })
                 case .packs:
                     PackHomePage(accessToken: accessToken, onLive: { tab = .live }, onOpenPack: { id in
                         autoStartPractice = false
@@ -464,7 +477,7 @@ struct RootView: View {
             importResultOverlay
             // 连胜日历画在底部 Tab 和右下角圆钮之后，弹框盖住这两处；zIndex 高于其它壳层弹层。
             Group {
-            if streakCalendarOpen {
+            if streakCalendarOpen && !shopSettingsOpen {
                 Color.clear.onAppear {
                     Task {
                         let key = StreakLocalCache.userKey(from: accessToken)
@@ -507,12 +520,36 @@ struct RootView: View {
                                     await MainActor.run { TopToastCenter.shared.showCapsule("网络异常、请重试") }
                                 }
                             }
-                        }
+                        },
+                        onOpenShop: { shopFromCalendar = true; shopOpen = true }
                     )
                 }
             }
             }
             .zIndex(10)
+            // 新入口的商城画在连胜日历（zIndex 10）之上；从冰晶进入时日历保持打开，返回后仍看到日历。
+            if shopOpen {
+                ShopFlow(
+                    accessToken: accessToken,
+                    onBack: { shopOpen = false },
+                    onOpenSettings: {
+                        shopOpen = false
+                        shopSettingsOpen = true
+                        shopReturnTab = tab
+                        tab = .profile
+                        shopSettingsToken += 1
+                    },
+                    onOpenLive: {
+                        shopOpen = false
+                        if shopFromCalendar {
+                            streakCalendarOpen = false
+                            streakSnapshot = nil
+                        }
+                        tab = .live
+                    }
+                )
+                .zIndex(11)
+            }
         }
         .onChange(of: tab) { _, next in
             if next != .home {
