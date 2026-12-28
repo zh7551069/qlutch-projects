@@ -219,6 +219,7 @@ internal fun ShopFlow(
         if (res.ok && res.snapshot != null) {
             snapshot = res.snapshot
             DarkModeCenter.apply(res.snapshot)
+            WalletCoinsCenter.apply(accessToken, res.snapshot.coins)
             return true
         }
         return false
@@ -264,9 +265,7 @@ internal fun ShopFlow(
                         }
                     }
                 },
-                onChestBought = { ok ->
-                    if (!ok) TopToastCenter.show("购买失败，请重试", TopToastKind.Error)
-                },
+                onChestBought = { },
                 buyChest = {
                     val res = withContext(Dispatchers.IO) { ShopRemote.buyChest(accessToken, ShopRemote.freshKey()) }
                     val ok = applyResult(res)
@@ -299,6 +298,7 @@ internal fun ShopFlow(
                                 delay(if (flyActive) 900 else 450)
                                 snapshot = res.snapshot
                                 DarkModeCenter.apply(res.snapshot)
+                                WalletCoinsCenter.apply(accessToken, res.snapshot.coins)
                                 flyActive = false
                                 claimedFlash = emptySet()
                                 claimBusy = false
@@ -329,6 +329,7 @@ internal fun ShopFlow(
                             delay(if (flyActive) 900 else 450)
                             snapshot = res.snapshot
                             DarkModeCenter.apply(res.snapshot)
+                            WalletCoinsCenter.apply(accessToken, res.snapshot.coins)
                             flyActive = false
                             claimedFlash = emptySet()
                             claimBusy = false
@@ -713,12 +714,14 @@ private fun HoldButton(
             delay(16)
         }
         if (holding && progress >= 1f) {
-            holding = false
             busy = true
-            val ok = onComplete()
-            busy = false
-            progress = 0f
-            onBought(ok)
+            scope.launch {
+                val ok = onComplete()
+                busy = false
+                progress = 0f
+                onBought(ok)
+            }
+            holding = false
         }
     }
     Box(

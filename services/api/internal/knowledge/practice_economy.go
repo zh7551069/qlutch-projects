@@ -265,6 +265,19 @@ func (s *Service) adjustEconomyCoins(ctx context.Context, userID string, delta i
 	return wallet.Coins, nil
 }
 
+// LearnerWalletCoins returns the economy wallet coin balance for a learner.
+// Home uses the same wallet as GET /v1/economy/wallet and the shop snapshot.
+func (s *Service) LearnerWalletCoins(ctx context.Context, userID string) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	day := s.practiceDay()
+	wallet, err := s.loadWallet(ctx, userID, day, identity.AccountSnapshot{})
+	if err != nil {
+		return 0, err
+	}
+	return wallet.Coins, nil
+}
+
 // SpendEconomyCoins deducts coins from the economy wallet. A repeat of dedupeKey does not deduct again.
 func (s *Service) SpendEconomyCoins(ctx context.Context, userID string, amount int, source, dedupeKey string) (int, error) {
 	if amount < 0 {

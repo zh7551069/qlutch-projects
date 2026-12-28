@@ -13,6 +13,7 @@ struct MeHomePage: View {
     var onShopSettingsBack: () -> Void = {}
     @State private var shopSettingsExternal = false
     @ObservedObject private var darkMode = DarkModeCenter.shared
+    @ObservedObject private var walletCoins = WalletCoinsCenter.shared
     @State private var shopReturn = false
 
     init(accessToken: String, hidesDock: Binding<Bool>, openSettingsToken: Int = 0, onLogout: @escaping () -> Void = {}, onOpenLive: @escaping () -> Void = {}, shopSettingsToken: Int = 0, onShopSettingsBack: @escaping () -> Void = {}) {
@@ -251,6 +252,11 @@ struct MeHomePage: View {
             account = applied
             if !localeTouched { locale = applied.locale }
             accountLoaded = true
+        }
+        .onChange(of: walletCoins.revision) { _, _ in
+            if walletCoins.revision > 0, walletCoins.token == accessToken, let synced = walletCoins.coins {
+                account.coins = synced
+            }
         }
     }
 

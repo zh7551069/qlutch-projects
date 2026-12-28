@@ -11,10 +11,11 @@ import (
 	"github.com/zh7551069/qlutch-projects/services/api/internal/knowledge"
 )
 
-// Service reads the home aggregate. Wallet, practice quota, friends,
-// and conversations have no product ledger here, so a ready learner gets
-// zeros and empty lists for those sections. Those zeros are server values,
-// not the Bridge sample 1280 / 还可练 3.
+// Service reads the home aggregate. Practice quota, friends, and
+// conversations have no product ledger here, so a ready learner gets
+// zeros and empty lists for those sections. Wallet coins come from the
+// economy wallet when knowledge is attached. Those values are server
+// values, not the Bridge sample 1280 / 还可练 3.
 //
 // Online challenges use an in-process invite ledger. A card's 10 second window
 // starts the first time a successful read includes it. A later read returns
@@ -107,6 +108,7 @@ func (s *Service) Read(ctx context.Context, accessToken string) (qlutchapi.HomeS
 	}
 	packItems := []qlutchapi.KnowledgePackSummary{}
 	continueItems := []qlutchapi.StudyContinueItem{}
+	coins := int64(0)
 	if s.know != nil {
 		packs, continues, err := s.know.LearnerHomePacks(ctx, account.UserID)
 		if err != nil {
@@ -114,10 +116,15 @@ func (s *Service) Read(ctx context.Context, accessToken string) (qlutchapi.HomeS
 		}
 		packItems = homePacks(packs)
 		continueItems = homeContinues(continues)
+		walletCoins, err := s.know.LearnerWalletCoins(ctx, account.UserID)
+		if err != nil {
+			return qlutchapi.HomeSnapshot{}, codeErr("INTERNAL")
+		}
+		coins = int64(walletCoins)
 	}
 	return qlutchapi.HomeSnapshot{
 		Server_time: now.Format(time.RFC3339Nano),
-		Wallet:      qlutchapi.WalletSummary{Coins: 0},
+		Wallet:      qlutchapi.WalletSummary{Coins: coins},
 		Practice:    qlutchapi.PracticeSummary{Remaining_today: 0},
 		Social:      qlutchapi.SocialSummary{Friend_count: 0},
 		Study_continue: qlutchapi.ItemListStudyContinue{

@@ -101,6 +101,7 @@ import cn.com.qlutch.app.ui.PublicRasterImage
 import cn.com.qlutch.app.ui.PublicSidebar
 import cn.com.qlutch.app.ui.SearchCapsule
 import cn.com.qlutch.app.ui.SidebarEntry
+import cn.com.qlutch.app.shell.WalletCoinsCenter
 
 /**
  * New home for Bridge frame 859:2, excluding the bottom tab.
@@ -266,6 +267,14 @@ internal fun HomeV1Screen(
         talkSlides(view)
     }
     val packs = packRows(view)
+    val walletRevision = WalletCoinsCenter.revision
+    LaunchedEffect(walletRevision, accessToken) {
+        val synced = WalletCoinsCenter.coins
+        if (walletRevision > 0 && WalletCoinsCenter.token == accessToken && synced != null) {
+            view = view.copy(origin = HomeRules.ORIGIN_SERVER, coins = synced.toString())
+            HomeV1Cache.updateCoins(accessToken, synced.toInt())
+        }
+    }
     val coins = if (view.origin == HomeRules.ORIGIN_SERVER && view.coins != HomeRules.PLACEHOLDER) view.coins else HomeV1Spec.COIN_PLACEHOLDER
     val streak = remember(accessToken) { SavedStreak.read(context, accessToken) }
     Box(Modifier.fillMaxSize().background(page)) {

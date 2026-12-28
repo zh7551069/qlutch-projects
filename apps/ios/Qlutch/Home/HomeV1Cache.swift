@@ -21,4 +21,12 @@ final class HomeV1Cache: @unchecked Sendable {
         self.presentation = presentation
         self.packs = packs
     }
+
+    func updateCoins(_ accessToken: String, _ coins: Int) {
+        guard !accessToken.isEmpty, token == accessToken else { return }
+        guard var current = presentation else { return }
+        current.origin = HomeRules.originServer
+        current.coins = String(coins)
+        presentation = current
+    }
 }

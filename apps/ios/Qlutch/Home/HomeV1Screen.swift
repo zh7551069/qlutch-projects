@@ -27,6 +27,7 @@ struct HomeV1Screen: View {
     var onRecordingChange: (Bool) -> Void = { _ in }
     var expandResetToken: Int = 0
 
+    @ObservedObject private var walletCoins = WalletCoinsCenter.shared
     @State private var live = HomeRules.unavailable()
     @State private var expandContinue = false
     @State private var expandChallenge = false
@@ -157,6 +158,13 @@ struct HomeV1Screen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: accessToken) { await load() }
+        .onChange(of: walletCoins.revision) { _, _ in
+            if walletCoins.revision > 0, walletCoins.token == accessToken, let synced = walletCoins.coins {
+                live.origin = HomeRules.originServer
+                live.coins = String(synced)
+                HomeV1Cache.shared.updateCoins(accessToken, synced)
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .qlutchResetHomeExpand)) { _ in
             expandContinue = false
             expandChallenge = false
