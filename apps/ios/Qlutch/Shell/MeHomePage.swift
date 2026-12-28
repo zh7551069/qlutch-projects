@@ -608,7 +608,7 @@ struct MeHomePage: View {
             // 原始 APP 空态：浅色圆底 Ø96.6pt（0.2476W，色 rgb(241,244,249)）+ 内螺旋 ~50pt，圆底底→文案 22.6pt。
             VStack(spacing: 22.6) {
                 ZStack {
-                    Circle().fill(Color(meHex: 0xF1F4F9)).frame(width: 96.6, height: 96.6)
+                    Circle().fill(QlutchDarkTheme.surface(Color(meHex: 0xF1F4F9))).frame(width: 96.6, height: 96.6)
                     PublicRasterImage(asset: .emptySpiral).frame(width: 50, height: 50)
                 }
                 Text("还没有学校").font(meFont("NotoSansSC-SemiBold", 20)).foregroundStyle(ShellTone.ink)

@@ -284,7 +284,7 @@ internal fun PublicRewardCardOverlay(
                     ) {
                         Text(
                             spec.headerTitle,
-                            color = Color(0xFF111827),
+                            color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF111827)),
                             fontFamily = semi,
                             fontSize = spx(18f),
                         )

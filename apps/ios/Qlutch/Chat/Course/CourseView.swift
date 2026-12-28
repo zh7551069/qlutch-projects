@@ -716,8 +716,8 @@ struct CourseFlowView: View {
             title: AnyView(Text(PracticeRules.focusTitle).font(qlutchFont("NotoSansSC-SemiBold", 18)))
         ) {
             VStack(spacing: 12) {
-                Text("0").font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(Color(red: 55/255, green: 65/255, blue: 81/255))
-                Text(PracticeRules.cooldown).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                Text("0").font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 55/255, green: 65/255, blue: 81/255)))
+                Text(PracticeRules.cooldown).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 90/255, green: 96/255, blue: 130/255)))
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color(red: 229/255, green: 231/255, blue: 235/255)).frame(height: 8)
                     Capsule().fill(Color(red: 248/255, green: 90/255, blue: 90/255)).frame(width: 100, height: 8)
@@ -726,7 +726,7 @@ struct CourseFlowView: View {
                 .padding(.horizontal, 24)
                 Text("开通VIP，进入无限制专注心模式")
                     .font(qlutchFont("NotoSansSC-Regular", 12))
-                    .foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                    .foregroundStyle(QlutchDarkTheme.muted(Color(red: 90/255, green: 96/255, blue: 130/255)))
                 Button(action: { state.focusExhausted = false }) {
                     Text(PracticeRules.skipCoins)
                         .font(qlutchFont("NotoSansSC-SemiBold", 14))
@@ -869,7 +869,7 @@ struct CourseFlowView: View {
             HStack(spacing: 6 * scale) {
                 CourseFilledIcon(path: CourseFramePaths.route, color: Color(red: 15/255, green: 23/255, blue: 42/255)).frame(width: 16 * scale, height: 16 * scale)
                 Text("步骤 \(CourseLogic.displayStep(state))").font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)))
-                Image(systemName: "chevron.down").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
+                Image(systemName: "chevron.down").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 91/255, green: 97/255, blue: 133/255)))
             }
             .padding(.horizontal, 14 * scale).padding(.vertical, 8 * scale)
             .background(Capsule().fill(scrolledUnder ? Color(red: 241/255, green: 242/255, blue: 245/255) : QlutchDarkTheme.surface(Color.white)))
@@ -969,7 +969,7 @@ struct CourseFlowView: View {
                 } else if label == "提问" || label == "提个问题" {
                     CourseStrokeIcon(paths: [CourseFramePaths.bubbleSquare], color: Color(red: 91/255, green: 97/255, blue: 133/255), size: 14 * scale, strokeUnits: 14)
                 }
-                Text(label).font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(Color(red: 91/255, green: 97/255, blue: 133/255))
+                Text(label).font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 91/255, green: 97/255, blue: 133/255)))
             }
                 .padding(.horizontal, 12 * scale).padding(.vertical, 8 * scale)
                 .background(Capsule().fill(QlutchDarkTheme.surface(Color.white)))

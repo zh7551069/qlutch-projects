@@ -947,7 +947,7 @@ struct PackPage: View {
     private func importCard(_ scale: CGFloat, _ title: String) -> some View {
         VStack(alignment: .leading, spacing: px(8, scale)) {
             ZStack {
-                RoundedRectangle(cornerRadius: px(12, scale)).fill(well)
+                RoundedRectangle(cornerRadius: px(12, scale)).fill(QlutchDarkTheme.surface(well))
                 detailImage("doc").frame(width: px(66, scale), height: px(90, scale))
             }
             .frame(height: px(110, scale))
@@ -969,7 +969,7 @@ struct PackPage: View {
                     if ready {
                         VStack(spacing: px(8, scale)) {
                             ZStack {
-                                Circle().fill(well).frame(width: px(96.57, scale), height: px(96.57, scale))
+                                Circle().fill(QlutchDarkTheme.surface(well)).frame(width: px(96.57, scale), height: px(96.57, scale))
                                 detailImage("telescope").frame(width: px(57.57, scale), height: px(57.57, scale))
                             }
                             Text(PackPageLogic.emptyTitle).font(qlutchFont("NotoSansSC-Medium", px(18, scale))).foregroundStyle(cardInk).multilineTextAlignment(.center)
@@ -1121,7 +1121,7 @@ struct PackPage: View {
             if let image = DetailArt.image(name) {
                 Image(uiImage: image).resizable().scaledToFit()
             } else {
-                well
+                QlutchDarkTheme.surface(well)
             }
         }
     }

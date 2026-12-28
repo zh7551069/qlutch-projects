@@ -1859,7 +1859,7 @@ private fun ResultPage(
                             reduceMotion = reduceMotion,
                             onStartSuccessCelebration = onStartSuccessCelebration,
                         )
-                        Text("知识点尽入脑海", color = Color(0xFF5A6082), fontFamily = regular, fontSize = spx(13f))
+                        Text("知识点尽入脑海", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF5A6082)), fontFamily = regular, fontSize = spx(13f))
                         if (result?.check_in_feedback == true) {
                             Text("今日打卡奖励已发放", color = greenNew, fontFamily = semi, fontSize = spx(13f))
                         }
@@ -1876,9 +1876,9 @@ private fun ResultPage(
                                     Modifier.fillMaxWidth().clip(RoundedCornerShape(d(20f))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(1.dp, cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE8EAF4)), RoundedCornerShape(d(20f))).padding(horizontal = d(12f), vertical = d(14f)),
                                     verticalArrangement = Arrangement.spacedBy(d(6f)),
                                 ) {
-                                    Text(row.stem, color = Color(0xFF2D3154), fontFamily = regular, fontSize = spx(15f))
+                                    Text(row.stem, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF2D3154)), fontFamily = regular, fontSize = spx(15f))
                                     if (row.answerText.isNotBlank()) {
-                                        Text(row.answerText, color = Color(0xFF5A608C), fontFamily = regular, fontSize = spx(14f))
+                                        Text(row.answerText, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF5A608C)), fontFamily = regular, fontSize = spx(14f))
                                     }
                                     ActionButton(
                                         type = ActionButtonType.Secondary,
@@ -1991,7 +1991,7 @@ private fun SolutionPage(
                 Box(Modifier.weight(1f).height(d(6f)).clip(RoundedCornerShape(99.dp)).background(Color(0xFFE5E8F5))) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(brand))
                 }
-                Text(PracticeRules.progress(answered, total), color = Color(0xFF5A6082), fontFamily = medium, fontSize = spx(12f))
+                Text(PracticeRules.progress(answered, total), color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF5A6082)), fontFamily = medium, fontSize = spx(12f))
             }
             Row(
                 Modifier.fillMaxWidth().height(d(40f)).padding(horizontal = d(20f)),
@@ -2106,7 +2106,7 @@ private fun SolutionPage(
                         decorationBox = { inner ->
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
                                 if (draft.isEmpty()) {
-                                    Text(PracticeRules.ASK_PLACEHOLDER, color = Color(0xFF5A6082), fontFamily = regular, fontSize = spx(13f))
+                                    Text(PracticeRules.ASK_PLACEHOLDER, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF5A6082)), fontFamily = regular, fontSize = spx(13f))
                                 }
                                 inner()
                             }
@@ -2197,7 +2197,7 @@ private fun QuizSettingsSheet(
     }
     @Composable
     fun divider() {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(line))
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(cn.com.qlutch.app.ui.qlutchBorder(line)))
     }
     val shape = RoundedCornerShape(16.dp)
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -2208,7 +2208,7 @@ private fun QuizSettingsSheet(
         onClose = onClose,
         heightCap = cap,
         title = {
-            Text("Quiz Settings", color = Color(0xFF1F2A44), fontFamily = semi, fontSize = 18.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Text("Quiz Settings", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF1F2A44)), fontFamily = semi, fontSize = 18.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         },
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
@@ -2258,15 +2258,15 @@ internal fun CourseFocusSheet(reduceMotion: Boolean, onClose: () -> Unit, onSkip
 @Composable
 private fun FocusSheet(reduceMotion: Boolean, onClose: () -> Unit, onSkip: () -> Unit, onVip: () -> Unit) {
     PublicSheet(onDismiss = onClose, reduceMotion = reduceMotion, onClose = onClose, title = {
-        Text(PracticeRules.FOCUS_TITLE, color = Color(0xFF1F2A44), fontFamily = semi, fontSize = 18.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Text(PracticeRules.FOCUS_TITLE, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF1F2A44)), fontFamily = semi, fontSize = 18.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     }) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("0", color = Color(0xFF374151), fontFamily = semi, fontSize = 15.sp)
-            Text(PracticeRules.COOLDOWN, color = Color(0xFF5A6082), fontFamily = regular, fontSize = 13.sp)
+            Text("0", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF374151)), fontFamily = semi, fontSize = 15.sp)
+            Text(PracticeRules.COOLDOWN, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF5A6082)), fontFamily = regular, fontSize = 13.sp)
             Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFE5E7EB))) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(0.4f).clip(RoundedCornerShape(4.dp)).background(Color(0xFFF85A5A)))
             }
-            Text("开通VIP，进入无限制专注心模式", color = Color(0xFF5A6082), fontFamily = regular, fontSize = 12.sp)
+            Text("开通VIP，进入无限制专注心模式", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF5A6082)), fontFamily = regular, fontSize = 12.sp)
             Box(
                 Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).border(1.5.dp, cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E5F2)), RoundedCornerShape(999.dp)).clickable(onClick = onSkip),
                 contentAlignment = Alignment.Center,
@@ -2286,10 +2286,10 @@ private fun FocusSheet(reduceMotion: Boolean, onClose: () -> Unit, onSkip: () ->
 @Composable
 private fun HintShopSheet(reduceMotion: Boolean, onClose: () -> Unit, onBuyPack: () -> Unit, onUnlimited: () -> Unit) {
     PublicSheet(onDismiss = onClose, reduceMotion = reduceMotion, onClose = onClose, title = {
-        Text("补充提示", color = Color(0xFF1F2A44), fontFamily = semi, fontSize = 18.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Text("补充提示", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF1F2A44)), fontFamily = semi, fontSize = 18.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     }) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("今日提示已用完或库存不足。可购买提示包，或开通 Unlimited。", color = Color(0xFF5A6082), fontFamily = regular, fontSize = 13.sp)
+            Text("今日提示已用完或库存不足。可购买提示包，或开通 Unlimited。", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF5A6082)), fontFamily = regular, fontSize = 13.sp)
             Box(
                 Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(999.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).border(1.5.dp, cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E5F2)), RoundedCornerShape(999.dp)).clickable(onClick = onBuyPack),
                 contentAlignment = Alignment.Center,
@@ -2737,7 +2737,7 @@ private fun QuizCardActionMenu(scale: Float, onPick: () -> Unit) {
             .background(cn.com.qlutch.app.ui.qlutchSurface()),
     ) {
         rows.forEachIndexed { index, (label, icon) ->
-            if (index > 0) Box(Modifier.fillMaxWidth().height(d(1f)).background(Color(0xFFEDEEF2)))
+            if (index > 0) Box(Modifier.fillMaxWidth().height(d(1f)).background(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFEDEEF2))))
             Row(
                 Modifier
                     .fillMaxWidth()

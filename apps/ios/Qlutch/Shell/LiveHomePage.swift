@@ -266,7 +266,7 @@ struct LiveHomePage: View {
                         .font(qlutchFont("NotoSansSC-SemiBold", 12))
                         .foregroundStyle(row.selfRow ? Color.white : ShellTone.ink)
                         .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(row.selfRow ? ShellTone.mintLine : ShellTone.chip)
+                        .background(row.selfRow ? ShellTone.mintLine : QlutchDarkTheme.surface(ShellTone.chip))
                         .clipShape(Capsule())
                 }
                 .padding(12)

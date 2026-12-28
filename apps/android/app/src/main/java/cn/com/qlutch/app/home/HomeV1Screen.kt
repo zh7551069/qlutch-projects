@@ -558,7 +558,7 @@ internal fun HomeV1Screen(
                                 Modifier
                                     .fillMaxSize()
                                     .clip(CircleShape)
-                                    .background(PublicTone.ghost),
+                                    .background(cn.com.qlutch.app.ui.qlutchSurface(PublicTone.ghost)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 PublicIconMark(PublicIcon.Share, Modifier.size(d(20f)))
@@ -574,7 +574,7 @@ internal fun HomeV1Screen(
                                 Modifier
                                     .fillMaxSize()
                                     .clip(CircleShape)
-                                    .background(PublicTone.ghost),
+                                    .background(cn.com.qlutch.app.ui.qlutchSurface(PublicTone.ghost)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 PublicIconMark(PublicIcon.Settings, Modifier.size(d(20f)))

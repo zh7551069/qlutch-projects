@@ -312,7 +312,7 @@ struct CourseExplainContent: View {
         return VStack(alignment: .leading, spacing: 2 * scale) {
             Text("定义")
                 .font(.system(size: 13 * scale, weight: .medium))
-                .foregroundStyle(Color(red: 100/255, green: 116/255, blue: 139/255))
+                .foregroundStyle(QlutchDarkTheme.muted(Color(red: 100/255, green: 116/255, blue: 139/255)))
                 .padding(.leading, 40 * scale)
             HStack(spacing: 10 * scale) {
                 moduleIconCircle(iconBg, .bookBookmark)

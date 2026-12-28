@@ -298,7 +298,7 @@ struct FriendsPage: View {
         ShellSheet(onDismiss: { go(.entry) }, title: "给学习组起个名") {
             HStack {
                 Button { go(.emoji) } label: {
-                    Text(emoji).font(.system(size: 22)).frame(width: 44, height: 44).background(ShellTone.chip).clipShape(Circle())
+                    Text(emoji).font(.system(size: 22)).frame(width: 44, height: 44).background(QlutchDarkTheme.surface(ShellTone.chip)).clipShape(Circle())
                 }.buttonStyle(.plain)
                 ShellSearchField(placeholder: "学习组名称（选填）", text: $groupName)
             }
@@ -507,7 +507,7 @@ struct FriendsPage: View {
                 VStack(alignment: .leading) {
                     Button("查看权限") { permission = "查看权限"; permissionOpen = false }.frame(maxWidth: .infinity, alignment: .leading).padding(12)
                     Button("编辑权限") { permission = "编辑权限"; permissionOpen = false }.frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                }.background(ShellTone.chip).clipShape(RoundedRectangle(cornerRadius: 12))
+                }.background(QlutchDarkTheme.surface(ShellTone.chip)).clipShape(RoundedRectangle(cornerRadius: 12))
             }
             ForEach(packs, id: \.pack_id) { pack in
                 Button {

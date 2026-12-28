@@ -215,7 +215,7 @@ private fun LockedPracticeRow(onClick: () -> Unit) {
             .fillMaxWidth()
             .height(79.dp)
             .clip(shape)
-            .background(ShellTone.chip)
+            .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.chip))
             .border(1.5.dp, ShellTone.line, shape)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

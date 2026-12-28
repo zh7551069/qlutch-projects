@@ -637,7 +637,7 @@ struct ImportSheetHost: View {
                 .padding(.top, 16)
                 .padding(.bottom, 8)
                 ZStack(alignment: .bottom) {
-                    RoundedRectangle(cornerRadius: 24).fill(Color(red: 241 / 255, green: 244 / 255, blue: 249 / 255))
+                    RoundedRectangle(cornerRadius: 24).fill(QlutchDarkTheme.surface(Color(red: 241 / 255, green: 244 / 255, blue: 249 / 255)))
                     if cameraGranted && (state.frame == .photoEmpty || state.frame == .photoReady) {
                         LiveCameraPreview(handle: cameraHandle)
                     } else if let preview, state.frame != .photoEmpty {

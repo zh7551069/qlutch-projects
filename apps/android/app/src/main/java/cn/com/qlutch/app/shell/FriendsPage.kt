@@ -582,7 +582,7 @@ private fun CreateSheet(
     ShellSheet(tall = false, onDismiss = onDismiss, title = "给学习组起个名") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                rememberQuietClick(onEmoji).size(44.dp).clip(CircleShape).background(ShellTone.chip),
+                rememberQuietClick(onEmoji).size(44.dp).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.chip)),
                 contentAlignment = Alignment.Center,
             ) { Text(emoji, fontSize = 22.sp) }
             Spacer(Modifier.size(10.dp))
@@ -808,7 +808,7 @@ private fun ShareSheet(
             Text("分享", color = ShellTone.brand, fontFamily = shellSemi, fontSize = 15.sp, modifier = rememberQuietClick(onShare))
         }
         if (open) {
-            Column(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(ShellTone.chip)) {
+            Column(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.chip))) {
                 listOf("查看权限", "编辑权限").forEach { item ->
                     Text(item, color = ShellTone.ink, fontFamily = shellSemi, fontSize = 15.sp, modifier = rememberQuietClick { onPerm(item) }.fillMaxWidth().padding(14.dp))
                 }

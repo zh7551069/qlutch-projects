@@ -59,7 +59,7 @@ internal fun groupedListShowsValue(trailing: GroupedListTrailing): Boolean =
     trailing == GroupedListTrailing.Value || trailing == GroupedListTrailing.ReadOnly
 
 internal fun groupedListWellColor(trailing: GroupedListTrailing): Color =
-    if (trailing == GroupedListTrailing.Danger) GroupedListDangerWell else PublicTone.ghost
+    if (trailing == GroupedListTrailing.Danger) GroupedListDangerWell else if (cn.com.qlutch.app.shell.DarkModeCenter.active) QlutchDarkTheme.page else PublicTone.ghost
 
 @Composable
 internal fun GroupedListSection(
@@ -183,7 +183,7 @@ internal fun GroupedListRow(
                         .width(d(48f))
                         .height(d(28f))
                         .clip(knob)
-                        .background(if (toggleOn) PublicTone.teal else line)
+                        .background(if (toggleOn) PublicTone.teal else qlutchBorder(line))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -208,7 +208,7 @@ internal fun GroupedListRow(
                                 ),
                             )
                             .clip(CircleShape)
-                            .background(qlutchSurface()),
+                            .background(Color.White),
                     )
                 }
             }

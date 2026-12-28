@@ -456,7 +456,7 @@ struct RecordPage: View {
                     action(RecordPageLogic.copyGenerate, enabled: state.hasAudio) { apply(.generate) }
                 }
                 .padding(8)
-                .background(.white, in: RoundedRectangle(cornerRadius: 28))
+                .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 28))
             case .generating:
                 Text(RecordPageLogic.copyGenerating)
                     .font(qlutchFont("NotoSansSC-Medium", 16))
@@ -466,7 +466,7 @@ struct RecordPage: View {
                     .background(RecordTone.dock, in: RoundedRectangle(cornerRadius: 28))
             case .insufficient, .saved:
                 HStack(spacing: 12) {
-                    Circle().fill(.white).frame(width: 40, height: 40).overlay(Circle().stroke(RecordTone.line, lineWidth: 1))
+                    Circle().fill(QlutchDarkTheme.surface(Color.white)).frame(width: 40, height: 40).overlay(Circle().stroke(QlutchDarkTheme.border(RecordTone.line), lineWidth: 1))
                     action(RecordPageLogic.copyAgain, enabled: true) { apply(.again(UUID().uuidString)) }
                 }
             case .failed:
@@ -514,11 +514,11 @@ struct RecordPage: View {
             Color.clear.contentShape(Rectangle()).onTapGesture { apply(.dismissMenu) }
             VStack(spacing: 0) {
                 menuRow(RecordPageLogic.copyQuiz) { apply(.quiz) }
-                Rectangle().fill(RecordTone.line).frame(height: 1)
+                Rectangle().fill(QlutchDarkTheme.border(RecordTone.line)).frame(height: 1)
                 menuRow(RecordPageLogic.copyDelete) { apply(.delete) }
             }
             .frame(width: 220)
-            .background(.white, in: RoundedRectangle(cornerRadius: 16))
+            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 16))
             .padding(.top, 64)
             .padding(.trailing, 16)
         }

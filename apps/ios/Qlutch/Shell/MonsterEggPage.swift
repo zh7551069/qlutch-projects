@@ -21,7 +21,7 @@ struct MonsterEggPage: View {
                             .font(qlutchFont("NotoSansSC-SemiBold", 22 * scale))
                             .foregroundStyle(QlutchDarkTheme.ink(ink))
                             .frame(width: 36 * scale, height: 36 * scale)
-                            .background(Color(red: 232/255, green: 232/255, blue: 238/255), in: Circle())
+                            .background(QlutchDarkTheme.surface(Color(red: 232/255, green: 232/255, blue: 238/255)), in: Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1))
                     }
                     .padding(.leading, 16 * scale)
                     Spacer()

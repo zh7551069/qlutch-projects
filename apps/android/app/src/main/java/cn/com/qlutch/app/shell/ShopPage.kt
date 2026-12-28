@@ -942,7 +942,7 @@ private fun ChestOpenPage(prize: ShopPrize?, scale: Float, onContinue: () -> Uni
             Text("你获得了", color = shopInkColor(), fontSize = (22f * scale).sp, fontWeight = FontWeight.Black)
             Text("神秘宝箱", color = shopInkColor(), fontSize = (40f * scale).sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = d(6f)))
             if (step < 3) {
-                Text(if (step >= 2) "稀有" else "普通", color = Color(0xFF6A7483), fontSize = (18f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = d(10f)))
+                Text(if (step >= 2) "稀有" else "普通", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF6A7483)), fontSize = (18f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = d(10f)))
             }
             Box(Modifier.fillMaxWidth().height(d(if (step >= 3) 370f else if (step >= 2) 336f else 250f)).padding(top = d(if (step >= 3) 70f else 86f)), contentAlignment = Alignment.Center) {
                 when {
@@ -966,7 +966,7 @@ private fun ChestOpenPage(prize: ShopPrize?, scale: Float, onContinue: () -> Uni
                         ShopImage(if (step >= 2) "shop_chevron_rare" else "shop_chevron", Modifier.size(d(16f), d(9f)).graphicsLayer { rotationZ = 180f })
                     }
                 }
-                Text(if (step >= 2) "继续点击！" else "点击打开宝箱", color = Color(0xFF6A7483), fontSize = (16f * scale).sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = d(12f)))
+                Text(if (step >= 2) "继续点击！" else "点击打开宝箱", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF6A7483)), fontSize = (16f * scale).sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = d(12f)))
             } else {
                 Row(Modifier.padding(top = d(8f)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                     if (prize == null || prize.kind == "coins") ShopImage("shop_coin", Modifier.size(d(22f)))

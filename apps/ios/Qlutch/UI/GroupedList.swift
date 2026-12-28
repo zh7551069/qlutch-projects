@@ -24,7 +24,7 @@ func groupedListShowsValue(_ trailing: GroupedListTrailing) -> Bool {
 }
 
 func groupedListWellColor(_ trailing: GroupedListTrailing) -> Color {
-    trailing == .Danger ? groupedListDangerWell : PublicTone.ghost
+    trailing == .Danger ? groupedListDangerWell : QlutchDarkTheme.surface(PublicTone.ghost)
 }
 
 struct GroupedListSection<Content: View>: View {
@@ -124,8 +124,8 @@ struct GroupedListRow<Icon: View>: View {
                 if trailing == .Toggle {
                     Button(action: { if enabled { onToggle?(!toggleOn) } }) {
                         ZStack(alignment: toggleOn ? .trailing : .leading) {
-                            Capsule().fill(toggleOn ? PublicTone.teal : PublicTone.line)
-                            Circle().fill(QlutchDarkTheme.surface(PublicTone.white))
+                            Capsule().fill(toggleOn ? PublicTone.teal : QlutchDarkTheme.border(PublicTone.line))
+                            Circle().fill(PublicTone.white)
                                 .frame(width: 24 * scale, height: 24 * scale)
                                 .shadow(color: Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.16), radius: 1.5 * scale, y: 1 * scale)
                                 .padding(2 * scale)
@@ -146,7 +146,7 @@ struct GroupedListRow<Icon: View>: View {
             .contentShape(Rectangle())
             .onTapGesture { if enabled { rowClick?() } }
             if showDivider {
-                Rectangle().fill(PublicTone.line).frame(height: 1 * scale)
+                Rectangle().fill(QlutchDarkTheme.border(PublicTone.line)).frame(height: 1 * scale)
             }
         }
         .background(QlutchDarkTheme.surface())

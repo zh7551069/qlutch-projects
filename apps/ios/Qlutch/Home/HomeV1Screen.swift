@@ -730,7 +730,7 @@ slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
                         PublicIconMark(icon: .Share)
                             .frame(width: 20 * scale, height: 20 * scale)
                             .frame(width: 36 * scale, height: 36 * scale)
-                            .background(PublicTone.ghost, in: Circle())
+                            .background(QlutchDarkTheme.surface(PublicTone.ghost), in: Circle())
                     )
                 ),
                 SidebarEntry(
@@ -740,7 +740,7 @@ slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
                         PublicIconMark(icon: .Settings)
                             .frame(width: 20 * scale, height: 20 * scale)
                             .frame(width: 36 * scale, height: 36 * scale)
-                            .background(PublicTone.ghost, in: Circle())
+                            .background(QlutchDarkTheme.surface(PublicTone.ghost), in: Circle())
                     )
                 ),
             ],

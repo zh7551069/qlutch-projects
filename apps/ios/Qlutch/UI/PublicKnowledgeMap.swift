@@ -41,7 +41,7 @@ struct PublicKnowledgeMap: View {
                         .lineLimit(2)
                     Text(PackPageLogic.questionLine(node.cardCount))
                         .font(qlutchFont("NotoSansSC-Regular", px(12, scale)))
-                        .foregroundStyle(Color(red: 100/255, green: 116/255, blue: 139/255))
+                        .foregroundStyle(QlutchDarkTheme.muted(Color(red: 100/255, green: 116/255, blue: 139/255)))
                 }
                 Spacer(minLength: 0)
             }

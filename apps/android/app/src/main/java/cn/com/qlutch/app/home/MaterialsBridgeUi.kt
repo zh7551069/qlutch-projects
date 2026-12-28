@@ -59,7 +59,7 @@ internal fun BridgeImage(name: String, modifier: Modifier) {
 
 @Composable
 internal fun BridgeSectionTitle(text: String, scale: Float) {
-    Text(text, color = BridgeInk, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+    Text(text, color = cn.com.qlutch.app.ui.qlutchInk(BridgeInk), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
 }
 
 @Composable
@@ -146,7 +146,7 @@ internal fun BridgeShortcut(
         } else {
             Spacer(Modifier.size(bridgeDp(50f, scale)))
         }
-        Text(label, color = BridgeInk, fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(label, color = cn.com.qlutch.app.ui.qlutchInk(BridgeInk), fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -164,8 +164,8 @@ internal fun BridgeShareCard(scale: Float, onClick: () -> Unit) {
         BridgeImage("coin", Modifier.size(bridgeDp(34f, scale)))
         Spacer(Modifier.width(bridgeDp(10f, scale)))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(bridgeDp(2f, scale))) {
-            Text("分享知识包，赚金币", color = Color(0xFF0D121F), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
-            Text("每次保存 +250 金币", color = Color(0xFF464E5C), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
+            Text("分享知识包，赚金币", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0D121F)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+            Text("每次保存 +250 金币", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF464E5C)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
         }
         BridgeImage("share-arrow", Modifier.size(bridgeDp(24f, scale)))
     }
@@ -190,14 +190,14 @@ internal fun BridgeCardFace(
         Column(Modifier.fillMaxWidth().padding(end = bridgeDp(28f, scale))) {
             Text(
                 question,
-                color = BridgeInk,
+                color = cn.com.qlutch.app.ui.qlutchInk(BridgeInk),
                 fontSize = bridgeSp(14f, scale),
                 fontWeight = FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(bridgeDp(8f, scale)))
-            Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFE8EBEF)))
+            Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE8EBEF))))
             Spacer(Modifier.height(bridgeDp(8f, scale)))
             if (!answer.isNullOrBlank()) {
                 Box(
@@ -260,7 +260,7 @@ internal fun BridgeMenu(
             .background(cn.com.qlutch.app.ui.qlutchSurface()),
     ) {
         rows.forEachIndexed { index, row ->
-            if (index > 0) Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFF1F2F5)))
+            if (index > 0) Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFF1F2F5))))
             Row(
                 Modifier.fillMaxWidth().height(bridgeDp(42f, scale)).clickable { onPick(index) }.padding(horizontal = bridgeDp(16f, scale)),
                 verticalAlignment = Alignment.CenterVertically,
@@ -285,7 +285,7 @@ internal fun BridgeSheetHeader(
         Text(
             title,
             modifier = Modifier.weight(1f),
-            color = Color(0xFF121726),
+            color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726)),
             fontSize = bridgeSp(17f, scale),
             fontWeight = FontWeight.SemiBold,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -299,10 +299,10 @@ internal fun BridgeSettingRow(label: String, on: Boolean, scale: Float, onToggle
     Row(Modifier.fillMaxWidth().height(bridgeDp(36f, scale)), verticalAlignment = Alignment.CenterVertically) {
         Text(label, modifier = Modifier.weight(1f), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF101628)), fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.Medium)
         Box(
-            Modifier.width(bridgeDp(50f, scale)).height(bridgeDp(32f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(if (on) Color(0xFF23C560) else Color(0xFFE5E7EB)).clickable(onClick = onToggle).padding(bridgeDp(3f, scale)),
+            Modifier.width(bridgeDp(50f, scale)).height(bridgeDp(32f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(if (on) Color(0xFF23C560) else if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.border else Color(0xFFE5E7EB)).clickable(onClick = onToggle).padding(bridgeDp(3f, scale)),
             contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
-            Box(Modifier.size(bridgeDp(26f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()))
+            Box(Modifier.size(bridgeDp(26f, scale)).clip(CircleShape).background(Color.White))
         }
     }
 }
@@ -313,11 +313,11 @@ internal fun BridgeImportRow(label: String, icon: String, scale: Float, onClick:
         Modifier.fillMaxWidth().height(bridgeDp(78f, scale)).clickable(onClick = onClick).padding(horizontal = bridgeDp(16f, scale)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(bridgeDp(38f, scale)).clip(CircleShape).background(Color(0xFFF4F6F8)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(bridgeDp(38f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFF4F6F8))), contentAlignment = Alignment.Center) {
             BridgeImage(icon, Modifier.size(bridgeDp(22f, scale)))
         }
         Spacer(Modifier.width(bridgeDp(14f, scale)))
-        Text(label, modifier = Modifier.weight(1f), color = Color(0xFF050D1F), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
+        Text(label, modifier = Modifier.weight(1f), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF050D1F)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
         BridgeImage("chevron", Modifier.size(bridgeDp(18f, scale)))
     }
 }
@@ -326,7 +326,7 @@ internal fun BridgeImportRow(label: String, icon: String, scale: Float, onClick:
 internal fun BridgeOptionList(scale: Float, labels: List<String>, onPick: (Int) -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1.5f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE1E8EF)), RoundedCornerShape(bridgeDp(24f, scale)))) {
         labels.forEachIndexed { index, label ->
-            if (index > 0) Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFE9EEF2)))
+            if (index > 0) Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE9EEF2))))
             BridgeImportRow(label, if (index == 2) "src-files" else if (index == 1) "src-photos" else "src-camera", scale) { onPick(index) }
         }
     }

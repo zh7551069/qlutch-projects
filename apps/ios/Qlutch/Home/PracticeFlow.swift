@@ -1039,7 +1039,7 @@ struct PracticeFlow: View {
                     .frame(height: 6 * scale)
                     Text(PracticeRules.progress(answered: progressAnswered, total: session.total_count))
                         .font(qlutchFont("NotoSansSC-SemiBold", 12 * scale))
-                        .foregroundStyle(Color(red: 146/255, green: 152/255, blue: 188/255))
+                        .foregroundStyle(QlutchDarkTheme.muted(Color(red: 146/255, green: 152/255, blue: 188/255)))
                 }
                 .padding(.horizontal, 24 * scale)
                 HStack(spacing: 12 * scale) {
@@ -1300,7 +1300,7 @@ struct PracticeFlow: View {
                             reduceMotion: reduceMotion,
                             onStartSuccessCelebration: { celebrateIfPassed(result) }
                         )
-                        Text("知识点尽入脑海").font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                        Text("知识点尽入脑海").font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 90/255, green: 96/255, blue: 130/255)))
                         if result?.check_in_feedback == true {
                             Text("今日打卡奖励已发放").foregroundStyle(Color(red: 0, green: 191/255, blue: 166/255))
                         }
@@ -1313,14 +1313,14 @@ struct PracticeFlow: View {
                     }
                     .padding(18 * scale)
                     .frame(maxWidth: .infinity)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 22 * scale))
+                    .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 22 * scale))
                     if !answeredRows.isEmpty {
                         Text("已作答").font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(titleInk)).frame(maxWidth: .infinity, alignment: .leading)
                         ForEach(answeredRows) { row in
                             VStack(alignment: .leading, spacing: 6 * scale) {
-                                Text(row.stem).font(qlutchFont("NotoSansSC-Medium", 15 * scale)).foregroundStyle(Color(red: 45/255, green: 49/255, blue: 84/255))
+                                Text(row.stem).font(qlutchFont("NotoSansSC-Medium", 15 * scale)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 45/255, green: 49/255, blue: 84/255)))
                                 if !row.answerText.isEmpty {
-                                    Text(row.answerText).font(qlutchFont("NotoSansSC-Regular", 14 * scale)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 140/255))
+                                    Text(row.answerText).font(qlutchFont("NotoSansSC-Regular", 14 * scale)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 90/255, green: 96/255, blue: 140/255)))
                                 }
                                 ActionButton(type: .Secondary, label: "讲解", scale: scale, heightPx: 40, action: { Task { await openSolutionFromResult(row) } }) {
                                     if let img = icons.explain {
@@ -1330,7 +1330,7 @@ struct PracticeFlow: View {
                             }
                             .padding(.horizontal, 12 * scale).padding(.vertical, 14 * scale)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 20 * scale))
+                            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 20 * scale))
                             .overlay(RoundedRectangle(cornerRadius: 20 * scale).stroke(QlutchDarkTheme.border(Color(red: 232/255, green: 234/255, blue: 244/255)), lineWidth: 1))
                         }
                     }
@@ -1377,7 +1377,7 @@ struct PracticeFlow: View {
                     }) {
                         Text("×").font(qlutchFont("NotoSansSC-SemiBold", 22 * scale))
                             .frame(width: 36 * scale, height: 36 * scale)
-                            .background(.white, in: Circle())
+                            .background(QlutchDarkTheme.surface(Color.white), in: Circle())
                     }
                     .padding(.leading, 16 * scale)
                     Spacer()
@@ -1412,7 +1412,7 @@ struct PracticeFlow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 14 * scale)
             .frame(height: 48 * scale)
-            .background(.white, in: RoundedRectangle(cornerRadius: 12 * scale))
+            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 12 * scale))
             .overlay(RoundedRectangle(cornerRadius: 12 * scale).stroke(QlutchDarkTheme.border(Color(red: 229/255, green: 231/255, blue: 235/255)), lineWidth: 1))
     }
 
@@ -1447,7 +1447,7 @@ struct PracticeFlow: View {
                 .frame(height: 6 * scale)
                 Text(PracticeRules.progress(answered: answered, total: total))
                     .font(qlutchFont("NotoSansSC-Medium", 12 * scale))
-                    .foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                    .foregroundStyle(QlutchDarkTheme.muted(Color(red: 90/255, green: 96/255, blue: 130/255)))
             }
             .frame(height: 20 * scale)
             HStack(spacing: 12 * scale) {
@@ -1551,7 +1551,7 @@ struct PracticeFlow: View {
                         if followup.isEmpty {
                             Text(PracticeRules.askPlaceholder)
                                 .font(qlutchFont("NotoSansSC-Regular", 13 * scale))
-                                .foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                                .foregroundStyle(QlutchDarkTheme.muted(Color(red: 90/255, green: 96/255, blue: 130/255)))
                                 .padding(.horizontal, 14 * scale)
                         }
                         TextField("", text: $followup)
@@ -1561,7 +1561,7 @@ struct PracticeFlow: View {
                             .onSubmit { sendFollow() }
                     }
                     .frame(height: 36 * scale)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 18 * scale))
+                    .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 18 * scale))
                     .overlay(RoundedRectangle(cornerRadius: 18 * scale).stroke(QlutchDarkTheme.border(Color(red: 224/255, green: 229/255, blue: 242/255)), lineWidth: 1 * scale))
                     Button(action: sendFollow) {
                         Text("↑").font(qlutchFont("NotoSansSC-Medium", 18 * scale)).foregroundStyle(.white)
@@ -1572,7 +1572,7 @@ struct PracticeFlow: View {
                         Text("×").font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)))
                             .frame(width: 36 * scale, height: 36 * scale)
                     }
-                    .background(.white, in: Circle())
+                    .background(QlutchDarkTheme.surface(Color.white), in: Circle())
                     .overlay(Circle().stroke(QlutchDarkTheme.border(Color(red: 224/255, green: 229/255, blue: 242/255)), lineWidth: 1 * scale))
                 }
                 .frame(height: 48 * scale)
@@ -1610,7 +1610,7 @@ struct PracticeFlow: View {
             }
             .frame(maxWidth: .infinity).frame(height: 48 * scale)
         }
-        .background(selected ? Color(red: 236/255, green: 233/255, blue: 255/255) : .white, in: RoundedRectangle(cornerRadius: 16 * scale))
+        .background(selected ? Color(red: 236/255, green: 233/255, blue: 255/255) : QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 16 * scale))
         .overlay(RoundedRectangle(cornerRadius: 16 * scale).stroke(selected ? Color(red: 108/255, green: 92/255, blue: 231/255) : QlutchDarkTheme.border(Color(red: 224/255, green: 229/255, blue: 242/255)), lineWidth: (selected ? 1.5 : 1) * scale))
     }
 
@@ -1724,13 +1724,13 @@ struct PracticeFlow: View {
     private var focusSheet: some View {
         PublicSheet(onDismiss: closeFocus, onClose: closeFocus, title: AnyView(Text(PracticeRules.focusTitle).font(qlutchFont("NotoSansSC-SemiBold", 18)))) {
             VStack(spacing: 12) {
-                Text("0").font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(Color(red: 55/255, green: 65/255, blue: 81/255))
-                Text(PracticeRules.cooldown).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                Text("0").font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 55/255, green: 65/255, blue: 81/255)))
+                Text(PracticeRules.cooldown).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 90/255, green: 96/255, blue: 130/255)))
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color(red: 229/255, green: 231/255, blue: 235/255)).frame(height: 8)
                     Capsule().fill(Color(red: 248/255, green: 90/255, blue: 90/255)).frame(width: 100, height: 8)
                 }.frame(maxWidth: .infinity).padding(.horizontal, 24)
-                Text("开通VIP，进入无限制专注心模式").font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                Text("开通VIP，进入无限制专注心模式").font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 90/255, green: 96/255, blue: 130/255)))
                 Button(PracticeRules.skipCoins) {
                     Task {
                         _ = await PracticeRemote.focusSkip(accessToken: accessToken, sessionId: session?.session_id ?? "", method: "coins")
@@ -1739,7 +1739,7 @@ struct PracticeFlow: View {
                 }
                 .font(qlutchFont("NotoSansSC-SemiBold", 14))
                 .frame(maxWidth: .infinity).frame(height: 52)
-                .background(.white, in: Capsule())
+                .background(QlutchDarkTheme.surface(Color.white), in: Capsule())
                 .overlay(Capsule().stroke(QlutchDarkTheme.border(Color(red: 224/255, green: 229/255, blue: 242/255)), lineWidth: 1.5))
                 Button(PracticeRules.openVip) {
                     TopToastCenter.shared.showCapsule("Unlimited 未接通，未开通")
@@ -1756,14 +1756,14 @@ struct PracticeFlow: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("今日提示已用完或库存不足。可购买提示包，或开通 Unlimited。")
                     .font(qlutchFont("NotoSansSC-Regular", 13))
-                    .foregroundStyle(Color(red: 90/255, green: 96/255, blue: 130/255))
+                    .foregroundStyle(QlutchDarkTheme.muted(Color(red: 90/255, green: 96/255, blue: 130/255)))
                 Button("购买提示包") {
                     TopToastCenter.shared.showCapsule("支付未接通，未扣款")
                     hintShopOpen = false
                 }
                 .font(qlutchFont("NotoSansSC-SemiBold", 14))
                 .frame(maxWidth: .infinity).frame(height: 52)
-                .background(.white, in: Capsule())
+                .background(QlutchDarkTheme.surface(Color.white), in: Capsule())
                 .overlay(Capsule().stroke(QlutchDarkTheme.border(Color(red: 224/255, green: 229/255, blue: 242/255)), lineWidth: 1.5))
                 Button(PracticeRules.openVip) {
                     TopToastCenter.shared.showCapsule("Unlimited 未接通，未开通")
@@ -1795,7 +1795,7 @@ struct PracticeFlow: View {
     private var back: some View {
         Button(action: onLeave) {
             Text("×").font(qlutchFont("NotoSansSC-SemiBold", 18))
-                .frame(width: 40, height: 40).background(.white, in: Circle())
+                .frame(width: 40, height: 40).background(QlutchDarkTheme.surface(Color.white), in: Circle())
         }
     }
 
@@ -1820,7 +1820,7 @@ struct PracticeFlow: View {
             .frame(maxWidth: .infinity)
             .frame(height: 44 * scale)
         }
-        .background(.white, in: Capsule())
+        .background(QlutchDarkTheme.surface(Color.white), in: Capsule())
         .overlay(Capsule().stroke(QlutchDarkTheme.border(Color(red: 228/255, green: 232/255, blue: 245/255)), lineWidth: 1 * scale))
     }
 
@@ -1840,7 +1840,7 @@ struct PracticeFlow: View {
     private func pendingRow(_ title: String, scale: CGFloat) -> some View {
         Button(title) { TopToastCenter.shared.showCapsule(PracticeRules.comingSoon) }
             .font(qlutchFont("NotoSansSC-SemiBold", 15 * scale))
-            .frame(maxWidth: .infinity).padding(14 * scale).background(.white, in: Capsule())
+            .frame(maxWidth: .infinity).padding(14 * scale).background(QlutchDarkTheme.surface(Color.white), in: Capsule())
     }
 
     private func outlineNav(_ title: String, enabled: Bool, scale: CGFloat, trailing: Bool = false, action: @escaping () -> Void) -> some View {
@@ -2556,7 +2556,7 @@ private struct PracticeOptionRow: View {
                 TrueFalseLeadingGlyph(isTrue: leadingIsTrue, scale: scale)
                 Text(label)
                     .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
-                    .foregroundStyle(Color(red: 91/255, green: 95/255, blue: 122/255))
+                    .foregroundStyle(QlutchDarkTheme.muted(Color(red: 91/255, green: 95/255, blue: 122/255)))
                     .fixedSize(horizontal: false, vertical: true)
                 if trueFalseCenter {
                     Spacer(minLength: 0)
@@ -2715,7 +2715,7 @@ struct PracticeLoadingCover: View {
                     HStack {
                         Button(action: onLeave) {
                             Text("×").font(qlutchFont("NotoSansSC-SemiBold", 18))
-                                .frame(width: 40, height: 40).background(.white, in: Circle())
+                                .frame(width: 40, height: 40).background(QlutchDarkTheme.surface(Color.white), in: Circle())
                         }
                         Spacer()
                     }

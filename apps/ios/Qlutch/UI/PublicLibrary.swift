@@ -92,7 +92,7 @@ struct PublicRasterImage: View {
         if let image = publicRasterUIImage(asset.rawValue) {
             Image(uiImage: image).resizable().scaledToFit()
         } else {
-            RoundedRectangle(cornerRadius: 8).fill(PublicTone.ghost)
+            RoundedRectangle(cornerRadius: 8).fill(QlutchDarkTheme.surface(PublicTone.ghost))
         }
     }
 }
@@ -103,7 +103,7 @@ struct ZooFaceImage: View {
         if let index = ZooFace.index(of: slug), let image = bundled("flow_zoo_\(index)", "png") {
             Image(uiImage: image).resizable().scaledToFill()
         } else {
-            PublicTone.ghost
+            QlutchDarkTheme.surface(PublicTone.ghost)
         }
     }
 }
@@ -205,7 +205,7 @@ struct CircleIconButton<Icon: View>: View {
                 } else if style == .Default {
                     Circle().fill(QlutchDarkTheme.surface(PublicTone.white))
                 } else {
-                    Circle().fill(PublicTone.ghost)
+                    Circle().fill(QlutchDarkTheme.surface(PublicTone.ghost))
                 }
                 icon().frame(width: iconSize * scale, height: iconSize * scale)
             }

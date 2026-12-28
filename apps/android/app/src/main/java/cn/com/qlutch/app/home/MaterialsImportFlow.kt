@@ -147,18 +147,18 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(bridgeDp(24f, scale)).clip(RoundedCornerShape(bridgeDp(6f, scale))).background(Color(0xFFFB933C)))
                 Spacer(Modifier.width(bridgeDp(9f, scale)))
-                Text(ImportResultCenter.currentPackTitle, modifier = Modifier.weight(1f), color = Color(0xFF121726), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(ImportResultCenter.currentPackTitle, modifier = Modifier.weight(1f), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Bold, maxLines = 1)
                 Box(Modifier.size(bridgeDp(22f, scale)).clickable { ImportResultCenter.closeDialog() }, contentAlignment = Alignment.Center) {
                     BridgeImage("toast-close", Modifier.size(bridgeDp(14f, scale)))
                 }
             }
             when (ImportResultCenter.phase) {
                 "thinking" -> {
-                    ImportResultCenter.steps.forEach { Text(it, color = Color(0xFF737885), fontSize = bridgeSp(15f, scale)) }
+                    ImportResultCenter.steps.forEach { Text(it, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(15f, scale)) }
                 }
                 "success" -> {
                     val count = ImportResultCenter.cardCount ?: 0
-                    Text("已生成 " + count.toString() + " 张题卡，导入完成", color = Color(0xFF737885), fontSize = bridgeSp(14f, scale))
+                    Text("已生成 " + count.toString() + " 张题卡，导入完成", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(14f, scale))
                     Row(
                         Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).background(Color(0xFF0D1429)).clickable {
                             ImportResultCenter.visible = false
@@ -177,7 +177,7 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
                 "failed" -> {
                     val name = ImportResultCenter.fileName
                     val text = if (name.isBlank()) "上一次导入的材料，生成题卡失败" else name + "，生成题卡失败"
-                    Text(text, color = Color(0xFF737885), fontSize = bridgeSp(14f, scale))
+                    Text(text, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(14f, scale))
                 }
             }
         }
@@ -365,7 +365,7 @@ internal fun MaterialsImportFlow(
                         BridgeImage("gear", Modifier.size(bridgeDp(20f, scale)))
                     }
                 }
-                Text("选择卡组", color = Color(0xFF1C2937), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
+                Text("选择卡组", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF1C2937)), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
                 Row(
                     Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE2EAF0)), RoundedCornerShape(bridgeDp(16f, scale))).clickable { settings = false; pickDeck = true }.padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
@@ -384,7 +384,7 @@ internal fun MaterialsImportFlow(
                 BridgeSettingRow("目标题卡数", targetOn, scale) { targetOn = !targetOn }
                 if (targetOn) {
                     BasicTextField(targetCards, { targetCards = it.filter(Char::isDigit) }, modifier = Modifier.fillMaxWidth().height(bridgeDp(52f, scale)).clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFECEEF2)), RoundedCornerShape(bridgeDp(18f, scale))).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(14f, scale)), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(15f, scale), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF101628))), decorationBox = { inner ->
-                        if (targetCards.isBlank()) Text("输入数字", color = Color(0xFF5E6879), fontSize = bridgeSp(15f, scale))
+                        if (targetCards.isBlank()) Text("输入数字", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF5E6879)), fontSize = bridgeSp(15f, scale))
                         inner()
                     })
                 }
@@ -403,7 +403,7 @@ internal fun MaterialsImportFlow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BridgeImage("folder-plus", Modifier.size(bridgeDp(18f, scale)))
                     Spacer(Modifier.width(bridgeDp(12f, scale)))
-                    Text("我的卡组", color = Color(0xFF000007), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                    Text("我的卡组", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF000007)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                 }
                 decks.forEach { deck ->
                     Row(
@@ -416,7 +416,7 @@ internal fun MaterialsImportFlow(
                     ) {
                         Box(Modifier.size(bridgeDp(16f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(if (deck.parent.isNotBlank()) Color(0xFFA3E636) else Color(0xFFFB933C)))
                         Spacer(Modifier.width(bridgeDp(16f, scale)))
-                        Text(deck.title, color = Color(0xFF000006), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                        Text(deck.title, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF000006)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                     }
                 }
                 Text("新建卡组", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF101628)), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.End).clickable { ImportDraft.sources = sources; ImportDraft.resumeSave = true; onNewSubdeck() })
@@ -433,7 +433,7 @@ internal fun MaterialsImportFlow(
                         BridgeImage("gear", Modifier.size(bridgeDp(20f, scale)))
                     }
                 }
-                Text("选择卡组", color = Color(0xFF1C2937), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
+                Text("选择卡组", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF1C2937)), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
                 Row(
                     Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE2EAF0)), RoundedCornerShape(bridgeDp(16f, scale))).clickable { pickDeck = true }.padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
@@ -485,8 +485,8 @@ internal fun MaterialsImportFlow(
                 BasicTextField(
                     paste,
                     { paste = it },
-                    modifier = Modifier.fillMaxWidth().height(bridgeDp(206f, scale)).clip(RoundedCornerShape(bridgeDp(22f, scale))).background(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFFBFBFC))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE5E8ED)), RoundedCornerShape(bridgeDp(22f, scale))).padding(bridgeDp(16f, scale)),
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = Color(0xFF121726)),
+                    modifier = Modifier.fillMaxWidth().height(bridgeDp(206f, scale)).clip(RoundedCornerShape(bridgeDp(22f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFFBFBFC))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE5E8ED)), RoundedCornerShape(bridgeDp(22f, scale))).padding(bridgeDp(16f, scale)),
+                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726))),
                     decorationBox = { inner ->
                         if (paste.isBlank()) Text("在这里粘贴笔记…", color = Color(0xFF808B9C), fontSize = bridgeSp(16f, scale))
                         inner()
@@ -500,12 +500,12 @@ internal fun MaterialsImportFlow(
                 BridgeSheetHeader("正在导入 " + sources.size + " 个来源", scale, onClose)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
                     sources.forEachIndexed { index, source ->
-                        Box(Modifier.width(bridgeDp(98f, scale)).height(bridgeDp(98f, scale)).clip(RoundedCornerShape(bridgeDp(22f, scale))).background(Color(0xFFF7F8FA))) {
+                        Box(Modifier.width(bridgeDp(98f, scale)).height(bridgeDp(98f, scale)).clip(RoundedCornerShape(bridgeDp(22f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFF7F8FA)))) {
                             Column(Modifier.fillMaxSize().padding(bridgeDp(8f, scale)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 if (source.kind == "pdf") BridgeImage("pdf-icon", Modifier.size(bridgeDp(32f, scale)))
                                 else if (source.kind == "note") BridgeImage("ill-notes", Modifier.size(bridgeDp(36f, scale)))
                                 else BridgeImage("ill-import", Modifier.size(bridgeDp(36f, scale)))
-                                Text(source.name, color = Color(0xFF141A29), fontSize = bridgeSp(11f, scale), maxLines = 2)
+                                Text(source.name, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF141A29)), fontSize = bridgeSp(11f, scale), maxLines = 2)
                             }
                             Box(
                                 Modifier.align(Alignment.TopEnd).padding(bridgeDp(6f, scale)).size(bridgeDp(28f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
@@ -523,7 +523,7 @@ internal fun MaterialsImportFlow(
                             if (kind == "photo") photoMenu = true else stage = "magic"
                         },
                         contentAlignment = Alignment.Center,
-                    ) { Text("+", color = Color(0xFF141A29), fontSize = bridgeSp(40f, scale)) }
+                    ) { Text("+", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF141A29)), fontSize = bridgeSp(40f, scale)) }
                 }
                 if (photoMenu) {
                     BridgeOptionList(scale, listOf("拍照", "相册", "从文件选择")) { index ->
@@ -542,7 +542,7 @@ internal fun MaterialsImportFlow(
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         BridgeImage("pencil", Modifier.size(bridgeDp(24f, scale)))
                         Spacer(Modifier.width(bridgeDp(6f, scale)))
-                        Text("魔法导入", color = Color(0xFF050D1F), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
+                        Text("魔法导入", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF050D1F)), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
                     }
                     BridgeCircleButton(scale, "close", 42f, onClose)
                 }
@@ -557,9 +557,9 @@ internal fun MaterialsImportFlow(
                 } else {
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1.5f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE1E8EF)), RoundedCornerShape(bridgeDp(24f, scale)))) {
                         BridgeImportRow("拍摄你的笔记", "ill-import", scale) { photoMenu = true }
-                        Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFE9EEF2)))
+                        Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE9EEF2))))
                         BridgeImportRow("PDF", "pdf-badge", scale) { pdf.launch("application/pdf") }
-                        Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFE9EEF2)))
+                        Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE9EEF2))))
                         BridgeImportRow("粘贴笔记", "ill-notes", scale) { stage = "paste" }
                     }
                 }

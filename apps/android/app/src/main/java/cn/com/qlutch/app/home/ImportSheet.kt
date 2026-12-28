@@ -475,7 +475,7 @@ private fun PhotoFrame(
                 CloseButton { onEvent(ImportEvent.Close) }
             }
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
-                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(slot)) {
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(cn.com.qlutch.app.ui.qlutchSurface(slot))) {
                     if (bindCamera) {
                         ImportCameraPreview(captureHandle, Modifier.fillMaxSize())
                     } else if (preview != null && state.frame != ImportFrame.PhotoEmpty) {
@@ -532,7 +532,7 @@ private fun SourceMenu(modifier: Modifier, onRow: (String) -> Unit) {
             .background(cn.com.qlutch.app.ui.qlutchSurface()),
     ) {
         ImportSheetLogic.sourceRows.forEachIndexed { index, label ->
-            if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(line))
+            if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(cn.com.qlutch.app.ui.qlutchBorder(line)))
             Row(
                 Modifier.fillMaxWidth().quietClick { onRow(label) }.padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -556,7 +556,7 @@ private fun TextbookPage() {
                 Text("马克思主义基本原理", color = muted, fontSize = 11.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
                 Text("12", color = muted, fontSize = 11.sp, fontFamily = regular)
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(line))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(cn.com.qlutch.app.ui.qlutchBorder(line)))
             Text("第一章  世界的物质性及发展规律", color = ink, fontSize = 16.sp, lineHeight = 24.sp, fontFamily = bold, fontWeight = FontWeight.Bold)
             Text("一、世界的物质性", color = ink, fontSize = 14.sp, lineHeight = 22.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)
             Text(
@@ -607,7 +607,7 @@ private fun SampleThumb(slot: SampleSlot, onClose: () -> Unit) {
 
 @Composable
 private fun Bar(width: Int) {
-    Box(Modifier.width(width.dp).height(3.dp).clip(RoundedCornerShape(1.5.dp)).background(line))
+    Box(Modifier.width(width.dp).height(3.dp).clip(RoundedCornerShape(1.5.dp)).background(cn.com.qlutch.app.ui.qlutchBorder(line)))
 }
 
 @Composable
@@ -673,7 +673,7 @@ private fun EntryRow(label: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(well), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface(well)), contentAlignment = Alignment.Center) {
             Glyph(label, Modifier.size(20.dp))
         }
         Text(label, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 16.sp, fontFamily = semi, fontWeight = FontWeight.SemiBold)

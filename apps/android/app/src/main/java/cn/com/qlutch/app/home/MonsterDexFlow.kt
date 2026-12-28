@@ -259,7 +259,7 @@ private fun MonsterDexPage(
                     }
                     Spacer(Modifier.height(d(24f)))
                     Box(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(d(14f))).background(Color(0xFFE8E8EE))
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(d(14f))).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFE8E8EE))).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE8E8EE)), RoundedCornerShape(d(14f))) else Modifier)
                             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = {})
                             .padding(vertical = d(14f)),
                         contentAlignment = Alignment.Center,
@@ -375,7 +375,7 @@ private fun CircleIconButton(label: String, onClick: () -> Unit, scale: Float) {
     fun d(v: Float) = (v * scale).dp
     fun spx(v: Float) = (v * scale).sp
     Box(
-        Modifier.size(d(36f)).clip(CircleShape).background(Color(0xFFE8E8EE))
+        Modifier.size(d(36f)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFE8E8EE))).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE8E8EE)), CircleShape) else Modifier)
             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -576,7 +576,7 @@ private fun RarityChip(label: String, scale: Float) {
     fun d(v: Float) = (v * scale).dp
     fun spx(v: Float) = (v * scale).sp
     Box(
-        Modifier.clip(RoundedCornerShape(d(8f))).background(Color(0xFFE8E8EE)).padding(horizontal = d(10f), vertical = d(4f)),
+        Modifier.clip(RoundedCornerShape(d(8f))).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFE8E8EE))).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE8E8EE)), RoundedCornerShape(d(8f))) else Modifier).padding(horizontal = d(10f), vertical = d(4f)),
     ) {
         // 预留稀有 / 传说位置：本轮只展示普通
         Text(label, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = spx(12f), fontWeight = FontWeight.Medium)
@@ -669,7 +669,7 @@ private fun MonsterDetailPage(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
-                    Modifier.clip(RoundedCornerShape(d(12f))).background(Color(0xFFE8E8EE))
+                    Modifier.clip(RoundedCornerShape(d(12f))).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFE8E8EE))).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE8E8EE)), RoundedCornerShape(d(12f))) else Modifier)
                         .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = {})
                         .padding(horizontal = d(10f), vertical = d(6f)),
                     verticalAlignment = Alignment.CenterVertically,

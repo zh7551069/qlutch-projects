@@ -422,7 +422,7 @@ private fun BoardBlock(span: BoardSpan, onSpan: (BoardSpan) -> Unit, onFind: () 
                     fontSize = 12.sp,
                     modifier = Modifier
                         .clip(capsule)
-                        .background(if (row.self) ShellTone.mintLine else ShellTone.chip)
+                        .background(if (row.self) ShellTone.mintLine else cn.com.qlutch.app.ui.qlutchSurface(ShellTone.chip))
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }

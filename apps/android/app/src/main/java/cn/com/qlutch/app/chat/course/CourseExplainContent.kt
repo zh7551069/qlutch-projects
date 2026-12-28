@@ -386,7 +386,7 @@ private fun DefinitionBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
     ) {
         Text(
             "定义",
-            color = Color(0xFF64748B),
+            color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF64748B)),
             fontSize = (13f * scale).sp,
             fontWeight = FontWeight.Medium,
             lineHeight = (18f * scale).sp,

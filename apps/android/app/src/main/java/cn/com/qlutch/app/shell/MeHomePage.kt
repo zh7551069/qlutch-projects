@@ -1285,7 +1285,7 @@ private fun SchoolTab(contentWidthDp: Float, onPending: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(px(22.6f)),
             ) {
                 Box(
-                    Modifier.requiredSize(px(96.6f)).clip(CircleShape).background(Color(0xFFF1F4F9)),
+                    Modifier.requiredSize(px(96.6f)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFF1F4F9))),
                     contentAlignment = Alignment.Center,
                 ) {
                     PublicRasterImage(PublicRaster.EmptySpiral, Modifier.requiredSize(px(50f)))

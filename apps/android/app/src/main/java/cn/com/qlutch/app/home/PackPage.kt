@@ -1175,7 +1175,7 @@ private fun ImportCard(scale: Float, title: String) {
             .padding(d(12f, scale)),
     ) {
         Box(
-            Modifier.fillMaxWidth().height(d(110f, scale)).clip(RoundedCornerShape(d(12f, scale))).background(well),
+            Modifier.fillMaxWidth().height(d(110f, scale)).clip(RoundedCornerShape(d(12f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface(well)),
             contentAlignment = Alignment.Center,
         ) {
             DetailImage("doc", Modifier.size(d(66f, scale), d(90f, scale)))
@@ -1217,7 +1217,7 @@ private fun BoardList(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(d(96.57f, scale)), contentAlignment = Alignment.Center) {
-                    Box(Modifier.fillMaxSize().clip(CircleShape).background(well))
+                    Box(Modifier.fillMaxSize().clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface(well)))
                     DetailImage("telescope", Modifier.size(d(57.57f, scale)))
                 }
                 Text(PackPageLogic.EMPTY_TITLE, color = cardInk, fontFamily = semi, fontSize = (18f * scale).sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = d(16f, scale)))
@@ -1448,7 +1448,7 @@ private fun DetailImage(name: String, modifier: Modifier) {
     if (bitmap != null) {
         Image(bitmap, contentDescription = null, modifier = modifier, contentScale = ContentScale.Fit)
     } else {
-        Box(modifier.clip(RoundedCornerShape(8.dp)).background(well))
+        Box(modifier.clip(RoundedCornerShape(8.dp)).background(cn.com.qlutch.app.ui.qlutchSurface(well)))
     }
 }
 

@@ -239,8 +239,8 @@ struct MeNoticeRow: View {
     @ViewBuilder private var avatar: some View {
         if item.state == .followBack {
             ZStack {
-                Circle().fill(Color(meHex: 0xF1F4F9))
-                PublicIconMark(icon: .Bell, tint: MeV2Tone.noticeInk)
+                Circle().fill(QlutchDarkTheme.surface(Color(meHex: 0xF1F4F9)))
+                PublicIconMark(icon: .Bell, tint: QlutchDarkTheme.ink(MeV2Tone.noticeInk))
                     .frame(width: 20, height: 20)
             }
             .frame(width: 36, height: 36)
@@ -463,7 +463,7 @@ struct MeRadio: View {
         Canvas { context, size in
             let s = size.width / 22
             let all = CGRect(x: 0, y: 0, width: size.width, height: size.height)
-            context.fill(Path(ellipseIn: all), with: .color(.white))
+            context.fill(Path(ellipseIn: all), with: .color(QlutchDarkTheme.surface(Color.white)))
             let center = CGPoint(x: size.width / 2, y: size.height / 2)
             if selected {
                 let r = (22.0 / 2 - 3) * s

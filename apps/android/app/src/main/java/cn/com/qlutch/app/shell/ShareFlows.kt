@@ -213,7 +213,7 @@ internal fun ShareActionRow(scale: Float = 1f, onTap: (ShareActionKind) -> Unit)
                         Modifier
                             .size(d(56f))
                             .clip(CircleShape)
-                            .background(if (highlighted) ShellTone.mintLine else ShellTone.chip),
+                            .background(if (highlighted) ShellTone.mintLine else cn.com.qlutch.app.ui.qlutchSurface(ShellTone.chip)),
                         contentAlignment = Alignment.Center,
                     ) {
                         ShareIconMark(
@@ -464,7 +464,7 @@ internal fun SharePersonRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(d(44f)).clip(CircleShape).background(ShellTone.chip),
+            Modifier.size(d(44f)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.chip)),
             contentAlignment = Alignment.Center,
         ) {
             Text(person.name.take(1), color = ShellTone.ink, fontFamily = shellBold, fontSize = (16f * scale).sp)
@@ -577,7 +577,7 @@ internal fun ShareToSheet(urlString: String, scale: Float = 1f, onDismiss: () ->
                     ) {
                         Box(
                             Modifier.size(d(56f)).clip(RoundedCornerShape(d(14f)))
-                                .background(if (green) ShellTone.mintLine else ShellTone.chip),
+                                .background(if (green) ShellTone.mintLine else cn.com.qlutch.app.ui.qlutchSurface(ShellTone.chip)),
                             contentAlignment = Alignment.Center,
                         ) {
                             ShareGlyph(
@@ -925,7 +925,7 @@ private fun SectionBar(title: String, big: Boolean, scale: Float) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = designDp(8f, scale))
-            .background(Color(0xFFF4F6FB))
+            .background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFF4F6FB)))
             .padding(
                 start = designDp(PublicSheetSpec.PAD_X + 16f, scale),
                 end = designDp(16f, scale),

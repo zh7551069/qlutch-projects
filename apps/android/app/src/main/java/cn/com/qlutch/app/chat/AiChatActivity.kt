@@ -1123,7 +1123,7 @@ internal fun AiChatScreen(
                                 Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(Color(0xFFF2F4FA))
+                                    .background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFF2F4FA)))
                                     .padding(horizontal = 14.dp, vertical = 14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
@@ -1371,7 +1371,7 @@ internal fun AiChatScreen(
                 ) {
                     Text(
                         "新知识包名称",
-                        color = Color(0xFF324150),
+                        color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF324150)),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                     )
@@ -1700,7 +1700,7 @@ private fun SaveNameField(
             .fillMaxWidth()
             .height(48.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(Color(0xFFFAFAFA))
+            .background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFFAFAFA)))
             .padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

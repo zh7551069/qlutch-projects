@@ -732,7 +732,7 @@ struct AiChatView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(red: 242 / 255, green: 244 / 255, blue: 250 / 255))
+                .background(QlutchDarkTheme.surface(Color(red: 242 / 255, green: 244 / 255, blue: 250 / 255)))
                 .clipShape(RoundedRectangle(cornerRadius: 14))
             }
             .padding(14)
@@ -889,7 +889,7 @@ struct AiChatView: View {
         .padding(.leading, 16)
         .padding(.trailing, 8)
         .frame(height: 48)
-        .background(Color(red: 250 / 255, green: 250 / 255, blue: 250 / 255))
+        .background(QlutchDarkTheme.surface(Color(red: 250 / 255, green: 250 / 255, blue: 250 / 255)))
         .clipShape(RoundedRectangle(cornerRadius: 24))
     }
 

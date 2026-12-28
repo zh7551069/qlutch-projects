@@ -533,7 +533,7 @@ struct EmptyState: View {
         }()
         VStack(spacing: 12 * scale) {
             ZStack {
-                Circle().fill(PublicTone.ghost).frame(width: 96 * scale, height: 96 * scale)
+                Circle().fill(QlutchDarkTheme.surface(PublicTone.ghost)).frame(width: 96 * scale, height: 96 * scale)
                 PublicRasterImage(asset: art).frame(width: 72 * scale, height: 72 * scale)
             }
             Text(title).font(qlutchFont("NotoSansSC-SemiBold", 28 * scale)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink)).multilineTextAlignment(.center)
@@ -651,7 +651,7 @@ struct PublicListRow<Icon: View>: View {
             HStack(spacing: 12 * scale) {
                 icon().frame(width: 18 * scale, height: 18 * scale)
                     .frame(width: 36 * scale, height: 36 * scale)
-                    .background(PublicTone.ghost, in: Circle())
+                    .background(QlutchDarkTheme.surface(PublicTone.ghost), in: Circle())
                 VStack(alignment: .leading, spacing: 2 * scale) {
                     Text(title)
                         .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))

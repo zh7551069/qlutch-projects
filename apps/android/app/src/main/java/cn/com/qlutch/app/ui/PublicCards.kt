@@ -414,7 +414,7 @@ internal fun PackActionMenu(
     ) {
         PackMenuAction.entries.forEachIndexed { index, action ->
             if (index > 0) {
-                Box(Modifier.fillMaxWidth().height(d(1f)).background(Color(0xFFEDEEF2)))
+                Box(Modifier.fillMaxWidth().height(d(1f)).background(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFEDEEF2))))
             }
             Row(
                 Modifier
@@ -788,7 +788,7 @@ internal fun EmptyState(
         verticalArrangement = Arrangement.spacedBy(d(12f)),
     ) {
         Box(
-            Modifier.size(d(96f)).clip(CircleShape).background(PublicTone.ghost),
+            Modifier.size(d(96f)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface(PublicTone.ghost)),
             contentAlignment = Alignment.Center,
         ) {
             PublicRasterImage(art, Modifier.size(d(72f)))
@@ -937,7 +937,7 @@ internal fun PublicListRow(
         horizontalArrangement = Arrangement.spacedBy(d(12f)),
     ) {
         Box(
-            Modifier.size(d(36f)).clip(CircleShape).background(PublicTone.ghost),
+            Modifier.size(d(36f)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface(PublicTone.ghost)),
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.size(d(18f))) { icon() }

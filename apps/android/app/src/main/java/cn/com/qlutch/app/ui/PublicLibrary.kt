@@ -225,7 +225,7 @@ internal fun PublicRasterImage(
             contentScale = if (crop) ContentScale.Crop else ContentScale.Fit,
         )
     } else {
-        Box(modifier.clip(RoundedCornerShape(8.dp)).background(PublicTone.ghost))
+        Box(modifier.clip(RoundedCornerShape(8.dp)).background(cn.com.qlutch.app.ui.qlutchSurface(PublicTone.ghost)))
     }
 }
 
@@ -240,7 +240,7 @@ internal fun ZooFace(slug: String?, modifier: Modifier = Modifier) {
             contentScale = ContentScale.Crop,
         )
     } else {
-        Box(modifier.background(PublicTone.ghost))
+        Box(modifier.background(cn.com.qlutch.app.ui.qlutchSurface(PublicTone.ghost)))
     }
 }
 
@@ -338,7 +338,7 @@ internal fun CircleIconButton(
 ) {
     val d = { px: Float -> designDp(px, scale) }
     val shape = CircleShape
-    val fill = if (style == CircleIconStyle.Default) qlutchSurface() else PublicTone.ghost
+    val fill = if (style == CircleIconStyle.Default) qlutchSurface() else qlutchSurface(PublicTone.ghost)
     Box(modifier.size(d(diameter))) {
         Box(
             Modifier

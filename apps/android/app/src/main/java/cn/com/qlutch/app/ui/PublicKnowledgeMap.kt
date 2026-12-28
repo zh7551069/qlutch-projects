@@ -335,6 +335,6 @@ private fun MapDetailImage(name: String, modifier: Modifier) {
     if (bitmap != null) {
         Image(bitmap, contentDescription = null, modifier = modifier, contentScale = ContentScale.Fit)
     } else {
-        Box(modifier.clip(RoundedCornerShape(8.dp)).background(well))
+        Box(modifier.clip(RoundedCornerShape(8.dp)).background(cn.com.qlutch.app.ui.qlutchSurface(well)))
     }
 }

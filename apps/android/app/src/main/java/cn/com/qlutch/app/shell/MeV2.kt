@@ -197,8 +197,8 @@ internal object MeV2Type {
     fun authorNote(w: Float) = meStyle(meSc, FontWeight.Normal, 12, 18, ShellTone.muted, w)
 
     /** 通知页（附件版）：正文 16/21（粗名 + 常规）、说明/副文 15/21、时间 14/20。 */
-    fun noticeName(w: Float) = meStyle(meSc, FontWeight.Bold, 16, 21, MeV2Tone.noticeInk, w)
-    fun noticeRest(w: Float) = meStyle(meSc, FontWeight.Normal, 16, 21, MeV2Tone.noticeInk, w)
+    fun noticeName(w: Float) = meStyle(meSc, FontWeight.Bold, 16, 21, if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else MeV2Tone.noticeInk, w)
+    fun noticeRest(w: Float) = meStyle(meSc, FontWeight.Normal, 16, 21, if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else MeV2Tone.noticeInk, w)
     fun noticeNote(w: Float) = meStyle(meSc, FontWeight.Normal, 15, 21, MeV2Tone.noticeBody, w)
     fun noticeTime(w: Float) = meStyle(meSc, FontWeight.Normal, 14, 20, MeV2Tone.noticeTime, w)
 
@@ -387,7 +387,7 @@ internal fun MeRadio(selected: Boolean, contentWidthDp: Float) {
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val s = size.width / MeV2Spec.radioSize
-            drawCircle(Color.White, radius = size.width / 2f)
+            drawCircle(if (DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White, radius = size.width / 2f)
             if (selected) {
                 drawCircle(
                     ShellTone.ink,
@@ -811,10 +811,10 @@ internal fun MeNoticeRow(
         ) {
             if (item.state == MeNoticeState.FollowBack) {
                 Box(
-                    Modifier.requiredSize(px(36f)).clip(CircleShape).background(Color(0xFFF1F4F9)),
+                    Modifier.requiredSize(px(36f)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFF1F4F9))),
                     contentAlignment = Alignment.Center,
                 ) {
-                    PublicIconMark(PublicIcon.Bell, Modifier.requiredSize(px(20f)), MeV2Tone.noticeInk)
+                    PublicIconMark(PublicIcon.Bell, Modifier.requiredSize(px(20f)), cn.com.qlutch.app.ui.qlutchInk(MeV2Tone.noticeInk))
                 }
             } else {
                 PublicRasterImage(item.avatar, Modifier.requiredSize(px(36f)).clip(CircleShape))

@@ -173,7 +173,7 @@ private struct LockedPracticeRow: View {
             }
             .padding(.horizontal, 14)
             .frame(height: 79)
-            .background(ShellTone.chip)
+            .background(QlutchDarkTheme.surface(ShellTone.chip))
             .clipShape(RoundedRectangle(cornerRadius: 22))
             .overlay(RoundedRectangle(cornerRadius: 22).stroke(ShellTone.line, lineWidth: 1.5))
         }

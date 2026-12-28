@@ -87,7 +87,7 @@ struct BridgeShortcut: View {
                 } else {
                     Color.clear.frame(width: bridgePx(50, scale), height: bridgePx(50, scale))
                 }
-                Text(label).font(.system(size: bridgePx(15, scale), weight: .semibold)).foregroundStyle(.black)
+                Text(label).font(.system(size: bridgePx(15, scale), weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color.black))
             }
             .frame(width: bridgePx(width, scale), height: bridgePx(height, scale))
             .bridgeCard(scale, radius: 22)
@@ -104,7 +104,7 @@ struct BridgeShareCard: View {
                 BridgeArt(name: "coin").frame(width: bridgePx(34, scale), height: bridgePx(34, scale))
                 VStack(alignment: .leading, spacing: bridgePx(2, scale)) {
                     Text("分享知识包，赚金币").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 13/255, green: 18/255, blue: 31/255)))
-                    Text("每次保存 +250 金币").font(.system(size: bridgePx(14, scale), weight: .medium)).foregroundStyle(Color(red: 70/255, green: 78/255, blue: 92/255))
+                    Text("每次保存 +250 金币").font(.system(size: bridgePx(14, scale), weight: .medium)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 70/255, green: 78/255, blue: 92/255)))
                 }
                 Spacer()
                 BridgeArt(name: "share-arrow").frame(width: bridgePx(24, scale), height: bridgePx(24, scale))
@@ -127,8 +127,8 @@ struct BridgeCardFace: View {
     var body: some View {
         ZStack(alignment: .topTrailing) {
             VStack(alignment: .leading, spacing: bridgePx(8, scale)) {
-                Text(question).font(.system(size: bridgePx(14, scale), weight: .medium)).foregroundStyle(.black).lineLimit(2)
-                Rectangle().fill(Color(red: 232/255, green: 235/255, blue: 239/255)).frame(height: bridgePx(1, scale))
+                Text(question).font(.system(size: bridgePx(14, scale), weight: .medium)).foregroundStyle(QlutchDarkTheme.ink(Color.black)).lineLimit(2)
+                Rectangle().fill(QlutchDarkTheme.border(Color(red: 232/255, green: 235/255, blue: 239/255))).frame(height: bridgePx(1, scale))
                 if let answer, !answer.isEmpty {
                     Text(answer)
                         .font(.system(size: bridgePx(12, scale), weight: .medium))
@@ -219,8 +219,8 @@ struct BridgeSettingRow: View {
             Spacer()
             Button(action: onToggle) {
                 ZStack(alignment: on ? .trailing : .leading) {
-                    Capsule().fill(on ? Color(red: 35/255, green: 197/255, blue: 96/255) : Color(red: 229/255, green: 231/255, blue: 235/255))
-                    Circle().fill(QlutchDarkTheme.surface(Color.white)).frame(width: bridgePx(26, scale), height: bridgePx(26, scale)).padding(bridgePx(3, scale))
+                    Capsule().fill(on ? Color(red: 35/255, green: 197/255, blue: 96/255) : (QlutchDarkTheme.active ? QlutchDarkTheme.border : Color(red: 229/255, green: 231/255, blue: 235/255)))
+                    Circle().fill(Color.white).frame(width: bridgePx(26, scale), height: bridgePx(26, scale)).padding(bridgePx(3, scale))
                 }
                 .frame(width: bridgePx(50, scale), height: bridgePx(32, scale))
             }.buttonStyle(.plain)
@@ -240,7 +240,7 @@ struct BridgeImportRow: View {
                 BridgeArt(name: icon)
                     .frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
                     .frame(width: bridgePx(38, scale), height: bridgePx(38, scale))
-                    .background(Color(red: 244/255, green: 246/255, blue: 248/255))
+                    .background(QlutchDarkTheme.surface(Color(red: 244/255, green: 246/255, blue: 248/255)))
                     .clipShape(Circle())
                 Text(label).font(.system(size: bridgePx(16, scale), weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 5/255, green: 13/255, blue: 31/255)))
                 Spacer()

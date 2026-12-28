@@ -71,10 +71,10 @@ struct ImportResultHost: View {
                         }
                         if center.phase == "thinking" {
                             ForEach(center.steps, id: \.self) { step in
-                                Text(step).font(.system(size: bridgePx(15, scale))).foregroundStyle(Color(red: 115/255, green: 120/255, blue: 133/255))
+                                Text(step).font(.system(size: bridgePx(15, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
                             }
                         } else if center.phase == "success" {
-                            Text("已生成 \(center.cardCount ?? 0) 张题卡，导入完成").font(.system(size: bridgePx(14, scale))).foregroundStyle(Color(red: 115/255, green: 120/255, blue: 133/255))
+                            Text("已生成 \(center.cardCount ?? 0) 张题卡，导入完成").font(.system(size: bridgePx(14, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
                             Button {
                                 center.visible = false
                                 center.phase = "idle"
@@ -93,7 +93,7 @@ struct ImportResultHost: View {
                         } else if center.phase == "failed" {
                             Text(center.fileName.isEmpty ? "上一次导入的材料，生成题卡失败" : "\(center.fileName)，生成题卡失败")
                                 .font(.system(size: bridgePx(14, scale)))
-                                .foregroundStyle(Color(red: 115/255, green: 120/255, blue: 133/255))
+                                .foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
                         }
                     }
                     .padding(.horizontal, bridgePx(16, scale))
@@ -430,7 +430,7 @@ struct MaterialsImportFlow: View {
         BridgeSheetHeader(title: "从笔记导入", scale: scale, onClose: onClose)
         ZStack(alignment: .topLeading) {
             if paste.isEmpty {
-                Text("在这里粘贴笔记…").font(.system(size: bridgePx(16, scale))).foregroundStyle(Color(red: 128/255, green: 139/255, blue: 156/255)).padding(bridgePx(16, scale))
+                Text("在这里粘贴笔记…").font(.system(size: bridgePx(16, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 128/255, green: 139/255, blue: 156/255))).padding(bridgePx(16, scale))
             }
             TextEditor(text: $paste)
                 .font(.system(size: bridgePx(16, scale)))
@@ -438,7 +438,7 @@ struct MaterialsImportFlow: View {
                 .padding(bridgePx(10, scale))
         }
         .frame(height: bridgePx(206, scale))
-        .background(Color(red: 251/255, green: 251/255, blue: 252/255))
+        .background(QlutchDarkTheme.surface(Color(red: 251/255, green: 251/255, blue: 252/255)))
         .clipShape(RoundedRectangle(cornerRadius: bridgePx(22, scale)))
         .overlay(RoundedRectangle(cornerRadius: bridgePx(22, scale)).stroke(QlutchDarkTheme.border(Color(red: 229/255, green: 232/255, blue: 237/255)), lineWidth: 1))
         BridgePrimaryButton(label: "继续", scale: scale, enabled: !paste.isEmpty, color: Color(red: 13/255, green: 20/255, blue: 41/255)) {
@@ -459,7 +459,7 @@ struct MaterialsImportFlow: View {
                         }
                         .padding(bridgePx(8, scale))
                         .frame(width: bridgePx(98, scale), height: bridgePx(98, scale))
-                        .background(Color(red: 247/255, green: 248/255, blue: 250/255))
+                        .background(QlutchDarkTheme.surface(Color(red: 247/255, green: 248/255, blue: 250/255)))
                         .clipShape(RoundedRectangle(cornerRadius: bridgePx(22, scale)))
                         Button {
                             sources.removeAll { $0.id == source.id }

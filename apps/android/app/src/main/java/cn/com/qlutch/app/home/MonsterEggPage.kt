@@ -77,11 +77,11 @@ fun MonsterEggPage(
                         .padding(start = d(16f))
                         .size(d(36f))
                         .clip(CircleShape)
-                        .background(Color(0xFFE8E8EE))
+                        .background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFE8E8EE))).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE8E8EE)), CircleShape) else Modifier)
                         .clickable(onClick = onClose),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("×", color = Color(0xFF1C1F33), fontSize = spx(22f), fontWeight = FontWeight.Bold)
+                    Text("×", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF1C1F33)), fontSize = spx(22f), fontWeight = FontWeight.Bold)
                 }
             }
             Column(

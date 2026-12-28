@@ -247,7 +247,7 @@ internal fun RecordPage(
                 Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 64.dp, end = 16.dp).width(220.dp).clip(RoundedCornerShape(16.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()),
             ) {
                 MenuRow(RecordPageLogic.COPY_QUIZ) { apply(RecordEvent.Quiz) }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(line))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(cn.com.qlutch.app.ui.qlutchBorder(line)))
                 MenuRow(RecordPageLogic.COPY_DELETE) { apply(RecordEvent.Delete) }
             }
         }
