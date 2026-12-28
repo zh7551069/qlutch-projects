@@ -686,7 +686,7 @@ struct ImportSheetHost: View {
                 .padding(.bottom, 24)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(QlutchDarkTheme.page(Color(red: 249 / 255, green: 250 / 255, blue: 252 / 255)))
+            .background(QlutchDarkTheme.page(Color(red: 249 / 255, green: 250 / 255, blue: 252 / 255)).ignoresSafeArea())
             if state.menu {
                 Color.clear.contentShape(Rectangle()).onTapGesture { dispatch(.dismissMenu) }
                 sourceMenu

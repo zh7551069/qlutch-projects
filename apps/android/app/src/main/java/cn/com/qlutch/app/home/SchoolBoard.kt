@@ -97,6 +97,7 @@ fun SchoolLockedPage(schoolName: String, onBack: () -> Unit, onPending: () -> Un
         Modifier
             .fillMaxSize()
             .background(qlutchPage(tone(SchoolBoard.page)))
+            .drawStatusBarBand(qlutchPage(tone(SchoolBoard.page)))
             .clickable(interactionSource = eat, indication = null, onClick = {})
             .statusBarsPadding()
             .navigationBarsPadding()

@@ -728,6 +728,7 @@ struct PracticeFlow: View {
                                 onLeave()
                             }
                         )
+                        .background(QlutchDarkTheme.page(Color.white).ignoresSafeArea())
                     } else {
                         Color.clear.onAppear { onLeave() }
                     }

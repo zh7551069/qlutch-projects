@@ -64,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -142,6 +143,17 @@ private val NoteMuted = Color(0xFF5B6185)
 class AiChatActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 状态栏区域改成当前聊天背景。不改导航栏。
+        // Android 15 以下窗口默认适配系统栏；setDecorFitsSystemWindows(false) 会连导航栏一起铺开。
+        // 这些系统只把状态栏涂成页面背景，窗口仍停在导航栏上方。
+        // Android 15 起目标版本已强制边到边，状态栏颜色不再生效，才让内容铺到状态栏下。
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            window.isStatusBarContrastEnforced = false
+        } else if (android.os.Build.VERSION.SDK_INT >= 29) {
+            window.isStatusBarContrastEnforced = false
+        }
         val fromFlow = intent.getBooleanExtra(EXTRA_FROM_FLOW, false)
         val paths = intent.getStringArrayListExtra(EXTRA_PHOTO_PATHS).orEmpty()
         val sessionId = intent.getStringExtra(EXTRA_SESSION_ID).orEmpty()
@@ -157,6 +169,9 @@ class AiChatActivity : ComponentActivity() {
                     val window = (view.context as ComponentActivity).window
                     // Dark theme: light status bar icons. Off: restore dark icons. Do not change navigation bar.
                     WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !dark
+                    if (android.os.Build.VERSION.SDK_INT < 35) {
+                        window.statusBarColor = PageBg.toArgb()
+                    }
                 }
                 AiChatScreen(
                     fromFlow = fromFlow,
@@ -1532,8 +1547,24 @@ internal fun AiChatScreen(
             var offset by remember(path) { mutableStateOf(Offset.Zero) }
             Dialog(
                 onDismissRequest = { previewPath = null },
-                properties = DialogProperties(usePlatformDefaultWidth = false),
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
             ) {
+                val previewView = LocalView.current
+                SideEffect {
+                    val dialogWindow = generateSequence(previewView.parent) { (it as? android.view.View)?.parent }
+                        .filterIsInstance<androidx.compose.ui.window.DialogWindowProvider>()
+                        .firstOrNull()
+                        ?.window
+                        ?: (previewView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+                    if (dialogWindow != null) {
+                        dialogWindow.statusBarColor = android.graphics.Color.TRANSPARENT
+                        if (android.os.Build.VERSION.SDK_INT >= 29) {
+                            dialogWindow.isStatusBarContrastEnforced = false
+                        }
+                        // 黑底预览：浅色状态栏图标。只改这个弹层窗口，关闭后聊天页窗口保持原图标颜色。
+                        WindowCompat.getInsetsController(dialogWindow, previewView).isAppearanceLightStatusBars = false
+                    }
+                }
                 Box(
                     Modifier
                         .fillMaxSize()

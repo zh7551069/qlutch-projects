@@ -237,7 +237,7 @@ struct MonsterDexPage: View {
                     MonsterGridView(items: items, highlightId: 0, onClick: { if $0.owned { onOpenDetail($0.id) } })
                 }
             }
-        }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97))).ignoresSafeArea(edges: .bottom)
+        }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97)).ignoresSafeArea()).ignoresSafeArea(edges: .bottom)
     }
 }
 
@@ -294,7 +294,7 @@ struct EggHatchPage: View {
             }.frame(width: 240, height: 240).padding(.top, 28).onTapGesture { tap() }
             if progress <= 0 && !finishing { Text("↑").font(.system(size: 28, weight: .bold)).foregroundStyle(Color(red: 0, green: 0.75, blue: 0.65)) }
             Spacer()
-        }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97)))
+        }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97)).ignoresSafeArea())
     }
 
     private func tap() {
@@ -374,7 +374,7 @@ struct HatchRevealPage: View {
                 }
             }
             Spacer()
-        }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97))).onAppear(perform: onAppear)
+        }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97)).ignoresSafeArea()).onAppear(perform: onAppear)
     }
 }
 
@@ -397,7 +397,7 @@ struct MonsterCollectPage: View {
                     Button("继续", action: onContinue).buttonStyle(.borderedProminent)
                 }
             }.padding()
-        }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97))).onAppear {
+        }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97)).ignoresSafeArea()).onAppear {
             Task { try? await Task.sleep(nanoseconds: 400_000_000); onLanded() }
         }
     }
@@ -438,7 +438,7 @@ struct MonsterDetailPage: View {
             }.padding().background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 16)).padding(.horizontal)
             Text("喂养以升到 " + String(monster.level + 1) + " 级").frame(maxWidth: .infinity, alignment: .leading).padding().background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 16)).padding(.horizontal).foregroundStyle(QlutchDarkTheme.muted(Color.secondary))
             Spacer()
-        }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97)))
+        }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97)).ignoresSafeArea())
     }
 }
 

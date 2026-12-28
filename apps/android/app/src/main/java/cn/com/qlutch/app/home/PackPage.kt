@@ -630,7 +630,7 @@ internal fun PackPage(
         if (showTutorCourse) {
             androidx.compose.ui.window.Dialog(
                 onDismissRequest = { showTutorCourse = false },
-                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
             ) {
                 val current = tutorCourseState ?: cn.com.qlutch.app.chat.course.CourseLogic.initial(tutorNodeTitle)
                 cn.com.qlutch.app.chat.course.CourseFlow(

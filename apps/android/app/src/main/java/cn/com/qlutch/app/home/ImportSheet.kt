@@ -272,7 +272,7 @@ internal fun ImportSheetHost(
     LaunchedEffect(entry) {
         if (bridge.consumeFileLaunch()) bridge.dispatch(ImportEvent.File)
     }
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().drawStatusBarBand(androidx.compose.ui.res.colorResource(cn.com.qlutch.app.R.color.page_background))) {
         if (photoVisible) {
             PhotoFrame(state, preview, shots, cameraGranted, captureHandle, { bridge.removeShot(it) }) { bridge.dispatch(it) }
         } else if (!ImportSheetLogic.holdsFilePicker(state)) {
@@ -463,7 +463,7 @@ private fun PhotoFrame(
     onEvent: (ImportEvent) -> Unit,
 ) {
     val bindCamera = cameraGranted && (state.frame == ImportFrame.PhotoEmpty || state.frame == ImportFrame.PhotoReady)
-    Box(Modifier.fillMaxSize().background(photoPage).statusBarsPadding().navigationBarsPadding()) {
+    Box(Modifier.fillMaxSize().background(photoPage).drawStatusBarBand(photoPage).statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.size(40.dp))
