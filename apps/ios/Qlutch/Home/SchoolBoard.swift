@@ -246,7 +246,7 @@ struct SchoolLockedPage: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(HomeTone.page)
+        .background(QlutchDarkTheme.page(HomeTone.page))
         .contentShape(Rectangle())
     }
 }

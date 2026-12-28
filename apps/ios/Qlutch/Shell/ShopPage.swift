@@ -796,7 +796,7 @@ private struct ChestOpenPage: View {
                 Text("你获得了").font(qlutchFont("NotoSansSC-ExtraBold", 22 * scale)).foregroundStyle(shopInk)
                 Text("神秘宝箱").font(qlutchFont("NotoSansSC-ExtraBold", 40 * scale)).foregroundStyle(shopInk).padding(.top, 6 * scale)
                 if step < 3 {
-                    Text(step >= 2 ? "稀有" : "普通").font(qlutchFont("NotoSansSC-Bold", 18 * scale)).foregroundStyle(Color(red: 106/255, green: 116/255, blue: 131/255)).padding(.top, 10 * scale)
+                    Text(step >= 2 ? "稀有" : "普通").font(qlutchFont("NotoSansSC-Bold", 18 * scale)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 106/255, green: 116/255, blue: 131/255))).padding(.top, 10 * scale)
                 }
                 ZStack {
                     if step >= 3 {
@@ -822,7 +822,7 @@ private struct ChestOpenPage: View {
                     .padding(.top, 18 * scale)
                     Text(step >= 2 ? "继续点击！" : "点击打开宝箱")
                         .font(qlutchFont("NotoSansSC-Medium", 16 * scale))
-                        .foregroundStyle(Color(red: 106/255, green: 116/255, blue: 131/255))
+                        .foregroundStyle(QlutchDarkTheme.muted(Color(red: 106/255, green: 116/255, blue: 131/255)))
                         .padding(.top, 12 * scale)
                 } else {
                     HStack(spacing: 8 * scale) {
