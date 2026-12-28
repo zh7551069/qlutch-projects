@@ -120,8 +120,8 @@ private struct LearnModeRow: View {
             HStack(spacing: 14) {
                 ShellAsset(name: art).frame(width: 48, height: 48)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(ShellTone.ink)
-                    Text(subtitle).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
+                    Text(title).font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(selected ? Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255) : ShellTone.ink)
+                    Text(subtitle).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(selected ? Color(red: 91 / 255, green: 97 / 255, blue: 133 / 255) : ShellTone.muted)
                 }
                 Spacer()
             }

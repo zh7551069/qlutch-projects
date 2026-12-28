@@ -1613,7 +1613,7 @@ private fun CourseStepPickerSheet(state: CourseLogic.State, scale: Float, onChan
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text("步骤 " + step.index, color = themeColor(state), fontSize = (12f * scale).sp, fontWeight = FontWeight.SemiBold)
-                            Text(step.title, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold)
+                            Text(step.title, color = if (learned || current) Ink else cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold)
                         }
                         if (learned) {
                             Text("✓", color = Color(0xFF00BFA6), fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)

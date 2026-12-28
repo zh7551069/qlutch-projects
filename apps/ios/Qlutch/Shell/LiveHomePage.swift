@@ -260,7 +260,7 @@ struct LiveHomePage: View {
                         ShellAsset(name: art).frame(width: 28, height: 28)
                     }
                     ShellAsset(name: LiveHomeRules.portrait(row.name), crop: true).frame(width: 40, height: 40).clipShape(Circle())
-                    Text(row.name).font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
+                    Text(row.name).font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(row.selfRow ? Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255) : ShellTone.ink)
                     Spacer()
                     Text(LiveHomeRules.experienceText())
                         .font(qlutchFont("NotoSansSC-SemiBold", 12))

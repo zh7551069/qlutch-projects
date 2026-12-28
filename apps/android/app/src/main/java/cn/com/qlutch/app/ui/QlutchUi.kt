@@ -316,11 +316,12 @@ internal fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
         if (selected) {
             Canvas(Modifier.size(20.dp)) {
                 val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                drawLine(QlutchTone.ink, Offset(size.width * 0.2f, size.height * 0.52f), Offset(size.width * 0.42f, size.height * 0.74f), stroke.width, StrokeCap.Round)
-                drawLine(QlutchTone.ink, Offset(size.width * 0.42f, size.height * 0.74f), Offset(size.width * 0.82f, size.height * 0.28f), stroke.width, StrokeCap.Round)
+                val checkInk = Color(0xFF0F172A)
+                drawLine(checkInk, Offset(size.width * 0.2f, size.height * 0.52f), Offset(size.width * 0.42f, size.height * 0.74f), stroke.width, StrokeCap.Round)
+                drawLine(checkInk, Offset(size.width * 0.42f, size.height * 0.74f), Offset(size.width * 0.82f, size.height * 0.28f), stroke.width, StrokeCap.Round)
             }
         }
-        Text(label, style = qlutchText(16, QlutchTone.ink, semi, FontWeight.SemiBold))
+        Text(label, style = qlutchText(16, Color(0xFF0F172A), semi, FontWeight.SemiBold))
     }
 }
 

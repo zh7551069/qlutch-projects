@@ -183,8 +183,8 @@ private fun LearnModeRow(title: String, subtitle: String, art: String, selected:
     ) {
         ShellImage(art, Modifier.size(48.dp))
         Column {
-            Text(title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp)
-            Text(subtitle, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
+            Text(title, color = if (selected) androidx.compose.ui.graphics.Color(0xFF20244A) else ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp)
+            Text(subtitle, color = if (selected) androidx.compose.ui.graphics.Color(0xFF5B6185) else ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
         }
     }
 }

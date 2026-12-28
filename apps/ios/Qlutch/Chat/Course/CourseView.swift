@@ -676,7 +676,7 @@ struct CourseFlowView: View {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 2 * scale) {
                                         Text("步骤 \(step.index)").font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(themeColor)
-                                        Text(step.title).font(.system(size: 15 * scale, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink))
+                                        Text(step.title).font(.system(size: 15 * scale, weight: .semibold)).foregroundStyle((learned || current) ? ink : QlutchDarkTheme.ink(ink))
                                     }
                                     Spacer()
                                     if learned {

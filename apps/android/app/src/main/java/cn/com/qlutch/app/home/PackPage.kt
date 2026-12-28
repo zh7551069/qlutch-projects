@@ -1289,7 +1289,7 @@ private fun RankRow(scale: Float, name: String, xp: String, rank: Long, you: Boo
             DetailImage("avatar", Modifier.padding(start = d(8f, scale)).size(d(26f, scale)).clip(CircleShape))
         } else {
             Box(
-                Modifier.padding(start = d(8f, scale)).size(d(26f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()),
+                Modifier.padding(start = d(8f, scale)).size(d(26f, scale)).clip(CircleShape).background(Color.White),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(name.take(1), color = youGreen, fontFamily = semi, fontSize = (12f * scale).sp)

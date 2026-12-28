@@ -1809,13 +1809,13 @@ private fun ModeCard(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy((2f * scale).dp)) {
             Text(
                 title,
-                color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF20244A)),
+                color = if (selected) Color(0xFF20244A) else cn.com.qlutch.app.ui.qlutchInk(Color(0xFF20244A)),
                 fontSize = (17f * scale).sp,
                 fontWeight = FontWeight.Bold,
                 lineHeight = (24f * scale).sp,
             )
             if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, color = cn.com.qlutch.app.ui.qlutchMuted(NoteMuted), fontSize = (13f * scale).sp)
+                Text(subtitle, color = if (selected) NoteMuted else cn.com.qlutch.app.ui.qlutchMuted(NoteMuted), fontSize = (13f * scale).sp)
             }
         }
     }

@@ -163,11 +163,11 @@ struct ChoiceRow: View {
                 if selected {
                     Image(systemName: "checkmark")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(QlutchTone.ink)
+                        .foregroundStyle(Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255))
                 }
                 Text(label)
                     .font(qlutchFont("NotoSansSC-Medium", 16))
-                    .foregroundStyle(QlutchTone.ink)
+                    .foregroundStyle(selected ? Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255) : QlutchTone.ink)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 50)

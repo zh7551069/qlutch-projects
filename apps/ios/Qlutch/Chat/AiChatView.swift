@@ -760,7 +760,7 @@ struct AiChatView: View {
             let enabled = card.enabled && !retrying
             VStack(alignment: .leading, spacing: 12) {
                 Text(AiChatLogic.failGenerate)
-                    .foregroundStyle(card.enabled ? QlutchDarkTheme.ink(ink) : QlutchDarkTheme.muted(muted))
+                    .foregroundStyle(card.enabled ? QlutchDarkTheme.ink(ink) : muted)
                 ActionButton(
                     type: .Primary,
                     label: (card.enabled && retrying) ? "重试中…" : "重试",
@@ -793,9 +793,9 @@ struct AiChatView: View {
                     .scaledToFit()
                     .frame(width: 48 * scale, height: 48 * scale)
                 VStack(alignment: .leading, spacing: 2 * scale) {
-                    Text(title).font(.system(size: 17 * scale, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(modeTitle)).lineSpacing(max(0, 24 * scale - 17 * scale * 1.2))
+                    Text(title).font(.system(size: 17 * scale, weight: .bold)).foregroundStyle(selected ? modeTitle : QlutchDarkTheme.ink(modeTitle)).lineSpacing(max(0, 24 * scale - 17 * scale * 1.2))
                     if let subtitle, !subtitle.isEmpty {
-                        Text(subtitle).font(.system(size: 13 * scale)).foregroundStyle(QlutchDarkTheme.muted(noteMuted))
+                        Text(subtitle).font(.system(size: 13 * scale)).foregroundStyle(selected ? noteMuted : QlutchDarkTheme.muted(noteMuted))
                     }
                 }
                 Spacer(minLength: 0)

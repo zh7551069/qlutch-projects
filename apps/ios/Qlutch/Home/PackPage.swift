@@ -1031,7 +1031,7 @@ struct PackPage: View {
                     .font(qlutchFont("NotoSansSC-Medium", px(12, scale)))
                     .foregroundStyle(youGreen)
                     .frame(width: px(26, scale), height: px(26, scale))
-                    .background(QlutchDarkTheme.surface(Color.white), in: Circle())
+                    .background(Color.white, in: Circle())
             }
             Text(name).font(qlutchFont("NotoSansSC-Medium", px(14, scale))).foregroundStyle(youGreen).lineLimit(1)
             Spacer(minLength: 0)

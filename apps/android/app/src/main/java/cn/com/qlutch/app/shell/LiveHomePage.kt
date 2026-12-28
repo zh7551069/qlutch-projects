@@ -409,7 +409,7 @@ private fun BoardBlock(span: BoardSpan, onSpan: (BoardSpan) -> Unit, onFind: () 
                 ShellImage(LiveHomeRules.portrait(row.name), Modifier.size(40.dp).clip(CircleShape), crop = true)
                 Text(
                     row.name,
-                    color = ShellTone.ink,
+                    color = if (row.self) androidx.compose.ui.graphics.Color(0xFF20244A) else ShellTone.ink,
                     fontFamily = shellBold,
                     fontSize = 15.sp,
                     modifier = Modifier.weight(1f).padding(start = 10.dp),

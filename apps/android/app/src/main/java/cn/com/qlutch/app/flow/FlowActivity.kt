@@ -1039,7 +1039,7 @@ private fun TabChip(label: String, selected: Boolean, onWidth: (Int) -> Unit, on
             label,
             style = qlutchText(
                 16,
-                if (selected) QlutchTone.ink else QlutchTone.slate,
+                if (selected) Color(0xFF0F172A) else QlutchTone.slate,
                 WelcomeType.notoSemiBold,
                 FontWeight.SemiBold,
             ),
@@ -1672,7 +1672,7 @@ private fun PermissionLine(title: String, body: String, checked: Boolean, onTogg
             Modifier.size(40.dp).clip(CircleShape).background(QlutchTone.slot),
             contentAlignment = Alignment.Center,
         ) {
-            Text(if (title.contains("通讯录")) "人" else "铃", style = qlutchText(14, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold))
+            Text(if (title.contains("通讯录")) "人" else "铃", style = qlutchText(14, Color(0xFF0F172A), WelcomeType.notoSemiBold, FontWeight.SemiBold))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = qlutchText(16, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold, TextAlign.Start, 22))

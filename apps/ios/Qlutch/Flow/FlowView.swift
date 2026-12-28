@@ -504,6 +504,7 @@ struct FlowView: View {
     private func permLine(_ title: String, _ body: String, _ checked: Bool, _ toggle: @escaping () -> Void) -> some View {
         HStack(spacing: 12) {
             Text(title.contains("通讯录") ? "人" : "铃")
+                .foregroundStyle(QlutchDarkTheme.active ? Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255) : Color.primary)
                 .frame(width: 40, height: 40)
                 .background(QlutchTone.slot)
                 .clipShape(Circle())
@@ -879,7 +880,7 @@ struct FlowView: View {
         Button(action: action) {
             Text(label)
                 .font(qlutchFont("NotoSansSC-Medium", 16))
-                .foregroundStyle(selected ? QlutchTone.ink : QlutchTone.slate)
+                .foregroundStyle(selected ? Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255) : QlutchTone.slate)
                 .padding(.horizontal, 22)
                 .frame(height: 40)
                 .background(
@@ -899,7 +900,7 @@ struct FlowView: View {
                 }
                 Text(label)
                     .font(qlutchFont("NotoSansSC-Medium", 16))
-                    .foregroundStyle(QlutchTone.ink)
+                    .foregroundStyle(Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255))
             }
             .frame(maxWidth: .infinity)
             .frame(height: 50)
