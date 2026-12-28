@@ -34,8 +34,9 @@ struct RootView: View {
             phaseBody
             TopToastHost()
         }
-        // 临时整页反色，只用于已购买且开关打开时让整个应用变色。不是已确认的深色配色。
-        .modifier(TemporaryDarkInvert(active: darkMode.active))
+        // Confirmed dark theme: no colorInvert. Status bar icons go light when active.
+        .preferredColorScheme(darkMode.active ? .dark : nil)
+        .background(QlutchDarkTheme.page(Color(red: 242/255, green: 245/255, blue: 247/255)).ignoresSafeArea())
         .task(id: accessToken) {
             ShareFlowCenter.shared.accessToken = accessToken
             guard !accessToken.isEmpty else { return }
@@ -859,10 +860,3 @@ private struct WindowSafeBottom: UIViewRepresentable {
 }
 
 
-/// 临时反色。商城分层稿没有深色色值，这不是已确认的深色配色。
-private struct TemporaryDarkInvert: ViewModifier {
-    var active: Bool
-    func body(content: Content) -> some View {
-        if active { content.colorInvert() } else { content }
-    }
-}

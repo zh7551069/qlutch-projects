@@ -246,7 +246,7 @@ internal fun MeHomePage(
     }
     CompositionScale(density, MeHomeRules.typeScale(typeSize)) {
         // 通知页（附件版）：纯白底 + 顶部固定渐变 header（overlay），其余页保持 ShellTone.page。
-        Box(Modifier.fillMaxSize().background(if (place == MePlace.Notice) Color.White else ShellTone.page)) {
+        Box(Modifier.fillMaxSize().background(when { place == MePlace.Notice && !DarkModeCenter.active -> Color.White; else -> ShellTone.page })) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 Column(
                     Modifier

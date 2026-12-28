@@ -1,10 +1,14 @@
 import SwiftUI
 
 enum ShellTone {
-    static let page = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
-    static let ink = Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255)
-    static let muted = Color(red: 91 / 255, green: 97 / 255, blue: 133 / 255)
-    static let line = Color(red: 228 / 255, green: 232 / 255, blue: 245 / 255)
+    private static let pageLight = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
+    private static let inkLight = Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255)
+    private static let mutedLight = Color(red: 91 / 255, green: 97 / 255, blue: 133 / 255)
+    private static let lineLight = Color(red: 228 / 255, green: 232 / 255, blue: 245 / 255)
+    static var page: Color { QlutchDarkTheme.page(pageLight) }
+    static var ink: Color { QlutchDarkTheme.ink(inkLight) }
+    static var muted: Color { QlutchDarkTheme.muted(mutedLight) }
+    static var line: Color { QlutchDarkTheme.border(lineLight) }
     static let brand = Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255)
     static let mint = Color(red: 228 / 255, green: 250 / 255, blue: 245 / 255)
     static let mintLine = Color(red: 0 / 255, green: 191 / 255, blue: 166 / 255)

@@ -623,15 +623,17 @@ struct ActionButton<Icon: View>: View {
             .frame(width: resolvedWidth.map { $0 * scale }, height: height)
             .background(fill, in: Capsule())
             .overlay {
-                if type == .Secondary && showEdge {
-                    Capsule().stroke(PublicTone.line, lineWidth: 1.5 * scale)
+                if type == .Primary && QlutchDarkTheme.active && enabled {
+                    Capsule().stroke(QlutchDarkTheme.primaryStroke, lineWidth: 2 * scale)
+                } else if type == .Secondary && showEdge {
+                    Capsule().stroke(QlutchDarkTheme.border(PublicTone.line), lineWidth: 1.5 * scale)
                 }
             }
         }
         .buttonStyle(.plain)
         .disabled(!enabled || loading)
         .shadow(
-            color: type == .Primary && enabled ? PublicTone.navy.opacity(0.16) : .clear,
+            color: type == .Primary && enabled && !QlutchDarkTheme.active ? PublicTone.navy.opacity(0.16) : .clear,
             radius: 10 * scale,
             x: 0,
             y: 8 * scale
@@ -640,15 +642,19 @@ struct ActionButton<Icon: View>: View {
 
     private var fill: Color {
         switch type {
-        case .Primary: return enabled ? PublicTone.navy : PublicTone.disabledFill
-        case .Secondary: return PublicTone.white
+        case .Primary:
+            if QlutchDarkTheme.active { return enabled ? QlutchDarkTheme.page : PublicTone.disabledFill }
+            return enabled ? PublicTone.navy : PublicTone.disabledFill
+        case .Secondary: return QlutchDarkTheme.surface()
         case .Text: return .clear
         }
     }
 
     private var textColor: Color {
-        if type == .Primary { return PublicTone.white }
-        return enabled ? PublicTone.ink : PublicTone.muted
+        if type == .Primary {
+            return QlutchDarkTheme.active ? QlutchDarkTheme.ink : PublicTone.white
+        }
+        return enabled ? QlutchDarkTheme.ink() : QlutchDarkTheme.muted()
     }
 }
 

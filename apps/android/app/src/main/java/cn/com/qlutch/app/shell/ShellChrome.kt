@@ -67,10 +67,20 @@ import cn.com.qlutch.app.ui.publicContentScale
 import cn.com.qlutch.app.splash.ReduceMotion
 
 internal object ShellTone {
-    val page = Color(0xFFF6F8FF)
-    val ink = Color(0xFF20244A)
-    val muted = Color(0xFF5B6185)
-    val line = Color(0xFFE4E8F5)
+    // Light literals kept; getters follow DarkModeCenter.active (purchased && enabled).
+    private val pageLight = Color(0xFFF6F8FF)
+    private val inkLight = Color(0xFF20244A)
+    private val mutedLight = Color(0xFF5B6185)
+    private val lineLight = Color(0xFFE4E8F5)
+
+    val page: Color
+        get() = if (DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight
+    val ink: Color
+        get() = if (DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else inkLight
+    val muted: Color
+        get() = if (DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else mutedLight
+    val line: Color
+        get() = if (DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.border else lineLight
     val brand = Color(0xFF6C5CE7)
     val mint = Color(0xFFE4FAF5)
     val mintLine = Color(0xFF00BFA6)

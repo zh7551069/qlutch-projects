@@ -114,9 +114,10 @@ extension View {
     func meCard(radius: CGFloat = 20) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return self
-            .background(Color.white)
+            .background(QlutchDarkTheme.surface())
             .clipShape(shape)
-            .shadow(color: Color(meHex: 0x0F172A, alpha: 0.03), radius: 0, x: 0, y: 1)
+            .overlay(shape.stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : .clear, lineWidth: 1.5))
+            .shadow(color: Color(meHex: 0x0F172A, alpha: QlutchDarkTheme.active ? 0 : 0.03), radius: 0, x: 0, y: 1)
     }
 }
 /// 二级页固定顶栏（设置及所有子页、编辑资料）：与通知页顶栏同一套 MeGradientTopBar——通栏布局，

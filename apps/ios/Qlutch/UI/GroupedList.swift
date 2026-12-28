@@ -34,8 +34,9 @@ struct GroupedListSection<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) { content() }
             .frame(width: 358 * scale)
-            .background(PublicTone.white)
+            .background(QlutchDarkTheme.surface())
             .clipShape(RoundedRectangle(cornerRadius: groupedListSectionRadius * scale))
+            .overlay(RoundedRectangle(cornerRadius: groupedListSectionRadius * scale).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : .clear, lineWidth: 1.5 * scale))
     }
 }
 
@@ -103,13 +104,13 @@ struct GroupedListRow<Icon: View>: View {
                 VStack(alignment: .leading, spacing: 2 * scale) {
                     Text(title)
                         .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
-                        .foregroundStyle(PublicTone.ink)
+                        .foregroundStyle(QlutchDarkTheme.ink())
                         .lineLimit(1)
                         .frame(height: 22 * scale, alignment: .center)
                     if showSubtitle, let subtitle, !subtitle.isEmpty, trailing != .ReadOnly {
                         Text(subtitle)
                             .font(qlutchFont("NotoSansSC-Regular", 12 * scale))
-                            .foregroundStyle(PublicTone.muted)
+                            .foregroundStyle(QlutchDarkTheme.muted())
                             .lineLimit(1)
                     }
                 }
@@ -117,7 +118,7 @@ struct GroupedListRow<Icon: View>: View {
                 if groupedListShowsValue(trailing), let valueText, !valueText.isEmpty {
                     Text(valueText)
                         .font(qlutchFont("NotoSansSC-Regular", 13 * scale))
-                        .foregroundStyle(PublicTone.muted)
+                        .foregroundStyle(QlutchDarkTheme.muted())
                         .lineLimit(1)
                 }
                 if trailing == .Toggle {
@@ -148,7 +149,7 @@ struct GroupedListRow<Icon: View>: View {
                 Rectangle().fill(PublicTone.line).frame(height: 1 * scale)
             }
         }
-        .background(PublicTone.white)
+        .background(QlutchDarkTheme.surface())
     }
 }
 

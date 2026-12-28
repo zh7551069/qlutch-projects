@@ -109,7 +109,6 @@ import cn.com.qlutch.app.shell.WalletCoinsCenter
  * Scale is computed once from the screen width and passed down.
  */
 
-private val page = Color(0xFFF2F5F7)
 private val ink = Color(0xFF121727)
 private val inkSoft = Color(0xFF131723)
 private val meta = Color(0xFF3C434C)
@@ -142,6 +141,8 @@ private const val PACK_MENU_NOTE = "知识包操作只留入口，管理面板�
 private data class V1Slide(val title: String, val meta: String, val image: String, val id: String = "", val percent: Int = 0, val kind: String = "pack", val courseId: String = "", val nodeId: String = "", val sessionId: String = "")
 
 private data class V1Pack(val id: String, val title: String, val meta: String, val bar: Color, val progressPercent: Int)
+
+private val pageLight = Color(0xFFF2F5F7)
 
 @Composable
 internal fun HomeV1Screen(
@@ -281,7 +282,7 @@ internal fun HomeV1Screen(
     }
     val coins = if (view.origin == HomeRules.ORIGIN_SERVER && view.coins != HomeRules.PLACEHOLDER) view.coins else HomeV1Spec.COIN_PLACEHOLDER
     val streak = remember(accessToken) { SavedStreak.read(context, accessToken) }
-    Box(Modifier.fillMaxSize().background(page)) {
+    Box(Modifier.fillMaxSize().background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight)) {
         val scroll = rememberScrollState()
         Box(
             Modifier
@@ -512,7 +513,7 @@ internal fun HomeV1Screen(
             Modifier
                 .align(Alignment.TopCenter)
                 .width(d(HomeV1Spec.WIDTH))
-                .background(Brush.verticalGradient(listOf(page, page.copy(alpha = 0f))))
+                .background(Brush.verticalGradient(listOf(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight, (if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight).copy(alpha = 0f))))
                 .padding(bottom = d(10f)),
         ) {
             TopBand(scale, coins, streak, onMenu = { drawer = true }, onOpenStreakCalendar = onOpenStreakCalendar, onOpenShop = onOpenShop)
@@ -624,7 +625,7 @@ internal fun HomeV1Screen(
         }
         val digging = mining
         if (digging != null) {
-            Box(Modifier.fillMaxSize().background(page)) {
+            Box(Modifier.fillMaxSize().background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight)) {
                 WaitScreen(
                     jobId = digging.jobId,
                     generation = digging.generation,

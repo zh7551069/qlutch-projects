@@ -138,7 +138,7 @@ struct MeHomePage: View {
                     }
                     .padding(.bottom, dockPad + (MeHomeRules.showsPlus(place) ? 72 : 12))
                 }
-                .background(place == .notice ? Color.white : ShellTone.page)
+                .background(place == .notice && !QlutchDarkTheme.active ? Color.white : ShellTone.page)
                 .onScrollGeometryChange(for: CGFloat.self) { geo in
                     geo.contentOffset.y + geo.contentInsets.top
                 } action: { _, y in

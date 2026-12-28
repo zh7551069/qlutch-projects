@@ -715,10 +715,12 @@ internal fun ActionButton(
     val d = { px: Float -> designDp(px, scale) }
     val height = d(heightPx)
     val shape = RoundedCornerShape(height / 2)
+    val dark = qlutchDarkActive()
     val textColor = when {
+        type == ActionButtonType.Primary && dark -> QlutchDarkTheme.ink
         type == ActionButtonType.Primary -> PublicTone.white
-        !enabled -> PublicTone.muted
-        else -> PublicTone.ink
+        !enabled -> (if (dark) QlutchDarkTheme.muted else PublicTone.muted)
+        else -> (if (dark) QlutchDarkTheme.ink else PublicTone.ink)
     }
     var plate = modifier.height(height)
     // 横向内边距放在底色之后，落在按钮底色内部（此前在底色之前，hugWidth 时内边距跑到底色外面，按钮左右没有留白）。
@@ -732,26 +734,34 @@ internal fun ActionButton(
     }
     plate = when (type) {
         ActionButtonType.Primary -> {
-            val fill = if (enabled) PublicTone.navy else PublicTone.disabledFill
-            val shadowed = if (enabled) {
-                plate.dropShadow(
-                    shape,
-                    Shadow(
-                        radius = d(20f),
-                        spread = 0.dp,
-                        offset = DpOffset(0.dp, d(8f)),
-                        color = PublicTone.navy,
-                        alpha = 0.16f,
-                    ),
-                )
+            if (dark) {
+                val fill = if (enabled) QlutchDarkTheme.page else PublicTone.disabledFill
+                val edged = plate.clip(shape).background(fill)
+                if (enabled) edged.border(d(2f), QlutchDarkTheme.primaryStroke, shape) else edged
             } else {
-                plate
+                val fill = if (enabled) PublicTone.navy else PublicTone.disabledFill
+                val shadowed = if (enabled) {
+                    plate.dropShadow(
+                        shape,
+                        Shadow(
+                            radius = d(20f),
+                            spread = 0.dp,
+                            offset = DpOffset(0.dp, d(8f)),
+                            color = PublicTone.navy,
+                            alpha = 0.16f,
+                        ),
+                    )
+                } else {
+                    plate
+                }
+                shadowed.clip(shape).background(fill)
             }
-            shadowed.clip(shape).background(fill)
         }
         ActionButtonType.Secondary -> {
-            val filled = plate.clip(shape).background(PublicTone.white)
-            if (showEdge) filled.border(d(1.5f), PublicTone.line, shape) else filled
+            val fill = if (dark) QlutchDarkTheme.page else PublicTone.white
+            val edge = if (dark) QlutchDarkTheme.border else PublicTone.line
+            val filled = plate.clip(shape).background(fill)
+            if (showEdge) filled.border(d(1.5f), edge, shape) else filled
         }
         ActionButtonType.Text -> plate
     }

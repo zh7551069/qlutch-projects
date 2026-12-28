@@ -45,6 +45,11 @@ internal fun PublicConfirmDialog(
     scale: Float = 1f,
 ) {
     val d = { px: Float -> designDp(px, scale) }
+    val dark = qlutchDarkActive()
+    val cardBg = if (dark) QlutchDarkTheme.page else Color.White
+    val titleColor = if (dark) QlutchDarkTheme.ink else PublicTone.ink
+    val messageColor = if (dark) QlutchDarkTheme.muted else PublicTone.muted
+    val scrim = if (dark) QlutchDarkTheme.scrim.copy(alpha = 0.72f) else Color(0xFF0F172A).copy(alpha = 0.40f)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -52,7 +57,7 @@ internal fun PublicConfirmDialog(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color(0xFF0F172A).copy(alpha = 0.40f))
+                .background(scrim)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -64,7 +69,8 @@ internal fun PublicConfirmDialog(
                 Modifier
                     .width(d(PUBLIC_CONFIRM_CARD_WIDTH))
                     .clip(RoundedCornerShape(d(PUBLIC_CONFIRM_CARD_RADIUS)))
-                    .background(Color.White)
+                    .then(if (dark) Modifier.border(d(1.5f), QlutchDarkTheme.border, RoundedCornerShape(d(PUBLIC_CONFIRM_CARD_RADIUS))) else Modifier)
+                    .background(cardBg)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -75,31 +81,42 @@ internal fun PublicConfirmDialog(
             ) {
                 Text(
                     title,
-                    style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Center),
+                    style = publicText(16f * scale, titleColor, PublicBold, TextAlign.Center),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
                     message,
-                    style = publicText(14f * scale, PublicTone.muted, PublicRegular, TextAlign.Center),
+                    style = publicText(14f * scale, messageColor, PublicRegular, TextAlign.Center),
                     modifier = Modifier.fillMaxWidth().padding(top = d(12f)),
                 )
                 ConfirmDialogButton(
                     label = topLabel,
                     filled = false,
-                    fill = Color.White,
-                    textColor = PublicTone.ink,
+                    fill = cardBg,
+                    textColor = titleColor,
                     scale = scale,
                     onClick = onTop,
                     modifier = Modifier.padding(top = d(26f)),
+                    stroke = if (dark) QlutchDarkTheme.border else PublicTone.line,
                 )
                 ConfirmDialogButton(
                     label = bottomLabel,
-                    filled = true,
-                    fill = if (variant == PublicConfirmDialogVariant.Danger) Color(0xFFE11D48) else PublicTone.navy,
-                    textColor = Color.White,
+                    filled = !dark || variant == PublicConfirmDialogVariant.Danger,
+                    fill = when {
+                        variant == PublicConfirmDialogVariant.Danger -> Color(0xFFE11D48)
+                        dark -> cardBg
+                        else -> PublicTone.navy
+                    },
+                    textColor = if (dark && variant != PublicConfirmDialogVariant.Danger) QlutchDarkTheme.ink else Color.White,
                     scale = scale,
                     onClick = onBottom,
                     modifier = Modifier.padding(top = d(14f)),
+                    stroke = when {
+                        variant == PublicConfirmDialogVariant.Danger -> null
+                        dark -> QlutchDarkTheme.primaryStroke
+                        else -> null
+                    },
+                    strokeWidth = if (dark && variant != PublicConfirmDialogVariant.Danger) 2f else 1.5f,
                 )
             }
         }
@@ -115,16 +132,19 @@ private fun ConfirmDialogButton(
     scale: Float,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    stroke: Color? = null,
+    strokeWidth: Float = 1.5f,
 ) {
     val d = { px: Float -> designDp(px, scale) }
     val shape = RoundedCornerShape(d(PUBLIC_CONFIRM_BUTTON_HEIGHT / 2f))
+    val edge = stroke ?: (if (filled) null else PublicTone.line)
     Box(
         modifier
             .fillMaxWidth()
             .height(d(PUBLIC_CONFIRM_BUTTON_HEIGHT))
             .clip(shape)
             .background(fill)
-            .then(if (filled) Modifier else Modifier.border(d(1f), PublicTone.line, shape))
+            .then(if (edge != null) Modifier.border(d(strokeWidth), edge, shape) else Modifier)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

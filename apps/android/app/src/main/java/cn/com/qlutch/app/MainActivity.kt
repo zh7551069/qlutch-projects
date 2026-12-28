@@ -149,6 +149,25 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun Shell(accessToken: String) {
+    val dark = cn.com.qlutch.app.ui.qlutchDarkActive()
+    val activity = LocalContext.current as ComponentActivity
+    androidx.compose.runtime.SideEffect {
+        val style = if (dark) {
+            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(
+                scrim = android.graphics.Color.TRANSPARENT,
+                darkScrim = android.graphics.Color.TRANSPARENT,
+            )
+        }
+        activity.enableEdgeToEdge(
+            statusBarStyle = style,
+            navigationBarStyle = SystemBarStyle.light(
+                scrim = android.graphics.Color.TRANSPARENT,
+                darkScrim = android.graphics.Color.TRANSPARENT,
+            ),
+        )
+    }
     var selected by remember { mutableStateOf(0) }
     var homeDrawer by remember { mutableStateOf(false) }
     var openMeSettingsToken by remember { mutableStateOf(0) }

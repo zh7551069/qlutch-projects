@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct AiChatView: View {
+    @ObservedObject private var darkMode = DarkModeCenter.shared
     let fromFlow: Bool
     let photoURLs: [URL]
     var initialSessionId: String = ""
@@ -78,6 +79,12 @@ struct AiChatView: View {
     }
 
     var body: some View {
+        rootBody
+            .preferredColorScheme(darkMode.active ? .dark : nil)
+    }
+
+    @ViewBuilder
+    private var rootBody: some View {
         GeometryReader { proxy in
             let scale = PublicScale.of(proxy.size.width)
             let bottomY = proxy.frame(in: .global).maxY

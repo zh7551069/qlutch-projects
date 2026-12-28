@@ -1,8 +1,8 @@
 import SwiftUI
 import AVFoundation
 
-private let shopBg = Color(red: 242/255, green: 245/255, blue: 247/255)
-private let shopInk = Color(red: 28/255, green: 33/255, blue: 70/255)
+private var shopBg: Color { QlutchDarkTheme.page(Color(red: 242/255, green: 245/255, blue: 247/255)) }
+private var shopInk: Color { QlutchDarkTheme.ink(Color(red: 28/255, green: 33/255, blue: 70/255)) }
 private let shopMuted = Color(red: 107/255, green: 115/255, blue: 136/255)
 private let shopLine = Color(red: 231/255, green: 235/255, blue: 242/255)
 private let shopNavy = Color(red: 18/255, green: 22/255, blue: 42/255)
@@ -489,7 +489,7 @@ struct ShopFlow: View {
             .padding(.horizontal, 18 * scale)
             .padding(.top, 20 * scale)
             .padding(.bottom, 16 * scale)
-            shopArt("shop_dark", 96 * scale, height: 110 * scale)
+            shopArt("shop_dark", 64 * scale, height: 74 * scale).padding(.top, 4 * scale).padding(.trailing, 4 * scale)
         }
         .background(LinearGradient(colors: [Color(red: 139/255, green: 61/255, blue: 1), Color(red: 91/255, green: 33/255, blue: 182/255), Color(red: 36/255, green: 18/255, blue: 110/255)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .clipShape(RoundedRectangle(cornerRadius: 24 * scale))
@@ -577,7 +577,12 @@ private extension ShopFlow {
 @ViewBuilder
 private func shopArt(_ name: String, _ width: CGFloat, height: CGFloat? = nil) -> some View {
     if let ui = shopImage(name) {
-        Image(uiImage: ui).resizable().scaledToFit().frame(width: width, height: height ?? width)
+        // Keep asset alpha so shop_dark handle hole stays hollow over card/sheet paint.
+        Image(uiImage: ui)
+            .renderingMode(.original)
+            .resizable()
+            .scaledToFit()
+            .frame(width: width, height: height ?? width)
     } else {
         Color.clear.frame(width: width, height: height ?? width)
     }

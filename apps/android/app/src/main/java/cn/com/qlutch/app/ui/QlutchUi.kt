@@ -64,13 +64,19 @@ import cn.com.qlutch.app.flow.FlowLogic
 import cn.com.qlutch.app.welcome.WelcomeType
 
 internal object QlutchTone {
-    val page = Color(0xFFF2F5F7)
+    private val pageLight = Color(0xFFF2F5F7)
+    private val inkLight = Color(0xFF0F172A)
+    private val lineLight = Color(0xFFE1E8F0)
+    val page: Color
+        get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) QlutchDarkTheme.page else pageLight
     val splash = Color(0xFFF2F5F8)
-    val ink = Color(0xFF0F172A)
+    val ink: Color
+        get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) QlutchDarkTheme.ink else inkLight
     val white = Color(0xFFFFFFFF)
     val slate = Color(0xFF64748B)
     val footer = Color(0xFF7C848F)
-    val line = Color(0xFFE1E8F0)
+    val line: Color
+        get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) QlutchDarkTheme.border else lineLight
     val backRing = Color(0xFFE2E3E7)
     val slot = Color(0xFFF1F4F9)
     val brand = Color(0xFF6C5CE7)

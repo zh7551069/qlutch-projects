@@ -181,7 +181,7 @@ enum ShopRemote {
     }
 }
 
-/// 深色模式外观。商城分层稿没有深色色值，这里只做临时反色，让开关打开时整个应用变色，不是已确认的深色配色。
+/// 深色模式外观。商城分层稿没有深色色值，开关打开时使用确认的深色主题色值，不再整页反色。
 @MainActor
 final class DarkModeCenter: ObservableObject {
     static let shared = DarkModeCenter()
@@ -191,6 +191,7 @@ final class DarkModeCenter: ObservableObject {
     func apply(_ snapshot: ShopSnapshot) {
         purchased = snapshot.darkModePurchased
         active = snapshot.darkModePurchased && snapshot.darkModeEnabled
+        QlutchDarkTheme.active = active
     }
 }
 

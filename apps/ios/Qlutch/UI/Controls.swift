@@ -2,10 +2,12 @@ import SwiftUI
 import UIKit
 
 enum QlutchTone {
-    static let page = Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255)
+    private static let pageLight = Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255)
+    static var page: Color { QlutchDarkTheme.page(pageLight) }
     static let splash = Color(red: 242 / 255, green: 245 / 255, blue: 248 / 255)
-    static let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
-    static let white = Color.white
+    private static let inkLight = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
+    static var ink: Color { QlutchDarkTheme.ink(inkLight) }
+    static var white: Color { QlutchDarkTheme.surface(Color.white) }
     static let slate = Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255)
     static let footer = Color(red: 124 / 255, green: 132 / 255, blue: 143 / 255)
     static let line = Color(red: 225 / 255, green: 232 / 255, blue: 240 / 255)

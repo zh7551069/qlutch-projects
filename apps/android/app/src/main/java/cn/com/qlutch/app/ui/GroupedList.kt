@@ -2,6 +2,7 @@ package cn.com.qlutch.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -67,11 +68,15 @@ internal fun GroupedListSection(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val d = { px: Float -> designDp(px, scale) }
+    val surface = qlutchSurface()
+    val edge = qlutchBorder()
+    val dark = qlutchDarkActive()
     Column(
         modifier
             .width(d(358f))
             .clip(RoundedCornerShape(d(GroupedListSectionRadius)))
-            .background(PublicTone.white),
+            .then(if (dark) Modifier.border(d(1.5f), edge, RoundedCornerShape(d(GroupedListSectionRadius))) else Modifier)
+            .background(surface),
         content = content,
     )
 }
@@ -94,12 +99,16 @@ internal fun GroupedListRow(
     scale: Float = 1f,
 ) {
     val d = { px: Float -> designDp(px, scale) }
+    val surface = qlutchSurface()
+    val ink = qlutchInk(PublicTone.ink)
+    val muted = qlutchMuted()
+    val line = qlutchBorder()
     val rowClick = if (trailing == GroupedListTrailing.ReadOnly || trailing == GroupedListTrailing.Toggle) {
         null
     } else {
         onClick
     }
-    Column(modifier.fillMaxWidth().background(PublicTone.white)) {
+    Column(modifier.fillMaxWidth().background(surface)) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -134,7 +143,7 @@ internal fun GroupedListRow(
                             Canvas(Modifier.size(d(18f))) {
                                 val stroke = size.minDimension * (1.5f / 18f)
                                 drawCircle(
-                                    color = PublicTone.ink,
+                                    color = ink,
                                     radius = size.minDimension * 0.22f,
                                     style = Stroke(width = stroke, cap = StrokeCap.Round),
                                 )
@@ -146,14 +155,14 @@ internal fun GroupedListRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(d(2f))) {
                 Text(
                     title,
-                    style = publicText(16f * scale, PublicTone.ink, PublicBold, TextAlign.Start, 22f * scale),
+                    style = publicText(16f * scale, ink, PublicBold, TextAlign.Start, 22f * scale),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (showSubtitle && !subtitle.isNullOrEmpty() && trailing != GroupedListTrailing.ReadOnly) {
                     Text(
                         subtitle,
-                        style = publicText(12f * scale, PublicTone.muted, PublicRegular, TextAlign.Start),
+                        style = publicText(12f * scale, muted, PublicRegular, TextAlign.Start),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -162,7 +171,7 @@ internal fun GroupedListRow(
             if (groupedListShowsValue(trailing) && !valueText.isNullOrEmpty()) {
                 Text(
                     valueText,
-                    style = publicText(13f * scale, PublicTone.muted, PublicRegular, TextAlign.End),
+                    style = publicText(13f * scale, muted, PublicRegular, TextAlign.End),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -174,7 +183,7 @@ internal fun GroupedListRow(
                         .width(d(48f))
                         .height(d(28f))
                         .clip(knob)
-                        .background(if (toggleOn) PublicTone.teal else PublicTone.line)
+                        .background(if (toggleOn) PublicTone.teal else line)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -204,11 +213,11 @@ internal fun GroupedListRow(
                 }
             }
             if (groupedListShowsChevron(trailing)) {
-                PublicIconMark(PublicIcon.Chevron, Modifier.size(d(16f)), PublicTone.ink.copy(alpha = 0.5f))
+                PublicIconMark(PublicIcon.Chevron, Modifier.size(d(16f)), ink.copy(alpha = 0.5f))
             }
         }
         if (showDivider) {
-            Box(Modifier.fillMaxWidth().height(d(1f)).background(PublicTone.line))
+            Box(Modifier.fillMaxWidth().height(d(1f)).background(line))
         }
     }
 }

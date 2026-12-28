@@ -266,7 +266,12 @@ internal fun MeCard(
         modifier
             .dropShadow(shape, Shadow(radius = 0.dp, spread = 0.dp, offset = DpOffset(0.dp, px(1f)), color = Color(0x080F172A)))
             .clip(shape)
-            .background(Color.White),
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
+            .then(
+                if (cn.com.qlutch.app.ui.qlutchDarkActive()) {
+                    Modifier.border(px(1.5f), cn.com.qlutch.app.ui.QlutchDarkTheme.border, shape)
+                } else Modifier
+            ),
     ) { content() }
 }
 
@@ -799,7 +804,7 @@ internal fun MeNoticeRow(
     showDivider: Boolean = true,
 ) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
-    Column(Modifier.fillMaxWidth().background(Color.White)) {
+    Column(Modifier.fillMaxWidth().background(cn.com.qlutch.app.ui.qlutchSurface())) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = px(16f), vertical = px(20f)),
             verticalAlignment = Alignment.Top,
