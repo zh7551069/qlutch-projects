@@ -1131,12 +1131,12 @@ struct PackPage: View {
     }
 
     private var pageColor: Color { QlutchDarkTheme.page(Color(red: 249 / 255, green: 250 / 255, blue: 252 / 255)) }
-    private var titleInk: Color { Color(red: 10 / 255, green: 16 / 255, blue: 24 / 255) }
-    private var cardInk: Color { Color(red: 17 / 255, green: 17 / 255, blue: 17 / 255) }
-    private var tabMuted: Color { Color(red: 93 / 255, green: 105 / 255, blue: 119 / 255) }
-    private var meta: Color { Color(red: 107 / 255, green: 114 / 255, blue: 128 / 255) }
-    private var sheetSub: Color { Color(red: 107 / 255, green: 117 / 255, blue: 129 / 255) }
-    private var sheetInk: Color { Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255) }
+    private var titleInk: Color { QlutchDarkTheme.ink(Color(red: 10 / 255, green: 16 / 255, blue: 24 / 255)) }
+    private var cardInk: Color { QlutchDarkTheme.ink(Color(red: 17 / 255, green: 17 / 255, blue: 17 / 255)) }
+    private var tabMuted: Color { QlutchDarkTheme.muted(Color(red: 93 / 255, green: 105 / 255, blue: 119 / 255)) }
+    private var meta: Color { QlutchDarkTheme.muted(Color(red: 107 / 255, green: 114 / 255, blue: 128 / 255)) }
+    private var sheetSub: Color { QlutchDarkTheme.muted(Color(red: 107 / 255, green: 117 / 255, blue: 129 / 255)) }
+    private var sheetInk: Color { QlutchDarkTheme.ink(Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)) }
     private var hairline: Color { Color(red: 231 / 255, green: 232 / 255, blue: 234 / 255) }
     private var youGreen: Color { Color(red: 22 / 255, green: 101 / 255, blue: 52 / 255) }
     private var youWash: Color { Color(red: 230 / 255, green: 249 / 255, blue: 237 / 255) }

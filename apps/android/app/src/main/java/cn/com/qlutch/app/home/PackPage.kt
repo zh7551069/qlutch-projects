@@ -137,12 +137,18 @@ import androidx.compose.runtime.mutableFloatStateOf
 private val pageBgLight = Color(0xFFF9FAFC)
 private val pageBg: Color
     get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageBgLight
-private val titleInk = Color(0xFF0A1018)
-private val cardInk = Color(0xFF111111)
-private val tabMuted = Color(0xFF5D6977)
-private val meta = Color(0xFF6B7280)
-private val sheetSub = Color(0xFF6B7581)
-private val sheetInk = Color(0xFF0F172A)
+private val titleInk: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF0A1018)
+private val cardInk: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF111111)
+private val tabMuted: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else Color(0xFF5D6977)
+private val meta: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else Color(0xFF6B7280)
+private val sheetSub: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else Color(0xFF6B7581)
+private val sheetInk: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF0F172A)
 private val hairline = Color(0xFFE7E8EA)
 private val youGreen = Color(0xFF166534)
 private val youWash = Color(0xFFE6F9ED)
@@ -153,7 +159,8 @@ private val gold = Color(0xFFF5C451)
 private val goldInk = Color(0xFF8A5A00)
 private val scrim = Color(0x4D000000)
 private val well = Color(0xFFF1F4F9)
-private val ink = Color(0xFF0F172A)
+private val ink: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF0F172A)
 private val regular = FontFamily(Font(R.font.noto_sans_sc_regular))
 private val medium = FontFamily(Font(R.font.noto_sans_sc_medium, FontWeight.Medium))
 private val semi = FontFamily(Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold))
@@ -948,12 +955,13 @@ private fun BoxScope.LearnBar(
                     heightPx = 44f,
                     hugWidth = true,
                     icon = {
+                        val arrowInk = titleInk
                         Canvas(
                             Modifier
                                 .size(d(18f, scale))
                                 .graphicsLayer { if (currentStepPointsDown) rotationZ = 180f },
                         ) {
-                            drawPhosphor(PhosphorIcon.ArrowUp, titleInk)
+                            drawPhosphor(PhosphorIcon.ArrowUp, arrowInk)
                         }
                     },
                 )
